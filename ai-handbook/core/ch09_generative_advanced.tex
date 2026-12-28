@@ -1,0 +1,411 @@
+\chapter{生成式模型进阶}
+\chapterlead{现代生成式人工智能的主线已经从“能否生成”转向“如何高质量、可控、可扩展、低成本地生成”。本章从扩散与 score matching 出发，进一步理解采样加速、潜空间扩散、条件引导、Flow Matching 与一致性模型等进阶思想。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解扩散模型前向加噪与反向去噪的概率结构；
+  \item 理解噪声预测、score matching 与去噪目标之间的联系；
+  \item 理解 DDPM、DDIM、classifier-free guidance 与 latent diffusion；
+  \item 理解 Flow Matching / Rectified Flow 的基本思想；
+  \item 从质量、速度、可控性、记忆风险和计算成本比较现代生成模型。
+\end{enumerate}
+\end{learninggoals}
+
+\section{从“潜变量生成”到“逐步变换”}
+
+VAE 通过潜变量：
+\[
+z\rightarrow x
+\]
+一次性生成样本；GAN 通过生成器：
+\[
+G(z)
+\]
+直接把噪声映射到数据空间。
+
+扩散模型采取另一种思路：先定义一个非常容易的终点分布，例如高斯噪声，再学习很多个小的反向步骤：
+\[
+x_T
+\rightarrow
+x_{T-1}
+\rightarrow
+\cdots
+\rightarrow
+x_0.
+\]
+
+每一步任务都相对简单，整体却能形成复杂数据分布。
+
+\section{前向扩散的闭式采样}
+
+常见前向过程：
+\[
+q(x_t\mid x_{t-1})
+=
+\mathcal N(
+\sqrt{1-\beta_t}x_{t-1},
+\beta_t I
+).
+\]
+
+记：
+\[
+\alpha_t=1-\beta_t,
+\qquad
+\bar\alpha_t
+=
+\prod_{s=1}^{t}\alpha_s.
+\]
+
+则可以直接从 \(x_0\) 采样任意时刻：
+\[
+x_t
+=
+\sqrt{\bar\alpha_t}x_0
++
+\sqrt{1-\bar\alpha_t}\epsilon,
+\qquad
+\epsilon\sim\mathcal N(0,I).
+\]
+
+这非常重要，因为训练不需要真的从 \(1\) 到 \(t\) 逐步加噪。
+
+\section{为什么预测噪声}
+
+模型可以预测：
+\[
+\epsilon_\theta(x_t,t).
+\]
+
+简单训练目标：
+\[
+L
+=
+\E_{x_0,\epsilon,t}
+\left[
+\|
+\epsilon
+-
+\epsilon_\theta(x_t,t)
+\|^2
+\right].
+\]
+
+直觉是：如果模型知道当前样本里“哪部分是噪声”，就能估计向更干净样本移动的方向。
+
+\section{Score 与噪声预测}
+
+Score：
+\[
+s_t(x)
+=
+\nabla_x\log p_t(x).
+\]
+
+对于高斯扰动分布，噪声预测与 score 存在比例关系，因此：
+\[
+\text{denoising}
+\quad\leftrightarrow\quad
+\text{score estimation}.
+\]
+
+这把扩散模型和 score-based generative modeling 统一起来。
+
+\section{DDPM 与随机采样}
+
+DDPM 反向通常包含：
+\[
+\text{deterministic mean}
++
+\text{random noise}.
+\]
+
+随机性帮助正确采样模型分布，但需要很多步：
+\[
+T=1000
+\]
+之类的传统设置推理较慢。
+
+现代系统不断研究：
+\[
+\text{如何用更少步获得相近质量}.
+\]
+
+\section{DDIM 与非马尔可夫采样}
+
+DDIM 可以构造更确定性的采样轨迹，在减少步数的同时维持较好质量。
+
+重要思想不是记公式，而是认识到：
+\[
+\boxed{
+\text{训练好的去噪网络可以搭配不同数值采样器}.
+}
+\]
+
+也就是说，训练目标与推理采样算法可以一定程度解耦。
+
+\section{条件扩散}
+
+若有条件 \(c\)：
+\[
+\epsilon_\theta(x_t,t,c).
+\]
+
+条件可以是：
+\begin{itemize}
+  \item 类别；
+  \item 文本 embedding；
+  \item 图像；
+  \item 深度图；
+  \item 边缘图；
+  \item 姿态；
+  \item 其他控制信号。
+\end{itemize}
+
+通常通过 cross-attention、条件归一化或额外控制网络注入。
+
+\section{Classifier Guidance}
+
+早期方法可使用独立分类器梯度：
+\[
+\nabla_{x_t}
+\log p_\phi(c\mid x_t)
+\]
+引导扩散轨迹朝目标类别移动。
+
+缺点是还需要一个适用于不同噪声强度的分类器。
+
+\section{Classifier-Free Guidance}
+
+更常见的方法是在训练中随机丢弃条件，使同一网络同时学会：
+\[
+\epsilon_\theta(x_t,t,c)
+\]
+与：
+\[
+\epsilon_\theta(x_t,t,\varnothing).
+\]
+
+推理时：
+\[
+\hat\epsilon
+=
+\epsilon_{\text{uncond}}
++
+w(
+\epsilon_{\text{cond}}
+-
+\epsilon_{\text{uncond}}
+).
+\]
+
+当 \(w\) 增大时，条件一致性通常增强，但多样性可能下降。
+
+\section{潜空间扩散}
+
+直接在像素：
+\[
+x:(3,H,W)
+\]
+上扩散计算昂贵。
+
+先用 autoencoder 压缩：
+\[
+z=E(x),
+\]
+在低维潜空间上做：
+\[
+z_T\rightarrow\cdots\rightarrow z_0,
+\]
+最后：
+\[
+\hat x=D(z_0).
+\]
+
+这样显著降低空间分辨率和计算量。
+
+\section{为什么潜空间压缩不能过度}
+
+若 autoencoder 丢失太多细节，即使扩散过程完美，最终 decoder 也无法恢复。
+
+因此 latent diffusion 的质量取决于两部分：
+\[
+\text{latent representation quality}
++
+\text{diffusion quality}.
+\]
+
+这提醒我们，生成系统必须分模块评测。
+
+\input{core/fragments/ch09_generative_advanced}
+
+\section{Flow Matching}
+
+扩散模型使用随机微分过程；Flow Matching 关注学习一个连续速度场：
+\[
+\frac{dx_t}{dt}
+=
+v_\theta(x_t,t),
+\]
+把简单分布连续运输到数据分布。
+
+训练时可以构造连接噪声和数据的概率路径，并让网络拟合目标速度：
+\[
+L
+=
+\E
+\left[
+\|
+v_\theta(x_t,t)
+-
+u_t(x_t)
+\|^2
+\right].
+\]
+
+推理时通过 ODE 数值积分：
+\[
+x_0
+\rightarrow
+x_1.
+\]
+
+\section{Rectified Flow 的直觉}
+
+一种直观路径是线性插值：
+\[
+x_t
+=
+(1-t)x_0
++
+t x_1,
+\]
+其中 \(x_0\) 来自噪声，\(x_1\) 来自数据。
+
+若模型学会：
+\[
+v(x_t,t)
+\approx
+x_1-x_0,
+\]
+就可以学习较“直”的运输轨迹。
+
+更直的轨迹通常意味着用较少数值积分步就能得到较好样本。
+
+\section{扩散与 Flow 的统一视角}
+
+两类方法都在学习：
+\[
+\boxed{
+\text{如何把简单分布运输到复杂数据分布}.
+}
+\]
+
+差别在于：
+\begin{itemize}
+  \item 使用随机 SDE 还是确定性 ODE；
+  \item 预测噪声、score、velocity 还是其他参数化；
+  \item 训练路径与采样器如何设计。
+\end{itemize}
+
+\section{一致性模型与少步生成}
+
+如果一个模型能直接预测：
+\[
+x_t
+\rightarrow
+x_0
+\]
+或保持同一轨迹不同时间点输出一致，就可能把多步扩散蒸馏成少步甚至一步生成。
+
+其核心价值是降低：
+\[
+\text{latency}.
+\]
+
+但少步生成往往需要额外蒸馏或训练技巧，并可能产生质量—速度权衡。
+
+\section{条件控制与结构约束}
+
+文本 prompt 只是最弱的一类控制。
+
+真实生成系统还可能加入：
+\begin{itemize}
+  \item 参考图；
+  \item pose；
+  \item segmentation；
+  \item depth；
+  \item edge；
+  \item camera parameters；
+  \item 物理约束。
+\end{itemize}
+
+这说明现代生成模型逐渐从：
+\[
+\text{自由采样}
+\]
+发展为：
+\[
+\text{可控条件生成}.
+\]
+
+\section{生成模型的记忆问题}
+
+如果模型容量大、数据重复多，可能复现训练样本。
+
+评测可包含：
+\begin{itemize}
+  \item 最近邻检索；
+  \item 训练集相似度；
+  \item membership inference；
+  \item 特定敏感样本重现测试。
+\end{itemize}
+
+“生成结果看起来不完全一样”并不能自动证明没有记忆。
+
+\section{版权与数据来源}
+
+生成模型的数据治理必须记录：
+\begin{itemize}
+  \item 数据来源；
+  \item 许可；
+  \item 过滤流程；
+  \item opt-out 机制；
+  \item 敏感内容；
+  \item 去重。
+\end{itemize}
+
+这属于生成系统设计的一部分，而不是训练完成后的附加说明。
+
+\section{生成模型的系统评价}
+
+至少同时考虑：
+\[
+\text{quality},
+\quad
+\text{diversity},
+\quad
+\text{controllability},
+\quad
+\text{latency},
+\quad
+\text{memory},
+\quad
+\text{safety}.
+\]
+
+不存在一个单一指标能够完整表示生成系统质量。
+
+\begin{summarybox}
+进阶生成模型可以从“概率流”理解：扩散通过逐步去噪学习逆过程，score 方法学习密度梯度，Flow Matching 学习连续运输速度场，蒸馏与一致性方法再进一步压缩采样步数。现代生成系统的关键不只是样本质量，还包括条件控制、推理速度、数据治理与安全边界。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 从 \(\bar\alpha_t\) 推导 \(x_t\) 的闭式加噪表达式。
+  \item 比较 DDPM 和 DDIM 在随机性与采样步数上的差别。
+  \item 解释 classifier-free guidance 中 \(w\) 增大为何可能降低多样性。
+  \item 用 ODE 视角解释 Flow Matching 的采样过程。
+  \item 设计一个比较扩散模型“质量—延迟”Pareto 曲线的实验。
+\end{enumerate}
+\end{exercisebox}

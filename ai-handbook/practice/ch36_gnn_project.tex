@@ -1,0 +1,603 @@
+\chapter{图神经网络实践：从邻接矩阵到节点分类}
+\chapterlead{这一章不依赖图神经网络专用库。我们先用 NumPy/PyTorch 构造一个小图，手写邻接归一化和 GCN 层，再完成节点分类。理解后再迁移到 PyTorch Geometric 等成熟库。}
+
+\begin{learninggoals}
+\begin{enumerate}
+\item 把边列表转成邻接矩阵；
+\item 实现 self-loop 和对称归一化；
+\item 手写 GCN forward；
+\item 正确进行节点级 train/val/test mask；
+\item 理解专用图学习库解决了哪些规模化问题。
+\end{enumerate}
+\end{learninggoals}
+
+\section{构造一个小图}
+
+假设 6 个节点：
+\begin{lstlisting}
+edges = [
+    (0, 1),
+    (0, 2),
+    (1, 2),
+    (2, 3),
+    (3, 4),
+    (3, 5),
+    (4, 5)
+]
+\end{lstlisting}
+
+无向图要同时加入：
+\[
+(i,j)
+\quad\text{和}\quad
+(j,i).
+\]
+
+\section{邻接矩阵}
+
+\begin{lstlisting}
+import numpy as np
+
+num_nodes = 6
+
+A = np.zeros(
+    (num_nodes, num_nodes),
+    dtype=np.float32
+)
+
+for i, j in edges:
+    A[i, j] = 1.0
+    A[j, i] = 1.0
+
+print(A)
+\end{lstlisting}
+
+shape：
+\[
+A:(N,N).
+\]
+
+\section{节点特征}
+
+每个节点 4 维：
+\begin{lstlisting}
+rng = np.random.default_rng(42)
+
+X = rng.normal(
+    size=(num_nodes, 4)
+).astype(
+    np.float32
+)
+\end{lstlisting}
+
+\[
+X:(N,D).
+\]
+
+\section{加入 Self-Loop}
+
+\begin{lstlisting}
+A_tilde = (
+    A
+    + np.eye(
+        num_nodes,
+        dtype=np.float32
+    )
+)
+\end{lstlisting}
+
+这样节点更新时也保留自己的信息。
+
+\section{度矩阵}
+
+\begin{lstlisting}
+degree = A_tilde.sum(
+    axis=1
+)
+
+D_inv_sqrt = np.diag(
+    1.0
+    / np.sqrt(
+        degree
+    )
+)
+\end{lstlisting}
+
+归一化：
+\begin{lstlisting}
+A_norm = (
+    D_inv_sqrt
+    @ A_tilde
+    @ D_inv_sqrt
+)
+\end{lstlisting}
+
+对应：
+\[
+\hat A
+=
+\tilde D^{-1/2}
+\tilde A
+\tilde D^{-1/2}.
+\]
+
+\section{检查归一化矩阵}
+
+\begin{lstlisting}
+print(
+    A_norm.shape
+)
+
+print(
+    np.isfinite(
+        A_norm
+    ).all()
+)
+\end{lstlisting}
+
+若有孤立节点但已经加 self-loop，度至少为 1。
+
+\section{一层 GCN 的矩阵实现}
+
+理论：
+\[
+H'
+=
+\sigma(
+\hat A H W
+).
+\]
+
+PyTorch：
+\begin{lstlisting}
+import torch
+from torch import nn
+
+A_norm = torch.tensor(
+    A_norm,
+    dtype=torch.float32
+)
+
+X = torch.tensor(
+    X,
+    dtype=torch.float32
+)
+
+D = X.shape[1]
+H = 8
+
+W = torch.randn(
+    D,
+    H,
+    requires_grad=True
+) * 0.1
+\end{lstlisting}
+
+注意直接乘 \texttt{requires\_grad=True} tensor 会使结果不是叶节点。正式模型应使用 \texttt{nn.Parameter} 或 \texttt{nn.Linear}。
+
+\section{GCN Layer}
+
+\begin{lstlisting}
+class GCNLayer(nn.Module):
+    def __init__(
+        self,
+        in_dim,
+        out_dim
+    ):
+        super().__init__()
+
+        self.linear = nn.Linear(
+            in_dim,
+            out_dim,
+            bias=False
+        )
+
+    def forward(
+        self,
+        x,
+        adj_norm
+    ):
+        x = adj_norm @ x
+        x = self.linear(x)
+
+        return x
+\end{lstlisting}
+
+也可以先：
+\[
+HW
+\]
+再乘邻接，因为矩阵乘法满足结合律：
+\[
+\hat A(HW)
+=
+(\hat A H)W.
+\]
+
+\section{两层 GCN}
+
+\begin{lstlisting}
+import torch.nn.functional as F
+
+class GCN(nn.Module):
+    def __init__(
+        self,
+        in_dim,
+        hidden_dim,
+        num_classes
+    ):
+        super().__init__()
+
+        self.gcn1 = GCNLayer(
+            in_dim,
+            hidden_dim
+        )
+
+        self.gcn2 = GCNLayer(
+            hidden_dim,
+            num_classes
+        )
+
+    def forward(
+        self,
+        x,
+        adj_norm
+    ):
+        x = self.gcn1(
+            x,
+            adj_norm
+        )
+
+        x = F.relu(x)
+
+        x = self.gcn2(
+            x,
+            adj_norm
+        )
+
+        return x
+\end{lstlisting}
+
+输出：
+\[
+(N,C).
+\]
+
+每个节点一个分类 logits。
+
+\section{节点标签与 Mask}
+
+假设：
+\begin{lstlisting}
+y = torch.tensor(
+    [0, 0, 0, 1, 1, 1],
+    dtype=torch.long
+)
+\end{lstlisting}
+
+只有部分节点用于训练：
+\begin{lstlisting}
+train_mask = torch.tensor(
+    [1, 1, 0, 1, 0, 0],
+    dtype=torch.bool
+)
+
+val_mask = torch.tensor(
+    [0, 0, 1, 0, 1, 0],
+    dtype=torch.bool
+)
+
+test_mask = torch.tensor(
+    [0, 0, 0, 0, 0, 1],
+    dtype=torch.bool
+)
+\end{lstlisting}
+
+在真实数据中 mask 必须根据严格评测协议建立。
+
+\section{训练 Loss}
+
+\begin{lstlisting}
+model = GCN(
+    in_dim=X.shape[1],
+    hidden_dim=16,
+    num_classes=2
+)
+
+optimizer = torch.optim.Adam(
+    model.parameters(),
+    lr=1e-2,
+    weight_decay=5e-4
+)
+
+for epoch in range(300):
+    model.train()
+
+    logits = model(
+        X,
+        A_norm
+    )
+
+    loss = F.cross_entropy(
+        logits[train_mask],
+        y[train_mask]
+    )
+
+    optimizer.zero_grad()
+    loss.backward()
+    optimizer.step()
+
+    if epoch % 50 == 0:
+        print(
+            epoch,
+            loss.item()
+        )
+\end{lstlisting}
+
+注意：
+\[
+\text{整个图参与 message passing}
+\]
+但只有 train mask 节点产生监督 loss。
+
+\section{Transductive 的含义}
+
+上面训练时可以看到验证/测试节点的：
+\begin{itemize}
+\item 特征；
+\item 图连接。
+\end{itemize}
+
+但看不到它们标签。
+
+这叫 transductive node classification。
+
+如果真实任务要求未来新增完全未知节点，则需要 inductive setting，并重新设计数据划分。
+
+\section{节点准确率}
+
+\begin{lstlisting}
+@torch.no_grad()
+def accuracy(
+    model,
+    X,
+    A_norm,
+    y,
+    mask
+):
+    model.eval()
+
+    logits = model(
+        X,
+        A_norm
+    )
+
+    pred = logits.argmax(
+        dim=1
+    )
+
+    return (
+        pred[mask]
+        == y[mask]
+    ).float().mean().item()
+\end{lstlisting}
+
+\section{为什么密集邻接矩阵不能扩展}
+
+若有：
+\[
+N=10^6
+\]
+节点，密集：
+\[
+A:(10^6,10^6)
+\]
+不可能存储。
+
+真实图非常稀疏，只存边：
+\[
+O(|E|)
+\]
+而不是：
+\[
+O(N^2).
+\]
+
+专用图学习库使用 sparse tensor / edge index 实现邻居聚合。
+
+\section{Edge Index 表示}
+
+常见：
+\[
+edge\_index:(2,E).
+\]
+
+第一行 source，第二行 destination。
+
+例如：
+\begin{lstlisting}
+edge_index = torch.tensor([
+    [0, 0, 1, 2],
+    [1, 2, 2, 3]
+])
+\end{lstlisting}
+
+无向图通常需要显式加入反向边，或调用库的无向化工具。
+
+\section{安装 PyTorch Geometric}
+
+环境允许时：
+\begin{lstlisting}
+!pip install \
+    torch-geometric
+\end{lstlisting}
+
+但专用包安装可能依赖 PyTorch/CUDA 版本，应以当前官方安装说明为准。
+
+\section{PyG 的 GCNConv 概念}
+
+典型：
+\begin{lstlisting}
+from torch_geometric.nn import (
+    GCNConv
+)
+
+class PyGGCN(nn.Module):
+    def __init__(
+        self,
+        in_dim,
+        hidden_dim,
+        num_classes
+    ):
+        super().__init__()
+
+        self.conv1 = GCNConv(
+            in_dim,
+            hidden_dim
+        )
+
+        self.conv2 = GCNConv(
+            hidden_dim,
+            num_classes
+        )
+
+    def forward(
+        self,
+        x,
+        edge_index
+    ):
+        x = F.relu(
+            self.conv1(
+                x,
+                edge_index
+            )
+        )
+
+        return self.conv2(
+            x,
+            edge_index
+        )
+\end{lstlisting}
+
+原理与手写 GCN 相同，但底层避免构造完整 \(N\times N\) 邻接矩阵。
+
+\section{图级分类}
+
+每个样本是一张图，模型先得到节点表示，再：
+\[
+h_G
+=
+\operatorname{pool}
+(
+h_1,\ldots,h_N
+).
+\]
+
+例如 mean pooling：
+\[
+h_G
+=
+\frac1N
+\sum_i h_i.
+\]
+
+然后：
+\[
+\hat y
+=
+W h_G+b.
+\]
+
+分子性质预测就是典型图级任务。
+
+\section{Link Prediction}
+
+先得到节点 embedding：
+\[
+z_i.
+\]
+
+边分数：
+\[
+s_{ij}
+=
+z_i^\top z_j.
+\]
+
+训练需要正边和负边。
+
+最容易犯的错误是随机切分边后，却让 message passing 使用完整图，从而把 test edge 结构泄漏到训练。
+
+\section{图上的数据泄漏}
+
+必须问：
+\begin{itemize}
+\item 测试节点是否在训练图中？
+\item 测试边是否被训练传播看见？
+\item 同一分子 scaffold 是否跨集合？
+\item 时间未来边是否泄漏？
+\end{itemize}
+
+图学习的数据划分比普通 IID 表格更需要任务定义。
+
+\section{Oversmoothing 实验}
+
+训练不同层数：
+\[
+L=2,4,8,16.
+\]
+
+记录：
+\begin{itemize}
+\item 验证准确率；
+\item 节点 embedding 两两 cosine similarity。
+\end{itemize}
+
+如果层数增加后节点表示趋于相似，可以直观看到 oversmoothing。
+
+\section{本章项目路线}
+
+可以选择：
+\begin{enumerate}
+\item Cora 节点分类；
+\item 小分子图分类；
+\item 交通图预测；
+\item 知识图谱 link prediction。
+\end{enumerate}
+
+报告必须说明：
+\begin{itemize}
+\item 图是什么；
+\item 节点/边特征是什么；
+\item 数据划分协议；
+\item message passing 层数；
+\item baseline；
+\item 指标；
+\item 失败模式。
+\end{itemize}
+
+\begin{summarybox}
+图神经网络实践的关键不是背 GCN API，而是理解：
+\[
+\boxed{
+\text{graph structure}
+\rightarrow
+\text{neighbor aggregation}
+\rightarrow
+\text{node representation}
+\rightarrow
+\text{node/edge/graph task}.
+}
+\]
+数据是否泄漏、评测是 transductive 还是 inductive，必须比模型名称更先明确。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+\item 用 5--10 个节点手工构造图并计算归一化邻接矩阵。
+\item 手写两层 GCN 并完成节点分类。
+\item 把 dense adjacency 改写成 edge-index 思维。
+\item 比较 2、4、8 层 GCN 的表现和 embedding 相似度。
+\item 设计一个严格的 link prediction train/val/test 划分。
+\end{enumerate}
+\end{exercisebox}

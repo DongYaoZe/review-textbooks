@@ -1,0 +1,634 @@
+\chapter{评测与 MLOps：把一次实验变成可维护系统}
+\chapterlead{研究型 Notebook 能证明一个想法；可维护系统还必须知道“哪份数据、哪版代码、哪个模型、什么配置产生了这个结果”。本章把版本、配置、日志、测试、模型注册、监控和回归评测组织成最小 MLOps 工作流。}
+
+\begin{learninggoals}
+\begin{enumerate}
+\item 为实验建立配置和运行目录；
+\item 保存数据/代码/模型版本信息；
+\item 建立离线评测与回归测试；
+\item 理解 model registry、shadow/canary 与 rollback；
+\item 构建最小监控面板所需指标。
+\end{enumerate}
+\end{learninggoals}
+
+\section{为什么 Notebook 不是最终交付}
+
+Notebook 适合：
+\begin{itemize}
+\item 探索；
+\item 图表；
+\item 教学；
+\item 快速验证。
+\end{itemize}
+
+但正式项目还需要：
+\begin{itemize}
+\item 可重复命令；
+\item 自动测试；
+\item 固定配置；
+\item 日志；
+\item 版本化产物。
+\end{itemize}
+
+\section{推荐项目结构}
+
+\begin{verbatim}
+project/
+  README.md
+  requirements.txt
+  configs/
+    baseline.json
+  src/
+    data.py
+    model.py
+    train.py
+    evaluate.py
+    predict.py
+  tests/
+  notebooks/
+  artifacts/
+  reports/
+\end{verbatim}
+
+\section{配置文件}
+
+\begin{lstlisting}
+{
+  "seed": 42,
+  "batch_size": 128,
+  "learning_rate": 0.001,
+  "epochs": 20,
+  "model": "small_cnn"
+}
+\end{lstlisting}
+
+读取：
+\begin{lstlisting}
+import json
+
+with open(
+    "configs/baseline.json",
+    "r",
+    encoding="utf-8"
+) as f:
+    config = json.load(f)
+\end{lstlisting}
+
+核心原则：
+\[
+\boxed{
+\text{重要超参数不应散落在代码各处}.
+}
+\]
+
+\section{Run Directory}
+
+\begin{lstlisting}
+from datetime import datetime
+from pathlib import Path
+
+run_id = datetime.now().strftime(
+    "%Y%m%d_%H%M%S"
+)
+
+run_dir = Path(
+    "artifacts"
+) / run_id
+
+run_dir.mkdir(
+    parents=True,
+    exist_ok=False
+)
+
+print(run_dir)
+\end{lstlisting}
+
+每次实验独立目录，避免覆盖。
+
+\section{保存配置快照}
+
+\begin{lstlisting}
+with open(
+    run_dir / "config.json",
+    "w",
+    encoding="utf-8"
+) as f:
+    json.dump(
+        config,
+        f,
+        indent=2,
+        ensure_ascii=False
+    )
+\end{lstlisting}
+
+即使之后修改原 config，旧 run 仍保留当时实际设置。
+
+\section{记录环境}
+
+\begin{lstlisting}
+import sys
+import torch
+import numpy as np
+
+env = {
+    "python":
+        sys.version,
+    "torch":
+        torch.__version__,
+    "numpy":
+        np.__version__,
+    "cuda":
+        torch.version.cuda,
+    "device":
+        torch.cuda.get_device_name(0)
+        if torch.cuda.is_available()
+        else "cpu"
+}
+\end{lstlisting}
+
+保存：
+\begin{lstlisting}
+with open(
+    run_dir / "environment.json",
+    "w",
+    encoding="utf-8"
+) as f:
+    json.dump(
+        env,
+        f,
+        indent=2
+    )
+\end{lstlisting}
+
+\section{Git Commit}
+
+如果项目用 Git：
+\begin{lstlisting}
+import subprocess
+
+def git_commit():
+    try:
+        return subprocess.check_output(
+            [
+                "git",
+                "rev-parse",
+                "HEAD"
+            ],
+            text=True
+        ).strip()
+    except Exception:
+        return None
+\end{lstlisting}
+
+保存 commit hash 可以定位模型对应的代码版本。
+
+\section{数据版本}
+
+仅记录：
+\begin{lstlisting}
+data.csv
+\end{lstlisting}
+不够，因为文件内容可能变化。
+
+简单方法是计算 hash：
+\begin{lstlisting}
+import hashlib
+
+def sha256_file(path):
+    h = hashlib.sha256()
+
+    with open(
+        path,
+        "rb"
+    ) as f:
+        while True:
+            block = f.read(
+                1024 * 1024
+            )
+
+            if not block:
+                break
+
+            h.update(block)
+
+    return h.hexdigest()
+\end{lstlisting}
+
+模型报告中记录数据 hash。
+
+\section{训练日志必须是机器可读的}
+
+不要只有终端输出：
+\begin{lstlisting}
+print(
+    "epoch 1 loss ..."
+)
+\end{lstlisting}
+
+同时保存 CSV/JSON：
+\begin{lstlisting}
+rows = []
+
+rows.append({
+    "epoch": epoch,
+    "train_loss": train_loss,
+    "val_loss": val_loss,
+    "val_acc": val_acc
+})
+\end{lstlisting}
+
+最后：
+\begin{lstlisting}
+pd.DataFrame(
+    rows
+).to_csv(
+    run_dir / "metrics.csv",
+    index=False
+)
+\end{lstlisting}
+
+\section{Best Checkpoint}
+
+\begin{lstlisting}
+if val_score > best_score:
+    best_score = val_score
+
+    torch.save(
+        {
+            "model":
+                model.state_dict(),
+            "config":
+                config,
+            "score":
+                best_score
+        },
+        run_dir / "best.pt"
+    )
+\end{lstlisting}
+
+不要默认使用最后一轮。
+
+\section{单元测试：数据}
+
+例如：
+\begin{lstlisting}
+def test_dataset_shape():
+    x, y = dataset[0]
+
+    assert x.ndim == 3
+    assert y.ndim == 0
+\end{lstlisting}
+
+标签范围：
+\begin{lstlisting}
+def test_label_range():
+    labels = [
+        dataset[i][1]
+        for i in range(
+            min(
+                100,
+                len(dataset)
+            )
+        )
+    ]
+
+    assert min(labels) >= 0
+    assert max(labels) < num_classes
+\end{lstlisting}
+
+\section{单元测试：模型}
+
+\begin{lstlisting}
+def test_model_shape():
+    model = build_model()
+
+    x = torch.randn(
+        4,
+        3,
+        32,
+        32
+    )
+
+    y = model(x)
+
+    assert y.shape == (
+        4,
+        num_classes
+    )
+\end{lstlisting}
+
+\section{数值健康测试}
+
+\begin{lstlisting}
+def test_forward_finite():
+    model = build_model()
+
+    x = torch.randn(
+        2,
+        3,
+        32,
+        32
+    )
+
+    y = model(x)
+
+    assert torch.isfinite(
+        y
+    ).all()
+\end{lstlisting}
+
+\section{过拟合小数据作为集成测试}
+
+不是传统 unit test，但非常有价值。
+
+取 32 个样本，训练若干步，要求：
+\[
+L_{\mathrm{final}}
+<
+\alpha
+L_{\mathrm{initial}}.
+\]
+
+如果新代码改动后连小 batch 都学不会，很可能训练链路被破坏。
+
+\section{Golden Set}
+
+保存一小组高质量、固定输入：
+\[
+G=
+\{(x_i,y_i)\}.
+\]
+
+每次新模型都必须在 golden set 上评估。
+
+它不替代完整测试集，而是用于快速发现回归：
+\begin{itemize}
+\item 关键样本突然失败；
+\item 预处理改变；
+\item 类别映射错位。
+\end{itemize}
+
+\section{模型对比表}
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Run & Val & Test & Latency & Params\\
+\midrule
+baseline & 0.81 & 0.80 & 2.1ms & 0.2M\\
+model-A & 0.85 & 0.84 & 6.4ms & 2.1M\\
+model-B & 0.86 & 0.85 & 28ms & 40M\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+这比只报告最高 test score 更接近真实决策。
+
+\section{回归测试}
+
+假设当前生产模型：
+\[
+M_{\mathrm{prod}}.
+\]
+
+候选：
+\[
+M_{\mathrm{new}}.
+\]
+
+上线前自动检查：
+\begin{itemize}
+\item 主指标不低于阈值；
+\item 关键 subgroup 不退化；
+\item latency 不超过预算；
+\item 模型大小不过限；
+\item golden examples 无严重回归。
+\end{itemize}
+
+\section{Model Registry 的概念}
+
+每个模型版本应有：
+\begin{itemize}
+\item model id；
+\item training run id；
+\item metrics；
+\item artifact path；
+\item status；
+\item approved by；
+\item creation time。
+\end{itemize}
+
+状态可设计为：
+\[
+\text{candidate}
+\rightarrow
+\text{staging}
+\rightarrow
+\text{production}
+\rightarrow
+\text{archived}.
+\]
+
+\section{Shadow Deployment}
+
+新模型接收真实流量，但不影响用户决策。
+
+同时运行：
+\[
+M_{\mathrm{prod}}(x),
+\qquad
+M_{\mathrm{shadow}}(x).
+\]
+
+比较：
+\begin{itemize}
+\item 输出差异；
+\item latency；
+\item 错误；
+\item 资源占用。
+\end{itemize}
+
+这是低风险上线验证方式。
+
+\section{Canary Deployment}
+
+只让少量真实流量进入新模型，例如：
+\[
+1\%\rightarrow5\%\rightarrow20\%.
+\]
+
+如果指标异常立即 rollback。
+
+它比一次性 100\% 上线更安全。
+
+\section{线上指标}
+
+系统指标：
+\begin{itemize}
+\item P50/P95/P99 latency；
+\item error rate；
+\item throughput；
+\item GPU/CPU memory。
+\end{itemize}
+
+数据指标：
+\begin{itemize}
+\item 输入长度；
+\item 缺失率；
+\item 类别/特征分布；
+\item OOD score。
+\end{itemize}
+
+模型指标：
+\begin{itemize}
+\item 预测类别分布；
+\item 置信度；
+\item 有标签后实际性能。
+\end{itemize}
+
+\section{Data Drift}
+
+可以比较训练和线上分布。
+
+数值变量可比较：
+\[
+\mu,\sigma,\text{quantiles}.
+\]
+
+类别变量比较频率。
+
+也可以使用统计距离，但：
+\[
+\text{drift}
+\not\Rightarrow
+\text{performance drop}.
+\]
+
+Drift 是调查信号，不是自动判决。
+
+\section{Concept Drift}
+
+更严重的是：
+\[
+p(y\mid x)
+\]
+本身改变。
+
+例如用户行为规律改变，即使：
+\[
+p(x)
+\]
+看起来差不多，模型也会失效。
+
+检测 concept drift 通常需要延迟标签或业务反馈。
+
+\section{告警不要过于敏感}
+
+若每一点小波动都报警，团队会产生 alert fatigue。
+
+应为指标设置：
+\begin{itemize}
+\item 合理阈值；
+\item 持续时间；
+\item 严重级别；
+\item 明确处理流程。
+\end{itemize}
+
+\section{Rollback}
+
+新版本失败时必须能恢复上一稳定版本。
+
+因此生产模型不能只有：
+\begin{lstlisting}
+model.pt
+\end{lstlisting}
+
+而应该有版本：
+\begin{verbatim}
+models/
+  model_v12/
+  model_v13/
+  model_v14/
+\end{verbatim}
+
+并能明确当前 active version。
+
+\section{Model Card}
+
+至少写：
+\begin{itemize}
+\item 模型用途；
+\item 不建议用途；
+\item 训练数据；
+\item 指标；
+\item subgroup 表现；
+\item 风险；
+\item 输入输出；
+\item 版本。
+\end{itemize}
+
+\section{从科研到工程的证据链}
+
+一项可复现工作应该能够追溯：
+\[
+\boxed{
+\text{data hash}
+\rightarrow
+\text{code commit}
+\rightarrow
+\text{config}
+\rightarrow
+\text{run}
+\rightarrow
+\text{checkpoint}
+\rightarrow
+\text{report}.
+}
+\]
+
+缺少其中任一环，数月后都可能无法解释“这个模型到底怎么来的”。
+
+\section{最终最小 MLOps 清单}
+
+\begin{checklistbox}
+\begin{enumerate}
+\item 配置是否文件化？
+\item 数据版本是否可识别？
+\item 代码 commit 是否记录？
+\item 指标是否机器可读？
+\item best checkpoint 是否保存？
+\item 数据/模型是否有测试？
+\item 是否有 golden set？
+\item 新模型是否通过 regression gate？
+\item 线上是否有监控？
+\item 是否能 rollback？
+\end{enumerate}
+\end{checklistbox}
+
+\begin{summarybox}
+MLOps 的核心不是某个商业平台，而是可追溯性和自动化纪律：
+\[
+\boxed{
+\text{version}
++
+\text{test}
++
+\text{registry}
++
+\text{monitor}
++
+\text{rollback}.
+}
+\]
+当项目从一次实验变成持续演化的系统，这些能力和模型本身同样重要。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+\item 为一个现有项目加入 config.json 和 run directory。
+\item 保存数据 SHA256、环境版本和 Git commit。
+\item 写三个数据测试和三个模型测试。
+\item 设计 production/candidate 的 regression gate。
+\item 为线上系统列出 5 个系统指标、5 个数据指标和 3 个模型指标。
+\end{enumerate}
+\end{exercisebox}

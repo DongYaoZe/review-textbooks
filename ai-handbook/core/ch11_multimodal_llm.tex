@@ -1,0 +1,436 @@
+\chapter{多模态大模型}
+\chapterlead{多模态大模型把语言模型的通用推理与图像、视频、语音等感知信号连接起来。关键不是简单“把图像转成文字”，而是设计视觉/音频编码器、模态投影、跨模态对齐、指令数据和统一生成接口。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解视觉编码器、projector/Q-Former 与 LLM 的典型组合；
+  \item 理解图文对比预训练、对齐训练和多模态指令微调；
+  \item 理解视觉 token 数、分辨率、OCR、视频与长上下文成本；
+  \item 理解 grounding、多模态幻觉与视觉证据缺失；
+  \item 理解多模态大模型从感知到工具/行动系统的连接。
+\end{enumerate}
+\end{learninggoals}
+
+\section{从多模态表示到多模态大模型}
+
+早期多模态学习常针对单任务：
+\[
+(\text{image},\text{text})
+\rightarrow
+\text{retrieval/classification}.
+\]
+
+多模态大模型进一步追求统一接口：
+\[
+(\text{image/video/audio},\text{text prompt})
+\rightarrow
+\text{text/action}.
+\]
+
+语言模型成为一个通用解码器和推理中枢，而视觉/音频 encoder 把不同模态转换为 LLM 能读取的表示。
+
+\input{core/fragments/ch11_multimodal}
+
+\section{典型视觉语言大模型架构}
+
+一种常见结构：
+\[
+I
+\rightarrow
+f_{\mathrm{vision}}
+\rightarrow
+Z_v
+\rightarrow
+P
+\rightarrow
+\tilde Z_v
+\rightarrow
+\mathrm{LLM}.
+\]
+
+其中：
+\begin{itemize}
+  \item \(f_{\mathrm{vision}}\)：视觉 encoder；
+  \item \(Z_v\)：视觉 token；
+  \item \(P\)：projector 或 adapter；
+  \item \(\tilde Z_v\)：映射到 LLM hidden dimension 的表示。
+\end{itemize}
+
+语言 token 与视觉 token 之后可以共同参与 Transformer 计算。
+
+\section{Linear Projector}
+
+最简单 projector：
+\[
+\tilde Z_v
+=
+Z_v W+b.
+\]
+
+如果视觉维度：
+\[
+D_v,
+\]
+LLM 隐藏维度：
+\[
+D_l,
+\]
+则：
+\[
+W:(D_v,D_l).
+\]
+
+它参数少、训练稳定，是非常强的基线。
+
+\section{MLP Projector}
+
+更复杂：
+\[
+\tilde Z_v
+=
+W_2
+\sigma(
+W_1Z_v
+).
+\]
+
+MLP 能提供非线性对齐，但也增加参数与过拟合风险。
+
+如果数据规模有限，不应默认更复杂 projector 一定更好。
+
+\section{Query Transformer / Q-Former}
+
+另一条路线使用少量 learnable query：
+\[
+Q:(M,D),
+\]
+通过 cross-attention 从大量视觉 token 中提取固定数量表示：
+\[
+Z_q
+=
+\operatorname{CrossAttn}(Q,Z_v,Z_v).
+\]
+
+这样可以把：
+\[
+T_v\gg M
+\]
+的大量图像 token 压缩成更少的视觉语义 token。
+
+\section{为什么视觉 Token 很贵}
+
+若图像大小：
+\[
+H\times W,
+\]
+patch：
+\[
+P\times P,
+\]
+则视觉 token 数近似：
+\[
+T_v
+=
+\frac{H}{P}
+\frac{W}{P}.
+\]
+
+分辨率翻倍：
+\[
+H,W\rightarrow2H,2W,
+\]
+token 数约变为：
+\[
+4T_v.
+\]
+
+如果视觉 token 直接进入 LLM，全局 attention 和 KV cache 都会显著增加。
+
+\section{动态分辨率}
+
+固定把所有图像缩放到同一低分辨率会损失：
+\begin{itemize}
+  \item 小字；
+  \item 图表；
+  \item UI；
+  \item 远处小目标。
+\end{itemize}
+
+一种做法是把高分辨率图像切成多个 tile，再分别编码。
+
+但 tile 数增加也会推高 token 数，因此需要在：
+\[
+\text{细节}
+\quad\leftrightarrow\quad
+\text{计算成本}
+\]
+之间权衡。
+
+\section{多模态训练的三阶段视角}
+
+\paragraph{阶段一：模态表示}
+视觉 encoder 先在图像数据上预训练。
+
+\paragraph{阶段二：跨模态对齐}
+训练 projector/Q-Former，使视觉信息能被语言模型读取。
+
+\paragraph{阶段三：多模态指令微调}
+使用：
+\[
+(\text{image},\text{instruction},\text{answer})
+\]
+让模型学会问答、OCR、图表、推理等交互格式。
+
+不同系统可以合并或调整这些阶段，但这种分层视角有助于定位问题。
+
+\section{冻结还是训练视觉 Encoder}
+
+如果视觉 encoder 已有强预训练：
+\[
+\text{freeze vision}
+\]
+可以降低训练成本并减少灾难性遗忘。
+
+若下游视觉域差异很大：
+\[
+\text{fine-tune vision}
+\]
+可能更好。
+
+可以采用逐步策略：
+\begin{enumerate}
+  \item 先冻结视觉与 LLM，只训 projector；
+  \item 再解冻部分高层；
+  \item 最后根据数据量决定是否全量联合微调。
+\end{enumerate}
+
+\section{图文预训练与指令数据}
+
+图文 caption 数据适合学习：
+\[
+\text{image}
+\leftrightarrow
+\text{text semantics}.
+\]
+
+但 caption 通常只是描述，不代表用户问答。
+
+例如：
+\begin{quote}
+“一只狗站在草地上。”
+\end{quote}
+
+并不能自动教会模型回答：
+\begin{quote}
+“狗在画面左侧还是右侧？”
+\end{quote}
+
+因此 instruction data 需要覆盖任务结构与交互方式。
+
+\section{OCR 与文档理解}
+
+普通自然图像识别偏向对象和场景；文档图像更需要：
+\begin{itemize}
+  \item 小字号文字；
+  \item 表格结构；
+  \item 版面位置；
+  \item 阅读顺序；
+  \item 图文混排。
+\end{itemize}
+
+因此文档 MLLM 往往需要更高分辨率、OCR 预训练或专门 layout 表示。
+
+\section{图表与科学图像}
+
+回答图表问题可能需要：
+\[
+\text{视觉识别}
++
+\text{结构抽取}
++
+\text{数值推理}.
+\]
+
+如果模型只是根据语言模式猜答案，而没有正确读取坐标轴和数据点，就会产生“看似合理”的错误。
+
+因此应构造：
+\begin{itemize}
+  \item 数值精确性；
+  \item 单位；
+  \item 图例；
+  \item 视觉 grounding
+\end{itemize}
+专门评测。
+
+\section{视频多模态}
+
+视频输入增加：
+\[
+T_{\mathrm{frame}}.
+\]
+
+如果每帧有 \(P\) 个视觉 token，总量：
+\[
+T_v
+=
+T_{\mathrm{frame}}P.
+\]
+
+直接输入所有帧代价巨大，因此需要：
+\begin{itemize}
+  \item 帧采样；
+  \item temporal pooling；
+  \item 视频 encoder；
+  \item 事件级 token 压缩。
+\end{itemize}
+
+还必须区分静态视觉问题和真正需要时间顺序的问题。
+
+\section{语音多模态}
+
+语音系统可以采用：
+\[
+\text{audio}
+\rightarrow
+\text{speech encoder}
+\rightarrow
+\text{LLM}.
+\]
+
+或：
+\[
+\text{audio}
+\rightarrow
+\text{text ASR}
+\rightarrow
+\text{LLM}.
+\]
+
+端到端音频模型可能保留：
+\begin{itemize}
+  \item 语气；
+  \item 音色；
+  \item 非语言声音；
+  \item 情绪线索。
+\end{itemize}
+
+但训练和隐私处理也更复杂。
+
+\section{视觉 Grounding}
+
+理想系统不仅回答：
+\[
+\text{“有一只猫”},
+\]
+还可以指出：
+\[
+\text{cat}\rightarrow
+\text{box/mask/region}.
+\]
+
+这把语言陈述与视觉证据绑定。
+
+Grounding 能帮助：
+\begin{itemize}
+  \item 可解释性；
+  \item 检查幻觉；
+  \item 机器人操作；
+  \item GUI/文档定位。
+\end{itemize}
+
+\section{多模态幻觉的来源}
+
+可能来自：
+\begin{itemize}
+  \item 语言先验过强；
+  \item 视觉 encoder 没有捕获细节；
+  \item projector 丢失信息；
+  \item 图像 token 太少；
+  \item 训练数据偏差；
+  \item 解码器偏好流畅补全。
+\end{itemize}
+
+因此“让 LLM 更大”并不一定能解决视觉证据缺失。
+
+\section{如何测试模型是否真的看图}
+
+构造对照：
+\begin{enumerate}
+  \item 正确图像 + 问题；
+  \item 随机图像 + 同一问题；
+  \item 空白图像 + 同一问题；
+  \item 局部遮挡关键区域；
+  \item 替换与问题冲突的视觉证据。
+\end{enumerate}
+
+如果输出几乎不变，模型可能主要依赖语言先验。
+
+\section{多模态评测矩阵}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+能力 & 典型测试\\
+\midrule
+物体识别 & 类别、属性、计数\\
+空间关系 & 左右、前后、包含\\
+OCR & 文本读取、表格字段\\
+视觉推理 & 多步组合证据\\
+Grounding & box/mask 对齐\\
+视频 & 顺序、动作、事件\\
+鲁棒性 & 模糊、裁剪、遮挡\\
+幻觉 & 无证据对象/属性\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{从多模态理解到行动}
+
+如果输出不再只是文本，而是：
+\[
+\text{robot action},
+\quad
+\text{GUI click},
+\quad
+\text{tool call},
+\]
+系统就从多模态理解走向具身与智能体。
+
+这将直接连接第 13 章：
+\[
+\text{感知}
+\rightarrow
+\text{世界状态}
+\rightarrow
+\text{规划}
+\rightarrow
+\text{动作}.
+\]
+
+\begin{summarybox}
+多模态大模型的核心链路是：
+\[
+\boxed{
+\text{模态编码}
+\rightarrow
+\text{表示压缩/投影}
+\rightarrow
+\text{跨模态对齐}
+\rightarrow
+\text{语言模型联合推理}
+\rightarrow
+\text{grounded 输出}.
+}
+\]
+系统质量取决于每一层，而不是只取决于 LLM 参数量。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 计算不同图像分辨率和 patch size 下的视觉 token 数。
+  \item 比较 linear projector 与 Q-Former 的参数和信息压缩方式。
+  \item 设计一个 OCR/图表多模态评测集。
+  \item 设计“正确图像—随机图像—遮挡图像”的视觉依赖对照实验。
+  \item 解释为什么多模态幻觉不一定能通过增大语言模型解决。
+\end{enumerate}
+\end{exercisebox}

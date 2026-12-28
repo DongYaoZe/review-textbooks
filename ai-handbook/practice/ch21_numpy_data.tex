@@ -1,0 +1,486 @@
+\chapter{NumPy、可视化、数据与张量思维}
+\chapterlead{机器学习代码最重要的基本功不是记 API，而是追踪 shape。掌握数组、轴、广播和向量化后，数学公式才能稳定地落到程序上。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 熟练使用 ndarray、索引、reshape、transpose；
+  \item 理解 axis、keepdims 和 broadcasting；
+  \item 把矩阵公式改写成向量化代码；
+  \item 使用 Matplotlib 做数据检查和训练诊断；
+  \item 正确完成数据划分、标准化和 mini-batch 抽样。
+\end{enumerate}
+\end{learninggoals}
+
+\section{从 ndarray 开始}
+
+\begin{lstlisting}
+import numpy as np
+
+x = np.array([1.0, 2.0, 3.0])
+
+print(x)
+print(x.shape)
+print(x.dtype)
+\end{lstlisting}
+
+二维：
+\begin{lstlisting}
+X = np.array([
+    [1, 2, 3],
+    [4, 5, 6]
+])
+
+print(X.shape)
+\end{lstlisting}
+
+输出：
+\[
+(2,3).
+\]
+
+\section{人工智能最常见的 shape 符号}
+
+\[
+\begin{aligned}
+N &: \text{样本数或 batch size},\\
+D &: \text{输入特征维度},\\
+H &: \text{隐藏维度},\\
+C &: \text{类别数},\\
+T &: \text{序列长度},\\
+V &: \text{词表大小},\\
+F &: \text{卷积输出通道数}.
+\end{aligned}
+\]
+
+线性层：
+\[
+X:(N,D),\quad
+W:(D,H),\quad
+XW:(N,H).
+\]
+
+\section{创建数组}
+
+\begin{lstlisting}
+a = np.zeros((3, 4))
+b = np.ones((3, 4))
+c = np.random.randn(3, 4)
+d = np.arange(12).reshape(3, 4)
+e = np.zeros_like(c)
+\end{lstlisting}
+
+\section{索引与切片}
+
+\begin{lstlisting}
+x = np.array([10, 20, 30, 40])
+
+print(x[0])
+print(x[-1])
+print(x[1:3])
+\end{lstlisting}
+
+二维：
+\begin{lstlisting}
+X = np.random.randn(5, 3)
+
+print(X[0])
+print(X[:, 0])
+print(X[1:4, :])
+\end{lstlisting}
+
+\section{高级索引：分类代码的高频写法}
+
+\begin{lstlisting}
+probs = np.random.rand(5, 3)
+y = np.array([0, 2, 1, 1, 0])
+
+correct_probs = probs[
+    np.arange(5),
+    y
+]
+\end{lstlisting}
+
+这里对第 $i$ 个样本取第 $y_i$ 个类别概率。
+
+\section{布尔索引}
+
+\begin{lstlisting}
+x = np.array([-2, 3, -1, 5])
+
+mask = x > 0
+
+print(mask)
+print(x[mask])
+\end{lstlisting}
+
+ReLU：
+\begin{lstlisting}
+out = np.maximum(0, x)
+\end{lstlisting}
+
+反向：
+\begin{lstlisting}
+dx = dout * (x > 0)
+\end{lstlisting}
+
+\section{reshape}
+
+图像 batch：
+\[
+X:(N,3,32,32).
+\]
+
+拉平：
+\[
+(N,3072).
+\]
+
+\begin{lstlisting}
+X_flat = X.reshape(
+    X.shape[0],
+    -1
+)
+\end{lstlisting}
+
+\texttt{-1} 表示自动推断。
+
+\section{transpose}
+
+二维：
+\begin{lstlisting}
+XT = X.T
+\end{lstlisting}
+
+高维图像：
+\begin{lstlisting}
+X_nchw = X_nhwc.transpose(
+    0, 3, 1, 2
+)
+\end{lstlisting}
+
+从：
+\[
+(N,H,W,C)
+\rightarrow
+(N,C,H,W).
+\]
+
+\section{矩阵乘法}
+
+\begin{lstlisting}
+Y = X @ W
+\end{lstlisting}
+
+若：
+\[
+X:(128,256),
+\quad
+W:(256,64),
+\]
+则：
+\[
+Y:(128,64).
+\]
+
+\begin{practicebox}
+矩阵乘法出错时，先打印：
+\begin{lstlisting}
+print("X:", X.shape)
+print("W:", W.shape)
+\end{lstlisting}
+再手写：
+\[
+(A,B)(C,D)
+\]
+只有 $B=C$ 才可相乘。
+\end{practicebox}
+
+\section{axis：哪一维被“消掉”}
+
+\begin{lstlisting}
+X = np.array([
+    [1, 2, 3],
+    [4, 5, 6]
+])
+\end{lstlisting}
+
+\begin{lstlisting}
+np.sum(X, axis=0)
+\end{lstlisting}
+
+得到：
+\[
+[5,7,9].
+\]
+
+\begin{lstlisting}
+np.sum(X, axis=1)
+\end{lstlisting}
+
+得到：
+\[
+[6,15].
+\]
+
+可以记忆为：\texttt{axis=k} 表示“沿第 $k$ 维聚合，因此这维消失”。
+
+\section{keepdims}
+
+\begin{lstlisting}
+row_max = np.max(
+    X,
+    axis=1,
+    keepdims=True
+)
+\end{lstlisting}
+
+若：
+\[
+X:(N,C),
+\]
+则：
+\[
+row\_max:(N,1).
+\]
+
+这会让后续广播更清晰。
+
+\section{Broadcasting}
+
+\begin{lstlisting}
+X = np.random.randn(4, 3)
+b = np.zeros(3)
+
+Y = X + b
+\end{lstlisting}
+
+NumPy 自动把：
+\[
+b:(3,)
+\]
+应用到每一行。
+
+因此全连接层可以直接：
+\begin{lstlisting}
+out = X @ W + b
+\end{lstlisting}
+
+\section{向量化}
+
+低效循环：
+\begin{lstlisting}
+for i in range(N):
+    scores[i] = X[i] @ W
+\end{lstlisting}
+
+向量化：
+\begin{lstlisting}
+scores = X @ W
+\end{lstlisting}
+
+向量化不仅更快，也通常更接近数学表达。
+
+\section{数值稳定性}
+
+Softmax 中不要直接：
+\begin{lstlisting}
+exp_scores = np.exp(scores)
+\end{lstlisting}
+
+先：
+\begin{lstlisting}
+shifted = scores - np.max(
+    scores,
+    axis=1,
+    keepdims=True
+)
+\end{lstlisting}
+
+再指数。
+
+这是“数学上等价，但计算机中更稳定”的典型例子。
+
+\section{随机种子}
+
+\begin{lstlisting}
+np.random.seed(42)
+
+x1 = np.random.randn(3)
+
+np.random.seed(42)
+
+x2 = np.random.randn(3)
+
+print(np.allclose(x1, x2))
+\end{lstlisting}
+
+\section{训练、验证、测试切分}
+
+\begin{lstlisting}
+N = X.shape[0]
+
+perm = np.random.permutation(N)
+
+n_train = int(0.8 * N)
+n_val = int(0.1 * N)
+
+idx_train = perm[:n_train]
+idx_val = perm[n_train:n_train+n_val]
+idx_test = perm[n_train+n_val:]
+
+X_train = X[idx_train]
+y_train = y[idx_train]
+
+X_val = X[idx_val]
+y_val = y[idx_val]
+
+X_test = X[idx_test]
+y_test = y[idx_test]
+\end{lstlisting}
+
+时间序列不应随机打乱；类别不平衡应考虑 stratified split。
+
+\section{标准化}
+
+只在训练集估计：
+\begin{lstlisting}
+mean = X_train.mean(
+    axis=0,
+    keepdims=True
+)
+
+std = X_train.std(
+    axis=0,
+    keepdims=True
+)
+
+X_train_std = (
+    X_train - mean
+) / (std + 1e-8)
+
+X_val_std = (
+    X_val - mean
+) / (std + 1e-8)
+\end{lstlisting}
+
+验证集必须使用训练集的 \texttt{mean/std}，否则产生信息泄漏。
+
+\section{mini-batch}
+
+\begin{lstlisting}
+batch_size = 128
+
+idx = np.random.choice(
+    X_train.shape[0],
+    batch_size,
+    replace=True
+)
+
+X_batch = X_train[idx]
+y_batch = y_train[idx]
+\end{lstlisting}
+
+\section{Matplotlib：数据第一，模型第二}
+
+\begin{lstlisting}
+import matplotlib.pyplot as plt
+
+plt.hist(
+    y_train,
+    bins=np.arange(
+        y_train.max() + 2
+    ) - 0.5
+)
+plt.xlabel("class")
+plt.ylabel("count")
+plt.show()
+\end{lstlisting}
+
+训练曲线：
+\begin{lstlisting}
+plt.plot(
+    loss_history
+)
+plt.xlabel("iteration")
+plt.ylabel("loss")
+plt.show()
+\end{lstlisting}
+
+训练/验证：
+\begin{lstlisting}
+plt.plot(
+    train_acc,
+    label="train"
+)
+
+plt.plot(
+    val_acc,
+    label="validation"
+)
+
+plt.legend()
+plt.show()
+\end{lstlisting}
+
+\section{读曲线，而不是只画曲线}
+
+若：
+\[
+L_{\mathrm{train}}
+\]
+几乎不下降：
+\begin{itemize}
+  \item 学习率可能过小；
+  \item 梯度有 bug；
+  \item 输入/标签可能错；
+  \item 初始化可能异常。
+\end{itemize}
+
+若 loss 迅速变 NaN：
+\begin{itemize}
+  \item 学习率过大；
+  \item 数值不稳定；
+  \item 输入含 NaN/Inf；
+  \item 梯度爆炸。
+\end{itemize}
+
+若训练准确率高而验证低：
+\[
+\text{overfitting}.
+\]
+
+\section{本章小项目：数据体检函数}
+
+\begin{lstlisting}
+def inspect_array(name, x):
+    print(f"{name}:")
+    print("  shape =", x.shape)
+    print("  dtype =", x.dtype)
+    print("  finite =", np.isfinite(x).all())
+    print("  min =", np.min(x))
+    print("  max =", np.max(x))
+    print("  mean =", np.mean(x))
+    print("  std =", np.std(x))
+\end{lstlisting}
+
+每次拿到新数据，先体检，再建模型。
+
+\begin{summarybox}
+实践中第一反应应是：
+\[
+\boxed{
+\text{这个张量是什么？shape 是多少？每个 axis 代表什么？}
+}
+\]
+当你能稳定回答这三个问题，KNN、Softmax、CNN、RNN 和 Transformer 都只是在不同维度上组织矩阵运算。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 对 $(64,3,32,32)$ 图像 batch，拉平后的 shape 是什么？
+  \item 用 NumPy 实现每行减均值、除标准差。
+  \item 构造一个 broadcasting 示例，并写出每个对象 shape。
+  \item 写函数检查数组是否含 NaN/Inf。
+  \item 解释为什么验证集不能自己计算标准化均值。
+\end{enumerate}
+\end{exercisebox}

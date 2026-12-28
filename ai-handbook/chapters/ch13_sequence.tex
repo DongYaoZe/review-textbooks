@@ -1,0 +1,383 @@
+\chapter{序列建模：RNN、GRU 与 LSTM}
+\chapterlead{图像主要强调空间结构，而语言、语音和时间序列强调顺序。RNN 把“过去的状态”显式传递到未来，是理解序列建模和长期依赖的重要起点。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解序列任务的输入输出形式；
+  \item 推导 vanilla RNN 单步和完整序列前向；
+  \item 理解 BPTT、梯度消失和梯度爆炸；
+  \item 理解 LSTM 与 GRU 的门控机制；
+  \item 理解 teacher forcing、Seq2Seq 与序列生成。
+\end{enumerate}
+\end{learninggoals}
+
+\section{什么是序列}
+
+序列：
+\[
+x_1,x_2,\ldots,x_T.
+\]
+
+顺序改变通常会改变语义。
+
+文本：
+\[
+\text{“狗咬人”}\neq \text{“人咬狗”}.
+\]
+
+时间序列中，未来信息也不能在预测过去时被使用。
+
+\section{常见输入输出形式}
+
+\paragraph{Many-to-one}
+\[
+(x_1,\ldots,x_T)\rightarrow y.
+\]
+例如情感分类。
+
+\paragraph{Many-to-many aligned}
+每个输入时间步产生一个输出，例如序列标注。
+
+\paragraph{Seq2Seq}
+输入序列和输出序列长度可以不同，例如翻译。
+
+\section{Vanilla RNN}
+
+单步：
+\[
+h_t
+=
+\tanh(
+x_tW_x+h_{t-1}W_h+b
+).
+\]
+
+shape：
+\[
+x_t:(N,D),
+\]
+\[
+h_t:(N,H),
+\]
+\[
+W_x:(D,H),
+\quad
+W_h:(H,H).
+\]
+
+输出可由：
+\[
+o_t=h_tW_y+b_y
+\]
+得到。
+
+同一个 $W_x,W_h$ 在所有时间步共享。
+
+\section{隐藏状态的意义}
+
+$h_t$ 是对历史：
+\[
+x_1,\ldots,x_t
+\]
+的压缩表示。
+
+理论上：
+\[
+h_t
+=
+f(x_{\le t}),
+\]
+但固定维度 $H$ 需要把任意长历史压入有限向量，因此存在信息瓶颈。
+
+\section{BPTT}
+
+把 RNN 沿时间展开：
+\[
+h_1\to h_2\to\cdots\to h_T.
+\]
+
+反向传播沿时间执行，因此称 Backpropagation Through Time。
+
+参数 $W_h$ 在所有时间步共享，所以总梯度是每个时间位置贡献之和。
+
+\section{梯度消失与爆炸}
+
+跨多步梯度包含：
+\[
+\prod_{k=t+1}^{T}
+\frac{\partial h_k}{\partial h_{k-1}}.
+\]
+
+粗略地，若重复 Jacobian 的谱尺度长期小于 1，梯度指数衰减；大于 1 则可能指数增长。
+
+tanh 还会带来：
+\[
+1-\tanh^2(z)
+\le1.
+\]
+
+因此长期依赖很难学习。
+
+\section{梯度裁剪}
+
+若：
+\[
+\|g\|_2>\tau,
+\]
+则：
+\[
+g
+\leftarrow
+g\frac{\tau}{\|g\|_2}.
+\]
+
+它主要控制梯度爆炸，但不能从根本上解决梯度消失。
+
+\section{双向 RNN}
+
+如果整个序列在预测时都可见，可以同时使用：
+\[
+\overrightarrow h_t
+\]
+和：
+\[
+\overleftarrow h_t.
+\]
+
+拼接：
+\[
+h_t
+=
+[
+\overrightarrow h_t;
+\overleftarrow h_t
+].
+\]
+
+适合序列标注等离线任务。
+
+自回归生成不能使用未来信息，因此不使用双向未来上下文。
+
+\section{LSTM}
+
+LSTM 增加 cell state：
+\[
+c_t.
+\]
+
+遗忘门：
+\[
+f_t
+=
+\sigma(
+x_tW_f+h_{t-1}U_f+b_f
+).
+\]
+
+输入门：
+\[
+i_t
+=
+\sigma(
+x_tW_i+h_{t-1}U_i+b_i
+).
+\]
+
+候选：
+\[
+g_t
+=
+\tanh(
+x_tW_g+h_{t-1}U_g+b_g
+).
+\]
+
+cell：
+\[
+c_t
+=
+f_t\odot c_{t-1}
++
+i_t\odot g_t.
+\]
+
+输出门：
+\[
+o_t
+=
+\sigma(
+x_tW_o+h_{t-1}U_o+b_o
+).
+\]
+
+隐藏状态：
+\[
+h_t
+=
+o_t\odot\tanh(c_t).
+\]
+
+\section{为什么 LSTM 更容易保留长期信息}
+
+关键是 cell update 具有加法路径：
+\[
+c_t
+=
+f_t\odot c_{t-1}
++\cdots
+\]
+
+因此：
+\[
+\frac{\partial c_t}{\partial c_{t-1}}
+=
+f_t.
+\]
+
+当：
+\[
+f_t\approx1
+\]
+时，梯度可以近似直接通过多个时间步。
+
+这比 vanilla RNN 反复乘完整权重矩阵更稳定。
+
+\section{GRU}
+
+GRU 用更少门控。
+
+更新门：
+\[
+z_t
+=
+\sigma(W_zx_t+U_zh_{t-1}).
+\]
+
+重置门：
+\[
+r_t
+=
+\sigma(W_rx_t+U_rh_{t-1}).
+\]
+
+候选：
+\[
+\tilde h_t
+=
+\tanh(
+W_hx_t
++
+U_h(r_t\odot h_{t-1})
+).
+\]
+
+输出：
+\[
+h_t
+=
+(1-z_t)\odot h_{t-1}
++
+z_t\odot\tilde h_t.
+\]
+
+GRU 结构较简洁，实践中性能常与 LSTM 相近。
+
+\section{词嵌入}
+
+词表大小 $V$，embedding 维度 $D$：
+\[
+E\in\R^{V\times D}.
+\]
+
+token id $i$ 的词向量就是：
+\[
+E_i.
+\]
+
+对：
+\[
+x:(N,T)
+\]
+进行查表，得到：
+\[
+(N,T,D).
+\]
+
+这比 one-hot：
+\[
+(N,T,V)
+\]
+更紧凑，并能学习语义几何关系。
+
+\section{Seq2Seq}
+
+Encoder 把输入编码为表示，Decoder 逐步生成输出。
+
+最早的 Seq2Seq 常把整个输入压到一个固定向量：
+\[
+c=h_T.
+\]
+
+长序列中这形成瓶颈，推动了 Attention 的发展。
+
+\section{Teacher Forcing}
+
+训练解码器时，第 $t$ 步输入真实前一个 token：
+\[
+y_{t-1}^{\mathrm{true}}.
+\]
+
+推理时只能使用模型自己的预测：
+\[
+\hat y_{t-1}.
+\]
+
+这种训练—推理差异可能造成 exposure bias。
+
+\section{序列损失与 mask}
+
+batch 中序列长度不同，用 padding 对齐。
+
+padding 位置不应计入 loss：
+\[
+L
+=
+-\sum_{n,t}
+m_{nt}
+\log
+p(y_{nt}).
+\]
+
+$m_{nt}=0$ 表示 padding。
+
+\section{RNN 的价值与局限}
+
+RNN 优点：
+\begin{itemize}
+  \item 顺序归纳偏置自然；
+  \item 流式处理方便；
+  \item 每步计算局部。
+\end{itemize}
+
+局限：
+\begin{itemize}
+  \item 时间依赖难并行；
+  \item 长距离路径长；
+  \item 大规模训练效率较低。
+\end{itemize}
+
+Transformer 通过 Attention 重新设计了序列交互方式。
+
+\begin{summarybox}
+RNN 把历史压入隐藏状态，LSTM/GRU 用门控改善记忆与梯度传播。理解 RNN 的价值在于看清“递归状态”如何表达顺序，也看清为什么 Attention 会成为重要替代方案。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 对输入 $(N,T,D)$，写出 RNN 中所有主要张量 shape。
+  \item 为什么共享 $W_h$ 不意味着每个时间步输出相同？
+  \item 梯度消失与 tanh 饱和有何联系？
+  \item 从 $dc_t/dc_{t-1}$ 解释 LSTM 的长期记忆能力。
+  \item Teacher forcing 为什么会引入训练/推理差异？
+\end{enumerate}
+\end{exercisebox}

@@ -2,7 +2,7 @@
 
 南京大学 · 2026 秋季学期
 
-这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 16 份 PDF。
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 17 份 PDF。
 
 | 编号 | 教材与源码 | 内容 | PDF 下载 |
 | --- | --- | --- | --- |
@@ -17,12 +17,14 @@
 | 09 | [证券行业研究 · 第一版](securities-v1/) | 市场、估值、财报与模拟题 | [自学读本 · 78 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/09-securities-v1.pdf)<br>[考前四页 · 4 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/09-securities-v1-quick.pdf) |
 | 10 | [证券行业研究 · 第二版](securities-v2/) | 逐讲精读、估值推导、产业链图解与论文导读 | [自学读本 · 378 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/10-securities-v2.pdf)<br>[从零学估值 · 26 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/10-securities-v2-valuation.pdf)<br>[产业链读图册 · 88 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/10-securities-v2-industries.pdf) |
 | 11 | [人工智能导论 · 复习课本](intro-ai/) | 15 章课程复习、例题与章末习题提示 | [复习课本 · 78 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/11-intro-ai.pdf) |
+| 12 | [人工智能导论 · 原理、方法与实践](ai-handbook/) | Zhu 编著，含基础理论、扩展专题、编程实践和附录 | [完整讲义 · 623 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/12-ai-handbook.pdf) |
 
 ## 阅读建议
 
 - 做历年卷时，先打开题面册，再按相同的目录标题查解答。两册都按期中、期末分组，单独开设的数理统计课程的期中卷收在期末部分。
 - 近代物理两版都覆盖第 22–30 章。第一次接触量子力学，可以先读零基础版的第 0 章，再按章号对照标准版。
 - 证券行业研究附 [第一版自测](securities-v1/quiz.html)、[第二版自测](securities-v2/quiz.html)。下载 HTML 和对应的主册 PDF，保留 PDF 文件名并放在同一目录，浏览器打开 HTML 即可答题。交卷后可以从解析跳回书中对应页。
+- 人工智能导论的 78 页版适合按课回顾。Zhu 的 623 页版可以按“主体知识、扩展专题、编程实践”分段阅读。
 
 ## 从源码构建
 

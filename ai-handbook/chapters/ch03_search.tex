@@ -1,0 +1,275 @@
+\chapter{搜索、约束满足与博弈}
+\chapterlead{在“学习”成为人工智能的主流技术之前，搜索就是 AI 的中心方法之一。即使在现代系统中，规划、推理、工具调用和决策仍然离不开搜索思想。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 把问题写成状态空间搜索；
+  \item 区分 BFS、DFS、Uniform-Cost Search 与 A*；
+  \item 理解 admissible / consistent heuristic；
+  \item 理解约束满足问题（CSP）的变量—域—约束表示；
+  \item 理解 minimax 与 alpha-beta pruning 的基本思想。
+\end{enumerate}
+\end{learninggoals}
+
+\section{状态空间}
+
+一个搜索问题通常包含：
+\[
+(\mathcal S,s_0,\mathcal A,T,G,c),
+\]
+其中：
+\begin{itemize}
+  \item $\mathcal S$：状态集合；
+  \item $s_0$：初始状态；
+  \item $\mathcal A(s)$：状态 $s$ 可采取的动作；
+  \item $T(s,a)$：状态转移；
+  \item $G$：目标测试；
+  \item $c(s,a,s')$：动作代价。
+\end{itemize}
+
+例如迷宫中，状态是当前位置，动作是上下左右，目标是出口，代价可以是每步 1。
+
+\section{树搜索与图搜索}
+
+搜索树中的节点表示一条“如何来到这里”的路径，因此同一个世界状态可能在树中出现多次。
+
+图搜索增加已访问集合：
+\[
+\text{explored}
+\]
+以避免不断重复扩展同一状态。
+
+\begin{warningbox}
+“搜索树节点”和“环境状态”不是同一个概念。一个状态可能通过不同路径到达，因而对应多个树节点。是否把这些路径视为等价，取决于问题是否只关心当前状态以及代价信息。
+\end{warningbox}
+
+\section{Breadth-First Search}
+
+BFS 使用 FIFO 队列，先扩展浅层节点。
+
+当每步代价相同，BFS 可找到步数最少的解。
+
+若分支因子为 $b$，最浅解深度为 $d$，时间和空间大致都可达到：
+\[
+O(b^d).
+\]
+
+BFS 的主要问题是内存开销大。
+
+\section{Depth-First Search}
+
+DFS 使用栈或递归，沿一条路径尽可能深入。
+
+优点是空间开销较小，约为：
+\[
+O(bm),
+\]
+其中 $m$ 是最大搜索深度。
+
+缺点：
+\begin{itemize}
+  \item 可能陷入很深的错误分支；
+  \item 一般不保证最优；
+  \item 无穷状态空间中可能不完备。
+\end{itemize}
+
+\section{Uniform-Cost Search}
+
+如果每一步代价不同，就不能只看深度。
+
+UCS 每次扩展累计路径代价：
+\[
+g(n)
+\]
+最小的节点。
+
+如果所有步代价至少为某个正数，UCS 能找到最小代价解。
+
+Dijkstra 算法可以看作与 UCS 高度相关的图最短路方法。
+
+\section{启发式搜索与 A*}
+
+启发函数：
+\[
+h(n)
+\]
+估计从当前节点到目标的剩余代价。
+
+A* 使用：
+\[
+f(n)=g(n)+h(n).
+\]
+
+其中：
+\begin{itemize}
+  \item $g(n)$：已经花费的真实代价；
+  \item $h(n)$：预计还需要的代价。
+\end{itemize}
+
+\begin{intuitionbox}
+$g$ 代表“已经付了多少”，$h$ 代表“估计还要付多少”。A* 不是只贪心地冲向看起来最近的目标，也不是完全忽略目标方向，而是在两者之间平衡。
+\end{intuitionbox}
+
+\subsection{可采纳启发式}
+
+若：
+\[
+0\le h(n)\le h^\star(n),
+\]
+其中 $h^\star(n)$ 是真实最优剩余代价，则称 $h$ admissible，即不会高估。
+
+树搜索版本的 A* 在适当条件下可保证最优。
+
+\subsection{一致性}
+
+若对任意边：
+\[
+h(n)
+\le
+c(n,n')
++
+h(n'),
+\]
+则称启发式 consistent。
+
+这类似三角不等式，可保证沿路径的：
+\[
+f(n)=g(n)+h(n)
+\]
+不下降，从而使图搜索性质更好。
+
+\section{启发式从哪里来}
+
+常见来源：
+\begin{itemize}
+  \item 忽略部分约束得到松弛问题；
+  \item 几何距离；
+  \item 预计算 pattern database；
+  \item 由机器学习模型预测剩余代价。
+\end{itemize}
+
+现代系统中，神经网络常被用作启发式函数，而搜索负责保证组合结构上的探索。
+
+\section{约束满足问题}
+
+CSP 由：
+\[
+(X,D,C)
+\]
+组成。
+
+\begin{itemize}
+  \item 变量：$X_1,\ldots,X_n$；
+  \item 域：$D_i$；
+  \item 约束：$C$。
+\end{itemize}
+
+例如数独：
+\begin{itemize}
+  \item 每格是变量；
+  \item 域为 1--9；
+  \item 行、列、九宫格内不能重复。
+\end{itemize}
+
+\section{回溯搜索}
+
+最简单 CSP 求解：
+\begin{enumerate}
+  \item 选择一个未赋值变量；
+  \item 尝试一个值；
+  \item 若冲突则撤销；
+  \item 递归继续。
+\end{enumerate}
+
+\subsection{变量选择：MRV}
+
+Minimum Remaining Values 选择当前可选值最少的变量，优先处理最受约束处。
+
+\subsection{值排序：LCV}
+
+Least Constraining Value 优先选择对其他变量限制最小的值。
+
+\subsection{前向检查与约束传播}
+
+赋值后立即删去邻居变量不可能的值，能够提前发现死路。
+
+Arc Consistency 的核心思想是：对约束 $X\to Y$，$X$ 中每个候选值都应该在 $Y$ 中至少有一个兼容值。
+
+\section{博弈搜索}
+
+两人零和、确定性、完全信息博弈可用 minimax 建模。
+
+MAX 节点选择：
+\[
+V(s)
+=
+\max_a V(T(s,a)).
+\]
+
+MIN 节点选择：
+\[
+V(s)
+=
+\min_a V(T(s,a)).
+\]
+
+叶节点由效用或评估函数给值。
+
+\section{Alpha-Beta Pruning}
+
+alpha-beta 不改变 minimax 结果，只剪去不可能影响最终决策的分支。
+
+$\alpha$ 表示 MAX 当前已知至少能保证的值，$\beta$ 表示 MIN 当前已知至多会允许的值。
+
+当：
+\[
+\alpha\ge\beta
+\]
+时，可以停止继续扩展该分支。
+
+搜索顺序越好，剪枝越充分。
+
+\section{搜索与现代 AI}
+
+搜索没有因为神经网络出现而消失。相反，它常与学习结合：
+\begin{itemize}
+  \item 学习启发式；
+  \item 学习价值函数；
+  \item 蒙特卡洛树搜索；
+  \item 程序生成中的候选探索；
+  \item 语言模型的 beam search；
+  \item 工具调用和多步规划。
+\end{itemize}
+
+一个重要思想是：
+\[
+\boxed{
+\text{学习负责估计}
+\quad+\quad
+\text{搜索负责组合与探索}
+}
+\]
+
+\begin{summarybox}
+搜索问题的关键不只是算法名称，而是：
+\[
+\text{状态表示}
++
+\text{扩展顺序}
++
+\text{代价}
++
+\text{启发式}.
+\]
+好的表示和启发式通常比机械地更换搜索算法更重要。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 解释 BFS 在什么条件下保证最优。
+  \item 给出一个 admissible 但不 consistent 的启发式可能带来的问题。
+  \item 用 CSP 描述课程排课问题的变量、域和至少三类约束。
+  \item 为什么 alpha-beta 的结果与 minimax 一样，但速度可能快很多？
+  \item 讨论语言模型的 beam search 与 A* 的相似点和差异。
+\end{enumerate}
+\end{exercisebox}

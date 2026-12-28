@@ -1,0 +1,232 @@
+\chapter{调试手册：从报错到定位}
+
+\section{总原则}
+
+遇到问题时按顺序：
+\[
+\boxed{
+\text{环境}
+\rightarrow
+\text{文件}
+\rightarrow
+\text{数据}
+\rightarrow
+\text{shape}
+\rightarrow
+\text{forward}
+\rightarrow
+\text{loss}
+\rightarrow
+\text{gradient}
+\rightarrow
+\text{update}
+}
+\]
+
+一次只验证一层假设。
+
+\section{NameError}
+
+\begin{lstlisting}
+NameError:
+name 'x' is not defined
+\end{lstlisting}
+
+检查：
+\begin{itemize}
+  \item 定义单元格是否运行；
+  \item 是否重启过 runtime；
+  \item 拼写；
+  \item 变量作用域。
+\end{itemize}
+
+\section{ModuleNotFoundError}
+
+\begin{lstlisting}
+ModuleNotFoundError:
+No module named 'xxx'
+\end{lstlisting}
+
+第三方包：
+\begin{lstlisting}
+!pip install xxx
+\end{lstlisting}
+
+自己的模块先检查：
+\begin{lstlisting}
+import os
+import sys
+
+print(os.getcwd())
+print(sys.path)
+\end{lstlisting}
+
+\section{FileNotFoundError}
+
+\begin{lstlisting}
+!pwd
+!ls
+\end{lstlisting}
+
+不要通过“不断加 ../”碰运气；明确绝对路径和当前目录。
+
+\section{矩阵 shape 错误}
+
+立刻：
+\begin{lstlisting}
+print(x.shape)
+print(w.shape)
+\end{lstlisting}
+
+写在纸上：
+\[
+(N,D)(D,H)\rightarrow(N,H).
+\]
+
+\section{Expected all tensors on same device}
+
+\begin{lstlisting}
+print(x.device)
+
+for name, p in model.named_parameters():
+    print(name, p.device)
+\end{lstlisting}
+
+统一：
+\begin{lstlisting}
+x = x.to(device)
+y = y.to(device)
+model = model.to(device)
+\end{lstlisting}
+
+\section{dtype 错误}
+
+Embedding 的 token id 应是整数：
+\begin{lstlisting}
+tokens = tokens.long()
+\end{lstlisting}
+
+神经网络连续输入通常：
+\begin{lstlisting}
+x = x.float()
+\end{lstlisting}
+
+\section{loss 不下降}
+
+依次检查：
+\begin{enumerate}
+  \item 标签是否正确；
+  \item 初始 loss 是否合理；
+  \item 梯度是否存在；
+  \item 参数是否更新；
+  \item 学习率；
+  \item 先过拟合 20--100 个样本；
+  \item 再考虑架构。
+\end{enumerate}
+
+\section{loss 为 NaN}
+
+检查：
+\begin{lstlisting}
+torch.isfinite(x).all()
+torch.isfinite(logits).all()
+torch.isfinite(loss)
+\end{lstlisting}
+
+常见原因：
+\begin{itemize}
+  \item 过大学习率；
+  \item log(0)；
+  \item 除 0；
+  \item exp overflow；
+  \item 梯度爆炸；
+  \item 输入异常。
+\end{itemize}
+
+\section{训练准确率不高}
+
+这是“优化/容量”问题，优先：
+\begin{itemize}
+  \item 更长训练；
+  \item 调学习率；
+  \item 检查梯度；
+  \item 提升容量；
+  \item 降低过强正则。
+\end{itemize}
+
+\section{训练高、验证低}
+
+这是典型过拟合信号，可尝试：
+\begin{itemize}
+  \item 数据增强；
+  \item weight decay；
+  \item Dropout；
+  \item early stopping；
+  \item 更多数据；
+  \item 更小模型。
+\end{itemize}
+
+但先排除 train/val 预处理不一致。
+
+\section{验证结果每次不同}
+
+检查：
+\begin{itemize}
+  \item 是否 \texttt{model.eval()}；
+  \item 验证 transform 是否仍然随机；
+  \item 是否固定 split；
+  \item 是否每次使用不同 checkpoint；
+  \item 是否存在非确定 GPU 算法。
+\end{itemize}
+
+\section{显存不足}
+
+可依次：
+\begin{itemize}
+  \item 减 batch size；
+  \item gradient accumulation；
+  \item mixed precision；
+  \item 减序列长度；
+  \item gradient checkpointing；
+  \item 减模型规模。
+\end{itemize}
+
+调试时还要确认没有把每一步带计算图的 Tensor 保存在 Python 列表中。
+
+错误：
+\begin{lstlisting}
+losses.append(loss)
+\end{lstlisting}
+
+更安全：
+\begin{lstlisting}
+losses.append(
+    loss.item()
+)
+\end{lstlisting}
+
+\section{Notebook 状态混乱}
+
+最可靠：
+\begin{enumerate}
+  \item Save；
+  \item Restart runtime；
+  \item Run all；
+  \item 从第一处错误开始修。
+\end{enumerate}
+
+\section{最终调试问句}
+
+每遇到 bug，按以下问题回答：
+\begin{enumerate}
+  \item 我当前在什么环境？
+  \item 输入值是什么？
+  \item 输入 shape 是什么？
+  \item 我期望的输出 shape 是什么？
+  \item 错误发生在 forward 还是 backward？
+  \item loss 是否 finite？
+  \item 参数是否有 grad？
+  \item 参数是否真的变化？
+  \item 极小数据能否拟合？
+  \item 问题是优化还是泛化？
+\end{enumerate}

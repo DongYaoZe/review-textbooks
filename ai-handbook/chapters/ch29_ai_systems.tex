@@ -1,0 +1,488 @@
+\chapter{人工智能系统：规模化训练、推理效率与计算经济学}
+\chapterlead{当模型从课堂实验扩大到数十亿参数，算法公式仍然重要，但内存、通信、数据吞吐、数值精度和推理成本会成为同等重要的约束。现代人工智能是算法与系统共同设计的结果。}
+
+\begin{learninggoals}
+\begin{enumerate}
+\item 理解参数、梯度、激活和优化器状态的内存组成；
+\item 理解数据并行、模型并行与流水线并行；
+\item 理解 mixed precision、gradient checkpointing 和高效 attention；
+\item 理解自回归推理中的 KV cache、batching 与吞吐；
+\item 建立训练成本、推理成本和模型质量之间的权衡意识。
+\end{enumerate}
+\end{learninggoals}
+
+\section{为什么系统知识属于人工智能}
+
+一个理论上可训练的模型，可能因为：
+\begin{itemize}
+\item 显存不足；
+\item 数据供给跟不上 GPU；
+\item 多机通信成为瓶颈；
+\item 数值溢出；
+\item 推理延迟过高；
+\item 能耗和成本不可接受
+\end{itemize}
+而无法真正使用。
+
+因此“能否扩展”也是模型设计的一部分。
+
+\section{参数内存}
+
+若模型有 \(P\) 个参数。
+
+float32 权重约占：
+\[
+4P\text{ bytes}.
+\]
+
+float16/bfloat16 权重约占：
+\[
+2P\text{ bytes}.
+\]
+
+但训练内存远不止参数本身。
+
+\section{训练内存构成}
+
+典型组成：
+\[
+\boxed{
+\text{parameters}
++
+\text{gradients}
++
+\text{optimizer states}
++
+\text{activations}
+}.
+\]
+
+Adam 通常还保存一阶和二阶矩：
+\[
+m,\quad v.
+\]
+
+如果部分状态保持 float32，优化器状态可能比模型权重本身更占内存。
+
+\section{激活为什么昂贵}
+
+反向传播需要前向中间结果。
+
+对 Transformer：
+\[
+X^{(l)}:(N,T,D).
+\]
+
+层数 \(L\) 增加后，需要保存大量中间激活。长序列下 attention matrix：
+\[
+(N,H,T,T)
+\]
+尤其昂贵。
+
+因此训练显存瓶颈不一定来自参数量。
+
+\section{Gradient Checkpointing}
+
+普通反向保存全部中间激活。
+
+Checkpointing 只保存部分节点，反向时重新计算缺失前向：
+\[
+\text{memory}\downarrow,
+\qquad
+\text{compute}\uparrow.
+\]
+
+这是典型空间—时间权衡。
+
+\section{Mixed Precision}
+
+很多矩阵计算可使用：
+\[
+\text{FP16}
+\quad\text{或}\quad
+\text{BF16}.
+\]
+
+收益：
+\begin{itemize}
+\item 更低显存；
+\item 更高硬件吞吐；
+\item 更低通信量。
+\end{itemize}
+
+但低精度范围有限，需要注意 overflow/underflow。BF16 的指数范围与 FP32 更接近，因此大模型训练中非常常见。
+
+\section{Loss Scaling}
+
+FP16 中很小梯度可能下溢到 0。
+
+可把 loss 放大：
+\[
+L'=sL.
+\]
+
+反向得到：
+\[
+g'=sg,
+\]
+更新前再除以 \(s\)。
+
+自动混合精度框架通常自动管理动态 loss scaling。
+
+\section{数据并行}
+
+每个设备保存完整模型，但处理不同 mini-batch 子集：
+\[
+\mathcal B
+=
+\mathcal B_1\cup\cdots\cup\mathcal B_K.
+\]
+
+每个设备计算本地梯度，再执行 all-reduce：
+\[
+g
+=
+\frac1K
+\sum_{k=1}^{K}g_k.
+\]
+
+优点：
+\begin{itemize}
+\item 概念简单；
+\item 扩展性好。
+\end{itemize}
+
+限制：
+\begin{itemize}
+\item 每张卡都必须放得下完整模型；
+\item 梯度同步产生通信成本。
+\end{itemize}
+
+\section{模型并行}
+
+当单卡放不下完整模型，可以把参数切到不同设备。
+
+Tensor parallel 把一个大矩阵乘法沿维度切分。
+
+例如：
+\[
+Y=XW,
+\]
+将 \(W\) 按列分到多个设备：
+\[
+W=[W_1,W_2,\ldots].
+\]
+
+每个设备计算部分输出，再组合。
+
+\section{流水线并行}
+
+将网络层分成多个 stage：
+\[
+L_1\!:\!L_a
+\rightarrow
+L_{a+1}\!:\!L_b
+\rightarrow
+\cdots.
+\]
+
+不同 micro-batch 在不同 stage 同时执行，形成 pipeline。
+
+问题是 pipeline bubble：某些设备会等待前后 stage。
+
+\section{参数与优化器分片}
+
+如果数据并行每个设备都保存完整参数、梯度和 optimizer state，会大量重复。
+
+分片技术把：
+\begin{itemize}
+\item optimizer state；
+\item gradient；
+\item parameters
+\end{itemize}
+分散到设备，按需要通信聚合。
+
+这使更大模型能够在有限显存上训练。
+
+\section{Batch Size 与吞吐}
+
+大 batch 通常提高 GPU 利用率，但也改变优化。
+
+有效 batch：
+\[
+B_{\mathrm{global}}
+=
+B_{\mathrm{device}}
+\times
+N_{\mathrm{device}}
+\times
+N_{\mathrm{accum}}.
+\]
+
+增加 global batch 后，学习率和 warmup 往往需要重新调整。
+
+\section{数据管线}
+
+如果 GPU 每步等待 CPU 读取数据：
+\[
+\text{GPU utilization}\downarrow.
+\]
+
+需要优化：
+\begin{itemize}
+\item 数据预取；
+\item 并行 DataLoader；
+\item 内存映射；
+\item 数据格式；
+\item 图像解码；
+\item 分布式 shard。
+\end{itemize}
+
+系统性能分析必须同时看 compute 和 input pipeline。
+
+\section{Attention 的系统瓶颈}
+
+标准 attention：
+\[
+S=QK^\top
+\]
+需要显式处理 \(T\times T\) 矩阵。
+
+算法复杂度：
+\[
+O(T^2D).
+\]
+
+内存访问模式也可能成为瓶颈。高效 attention kernel 的关键不只是减少 FLOPs，还要减少昂贵的显存读写和中间矩阵存储。
+
+\section{训练 FLOPs 的直觉}
+
+对 dense Transformer，一个粗略事实是：
+\[
+\text{训练计算量}
+\propto
+\text{参数量}
+\times
+\text{训练 token 数}.
+\]
+
+因此模型大小和数据量必须共同考虑。参数增加而训练 token 不足，会导致计算分配失衡。
+
+\section{Scaling 与最优资源分配}
+
+固定计算预算下，存在：
+\[
+\text{更大模型 + 更少数据}
+\]
+与
+\[
+\text{更小模型 + 更多数据}
+\]
+的权衡。
+
+所谓 scaling law 不是“模型越大永远越好”，而是研究损失随模型、数据和计算规模变化的规律，并据此分配预算。
+
+\section{自回归推理}
+
+训练时可以并行预测整段 token；生成时必须：
+\[
+x_1
+\rightarrow
+x_2
+\rightarrow
+\cdots.
+\]
+
+第 \(t\) 个 token 依赖之前 token，因此存在不可消除的顺序依赖。
+
+这使 LLM 推理与训练具有不同系统瓶颈。
+
+\section{KV Cache}
+
+历史 token 的 Key/Value 已经计算过，可以缓存：
+\[
+K_{1:t-1},
+\quad
+V_{1:t-1}.
+\]
+
+新 token 只需计算：
+\[
+q_t,k_t,v_t.
+\]
+
+KV cache 减少重复计算，但显存随：
+\[
+\text{layers}\times
+\text{sequence length}\times
+\text{batch}
+\]
+增长。
+
+长上下文服务中 KV cache 常成为主要显存消耗。
+
+\section{Prefill 与 Decode}
+
+LLM 服务通常分为：
+
+\paragraph{Prefill}
+一次处理完整 prompt，矩阵规模较大，算力利用率高。
+
+\paragraph{Decode}
+每次只生成一个新 token，更容易受内存带宽和串行性影响。
+
+二者系统特征不同，因此服务调度会分别优化。
+
+\section{Batching}
+
+把多个请求一起计算可以提高吞吐：
+\[
+\text{throughput}\uparrow.
+\]
+
+但等待凑 batch 会增加单请求 latency。
+
+在线系统需平衡：
+\[
+\text{latency}
+\quad\text{vs}\quad
+\text{throughput}.
+\]
+
+Continuous batching 会动态把不同长度请求加入/移出 batch。
+
+\section{量化}
+
+权重从 FP16/FP32 降到 INT8、INT4 等：
+\[
+\text{memory}\downarrow,
+\quad
+\text{bandwidth}\downarrow.
+\]
+
+但量化误差可能降低质量。
+
+需要考虑：
+\begin{itemize}
+\item per-tensor vs per-channel；
+\item symmetric vs asymmetric；
+\item post-training quantization；
+\item quantization-aware training。
+\end{itemize}
+
+\section{蒸馏与小模型}
+
+Teacher 产生软目标，Student 学习：
+\[
+L
+=
+\alpha L_{\mathrm{hard}}
++
+(1-\alpha)L_{\mathrm{soft}}.
+\]
+
+蒸馏目标不是简单复制参数，而是把大模型的输出结构迁移到更小模型。
+
+在边缘设备或高并发服务中，小模型可能比更大模型更有产品价值。
+
+\section{稀疏与 Mixture-of-Experts}
+
+MoE 为每个 token 只激活少数 expert：
+\[
+h'
+=
+\sum_{e\in\operatorname{TopK}(g(h))}
+p_e f_e(h).
+\]
+
+这样参数总量可以很大，但单 token 激活计算相对有限。
+
+代价是：
+\begin{itemize}
+\item routing；
+\item expert load balancing；
+\item 多机通信；
+\item 部署复杂度。
+\end{itemize}
+
+\section{成本不是只有 GPU 时间}
+
+真实系统成本还包括：
+\begin{itemize}
+\item 数据清洗；
+\item 人工标注；
+\item 存储；
+\item 网络通信；
+\item 工程开发；
+\item 在线监控；
+\item 失败成本；
+\item 能耗。
+\end{itemize}
+
+因此选择模型时应比较 total cost of ownership，而不是只比较 benchmark。
+
+\section{质量—延迟—成本三角}
+
+工程决策常在三者之间权衡：
+\[
+\boxed{
+\text{quality}
+\quad
+\text{latency}
+\quad
+\text{cost}.
+}
+\]
+
+例如：
+\begin{itemize}
+\item 大模型质量高但贵；
+\item 量化模型更快但可能掉点；
+\item RAG 增加检索延迟却提高事实性；
+\item 更长上下文增加成本但不一定增加有效信息。
+\end{itemize}
+
+\section{绿色 AI 与能耗}
+
+训练和推理的能源消耗已经成为系统评价维度。
+
+研究报告可以记录：
+\begin{itemize}
+\item 硬件；
+\item 训练时长；
+\item GPU-hours；
+\item 推理吞吐；
+\item 模型大小。
+\end{itemize}
+
+“每提升 0.1 分需要多少额外计算”是有意义的科学问题。
+
+\begin{summarybox}
+现代 AI 的可扩展性来自算法和系统共同设计。必须同时追踪：
+\[
+\boxed{
+\text{参数}
++
+\text{激活}
++
+\text{通信}
++
+\text{数据吞吐}
++
+\text{推理缓存}
++
+\text{成本}.
+}
+\]
+最强模型并不自动等于最优系统。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+\item 粗略估算一个 1B 参数模型用 FP16 存储权重需要多少 GB。
+\item 比较数据并行、tensor parallel 和 pipeline parallel。
+\item 为什么 gradient checkpointing 能省显存却增加计算？
+\item 解释 KV cache 的收益和内存代价。
+\item 为在线问答系统设计 quality-latency-cost 三目标比较表。
+\end{enumerate}
+\end{exercisebox}

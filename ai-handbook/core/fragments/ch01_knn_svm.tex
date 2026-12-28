@@ -1,0 +1,362 @@
+\section{KNN、支持向量机与核方法}
+\chapterlead{KNN 几乎不训练，SVM 则通过最大间隔学习决策边界；核方法进一步展示了“改变表示”如何让线性算法解决非线性问题。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解基于距离的学习；
+  \item 理解维数灾难；
+  \item 推导二分类 SVM 的 hinge loss；
+  \item 理解 margin 与正则化之间的关系；
+  \item 理解 kernel trick 的思想和适用边界。
+\end{enumerate}
+\end{learninggoals}
+
+\subsection{K 近邻}
+
+训练阶段：
+\[
+\text{store}(X_{\mathrm{train}},y_{\mathrm{train}}).
+\]
+
+预测时，计算新样本 $x$ 与训练样本的距离，找最近的 $k$ 个邻居。
+
+欧氏距离：
+\[
+d(x,z)
+=
+\|x-z\|_2.
+\]
+
+预测：
+\[
+\hat y
+=
+\argmax_c
+\sum_{i\in N_k(x)}
+\mathbf1[y_i=c].
+\]
+
+\subsection{KNN 的权衡}
+
+$k=1$：
+\begin{itemize}
+  \item 决策边界复杂；
+  \item 对噪声敏感；
+  \item 训练误差可能很低。
+\end{itemize}
+
+较大 $k$：
+\begin{itemize}
+  \item 决策更平滑；
+  \item 方差降低；
+  \item 可能增加偏差。
+\end{itemize}
+
+这也是偏差—方差权衡的直观例子。
+
+\subsection{距离度量与标准化}
+
+若一个特征范围为 $[0,1]$，另一个为 $[0,10^6]$，欧氏距离几乎由第二个特征主导。
+
+因此常先标准化：
+\[
+x'_j
+=
+\frac{x_j-\mu_j}{\sigma_j}.
+\]
+
+$\mu_j,\sigma_j$ 必须只由训练集估计，避免泄漏。
+
+\subsection{维数灾难}
+
+高维空间中，样本极其稀疏，最近邻与远邻距离差异可能缩小。
+
+为了覆盖同样密度，维度越高需要指数更多样本。
+
+因此 KNN 很依赖：
+\begin{itemize}
+  \item 有意义的表示；
+  \item 降维；
+  \item 合适距离。
+\end{itemize}
+
+现代 embedding + 向量检索，其实仍使用“邻近性”，只是表示由神经模型学习得到。
+
+\subsection{线性 SVM}
+
+二分类标签：
+\[
+y_i\in\{-1,+1\}.
+\]
+
+分数：
+\[
+f(x)=w^\top x+b.
+\]
+
+正确且有足够间隔希望满足：
+\[
+y_i(w^\top x_i+b)\ge 1.
+\]
+
+最大间隔硬 SVM：
+\[
+\min_{w,b}
+\frac12\|w\|^2
+\]
+subject to:
+\[
+y_i(w^\top x_i+b)\ge1.
+\]
+
+最小化 $\|w\|$ 等价于增大几何间隔。
+
+\subsection{Soft-Margin SVM}
+
+现实数据不可完全分离，引入松弛：
+\[
+\xi_i\ge0.
+\]
+
+约束：
+\[
+y_i(w^\top x_i+b)
+\ge
+1-\xi_i.
+\]
+
+目标：
+\[
+\min
+\frac12\|w\|^2
++
+C\sum_i\xi_i.
+\]
+
+$C$ 控制“间隔大”和“训练错误少”的权衡。
+
+\subsection{Hinge Loss}
+
+hinge：
+\[
+L_i
+=
+\max(
+0,
+1-y_i f(x_i)
+).
+\]
+
+于是：
+\[
+L
+=
+\frac1N
+\sum_i
+\max(0,1-y_i f_i)
++
+\frac{\lambda}{2}
+\|w\|^2.
+\]
+
+若：
+\[
+y_i f_i\ge1,
+\]
+该样本对 hinge loss 不再贡献梯度。
+
+\subsection{多分类 SVM}
+
+对真实类别 $y_i$：
+\[
+L_i
+=
+\sum_{j\neq y_i}
+\max(
+0,
+s_j-s_{y_i}+\Delta
+).
+\]
+
+它要求真实类别分数比错误类别至少高 $\Delta$。
+
+Softmax 和 SVM 都能训练线性分类器，但：
+\begin{itemize}
+  \item Softmax 有概率解释；
+  \item SVM 强调间隔；
+  \item 两者损失形状不同。
+\end{itemize}
+
+\subsection{Kernel Trick}
+
+若原空间线性不可分，可映射：
+\[
+\phi(x)
+\]
+到高维空间。
+
+线性算法常只通过内积：
+\[
+\phi(x)^\top\phi(z)
+\]
+使用映射。
+
+若能直接计算：
+\[
+K(x,z)
+=
+\phi(x)^\top\phi(z),
+\]
+就无需显式构造高维 $\phi(x)$。
+
+这就是 kernel trick。
+
+\subsubsection{常见核}
+
+线性核：
+\[
+K(x,z)=x^\top z.
+\]
+
+多项式核：
+\[
+K(x,z)
+=
+(x^\top z+c)^d.
+\]
+
+RBF：
+\[
+K(x,z)
+=
+\exp(
+-\gamma\|x-z\|^2
+).
+\]
+
+\subsection{SVM 何时仍然有价值}
+
+在中小规模、特征质量较高的数据上，SVM 仍然可能是强基线。
+
+其优点：
+\begin{itemize}
+  \item 凸优化；
+  \item 对中等维度特征有效；
+  \item 核方法可表示复杂边界。
+\end{itemize}
+
+限制：
+\begin{itemize}
+  \item 大规模样本的核矩阵成本高；
+  \item 很依赖核与超参数；
+  \item 不像深度网络那样端到端学习层次表示。
+\end{itemize}
+
+
+\subsection{SVM 的对偶视角}
+
+线性 SVM 的原始问题：
+\[
+\min_{w,b}
+\frac12\|w\|^2
++
+C\sum_i\xi_i.
+\]
+
+通过拉格朗日乘子可以得到对偶问题，其最优解具有：
+\[
+w
+=
+\sum_i
+\alpha_i y_i x_i.
+\]
+
+只有 \(\alpha_i>0\) 的样本真正参与最终决策，它们就是支持向量。
+
+因此：
+\[
+f(x)
+=
+\sum_i
+\alpha_i y_i
+x_i^\top x
++
+b.
+\]
+
+把内积替换为核函数：
+\[
+x_i^\top x
+\rightarrow
+K(x_i,x),
+\]
+就得到核 SVM。
+
+\subsection{核方法的真正前提}
+
+核函数不能任意定义。为了对应某个合法内积空间，核矩阵通常需要满足正半定性：
+\[
+K_{ij}
+=
+K(x_i,x_j),
+\qquad
+K\succeq0.
+\]
+
+这保证存在某个隐式映射：
+\[
+\phi(x)
+\]
+使：
+\[
+K(x,z)
+=
+\phi(x)^\top\phi(z).
+\]
+
+\subsection{RBF 参数的几何意义}
+
+RBF：
+\[
+K(x,z)
+=
+\exp(
+-\gamma\|x-z\|^2
+).
+\]
+
+若 \(\gamma\) 很小，远处样本仍有较强影响，决策边界更平滑。
+
+若 \(\gamma\) 很大，每个样本只影响极局部区域，模型可能形成非常复杂边界并过拟合。
+
+因此 \(C\) 与 \(\gamma\) 应联合调优。
+
+\subsection{KNN 与向量数据库}
+
+现代 embedding 检索重新使用了最近邻思想：
+\[
+x
+\rightarrow
+z=f_\theta(x)
+\rightarrow
+\operatorname{nearest\ neighbors}(z).
+\]
+
+区别在于“距离空间”不再由原始像素/词频直接定义，而是由神经模型学习。
+
+当数据库规模达到百万甚至更大时，精确 KNN 成本过高，于是使用 Approximate Nearest Neighbor 方法，在召回率与速度之间折中。
+
+\begin{tcolorbox}[breakable,colback=lightyellow,colframe=orange!65!black,title=\textbf{KNN、SVM与核方法小结}]
+KNN 依赖局部邻域，SVM 依赖最大间隔，核方法依赖隐式特征映射。三者共同说明：\textbf{学习效果高度依赖表示空间的几何结构。}
+\end{tcolorbox}
+
+\begin{tcolorbox}[breakable,colback=white,colframe=darkgray,title=\textbf{KNN、SVM与核方法专项习题}]
+\begin{enumerate}
+  \item 为什么 KNN 必须重视特征标准化？
+  \item 解释 $k$ 增大对偏差和方差的影响。
+  \item 推导 hinge loss 在 margin 内外的梯度性质。
+  \item RBF 核中的 $\gamma$ 太大或太小时分别会发生什么？
+  \item 比较 Softmax 分类器与 SVM 的输出含义。
+\end{enumerate}
+\end{tcolorbox}
+

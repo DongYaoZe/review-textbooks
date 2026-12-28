@@ -1,0 +1,516 @@
+\chapter{注意力与 Transformer}
+\chapterlead{Attention 把“把整个历史压进一个状态”的思路，改成“在需要时直接读取相关位置”。Transformer 则把这种交互方式发展成高度并行、可扩展的通用序列架构。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解 Query、Key、Value 的角色；
+  \item 推导 scaled dot-product attention；
+  \item 掌握 self-attention、cross-attention、mask 和 multi-head；
+  \item 理解位置编码、FFN、残差与 LayerNorm；
+  \item 区分 encoder-only、decoder-only、encoder-decoder 架构。
+\end{enumerate}
+\end{learninggoals}
+
+\section{Attention 的动机}
+
+固定上下文向量：
+\[
+c=h_T
+\]
+要求把整段输入压进一个向量。
+
+Attention 允许每个输出位置根据当前需求动态读取：
+\[
+c_t
+=
+\sum_i
+\alpha_{ti}v_i.
+\]
+
+权重：
+\[
+\alpha_{ti}
+\]
+反映当前 query 对输入位置 $i$ 的关注程度。
+
+\section{Query、Key、Value}
+
+输入表示：
+\[
+X\in\R^{N\times T\times d_{\mathrm{model}}}.
+\]
+
+线性投影：
+\[
+Q=XW_Q,
+\quad
+K=XW_K,
+\quad
+V=XW_V.
+\]
+
+直觉：
+\begin{itemize}
+  \item Query：我在寻找什么；
+  \item Key：我可以用什么特征被匹配；
+  \item Value：如果匹配上，真正取出的内容。
+\end{itemize}
+
+\section{Scaled Dot-Product Attention}
+
+打分：
+\[
+S
+=
+\frac{QK^\top}
+{\sqrt{d_k}}.
+\]
+
+对 key 维做 Softmax：
+\[
+A
+=
+\softmax(S).
+\]
+
+输出：
+\[
+O
+=
+AV.
+\]
+
+shape：
+\[
+Q:(N,T_q,d_k),
+\]
+\[
+K:(N,T_k,d_k),
+\]
+\[
+QK^\top:(N,T_q,T_k),
+\]
+\[
+V:(N,T_k,d_v),
+\]
+\[
+O:(N,T_q,d_v).
+\]
+
+\section{为什么除以 $\sqrt{d_k}$}
+
+假设 $q_i,k_i$ 独立、均值 0、方差 1。
+
+点积：
+\[
+q^\top k
+=
+\sum_{i=1}^{d_k}q_i k_i.
+\]
+
+其方差会随 $d_k$ 增大，logit 绝对值变大，Softmax 更容易饱和，梯度变小。
+
+除以：
+\[
+\sqrt{d_k}
+\]
+把尺度拉回较稳定范围。
+
+\section{Self-Attention}
+
+当 $Q,K,V$ 全来自同一序列：
+\[
+Q=XW_Q,\quad
+K=XW_K,\quad
+V=XW_V,
+\]
+称 self-attention。
+
+每个位置可以与任意其他位置直接建立一层连接。
+
+这让长距离依赖路径从 RNN 中的：
+\[
+O(T)
+\]
+缩短为一层 Attention 内的：
+\[
+O(1).
+\]
+
+\section{Causal Mask}
+
+自回归语言模型中，第 $t$ 个位置不能看到未来。
+
+mask：
+\[
+M_{ij}
+=
+\begin{cases}
+0,&j\le i,\\
+-\infty,&j>i.
+\end{cases}
+\]
+
+计算：
+\[
+A
+=
+\softmax
+\left(
+\frac{QK^\top}{\sqrt{d_k}}
++
+M
+\right).
+\]
+
+未来位置经过 Softmax 后权重为 0。
+
+\section{Padding Mask}
+
+batch 中短序列会 padding。Padding token 不应成为被关注内容，因此还需要 padding mask。
+
+Causal mask 解决“未来泄漏”，padding mask 解决“无效位置”。
+
+两者可以同时存在。
+
+\section{Multi-Head Attention}
+
+单头只在一个投影空间计算相关性。
+
+第 $h$ 个头：
+\[
+Q_h=XW_h^Q,
+\]
+\[
+K_h=XW_h^K,
+\]
+\[
+V_h=XW_h^V.
+\]
+
+\[
+\operatorname{head}_h
+=
+\operatorname{Attention}
+(Q_h,K_h,V_h).
+\]
+
+拼接：
+\[
+H
+=
+\operatorname{Concat}
+(
+\operatorname{head}_1,\ldots,\operatorname{head}_H
+).
+\]
+
+输出投影：
+\[
+O=HW^O.
+\]
+
+不同 head 可以学习不同关系类型或不同子空间。
+
+\section{位置问题}
+
+纯 self-attention 若不加入位置信息，对 token 顺序不敏感。
+
+因此需要位置机制。
+
+\subsection{正弦位置编码}
+
+\[
+PE(pos,2i)
+=
+\sin
+\left(
+\frac{pos}
+{10000^{2i/d}}
+\right),
+\]
+\[
+PE(pos,2i+1)
+=
+\cos
+\left(
+\frac{pos}
+{10000^{2i/d}}
+\right).
+\]
+
+输入：
+\[
+X_0
+=
+E_{\mathrm{token}}
++
+E_{\mathrm{position}}.
+\]
+
+也可使用学习位置嵌入、相对位置偏置或旋转位置编码等方法。
+
+\section{Position-wise FFN}
+
+Attention 负责位置之间交互，FFN 对每个位置独立做非线性变换：
+\[
+\operatorname{FFN}(x)
+=
+W_2\phi(W_1x+b_1)+b_2.
+\]
+
+同一组参数共享于所有位置。
+
+\section{残差与 LayerNorm}
+
+典型 block：
+\[
+x
+\leftarrow
+x+\operatorname{Attention}(\operatorname{LN}(x)),
+\]
+\[
+x
+\leftarrow
+x+\operatorname{FFN}(\operatorname{LN}(x)).
+\]
+
+这是常见 Pre-Norm 形式。
+
+残差帮助梯度传播，LayerNorm 稳定特征尺度。
+
+\section{Transformer Encoder}
+
+Encoder block：
+\begin{enumerate}
+  \item self-attention；
+  \item residual；
+  \item norm；
+  \item FFN；
+  \item residual；
+  \item norm。
+\end{enumerate}
+
+Encoder-only 模型适合理解任务：
+\[
+\text{sequence}
+\rightarrow
+\text{representations}.
+\]
+
+例如分类、检索、标注。
+
+\section{Transformer Decoder}
+
+自回归 decoder 使用 masked self-attention。
+
+Encoder-decoder 架构中还包含 cross-attention：
+\[
+Q
+\leftarrow
+\text{decoder},
+\]
+\[
+K,V
+\leftarrow
+\text{encoder}.
+\]
+
+适合条件生成，如翻译。
+
+\section{Decoder-only}
+
+现代大语言模型常使用 decoder-only。
+
+概率分解：
+\[
+p(x_1,\ldots,x_T)
+=
+\prod_{t=1}^{T}
+p(x_t\mid x_{<t}).
+\]
+
+训练任务是 next-token prediction。
+
+\section{计算复杂度}
+
+标准 self-attention 的注意力矩阵：
+\[
+T\times T.
+\]
+
+计算/显存通常含：
+\[
+O(T^2)
+\]
+项。
+
+RNN 的时间复杂度对 $T$ 近似线性，但无法很好并行。
+
+因此：
+\begin{itemize}
+  \item 短中序列：Attention 高度并行；
+  \item 超长序列：平方复杂度成为瓶颈。
+\end{itemize}
+
+长上下文研究会采用稀疏注意力、分块、线性近似或专门高效 kernel 等方法。
+
+\section{Attention 权重能否等同解释}
+
+注意力矩阵可帮助观察模型在读哪些位置，但不能自动视作“因果解释”。
+
+原因包括：
+\begin{itemize}
+  \item 多层与多头共同作用；
+  \item Value 投影也改变信息；
+  \item 相同输出可能由不同注意力模式产生。
+\end{itemize}
+
+可视化是诊断工具，不应过度解释。
+
+\section{从 Transformer 到基础模型}
+
+Transformer 提供可扩展架构；基础模型的能力还依赖：
+\begin{itemize}
+  \item 大规模预训练数据；
+  \item 自监督目标；
+  \item 计算规模；
+  \item 优化与并行系统；
+  \item 对齐和后训练；
+  \item 推理时上下文和工具。
+\end{itemize}
+
+“Transformer”不等于“大语言模型”，后者是模型、数据、训练和系统共同形成的产物。
+
+
+\section{Pre-Norm 与 Post-Norm}
+
+原始 Transformer 常见 Post-Norm：
+\[
+x'
+=
+\operatorname{LN}
+(
+x+\operatorname{Sublayer}(x)
+).
+\]
+
+现代大模型常见 Pre-Norm：
+\[
+x'
+=
+x+
+\operatorname{Sublayer}
+(
+\operatorname{LN}(x)
+).
+\]
+
+Pre-Norm 为残差路径提供更直接的梯度通道，在深层网络训练中通常更稳定。
+
+\section{相对位置与旋转位置编码}
+
+绝对位置 embedding 给每个位置一个向量，但 attention 真正常关心的是相对距离。
+
+相对位置方法把：
+\[
+i-j
+\]
+直接影响 attention score。
+
+旋转位置编码（RoPE）的核心思想是对 Query/Key 的二维子空间施加与位置相关的旋转，使内积自然包含相对位置关系。
+
+这类方法对长上下文扩展尤其重要。
+
+\section{KV Cache 的算法视角}
+
+自回归生成第 \(t\) 个 token 时，过去 token 的 Key/Value 不会改变。
+
+如果每一步都重新计算：
+\[
+K_{1:t-1},
+\quad
+V_{1:t-1},
+\]
+会产生大量重复计算。
+
+缓存后只需计算新 token 的：
+\[
+k_t,v_t,q_t.
+\]
+
+KV cache 因此降低计算，但显存随序列长度线性增长。
+
+\section{Flash Attention 的核心思想}
+
+标准 attention 数学公式不变：
+\[
+\softmax(QK^\top)V.
+\]
+
+真正昂贵的不只是 FLOPs，还有把巨大中间矩阵写入/读出显存。
+
+高效 attention kernel 通过分块、在线 softmax 和更好的内存访问顺序，避免完整存储 \(T\times T\) 矩阵。
+
+这是一个重要系统思想：
+\[
+\boxed{
+\text{相同数学算法也可能因内存访问方式不同而速度差异巨大。}
+}
+\]
+
+\section{长上下文不等于有效记忆}
+
+即使模型技术上支持很长的 \(T\)，也不意味着：
+\begin{itemize}
+  \item 所有位置都同等容易被检索；
+  \item 模型能可靠完成多跳推理；
+  \item 位置外推完全稳定。
+\end{itemize}
+
+评测长上下文时，应区分“能输入多少 token”和“能有效利用多少相关信息”。
+
+\section{Mixture-of-Experts Transformer}
+
+普通 FFN 对每个 token 都使用同一参数。
+
+MoE 使用路由器：
+\[
+g(h)
+\rightarrow
+\operatorname{TopK\ experts}.
+\]
+
+每个 token 只激活少量 expert：
+\[
+h'
+=
+\sum_{e\in\mathcal E(h)}
+p_e f_e(h).
+\]
+
+这样可以大幅增加参数容量而不过度增加单 token 计算，但会带来负载均衡和分布式通信问题。
+
+\begin{summarybox}
+Transformer block 的核心可以记为：
+\[
+\boxed{
+\text{Attention 做 token 间信息混合}
++
+\text{FFN 做每个 token 内的非线性变换}
++
+\text{Residual/Norm 保持可训练性}
+}
+\]
+再加位置机制，便形成可扩展的序列建模骨架。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 对 $Q:(8,12,64)$、$K:(8,20,64)$、$V:(8,20,32)$，写出 attention score 与输出 shape。
+  \item 推导为何点积尺度约随 $\sqrt{d_k}$ 增长。
+  \item causal mask 与 padding mask 分别解决什么问题？
+  \item 为什么 Self-Attention 本身需要位置机制？
+  \item 比较 encoder-only、decoder-only、encoder-decoder 的典型任务。
+\end{enumerate}
+\end{exercisebox}

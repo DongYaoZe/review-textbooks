@@ -1,0 +1,240 @@
+\chapter{生成式模型基础}
+\chapterlead{生成模型试图学习数据分布本身，而不仅是给定输入后预测标签。它可以回答“什么样的数据是可能的”“如何从潜变量生成样本”“如何度量一个样本在模型下的概率”。本章建立自回归、潜变量、VAE、GAN 等基础框架，为下一章扩散与现代生成模型铺路。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解判别建模与生成建模的差别；
+  \item 理解 likelihood、latent variable 与采样；
+  \item 理解自回归生成、VAE 与 GAN 的基本机制；
+  \item 理解 ELBO、重参数化和对抗训练；
+  \item 能从可计算似然、采样质量、训练稳定性和速度比较生成模型。
+\end{enumerate}
+\end{learninggoals}
+
+\section{判别模型与生成模型}
+
+判别学习常直接建模：
+\[
+p(y\mid x)
+\]
+或学习决策函数：
+\[
+f:x\mapsto y.
+\]
+
+生成学习则尝试描述：
+\[
+p(x)
+\]
+或：
+\[
+p(x,y).
+\]
+
+一旦拥有一个合理的 \(p_\theta(x)\)，模型可以：
+\begin{itemize}
+  \item 从分布采样；
+  \item 对缺失数据进行补全；
+  \item 估计异常程度；
+  \item 学习潜在表示；
+  \item 在条件信息下生成新内容。
+\end{itemize}
+
+\section{生成模型的基本坐标系}
+
+评价一个生成模型时至少要区分四件事：
+
+\paragraph{密度}
+是否能计算或近似：
+\[
+\log p_\theta(x)?
+\]
+
+\paragraph{采样}
+从模型得到一个样本需要多少步？
+
+\paragraph{质量}
+样本是否逼真并满足条件？
+
+\paragraph{覆盖}
+模型是否覆盖真实数据分布中的不同模式，而不是只生成少数“漂亮样本”？
+
+\begin{intuitionbox}
+“生成得像”与“学到了整个分布”不是同一个目标。只看少量展示样本容易忽略 mode collapse、记忆训练样本和长尾模式缺失。
+\end{intuitionbox}
+
+\section{自回归生成}
+
+利用概率链式法则：
+\[
+p(x_1,\ldots,x_T)
+=
+\prod_{t=1}^{T}
+p(x_t\mid x_{<t}).
+\]
+
+这使复杂高维分布被分解为多个条件分布。
+
+语言模型是最典型例子；图像也可以按像素、patch 或离散视觉 token 顺序生成。
+
+优点：
+\begin{itemize}
+  \item likelihood 目标明确；
+  \item 训练稳定；
+  \item 条件生成自然。
+\end{itemize}
+
+缺点是采样通常必须顺序进行：
+\[
+x_1\rightarrow x_2\rightarrow\cdots,
+\]
+并行性受限。
+
+\section{条件生成}
+
+给定条件 \(c\)：
+\[
+p_\theta(x\mid c).
+\]
+
+条件可以是：
+\begin{itemize}
+  \item 类别标签；
+  \item 文本描述；
+  \item 图像；
+  \item 控制信号；
+  \item 其他模态。
+\end{itemize}
+
+几乎所有现代生成模型都可以从“无条件模型 + 条件机制”的角度理解。
+
+\input{core/fragments/ch08_generative_basic}
+
+\section{VAE 的几何直觉}
+
+VAE 不只希望重建训练样本，还希望潜空间在整体上接近简单先验，例如：
+\[
+p(z)=\mathcal N(0,I).
+\]
+
+如果不加 KL 约束，encoder 可以把每个样本编码到彼此孤立的位置，decoder 虽能重建，却无法从随机 \(z\sim p(z)\) 平滑生成合理样本。
+
+因此 VAE 的两个目标存在权衡：
+\[
+\text{重建精度}
+\quad\leftrightarrow\quad
+\text{潜空间规则性}.
+\]
+
+\section{VAE 的 Posterior Collapse}
+
+当 decoder 很强时，可能出现：
+\[
+q_\phi(z\mid x)
+\approx
+p(z),
+\]
+即潜变量几乎不携带输入信息。
+
+这称为 posterior collapse。
+
+可能的缓解方向：
+\begin{itemize}
+  \item KL warm-up；
+  \item 降低 decoder 过强的自回归能力；
+  \item 调整 \(\beta\)-VAE 权重；
+  \item 使用更灵活先验或后验。
+\end{itemize}
+
+\section{GAN 的分布匹配视角}
+
+GAN 不直接最大化 likelihood，而训练判别器区分：
+\[
+x\sim p_{\mathrm{data}}
+\]
+与：
+\[
+x=G(z),\quad z\sim p(z).
+\]
+
+生成器则努力让两者难以区分。
+
+这把密度估计变成一个二人博弈。优点是可一次前向生成高质量样本；缺点是训练动态更复杂，可能 mode collapse。
+
+\section{为什么 GAN 难训练}
+
+生成器和判别器的目标同时变化。
+
+如果判别器过强，生成器梯度可能不稳定；如果生成器学会利用判别器某些局部弱点，也不代表分布整体匹配。
+
+因此 GAN 常需要：
+\begin{itemize}
+  \item 归一化；
+  \item 特定 loss；
+  \item 正则化；
+  \item 学习率平衡；
+  \item 经验性架构约束。
+\end{itemize}
+
+\section{生成模型的第一张比较表}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{lXXXX}
+\toprule
+方法 & 似然 & 采样速度 & 训练稳定性 & 典型优势\\
+\midrule
+Autoregressive & 明确 & 慢 & 高 & 序列生成、概率建模\\
+VAE & 下界 & 快 & 较高 & 潜空间、表示与生成\\
+GAN & 隐式 & 快 & 较低 & 高质量快速采样\\
+Diffusion & 变分/score 视角 & 多步 & 高 & 高质量与条件控制\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+扩散模型将在下一章系统展开。
+
+\section{基础评价方法}
+
+图像生成常使用：
+\begin{itemize}
+  \item FID；
+  \item precision/recall for generative models；
+  \item 人类偏好；
+  \item 条件一致性。
+\end{itemize}
+
+文本生成常使用：
+\begin{itemize}
+  \item perplexity；
+  \item 任务指标；
+  \item 事实性；
+  \item 人工评测。
+\end{itemize}
+
+任何单一指标都可能被“优化得很好但不代表真实质量”。
+
+\begin{summarybox}
+生成式建模的基础可以归纳为：
+\[
+\boxed{
+\text{显式分布}
+\quad
+\text{潜变量}
+\quad
+\text{对抗分布匹配}
+\quad
+\text{自回归分解}.
+}
+\]
+它们分别代表不同方式回答“如何描述并采样复杂数据分布”。下一章将在此基础上进入扩散、score-based、latent diffusion 与 flow matching。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 比较判别模型 \(p(y\mid x)\) 与生成模型 \(p(x)\) 的目标。
+  \item 解释 VAE 的 KL 项为什么有助于从先验采样。
+  \item 说明 GAN 的 mode collapse 与“样本很漂亮”为什么可以同时出现。
+  \item 比较自回归、VAE 和 GAN 的采样速度。
+  \item 设计一个同时考察质量与多样性的生成模型实验。
+\end{enumerate}
+\end{exercisebox}

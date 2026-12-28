@@ -1,0 +1,410 @@
+\chapter{综合项目：从问题定义到可复现实验}
+\chapterlead{前面章节教会了单个模型。本章关注“如何完成一个项目”：从问题定义、数据、基线、实验，到报告、错误分析和可复现交付。读者可以把这里的模板用于课程项目、科研预实验和个人作品。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 把一个模糊想法转成可检验问题；
+  \item 设计 baseline、metric 和 split；
+  \item 组织多阶段实验；
+  \item 写出有证据支持的结论；
+  \item 完成代码、模型、日志和报告的交付包。
+\end{enumerate}
+\end{learninggoals}
+
+\section{项目不是“训练一个模型”}
+
+完整项目至少包含：
+\[
+\boxed{
+\text{问题}
+\rightarrow
+\text{数据}
+\rightarrow
+\text{指标}
+\rightarrow
+\text{基线}
+\rightarrow
+\text{模型}
+\rightarrow
+\text{实验}
+\rightarrow
+\text{分析}
+\rightarrow
+\text{交付}
+}
+\]
+
+如果没有明确问题，即使训练出高准确率，也可能没有意义。
+
+\section{第一步：写一页 Problem Card}
+
+建议先写：
+
+\paragraph{任务}
+输入是什么，输出是什么？
+
+\paragraph{使用场景}
+谁使用？错误有什么代价？
+
+\paragraph{数据}
+来自哪里？覆盖哪些人群/条件？有哪些缺失？
+
+\paragraph{评价}
+主指标是什么？为什么选它？
+
+\paragraph{限制}
+模型不能做什么？有哪些风险？
+
+例如文本分类：
+\begin{quote}
+输入一段用户反馈，输出 5 个主题类别。主指标 Macro-F1，因为类别不平衡。模型用于辅助路由，不直接做高风险决策。
+\end{quote}
+
+\section{第二步：数据审计}
+
+建立表格记录：
+\begin{itemize}
+  \item 总样本数；
+  \item 特征/图像/文本长度；
+  \item 类别分布；
+  \item 缺失值；
+  \item 重复项；
+  \item 异常值；
+  \item 时间范围；
+  \item 来源；
+  \item 许可和隐私约束。
+\end{itemize}
+
+先解决数据问题，再比较模型。
+
+\section{第三步：确定 split}
+
+选择符合部署逻辑的划分。
+
+\paragraph{IID 普通分类}
+随机或 stratified。
+
+\paragraph{同一主体多记录}
+按主体分组，不能把同一人的相似样本同时放训练与测试。
+
+\paragraph{时间任务}
+训练使用过去，测试使用未来。
+
+\paragraph{地域/设备泛化}
+可以专门做 out-of-domain 测试。
+
+\section{第四步：建立最低成本 baseline}
+
+图像：
+\begin{itemize}
+  \item 线性分类器；
+  \item 小 CNN。
+\end{itemize}
+
+文本：
+\begin{itemize}
+  \item 词袋 + Logistic Regression；
+  \item 小 LSTM。
+\end{itemize}
+
+表格：
+\begin{itemize}
+  \item 线性模型；
+  \item Random Forest / Gradient Boosting。
+\end{itemize}
+
+不要直接从最大模型开始，否则无法判断复杂度带来的价值。
+
+\section{第五步：定义实验表}
+
+例如：
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+ID & 模型 & 主要变化 & 目的\\
+\midrule
+E00 & Linear & baseline & 建立下界\\
+E01 & MLP & nonlinear & 表示能力\\
+E02 & MLP+L2 & regularize & 泛化\\
+E03 & CNN & locality & 结构先验\\
+E04 & CNN+aug & augmentation & 不变性\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+每个实验只回答少量明确问题。
+
+\section{第六步：建立运行目录}
+
+推荐每次 run 单独保存：
+\begin{verbatim}
+outputs/
+  run_001/
+    config.json
+    metrics.csv
+    best_model.pt
+    curves.png
+    notes.md
+\end{verbatim}
+
+不要让下一次实验覆盖上一次的结果。
+
+\section{自动生成 run id}
+
+\begin{lstlisting}
+from datetime import datetime
+from pathlib import Path
+
+run_id = datetime.now().strftime(
+    "%Y%m%d_%H%M%S"
+)
+
+run_dir = Path(
+    "outputs"
+) / run_id
+
+run_dir.mkdir(
+    parents=True,
+    exist_ok=False
+)
+
+print(run_dir)
+\end{lstlisting}
+
+\section{研究问题要可证伪}
+
+差的项目问题：
+\begin{quote}
+“Transformer 很强吗？”
+\end{quote}
+
+更好的：
+\begin{quote}
+“在相同参数量和训练预算下，Transformer 是否比双向 LSTM 在长度超过 200 token 的样本上具有更高 Macro-F1？”
+\end{quote}
+
+它明确了：
+\begin{itemize}
+  \item 比较对象；
+  \item 控制条件；
+  \item 数据子集；
+  \item 指标。
+\end{itemize}
+
+\section{项目一：图像分类}
+
+推荐路线：
+\begin{enumerate}
+  \item CIFAR-10 小 CNN；
+  \item 加数据增强；
+  \item 加 BatchNorm；
+  \item 加 residual block；
+  \item 比较参数量和准确率；
+  \item 做混淆矩阵；
+  \item 做类别错误分析。
+\end{enumerate}
+
+进阶：
+\begin{itemize}
+  \item transfer learning；
+  \item calibration；
+  \item robustness to corruption。
+\end{itemize}
+
+\section{项目二：文本分类}
+
+路线：
+\begin{enumerate}
+  \item TF-IDF + Logistic Regression；
+  \item Embedding + LSTM；
+  \item Transformer encoder；
+  \item 比较短文本/长文本；
+  \item 分析未登录词与长序列；
+  \item 报告 Macro-F1。
+\end{enumerate}
+
+这样可以清楚展示从传统特征到表示学习的变化。
+
+\section{项目三：最小语言模型}
+
+路线：
+\begin{enumerate}
+  \item 字符级 LSTM；
+  \item 字符级 Transformer；
+  \item 比较 validation loss/perplexity；
+  \item 比较参数量和训练速度；
+  \item 改变 context length；
+  \item 改变 temperature/top-k；
+  \item 展示样本但不只凭样本下结论。
+\end{enumerate}
+
+\section{项目四：表格数据}
+
+路线：
+\begin{enumerate}
+  \item missing value 处理；
+  \item Linear/Logistic baseline；
+  \item Random Forest；
+  \item Gradient Boosting；
+  \item MLP；
+  \item 分析模型复杂度、性能与可解释性。
+\end{enumerate}
+
+表格任务特别适合说明“深度学习并非所有任务的默认最优选择”。
+
+\section{项目五：迷你 RAG}
+
+无需训练大模型，也可以研究检索部分。
+
+构造：
+\begin{enumerate}
+  \item 小型文档集合；
+  \item chunk；
+  \item embedding；
+  \item cosine similarity top-k；
+  \item 查询—相关文档标注；
+  \item Recall@k；
+  \item 不同 chunk size 的消融。
+\end{enumerate}
+
+如果有外部 LLM，再评估答案是否由检索证据支持。
+
+\section{一个简单 cosine retrieval}
+
+假设已经得到归一化向量：
+\begin{lstlisting}
+doc_embeddings = (
+    doc_embeddings
+    / np.linalg.norm(
+        doc_embeddings,
+        axis=1,
+        keepdims=True
+    )
+)
+
+query_embedding = (
+    query_embedding
+    / np.linalg.norm(
+        query_embedding
+    )
+)
+
+scores = (
+    doc_embeddings
+    @ query_embedding
+)
+
+top_idx = np.argsort(
+    -scores
+)[:5]
+\end{lstlisting}
+
+这本质上又回到了“学习表示后的最近邻”。
+
+\section{误差分析模板}
+
+对错误样本，不要只展示几个“有趣例子”。
+
+建立类别：
+\begin{itemize}
+  \item 标注可能错误；
+  \item 输入信息不足；
+  \item 类别边界模糊；
+  \item 长尾样本；
+  \item 分布外样本；
+  \item 预处理失败；
+  \item 模型结构限制。
+\end{itemize}
+
+统计每类占比，才能指导下一轮改进。
+
+\section{结论必须和证据强度匹配}
+
+如果只跑一次实验，不应写：
+\begin{quote}
+“模型 A 普遍优于模型 B。”
+\end{quote}
+
+更合适：
+\begin{quote}
+“在本数据划分和训练预算下，模型 A 的验证 Macro-F1 比模型 B 高 1.2 个百分点；多随机种子和外部分布测试仍需进一步验证。”
+\end{quote}
+
+科研和工程都要求结论不过度外推。
+
+\section{最终项目目录}
+
+推荐：
+\begin{verbatim}
+project/
+  README.md
+  requirements.txt
+  configs/
+  src/
+    data.py
+    model.py
+    train.py
+    evaluate.py
+  notebooks/
+    01_data.ipynb
+    02_analysis.ipynb
+  outputs/
+  checkpoints/
+  report/
+\end{verbatim}
+
+README 应说明：
+\begin{itemize}
+  \item 任务；
+  \item 环境；
+  \item 数据获取；
+  \item 训练命令；
+  \item 评估命令；
+  \item 主要结果；
+  \item 限制。
+\end{itemize}
+
+\section{最终检查清单}
+
+\begin{enumerate}
+  \item 测试集是否只在最后使用？
+  \item 是否存在数据泄漏？
+  \item baseline 是否足够强且合理？
+  \item 所有模型是否公平比较？
+  \item 是否保存配置与日志？
+  \item 是否做多 seed 或说明限制？
+  \item 是否做错误分析？
+  \item 是否可以从 README 复现？
+  \item 结论是否超出证据？
+\end{enumerate}
+
+\begin{summarybox}
+一个优秀 AI 项目的价值不只在于最高分数，而在于形成一条可以审计的证据链：
+\[
+\boxed{
+\text{问题}
+\rightarrow
+\text{实验设计}
+\rightarrow
+\text{可复现结果}
+\rightarrow
+\text{误差分析}
+\rightarrow
+\text{谨慎结论}
+}
+\]
+\end{summarybox}
+
+\begin{exercisebox}
+选择本章五个项目之一，写出：
+\begin{enumerate}
+  \item Problem Card；
+  \item 数据划分；
+  \item baseline；
+  \item 主指标；
+  \item 至少 5 个实验；
+  \item 至少 3 个误差类型；
+  \item 最终目录结构。
+\end{enumerate}
+\end{exercisebox}

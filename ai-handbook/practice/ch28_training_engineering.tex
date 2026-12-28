@@ -1,0 +1,633 @@
+\chapter{训练工程：调试、复现、性能与实验设计}
+\chapterlead{真正消耗时间的往往不是“写出模型”，而是判断为什么模型没有按预期工作。成熟的训练工程把调试、日志、复现、性能和实验设计变成可重复流程，而不是靠猜。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 建立从数据到梯度的固定调试顺序；
+  \item 能定位 NaN、梯度异常、数据泄漏和设备问题；
+  \item 建立可复现实验记录；
+  \item 理解 mixed precision、gradient accumulation 与性能瓶颈；
+  \item 能设计公平的模型比较和消融实验。
+\end{enumerate}
+\end{learninggoals}
+
+\section{不要“边训练边猜”}
+
+当模型表现不对时，最差的策略是同时修改：
+\begin{itemize}
+  \item 网络结构；
+  \item 学习率；
+  \item batch size；
+  \item 数据增强；
+  \item optimizer。
+\end{itemize}
+
+这样即使结果变好，也不知道为什么。
+
+更可靠的顺序是：
+\[
+\boxed{
+\text{data}
+\rightarrow
+\text{forward}
+\rightarrow
+\text{loss}
+\rightarrow
+\text{gradient}
+\rightarrow
+\text{update}
+\rightarrow
+\text{generalization}
+}
+\]
+
+\section{第一步：检查数据}
+
+\begin{lstlisting}
+def inspect_tensor(name, x):
+    print(name)
+    print(" shape:", tuple(x.shape))
+    print(" dtype:", x.dtype)
+    print(" device:", x.device)
+
+    if torch.is_floating_point(x):
+        print(
+            " finite:",
+            torch.isfinite(x)
+            .all()
+            .item()
+        )
+
+        print(
+            " min:",
+            x.min().item()
+        )
+
+        print(
+            " max:",
+            x.max().item()
+        )
+
+        print(
+            " mean:",
+            x.mean().item()
+        )
+\end{lstlisting}
+
+标签也要检查：
+\begin{lstlisting}
+print(
+    torch.unique(
+        y,
+        return_counts=True
+    )
+)
+\end{lstlisting}
+
+对分类任务：
+\[
+0\le y_i<C
+\]
+必须成立。
+
+\section{第二步：只做 forward}
+
+\begin{lstlisting}
+model.eval()
+
+with torch.no_grad():
+    logits = model(x)
+
+print(logits.shape)
+print(
+    torch.isfinite(logits)
+    .all()
+)
+\end{lstlisting}
+
+先确认输出 shape 与范围，再进入 loss。
+
+\section{第三步：检查初始 loss}
+
+$C$ 类随机均匀预测时，交叉熵约为：
+\[
+-\log(1/C)
+=
+\log C.
+\]
+
+例如 $C=10$：
+\[
+\log 10
+\approx2.3026.
+\]
+
+若随机初始化模型的初始 loss 是 $10^5$，应优先怀疑初始化、数据尺度或实现，而不是直接训练。
+
+\section{第四步：检查梯度}
+
+\begin{lstlisting}
+optimizer.zero_grad()
+
+logits = model(x)
+loss = F.cross_entropy(
+    logits,
+    y
+)
+
+loss.backward()
+
+for name, p in (
+    model.named_parameters()
+):
+    if p.grad is None:
+        print(
+            name,
+            "NO GRAD"
+        )
+    else:
+        print(
+            name,
+            p.grad.norm().item()
+        )
+\end{lstlisting}
+
+常见问题：
+\begin{itemize}
+  \item \texttt{grad=None}：参数不在计算图或没被使用；
+  \item 全 0：激活饱和、ReLU 全死、错误 detach；
+  \item 极大：梯度爆炸；
+  \item NaN：上游已有数值问题。
+\end{itemize}
+
+\section{第五步：确认参数更新}
+
+\begin{lstlisting}
+p = next(
+    model.parameters()
+)
+
+before = (
+    p.detach()
+    .clone()
+)
+
+optimizer.step()
+
+after = (
+    p.detach()
+    .clone()
+)
+
+print(
+    torch.norm(
+        after - before
+    ).item()
+)
+\end{lstlisting}
+
+如果是 0：
+\begin{itemize}
+  \item 学习率是否 0；
+  \item optimizer 是否拿到正确参数；
+  \item 是否忘记 backward；
+  \item 是否对另一个 model 建了 optimizer。
+\end{itemize}
+
+\section{第六步：过拟合极小 batch}
+
+只用一个 batch：
+\begin{lstlisting}
+x_tiny, y_tiny = next(
+    iter(train_loader)
+)
+
+x_tiny = x_tiny[:32].to(device)
+y_tiny = y_tiny[:32].to(device)
+\end{lstlisting}
+
+连续训练这 32 个样本。
+
+如果一个有足够容量的网络无法把训练误差显著降低，说明系统还没有资格讨论“泛化”。
+
+\section{NaN 排查清单}
+
+\begin{enumerate}
+  \item 输入是否含 NaN/Inf；
+  \item loss 的输入是否极端；
+  \item 学习率是否过大；
+  \item 是否出现 \texttt{log(0)}；
+  \item 是否除以 0；
+  \item 梯度是否爆炸；
+  \item mixed precision 是否溢出；
+  \item 数据预处理是否异常。
+\end{enumerate}
+
+PyTorch 中：
+\begin{lstlisting}
+if not torch.isfinite(loss):
+    raise RuntimeError(
+        f"non-finite loss: {loss}"
+    )
+\end{lstlisting}
+
+\section{异常检测}
+
+调试阶段可启用：
+\begin{lstlisting}
+torch.autograd.set_detect_anomaly(
+    True
+)
+\end{lstlisting}
+
+它可以帮助找到反向传播中产生 NaN/Inf 的算子，但会显著变慢，不建议长期训练开启。
+
+\section{Hook 检查中间层}
+
+\begin{lstlisting}
+def hook_fn(
+    name
+):
+    def hook(
+        module,
+        inputs,
+        output
+    ):
+        print(
+            name,
+            tuple(output.shape)
+        )
+
+    return hook
+
+handle = (
+    model.features[0]
+    .register_forward_hook(
+        hook_fn("layer0")
+    )
+)
+\end{lstlisting}
+
+用完：
+\begin{lstlisting}
+handle.remove()
+\end{lstlisting}
+
+可以检查深网络中每层 shape。
+
+\section{复现：固定随机性}
+
+\begin{lstlisting}
+import random
+import numpy as np
+import torch
+
+def seed_everything(seed):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(
+            seed
+        )
+
+seed_everything(42)
+\end{lstlisting}
+
+更严格确定性可能需要：
+\begin{lstlisting}
+torch.use_deterministic_algorithms(
+    True
+)
+\end{lstlisting}
+
+但部分操作可能不支持，性能也可能下降。
+
+\section{复现不仅是 seed}
+
+至少记录：
+\begin{itemize}
+  \item 代码版本；
+  \item 数据版本；
+  \item Python/库版本；
+  \item 随机种子；
+  \item 硬件；
+  \item 超参数；
+  \item 最佳 checkpoint；
+  \item 训练日志。
+\end{itemize}
+
+\section{一个实验配置字典}
+
+\begin{lstlisting}
+config = {
+    "seed": 42,
+    "model": "small_cnn",
+    "batch_size": 128,
+    "learning_rate": 3e-4,
+    "weight_decay": 5e-4,
+    "epochs": 30,
+    "optimizer": "adamw"
+}
+
+import json
+
+with open(
+    "config.json",
+    "w",
+    encoding="utf-8"
+) as f:
+    json.dump(
+        config,
+        f,
+        indent=2
+    )
+\end{lstlisting}
+
+\section{CSV 日志}
+
+\begin{lstlisting}
+import csv
+
+with open(
+    "history.csv",
+    "w",
+    newline="",
+    encoding="utf-8"
+) as f:
+    writer = csv.DictWriter(
+        f,
+        fieldnames=[
+            "epoch",
+            "train_loss",
+            "train_acc",
+            "val_loss",
+            "val_acc"
+        ]
+    )
+
+    writer.writeheader()
+
+    for row in history_rows:
+        writer.writerow(row)
+\end{lstlisting}
+
+图不是原始数据，保存原始日志后可以重新画图。
+
+\section{实验公平性}
+
+比较模型 A/B 时，尽量保持：
+\begin{itemize}
+  \item 同一数据 split；
+  \item 同一评价指标；
+  \item 相似训练预算；
+  \item 独立调优合理超参数；
+  \item 多随机种子。
+\end{itemize}
+
+只跑一个 seed 的 $0.3\%$ 提升可能只是随机波动。
+
+\section{多随机种子报告}
+
+\begin{lstlisting}
+scores = []
+
+for seed in [
+    1, 2, 3, 4, 5
+]:
+    score = run_experiment(
+        seed=seed
+    )
+
+    scores.append(score)
+
+scores = np.array(scores)
+
+print(
+    scores.mean(),
+    scores.std()
+)
+\end{lstlisting}
+
+可报告：
+\[
+\text{mean}\pm\text{std}.
+\]
+
+\section{消融实验}
+
+如果提出三个组件：
+\[
+A+B+C,
+\]
+至少比较：
+\[
+\text{baseline},
+\quad
++A,
+\quad
++B,
+\quad
++C,
+\quad
++A+B+C.
+\]
+
+如果模块之间强交互，还要进一步组合消融。
+
+\section{Mixed Precision}
+
+GPU 上可以使用自动混合精度减少显存并提高吞吐。
+
+现代 PyTorch 一种典型形式：
+\begin{lstlisting}
+scaler = torch.amp.GradScaler(
+    "cuda",
+    enabled=(
+        device.type == "cuda"
+    )
+)
+
+for x, y in train_loader:
+    x = x.to(device)
+    y = y.to(device)
+
+    optimizer.zero_grad()
+
+    with torch.amp.autocast(
+        "cuda",
+        enabled=(
+            device.type == "cuda"
+        )
+    ):
+        logits = model(x)
+
+        loss = F.cross_entropy(
+            logits,
+            y
+        )
+
+    scaler.scale(
+        loss
+    ).backward()
+
+    scaler.step(
+        optimizer
+    )
+
+    scaler.update()
+\end{lstlisting}
+
+API 会随 PyTorch 版本变化，使用时应以当前版本文档为准。
+
+\section{Gradient Accumulation}
+
+显存不足以放大 batch 时，可以累积多个小 batch 梯度。
+
+目标有效 batch：
+\[
+B_{\mathrm{eff}}
+=
+B_{\mathrm{micro}}
+\times
+K.
+\]
+
+代码：
+\begin{lstlisting}
+accum_steps = 4
+
+optimizer.zero_grad()
+
+for step, (x, y) in enumerate(
+    train_loader
+):
+    x = x.to(device)
+    y = y.to(device)
+
+    logits = model(x)
+
+    loss = F.cross_entropy(
+        logits,
+        y
+    )
+
+    loss = loss / accum_steps
+
+    loss.backward()
+
+    if (
+        step + 1
+    ) % accum_steps == 0:
+        optimizer.step()
+        optimizer.zero_grad()
+\end{lstlisting}
+
+除以 \texttt{accum\_steps} 是为了保持平均梯度尺度近似一致。
+
+\section{性能瓶颈：先测再优化}
+
+训练慢可能是：
+\begin{itemize}
+  \item DataLoader；
+  \item CPU 预处理；
+  \item GPU 算力；
+  \item 显存带宽；
+  \item 频繁 CPU/GPU 数据传输；
+  \item Python 循环；
+  \item 日志/可视化过多。
+\end{itemize}
+
+简单计时：
+\begin{lstlisting}
+import time
+
+start = time.perf_counter()
+
+# run several steps
+
+elapsed = (
+    time.perf_counter()
+    - start
+)
+
+print(elapsed)
+\end{lstlisting}
+
+GPU 是异步执行，精确计时前后应同步：
+\begin{lstlisting}
+if torch.cuda.is_available():
+    torch.cuda.synchronize()
+\end{lstlisting}
+
+\section{数据泄漏的工程检查}
+
+建立一条原则：
+\[
+\boxed{
+\text{任何会“拟合数据”的步骤，只能 fit 在训练集}
+}
+\]
+
+包括：
+\begin{itemize}
+  \item 标准化；
+  \item 词表筛选；
+  \item 特征选择；
+  \item PCA；
+  \item target encoding；
+  \item threshold 选择。
+\end{itemize}
+
+\section{Notebook 变成可维护工程}
+
+探索阶段 Notebook 很方便，但项目变大后建议：
+\begin{verbatim}
+project/
+  configs/
+  data/
+  src/
+    data.py
+    models.py
+    train.py
+    evaluate.py
+  notebooks/
+  checkpoints/
+  outputs/
+  README.md
+\end{verbatim}
+
+Notebook 用于：
+\begin{itemize}
+  \item 探索；
+  \item 可视化；
+  \item 报告。
+\end{itemize}
+
+稳定逻辑放入 \texttt{src/}，便于测试与复用。
+
+\begin{summarybox}
+训练工程的核心不是“更多技巧”，而是减少不确定性。每个实验都应该能回答：
+\[
+\boxed{
+\text{输入是什么？}
+\quad
+\text{参数真的更新了吗？}
+\quad
+\text{为什么相信结果？}
+\quad
+\text{别人能否复现？}
+}
+\]
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 写一个函数输出所有参数的梯度范数。
+  \item 人为制造过大学习率导致 NaN，并按本章流程定位。
+  \item 将一个 Notebook 拆分成 \texttt{data.py/models.py/train.py}。
+  \item 为同一模型运行 5 个 seed，报告均值和标准差。
+  \item 设计一个至少包含 4 组的消融实验。
+\end{enumerate}
+\end{exercisebox}

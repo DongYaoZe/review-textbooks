@@ -1,0 +1,424 @@
+\chapter{卷积神经网络}
+\chapterlead{CNN 的成功并不是因为“卷积这个公式神奇”，而是因为它把图像中最重要的结构先验——局部性与共享——写进了网络。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解图像张量、卷积核、通道和特征图；
+  \item 掌握 padding、stride 与输出尺寸计算；
+  \item 理解参数共享、感受野与平移等变性；
+  \item 理解 pooling、1x1 convolution、BatchNorm 和 residual connection；
+  \item 理解经典 CNN 演化背后的设计思想。
+\end{enumerate}
+\end{learninggoals}
+
+\section{图像作为张量}
+
+彩色图像通常有三个通道：
+\[
+R,G,B.
+\]
+
+单张图像：
+\[
+X\in\R^{C\times H\times W}.
+\]
+
+batch：
+\[
+X\in\R^{N\times C\times H\times W}.
+\]
+
+PyTorch 默认通常使用 NCHW。
+
+\section{为什么不用纯全连接}
+
+若输入 $224\times224\times3$，仅第一层连接到 1000 个神经元就需要约：
+\[
+224\times224\times3\times1000
+\approx1.5\times10^8
+\]
+个权重。
+
+更重要的是，全连接没有显式利用：
+\begin{itemize}
+  \item 邻近像素强相关；
+  \item 同一模式可出现在不同位置。
+\end{itemize}
+
+CNN 用局部连接和参数共享解决这两点。
+
+\section{二维卷积}
+
+输入：
+\[
+x:(N,C,H,W).
+\]
+
+卷积核：
+\[
+w:(F,C,HH,WW).
+\]
+
+输出：
+\[
+y:(N,F,H',W').
+\]
+
+对单个位置：
+\[
+y_{n,f,i,j}
+=
+\sum_{c,u,v}
+w_{f,c,u,v}
+x_{n,c,i+u,j+v}
++
+b_f.
+\]
+
+每个 filter 跨越所有输入通道。
+
+\section{输出尺寸}
+
+padding $P$、stride $S$：
+
+\[
+H'
+=
+\left\lfloor
+\frac{H+2P-HH}{S}
+\right\rfloor+1.
+\]
+
+\[
+W'
+=
+\left\lfloor
+\frac{W+2P-WW}{S}
+\right\rfloor+1.
+\]
+
+若 kernel 为奇数 $K$，stride=1，取：
+\[
+P=\frac{K-1}{2}
+\]
+可以保持空间尺寸。
+
+\section{参数量}
+
+卷积层参数：
+\[
+F(C\cdot HH\cdot WW+1).
+\]
+
+与输入图像的 $H,W$ 无直接关系。
+
+这就是参数共享带来的巨大节省。
+
+\section{局部性与平移等变}
+
+如果一个边缘检测 filter 在左上角有效，它通常也应该在右下角有效。
+
+共享 filter 表示：
+\[
+\text{同一种局部模式在所有位置使用同一组参数}.
+\]
+
+卷积具有平移等变性：
+\[
+f(T_\delta x)
+\approx
+T_\delta f(x),
+\]
+即输入平移，特征图也相应平移。
+
+注意：等变不等于完全平移不变。
+
+\section{Pooling}
+
+最大池化：
+\[
+y
+=
+\max_{x\in \mathcal R}x.
+\]
+
+典型 $2\times2$、stride 2 把空间尺寸减半。
+
+Pooling：
+\begin{itemize}
+  \item 降低计算；
+  \item 扩大后续有效感受野；
+  \item 引入一定局部不变性。
+\end{itemize}
+
+现代网络也常使用 stride convolution 替代部分 pooling。
+
+\section{感受野}
+
+第 $l$ 层一个位置能“看到”的原图区域称为感受野。
+
+递推：
+\[
+j_l
+=
+j_{l-1}s_l,
+\]
+\[
+r_l
+=
+r_{l-1}
++
+(k_l-1)j_{l-1},
+\]
+其中 $j_l$ 是相邻特征中心在原图上的间距。
+
+多层 $3\times3$ 卷积可以逐步扩大感受野，同时引入更多非线性。
+
+\section{1x1 卷积}
+
+kernel：
+\[
+1\times1.
+\]
+
+它不混合空间邻域，而是在每个位置上混合通道：
+\[
+\R^{C_{\mathrm{in}}}
+\rightarrow
+\R^{C_{\mathrm{out}}}.
+\]
+
+用途：
+\begin{itemize}
+  \item 降维/升维；
+  \item 通道混合；
+  \item bottleneck。
+\end{itemize}
+
+\section{经典网络的演进}
+
+\subsection{AlexNet}
+
+重要因素：
+\begin{itemize}
+  \item 大规模数据；
+  \item GPU；
+  \item ReLU；
+  \item 数据增强；
+  \item Dropout。
+\end{itemize}
+
+它的重要性不仅是结构，而是证明深 CNN + 大数据 + GPU 的组合可行。
+
+\subsection{VGG}
+
+大量重复：
+\[
+3\times3
+\]
+卷积。
+
+优点是设计规则，体现“小卷积核堆叠”的思想。
+
+缺点是参数和计算量较大。
+
+\subsection{Inception}
+
+使用不同尺度卷积并行，再在通道维拼接。
+
+核心思想：让网络同时处理多尺度结构。
+
+\subsection{ResNet}
+
+残差块：
+\[
+y=F(x)+x.
+\]
+
+若理想映射接近 identity，只需学习：
+\[
+F(x)\approx0.
+\]
+
+反向：
+\[
+\frac{\partial L}{\partial x}
+=
+\frac{\partial L}{\partial y}
+\left(
+I+
+\frac{\partial F}{\partial x}
+\right).
+\]
+
+identity 路径为梯度提供直接通道，使极深网络更容易训练。
+
+\section{BatchNorm 在 CNN 中}
+
+卷积输出：
+\[
+(N,C,H,W).
+\]
+
+Spatial BatchNorm 通常对每个通道聚合：
+\[
+N,H,W
+\]
+维度的统计量。
+
+每个 channel 有 $\gamma_c,\beta_c$。
+
+\section{数据增强}
+
+图像中的常见增强：
+\begin{itemize}
+  \item random crop；
+  \item horizontal flip；
+  \item resize；
+  \item color jitter；
+  \item random erasing；
+  \item Mixup/CutMix。
+\end{itemize}
+
+增强应基于任务不变性。例如数字识别中水平翻转可能改变语义，不能机械使用。
+
+\section{卷积的高效实现：im2col}
+
+教学代码中的四层循环卷积很直观，但极慢。
+
+im2col 把每个局部窗口展开成列：
+\[
+X_{\mathrm{col}}
+\in
+\R^{(C HH WW)\times(NH'W')}.
+\]
+
+卷积核展开：
+\[
+W_{\mathrm{row}}
+\in
+\R^{F\times(C HH WW)}.
+\]
+
+于是：
+\[
+Y_{\mathrm{col}}
+=
+W_{\mathrm{row}}X_{\mathrm{col}}+b.
+\]
+
+卷积被转换为高效矩阵乘法。
+
+现代框架底层还会根据硬件和卷积尺寸选择更复杂的 kernel，不必手写优化。
+
+\section{从 CNN 到视觉 Transformer}
+
+CNN 的局部性和参数共享是强归纳偏置。Vision Transformer 则把图像切成 patch，再使用全局注意力。
+
+两者体现不同 trade-off：
+\begin{itemize}
+  \item CNN 对局部结构先验强，数据效率高；
+  \item Transformer 全局交互灵活，但通常更依赖规模和训练策略。
+\end{itemize}
+
+现代视觉系统也常混合卷积和注意力。
+
+
+\section{Depthwise Separable Convolution}
+
+标准卷积参数量：
+\[
+K^2C_{\mathrm{in}}C_{\mathrm{out}}.
+\]
+
+Depthwise convolution 对每个输入通道独立做空间卷积：
+\[
+K^2C_{\mathrm{in}}.
+\]
+
+再用 \(1\times1\) pointwise convolution 混合通道：
+\[
+C_{\mathrm{in}}C_{\mathrm{out}}.
+\]
+
+总参数：
+\[
+K^2C_{\mathrm{in}}
++
+C_{\mathrm{in}}C_{\mathrm{out}},
+\]
+通常远小于标准卷积。
+
+这类结构是轻量移动视觉网络的重要基础。
+
+\section{空洞卷积}
+
+Dilated convolution 在 kernel 元素之间插入间隔。
+
+对 kernel size \(K\)、dilation \(d\)，有效感受野：
+\[
+K_{\mathrm{eff}}
+=
+K+(K-1)(d-1).
+\]
+
+它可以在不显著增加参数和不继续下采样的情况下扩大感受野，常用于分割和时序卷积。
+
+\section{全局平均池化}
+
+早期 CNN 常把特征图 flatten 后连接巨大全连接层。
+
+Global Average Pooling：
+\[
+z_c
+=
+\frac1{HW}
+\sum_{i,j}
+X_{cij}
+\]
+把每个通道直接汇总成一个数。
+
+它显著减少参数，并让通道更容易对应“全局存在某种特征”。
+
+\section{卷积不是天然旋转/尺度不变}
+
+参数共享提供的是平移等变性，而不是：
+\begin{itemize}
+  \item 任意旋转不变；
+  \item 任意缩放不变；
+  \item 透视不变。
+\end{itemize}
+
+这些性质通常依靠数据增强、架构设计或专门等变网络近似获得。
+
+\section{CNN 与频率偏置}
+
+卷积核本质上也是局部滤波器。浅层常学习边缘、纹理等局部频率模式。
+
+但标准 CNN 可能过度依赖纹理而非全局形状。不同训练增强和架构会改变这种归纳偏置。
+
+因此“模型学到了什么视觉证据”需要通过 corruption、style transfer 或 attribution 等实验分析。
+
+\begin{summarybox}
+CNN 的本质：
+\[
+\boxed{
+\text{局部感受野}
++
+\text{参数共享}
++
+\text{层次组合}
+}
+\]
+不是简单记住“卷积—池化—全连接”模板，而是理解这些设计如何把视觉任务的结构写进模型。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 输入 $(N,3,32,32)$，使用 16 个 $5\times5$ filter，stride=1，pad=2，输出 shape 是什么？
+  \item 计算上一层的参数量。
+  \item 为什么卷积是平移等变而不是严格平移不变？
+  \item 推导连续三个 $3\times3$、stride 1 卷积的感受野。
+  \item ResNet 的 identity path 为什么有利于反向传播？
+\end{enumerate}
+\end{exercisebox}

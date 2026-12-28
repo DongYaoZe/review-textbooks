@@ -1,0 +1,666 @@
+\chapter{RAG 实践：从本地文档检索到有证据问答}
+\chapterlead{本章从零构建一个不依赖付费 API 的最小 RAG：读取文档、切块、建立索引、检索 top-k、拼接上下文、评价召回。最后再说明如何把任意生成模型接到检索结果后面。}
+
+\begin{learninggoals}
+\begin{enumerate}
+\item 从原始文档构建 chunk；
+\item 用 TF-IDF 建立可运行的稀疏检索 baseline；
+\item 理解 embedding 检索、cosine similarity 与 top-k；
+\item 建立 Recall@k 和证据支持检查；
+\item 将检索与生成解耦，定位 RAG 失败位置。
+\end{enumerate}
+\end{learninggoals}
+
+\section{先准备一个小知识库}
+
+假设目录：
+\begin{verbatim}
+knowledge/
+  ai_history.txt
+  neural_networks.txt
+  transformers.txt
+\end{verbatim}
+
+读取：
+\begin{lstlisting}
+from pathlib import Path
+
+knowledge_dir = Path(
+    "knowledge"
+)
+
+documents = []
+
+for path in (
+    knowledge_dir
+    .glob("*.txt")
+):
+    text = path.read_text(
+        encoding="utf-8"
+    )
+
+    documents.append({
+        "doc_id": path.stem,
+        "text": text
+    })
+
+print(
+    len(documents)
+)
+\end{lstlisting}
+
+\section{为什么不能整篇直接检索}
+
+如果一篇文档几万字，只存一个向量：
+\begin{itemize}
+\item 主题太多；
+\item 相关局部信息被平均；
+\item 放入 LLM 上下文太长。
+\end{itemize}
+
+因此要 chunk。
+
+\section{最简单字符切块}
+
+\begin{lstlisting}
+def chunk_text(
+    text,
+    chunk_size=800,
+    overlap=120
+):
+    chunks = []
+
+    start = 0
+
+    while start < len(text):
+        end = min(
+            start + chunk_size,
+            len(text)
+        )
+
+        chunks.append(
+            text[start:end]
+        )
+
+        if end == len(text):
+            break
+
+        start = end - overlap
+
+    return chunks
+\end{lstlisting}
+
+构造记录：
+\begin{lstlisting}
+chunks = []
+
+for doc in documents:
+    parts = chunk_text(
+        doc["text"]
+    )
+
+    for i, text in enumerate(
+        parts
+    ):
+        chunks.append({
+            "chunk_id":
+                f"{doc['doc_id']}_{i}",
+            "doc_id":
+                doc["doc_id"],
+            "text":
+                text
+        })
+
+print(
+    len(chunks)
+)
+\end{lstlisting}
+
+\section{为什么要 overlap}
+
+若一个关键句刚好跨越两个 chunk 边界，没有 overlap 时上下文会被截断。
+
+Overlap 可以保留边界连续性，但会：
+\begin{itemize}
+\item 增加索引大小；
+\item 产生重复召回；
+\item 浪费上下文 token。
+\end{itemize}
+
+因此它是需要验证的超参数。
+
+\section{TF-IDF Baseline}
+
+先不用 embedding 模型。
+
+\begin{lstlisting}
+from sklearn.feature_extraction.text import (
+    TfidfVectorizer
+)
+
+texts = [
+    item["text"]
+    for item in chunks
+]
+
+vectorizer = TfidfVectorizer(
+    max_features=50000
+)
+
+X = vectorizer.fit_transform(
+    texts
+)
+
+print(
+    X.shape
+)
+\end{lstlisting}
+
+\section{检索函数}
+
+TF-IDF 默认可配 cosine similarity。
+
+\begin{lstlisting}
+from sklearn.metrics.pairwise import (
+    cosine_similarity
+)
+
+def retrieve_tfidf(
+    query,
+    k=5
+):
+    q = vectorizer.transform(
+        [query]
+    )
+
+    scores = cosine_similarity(
+        q,
+        X
+    )[0]
+
+    idx = scores.argsort()[
+        ::-1
+    ][:k]
+
+    results = []
+
+    for i in idx:
+        results.append({
+            **chunks[i],
+            "score":
+                float(scores[i])
+        })
+
+    return results
+\end{lstlisting}
+
+测试：
+\begin{lstlisting}
+results = retrieve_tfidf(
+    "Transformer 为什么需要位置编码？",
+    k=3
+)
+
+for r in results:
+    print(
+        r["chunk_id"],
+        r["score"]
+    )
+
+    print(
+        r["text"][:200]
+    )
+\end{lstlisting}
+
+\section{先评检索，再接生成}
+
+假设我们人工建立几个测试问题：
+\begin{lstlisting}
+qa_eval = [
+    {
+        "query":
+            "谁提出了反向传播的基本思想？",
+        "relevant_doc":
+            "neural_networks"
+    },
+    {
+        "query":
+            "Transformer 如何表示顺序？",
+        "relevant_doc":
+            "transformers"
+    }
+]
+\end{lstlisting}
+
+Recall@k：
+\begin{lstlisting}
+def recall_at_k(
+    eval_set,
+    k=5
+):
+    hit = 0
+
+    for item in eval_set:
+        results = retrieve_tfidf(
+            item["query"],
+            k=k
+        )
+
+        docs = {
+            r["doc_id"]
+            for r in results
+        }
+
+        if (
+            item["relevant_doc"]
+            in docs
+        ):
+            hit += 1
+
+    return hit / len(eval_set)
+\end{lstlisting}
+
+\section{为什么这是关键}
+
+如果相关文档根本没被检索到，那么最终答案错误主要是 retrieval 问题。
+
+若证据已经排在第一，但生成回答仍错误，则更可能是 generation/context use 问题。
+
+因此 RAG 需要模块化评测。
+
+\section{Dense Embedding 检索}
+
+如果环境允许安装：
+\begin{lstlisting}
+!pip install -q \
+    sentence-transformers
+\end{lstlisting}
+
+加载：
+\begin{lstlisting}
+from sentence_transformers import (
+    SentenceTransformer
+)
+
+embed_model = (
+    SentenceTransformer(
+        "sentence-transformers/"
+        "all-MiniLM-L6-v2"
+    )
+)
+\end{lstlisting}
+
+编码：
+\begin{lstlisting}
+doc_embeddings = (
+    embed_model.encode(
+        texts,
+        normalize_embeddings=True,
+        show_progress_bar=True
+    )
+)
+\end{lstlisting}
+
+query：
+\begin{lstlisting}
+def retrieve_dense(
+    query,
+    k=5
+):
+    q = embed_model.encode(
+        [query],
+        normalize_embeddings=True
+    )[0]
+
+    scores = (
+        doc_embeddings @ q
+    )
+
+    idx = scores.argsort()[
+        ::-1
+    ][:k]
+
+    return [
+        {
+            **chunks[i],
+            "score":
+                float(scores[i])
+        }
+        for i in idx
+    ]
+\end{lstlisting}
+
+由于 embedding 已归一化：
+\[
+z_i^\top z_q
+=
+\cos(z_i,z_q).
+\]
+
+\section{稀疏与稠密检索比较}
+
+TF-IDF 更擅长：
+\begin{itemize}
+\item 精确关键词；
+\item 编号；
+\item 专有名词；
+\item 罕见 token。
+\end{itemize}
+
+Dense 更擅长：
+\begin{itemize}
+\item 同义表达；
+\item 语义改写；
+\item 不完全词面重合。
+\end{itemize}
+
+实际系统常混合两者。
+
+\section{简单混合检索}
+
+先分别归一化分数，再：
+\[
+s
+=
+\lambda s_{\mathrm{dense}}
++
+(1-\lambda)s_{\mathrm{sparse}}.
+\]
+
+实现时必须根据 chunk id 对齐，而不是假设两个结果排名位置一一对应。
+
+\section{去重与文档多样性}
+
+如果 top-5 全来自同一段相邻 overlap chunk，上下文会浪费。
+
+一种简单策略：
+\begin{lstlisting}
+def diversify(
+    results,
+    k=5
+):
+    selected = []
+    seen = set()
+
+    for r in results:
+        key = r["doc_id"]
+
+        if key in seen:
+            continue
+
+        selected.append(r)
+        seen.add(key)
+
+        if len(selected) == k:
+            break
+
+    return selected
+\end{lstlisting}
+
+真实系统可以使用 MMR 等更精细方法平衡相关性和多样性。
+
+\section{构造 Context}
+
+\begin{lstlisting}
+def build_context(results):
+    blocks = []
+
+    for r in results:
+        block = (
+            f"[SOURCE: "
+            f"{r['chunk_id']}]\n"
+            f"{r['text']}"
+        )
+
+        blocks.append(block)
+
+    return "\n\n".join(
+        blocks
+    )
+\end{lstlisting}
+
+保留来源标记，后续才能要求模型引用。
+
+\section{构造 Prompt}
+
+\begin{lstlisting}
+def build_prompt(
+    query,
+    context
+):
+    return f"""
+请只根据给定资料回答问题。
+如果资料不足，请明确说“资料不足”。
+回答中的关键事实应标注 SOURCE。
+
+资料：
+{context}
+
+问题：
+{query}
+"""
+\end{lstlisting}
+
+这里最重要的不是中文措辞，而是把：
+\[
+\text{evidence}
+\quad\text{与}\quad
+\text{instruction}
+\]
+明确分开。
+
+\section{不接 LLM 也能测试 RAG}
+
+即使没有生成模型，也可以先完成：
+\begin{itemize}
+\item chunk；
+\item indexing；
+\item retrieval；
+\item Recall@k；
+\item top-k 可视化；
+\item 错误查询分析。
+\end{itemize}
+
+这已经覆盖了 RAG 的一半工程难点。
+
+\section{接任意生成器}
+
+如果你有一个函数：
+\begin{lstlisting}
+answer = generate_text(
+    prompt
+)
+\end{lstlisting}
+
+RAG 主函数就是：
+\begin{lstlisting}
+def rag_answer(
+    query,
+    k=5
+):
+    results = retrieve_dense(
+        query,
+        k=k
+    )
+
+    context = build_context(
+        results
+    )
+
+    prompt = build_prompt(
+        query,
+        context
+    )
+
+    answer = generate_text(
+        prompt
+    )
+
+    return {
+        "answer": answer,
+        "sources": results
+    }
+\end{lstlisting}
+
+生成器可以是本地模型，也可以是允许使用的外部服务；检索层不需要与具体模型绑定。
+
+\section{建立 Claim-Level 检查}
+
+回答可能包含多个事实。可以人工拆成：
+\begin{lstlisting}
+claims = [
+    "claim 1",
+    "claim 2",
+    "claim 3"
+]
+\end{lstlisting}
+
+对每条 claim 检查：
+\begin{enumerate}
+\item 是否有引用；
+\item 引用 chunk 是否包含支持证据；
+\item 是否超出证据。
+\end{enumerate}
+
+这比只问“回答看起来好不好”更可审计。
+
+\section{Chunk Size 实验}
+
+取：
+\[
+200,\ 500,\ 1000,\ 2000
+\]
+多个 chunk size。
+
+固定 retrieval model，比较：
+\begin{itemize}
+\item Recall@1；
+\item Recall@5；
+\item 平均检索文本长度；
+\item 最终回答支持率。
+\end{itemize}
+
+这是标准消融实验。
+
+\section{Query Rewriting 实验}
+
+原问题：
+\begin{lstlisting}
+"它为什么这样做？"
+\end{lstlisting}
+
+依赖上一轮对话，直接检索几乎没有语义。
+
+可构造：
+\begin{lstlisting}
+rewritten = (
+    "Transformer 为什么使用 "
+    "scaled dot-product attention?"
+)
+\end{lstlisting}
+
+同时保存：
+\begin{itemize}
+\item original query；
+\item rewritten query；
+\item retrieval results。
+\end{itemize}
+
+避免 rewrite 失败后无法调试。
+
+\section{文档元数据}
+
+chunk 不应只有 text。
+
+推荐：
+\begin{lstlisting}
+{
+    "chunk_id": ...,
+    "doc_id": ...,
+    "title": ...,
+    "section": ...,
+    "version": ...,
+    "timestamp": ...,
+    "permission": ...,
+    "text": ...
+}
+\end{lstlisting}
+
+以后可以过滤：
+\[
+\text{只检索最新版本}
+\]
+或：
+\[
+\text{只检索用户有权限的文档}.
+\]
+
+\section{RAG 常见失败}
+
+\paragraph{Retrieval miss}
+正确证据未进入 top-k。
+
+\paragraph{Ranking error}
+正确证据被召回但排名太低。
+
+\paragraph{Context overload}
+证据太多，模型忽略关键段落。
+
+\paragraph{Unsupported generation}
+上下文没有证据，模型仍然补全答案。
+
+\paragraph{Stale data}
+索引中保留过期版本。
+
+\paragraph{Permission leak}
+检索返回用户无权访问的文档。
+
+\section{最终项目目录}
+
+\begin{verbatim}
+rag_project/
+  knowledge/
+  src/
+    ingest.py
+    chunk.py
+    retrieve.py
+    prompt.py
+    evaluate.py
+  eval/
+    retrieval_questions.json
+  index/
+  outputs/
+  README.md
+\end{verbatim}
+
+\begin{summarybox}
+RAG 不应被理解成“在 prompt 前面贴几个相似段落”。完整流程是：
+\[
+\boxed{
+\text{ingest}
+\rightarrow
+\text{chunk}
+\rightarrow
+\text{index}
+\rightarrow
+\text{retrieve}
+\rightarrow
+\text{rerank/pack}
+\rightarrow
+\text{generate}
+\rightarrow
+\text{verify}.
+}
+\]
+任何一环都可能是主要瓶颈。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+\item 用自己的 3--10 篇文档构建 TF-IDF RAG。
+\item 人工标注 20 个 query-relevant document 对，计算 Recall@k。
+\item 比较两个 chunk size。
+\item 若环境允许，比较 TF-IDF 与 dense embedding。
+\item 为最终回答建立至少 10 条 claim-level 支持性检查样本。
+\end{enumerate}
+\end{exercisebox}

@@ -1,0 +1,388 @@
+\chapter{现代计算机视觉：检测、分割与视觉 Transformer}
+\chapterlead{图像分类只回答“图中主要是什么”。真实视觉系统还要回答“在哪里”“每个像素是什么”“多个对象之间有什么关系”。本章把视觉任务扩展到目标检测、语义/实例分割、Vision Transformer 与视觉基础模型。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 区分分类、检测、语义分割、实例分割与关键点任务；
+  \item 理解 IoU、NMS、anchor 与一阶段/二阶段检测器；
+  \item 理解 encoder-decoder 分割架构与 skip connection；
+  \item 理解 Vision Transformer 的 patch tokenization；
+  \item 理解视觉预训练、开放词汇视觉和部署评测的基本路线。
+\end{enumerate}
+\end{learninggoals}
+
+\section{从一个标签到结构化输出}
+
+图像分类：
+\[
+x\rightarrow y.
+\]
+
+目标检测：
+\[
+x
+\rightarrow
+\{
+(b_i,c_i,s_i)
+\}_{i=1}^{K},
+\]
+其中 \(b_i\) 为框、\(c_i\) 为类别、\(s_i\) 为置信分数。
+
+语义分割：
+\[
+x
+\rightarrow
+Y\in
+\{1,\ldots,C\}^{H\times W}.
+\]
+
+实例分割不仅给每个像素类别，还区分同类别的不同对象实例。关键点检测则预测人体关节、面部特征点等结构化位置。
+
+\section{Bounding Box 表示}
+
+常见形式：
+\[
+(x_{\min},y_{\min},x_{\max},y_{\max})
+\]
+或：
+\[
+(x_c,y_c,w,h).
+\]
+
+坐标既可以是绝对像素，也可以归一化到 \([0,1]\)。训练代码必须明确约定，否则即使程序能运行，结果也可能完全错误。
+
+\section{Intersection over Union}
+
+两个框 \(A,B\)：
+\[
+IoU(A,B)
+=
+\frac{|A\cap B|}{|A\cup B|}.
+\]
+
+IoU 可用于：
+\begin{itemize}
+  \item 匹配预测框和真实框；
+  \item 定义正负训练样本；
+  \item 衡量定位质量；
+  \item NMS 去重。
+\end{itemize}
+
+\section{检测任务的复合目标}
+
+检测器通常同时学习：
+\[
+\text{classification}
++
+\text{localization}.
+\]
+
+典型损失：
+\[
+L
+=
+L_{\mathrm{cls}}
++
+\lambda L_{\mathrm{box}}.
+\]
+
+分类可以使用 Cross Entropy 或 Focal Loss，框回归可以使用 Smooth L1、GIoU、DIoU 等损失。
+
+\section{二阶段检测器}
+
+经典二阶段思路：
+\begin{enumerate}
+  \item 先产生候选区域；
+  \item 再对候选区域分类并精修框。
+\end{enumerate}
+
+Faster R-CNN 使用 Region Proposal Network 产生 proposals，再通过 RoI 特征进行分类和框回归。
+
+二阶段检测通常精度高，但结构复杂、推理成本较大。
+
+\section{一阶段检测器}
+
+YOLO、SSD 等直接在密集位置上输出类别和框：
+\[
+\text{feature map}
+\rightarrow
+\text{dense predictions}.
+\]
+
+一阶段方法通常更适合实时应用。现代检测器还大量采用 anchor-free 设计，减少人工尺度/长宽比超参数。
+
+\section{Anchor 与 Anchor-Free}
+
+传统 anchor-based 检测在每个位置预设多个框：
+\[
+a_{ijk}.
+\]
+
+模型学习相对偏移：
+\[
+t_x,t_y,t_w,t_h.
+\]
+
+Anchor-free 方法可以直接预测：
+\begin{itemize}
+  \item 目标中心；
+  \item 到四条边界的距离；
+  \item 或直接把检测视作集合预测。
+\end{itemize}
+
+两者并没有绝对优劣，关键在匹配机制、优化与部署需求。
+
+\section{Non-Maximum Suppression}
+
+同一对象常会得到多个重叠预测框。NMS：
+\begin{enumerate}
+  \item 选最高分框；
+  \item 删除与其 IoU 超过阈值的低分框；
+  \item 对剩余框重复。
+\end{enumerate}
+
+NMS 是传统检测器常见后处理。阈值太低会误删相邻对象，太高则保留重复框。
+
+\section{Focal Loss}
+
+密集检测中背景远多于前景，容易被大量简单负样本主导。
+
+Focal Loss：
+\[
+FL(p_t)
+=
+-
+(1-p_t)^\gamma
+\log p_t.
+\]
+
+当 \(p_t\approx1\) 时，容易样本权重显著下降，从而让模型更关注困难样本。
+
+\section{检测评价：Precision、Recall 与 mAP}
+
+预测框必须同时满足：
+\begin{itemize}
+  \item 类别正确；
+  \item 与真实框 IoU 超过阈值。
+\end{itemize}
+
+每个类别可得到 precision-recall 曲线，再计算 Average Precision。多类别平均：
+\[
+mAP
+=
+\frac1C
+\sum_{c=1}^{C}
+AP_c.
+\]
+
+看到 mAP 数值时，必须同时确认使用的 IoU 阈值协议。
+
+\section{语义分割}
+
+输入：
+\[
+x:(N,3,H,W).
+\]
+
+输出 logits：
+\[
+s:(N,C,H,W).
+\]
+
+标签：
+\[
+y:(N,H,W).
+\]
+
+像素级交叉熵：
+\[
+L
+=
+-\frac1{NHW}
+\sum_{n,i,j}
+\log
+p_{n,y_{nij},i,j}.
+\]
+
+\section{Encoder-Decoder 与 U-Net}
+
+Encoder 逐步降低空间分辨率、提高语义抽象；Decoder 恢复空间分辨率。
+
+单纯降采样会损失边缘和细节。U-Net 通过 skip connection 把浅层高分辨率特征传给 decoder：
+\[
+F_{\mathrm{dec}}
+=
+g(
+F_{\mathrm{deep}},
+F_{\mathrm{shallow}}
+).
+\]
+
+这种多尺度融合在医学图像、遥感和通用分割中非常重要。
+
+\section{Dice 与 IoU}
+
+前景集合 \(P,G\)：
+\[
+Dice
+=
+\frac{
+2|P\cap G|
+}{
+|P|+|G|
+}.
+\]
+
+\[
+IoU
+=
+\frac{
+|P\cap G|
+}{
+|P\cup G|
+}.
+\]
+
+当背景占绝大多数时，像素 accuracy 可以非常高却毫无意义，因此分割必须使用更合适指标。
+
+\section{实例分割与全景分割}
+
+实例分割同时完成：
+\[
+\text{detection}
++
+\text{mask per object}.
+\]
+
+全景分割进一步统一：
+\begin{itemize}
+  \item 可数对象 things；
+  \item 背景区域 stuff。
+\end{itemize}
+
+这说明视觉任务从单标签逐渐走向对完整场景结构的理解。
+
+\section{关键点与姿态估计}
+
+关键点任务输出：
+\[
+K
+\]
+个空间位置或 heatmap。
+
+常用方法不是直接回归坐标，而是预测二维概率热图，再取峰值位置。这样保留空间结构并更易优化。
+
+\section{Vision Transformer}
+
+把图像分成 patch。
+
+对 \(224\times224\) 图像，若 patch 大小为 \(16\times16\)，每边有
+\[
+224/16=14
+\]
+个 patch，总数：
+\[
+14^2=196.
+\]
+
+每个 patch 展平并线性投影：
+\[
+x_i
+\in
+\R^{16\cdot16\cdot3}
+\rightarrow
+e_i\in\R^D.
+\]
+
+于是图像变成：
+\[
+X:(N,196,D),
+\]
+然后使用 Transformer block。
+
+\section{CNN 与 ViT 的归纳偏置}
+
+CNN 显式加入：
+\begin{itemize}
+  \item 局部连接；
+  \item 参数共享；
+  \item 层次感受野。
+\end{itemize}
+
+ViT 的空间先验更弱，允许 token 全局交互。
+
+一般而言，CNN 在数据较小时常更有数据效率；大规模预训练后，ViT 具有良好的扩展性。
+
+\section{多尺度视觉}
+
+同一图像里可能同时有极小和极大目标。深层特征语义强但分辨率低，浅层特征分辨率高但语义弱。
+
+Feature Pyramid Network 等方法将多尺度特征融合：
+\[
+P_l
+=
+g(
+C_l,
+\operatorname{Upsample}(P_{l+1})
+).
+\]
+
+其本质是平衡：
+\[
+\text{语义强度}
+\quad\text{与}\quad
+\text{空间精度}.
+\]
+
+\section{视觉自监督与基础模型}
+
+视觉自监督常见目标：
+\begin{itemize}
+  \item 对比学习；
+  \item masked image modeling；
+  \item teacher-student consistency；
+  \item 图文对齐。
+\end{itemize}
+
+大规模预训练使模型能迁移到分类、检测、分割等多个任务。
+
+\section{开放词汇视觉}
+
+若图像与文本编码到共享空间，可以直接比较：
+\[
+\operatorname{sim}(
+z_{\mathrm{image}},
+z_{\mathrm{text}}
+).
+\]
+
+于是类别不再完全受训练阶段固定标签集合限制，可以通过文本定义新的概念。这是 zero-shot classification 和开放词汇检测的重要基础。
+
+\section{视觉系统的真实挑战}
+
+真实部署必须考虑：
+\begin{itemize}
+  \item 光照、天气、相机变化；
+  \item 运动模糊和遮挡；
+  \item 长尾类别；
+  \item 域迁移；
+  \item 标注噪声；
+  \item 实时算力与能耗；
+  \item 隐私和摄像头合规。
+\end{itemize}
+
+因此 benchmark 分数只是系统评价的一部分。
+
+\begin{summarybox}
+现代视觉从“整张图是什么”扩展到“对象在哪里、每个像素是什么、场景如何组织”。检测与分割扩大了输出结构，ViT 改变了特征交互方式，而自监督与图文对齐又把视觉推向开放世界表示。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 计算两个矩形框的 IoU，并讨论 IoU 阈值对 precision/recall 的影响。
+  \item 为什么检测不能只用分类 accuracy？
+  \item 解释 U-Net skip connection 对边界细节的重要性。
+  \item 对 \(384\times384\) 图像和 \(16\times16\) patch，计算 token 数。
+  \item 设计一个比较 CNN 与 ViT 数据效率的实验。
+\end{enumerate}
+\end{exercisebox}

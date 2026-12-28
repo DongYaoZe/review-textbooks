@@ -1,0 +1,736 @@
+\chapter{Transformer：从注意力到最小语言模型}
+\chapterlead{这一章不直接调用“黑箱 Transformer”。我们先用矩阵乘法写出 scaled dot-product attention，再写 multi-head、causal mask、position embedding、Transformer block，最终训练一个最小自回归语言模型。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 用 PyTorch 手写 scaled dot-product attention；
+  \item 熟练追踪 $(N,H,T,D_h)$ 形状；
+  \item 实现 causal mask 和 multi-head self-attention；
+  \item 组合 LayerNorm、Residual 与 FFN；
+  \item 构建并训练一个最小 decoder-only language model。
+\end{enumerate}
+\end{learninggoals}
+
+\section{先从单头 Attention 开始}
+
+输入：
+\[
+x:(N,T,D).
+\]
+
+投影：
+\[
+Q=xW_Q,
+\quad
+K=xW_K,
+\quad
+V=xW_V.
+\]
+
+假设：
+\[
+Q,K,V:(N,T,D_h).
+\]
+
+相关性：
+\[
+S
+=
+\frac{
+QK^\top
+}{
+\sqrt{D_h}
+}.
+\]
+
+shape：
+\[
+(N,T,D_h)
+\cdot
+(N,D_h,T)
+=
+(N,T,T).
+\]
+
+\section{最小实现}
+
+\begin{lstlisting}
+import math
+
+def scaled_dot_product_attention(
+    Q,
+    K,
+    V,
+    mask=None
+):
+    d_k = Q.shape[-1]
+
+    scores = (
+        Q
+        @ K.transpose(-2, -1)
+    ) / math.sqrt(d_k)
+
+    if mask is not None:
+        scores = scores.masked_fill(
+            mask == 0,
+            float("-inf")
+        )
+
+    weights = torch.softmax(
+        scores,
+        dim=-1
+    )
+
+    out = weights @ V
+
+    return out, weights
+\end{lstlisting}
+
+如果：
+\[
+weights:(N,T,T),
+\]
+每一行沿最后一维和为 1。
+
+测试：
+\begin{lstlisting}
+N, T, D = 2, 5, 8
+
+Q = torch.randn(N, T, D)
+K = torch.randn(N, T, D)
+V = torch.randn(N, T, D)
+
+out, attn = (
+    scaled_dot_product_attention(
+        Q, K, V
+    )
+)
+
+print(out.shape)
+print(attn.shape)
+print(attn[0].sum(dim=-1))
+\end{lstlisting}
+
+\section{Causal Mask}
+
+自回归要求位置 $i$ 只能看：
+\[
+j\le i.
+\]
+
+\begin{lstlisting}
+def causal_mask(
+    T,
+    device
+):
+    return torch.tril(
+        torch.ones(
+            T,
+            T,
+            device=device,
+            dtype=torch.bool
+        )
+    )
+\end{lstlisting}
+
+$T=4$：
+\[
+\begin{bmatrix}
+1&0&0&0\\
+1&1&0&0\\
+1&1&1&0\\
+1&1&1&1
+\end{bmatrix}.
+\]
+
+\section{Multi-Head 的 shape}
+
+模型维度：
+\[
+D.
+\]
+
+头数：
+\[
+H.
+\]
+
+要求：
+\[
+D\bmod H=0.
+\]
+
+单头：
+\[
+D_h=D/H.
+\]
+
+投影后：
+\[
+(N,T,D)
+\rightarrow
+(N,T,H,D_h)
+\rightarrow
+(N,H,T,D_h).
+\]
+
+\section{Multi-Head Self-Attention}
+
+\begin{lstlisting}
+class MultiHeadSelfAttention(
+    nn.Module
+):
+    def __init__(
+        self,
+        d_model,
+        num_heads,
+        dropout=0.0
+    ):
+        super().__init__()
+
+        assert (
+            d_model % num_heads == 0
+        )
+
+        self.d_model = d_model
+        self.num_heads = num_heads
+        self.d_head = (
+            d_model // num_heads
+        )
+
+        self.qkv = nn.Linear(
+            d_model,
+            3 * d_model
+        )
+
+        self.out_proj = nn.Linear(
+            d_model,
+            d_model
+        )
+
+        self.dropout = nn.Dropout(
+            dropout
+        )
+
+    def forward(
+        self,
+        x,
+        causal=False
+    ):
+        N, T, D = x.shape
+
+        qkv = self.qkv(x)
+
+        q, k, v = qkv.chunk(
+            3,
+            dim=-1
+        )
+
+        def split_heads(t):
+            return (
+                t.view(
+                    N,
+                    T,
+                    self.num_heads,
+                    self.d_head
+                )
+                .transpose(1, 2)
+            )
+
+        q = split_heads(q)
+        k = split_heads(k)
+        v = split_heads(v)
+
+        scores = (
+            q
+            @ k.transpose(-2, -1)
+        ) / math.sqrt(self.d_head)
+
+        if causal:
+            mask = torch.tril(
+                torch.ones(
+                    T,
+                    T,
+                    device=x.device,
+                    dtype=torch.bool
+                )
+            )
+
+            scores = scores.masked_fill(
+                ~mask,
+                float("-inf")
+            )
+
+        weights = torch.softmax(
+            scores,
+            dim=-1
+        )
+
+        weights = self.dropout(
+            weights
+        )
+
+        out = weights @ v
+
+        out = (
+            out
+            .transpose(1, 2)
+            .contiguous()
+            .view(N, T, D)
+        )
+
+        out = self.out_proj(out)
+
+        return out
+\end{lstlisting}
+
+\section{为什么 contiguous}
+
+\texttt{transpose} 改变张量的 stride 布局，不一定产生连续内存。
+
+随后直接 \texttt{view} 可能失败，因此：
+\begin{lstlisting}
+.transpose(...).contiguous().view(...)
+\end{lstlisting}
+是常见写法。
+
+也可使用更灵活的 \texttt{reshape}，但理解内存布局仍有帮助。
+
+\section{FFN}
+
+\begin{lstlisting}
+class FeedForward(nn.Module):
+    def __init__(
+        self,
+        d_model,
+        d_ff,
+        dropout=0.1
+    ):
+        super().__init__()
+
+        self.net = nn.Sequential(
+            nn.Linear(
+                d_model,
+                d_ff
+            ),
+            nn.GELU(),
+            nn.Linear(
+                d_ff,
+                d_model
+            ),
+            nn.Dropout(dropout)
+        )
+
+    def forward(self, x):
+        return self.net(x)
+\end{lstlisting}
+
+\section{Pre-Norm Transformer Block}
+
+\begin{lstlisting}
+class TransformerBlock(nn.Module):
+    def __init__(
+        self,
+        d_model,
+        num_heads,
+        d_ff,
+        dropout=0.1
+    ):
+        super().__init__()
+
+        self.norm1 = nn.LayerNorm(
+            d_model
+        )
+
+        self.attn = (
+            MultiHeadSelfAttention(
+                d_model,
+                num_heads,
+                dropout
+            )
+        )
+
+        self.norm2 = nn.LayerNorm(
+            d_model
+        )
+
+        self.ffn = FeedForward(
+            d_model,
+            d_ff,
+            dropout
+        )
+
+    def forward(self, x):
+        x = x + self.attn(
+            self.norm1(x),
+            causal=True
+        )
+
+        x = x + self.ffn(
+            self.norm2(x)
+        )
+
+        return x
+\end{lstlisting}
+
+对应：
+\[
+x
+\leftarrow
+x+\operatorname{Attn}(\operatorname{LN}(x)),
+\]
+\[
+x
+\leftarrow
+x+\operatorname{FFN}(\operatorname{LN}(x)).
+\]
+
+\section{Token 与位置 embedding}
+
+\begin{lstlisting}
+class TinyLanguageModel(nn.Module):
+    def __init__(
+        self,
+        vocab_size,
+        max_len=256,
+        d_model=128,
+        num_heads=4,
+        d_ff=512,
+        num_layers=4,
+        dropout=0.1
+    ):
+        super().__init__()
+
+        self.vocab_size = vocab_size
+        self.max_len = max_len
+
+        self.token_embed = nn.Embedding(
+            vocab_size,
+            d_model
+        )
+
+        self.pos_embed = nn.Embedding(
+            max_len,
+            d_model
+        )
+
+        self.blocks = nn.ModuleList([
+            TransformerBlock(
+                d_model,
+                num_heads,
+                d_ff,
+                dropout
+            )
+            for _ in range(num_layers)
+        ])
+
+        self.norm = nn.LayerNorm(
+            d_model
+        )
+
+        self.head = nn.Linear(
+            d_model,
+            vocab_size,
+            bias=False
+        )
+\end{lstlisting}
+
+\section{Language Model 前向}
+
+\begin{lstlisting}
+    def forward(
+        self,
+        tokens,
+        targets=None
+    ):
+        N, T = tokens.shape
+
+        if T > self.max_len:
+            raise ValueError(
+                "sequence too long"
+            )
+
+        pos = torch.arange(
+            T,
+            device=tokens.device
+        )
+
+        x = (
+            self.token_embed(tokens)
+            + self.pos_embed(pos)[None]
+        )
+
+        for block in self.blocks:
+            x = block(x)
+
+        x = self.norm(x)
+
+        logits = self.head(x)
+
+        loss = None
+
+        if targets is not None:
+            loss = F.cross_entropy(
+                logits.reshape(
+                    -1,
+                    self.vocab_size
+                ),
+                targets.reshape(-1)
+            )
+
+        return logits, loss
+\end{lstlisting}
+
+\section{构造训练 batch}
+
+沿用上一章字符数据：
+\begin{lstlisting}
+def get_lm_batch(
+    data,
+    batch_size,
+    block_size,
+    device
+):
+    idx = torch.randint(
+        0,
+        len(data) - block_size - 1,
+        (batch_size,)
+    )
+
+    x = torch.stack([
+        data[
+            i:i + block_size
+        ]
+        for i in idx
+    ])
+
+    y = torch.stack([
+        data[
+            i + 1:
+            i + block_size + 1
+        ]
+        for i in idx
+    ])
+
+    return (
+        x.to(device),
+        y.to(device)
+    )
+\end{lstlisting}
+
+\section{训练}
+
+\begin{lstlisting}
+model = TinyLanguageModel(
+    vocab_size=len(chars)
+).to(device)
+
+optimizer = torch.optim.AdamW(
+    model.parameters(),
+    lr=3e-4,
+    weight_decay=0.01
+)
+
+for step in range(5000):
+    x, y = get_lm_batch(
+        train_data,
+        batch_size=64,
+        block_size=128,
+        device=device
+    )
+
+    logits, loss = model(
+        x,
+        y
+    )
+
+    optimizer.zero_grad()
+    loss.backward()
+
+    torch.nn.utils.clip_grad_norm_(
+        model.parameters(),
+        1.0
+    )
+
+    optimizer.step()
+
+    if step % 200 == 0:
+        print(
+            step,
+            loss.item()
+        )
+\end{lstlisting}
+
+\section{验证 loss 与 perplexity}
+
+Perplexity：
+\[
+\operatorname{PPL}
+=
+e^{L_{\mathrm{CE}}}.
+\]
+
+\begin{lstlisting}
+ppl = math.exp(
+    min(
+        val_loss,
+        20.0
+    )
+)
+
+print("ppl =", ppl)
+\end{lstlisting}
+
+截断只是为了打印时避免极端指数溢出，不应篡改真正评估值。
+
+\section{自回归生成}
+
+\begin{lstlisting}
+@torch.no_grad()
+def generate(
+    model,
+    context,
+    max_new_tokens,
+    temperature=1.0
+):
+    model.eval()
+
+    for _ in range(max_new_tokens):
+        x = context[
+            :,
+            -model.max_len:
+        ]
+
+        logits, _ = model(x)
+
+        logits = (
+            logits[:, -1, :]
+            / temperature
+        )
+
+        probs = torch.softmax(
+            logits,
+            dim=-1
+        )
+
+        next_token = (
+            torch.multinomial(
+                probs,
+                num_samples=1
+            )
+        )
+
+        context = torch.cat(
+            [
+                context,
+                next_token
+            ],
+            dim=1
+        )
+
+    return context
+\end{lstlisting}
+
+\section{加入 top-k}
+
+\begin{lstlisting}
+def top_k_filter(
+    logits,
+    k
+):
+    values, _ = torch.topk(
+        logits,
+        k
+    )
+
+    threshold = values[
+        :, -1
+    ].unsqueeze(1)
+
+    return logits.masked_fill(
+        logits < threshold,
+        float("-inf")
+    )
+\end{lstlisting}
+
+生成时先过滤再 softmax。
+
+\section{验证 causal mask}
+
+这是 Transformer 手写实现必须做的测试。
+
+构造两个序列，它们前 $t$ 个 token 完全相同，但未来不同。如果 causal mask 正确，则位置 $t$ 之前的输出应该相同（关闭 Dropout、使用 eval）。
+
+这个测试比“看 mask 矩阵长得像三角形”更有说服力。
+
+\section{Attention 可视化}
+
+如果 forward 返回 attention weights，可以：
+\begin{lstlisting}
+plt.imshow(
+    weights[
+        0,
+        0
+    ].detach().cpu()
+)
+
+plt.xlabel("key position")
+plt.ylabel("query position")
+plt.colorbar()
+plt.show()
+\end{lstlisting}
+
+但 attention heatmap 只用于诊断，不应直接当作因果解释。
+
+\section{与官方模块对照}
+
+理解手写实现后，可以尝试：
+\begin{lstlisting}
+nn.MultiheadAttention
+\end{lstlisting}
+或：
+\begin{lstlisting}
+nn.TransformerEncoderLayer
+\end{lstlisting}
+
+成熟实现通常更优化、更完整。手写的意义在于理解 shape、mask 和数据流。
+
+\section{Transformer 实践的高频错误}
+
+\begin{itemize}
+  \item Softmax 维度写错；
+  \item 忘记除 $\sqrt{d_k}$；
+  \item mask 方向反了；
+  \item mask 广播维度不对；
+  \item transpose 后 view 出错；
+  \item targets 没有右移；
+  \item position embedding 超过 max length；
+  \item 训练生成时忘记 \texttt{eval()}；
+  \item logits reshape 后标签没有同样展平。
+\end{itemize}
+
+\begin{summarybox}
+手写 Transformer 时始终追踪四个关键形状：
+\[
+\boxed{
+(N,T,D)
+\rightarrow
+(N,H,T,D_h)
+\rightarrow
+(N,H,T,T)
+\rightarrow
+(N,T,D)
+}
+\]
+只要这条 shape 链和 causal mask 正确，Transformer 的核心计算就已经非常清晰。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 给多头注意力每一步标注 shape。
+  \item 写单元测试验证每行 attention 权重和为 1。
+  \item 写测试验证 causal mask 不泄漏未来。
+  \item 把 learned position embedding 改成 sinusoidal encoding。
+  \item 增加 top-k 和 temperature，并比较生成差异。
+\end{enumerate}
+\end{exercisebox}

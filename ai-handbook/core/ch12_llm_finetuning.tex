@@ -1,0 +1,699 @@
+\chapter{大模型微调技术}
+\chapterlead{预训练模型获得通用语言能力后，还需要通过后训练把能力转化为特定任务行为。本章系统讨论监督微调、全量微调、LoRA/QLoRA 等参数高效微调，以及偏好优化、数据构造、灾难性遗忘和评测。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 区分预训练、继续预训练、监督微调与偏好优化；
+  \item 理解全量微调、Adapter、LoRA、QLoRA 与 Prompt/Prefix Tuning；
+  \item 理解 SFT 数据格式、loss mask 与 packing；
+  \item 理解 RLHF/RLAIF、奖励模型与 DPO 等偏好优化思路；
+  \item 理解微调中的数据质量、过拟合、灾难性遗忘和评测泄漏。
+\end{enumerate}
+\end{learninggoals}
+
+\section{为什么还需要微调}
+
+预训练目标通常是：
+\[
+\min_\theta
+-\sum_t
+\log p_\theta(
+x_t\mid x_{<t}
+).
+\]
+
+它让模型学会“什么文本可能继续出现”，但不保证：
+\begin{itemize}
+  \item 严格遵循指令；
+  \item 使用固定输出格式；
+  \item 适应企业/科研专业语域；
+  \item 按特定偏好回答；
+  \item 安全地拒绝不合适请求。
+\end{itemize}
+
+后训练的目标是改变模型行为分布：
+\[
+p_{\theta_0}(y\mid x)
+\rightarrow
+p_{\theta^\star}(y\mid x).
+\]
+
+\section{四类常见适配}
+
+\paragraph{继续预训练}
+仍使用语言建模目标，但换成领域语料：
+\[
+\mathcal D_{\mathrm{domain}}.
+\]
+
+\paragraph{监督微调}
+使用：
+\[
+(\text{instruction},\text{response})
+\]
+对。
+
+\paragraph{参数高效微调}
+只更新少量新增/低秩参数。
+
+\paragraph{偏好优化}
+使用：
+\[
+y^+\succ y^-
+\]
+或奖励信号改变模型输出偏好。
+
+这些阶段可以组合，但解决的问题并不相同。
+
+\section{继续预训练}
+
+如果模型对领域知识和语言风格都很陌生，可先进行 domain-adaptive pretraining：
+\[
+L_{\mathrm{DAPT}}
+=
+-\sum_t
+\log p_\theta(
+x_t\mid x_{<t}
+),
+\qquad
+x\sim\mathcal D_{\mathrm{domain}}.
+\]
+
+例如：
+\begin{itemize}
+  \item 医学文献；
+  \item 法律文书；
+  \item 化学专利；
+  \item 企业代码库。
+\end{itemize}
+
+它更像“继续学语言分布”，而不是教模型某个具体指令。
+
+\section{监督微调 SFT}
+
+给定对话：
+\[
+x=
+(\text{system},\text{user}),
+\qquad
+y=
+\text{assistant response}.
+\]
+
+目标：
+\[
+L_{\mathrm{SFT}}
+=
+-\sum_{t\in \mathcal A}
+\log
+p_\theta(
+y_t\mid x,y_{<t}
+),
+\]
+其中 \(\mathcal A\) 表示需要监督的 assistant token 位置。
+
+\section{Loss Mask}
+
+如果把 prompt token 也作为目标，模型会被训练去复现用户输入。
+
+通常更合理：
+\[
+m_t=
+\begin{cases}
+0,&\text{system/user token},\\
+1,&\text{assistant token}.
+\end{cases}
+\]
+
+于是：
+\[
+L
+=
+-\frac{
+\sum_t
+m_t
+\log p_\theta(x_t\mid x_{<t})
+}{
+\sum_t m_t
+}.
+\]
+
+\begin{warningbox}
+SFT 最容易出现的实现错误之一，是 tokenizer/template 和 loss mask 不一致。模型看似“能训练”，但优化目标已经不是预期的对话行为。
+\end{warningbox}
+
+\section{Chat Template}
+
+不同模型会使用不同特殊 token：
+\[
+\texttt{<system>},
+\quad
+\texttt{<user>},
+\quad
+\texttt{<assistant>}
+\]
+或其他格式。
+
+微调和推理必须使用相同模板。
+
+如果训练时格式 A、推理时格式 B，模型性能可能显著下降。
+
+\section{Packing}
+
+很多短样本分别 pad 到固定长度会浪费 token。
+
+可以把多个短对话拼接到同一训练序列：
+\[
+s_1
+\Vert
+s_2
+\Vert
+\cdots
+\]
+提高有效 token 比例。
+
+但必须正确处理：
+\begin{itemize}
+  \item 样本边界；
+  \item attention mask；
+  \item loss mask；
+  \item EOS。
+\end{itemize}
+
+\section{全量微调}
+
+更新所有参数：
+\[
+\theta
+\leftarrow
+\theta
+-\eta\nabla_\theta L.
+\]
+
+优点：
+\begin{itemize}
+  \item 容量最大；
+  \item 可以显著改变模型能力和风格。
+\end{itemize}
+
+缺点：
+\begin{itemize}
+  \item 显存和优化器状态昂贵；
+  \item 每个任务都需要保存完整权重；
+  \item 小数据容易过拟合；
+  \item 更容易产生灾难性遗忘。
+\end{itemize}
+
+\section{Adapter}
+
+在原网络中插入小瓶颈：
+\[
+h'
+=
+h
++
+W_{\mathrm{up}}
+\sigma(
+W_{\mathrm{down}}h
+).
+\]
+
+冻结原模型，只训练 Adapter。
+
+如果 bottleneck dimension \(r\ll d\)，可训练参数远少于全量微调。
+
+\section{LoRA}
+
+对原权重：
+\[
+W_0\in\R^{d_{\mathrm{out}}\times d_{\mathrm{in}}},
+\]
+冻结 \(W_0\)，只学习低秩增量：
+\[
+\Delta W
+=
+BA,
+\]
+其中：
+\[
+A\in\R^{r\times d_{\mathrm{in}}},
+\qquad
+B\in\R^{d_{\mathrm{out}}\times r},
+\]
+且：
+\[
+r\ll
+\min(
+d_{\mathrm{in}},
+d_{\mathrm{out}}
+).
+\]
+
+最终：
+\[
+W
+=
+W_0
++
+\frac{\alpha}{r}BA.
+\]
+
+\section{LoRA 为什么省参数}
+
+原矩阵参数：
+\[
+d_{\mathrm{out}}d_{\mathrm{in}}.
+\]
+
+LoRA 新参数：
+\[
+r(
+d_{\mathrm{in}}
++
+d_{\mathrm{out}}
+).
+\]
+
+若：
+\[
+d_{\mathrm{in}}
+=
+d_{\mathrm{out}}
+=
+4096,
+\quad
+r=16,
+\]
+全矩阵约：
+\[
+16.8\text{M}
+\]
+参数，而 LoRA 约：
+\[
+131\text{k}.
+\]
+
+\section{LoRA 放在哪里}
+
+常见 target module：
+\begin{itemize}
+  \item \(W_Q,W_K,W_V,W_O\)；
+  \item FFN 的 up/down/gate projection。
+\end{itemize}
+
+只对 attention 做 LoRA 参数更少；对 attention + FFN 适应能力更强。
+
+没有一个固定 target 配置适合所有任务，应通过验证集和预算比较。
+
+\section{Rank 的含义}
+
+LoRA rank \(r\) 控制适配自由度。
+
+太小：
+\[
+\text{capacity insufficient}.
+\]
+
+太大：
+\[
+\text{memory/overfitting}\uparrow.
+\]
+
+应把 rank 当作真正超参数，而不是默认越大越好。
+
+\section{QLoRA}
+
+QLoRA 的典型思想：
+\begin{enumerate}
+  \item 基座模型权重量化到低比特；
+  \item 冻结量化基座；
+  \item 在其上训练 LoRA；
+  \item 计算时使用适当高精度累积。
+\end{enumerate}
+
+这显著降低显存，使较大模型能在更少 GPU 上微调。
+
+\section{量化训练的风险}
+
+低比特权重近似：
+\[
+W_q
+\approx
+W.
+\]
+
+量化误差过大时可能损害：
+\begin{itemize}
+  \item 数值稳定；
+  \item 小幅参数更新的表达；
+  \item 特定专业能力。
+\end{itemize}
+
+因此需要比较：
+\[
+\text{full precision LoRA}
+\quad\text{vs}\quad
+\text{QLoRA}.
+\]
+
+\section{Prompt Tuning}
+
+冻结模型，只学习若干连续 prompt embedding：
+\[
+P\in\R^{m\times d}.
+\]
+
+输入变为：
+\[
+[P;x_1,\ldots,x_T].
+\]
+
+可训练参数极少，但小模型或复杂任务上效果可能不如 LoRA。
+
+\section{Prefix Tuning}
+
+不是只在输入层加 prompt，而是在多个 Transformer 层为 attention 注入可训练 prefix Key/Value。
+
+它增加了每层的条件容量，但实现复杂度高于简单 prompt tuning。
+
+\section{微调方法比较}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{lXXXX}
+\toprule
+方法 & 可训练参数 & 显存 & 任务容量 & 保存成本\\
+\midrule
+Full FT & 全部 & 高 & 高 & 高\\
+Adapter & 少量 & 中 & 中 & 低\\
+LoRA & 少量 & 中/低 & 高 & 低\\
+QLoRA & 少量 & 更低 & 高 & 低\\
+Prompt/Prefix & 极少 & 低 & 中 & 极低\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{灾难性遗忘}
+
+如果领域 SFT 数据很窄，模型可能：
+\[
+\text{领域能力}\uparrow
+\]
+但：
+\[
+\text{通用能力}\downarrow.
+\]
+
+这称为 catastrophic forgetting。
+
+缓解策略：
+\begin{itemize}
+  \item 混入通用数据；
+  \item 更小学习率；
+  \item 参数高效微调；
+  \item regularization；
+  \item 多任务训练。
+\end{itemize}
+
+\section{数据质量比数量更重要}
+
+10 万条模板化、重复、低质量指令可能不如几千条高质量、多样、准确样本。
+
+应检查：
+\begin{itemize}
+  \item 重复率；
+  \item 事实错误；
+  \item 格式一致性；
+  \item 长度分布；
+  \item 多任务覆盖；
+  \item 安全数据比例。
+\end{itemize}
+
+\section{合成数据}
+
+可以由更强模型生成 SFT 数据。
+
+优点：
+\begin{itemize}
+  \item 低成本扩展任务；
+  \item 易控制格式；
+  \item 可生成难例。
+\end{itemize}
+
+风险：
+\begin{itemize}
+  \item 教师错误传播；
+  \item 风格单一；
+  \item 模型自我循环；
+  \item 缺乏真实世界长尾。
+\end{itemize}
+
+因此合成数据应抽样人工审计。
+
+\section{偏好数据}
+
+给定 prompt \(x\) 和两个回答：
+\[
+y^+,
+\quad
+y^-,
+\]
+标注：
+\[
+y^+\succ y^-.
+\]
+
+它不要求写出一个绝对“正确答案”，而是比较哪个更符合偏好。
+
+偏好维度可能包括：
+\begin{itemize}
+  \item 有帮助；
+  \item 事实正确；
+  \item 安全；
+  \item 风格；
+  \item 简洁。
+\end{itemize}
+
+\section{奖励模型}
+
+可以学习：
+\[
+r_\phi(x,y)
+\]
+使：
+\[
+r_\phi(x,y^+)
+>
+r_\phi(x,y^-).
+\]
+
+典型 pairwise loss：
+\[
+L_{\mathrm{RM}}
+=
+-\log
+\sigma(
+r_\phi(x,y^+)
+-
+r_\phi(x,y^-)
+).
+\]
+
+奖励模型之后可用于 RL 优化策略。
+
+\section{RLHF 的基本链路}
+
+典型流程：
+\[
+\text{pretrain}
+\rightarrow
+\text{SFT}
+\rightarrow
+\text{reward model}
+\rightarrow
+\text{RL optimization}.
+\]
+
+策略优化时不仅最大化奖励，还通常约束不要离参考模型太远：
+\[
+J
+=
+\E[
+r(x,y)
+]
+-
+\beta
+\KL(
+\pi_\theta
+\|
+\pi_{\mathrm{ref}}
+).
+\]
+
+\section{为什么需要 KL 约束}
+
+如果只最大化一个有缺陷的奖励模型，策略可能找到“投机”方式获得高分。
+
+KL 约束限制：
+\[
+\pi_\theta
+\]
+不要快速离开原 SFT 分布，降低 reward hacking 风险。
+
+\section{RLAIF}
+
+人工偏好标注昂贵，可以让另一个模型根据规则/宪法生成偏好或反馈。
+
+这称为 AI feedback 路线之一。
+
+风险在于：
+\[
+\text{评审模型偏差}
+\]
+可能被系统继承，因此仍需人工审查与独立安全评测。
+
+\section{DPO 的直觉}
+
+DPO 不先显式训练奖励模型再跑 RL，而直接从偏好对优化策略。
+
+核心希望：
+\[
+\log
+\frac{
+\pi_\theta(y^+\mid x)
+}{
+\pi_\theta(y^-\mid x)
+}
+\]
+相对参考模型更偏向 \(y^+\)。
+
+一种常见形式：
+\[
+L_{\mathrm{DPO}}
+=
+-\log
+\sigma
+\left(
+\beta
+\left[
+\log
+\frac{
+\pi_\theta(y^+\mid x)
+}{
+\pi_{\mathrm{ref}}(y^+\mid x)
+}
+-
+\log
+\frac{
+\pi_\theta(y^-\mid x)
+}{
+\pi_{\mathrm{ref}}(y^-\mid x)
+}
+\right]
+\right).
+\]
+
+它把偏好学习转化为稳定的监督式目标。
+
+\section{DPO 不是“无奖励模型就没有偏好假设”}
+
+偏好数据本身就是奖励信息。
+
+模型仍然取决于：
+\begin{itemize}
+  \item 谁提供偏好；
+  \item 评价标准；
+  \item 数据分布；
+  \item reference model；
+  \item \(\beta\)。
+\end{itemize}
+
+因此偏好优化仍需治理和评测。
+
+\section{微调中的过拟合}
+
+训练 loss 持续下降，但验证行为变差，可能说明：
+\begin{itemize}
+  \item 数据太少；
+  \item epoch 太多；
+  \item 学习率太大；
+  \item LoRA rank 过高；
+  \item 数据重复严重。
+\end{itemize}
+
+微调也必须使用：
+\[
+\text{train/validation/test}
+\]
+分离。
+
+\section{任务污染}
+
+如果把测试问题或其近重复放入 SFT：
+\[
+\text{test score}
+\]
+失去泛化意义。
+
+因此需要在数据构建前做：
+\begin{itemize}
+  \item hash/近重复检测；
+  \item 文档级切分；
+  \item benchmark 去污染。
+\end{itemize}
+
+\section{评测微调效果}
+
+至少比较：
+
+\begin{center}
+\begin{tabularx}{\textwidth}{lXXXX}
+\toprule
+模型 & 目标任务 & 通用能力 & 安全 & 成本\\
+\midrule
+Base &  &  &  & \\
+SFT &  &  &  & \\
+LoRA &  &  &  & \\
+Preference-tuned &  &  &  & \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+不能只报告目标任务提升而忽略通用能力退化。
+
+\section{一个推荐的微调实验路线}
+
+\begin{enumerate}
+  \item 建立 base model zero-shot；
+  \item 做高质量小规模 SFT；
+  \item 比较 full FT 与 LoRA；
+  \item 调 rank、learning rate、epoch；
+  \item 检查通用能力和遗忘；
+  \item 再决定是否需要偏好优化；
+  \item 最后做安全、成本与部署评测。
+\end{enumerate}
+
+\begin{summarybox}
+大模型微调不是单一算法，而是一组后训练技术：
+\[
+\boxed{
+\text{continued pretraining}
+\rightarrow
+\text{SFT}
+\rightarrow
+\text{PEFT/full FT}
+\rightarrow
+\text{preference optimization}.
+}
+\]
+选择方法时必须同时考虑数据质量、可训练参数、显存、灾难性遗忘、偏好来源与评测污染。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 推导 LoRA 参数量相对全量矩阵的压缩比例。
+  \item 解释 SFT 为什么通常只对 assistant token 计算 loss。
+  \item 比较 Adapter、LoRA、QLoRA 与 Prompt Tuning。
+  \item 解释 RLHF 中 KL 约束的作用。
+  \item 设计一个同时测试目标任务提升与通用能力遗忘的微调实验。
+\end{enumerate}
+\end{exercisebox}

@@ -1,0 +1,621 @@
+\chapter{表格数据实践：Pandas、scikit-learn 与完整 Pipeline}
+\chapterlead{大量真实机器学习任务并不是图像或大语言模型，而是 CSV、Excel、数据库表。表格数据的难点往往不在模型，而在缺失值、类别变量、数据泄漏、预处理一致性和可靠验证。}
+
+\begin{learninggoals}
+\begin{enumerate}
+\item 掌握 Pandas 最常用的数据读取、检查和变换；
+\item 正确处理缺失值、类别特征和数值标准化；
+\item 使用 scikit-learn Pipeline 避免数据泄漏；
+\item 比较 Logistic Regression、Random Forest 与 Gradient Boosting；
+\item 完成从 CSV 到可复现实验报告的完整流程。
+\end{enumerate}
+\end{learninggoals}
+
+\section{安装与导入}
+
+Colab 通常已安装：
+\begin{lstlisting}
+import numpy as np
+import pandas as pd
+
+from sklearn.model_selection import (
+    train_test_split
+)
+
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    roc_auc_score
+)
+\end{lstlisting}
+
+检查版本：
+\begin{lstlisting}
+import sklearn
+
+print("pandas:", pd.__version__)
+print("sklearn:", sklearn.__version__)
+\end{lstlisting}
+
+\section{读取 CSV}
+
+\begin{lstlisting}
+df = pd.read_csv(
+    "data.csv"
+)
+
+print(df.head())
+print(df.shape)
+print(df.columns)
+\end{lstlisting}
+
+永远先查看：
+\begin{lstlisting}
+df.info()
+\end{lstlisting}
+
+再：
+\begin{lstlisting}
+print(
+    df.describe(
+        include="all"
+    )
+)
+\end{lstlisting}
+
+\section{检查目标列}
+
+假设目标叫：
+\begin{lstlisting}
+target
+\end{lstlisting}
+
+先：
+\begin{lstlisting}
+print(
+    df["target"]
+    .value_counts(
+        dropna=False
+    )
+)
+
+print(
+    df["target"]
+    .value_counts(
+        normalize=True
+    )
+)
+\end{lstlisting}
+
+如果类别严重不平衡，后面不能只看 accuracy。
+
+\section{重复与缺失}
+
+重复行：
+\begin{lstlisting}
+print(
+    df.duplicated().sum()
+)
+\end{lstlisting}
+
+缺失比例：
+\begin{lstlisting}
+missing = (
+    df.isna().mean()
+    .sort_values(
+        ascending=False
+    )
+)
+
+print(missing.head(20))
+\end{lstlisting}
+
+不要一看到缺失就：
+\begin{lstlisting}
+df = df.dropna()
+\end{lstlisting}
+
+因为这可能删除大量数据，甚至引入选择偏差。
+
+\section{区分特征类型}
+
+\begin{lstlisting}
+target_col = "target"
+
+X = df.drop(
+    columns=[target_col]
+)
+
+y = df[target_col]
+\end{lstlisting}
+
+找数值列：
+\begin{lstlisting}
+numeric_cols = (
+    X.select_dtypes(
+        include="number"
+    )
+    .columns
+    .tolist()
+)
+\end{lstlisting}
+
+类别列：
+\begin{lstlisting}
+categorical_cols = (
+    X.select_dtypes(
+        exclude="number"
+    )
+    .columns
+    .tolist()
+)
+\end{lstlisting}
+
+人工确认非常重要。有些整数 ID 虽然 dtype 是数字，但实际上是类别标识，不应当作连续变量。
+
+\section{先切分，再拟合预处理}
+
+\begin{lstlisting}
+X_train, X_test, y_train, y_test = (
+    train_test_split(
+        X,
+        y,
+        test_size=0.2,
+        random_state=42,
+        stratify=y
+    )
+)
+\end{lstlisting}
+
+这里：
+\begin{lstlisting}
+stratify=y
+\end{lstlisting}
+尽量保持类别比例。
+
+\begin{warningbox}
+先在全数据上计算均值、缺失值填充值、类别编码或 PCA，再切分训练/测试，都可能产生数据泄漏。
+\end{warningbox}
+
+\section{数值特征 Pipeline}
+
+\begin{lstlisting}
+from sklearn.pipeline import Pipeline
+
+from sklearn.impute import (
+    SimpleImputer
+)
+
+from sklearn.preprocessing import (
+    StandardScaler
+)
+
+numeric_pipe = Pipeline([
+    (
+        "imputer",
+        SimpleImputer(
+            strategy="median"
+        )
+    ),
+    (
+        "scaler",
+        StandardScaler()
+    )
+])
+\end{lstlisting}
+
+中位数填充比均值对离群点更稳健，但是否合理取决于数据含义。
+
+\section{类别特征 Pipeline}
+
+\begin{lstlisting}
+from sklearn.preprocessing import (
+    OneHotEncoder
+)
+
+categorical_pipe = Pipeline([
+    (
+        "imputer",
+        SimpleImputer(
+            strategy="most_frequent"
+        )
+    ),
+    (
+        "onehot",
+        OneHotEncoder(
+            handle_unknown="ignore"
+        )
+    )
+])
+\end{lstlisting}
+
+\texttt{handle\_unknown="ignore"} 很重要，因为测试/部署可能出现训练中未见类别。
+
+\section{ColumnTransformer}
+
+\begin{lstlisting}
+from sklearn.compose import (
+    ColumnTransformer
+)
+
+preprocess = ColumnTransformer([
+    (
+        "num",
+        numeric_pipe,
+        numeric_cols
+    ),
+    (
+        "cat",
+        categorical_pipe,
+        categorical_cols
+    )
+])
+\end{lstlisting}
+
+它会对不同列使用不同处理方式，再组合为模型输入。
+
+\section{第一个可靠基线}
+
+\begin{lstlisting}
+from sklearn.linear_model import (
+    LogisticRegression
+)
+
+model = Pipeline([
+    (
+        "preprocess",
+        preprocess
+    ),
+    (
+        "classifier",
+        LogisticRegression(
+            max_iter=2000
+        )
+    )
+])
+
+model.fit(
+    X_train,
+    y_train
+)
+\end{lstlisting}
+
+预测：
+\begin{lstlisting}
+pred = model.predict(
+    X_test
+)
+
+print(
+    accuracy_score(
+        y_test,
+        pred
+    )
+)
+\end{lstlisting}
+
+\section{分类报告}
+
+\begin{lstlisting}
+print(
+    classification_report(
+        y_test,
+        pred
+    )
+)
+\end{lstlisting}
+
+它会给出 precision、recall、F1 和 support。
+
+类别不平衡时重点看 macro-F1 和每一类 recall，而不是只看整体 accuracy。
+
+\section{概率与 ROC-AUC}
+
+二分类：
+\begin{lstlisting}
+proba = model.predict_proba(
+    X_test
+)[:, 1]
+
+auc = roc_auc_score(
+    y_test,
+    proba
+)
+
+print("AUC =", auc)
+\end{lstlisting}
+
+ROC-AUC 衡量排序能力，但严重不平衡任务中还应检查 precision-recall curve。
+
+\section{不能在 Test 上调参数}
+
+更合理做法是三份：
+\[
+\text{train}
+\rightarrow
+\text{validation}
+\rightarrow
+\text{test}.
+\]
+
+或使用交叉验证。
+
+GridSearchCV：
+\begin{lstlisting}
+from sklearn.model_selection import (
+    GridSearchCV
+)
+
+param_grid = {
+    "classifier__C": [
+        0.01,
+        0.1,
+        1.0,
+        10.0
+    ]
+}
+
+search = GridSearchCV(
+    model,
+    param_grid=param_grid,
+    scoring="f1_macro",
+    cv=5,
+    n_jobs=-1
+)
+
+search.fit(
+    X_train,
+    y_train
+)
+
+print(
+    search.best_params_
+)
+\end{lstlisting}
+
+注意参数名：
+\begin{lstlisting}
+classifier__C
+\end{lstlisting}
+使用双下划线访问 Pipeline 内部步骤。
+
+\section{树模型}
+
+Random Forest：
+\begin{lstlisting}
+from sklearn.ensemble import (
+    RandomForestClassifier
+)
+
+rf = Pipeline([
+    (
+        "preprocess",
+        preprocess
+    ),
+    (
+        "classifier",
+        RandomForestClassifier(
+            n_estimators=300,
+            random_state=42,
+            n_jobs=-1
+        )
+    )
+])
+\end{lstlisting}
+
+对树模型而言，标准化不是必须，但为了代码统一，可以复用预处理。更精细工程中可以为不同模型构建独立合理 pipeline。
+
+\section{HistGradientBoosting}
+
+scikit-learn 的 histogram gradient boosting 适合中等规模表格任务。
+
+\begin{lstlisting}
+from sklearn.ensemble import (
+    HistGradientBoostingClassifier
+)
+\end{lstlisting}
+
+由于它对输入格式有要求，类别特征策略可能需要单独设计。实践中还可以比较 XGBoost、LightGBM、CatBoost，但它们属于额外依赖，版本和安装方式应以当前环境为准。
+
+\section{特征工程}
+
+常见特征：
+\begin{itemize}
+\item 比例：
+\[
+x_1/x_2;
+\]
+\item 对数：
+\[
+\log(1+x);
+\]
+\item 时间：
+星期、月份、距上次事件时间；
+\item 聚合：
+用户过去 7 天平均行为；
+\item 交互：
+\[
+x_ix_j.
+\]
+\end{itemize}
+
+任何“根据数据统计得到”的特征工程也必须只在训练数据上拟合。
+
+\section{ID 列的危险}
+
+例如：
+\begin{lstlisting}
+customer_id
+\end{lstlisting}
+
+如果 ID 与标签在数据收集流程中偶然相关，模型可能记住实体而非学习可泛化规律。
+
+在随机行切分时，同一用户可能同时进入 train/test，造成严重泄漏。
+
+更合理：
+\begin{lstlisting}
+GroupShuffleSplit
+\end{lstlisting}
+按用户分组切分。
+
+\section{Group Split}
+
+\begin{lstlisting}
+from sklearn.model_selection import (
+    GroupShuffleSplit
+)
+
+groups = df["customer_id"]
+
+splitter = GroupShuffleSplit(
+    n_splits=1,
+    test_size=0.2,
+    random_state=42
+)
+
+train_idx, test_idx = next(
+    splitter.split(
+        X,
+        y,
+        groups=groups
+    )
+)
+\end{lstlisting}
+
+这保证同一主体不会跨训练和测试。
+
+\section{时间数据不能随机切}
+
+如果数据有时间：
+\begin{lstlisting}
+df = df.sort_values(
+    "timestamp"
+)
+\end{lstlisting}
+
+应该按时间切：
+\begin{lstlisting}
+cut = int(
+    len(df) * 0.8
+)
+
+train_df = df.iloc[:cut]
+test_df = df.iloc[cut:]
+\end{lstlisting}
+
+否则未来模式可能泄漏到过去。
+
+\section{混淆矩阵}
+
+\begin{lstlisting}
+cm = confusion_matrix(
+    y_test,
+    pred
+)
+
+print(cm)
+\end{lstlisting}
+
+进一步可找 false positive / false negative 样本：
+\begin{lstlisting}
+result = X_test.copy()
+
+result["y_true"] = (
+    y_test.values
+)
+
+result["y_pred"] = pred
+
+false_neg = result[
+    (result["y_true"] == 1)
+    &
+    (result["y_pred"] == 0)
+]
+
+print(
+    false_neg.head()
+)
+\end{lstlisting}
+
+误差分析比只追求多 0.1\% 的分数更有价值。
+
+\section{保存 Pipeline}
+
+\begin{lstlisting}
+import joblib
+
+joblib.dump(
+    search.best_estimator_,
+    "tabular_model.joblib"
+)
+\end{lstlisting}
+
+加载：
+\begin{lstlisting}
+loaded = joblib.load(
+    "tabular_model.joblib"
+)
+
+pred = loaded.predict(
+    new_dataframe
+)
+\end{lstlisting}
+
+Pipeline 把预处理与模型一起保存，显著降低部署时“训练预处理和线上预处理不一致”的风险。
+
+\section{本章项目模板}
+
+推荐建立：
+\begin{verbatim}
+tabular_project/
+  data/
+  notebooks/
+    01_eda.ipynb
+    02_modeling.ipynb
+  src/
+    train.py
+    evaluate.py
+  models/
+  outputs/
+  README.md
+\end{verbatim}
+
+实验报告至少包含：
+\begin{enumerate}
+\item 数据来源与目标；
+\item 数据划分；
+\item 缺失和类别处理；
+\item baseline；
+\item 超参数选择；
+\item 主指标；
+\item 分群表现；
+\item 错误分析；
+\item 模型限制。
+\end{enumerate}
+
+\begin{summarybox}
+表格机器学习最容易失败在模型之外：
+\[
+\boxed{
+\text{泄漏}
++
+\text{切分错误}
++
+\text{预处理不一致}
++
+\text{指标选择错误}.
+}
+\]
+scikit-learn Pipeline 的最大价值，不只是代码简洁，而是把“只在训练集 fit”的纪律写进软件结构。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+\item 找一个公开 CSV，完成数据体检和类别分布可视化。
+\item 构造一个 ColumnTransformer 处理数值与类别特征。
+\item 比较 Logistic Regression 与 Random Forest。
+\item 人为制造“先标准化后切分”的泄漏案例，比较结果。
+\item 用 GroupSplit 或时间切分替代随机切分，并解释性能变化。
+\end{enumerate}
+\end{exercisebox}

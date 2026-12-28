@@ -1,0 +1,617 @@
+\chapter{序列项目：RNN/LSTM 与文本任务}
+\chapterlead{文本任务让我们第一次系统处理“长度不同、顺序重要、输入是离散符号”的数据。本章从 tokenizer、padding 和 embedding 开始，完成一个 LSTM 文本分类器，并展示一个最小字符级生成模型。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 从原始文本构建词表和 token id；
+  \item 正确处理 padding、mask 和可变长度序列；
+  \item 使用 Embedding、RNN/LSTM 做分类；
+  \item 理解训练时 batch shape；
+  \item 实现字符级自回归生成的基本循环。
+\end{enumerate}
+\end{learninggoals}
+
+\section{文本不能直接输入神经网络}
+
+字符串：
+\begin{lstlisting}
+"deep learning is useful"
+\end{lstlisting}
+
+必须先转成 token：
+\[
+[\text{deep},\text{learning},\text{is},\text{useful}]
+\]
+再映射成整数 id：
+\[
+[15,203,9,88].
+\]
+
+\section{一个最简单 tokenizer}
+
+教学时可以用空格切分：
+\begin{lstlisting}
+def tokenize(text):
+    return (
+        text
+        .lower()
+        .strip()
+        .split()
+    )
+\end{lstlisting}
+
+真实应用会使用更成熟的子词 tokenizer，因为：
+\begin{itemize}
+  \item 标点；
+  \item 多语言；
+  \item 未登录词；
+  \item 词形变化
+\end{itemize}
+都会使简单空格切分不足。
+
+\section{构造词表}
+
+\begin{lstlisting}
+from collections import Counter
+
+counter = Counter()
+
+for text in train_texts:
+    counter.update(
+        tokenize(text)
+    )
+
+special = [
+    "<PAD>",
+    "<UNK>"
+]
+
+itos = special + [
+    token
+    for token, count
+    in counter.items()
+    if count >= 2
+]
+
+stoi = {
+    token: i
+    for i, token
+    in enumerate(itos)
+}
+\end{lstlisting}
+
+只使用训练集构建词表，避免测试数据泄漏。
+
+\section{编码}
+
+\begin{lstlisting}
+PAD_ID = stoi["<PAD>"]
+UNK_ID = stoi["<UNK>"]
+
+def encode(text):
+    return [
+        stoi.get(token, UNK_ID)
+        for token in tokenize(text)
+    ]
+\end{lstlisting}
+
+\section{padding}
+
+序列长度不同：
+\[
+[3,4,5],
+\quad
+[7,8],
+\quad
+[9,2,1,6].
+\]
+
+同一 batch 需要对齐，例如：
+\[
+[3,4,5,0],
+\]
+\[
+[7,8,0,0],
+\]
+\[
+[9,2,1,6].
+\]
+
+其中 0 为 PAD。
+
+\section{自定义 collate\_fn}
+
+\begin{lstlisting}
+def collate_batch(batch):
+    sequences = [
+        torch.tensor(
+            item[0],
+            dtype=torch.long
+        )
+        for item in batch
+    ]
+
+    labels = torch.tensor(
+        [
+            item[1]
+            for item in batch
+        ],
+        dtype=torch.long
+    )
+
+    lengths = torch.tensor(
+        [
+            len(seq)
+            for seq in sequences
+        ],
+        dtype=torch.long
+    )
+
+    padded = (
+        nn.utils.rnn
+        .pad_sequence(
+            sequences,
+            batch_first=True,
+            padding_value=PAD_ID
+        )
+    )
+
+    return (
+        padded,
+        lengths,
+        labels
+    )
+\end{lstlisting}
+
+结果：
+\[
+tokens:(N,T_{\max}),
+\]
+\[
+lengths:(N,),
+\quad
+labels:(N,).
+\]
+
+\section{Embedding}
+
+\begin{lstlisting}
+embedding = nn.Embedding(
+    num_embeddings=len(itos),
+    embedding_dim=128,
+    padding_idx=PAD_ID
+)
+\end{lstlisting}
+
+输入：
+\[
+(N,T)
+\]
+输出：
+\[
+(N,T,128).
+\]
+
+\section{LSTM 分类器}
+
+\begin{lstlisting}
+class LSTMClassifier(nn.Module):
+    def __init__(
+        self,
+        vocab_size,
+        embed_dim,
+        hidden_dim,
+        num_classes,
+        pad_id
+    ):
+        super().__init__()
+
+        self.embedding = nn.Embedding(
+            vocab_size,
+            embed_dim,
+            padding_idx=pad_id
+        )
+
+        self.lstm = nn.LSTM(
+            input_size=embed_dim,
+            hidden_size=hidden_dim,
+            batch_first=True
+        )
+
+        self.fc = nn.Linear(
+            hidden_dim,
+            num_classes
+        )
+
+    def forward(
+        self,
+        tokens,
+        lengths
+    ):
+        x = self.embedding(tokens)
+
+        packed = (
+            nn.utils.rnn
+            .pack_padded_sequence(
+                x,
+                lengths.cpu(),
+                batch_first=True,
+                enforce_sorted=False
+            )
+        )
+
+        _, (h_n, c_n) = self.lstm(
+            packed
+        )
+
+        last_hidden = h_n[-1]
+
+        return self.fc(last_hidden)
+\end{lstlisting}
+
+\section{为什么使用 packed sequence}
+
+如果不处理，LSTM 会继续处理 PAD，最后 hidden 可能被无意义 padding 影响。
+
+\texttt{pack\_padded\_sequence} 告诉 RNN 每个样本真实长度。
+
+另外一种方法是得到全部 hidden state 后使用 mask 做聚合。
+
+\section{训练一步}
+
+\begin{lstlisting}
+for tokens, lengths, labels in (
+    train_loader
+):
+    tokens = tokens.to(device)
+    labels = labels.to(device)
+
+    logits = model(
+        tokens,
+        lengths
+    )
+
+    loss = F.cross_entropy(
+        logits,
+        labels
+    )
+
+    optimizer.zero_grad()
+    loss.backward()
+
+    torch.nn.utils.clip_grad_norm_(
+        model.parameters(),
+        1.0
+    )
+
+    optimizer.step()
+\end{lstlisting}
+
+注意 \texttt{lengths.cpu()} 是因为某些 packing API 期望 CPU 长度张量。
+
+\section{双向 LSTM}
+
+\begin{lstlisting}
+self.lstm = nn.LSTM(
+    embed_dim,
+    hidden_dim,
+    batch_first=True,
+    bidirectional=True
+)
+\end{lstlisting}
+
+最终方向数为 2：
+\[
+h_n:(2,N,H)
+\]
+若只有一层。
+
+可以拼接：
+\begin{lstlisting}
+last_hidden = torch.cat(
+    [
+        h_n[-2],
+        h_n[-1]
+    ],
+    dim=1
+)
+\end{lstlisting}
+
+分类层输入变：
+\[
+2H.
+\]
+
+双向适合整句分类，不适合需要严格未来不可见的在线自回归生成。
+
+\section{RNN 单步手写回顾}
+
+\begin{lstlisting}
+def rnn_step(
+    x,
+    prev_h,
+    Wx,
+    Wh,
+    b
+):
+    return torch.tanh(
+        x @ Wx
+        + prev_h @ Wh
+        + b
+    )
+\end{lstlisting}
+
+完整序列：
+\begin{lstlisting}
+def rnn_forward(
+    x,
+    h0,
+    Wx,
+    Wh,
+    b
+):
+    N, T, D = x.shape
+    H = h0.shape[1]
+
+    h = torch.zeros(
+        N,
+        T,
+        H,
+        device=x.device,
+        dtype=x.dtype
+    )
+
+    prev_h = h0
+
+    for t in range(T):
+        prev_h = rnn_step(
+            x[:, t],
+            prev_h,
+            Wx,
+            Wh,
+            b
+        )
+
+        h[:, t] = prev_h
+
+    return h
+\end{lstlisting}
+
+\section{一个字符级语言模型}
+
+对很小文本，可以把每个字符作为 token。
+
+词表：
+\begin{lstlisting}
+chars = sorted(
+    list(set(text))
+)
+
+stoi = {
+    ch: i
+    for i, ch
+    in enumerate(chars)
+}
+
+itos = {
+    i: ch
+    for ch, i
+    in stoi.items()
+}
+\end{lstlisting}
+
+编码：
+\begin{lstlisting}
+data = torch.tensor(
+    [
+        stoi[ch]
+        for ch in text
+    ],
+    dtype=torch.long
+)
+\end{lstlisting}
+
+\section{构造 next-token 数据}
+
+设 block size 为 $T$：
+\begin{lstlisting}
+def get_batch(
+    data,
+    batch_size,
+    block_size
+):
+    starts = torch.randint(
+        0,
+        len(data) - block_size - 1,
+        (batch_size,)
+    )
+
+    x = torch.stack([
+        data[
+            i:i + block_size
+        ]
+        for i in starts
+    ])
+
+    y = torch.stack([
+        data[
+            i + 1:
+            i + block_size + 1
+        ]
+        for i in starts
+    ])
+
+    return x, y
+\end{lstlisting}
+
+\[
+x:(N,T),
+\quad
+y:(N,T).
+\]
+
+\section{字符级 LSTM LM}
+
+\begin{lstlisting}
+class CharLSTM(nn.Module):
+    def __init__(
+        self,
+        vocab_size,
+        embed_dim=64,
+        hidden_dim=128
+    ):
+        super().__init__()
+
+        self.embed = nn.Embedding(
+            vocab_size,
+            embed_dim
+        )
+
+        self.lstm = nn.LSTM(
+            embed_dim,
+            hidden_dim,
+            batch_first=True
+        )
+
+        self.head = nn.Linear(
+            hidden_dim,
+            vocab_size
+        )
+
+    def forward(
+        self,
+        x,
+        state=None
+    ):
+        x = self.embed(x)
+
+        out, state = self.lstm(
+            x,
+            state
+        )
+
+        logits = self.head(out)
+
+        return logits, state
+\end{lstlisting}
+
+损失：
+\begin{lstlisting}
+logits, _ = model(x)
+
+loss = F.cross_entropy(
+    logits.reshape(
+        -1,
+        logits.shape[-1]
+    ),
+    y.reshape(-1)
+)
+\end{lstlisting}
+
+\section{生成}
+
+\begin{lstlisting}
+@torch.no_grad()
+def generate(
+    model,
+    start_id,
+    max_new_tokens,
+    temperature=1.0
+):
+    model.eval()
+
+    token = torch.tensor(
+        [[start_id]],
+        device=device
+    )
+
+    state = None
+    result = [start_id]
+
+    for _ in range(max_new_tokens):
+        logits, state = model(
+            token,
+            state
+        )
+
+        next_logits = (
+            logits[:, -1, :]
+            / temperature
+        )
+
+        probs = torch.softmax(
+            next_logits,
+            dim=-1
+        )
+
+        next_id = torch.multinomial(
+            probs,
+            num_samples=1
+        )
+
+        result.append(
+            next_id.item()
+        )
+
+        token = next_id
+
+    return result
+\end{lstlisting}
+
+\section{Temperature 实验}
+
+分别比较：
+\[
+T=0.5,\quad1.0,\quad1.5.
+\]
+
+低温度：
+\begin{itemize}
+  \item 更确定；
+  \item 更重复；
+  \item 偏高概率 token。
+\end{itemize}
+
+高温度：
+\begin{itemize}
+  \item 更多样；
+  \item 更容易不连贯。
+\end{itemize}
+
+\section{序列任务的常见 bug}
+
+\begin{itemize}
+  \item 把 $(N,T)$ 和 $(T,N)$ 搞反；
+  \item 忘记 \texttt{batch\_first=True}；
+  \item padding 被计入 loss；
+  \item 分类时取到了 padding 后的 hidden；
+  \item 自回归训练目标没有右移一位；
+  \item 生成时忘记 \texttt{no\_grad()}；
+  \item hidden state 跨不相关 batch 错误保留。
+\end{itemize}
+
+\begin{summarybox}
+序列项目多出的核心问题是：
+\[
+\boxed{
+\text{顺序}
++
+\text{可变长度}
++
+\text{mask}
++
+\text{状态}
+}
+\]
+只要每一步都明确 $(N,T,D)$ 中每个维度的含义，RNN/LSTM 代码会比看起来简单得多。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 为 LSTMClassifier 标注每一步 shape。
+  \item 不使用 packing，改为 mask mean pooling 做分类。
+  \item 将 LSTM 改为 GRU。
+  \item 在字符模型中加入两层 LSTM 和 Dropout。
+  \item 比较不同 temperature 的生成文本。
+\end{enumerate}
+\end{exercisebox}

@@ -1,0 +1,662 @@
+\chapter{具身智能与多智能体简介}
+\chapterlead{具身智能把人工智能从“对静态数据做预测”推进到“在真实或模拟世界中持续感知、决策与行动”。多智能体进一步研究多个行动主体之间的协作、竞争、通信与涌现。本章以强化学习为决策基础，把感知、世界模型、规划、机器人控制、模仿学习、多智能体学习与大模型智能体连接起来。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解具身智能中的感知—状态—规划—动作闭环；
+  \item 理解 MDP/POMDP、强化学习、模仿学习与世界模型的角色；
+  \item 理解 Vision-Language-Action 模型与机器人数据的基本训练方式；
+  \item 理解多智能体协作、竞争、集中训练分散执行与通信；
+  \item 理解 sim-to-real、安全约束、数据稀缺与真实世界评测。
+\end{enumerate}
+\end{learninggoals}
+
+\section{什么是具身智能}
+
+传统感知任务：
+\[
+x
+\rightarrow
+y.
+\]
+
+具身系统则处在闭环中：
+\[
+o_t
+\rightarrow
+s_t
+\rightarrow
+a_t
+\rightarrow
+o_{t+1}.
+\]
+
+其中：
+\begin{itemize}
+  \item \(o_t\)：相机、触觉、语言、关节等观测；
+  \item \(s_t\)：内部状态或世界表示；
+  \item \(a_t\)：机器人动作、移动或工具操作；
+  \item 环境会因动作改变。
+\end{itemize}
+
+关键区别是：
+\[
+\boxed{
+\text{模型输出会改变未来输入分布}.
+}
+\]
+
+\section{感知—决策—控制}
+
+一个机器人系统可以拆成：
+
+\paragraph{感知}
+从图像、深度、语音和传感器中估计物体、位置与状态。
+
+\paragraph{决策}
+选择：
+\[
+a_t
+\]
+或生成高层计划。
+
+\paragraph{控制}
+把抽象动作转为连续执行信号：
+\[
+\tau_t,\quad v_t,\quad q_t.
+\]
+
+高层“拿起杯子”和低层“每个关节施加多少力矩”属于完全不同时间尺度。
+
+\section{部分可观测}
+
+机器人通常看不到完整真实状态。
+
+真实状态：
+\[
+s_t
+\]
+只能通过观测：
+\[
+o_t
+\sim
+O(o_t\mid s_t)
+\]
+间接获得。
+
+因此更一般模型是 POMDP：
+\[
+(
+\mathcal S,
+\mathcal A,
+\mathcal O,
+P,
+O,
+R,\gamma
+).
+\]
+
+智能体需要利用历史：
+\[
+h_t=
+(o_1,a_1,\ldots,o_t)
+\]
+推断隐状态。
+
+\section{状态估计}
+
+经典机器人学会使用：
+\begin{itemize}
+  \item Kalman Filter；
+  \item Particle Filter；
+  \item SLAM。
+\end{itemize}
+
+现代学习系统也可以使用 RNN/Transformer，把多步观测压缩成：
+\[
+z_t=f_\theta(h_t).
+\]
+
+无论方法新旧，核心问题都一样：
+\[
+\text{从不完整、带噪观测中估计可决策状态}.
+\]
+
+\input{core/fragments/ch13_rl}
+
+\section{模仿学习}
+
+真实机器人探索昂贵且可能危险，因此常直接从专家轨迹学习：
+\[
+\tau
+=
+(o_1,a_1,\ldots,o_T,a_T).
+\]
+
+最简单的 Behavioral Cloning：
+\[
+L
+=
+-\sum_t
+\log
+\pi_\theta(
+a_t\mid o_{\le t}
+).
+\]
+
+它把控制问题转成监督学习。
+
+\section{行为克隆的分布漂移}
+
+训练数据来自专家状态分布：
+\[
+s\sim d_{\pi_E}.
+\]
+
+部署时模型犯一个小错误后可能进入：
+\[
+s'\not\sim d_{\pi_E},
+\]
+此时训练数据没有告诉模型如何恢复。
+
+误差会连续累积，这称为 covariate shift。
+
+\section{交互式模仿}
+
+一种缓解思路是让学习策略实际执行，再让专家纠正新遇到的状态，把这些样本加入训练集。
+
+其本质是：
+\[
+\text{让训练数据逐渐覆盖学习策略真正会访问的状态}.
+\]
+
+\section{Offline RL}
+
+如果只有固定离线机器人日志：
+\[
+\mathcal D
+=
+\{(s,a,r,s')\},
+\]
+可以尝试 Offline RL。
+
+难点是策略可能选择数据里很少出现的动作，导致 Q 值外推错误。
+
+因此需要限制：
+\[
+\pi(a\mid s)
+\]
+不要过度偏离行为数据支持区域。
+
+\section{世界模型}
+
+世界模型学习：
+\[
+p_\theta(
+s_{t+1}
+\mid
+s_t,a_t
+)
+\]
+或潜空间动力学：
+\[
+z_{t+1}
+=
+f_\theta(
+z_t,a_t
+).
+\]
+
+一旦能预测未来，就可以在模型中“想象”多个动作后果，再选择计划。
+
+这把：
+\[
+\text{learning dynamics}
++
+\text{planning}
+\]
+结合起来。
+
+\section{Model Predictive Control}
+
+给定当前状态，搜索未来动作序列：
+\[
+a_t,\ldots,a_{t+H-1}
+\]
+使预测累计成本最小。
+
+只执行第一个动作，然后获得新观测，再重新规划。
+
+这称为 receding horizon：
+\[
+\boxed{
+\text{预测未来}
+\rightarrow
+\text{执行一步}
+\rightarrow
+\text{重新预测}.
+}
+\]
+
+\section{从视觉语言模型到 VLA}
+
+Vision-Language-Action 模型输入：
+\[
+(\text{image},\text{language instruction})
+\]
+输出：
+\[
+\text{robot action tokens}
+\]
+或连续动作。
+
+可以理解为：
+\[
+\text{VLM}
++
+\text{action head}.
+\]
+
+语言提供任务语义，视觉提供环境状态，动作输出把模型连接到物理世界。
+
+\section{动作 Tokenization}
+
+机器人动作可能是连续向量：
+\[
+a_t
+=
+(
+\Delta x,
+\Delta y,
+\Delta z,
+\Delta r,
+g
+).
+\]
+
+一种方案是连续回归；另一种方案把每个维度离散化成 token，再让 Transformer 自回归预测。
+
+离散化便于复用语言模型接口，但会引入量化误差。
+
+\section{机器人数据为什么难}
+
+互联网文本和图像可以大规模收集，而真实机器人轨迹需要：
+\begin{itemize}
+  \item 硬件；
+  \item 人工操作；
+  \item 环境布置；
+  \item 安全防护；
+  \item 设备维护。
+\end{itemize}
+
+因此机器人学习经常面临：
+\[
+\text{模型规模增长}
+\quad\text{快于}\quad
+\text{真实交互数据增长}.
+\]
+
+\section{跨机器人数据}
+
+不同机器人具有不同：
+\begin{itemize}
+  \item 关节数；
+  \item 相机位置；
+  \item 控制频率；
+  \item 夹爪；
+  \item 动作空间。
+\end{itemize}
+
+若想联合训练，需要定义统一动作抽象或机器人特定 adapter。
+
+这与多模态模型中的“不同模态投影到统一空间”具有相似思想。
+
+\section{仿真}
+
+模拟器可以低成本生成大量交互：
+\[
+\text{simulation}
+\rightarrow
+\text{policy training}.
+\]
+
+但仿真与真实世界存在：
+\[
+p_{\mathrm{sim}}
+\neq
+p_{\mathrm{real}}.
+\]
+
+主要差异包括：
+\begin{itemize}
+  \item 摩擦；
+  \item 光照；
+  \item 传感器噪声；
+  \item 物体材质；
+  \item 动力学。
+\end{itemize}
+
+\section{Sim-to-Real}
+
+Domain randomization 在仿真中随机改变：
+\[
+\text{texture},
+\text{lighting},
+\text{mass},
+\text{friction}.
+\]
+
+目标是让真实世界看起来只是训练分布中的一种变化。
+
+另一条路线是系统辨识：
+\[
+\text{用真实数据估计物理参数}
+\]
+使模拟器更接近真实环境。
+
+\section{安全约束}
+
+机器人动作错误可能造成真实损害。
+
+因此除了最大化奖励，还需要：
+\[
+c_i(s,a)
+\le
+d_i
+\]
+的安全约束。
+
+实践措施包括：
+\begin{itemize}
+  \item workspace 限制；
+  \item 速度/力矩限制；
+  \item 碰撞检测；
+  \item emergency stop；
+  \item 人工确认；
+  \item safety controller。
+\end{itemize}
+
+安全不能完全交给学习策略自身。
+
+\section{多智能体系统}
+
+多个智能体：
+\[
+i=1,\ldots,N.
+\]
+
+每个智能体有：
+\[
+o_i,\quad a_i.
+\]
+
+联合动作：
+\[
+\mathbf a
+=
+(a_1,\ldots,a_N)
+\]
+共同影响环境。
+
+场景可能是：
+\begin{itemize}
+  \item cooperative；
+  \item competitive；
+  \item mixed。
+\end{itemize}
+
+\section{合作与竞争}
+
+完全合作：
+\[
+r_1=\cdots=r_N.
+\]
+
+零和竞争：
+\[
+r_1=-r_2.
+\]
+
+更现实的系统往往是 mixed-motive：
+\[
+\text{部分共同目标}
++
+\text{部分个体目标}.
+\]
+
+这使策略学习与博弈论连接起来。
+
+\section{非平稳性}
+
+单智能体训练时环境转移相对固定。
+
+多智能体中，如果其他智能体也在学习：
+\[
+\pi_{-i}
+\]
+不断变化，那么对智能体 \(i\) 而言环境本身也是非平稳的。
+
+这会破坏普通 RL 的部分稳定假设。
+
+\section{集中训练、分散执行}
+
+训练时可以访问联合信息：
+\[
+(s,o_1,\ldots,o_N,a_1,\ldots,a_N),
+\]
+执行时每个智能体只使用本地观测：
+\[
+a_i
+=
+\pi_i(o_i).
+\]
+
+这称为 Centralized Training with Decentralized Execution（CTDE）。
+
+它利用训练阶段额外信息帮助信用分配，同时保持实际执行的分布式约束。
+
+\section{多智能体价值分解}
+
+合作任务中希望：
+\[
+Q_{\mathrm{tot}}
+\]
+由各智能体局部价值组合。
+
+一种简单想法：
+\[
+Q_{\mathrm{tot}}
+=
+\sum_i
+Q_i(o_i,a_i).
+\]
+
+更复杂方法会学习非线性 mixing network，同时保持个体动作选择与全局最优的关系。
+
+\section{信用分配}
+
+如果团队成功：
+\[
+r=1,
+\]
+到底哪个智能体的哪个动作起了关键作用？
+
+随着：
+\[
+N\uparrow,
+\quad
+T\uparrow,
+\]
+credit assignment 变得非常困难。
+
+可以使用：
+\begin{itemize}
+  \item counterfactual baseline；
+  \item difference reward；
+  \item centralized critic；
+  \item attention。
+\end{itemize}
+
+\section{通信}
+
+智能体可以发送消息：
+\[
+m_i
+=
+g_\theta(o_i).
+\]
+
+接收：
+\[
+\tilde o_i
+=
+h(
+o_i,
+m_{-i}
+).
+\]
+
+通信可能是：
+\begin{itemize}
+  \item 固定协议；
+  \item 可学习连续向量；
+  \item 离散符号；
+  \item 自然语言。
+\end{itemize}
+
+需要考虑带宽、延迟、可靠性和欺骗。
+
+\section{大语言模型多智能体}
+
+另一类“多智能体”系统让多个 LLM 扮演不同角色：
+\[
+\text{planner},
+\text{critic},
+\text{researcher},
+\text{executor}.
+\]
+
+这与 Multi-Agent RL 不完全相同，因为：
+\begin{itemize}
+  \item 环境常是软件工具而非连续物理世界；
+  \item 策略可能主要来自预训练语言模型；
+  \item 协作通过自然语言完成；
+  \item 评价更偏任务成功与工具轨迹。
+\end{itemize}
+
+两类系统共享协调问题，但理论与评测不能简单混用。
+
+\section{角色分工不等于能力增加}
+
+把一个任务拆成多个 LLM 角色可能提高：
+\begin{itemize}
+  \item 并行性；
+  \item 检查；
+  \item 模块化。
+\end{itemize}
+
+但也可能：
+\begin{itemize}
+  \item 增加 token 成本；
+  \item 传播错误；
+  \item 形成循环讨论；
+  \item 难以决定最终责任。
+\end{itemize}
+
+必须和单智能体强基线比较。
+
+\section{多智能体的停止与仲裁}
+
+如果多个 Agent 意见冲突，需要明确：
+\begin{itemize}
+  \item 谁能做最终决定；
+  \item 何时停止讨论；
+  \item 如何处理不确定；
+  \item 哪些动作必须由人确认。
+\end{itemize}
+
+否则“更多智能体”可能只产生更长轨迹。
+
+\section{具身与多智能体的评测}
+
+不能只看单次成功演示。
+
+机器人应评价：
+\begin{itemize}
+  \item task success；
+  \item completion time；
+  \item collision；
+  \item energy；
+  \item recovery；
+  \item 新物体/新环境泛化。
+\end{itemize}
+
+多智能体应评价：
+\begin{itemize}
+  \item team return；
+  \item fairness；
+  \item communication cost；
+  \item robustness to agent failure；
+  \item scalability with \(N\)。
+\end{itemize}
+
+\section{从“会说”到“会做”}
+
+语言模型产生一段正确文字与机器人完成动作有本质差别。
+
+物理世界要求：
+\[
+\text{实时性}
++
+\text{几何}
++
+\text{动力学}
++
+\text{闭环反馈}
++
+\text{安全}.
+\]
+
+具身智能因此是把本书前面几乎所有主题重新汇合：
+\[
+\text{vision}
++
+\text{language}
++
+\text{representation}
++
+\text{RL}
++
+\text{planning}
++
+\text{systems}.
+\]
+
+\begin{summarybox}
+具身智能的主线是：
+\[
+\boxed{
+\text{感知}
+\rightarrow
+\text{状态估计}
+\rightarrow
+\text{世界模型/规划}
+\rightarrow
+\text{动作}
+\rightarrow
+\text{反馈}.
+}
+\]
+多智能体则在此基础上加入其他行动主体，使学习问题进一步包含博弈、协作、信用分配和通信。它们是人工智能从静态预测走向开放世界行动的重要方向。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 给一个移动机器人任务写出 POMDP 中的状态、观测、动作和奖励。
+  \item 解释行为克隆为什么会产生 covariate shift。
+  \item 比较 model-free RL、world model + planning 与 behavioral cloning。
+  \item 设计一个 sim-to-real 的 domain randomization 方案。
+  \item 解释 CTDE 为什么能同时利用全局信息和分布式执行。
+  \item 设计一个比较单 LLM Agent 与多 Agent 系统的公平实验。
+\end{enumerate}
+\end{exercisebox}

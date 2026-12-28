@@ -1,0 +1,403 @@
+\chapter{可信人工智能：解释、鲁棒性、公平、隐私与安全}
+\chapterlead{一个模型“平均准确率很高”并不意味着它值得信任。可信人工智能关注模型在分布变化、不同人群、恶意输入、隐私约束和高风险决策中的行为边界。}
+
+\begin{learninggoals}
+\begin{enumerate}
+\item 区分可解释性、可解释模型与事后解释；
+\item 理解鲁棒性、分布变化与对抗样本；
+\item 理解公平性指标之间的冲突；
+\item 理解差分隐私与联邦学习的基本思想；
+\item 理解安全评测、红队、治理与人类监督。
+\end{enumerate}
+\end{learninggoals}
+
+\section{为什么准确率不够}
+
+模型可能在测试集上达到很高平均准确率，但仍然：
+\begin{itemize}
+\item 对少数群体表现差；
+\item 对轻微输入变化极敏感；
+\item 输出概率严重过度自信；
+\item 记忆敏感训练数据；
+\item 在恶意输入下产生危险行为。
+\end{itemize}
+
+因此可靠性需要多维评测。
+
+\section{可解释性的不同目标}
+
+“解释”可能意味着：
+\begin{itemize}
+\item 哪些特征影响了预测；
+\item 模型内部学到了什么；
+\item 为什么这个样本被判为某类；
+\item 如果改变输入，结果会怎样；
+\item 模型总体规则是什么。
+\end{itemize}
+
+不同问题需要不同方法，不能用一张 attention heatmap 解决所有解释需求。
+
+\section{内生可解释模型}
+
+线性模型：
+\[
+\hat y=w^\top x+b
+\]
+权重可以直接观察，但如果特征高度相关，权重也未必有简单因果解释。
+
+浅决策树可以转成规则：
+\[
+x_j<t.
+\]
+
+可解释模型的优势在于决策机制本身相对透明，而不是训练后再附加解释器。
+
+\section{局部事后解释}
+
+对单个输入 \(x_0\)，可以在邻域内拟合一个简单代理：
+\[
+g(z)
+\approx
+f(z),
+\qquad
+z\approx x_0.
+\]
+
+这类思想能够回答“在这个样本附近，哪些变化最影响输出”。
+
+但代理模型解释的是局部近似，不等于原模型全局逻辑。
+
+\section{特征归因}
+
+希望把输出差异分配到特征：
+\[
+f(x)-f(x_{\mathrm{baseline}})
+=
+\sum_i \phi_i.
+\]
+
+SHAP 等方法建立在合作博弈的 Shapley value 上，具有一些一致性性质。
+
+但归因值仍依赖：
+\begin{itemize}
+\item baseline；
+\item 特征相关性处理；
+\item 模型本身；
+\item 解释目标。
+\end{itemize}
+
+\section{梯度解释}
+
+对可微模型：
+\[
+\frac{\partial f(x)}{\partial x_i}
+\]
+表示局部敏感度。
+
+Integrated Gradients 沿 baseline 到输入路径积分：
+\[
+IG_i(x)
+=
+(x_i-x_i')
+\int_0^1
+\frac{
+\partial f(
+x'+\alpha(x-x')
+)
+}{
+\partial x_i
+}
+\,d\alpha.
+\]
+
+它减少单点梯度饱和带来的问题。
+
+\section{反事实解释}
+
+反事实解释寻找最小改变：
+\[
+x'
+=
+\argmin_{z}
+d(z,x)
+\]
+subject to:
+\[
+f(z)=y_{\mathrm{target}}.
+\]
+
+例如：
+\begin{quote}
+“如果收入增加到某值且负债下降到某值，模型会从拒绝改为批准。”
+\end{quote}
+
+但必须保证改变是现实可行、合法和非歧视性的。
+
+\section{分布变化}
+
+训练：
+\[
+p_{\mathrm{train}}(x,y).
+\]
+
+部署：
+\[
+p_{\mathrm{deploy}}(x,y).
+\]
+
+变化可能来自：
+\begin{itemize}
+\item 新设备；
+\item 新地区；
+\item 用户行为变化；
+\item 政策变化；
+\item 数据采集流程变化。
+\end{itemize}
+
+模型可靠性必须在部署分布上验证，而不是只看一次静态测试集。
+
+\section{对抗样本}
+
+对输入加入小扰动：
+\[
+x'=x+\delta,
+\]
+人类看起来几乎不变，但模型预测改变。
+
+一种攻击目标：
+\[
+\max_{\|\delta\|\le\epsilon}
+L(
+f_\theta(x+\delta),
+y
+).
+\]
+
+这揭示了模型局部决策边界可能和人类感知差异巨大。
+
+\section{对抗训练}
+
+训练时加入最坏扰动：
+\[
+\min_\theta
+\E_{(x,y)}
+\left[
+\max_{\|\delta\|\le\epsilon}
+L(
+f_\theta(x+\delta),
+y
+)
+\right].
+\]
+
+它可提升指定威胁模型下的鲁棒性，但通常带来更高训练成本，并可能与标准准确率存在权衡。
+
+\section{鲁棒性不只等于对抗鲁棒性}
+
+现实鲁棒性还包括：
+\begin{itemize}
+\item 图像模糊、噪声、遮挡；
+\item 文本拼写和同义改写；
+\item 传感器缺失；
+\item 长尾类别；
+\item OOD 输入。
+\end{itemize}
+
+应根据真实部署风险设计 corruption benchmark。
+
+\section{公平性不是一个数}
+
+设敏感群体变量 \(A\)。
+
+Demographic parity 要求：
+\[
+\Pp(\hat Y=1\mid A=a)
+\]
+在群体间接近。
+
+Equal opportunity 关注真正例中的召回率：
+\[
+\Pp(
+\hat Y=1
+\mid
+Y=1,A=a
+).
+\]
+
+Predictive parity 关注 positive predictive value。
+
+这些指标通常不能同时无条件满足，因此公平性需要结合决策语境与伦理/法律目标。
+
+\section{群体平均之外}
+
+只比较大群体平均可能隐藏交叉群体问题。例如：
+\[
+\text{性别}\times\text{年龄}\times\text{地区}
+\]
+形成更细 subgroup。
+
+但切得越细，样本数越少，估计方差越大。因此公平评测也需要置信区间与统计功效。
+
+\section{隐私风险}
+
+模型可能泄露：
+\begin{itemize}
+\item 训练样本是否出现过；
+\item 某些训练样本内容；
+\item 敏感属性；
+\item embedding 中的身份信息。
+\end{itemize}
+
+常见风险包括 membership inference 和 model inversion。
+
+\section{差分隐私}
+
+随机算法 \(M\) 满足 \((\epsilon,\delta)\)-DP，如果对只差一个样本的数据集 \(D,D'\)：
+\[
+\Pp(M(D)\in S)
+\le
+e^\epsilon
+\Pp(M(D')\in S)
++\delta.
+\]
+
+直觉是：单个样本是否出现在训练集中，不应显著改变输出分布。
+
+\section{DP-SGD}
+
+典型步骤：
+\begin{enumerate}
+\item 计算每样本梯度；
+\item 对梯度范数裁剪；
+\item 加入高斯噪声；
+\item 更新参数；
+\item 累计隐私预算。
+\end{enumerate}
+
+隐私越强，通常模型效用损失越大，因此存在 privacy-utility trade-off。
+
+\section{联邦学习}
+
+数据留在各设备/机构本地，只上传模型更新。
+
+简化 FedAvg：
+\[
+\theta^{(t+1)}
+=
+\sum_k
+\frac{n_k}{N}
+\theta_k^{(t+1)}.
+\]
+
+联邦学习减少原始数据集中化，但并不自动保证隐私；模型更新本身也可能泄露信息，因此常和安全聚合、差分隐私组合。
+
+\section{生成式 AI 安全}
+
+生成模型还要考虑：
+\begin{itemize}
+\item 幻觉；
+\item 提示注入；
+\item 越权工具调用；
+\item 有害输出；
+\item 隐私泄漏；
+\item 版权与来源；
+\item 过度依赖自动化。
+\end{itemize}
+
+这要求系统级而非单模型级控制。
+
+\section{红队与对抗评测}
+
+红队目标是主动寻找失败模式，而不是证明模型“已经安全”。
+
+可以构造：
+\begin{itemize}
+\item 边界案例；
+\item 越狱提示；
+\item 模糊指令；
+\item 冲突上下文；
+\item 恶意外部文档；
+\item 权限升级尝试。
+\end{itemize}
+
+重要的是记录失败、复现失败并建立回归测试。
+
+\section{Human-in-the-loop}
+
+高风险任务可采用：
+\[
+\text{AI recommendation}
+\rightarrow
+\text{human review}
+\rightarrow
+\text{action}.
+\]
+
+但人工审核也不是万能：
+\begin{itemize}
+\item 审核者可能过度相信模型；
+\item 任务量过大导致形式化点击；
+\item 模型解释可能产生错误信任。
+\end{itemize}
+
+因此应设计真正可操作的人机分工。
+
+\section{Model Card 与 Data Card}
+
+出版级/工程级项目应记录：
+\begin{itemize}
+\item 模型用途；
+\item 训练数据；
+\item 评测数据；
+\item 已知限制；
+\item 不建议使用场景；
+\item 群体表现；
+\item 伦理和法律注意。
+\end{itemize}
+
+透明文档是治理的重要组成部分。
+
+\section{可信 AI 的核心原则}
+
+可靠系统应同时考虑：
+\[
+\text{accuracy},
+\text{calibration},
+\text{robustness},
+\text{fairness},
+\text{privacy},
+\text{safety},
+\text{accountability}.
+\]
+
+这些目标之间可能冲突，因此没有单一指标可以定义“可信”。
+
+\begin{summarybox}
+可信人工智能不是训练完成后的附加章节，而应贯穿：
+\[
+\boxed{
+\text{数据}
+\rightarrow
+\text{训练}
+\rightarrow
+\text{评测}
+\rightarrow
+\text{部署}
+\rightarrow
+\text{监控}
+\rightarrow
+\text{治理}.
+}
+\]
+可靠性来自系统化约束，而不是某一个“安全模型”。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+\item 比较可解释模型与事后解释器的边界。
+\item 设计一个自然图像 corruption robustness benchmark。
+\item 给出两个可能互相冲突的公平性指标。
+\item 解释为什么联邦学习不自动等于隐私保护。
+\item 为一个带工具调用的 LLM 设计红队测试清单。
+\end{enumerate}
+\end{exercisebox}

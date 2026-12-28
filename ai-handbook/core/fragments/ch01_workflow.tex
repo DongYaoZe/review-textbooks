@@ -1,0 +1,344 @@
+\section{机器学习工作流与泛化}
+\chapterlead{真正的机器学习不是“选一个模型然后训练”，而是把问题定义、数据、指标、模型、验证和实验组织成一条可复现的链路。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 区分参数、超参数与数据；
+  \item 正确划分训练集、验证集和测试集；
+  \item 理解经验风险、期望风险与泛化；
+  \item 理解欠拟合、过拟合、偏差—方差权衡；
+  \item 能设计基本的交叉验证、基线和消融实验。
+\end{enumerate}
+\end{learninggoals}
+
+\subsection{机器学习的基本形式}
+
+监督学习数据：
+\[
+\mathcal D=
+\{(x_i,y_i)\}_{i=1}^{N}.
+\]
+
+模型：
+\[
+\hat y=f_\theta(x).
+\]
+
+经验风险：
+\[
+\hat R(\theta)
+=
+\frac1N
+\sum_{i=1}^{N}
+L(f_\theta(x_i),y_i).
+\]
+
+训练：
+\[
+\theta^\star
+=
+\argmin_\theta
+\hat R(\theta).
+\]
+
+但真正关心的是未来数据分布上的期望风险：
+\[
+R(\theta)
+=
+\E_{(x,y)\sim p_{\mathrm{data}}}
+L(f_\theta(x),y).
+\]
+
+训练集只是从未知分布抽到的一份有限样本，因此：
+\[
+\hat R(\theta)\neq R(\theta)
+\]
+是常态。
+
+\subsection{监督、无监督与自监督}
+
+\paragraph{监督学习}
+数据有目标标签。典型任务是分类和回归。
+
+\paragraph{无监督学习}
+只有输入，希望发现结构，如聚类、密度估计与降维。
+
+\paragraph{自监督学习}
+监督信号来自数据自身。例如遮住一个 token 再预测它，或者预测序列下一个 token。它形式上仍可使用监督损失，却不依赖人工逐样本标注。
+
+\paragraph{强化学习}
+监督信号不是固定标签，而来自智能体与环境的交互和长期回报。
+
+\subsection{从业务问题到学习问题}
+
+一个常见错误是直接问“应该用什么神经网络”。更好的顺序是：
+\begin{enumerate}
+  \item 明确输入是什么；
+  \item 明确输出和决策是什么；
+  \item 明确错误的代价；
+  \item 明确能得到什么数据；
+  \item 再选择模型。
+\end{enumerate}
+
+例如医疗筛查中，假阴性和假阳性的代价可能不对称，因此仅看 accuracy 不够。
+
+\subsection{数据划分}
+
+典型划分：
+\[
+\mathcal D
+=
+\mathcal D_{\text{train}}
+\cup
+\mathcal D_{\text{val}}
+\cup
+\mathcal D_{\text{test}}.
+\]
+
+训练集用于学习参数，验证集用于选择超参数和模型，测试集只用于最终评估。
+
+\begin{warningbox}
+若根据测试集反复修改模型，测试集就不再是“未见数据”。这种现象可理解为对测试集的隐式过拟合。
+\end{warningbox}
+
+\subsection{数据泄漏}
+
+数据泄漏（data leakage）是实践中最危险的问题之一。
+
+典型例子：
+\begin{itemize}
+  \item 先用全数据计算均值和标准差，再划分训练/测试；
+  \item 同一个人的多次记录分别落入训练和测试；
+  \item 使用预测时刻之后才会出现的信息作为特征；
+  \item 文本去重不充分，使近乎相同样本跨集合出现。
+\end{itemize}
+
+正确原则是：\textbf{任何通过数据“学习”出来的预处理参数，都只能在训练集上拟合。}
+
+\subsection{评价指标}
+
+\subsubsection{分类}
+
+混淆矩阵包含：
+\[
+TP,\ TN,\ FP,\ FN.
+\]
+
+准确率：
+\[
+\operatorname{Accuracy}
+=
+\frac{TP+TN}{TP+TN+FP+FN}.
+\]
+
+精确率：
+\[
+\operatorname{Precision}
+=
+\frac{TP}{TP+FP}.
+\]
+
+召回率：
+\[
+\operatorname{Recall}
+=
+\frac{TP}{TP+FN}.
+\]
+
+F1：
+\[
+F_1
+=
+2
+\frac{
+PR
+}{
+P+R
+}.
+\]
+
+当类别严重不平衡时，accuracy 可能具有误导性。
+
+\subsubsection{回归}
+
+均方误差：
+\[
+\operatorname{MSE}
+=
+\frac1N
+\sum_i
+(y_i-\hat y_i)^2.
+\]
+
+平均绝对误差：
+\[
+\operatorname{MAE}
+=
+\frac1N
+\sum_i
+|y_i-\hat y_i|.
+\]
+
+MSE 更惩罚大误差，MAE 对离群点更稳健。
+
+\subsection{欠拟合与过拟合}
+
+欠拟合：
+\begin{itemize}
+  \item 训练误差高；
+  \item 验证误差也高。
+\end{itemize}
+
+过拟合：
+\begin{itemize}
+  \item 训练误差低；
+  \item 验证误差明显更高。
+\end{itemize}
+
+解决欠拟合可能需要：
+\begin{itemize}
+  \item 更强模型；
+  \item 更好特征；
+  \item 更充分优化。
+\end{itemize}
+
+解决过拟合可能需要：
+\begin{itemize}
+  \item 更多数据；
+  \item 正则化；
+  \item 数据增强；
+  \item 简化模型；
+  \item 早停。
+\end{itemize}
+
+\subsection{偏差—方差视角}
+
+预测误差可直观分解为：
+\[
+\text{noise}
++
+\text{bias}
++
+\text{variance}.
+\]
+
+高偏差表示模型系统性表达不足；高方差表示模型对训练样本扰动过于敏感。
+
+这不是说“越简单越好”或“越复杂越好”，而是要匹配任务、数据规模和正则化。
+
+\subsection{交叉验证}
+
+$k$ 折交叉验证：
+\begin{enumerate}
+  \item 将数据分成 $k$ 份；
+  \item 每次用其中一份验证，其余训练；
+  \item 重复 $k$ 次；
+  \item 汇总指标。
+\end{enumerate}
+
+适合数据量不大、希望更稳定评估超参数的场景。
+
+时间序列不能随意随机打乱，应保持时间因果顺序进行滚动验证。
+
+\subsection{基线}
+
+没有基线，就不知道复杂模型带来的提升是否有意义。
+
+常见基线：
+\begin{itemize}
+  \item 分类：多数类；
+  \item 回归：预测均值；
+  \item 文本：词袋 + 线性分类器；
+  \item 图像：简单 CNN；
+  \item 时间序列：上一时刻值。
+\end{itemize}
+
+\subsection{超参数搜索}
+
+网格搜索：
+\[
+\theta_h\in
+\{\theta_1,\theta_2,\ldots\}.
+\]
+
+随机搜索在高维空间往往更有效，因为并非所有超参数同等重要。
+
+对学习率、正则化强度等跨数量级变量，应在对数尺度搜索：
+\[
+10^{-5},10^{-4},10^{-3},\ldots
+\]
+
+\subsection{消融实验}
+
+消融（ablation）不是“多跑几个结果”，而是为了回答因果式的问题：
+\begin{quote}
+如果移除某个模块，性能变化多少？
+\end{quote}
+
+例如一个系统包含：
+\[
+A+B+C,
+\]
+应比较：
+\[
+A,\quad A+B,\quad A+C,\quad A+B+C.
+\]
+
+这样才能判断提升来自哪里。
+
+\subsection{分布变化}
+
+训练数据：
+\[
+p_{\mathrm{train}}(x,y)
+\]
+与部署环境：
+\[
+p_{\mathrm{deploy}}(x,y)
+\]
+可能不同。
+
+常见形式：
+\begin{itemize}
+  \item covariate shift：$p(x)$ 变；
+  \item label shift：$p(y)$ 变；
+  \item concept drift：$p(y|x)$ 变。
+\end{itemize}
+
+部署后的监控是机器学习系统的一部分，而不是“模型训练完就结束”。
+
+\subsection{一个可靠实验的最小结构}
+
+每次实验至少记录：
+\begin{itemize}
+  \item 数据版本；
+  \item 划分方式；
+  \item 随机种子；
+  \item 模型结构；
+  \item 超参数；
+  \item 最佳验证指标；
+  \item 最终测试指标；
+  \item 训练时间和硬件；
+  \item 代码版本。
+\end{itemize}
+
+\begin{tcolorbox}[breakable,colback=lightyellow,colframe=orange!65!black,title=\textbf{机器学习工作流小结}]
+机器学习的核心问题不是“训练误差能不能下降”，而是：
+\[
+\boxed{
+\text{在没有参与模型选择的新数据上，系统是否仍然有效？}
+}
+\]
+泛化从数据划分、指标、模型复杂度、正则化和实验纪律共同产生。
+\end{tcolorbox}
+
+\begin{tcolorbox}[breakable,colback=white,colframe=darkgray,title=\textbf{机器学习工作流专项习题}]
+\begin{enumerate}
+  \item 给出三个数据泄漏例子，并说明如何修复。
+  \item 为什么类别 99:1 的任务中 accuracy 可能无意义？
+  \item 训练误差和验证误差都高时，你会依次检查什么？
+  \item 为什么时间序列不能简单使用随机交叉验证？
+  \item 设计一个验证“Dropout 是否有效”的消融实验。
+\end{enumerate}
+\end{tcolorbox}
+

@@ -1,0 +1,575 @@
+\chapter{强化学习：从 MDP 到策略优化}
+\chapterlead{监督学习告诉模型“正确答案是什么”；强化学习则只告诉智能体“行动之后得到多少回报”。问题因此从静态预测变成了长期决策。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解 MDP 的状态、动作、转移、奖励与折扣；
+  \item 理解 value function、Q function 和 Bellman equation；
+  \item 理解 dynamic programming、Monte Carlo 和 TD 的区别；
+  \item 理解 Q-learning 与 DQN；
+  \item 理解 policy gradient 和 actor-critic 的基本思想。
+\end{enumerate}
+\end{learninggoals}
+
+\section{从监督学习到决策}
+
+监督学习样本：
+\[
+(x,y)
+\]
+通常假设数据分布相对固定。
+
+强化学习中，智能体的动作会改变后续数据：
+\[
+s_t
+\overset{a_t}{\longrightarrow}
+s_{t+1}.
+\]
+
+因此学习和数据生成相互影响。
+
+\section{MDP}
+
+Markov Decision Process：
+\[
+(\mathcal S,\mathcal A,P,R,\gamma).
+\]
+
+\begin{itemize}
+  \item $\mathcal S$：状态；
+  \item $\mathcal A$：动作；
+  \item $P(s'|s,a)$：转移；
+  \item $R(s,a)$：奖励；
+  \item $\gamma\in[0,1)$：折扣因子。
+\end{itemize}
+
+Markov 性：
+\[
+P(s_{t+1}|s_t,a_t,\text{history})
+=
+P(s_{t+1}|s_t,a_t).
+\]
+
+\section{策略}
+
+策略：
+\[
+\pi(a|s)
+\]
+给出状态下的动作分布。
+
+确定性策略：
+\[
+a=\mu(s).
+\]
+
+\section{回报}
+
+从时间 $t$ 开始：
+\[
+G_t
+=
+r_t
++
+\gamma r_{t+1}
++
+\gamma^2r_{t+2}
++\cdots.
+\]
+
+$\gamma$ 越小越强调近期奖励。
+
+\section{状态价值}
+
+\[
+V^\pi(s)
+=
+\E_\pi[
+G_t|s_t=s
+].
+\]
+
+动作价值：
+\[
+Q^\pi(s,a)
+=
+\E_\pi[
+G_t|s_t=s,a_t=a
+].
+\]
+
+策略可根据 Q 选择动作。
+
+\section{Bellman Expectation Equation}
+
+\[
+V^\pi(s)
+=
+\E_{a\sim\pi,s'\sim P}
+[
+r(s,a)
++
+\gamma V^\pi(s')
+].
+\]
+
+Q：
+\[
+Q^\pi(s,a)
+=
+\E_{s'}
+[
+r
++
+\gamma
+\E_{a'\sim\pi}
+Q^\pi(s',a')
+].
+\]
+
+Bellman equation 把长期回报递归拆成“一步奖励 + 下一状态价值”。
+
+\section{最优价值}
+
+\[
+V^\star(s)
+=
+\max_a
+\E[
+r+\gamma V^\star(s')
+].
+\]
+
+\[
+Q^\star(s,a)
+=
+\E[
+r+\gamma
+\max_{a'}
+Q^\star(s',a')
+].
+\]
+
+最优策略：
+\[
+\pi^\star(s)
+=
+\argmax_a
+Q^\star(s,a).
+\]
+
+\section{Dynamic Programming}
+
+如果环境转移 $P$ 和奖励已知，可用 value iteration / policy iteration。
+
+但真实强化学习常不知道完整环境模型，只能采样交互。
+
+\section{Monte Carlo}
+
+等待完整 episode 结束，得到实际 return：
+\[
+G_t.
+\]
+
+用：
+\[
+V(s_t)
+\leftarrow
+V(s_t)
++
+\alpha(
+G_t-V(s_t)
+).
+\]
+
+优点：不需要 bootstrap。
+
+缺点：
+\begin{itemize}
+  \item 必须等 episode 结束；
+  \item 方差较大。
+\end{itemize}
+
+\section{Temporal Difference}
+
+TD(0) 使用一步 bootstrap：
+\[
+\delta_t
+=
+r_t
++
+\gamma V(s_{t+1})
+-
+V(s_t).
+\]
+
+更新：
+\[
+V(s_t)
+\leftarrow
+V(s_t)
++
+\alpha\delta_t.
+\]
+
+它把 Monte Carlo 和 dynamic programming 的思想结合起来。
+
+\section{Q-learning}
+
+目标：
+\[
+y
+=
+r
++
+\gamma
+\max_{a'}
+Q(s',a').
+\]
+
+更新：
+\[
+Q(s,a)
+\leftarrow
+Q(s,a)
++
+\alpha
+[
+y-Q(s,a)
+].
+\]
+
+Q-learning 是 off-policy：行为策略可以探索，而目标使用 greedy max。
+
+\section{探索与利用}
+
+如果总选当前最优动作，可能永远发现不了更好选择。
+
+$\epsilon$-greedy：
+\[
+a=
+\begin{cases}
+\text{random},&\text{prob. }\epsilon,\\
+\argmax_a Q(s,a),&\text{otherwise}.
+\end{cases}
+\]
+
+探索率可随训练逐渐降低。
+
+\section{DQN}
+
+状态空间大时无法保存 Q table，用神经网络：
+\[
+Q_\theta(s,a).
+\]
+
+TD 目标：
+\[
+y
+=
+r
++
+\gamma
+\max_{a'}
+Q_{\theta^-}(s',a').
+\]
+
+损失：
+\[
+L
+=
+(
+Q_\theta(s,a)-y
+)^2.
+\]
+
+DQN 的两个重要稳定技巧：
+
+\paragraph{Replay Buffer}
+存储：
+\[
+(s,a,r,s')
+\]
+并随机采样，减少连续样本相关性。
+
+\paragraph{Target Network}
+使用延迟更新的 $\theta^-$ 构造目标，减少目标剧烈变化。
+
+\section{策略梯度}
+
+直接参数化：
+\[
+\pi_\theta(a|s).
+\]
+
+目标：
+\[
+J(\theta)
+=
+\E_{\pi_\theta}
+[G].
+\]
+
+Policy Gradient Theorem 的核心形式：
+\[
+\nabla_\theta J
+=
+\E[
+\nabla_\theta
+\log\pi_\theta(a|s)
+Q^\pi(s,a)
+].
+\]
+
+直觉：
+\begin{itemize}
+  \item 高回报动作，提高其 log-prob；
+  \item 低回报动作，降低其概率。
+\end{itemize}
+
+\section{Baseline 与 Advantage}
+
+直接用 return 方差很高。
+
+加入 baseline $b(s)$ 不改变期望梯度：
+\[
+A(s,a)
+=
+Q(s,a)-V(s).
+\]
+
+Advantage 表示“这个动作比状态平均水平好多少”。
+
+\section{Actor-Critic}
+
+Actor：
+\[
+\pi_\theta(a|s).
+\]
+
+Critic：
+\[
+V_\phi(s)
+\quad\text{或}\quad
+Q_\phi(s,a).
+\]
+
+Critic 评估动作，Actor 根据估计优势更新策略。
+
+这是现代策略优化方法的重要基础。
+
+\section{奖励设计}
+
+奖励不是越密集越好。
+
+错误奖励可能产生 reward hacking：智能体找到“高分但不是我们真正想要”的行为。
+
+因此应检查：
+\begin{itemize}
+  \item 奖励是否与真实目标一致；
+  \item 是否存在漏洞；
+  \item 稀疏奖励是否难探索；
+  \item shaping 是否改变最优策略。
+\end{itemize}
+
+\section{离线强化学习与数据限制}
+
+真实系统中在线探索可能昂贵或危险，例如医疗和工业控制。
+
+Offline RL 只使用已有数据学习策略，但面临 distribution shift：
+\[
+\pi_{\mathrm{learned}}
+\]
+可能选择数据中几乎没出现过的动作，价值估计不可靠。
+
+\section{强化学习与语言模型后训练}
+
+偏好对齐等问题可借用强化学习思想，但应区分：
+\begin{itemize}
+  \item 环境交互型经典 RL；
+  \item 固定偏好数据上的优化；
+  \item 直接偏好目标。
+\end{itemize}
+
+它们共享“优化行为而不只是拟合标签”的思想，但数据生成和算法结构不同。
+
+
+\section{Multi-Armed Bandit}
+
+Bandit 是强化学习最简形式：没有复杂状态转移，只需在多个动作中选择。
+
+动作 \(a\) 的未知期望回报：
+\[
+\mu_a.
+\]
+
+目标在探索与利用之间平衡，使累积 regret 最小：
+\[
+R_T
+=
+T\mu^\star
+-
+\sum_{t=1}^{T}
+r_t.
+\]
+
+\section{UCB}
+
+Upper Confidence Bound：
+\[
+a_t
+=
+\argmax_a
+\left[
+\hat\mu_a
++
+c
+\sqrt{
+\frac{\log t}{N_a}
+}
+\right].
+\]
+
+第一项是当前估计收益，第二项是不确定性奖励。很少尝试的动作具有更大探索 bonus。
+
+\section{PPO 的核心动机}
+
+策略梯度如果一步更新过大，新策略与旧策略差异太大，训练可能不稳定。
+
+PPO 使用概率比：
+\[
+r_t(\theta)
+=
+\frac{
+\pi_\theta(a_t\mid s_t)
+}{
+\pi_{\theta_{\mathrm{old}}}(a_t\mid s_t)
+}.
+\]
+
+通过 clipped objective 限制过大更新，使策略优化更稳定。
+
+本书不要求记住所有 PPO 细节，但应理解：
+\[
+\boxed{
+\text{策略更新既要提高回报，也要避免一步离旧策略太远}.
+}
+\]
+
+\section{Entropy Regularization}
+
+若策略过早变成近乎确定性：
+\[
+\pi(a\mid s)\approx0/1,
+\]
+探索会快速消失。
+
+可在目标中加入熵：
+\[
+H(\pi(\cdot\mid s))
+=
+-\sum_a
+\pi(a\mid s)\log\pi(a\mid s).
+\]
+
+鼓励一定随机性。
+
+\section{Model-Based RL}
+
+Model-free 方法直接学习 value/policy。
+
+Model-based 方法进一步学习环境：
+\[
+\hat p(s'\mid s,a),
+\quad
+\hat r(s,a).
+\]
+
+然后在模型中规划。
+
+优势：
+\begin{itemize}
+  \item 数据效率可能更高；
+  \item 可以模拟未来。
+\end{itemize}
+
+风险：
+\begin{itemize}
+  \item 模型误差会在多步 rollout 中累积；
+  \item 策略可能利用模型漏洞。
+\end{itemize}
+
+\section{Offline RL 的分布外动作}
+
+离线数据来自行为策略：
+\[
+\beta(a\mid s).
+\]
+
+学习策略如果选择：
+\[
+a
+\not\sim
+\beta(\cdot\mid s),
+\]
+Q 网络缺少真实数据支持，可能产生严重过估计。
+
+因此 Offline RL 的核心不是“把 replay buffer 固定”，而是处理：
+\[
+\boxed{
+\text{policy distribution shift}.
+}
+\]
+
+\section{强化学习评测}
+
+单个随机 seed 的 return 波动可能很大。
+
+应报告：
+\begin{itemize}
+  \item 多随机种子；
+  \item 学习曲线；
+  \item 样本效率；
+  \item 最终回报分布；
+  \item 环境交互数量；
+  \item 稳定性。
+\end{itemize}
+
+对安全关键任务还要评价 constraint violation，而不能只看平均 reward。
+
+\section{奖励与代理目标}
+
+奖励函数是设计者对真实目标的可计算代理。
+
+如果代理不完整：
+\[
+\text{maximize reward}
+\not\Rightarrow
+\text{achieve intended goal}.
+\]
+
+这与监督学习中的指标投机、推荐系统反馈循环、大模型偏好对齐具有共同结构：当优化器足够强时，它会利用目标函数未表达清楚的空隙。
+
+\begin{summarybox}
+强化学习的核心矛盾：
+\[
+\boxed{
+\text{当前动作改变未来数据}
++
+\text{奖励可能延迟}
++
+\text{必须探索未知选择}
+}
+\]
+Bellman equation、TD、Q-learning 和 policy gradient 都是在不同角度处理“长期信用分配”。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 写出一个网格世界的 MDP 五元组。
+  \item Bellman equation 为什么是递归的？
+  \item 比较 Monte Carlo 与 TD 的偏差/方差特征。
+  \item DQN 为什么需要 replay buffer 和 target network？
+  \item 设计一个可能被智能体“钻漏洞”的奖励函数，并提出修复。
+\end{enumerate}
+\end{exercisebox}

@@ -1,0 +1,556 @@
+\section{多层感知机与反向传播}
+\chapterlead{神经网络最重要的思想不是“很多层”，而是把简单可微模块组合成复杂函数，并用链式法则统一训练全部参数。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解神经元、层、激活函数与多层感知机；
+  \item 理解为什么没有非线性时堆叠多层仍等价于线性模型；
+  \item 能推导全连接层、ReLU、Softmax 的反向传播；
+  \item 理解计算图、局部梯度和梯度累积；
+  \item 理解梯度检查在手写网络中的作用。
+\end{enumerate}
+\end{learninggoals}
+
+\subsection{从线性模型到表示学习}
+
+线性分类器：
+\[
+s=XW+b.
+\]
+
+如果输入特征本身已经很好，线性模型可能足够。但图像、音频和文本的原始表示通常离目标语义很远。神经网络通过学习中间表示：
+\[
+x
+\rightarrow
+h^{(1)}
+\rightarrow
+h^{(2)}
+\rightarrow
+\cdots
+\rightarrow
+s
+\]
+把“特征工程”部分也纳入训练。
+
+两层网络：
+\[
+h
+=
+\phi(XW_1+b_1),
+\]
+\[
+s
+=
+hW_2+b_2.
+\]
+
+\subsection{为什么必须有非线性}
+
+若所有层均线性：
+\[
+h=XW_1,
+\qquad
+s=hW_2,
+\]
+则：
+\[
+s=X(W_1W_2).
+\]
+
+因此无论叠多少线性层，仍可合并成一个线性变换。
+
+\[
+\boxed{
+\text{深度的表达价值来自“线性变换 + 非线性”的交替组合}
+}
+\]
+
+\subsection{常见激活函数}
+
+\subsubsection{Sigmoid}
+
+\[
+\sigma(x)
+=
+\frac1{1+e^{-x}}.
+\]
+
+导数：
+\[
+\sigma'(x)
+=
+\sigma(x)(1-\sigma(x)).
+\]
+
+当 $|x|$ 很大时，导数接近 0，容易造成梯度饱和。
+
+\subsubsection{Tanh}
+
+\[
+\tanh(x)
+=
+\frac{e^x-e^{-x}}
+{e^x+e^{-x}}.
+\]
+
+输出中心在 0，但同样有饱和区。
+
+\subsubsection{ReLU}
+
+\[
+\relu(x)
+=
+\max(0,x).
+\]
+
+导数：
+\[
+\relu'(x)
+=
+\begin{cases}
+1,&x>0,\\
+0,&x<0.
+\end{cases}
+\]
+
+ReLU 计算简单，正区间梯度不饱和，因此长期成为常用激活。
+
+\subsubsection{GELU}
+
+现代 Transformer 中常见：
+\[
+\operatorname{GELU}(x)
+=
+x\Phi(x),
+\]
+其中 $\Phi$ 是标准高斯 CDF。
+
+它比 ReLU 更平滑。
+
+\subsection{深度与宽度}
+
+宽度增加同一层可表示的特征数量；深度允许重复组合基础模式。
+
+图像中：
+\[
+\text{边缘}
+\rightarrow
+\text{纹理}
+\rightarrow
+\text{局部结构}
+\rightarrow
+\text{对象}.
+\]
+
+这是一种层次表示的直观图景，但实际网络内部并不一定严格对应人类可命名概念。
+
+\subsection{计算图}
+
+考虑：
+\[
+a=xy,
+\qquad
+b=a+z,
+\qquad
+L=b^2.
+\]
+
+前向计算值；反向计算每个中间变量对最终损失的敏感性。
+
+\[
+\frac{\partial L}{\partial b}
+=
+2b.
+\]
+
+\[
+\frac{\partial L}{\partial a}
+=
+\frac{\partial L}{\partial b}
+\frac{\partial b}{\partial a}
+=
+2b.
+\]
+
+\[
+\frac{\partial L}{\partial x}
+=
+\frac{\partial L}{\partial a}
+\frac{\partial a}{\partial x}
+=
+2by.
+\]
+
+这就是反向传播。
+
+\subsection{反向传播的核心：复用}
+
+朴素做法可以对每个参数单独使用链式法则，但会重复大量计算。
+
+反向传播从最终损失开始，沿图反向一次传播局部梯度，并把共享子表达式的结果复用。
+
+对拥有数百万参数的网络，这种动态规划式复用是可行训练的关键。
+
+\subsection{Affine 层}
+
+前向：
+\[
+Y=XW+b,
+\]
+其中：
+\[
+X:(N,D),\quad
+W:(D,H),\quad
+Y:(N,H).
+\]
+
+设上游梯度：
+\[
+G
+=
+\frac{\partial L}{\partial Y}
+:(N,H).
+\]
+
+则：
+\[
+dX
+=
+GW^\top
+:(N,D),
+\]
+
+\[
+dW
+=
+X^\top G
+:(D,H),
+\]
+
+\[
+db
+=
+\sum_{i=1}^{N}G_i
+:(H,).
+\]
+
+\begin{derivationbox}
+以 $W_{jk}$ 为例：
+\[
+Y_{ik}
+=
+\sum_j X_{ij}W_{jk}+b_k.
+\]
+所以：
+\[
+\frac{\partial L}{\partial W_{jk}}
+=
+\sum_i
+\frac{\partial L}{\partial Y_{ik}}
+X_{ij}.
+\]
+这正是矩阵乘法：
+\[
+X^\top G.
+\]
+\end{derivationbox}
+
+\subsection{ReLU 反向}
+
+前向：
+\[
+Y=\max(0,X).
+\]
+
+反向：
+\[
+dX
+=
+dY\odot \mathbf1[X>0].
+\]
+
+ReLU 的反向几乎只是一个 mask。
+
+\subsection{Softmax + Cross Entropy}
+
+logits：
+\[
+s:(N,C).
+\]
+
+Softmax：
+\[
+p_{ic}
+=
+\frac{
+e^{s_{ic}}
+}{
+\sum_j e^{s_{ij}}
+}.
+\]
+
+损失：
+\[
+L
+=
+-\frac1N
+\sum_i
+\log p_{i,y_i}.
+\]
+
+组合后梯度简化为：
+\[
+\frac{\partial L}{\partial s_{ic}}
+=
+\frac1N
+\left(
+p_{ic}
+-
+\mathbf1[c=y_i]
+\right).
+\]
+
+这也是实践篇手写 Softmax 时最重要的公式。
+
+\subsection{两层网络完整反向}
+
+前向：
+\[
+z_1=XW_1+b_1,
+\]
+\[
+h=\relu(z_1),
+\]
+\[
+s=hW_2+b_2,
+\]
+\[
+L=\operatorname{CE}(s,y).
+\]
+
+反向顺序必须逆序：
+\[
+d s
+\rightarrow
+dW_2,db_2,dh
+\rightarrow
+dz_1
+\rightarrow
+dW_1,db_1,dX.
+\]
+
+这体现一个普遍规律：
+\[
+\boxed{
+\text{前向按模块顺序组合，反向按相反顺序组合。}
+}
+\]
+
+\subsection{梯度累积}
+
+如果一个变量同时影响两个分支：
+\[
+L=L_1(x)+L_2(x),
+\]
+则：
+\[
+\frac{\partial L}{\partial x}
+=
+\frac{\partial L_1}{\partial x}
++
+\frac{\partial L_2}{\partial x}.
+\]
+
+因此计算图中一个节点收到多条反向路径时，梯度需要相加。
+
+残差网络：
+\[
+y=F(x)+x
+\]
+的反向就天然包含两条路径。
+
+\subsection{自动微分}
+
+现代框架如 PyTorch 会在前向时构建计算图，并在：
+\begin{lstlisting}
+loss.backward()
+\end{lstlisting}
+时自动执行反向传播。
+
+但理解手工反向仍然重要，因为它帮助我们：
+\begin{itemize}
+  \item 理解显存为什么被中间激活占据；
+  \item 判断 detach / no-grad 的后果；
+  \item 调试梯度消失、爆炸和维度错误；
+  \item 实现自定义算子。
+\end{itemize}
+
+\subsection{数值梯度检查}
+
+中心差分：
+\[
+\frac{\partial f}{\partial x_i}
+\approx
+\frac{
+f(x_i+h)-f(x_i-h)
+}{
+2h
+}.
+\]
+
+它很慢，但适合小规模测试手写梯度。
+
+相对误差可写：
+\[
+\frac{
+|g_{\mathrm{analytic}}-g_{\mathrm{numeric}}|
+}{
+\max(
+\epsilon,
+|g_{\mathrm{analytic}}|+|g_{\mathrm{numeric}}|
+)
+}.
+\]
+
+\begin{warningbox}
+梯度检查时最好：
+\begin{itemize}
+  \item 使用 float64；
+  \item 关闭 Dropout；
+  \item 固定随机性；
+  \item 使用很小的网络和数据；
+  \item 不在非光滑点附近过度苛求误差。
+\end{itemize}
+\end{warningbox}
+
+\subsection{参数初始化为何重要}
+
+若所有权重初始化为 0，则同一层神经元接收到完全相同梯度，始终保持相同，无法形成不同特征。
+
+随机初始化打破对称性。
+
+但随机尺度也不能随意，过大可能激活/梯度爆炸，过小可能迅速消失。下一章会系统讨论 Xavier 和 He 初始化。
+
+
+\subsection{Jacobian 与 Vector-Jacobian Product}
+
+对于：
+\[
+y=f(x),
+\qquad
+x\in\R^n,
+\quad
+y\in\R^m,
+\]
+Jacobian 是：
+\[
+J_f
+\in
+\R^{m\times n}.
+\]
+
+如果上游梯度：
+\[
+v=
+\frac{\partial L}{\partial y},
+\]
+反向真正需要：
+\[
+\frac{\partial L}{\partial x}
+=
+v^\top J_f.
+\]
+
+因此自动微分无需显式构造整个 Jacobian，只需计算 VJP。这就是大规模反向传播可行的关键之一。
+
+\subsection{Forward-Mode 与 Reverse-Mode}
+
+Forward-mode 计算：
+\[
+J_f v.
+\]
+
+Reverse-mode 计算：
+\[
+v^\top J_f.
+\]
+
+当输入参数很多而输出损失只有一个标量时，reverse-mode 特别高效，因此神经网络训练主要使用 reverse-mode automatic differentiation。
+
+\subsection{参数共享的梯度}
+
+同一参数若在多个位置使用：
+\[
+L
+=
+L_1(W)+L_2(W)+\cdots,
+\]
+则：
+\[
+\frac{\partial L}{\partial W}
+=
+\sum_k
+\frac{\partial L_k}{\partial W}.
+\]
+
+卷积核跨空间位置共享、RNN 参数跨时间共享，本质上都依赖这一梯度累加原则。
+
+\subsection{有限差分的误差权衡}
+
+中心差分：
+\[
+g(h)
+=
+\frac{f(x+h)-f(x-h)}{2h}.
+\]
+
+\(h\) 太大时截断误差大；\(h\) 太小时浮点消减误差变大。
+
+因此梯度检查并不是 \(h\) 越小越好。通常应在多个数量级尝试并观察稳定区间。
+
+\subsection{反向传播的内存代价}
+
+反向需要很多前向中间值：
+\[
+\text{cache}.
+\]
+
+深网络训练中，激活内存可能超过参数内存。
+
+Gradient checkpointing 通过少保存激活、反向时重算前向来实现：
+\[
+\text{memory}\downarrow,
+\quad
+\text{compute}\uparrow.
+\]
+
+这把本章的 cache 概念直接连接到大模型系统工程。
+
+\begin{tcolorbox}[breakable,colback=lightyellow,colframe=orange!65!black,title=\textbf{神经网络与反向传播小结}]
+神经网络训练可以压缩为：
+\[
+\boxed{
+\text{模块化前向}
+\rightarrow
+\text{损失}
+\rightarrow
+\text{局部梯度}
+\rightarrow
+\text{链式反向}
+\rightarrow
+\text{参数更新}
+}
+\]
+如果能清楚追踪每个中间张量的 shape 和梯度，复杂网络只是更长的模块组合。
+\end{tcolorbox}
+
+\begin{tcolorbox}[breakable,colback=white,colframe=darkgray,title=\textbf{反向传播专项习题}]
+\begin{enumerate}
+  \item 证明两个连续线性层可以合并成一个线性层。
+  \item 推导 affine 层的 $dX,dW,db$。
+  \item 为什么分支结构的梯度需要相加？
+  \item ReLU 相比 sigmoid 为什么通常更适合深网络？
+  \item 设计一个两层网络的数值梯度检查流程。
+\end{enumerate}
+\end{tcolorbox}
+

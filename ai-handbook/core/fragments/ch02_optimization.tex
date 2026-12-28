@@ -1,0 +1,580 @@
+\section{优化、初始化、正则化与归一化}
+\chapterlead{模型结构决定“能表示什么”，优化决定“能否找到好参数”，正则化决定“找到的参数是否能泛化”。深度学习训练的很多困难来自这三者的相互作用。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解 batch、SGD、Momentum、RMSProp 与 Adam；
+  \item 理解学习率为何通常是最重要超参数之一；
+  \item 理解 Xavier/He 初始化；
+  \item 理解 L2、Dropout、Early Stopping 和数据增强；
+  \item 理解 BatchNorm、LayerNorm 及训练/测试行为差异。
+\end{enumerate}
+\end{learninggoals}
+
+\subsection{优化问题}
+
+训练神经网络：
+\[
+\theta^\star
+=
+\argmin_\theta
+L(\theta).
+\]
+
+网络的损失面通常是高维非凸函数，可能包含：
+\begin{itemize}
+  \item 鞍点；
+  \item 平坦区域；
+  \item 曲率差异巨大的狭长谷；
+  \item 参数尺度不一致。
+\end{itemize}
+
+“优化失败”和“模型能力不足”必须区分。
+
+\subsection{批量梯度与随机梯度}
+
+完整梯度：
+\[
+g
+=
+\frac1N
+\sum_{i=1}^{N}
+\nabla_\theta L_i.
+\]
+
+mini-batch：
+\[
+\hat g
+=
+\frac1B
+\sum_{i\in\mathcal B}
+\nabla_\theta L_i.
+\]
+
+batch 小：
+\begin{itemize}
+  \item 梯度噪声大；
+  \item 单步快；
+  \item 更新次数多；
+  \item 显存更省。
+\end{itemize}
+
+batch 大：
+\begin{itemize}
+  \item 梯度更稳定；
+  \item 硬件吞吐可能更高；
+  \item 显存占用更大；
+  \item 常需要重新调整学习率。
+\end{itemize}
+
+\subsection{SGD}
+
+\[
+\theta_{t+1}
+=
+\theta_t-\eta g_t.
+\]
+
+学习率 $\eta$ 决定步长。
+
+太大：
+\begin{itemize}
+  \item loss 震荡；
+  \item 发散；
+  \item NaN。
+\end{itemize}
+
+太小：
+\begin{itemize}
+  \item 收敛慢；
+  \item 长期停在平坦区；
+  \item 有限训练预算内欠拟合。
+\end{itemize}
+
+\subsection{Momentum}
+
+定义速度：
+\[
+v_t
+=
+\mu v_{t-1}
+-
+\eta g_t,
+\]
+\[
+\theta_{t+1}
+=
+\theta_t+v_t.
+\]
+
+它在长期一致方向上累积，在来回变化方向上部分抵消。
+
+\begin{intuitionbox}
+可以把普通 SGD 想成每一步只看当前坡度，而 Momentum 像带惯性的球：如果长期往一个方向下坡，会越滚越快；狭长谷里横向来回摆动则会被平均掉。
+\end{intuitionbox}
+
+\subsection{AdaGrad}
+
+累计平方梯度：
+\[
+r_t
+=
+r_{t-1}
++
+g_t^2.
+\]
+
+更新：
+\[
+\theta
+\leftarrow
+\theta
+-
+\eta
+\frac{g_t}
+{\sqrt{r_t}+\epsilon}.
+\]
+
+每个参数有自适应步长，但累计量不断增大，长期可能使学习率过小。
+
+\subsection{RMSProp}
+
+指数移动平均：
+\[
+r_t
+=
+\rho r_{t-1}
++
+(1-\rho)g_t^2.
+\]
+
+更新：
+\[
+\theta
+\leftarrow
+\theta
+-
+\eta
+\frac{g_t}
+{\sqrt{r_t}+\epsilon}.
+\]
+
+它避免 AdaGrad 分母单调无限增大。
+
+\subsection{Adam}
+
+一阶矩：
+\[
+m_t
+=
+\beta_1m_{t-1}
++
+(1-\beta_1)g_t.
+\]
+
+二阶矩：
+\[
+v_t
+=
+\beta_2v_{t-1}
++
+(1-\beta_2)g_t^2.
+\]
+
+偏差修正：
+\[
+\hat m_t
+=
+\frac{m_t}{1-\beta_1^t},
+\qquad
+\hat v_t
+=
+\frac{v_t}{1-\beta_2^t}.
+\]
+
+更新：
+\[
+\theta_{t+1}
+=
+\theta_t
+-
+\eta
+\frac{\hat m_t}
+{\sqrt{\hat v_t}+\epsilon}.
+\]
+
+Adam 常是方便起点，但并不意味着无需调学习率、weight decay 或调度器。
+
+\subsection{AdamW 与 Weight Decay}
+
+传统 L2 正则化把：
+\[
+\lambda\theta
+\]
+加入梯度。
+
+在自适应优化器中，L2 与“直接衰减参数”并不完全等价。
+
+AdamW 使用 decoupled weight decay：
+\[
+\theta
+\leftarrow
+(1-\eta\lambda)\theta
+-
+\eta\cdot\text{AdamStep}.
+\]
+
+现代 Transformer 训练中非常常见。
+
+\subsection{学习率调度}
+
+常见策略：
+\begin{itemize}
+  \item step decay；
+  \item exponential decay；
+  \item cosine decay；
+  \item warmup；
+  \item reduce-on-plateau。
+\end{itemize}
+
+Warmup：
+\[
+\eta_t
+\text{ 从很小逐渐增大到目标学习率}.
+\]
+
+大模型训练中，初始阶段参数统计和优化器状态尚不稳定，warmup 常有帮助。
+
+\subsection{初始化：保持信号尺度}
+
+若每层：
+\[
+z=W x,
+\]
+层数增加后，希望激活方差不要快速变大或缩小。
+
+\subsubsection{Xavier}
+
+适合 tanh 等：
+\[
+\operatorname{Var}(W)
+\approx
+\frac{1}{n_{\mathrm{in}}}
+\]
+或综合 fan-in/fan-out 的版本。
+
+\subsubsection{He 初始化}
+
+ReLU 会截断大约一半激活，因此常用：
+\[
+\operatorname{Var}(W)
+=
+\frac{2}{n_{\mathrm{in}}}.
+\]
+
+代码中常见：
+\[
+W
+\sim
+\mathcal N
+\left(
+0,\frac{2}{n_{\mathrm{in}}}
+\right).
+\]
+
+\subsection{L2 正则化}
+
+\[
+L
+=
+L_{\mathrm{data}}
++
+\frac{\lambda}{2}
+\sum_l
+\|W_l\|^2.
+\]
+
+梯度：
+\[
+dW_l
+\leftarrow
+dW_l+\lambda W_l.
+\]
+
+它鼓励较小权重，限制模型过度依赖单一方向。
+
+\subsection{L1 正则化}
+
+\[
+L
+=
+L_{\mathrm{data}}
++
+\lambda\|W\|_1.
+\]
+
+L1 倾向产生稀疏参数，因此在部分线性模型中可用于特征选择。
+
+\subsection{Dropout}
+
+训练时：
+\[
+m_i\sim\operatorname{Bernoulli}(p),
+\]
+\[
+\tilde h_i
+=
+\frac{m_i}{p}
+h_i.
+\]
+
+这里 $p$ 是 keep probability。
+
+测试时不再随机丢弃，因为训练阶段已经通过除以 $p$ 保持期望。
+
+Dropout 可以被理解为：
+\begin{itemize}
+  \item 随机子网络；
+  \item 减少共适应；
+  \item 一种噪声正则化。
+\end{itemize}
+
+\subsection{Early Stopping}
+
+训练误差继续下降，但验证误差开始上升时停止。
+
+这相当于通过“训练时间”控制模型有效复杂度。
+
+实践中应保存：
+\[
+\text{best validation checkpoint}
+\]
+而不是最后一个 epoch 的模型。
+
+\subsection{数据增强}
+
+对训练数据应用保持标签语义的随机变换：
+\[
+x'
+=
+T(x).
+\]
+
+图像中常见：
+\begin{itemize}
+  \item crop；
+  \item flip；
+  \item color jitter；
+  \item mixup；
+  \item cutout 等。
+\end{itemize}
+
+增强的本质是把我们认为“不应改变标签”的不变性告诉模型。
+
+\subsection{Batch Normalization}
+
+batch 输入：
+\[
+x\in\R^{N\times D}.
+\]
+
+训练时：
+\[
+\mu_B
+=
+\frac1N\sum_i x_i,
+\]
+\[
+\sigma_B^2
+=
+\frac1N
+\sum_i
+(x_i-\mu_B)^2.
+\]
+
+归一化：
+\[
+\hat x
+=
+\frac{x-\mu_B}
+{\sqrt{\sigma_B^2+\epsilon}}.
+\]
+
+再学习：
+\[
+y
+=
+\gamma\hat x+\beta.
+\]
+
+训练时还维护 running mean / variance，测试时使用这些运行统计量。
+
+\begin{warningbox}
+BatchNorm 有明确的 train/eval 模式差异。若验证时忘记切换 eval，模型会继续使用当前 batch 统计，结果可能波动甚至错误。
+\end{warningbox}
+
+\subsection{Layer Normalization}
+
+LayerNorm 对单个样本内部特征维度归一化，不依赖 batch 中其他样本。
+
+对：
+\[
+x\in\R^D,
+\]
+计算：
+\[
+\mu
+=
+\frac1D
+\sum_j x_j,
+\]
+\[
+\sigma^2
+=
+\frac1D
+\sum_j
+(x_j-\mu)^2.
+\]
+
+Transformer 中常用 LayerNorm，因为序列任务和不同 batch 情况下更自然。
+
+\subsection{梯度裁剪}
+
+RNN 等模型可能出现梯度爆炸。
+
+若：
+\[
+\|g\|>\tau,
+\]
+可缩放：
+\[
+g
+\leftarrow
+g
+\frac{\tau}{\|g\|}.
+\]
+
+这不会解决所有优化问题，但可避免极端更新破坏参数。
+
+\subsection{如何诊断训练}
+
+推荐顺序：
+\begin{enumerate}
+  \item loss 是否为有限数；
+  \item 极小数据能否过拟合；
+  \item 梯度是否非零且不过大；
+  \item 学习率是否合理；
+  \item 训练集是否能学好；
+  \item 再看验证集泛化。
+\end{enumerate}
+
+不要一看到验证集差就立刻“加 Dropout”，因为根本问题可能是模型连训练集都没学会。
+
+
+\subsection{Nesterov Momentum}
+
+普通 Momentum 使用历史速度；Nesterov 的直觉是先沿速度“向前看”，再在那里计算梯度。
+
+概念形式：
+\[
+v_t
+=
+\mu v_{t-1}
+-
+\eta
+\nabla L(
+\theta_t+\mu v_{t-1}
+).
+\]
+
+它在凸优化和部分深度学习任务中具有更好的预见性。
+
+\subsection{二阶与拟二阶方法}
+
+Newton：
+\[
+\theta'
+=
+\theta-H^{-1}g.
+\]
+
+当参数很多时完整 Hessian 不可行，但 L-BFGS 等拟二阶方法通过历史梯度/参数变化近似曲率。
+
+深度学习中 mini-batch 噪声和大参数量使一阶方法更普遍，但在小模型或特定优化问题中，拟二阶仍很有价值。
+
+\subsection{学习率范围测试}
+
+训练失败时，学习率通常是第一个应系统搜索的超参数。
+
+可以从极小学习率开始逐步指数增加，记录 loss 随学习率变化，在 loss 开始快速下降但尚未发散的区域选择初始值。
+
+这比盲目尝试：
+\[
+10^{-3},10^{-4},10^{-5}
+\]
+更有诊断意义。
+
+\subsection{Warmup 与大 Batch}
+
+大 batch 或大 Transformer 在训练早期统计量不稳定，直接使用目标大学习率可能导致发散。
+
+Warmup：
+\[
+\eta_t
+=
+\eta_{\max}
+\frac{t}{T_{\mathrm{warmup}}}
+\]
+在初始阶段逐渐增加，再进入 decay。
+
+\subsection{梯度噪声也是信号}
+
+mini-batch 梯度：
+\[
+\hat g
+=
+g+\epsilon.
+\]
+
+噪声并非只有坏处，它可能帮助参数离开尖锐区域，并改变隐式正则化。
+
+因此把 batch size 增大很多时，即使每个 epoch 计算相同，也可能改变最终泛化行为。
+
+\subsection{优化器状态也是模型状态}
+
+恢复训练不能只保存参数 \(\theta\)。
+
+Adam 还依赖：
+\[
+m_t,\quad v_t,\quad t.
+\]
+
+如果只加载模型权重却重新初始化 optimizer state，训练轨迹会发生明显变化。
+
+因此 checkpoint 应保存模型、优化器、scheduler、epoch 和随机状态等关键信息。
+
+\begin{tcolorbox}[breakable,colback=lightyellow,colframe=orange!65!black,title=\textbf{优化与正则化小结}]
+优化和正则化要分开看：
+\[
+\boxed{
+\text{优化：能不能把训练目标降下来？}
+}
+\]
+\[
+\boxed{
+\text{泛化：学到的参数能不能迁移到新数据？}
+}
+\]
+一个系统可能优化很好但泛化差，也可能泛化方法没问题但根本没有优化成功。
+\end{tcolorbox}
+
+\begin{tcolorbox}[breakable,colback=white,colframe=darkgray,title=\textbf{优化专项习题}]
+\begin{enumerate}
+  \item Momentum 为什么能缓解狭长谷中的震荡？
+  \item Adam 的偏差修正为什么在训练初期重要？
+  \item 推导 He 初始化中方差与 fan-in 的关系直觉。
+  \item BatchNorm 训练和测试阶段有何不同？
+  \item 设计一个区分“优化不足”和“过拟合”的诊断实验。
+\end{enumerate}
+\end{tcolorbox}
+

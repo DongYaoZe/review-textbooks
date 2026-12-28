@@ -1,0 +1,645 @@
+\chapter{数学工具：线性代数、微积分、概率与优化}
+\chapterlead{人工智能中的数学不是为了形式复杂，而是为了精确表达“数据长什么样、模型如何变化、误差怎样传播、我们对不确定性知道多少”。}
+
+\begin{learninggoals}
+本章目标是建立足够支撑后续推导的数学语言。读者不必先成为数学专家，但应能够：
+\begin{enumerate}
+  \item 熟练追踪向量、矩阵和高维张量的形状；
+  \item 理解梯度、Jacobian、链式法则与反向传播；
+  \item 使用条件概率、期望、方差和常见分布；
+  \item 理解最大似然、交叉熵与 KL 散度之间的联系；
+  \item 理解梯度下降、随机梯度与凸/非凸优化的基本差异。
+\end{enumerate}
+\end{learninggoals}
+
+\section{线性代数首先是“形状语言”}
+
+设一个 mini-batch 有 $N$ 个样本，每个样本 $D$ 维：
+\[
+X\in\R^{N\times D}.
+\]
+
+若线性层输出 $H$ 维：
+\[
+W\in\R^{D\times H},
+\qquad
+b\in\R^H.
+\]
+
+则：
+\[
+Y=XW+b
+\in\R^{N\times H}.
+\]
+
+在程序中，很多错误都可由形状提前发现：
+\[
+(N,D)(H,C)
+\]
+当 $D\neq H$ 时根本无法相乘。
+
+\begin{practicebox}
+实践中养成“每个公式旁边写 shape”的习惯：
+\[
+X:(N,D),\quad
+W:(D,H),\quad
+XW:(N,H).
+\]
+这是阅读深度学习论文和调试代码最有效的基本功之一。
+\end{practicebox}
+
+\section{向量、内积与范数}
+
+向量内积：
+\[
+x^\top y
+=
+\sum_{i=1}^{D}x_i y_i.
+\]
+
+欧氏范数：
+\[
+\|x\|_2
+=
+\sqrt{x^\top x}.
+\]
+
+$L_1$ 范数：
+\[
+\|x\|_1
+=
+\sum_i |x_i|.
+\]
+
+余弦相似度：
+\[
+\operatorname{cos}(x,y)
+=
+\frac{x^\top y}
+{\|x\|_2\|y\|_2}.
+\]
+
+嵌入向量检索中经常比较余弦相似度；KNN 中常使用欧氏距离；正则化中则常出现 $L_1$ 或 $L_2$ 范数。
+
+\section{矩阵乘法的三种理解}
+
+若：
+\[
+Y=XW,
+\]
+可从三种角度理解。
+
+\paragraph{行视角}
+$X$ 的每个样本行向量被同一个 $W$ 变换。
+
+\paragraph{列视角}
+$Y$ 的每一列是 $X$ 各列的线性组合。
+
+\paragraph{几何视角}
+矩阵表示一个线性映射，可能完成旋转、缩放、投影和坐标变换。
+
+神经网络中的线性层就是在不断变换表示空间。
+
+\section{特征值、特征向量与主成分}
+
+若：
+\[
+Av=\lambda v,
+\]
+则 $v$ 是特征向量，$\lambda$ 是对应特征值。
+
+对称协方差矩阵：
+\[
+\Sigma
+=
+\frac1N
+X^\top X
+\]
+可做特征分解。PCA 就是寻找方差最大的特征方向。
+
+在深度学习中，特征值也用于理解：
+\begin{itemize}
+  \item 梯度传播稳定性；
+  \item 优化曲面的曲率；
+  \item RNN 中重复矩阵乘法造成的梯度消失/爆炸。
+\end{itemize}
+
+\section{导数与梯度}
+
+标量函数：
+\[
+f:\R^D\to\R.
+\]
+
+梯度：
+\[
+\nabla_x f
+=
+\begin{bmatrix}
+\frac{\partial f}{\partial x_1}\\
+\vdots\\
+\frac{\partial f}{\partial x_D}
+\end{bmatrix}.
+\]
+
+梯度指向函数上升最快的局部方向，因此梯度下降使用：
+\[
+x_{t+1}
+=
+x_t-\eta\nabla f(x_t).
+\]
+
+\section{Jacobian 与链式法则}
+
+若：
+\[
+y=f(x),
+\quad
+y\in\R^M,
+\quad
+x\in\R^D,
+\]
+Jacobian：
+\[
+J_{ij}
+=
+\frac{\partial y_i}{\partial x_j}
+\in\R^{M\times D}.
+\]
+
+复合函数：
+\[
+z=g(y),\qquad y=f(x)
+\]
+满足：
+\[
+\frac{\partial z}{\partial x}
+=
+\frac{\partial z}{\partial y}
+\frac{\partial y}{\partial x}.
+\]
+
+反向传播就是把这个关系沿计算图反向高效复用。
+
+\subsection{矩阵层的梯度}
+
+设：
+\[
+Y=XW+b,
+\]
+损失对输出的上游梯度：
+\[
+G=\frac{\partial L}{\partial Y}.
+\]
+
+则：
+\[
+\frac{\partial L}{\partial X}
+=
+GW^\top,
+\]
+\[
+\frac{\partial L}{\partial W}
+=
+X^\top G,
+\]
+\[
+\frac{\partial L}{\partial b}
+=
+\sum_{i=1}^{N}G_i.
+\]
+
+这组公式会在实践篇被直接翻译成 NumPy 代码。
+
+\section{概率：描述不确定性}
+
+随机变量 $X$ 的概率分布写作 $p(x)$。
+
+条件概率：
+\[
+p(x\mid y)
+=
+\frac{p(x,y)}{p(y)}.
+\]
+
+乘法公式：
+\[
+p(x,y)
+=
+p(x\mid y)p(y).
+\]
+
+边缘化：
+\[
+p(x)
+=
+\sum_y p(x,y)
+\]
+或连续情形：
+\[
+p(x)=\int p(x,y)\,dy.
+\]
+
+\section{贝叶斯公式}
+
+\[
+p(\theta\mid D)
+=
+\frac{
+p(D\mid\theta)p(\theta)
+}{
+p(D)
+}.
+\]
+
+其中：
+\begin{itemize}
+  \item $p(\theta)$：先验；
+  \item $p(D\mid\theta)$：似然；
+  \item $p(\theta\mid D)$：后验；
+  \item $p(D)$：证据。
+\end{itemize}
+
+\begin{intuitionbox}
+贝叶斯公式不是“主观猜测公式”，而是一条概率恒等式。争议和建模选择通常发生在“先验如何选”“似然是否合理”，而不是公式本身。
+\end{intuitionbox}
+
+\section{期望、方差与协方差}
+
+期望：
+\[
+\E[X]
+=
+\sum_x x p(x)
+\]
+或：
+\[
+\E[X]
+=
+\int x p(x)\,dx.
+\]
+
+方差：
+\[
+\operatorname{Var}(X)
+=
+\E[(X-\E X)^2].
+\]
+
+协方差：
+\[
+\operatorname{Cov}(X,Y)
+=
+\E[
+(X-\E X)(Y-\E Y)
+].
+\]
+
+机器学习中的 mini-batch 梯度，本质上常是总体梯度的随机估计。
+
+\section{常见分布}
+
+\subsection{Bernoulli 分布}
+
+\[
+X\sim \operatorname{Bernoulli}(p),
+\quad
+P(X=1)=p.
+\]
+
+二分类常用。
+
+\subsection{Categorical 分布}
+
+多分类：
+\[
+P(Y=c)=p_c,
+\qquad
+\sum_{c=1}^{C}p_c=1.
+\]
+
+Softmax 输出就常被解释为 categorical 分布参数。
+
+\subsection{Gaussian 分布}
+
+一维：
+\[
+p(x)
+=
+\frac1{\sqrt{2\pi\sigma^2}}
+\exp\left(
+-\frac{(x-\mu)^2}{2\sigma^2}
+\right).
+\]
+
+多维：
+\[
+p(x)
+\propto
+\exp\left(
+-\frac12
+(x-\mu)^\top
+\Sigma^{-1}
+(x-\mu)
+\right).
+\]
+
+均方误差和高斯似然之间存在直接联系。
+
+\section{最大似然与损失函数}
+
+给定独立样本：
+\[
+D=\{x_i\}_{i=1}^{N},
+\]
+似然：
+\[
+p(D\mid\theta)
+=
+\prod_{i=1}^{N}
+p(x_i\mid\theta).
+\]
+
+最大似然：
+\[
+\theta^\star
+=
+\argmax_\theta
+p(D\mid\theta).
+\]
+
+通常取对数：
+\[
+\theta^\star
+=
+\argmax_\theta
+\sum_i
+\log p(x_i\mid\theta).
+\]
+
+等价于最小化负对数似然：
+\[
+L(\theta)
+=
+-\sum_i
+\log p(x_i\mid\theta).
+\]
+
+所以许多“损失函数”并不是随意发明，而是来自统计建模假设。
+
+\section{熵、交叉熵与 KL 散度}
+
+熵：
+\[
+H(p)
+=
+-\sum_x p(x)\log p(x).
+\]
+
+交叉熵：
+\[
+H(p,q)
+=
+-\sum_x p(x)\log q(x).
+\]
+
+KL 散度：
+\[
+\KL(p\|q)
+=
+\sum_x
+p(x)
+\log\frac{p(x)}{q(x)}.
+\]
+
+关系：
+\[
+H(p,q)
+=
+H(p)
++
+\KL(p\|q).
+\]
+
+如果真实分布 $p$ 固定，那么最小化交叉熵等价于最小化 KL 散度。
+
+\section{优化：从目标函数到参数}
+
+机器学习常写：
+\[
+\theta^\star
+=
+\argmin_\theta
+L(\theta).
+\]
+
+最基本的梯度下降：
+\[
+\theta_{t+1}
+=
+\theta_t
+-
+\eta
+\nabla L(\theta_t).
+\]
+
+\subsection{凸问题与非凸问题}
+
+凸函数满足：
+\[
+f(\lambda x+(1-\lambda)y)
+\le
+\lambda f(x)+(1-\lambda)f(y).
+\]
+
+凸优化中，局部最优也是全局最优。深度神经网络通常非凸，因此理论与实践更复杂，但大规模随机优化仍然常能找到足够好的参数。
+
+\subsection{随机梯度}
+
+全数据梯度：
+\[
+g
+=
+\frac1N
+\sum_{i=1}^{N}
+\nabla L_i(\theta).
+\]
+
+mini-batch 估计：
+\[
+\hat g
+=
+\frac1B
+\sum_{i\in\mathcal B}
+\nabla L_i(\theta).
+\]
+
+它带有噪声，却大幅降低单步计算成本。
+
+\section{数值稳定性}
+
+数学上等价的公式，在浮点数中不一定同样稳定。
+
+例如 Softmax：
+\[
+p_i
+=
+\frac{e^{z_i}}{\sum_j e^{z_j}}.
+\]
+
+当 $z_i$ 很大时 $e^{z_i}$ 可能溢出。利用平移不变性：
+\[
+\softmax(z)
+=
+\softmax(z-c),
+\]
+通常取：
+\[
+c=\max_i z_i.
+\]
+
+这类技巧在实践中极其重要。
+
+
+\section{向量微积分的统一记号}
+
+深度学习中最常见的是标量损失：
+\[
+L:\R^n\rightarrow\R.
+\]
+
+梯度：
+\[
+\nabla_xL
+=
+\begin{bmatrix}
+\partial L/\partial x_1\\
+\vdots\\
+\partial L/\partial x_n
+\end{bmatrix}.
+\]
+
+若函数：
+\[
+f:\R^n\rightarrow\R^m,
+\]
+Jacobian：
+\[
+J_{ij}
+=
+\frac{\partial f_i}{\partial x_j}.
+\]
+
+反向传播本质上不断计算 vector-Jacobian product，而不是显式构造整个巨大 Jacobian。
+
+\section{Hessian 与曲率}
+
+二阶导数矩阵：
+\[
+H
+=
+\nabla^2L.
+\]
+
+若 \(H\) 正定，局部近似为凸碗；若同时有正负特征值，则是鞍点。
+
+Newton 更新：
+\[
+\theta_{t+1}
+=
+\theta_t
+-
+H^{-1}\nabla L.
+\]
+
+深度网络无法直接存储/求逆完整 Hessian，但二阶视角有助于理解条件数、学习率和预条件优化。
+
+\section{条件数}
+
+对二次目标：
+\[
+L(x)
+=
+\frac12x^\top A x,
+\]
+若 \(A\) 最大/最小特征值差异大，等高线狭长，梯度下降会来回震荡。
+
+条件数：
+\[
+\kappa(A)
+=
+\frac{\lambda_{\max}}{\lambda_{\min}}.
+\]
+
+特征标准化、归一化和自适应优化器都可以从“改善不同方向尺度”理解。
+
+\section{数值计算不是实数计算}
+
+计算机使用有限精度浮点数。
+
+例如：
+\[
+(10^{16}+1)-10^{16}
+\]
+在有限精度下可能无法恢复 1。
+
+常见稳定技巧包括：
+\begin{itemize}
+  \item log-sum-exp；
+  \item 减最大值再 Softmax；
+  \item 避免两个近似相等大数相减；
+  \item 用 \(\epsilon\) 防止除零；
+  \item 检查 NaN/Inf。
+\end{itemize}
+
+\section{Monte Carlo 与大数定律}
+
+若：
+\[
+X_1,\ldots,X_N
+\]
+独立同分布，样本均值：
+\[
+\bar X_N
+=
+\frac1N
+\sum_iX_i
+\]
+会随着 \(N\) 增大接近期望。
+
+这为 mini-batch 梯度、Monte Carlo 推断和随机估计提供了共同统计基础。
+
+\section{相关不等于独立}
+
+若：
+\[
+\operatorname{Cov}(X,Y)=0,
+\]
+只代表线性相关为零，一般并不能推出：
+\[
+X\perp Y.
+\]
+
+在联合高斯等特殊条件下才有更强等价关系。
+
+这对理解特征相关性、PCA 和因果关系非常重要。
+
+\begin{summarybox}
+本章最重要的不是记忆所有公式，而是建立四个习惯：
+\begin{enumerate}
+  \item 先写 shape；
+  \item 把梯度理解为局部敏感性；
+  \item 把损失函数理解为统计假设和任务目标；
+  \item 把数值稳定性当作“数学公式到计算机实现”的必要一步。
+\end{enumerate}
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 若 $X:(32,128)$，$W:(128,64)$，$b:(64,)$，写出 $XW+b$ 的 shape。
+  \item 推导 $Y=XW$ 时 $dW=X^\top dY$。
+  \item 证明 Softmax 对所有 logit 同时加常数不变。
+  \item 说明为什么最小化高斯噪声假设下的负对数似然会得到平方误差。
+  \item 解释交叉熵与 KL 散度的关系。
+\end{enumerate}
+\end{exercisebox}

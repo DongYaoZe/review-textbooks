@@ -1,0 +1,310 @@
+\chapter{概率图模型与贝叶斯推断}
+\chapterlead{机器学习并不总是“输入一个向量，输出一个标签”。当系统中包含多个相互依赖、不可完全观测的随机变量时，我们需要显式表达依赖结构，并利用概率规则进行推断。概率图模型提供了这种语言。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解联合分布、条件独立与图结构之间的关系；
+  \item 掌握贝叶斯网络和马尔可夫随机场的基本分解；
+  \item 理解精确推断、变量消元和消息传递；
+  \item 理解最大似然、MAP 与完整贝叶斯推断的区别；
+  \item 理解 Monte Carlo 与变分推断的核心思想。
+\end{enumerate}
+\end{learninggoals}
+
+\section{为什么需要结构化概率}
+
+考虑变量：
+\[
+D=\text{疾病},\quad
+S=\text{症状},\quad
+T=\text{检测结果},\quad
+A=\text{年龄}.
+\]
+
+如果直接描述完整联合分布
+\[
+p(D,S,T,A),
+\]
+变量数量增加时参数数目会迅速增长。真正重要的是，很多变量之间具有条件独立结构。概率图模型希望利用这种结构，把高维联合分布拆成可理解、可计算的局部因子：
+\[
+\boxed{\text{图结构}+\text{局部概率模型}=\text{结构化联合分布}.}
+\]
+
+\section{条件独立}
+
+随机变量 \(X\) 与 \(Y\) 在给定 \(Z\) 时条件独立，记作
+\[
+X\perp Y\mid Z.
+\]
+其含义为
+\[
+p(x,y\mid z)=p(x\mid z)p(y\mid z),
+\]
+等价地，
+\[
+p(x\mid y,z)=p(x\mid z).
+\]
+
+\begin{intuitionbox}
+条件独立不是说变量在现实中“毫无关系”，而是说一旦知道条件变量，另一个变量不再提供额外概率信息。
+\end{intuitionbox}
+
+\section{贝叶斯网络}
+
+贝叶斯网络使用有向无环图。每个节点表示随机变量，边表示直接条件依赖。联合分布分解为
+\[
+p(x_1,\ldots,x_n)
+=
+\prod_{i=1}^{n}
+p\!\left(
+x_i\mid \operatorname{Pa}(x_i)
+\right).
+\]
+
+例如图结构
+\[
+A\rightarrow D\rightarrow S,
+\qquad
+D\rightarrow T
+\]
+对应
+\[
+p(A,D,S,T)
+=
+p(A)p(D\mid A)p(S\mid D)p(T\mid D).
+\]
+
+\section{三种基本结构}
+
+链结构：
+\[
+X\rightarrow Z\rightarrow Y,
+\]
+通常有
+\[
+X\perp Y\mid Z.
+\]
+
+共同原因：
+\[
+X\leftarrow Z\rightarrow Y,
+\]
+给定共同原因 \(Z\) 后，\(X,Y\) 可条件独立。
+
+碰撞结构：
+\[
+X\rightarrow Z\leftarrow Y.
+\]
+当不观测 \(Z\) 时，\(X,Y\) 可能独立；一旦观测 \(Z\) 或其后代，二者可能变得相关。这就是 explaining away。
+
+\section{d-separation 的思想}
+
+复杂 DAG 中，可以根据路径是否被观测变量阻断来判断条件独立。直觉规则是：
+\begin{itemize}
+  \item 链与共同原因：观测中间节点会阻断路径；
+  \item 碰撞点：默认阻断，观测碰撞点或其后代会打开路径。
+\end{itemize}
+
+d-separation 不只是图论技巧，它还会在因果推断中帮助我们判断哪些变量应该控制，哪些变量反而不该控制。
+
+\section{后验推断}
+
+给定证据 \(e\)，查询变量 \(q\) 的后验为
+\[
+p(q\mid e)
+=
+\frac{p(q,e)}{p(e)}.
+\]
+
+若存在隐藏变量 \(h\)，
+\[
+p(q,e)
+=
+\sum_h p(q,e,h).
+\]
+
+朴素枚举在变量很多时会指数爆炸，因此需要利用因子结构减少重复计算。
+
+\section{变量消元}
+
+变量消元把联合分布写成多个局部 factor，然后逐个消去不关心的变量。其本质是反复使用乘法分配律：
+\[
+\sum_z f(x,z)g(z,y)
+\]
+只需要先计算与 \(z\) 有关的因子，而不是枚举所有全局赋值。
+
+消元顺序会影响中间因子的大小。图越稠密，精确推断往往越困难；树结构通常可以高效完成。
+
+\section{树上的消息传递}
+
+在树结构中，可以通过局部消息完成全局推断。一般形式可写为
+\[
+m_{i\rightarrow j}(x_j)
+=
+\sum_{x_i}
+\psi_{ij}(x_i,x_j)
+\psi_i(x_i)
+\prod_{k\in N(i)\setminus j}
+m_{k\rightarrow i}(x_i).
+\]
+
+这种“局部计算、全局结果”的思想也出现在隐马尔可夫模型前向—后向算法、动态规划和纠错编码中。
+
+\section{马尔可夫随机场}
+
+马尔可夫随机场使用无向图。联合分布写成
+\[
+p(x)
+=
+\frac{1}{Z}
+\prod_c \psi_c(x_c),
+\]
+其中 \(\psi_c\) 是势函数，
+\[
+Z=\sum_x\prod_c\psi_c(x_c)
+\]
+是配分函数。
+
+无向模型适合表示对称相互作用，例如图像邻域平滑、空间关系和社会网络。
+
+\section{条件随机场}
+
+条件随机场直接建模
+\[
+p(y\mid x).
+\]
+
+例如序列标注中，输入句子 \(x\) 已知，而标签序列 \(y\) 具有相邻依赖。线性链 CRF 可以在不建模 \(p(x)\) 的情况下表达标签结构。
+
+\section{MLE、MAP 与完整贝叶斯}
+
+最大似然：
+\[
+\theta_{\mathrm{MLE}}
+=
+\argmax_\theta p(D\mid\theta).
+\]
+
+MAP：
+\[
+\theta_{\mathrm{MAP}}
+=
+\argmax_\theta
+p(D\mid\theta)p(\theta).
+\]
+
+若先验为
+\[
+p(\theta)\propto
+\exp\!\left(
+-\frac{\lambda}{2}\|\theta\|^2
+\right),
+\]
+负对数后就得到 L2 正则项。
+
+完整贝叶斯不只寻找一个参数点，而保留
+\[
+p(\theta\mid D).
+\]
+预测时：
+\[
+p(y^\star\mid x^\star,D)
+=
+\int
+p(y^\star\mid x^\star,\theta)
+p(\theta\mid D)\,d\theta.
+\]
+
+\section{共轭先验}
+
+若
+\[
+x_i\sim\operatorname{Bernoulli}(\theta),
+\qquad
+\theta\sim\operatorname{Beta}(\alpha,\beta),
+\]
+观测 \(s\) 次成功、\(f\) 次失败后：
+\[
+\theta\mid D
+\sim
+\operatorname{Beta}(\alpha+s,\beta+f).
+\]
+
+这个例子把“先验 + 数据 = 后验”表达得非常直接。
+
+\section{Monte Carlo 推断}
+
+若积分难以解析，
+\[
+\E_{p(z)}[f(z)]
+\]
+可以通过样本近似：
+\[
+\E[f(z)]
+\approx
+\frac1M\sum_{m=1}^{M}f(z^{(m)}),
+\qquad
+z^{(m)}\sim p(z).
+\]
+
+当不能直接从目标分布采样时，可以使用 importance sampling、MCMC、Gibbs sampling 或 Metropolis-Hastings。
+
+\section{变分推断}
+
+将复杂后验
+\[
+p(z\mid x)
+\]
+用可处理分布
+\[
+q_\phi(z)
+\]
+近似。目标之一是最小化
+\[
+\KL(q_\phi(z)\|p(z\mid x)).
+\]
+
+等价地最大化 ELBO：
+\[
+\mathcal L
+=
+\E_{q_\phi(z)}
+[
+\log p(x,z)-\log q_\phi(z)
+].
+\]
+
+VAE 正是把变分推断与神经网络结合起来。
+
+\section{与现代深度学习的关系}
+
+概率图模型和深度学习并非互相替代。常见组合是：
+\begin{itemize}
+  \item 神经网络负责复杂表示；
+  \item 概率结构负责不确定性、隐变量与依赖关系；
+  \item 近似推断负责不可解析的后验。
+\end{itemize}
+
+\begin{summarybox}
+概率图模型的核心可以概括为
+\[
+\boxed{
+\text{因子化}
++
+\text{条件独立}
++
+\text{推断}
+}.
+\]
+它把“变量之间如何关联”显式写出来，是理解隐变量模型、贝叶斯推断与因果图的重要桥梁。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 对 \(A\to B\to C\) 写出联合分布，并判断 \(A\perp C\mid B\)。
+  \item 解释碰撞结构为什么会产生 explaining away。
+  \item 推导 Beta-Bernoulli 后验更新。
+  \item 比较 MLE、MAP 与完整贝叶斯预测。
+  \item 设计一个五变量医疗贝叶斯网络，并给出一个后验查询。
+\end{enumerate}
+\end{exercisebox}

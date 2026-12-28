@@ -1,0 +1,327 @@
+\chapter{知识表示、逻辑与不确定性推理}
+\chapterlead{AI 不只是预测。许多任务要求系统把事实组织起来、根据规则得到新结论，并在信息不完整时管理不确定性。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解命题逻辑和一阶逻辑的基本表示；
+  \item 理解前向推理、后向推理与知识库；
+  \item 理解概率推理为何是逻辑推理的重要补充；
+  \item 能读懂简单贝叶斯网络；
+  \item 理解条件独立、朴素贝叶斯与概率图模型的核心思想。
+\end{enumerate}
+\end{learninggoals}
+
+\section{知识表示的目标}
+
+知识表示（Knowledge Representation）希望把现实中的对象、关系和规则编码为可计算形式。
+
+例如：
+\begin{quote}
+“所有哺乳动物都是恒温动物；鲸是哺乳动物；因此鲸是恒温动物。”
+\end{quote}
+
+这里存在：
+\begin{itemize}
+  \item 实体：鲸；
+  \item 类别：哺乳动物；
+  \item 属性：恒温；
+  \item 规则：若是哺乳动物，则是恒温动物。
+\end{itemize}
+
+表示方式不同，会直接影响系统能做什么推理。
+
+\section{命题逻辑}
+
+命题是取真或假的陈述。
+
+例如：
+\[
+P=\text{“今天下雨”},
+\qquad
+Q=\text{“地面湿”}.
+\]
+
+常见连接词：
+\[
+\neg,\quad
+\land,\quad
+\lor,\quad
+\Rightarrow,\quad
+\Leftrightarrow.
+\]
+
+规则：
+\[
+P\Rightarrow Q.
+\]
+
+如果已知 $P$ 为真，则可推出 $Q$。
+
+\section{模型、满足与蕴含}
+
+一个模型（model）是对所有命题符号赋真值的方式。
+
+知识库 $KB$ 蕴含 $\alpha$：
+\[
+KB\models \alpha
+\]
+表示所有使 $KB$ 为真的模型也都使 $\alpha$ 为真。
+
+这一定义把“逻辑上必然成立”转成了模型集合之间的包含关系。
+
+\section{一阶逻辑}
+
+命题逻辑无法方便表达“所有人”“存在某人”等结构。
+
+一阶逻辑增加：
+\begin{itemize}
+  \item 常量；
+  \item 变量；
+  \item 谓词；
+  \item 函数；
+  \item 全称量词 $\forall$；
+  \item 存在量词 $\exists$。
+\end{itemize}
+
+例如：
+\[
+\forall x\,
+\operatorname{Human}(x)
+\Rightarrow
+\operatorname{Mortal}(x).
+\]
+
+\[
+\operatorname{Human}(\text{Socrates}).
+\]
+
+可以推出：
+\[
+\operatorname{Mortal}(\text{Socrates}).
+\]
+
+\section{前向推理与后向推理}
+
+\subsection{前向推理}
+
+从已有事实出发不断应用规则，直到产生目标或没有新事实。
+
+适合：
+\begin{itemize}
+  \item 数据驱动；
+  \item 新事实持续到来；
+  \item 希望维护大量可用结论。
+\end{itemize}
+
+\subsection{后向推理}
+
+从查询目标出发，寻找能够推出它的规则，再递归证明前提。
+
+适合：
+\begin{itemize}
+  \item 查询驱动；
+  \item 目标明确；
+  \item 不想产生大量无关结论。
+\end{itemize}
+
+这与程序语言中的递归查询、规则引擎和部分专家系统关系密切。
+
+\section{为什么纯逻辑不够}
+
+现实信息经常不确定：
+\begin{itemize}
+  \item 传感器有噪声；
+  \item 训练数据有限；
+  \item 语言含义模糊；
+  \item 医学症状并不能唯一决定疾病；
+  \item 未来行为本身具有随机性。
+\end{itemize}
+
+纯逻辑通常表达：
+\[
+\text{真/假},
+\]
+而概率表达：
+\[
+\text{我们有多不确定}.
+\]
+
+\section{条件概率与贝叶斯推理}
+
+贝叶斯公式：
+\[
+p(h\mid e)
+=
+\frac{
+p(e\mid h)p(h)
+}{
+p(e)
+}.
+\]
+
+它把：
+\begin{itemize}
+  \item 先验相信程度；
+  \item 证据在不同假设下出现的可能性
+\end{itemize}
+结合为后验。
+
+\subsection{医学检测例子}
+
+假设某病患病率：
+\[
+P(D)=0.01.
+\]
+
+检测灵敏度：
+\[
+P(+\mid D)=0.99.
+\]
+
+假阳性率：
+\[
+P(+\mid \neg D)=0.05.
+\]
+
+则：
+\[
+P(+)
+=
+0.99\times0.01
++
+0.05\times0.99
+=
+0.0594.
+\]
+
+因此：
+\[
+P(D\mid +)
+=
+\frac{0.99\times0.01}{0.0594}
+\approx 0.167.
+\]
+
+即使测试本身很灵敏，阳性后的患病概率仍远低于 99\%。原因是低基准率和假阳性共同作用。
+
+\begin{intuitionbox}
+“检测准确率很高”不能直接等同于“阳性后几乎一定患病”。条件概率方向一换，数值可能完全不同。这叫 base-rate effect，也是概率推理中非常重要的直觉。
+\end{intuitionbox}
+
+\section{条件独立}
+
+若给定 $Z$ 后，$X$ 与 $Y$ 独立：
+\[
+X\perp Y\mid Z,
+\]
+则：
+\[
+p(x,y\mid z)
+=
+p(x\mid z)p(y\mid z).
+\]
+
+条件独立让复杂联合分布可以分解，否则变量一多，参数量会指数增长。
+
+\section{贝叶斯网络}
+
+贝叶斯网络用有向无环图表示变量之间的条件依赖。
+
+若图中每个变量 $X_i$ 的父节点集合为 $\operatorname{Pa}(X_i)$，联合分布分解为：
+\[
+p(x_1,\ldots,x_n)
+=
+\prod_{i=1}^{n}
+p(x_i\mid \operatorname{Pa}(X_i)).
+\]
+
+例如：
+\[
+\text{Rain}\to\text{WetGrass}\leftarrow\text{Sprinkler}.
+\]
+
+则：
+\[
+p(R,S,W)
+=
+p(R)p(S)p(W\mid R,S).
+\]
+
+图不仅是可视化工具，而是编码了条件独立结构。
+
+\section{朴素贝叶斯}
+
+分类任务中，给类别 $Y$ 和特征：
+\[
+X=(X_1,\ldots,X_D).
+\]
+
+朴素贝叶斯假设：
+\[
+X_i\perp X_j\mid Y.
+\]
+
+于是：
+\[
+p(y\mid x)
+\propto
+p(y)
+\prod_{j=1}^{D}
+p(x_j\mid y).
+\]
+
+“朴素”假设往往并不真实，但模型仍可能有效，因为分类只需要相对比较后验得分，而不是完美还原真实联合分布。
+
+\section{概率推理与机器学习}
+
+概率模型和机器学习并不是两套互斥体系。
+
+监督学习可以视为学习：
+\[
+p(y\mid x).
+\]
+
+生成式模型常学习：
+\[
+p(x)
+\quad\text{或}\quad
+p(x,y).
+\]
+
+语言模型学习：
+\[
+p(x_t\mid x_{<t}).
+\]
+
+因此概率论提供了统一语言，损失函数则经常来自负对数似然。
+
+\section{从知识图谱到神经符号系统}
+
+现代系统还会组合：
+\begin{itemize}
+  \item 知识图谱；
+  \item 向量嵌入；
+  \item 神经网络；
+  \item 检索系统；
+  \item 规则验证器。
+\end{itemize}
+
+这类系统试图同时利用：
+\begin{itemize}
+  \item 神经模型的模式学习能力；
+  \item 符号结构的明确约束与可验证性。
+\end{itemize}
+
+\begin{summarybox}
+逻辑适合表达确定性结构和规则，概率适合管理不确定性，机器学习适合从数据估计规则或分布。现代 AI 的关键不是在三者中“选一个阵营”，而是理解各自擅长解决什么问题。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 用一阶逻辑表示“每个学生至少选修一门课程”。
+  \item 给定 $P(D)=0.001$、$P(+|D)=0.98$、$P(+|\neg D)=0.02$，计算 $P(D|+)$。
+  \item 解释条件独立为什么能降低概率模型参数量。
+  \item 朴素贝叶斯的独立性假设通常不真实，为什么模型仍可能工作？
+  \item 讨论一个“语言模型 + 知识库 + 规则验证器”的系统中，每个组件的角色。
+\end{enumerate}
+\end{exercisebox}

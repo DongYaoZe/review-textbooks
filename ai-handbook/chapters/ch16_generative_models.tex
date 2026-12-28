@@ -1,0 +1,453 @@
+\chapter{生成模型：VAE、GAN 与扩散模型}
+\chapterlead{判别模型回答“这是什么”，生成模型则尝试描述“数据是怎样产生的”。这使模型能够采样、补全、编辑、压缩和构造新的数据。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解生成建模的目标；
+  \item 理解 latent variable 与 VAE 的 ELBO；
+  \item 理解 GAN 的生成器—判别器博弈；
+  \item 理解扩散模型的加噪与去噪思想；
+  \item 能比较 likelihood、sample quality、training stability 等不同维度。
+\end{enumerate}
+\end{learninggoals}
+
+\section{生成建模的目标}
+
+观测数据：
+\[
+x\sim p_{\mathrm{data}}(x).
+\]
+
+生成模型希望学习：
+\[
+p_\theta(x)
+\]
+或一个可以从简单噪声产生数据的过程。
+
+训练后：
+\[
+z\sim p(z),
+\quad
+x\sim p_\theta(x|z)
+\]
+即可生成新样本。
+
+\section{显式与隐式密度}
+
+部分模型显式定义概率密度：
+\[
+p_\theta(x),
+\]
+可计算或近似 likelihood。
+
+部分模型只定义采样过程：
+\[
+z\rightarrow x
+\]
+但不方便直接计算密度。
+
+GAN 是典型隐式生成模型；VAE 和扩散模型具有不同形式的概率建模解释。
+
+\section{潜变量模型}
+
+引入不可直接观测的 latent：
+\[
+z.
+\]
+
+联合分布：
+\[
+p_\theta(x,z)
+=
+p(z)p_\theta(x|z).
+\]
+
+边缘 likelihood：
+\[
+p_\theta(x)
+=
+\int
+p(z)p_\theta(x|z)\,dz.
+\]
+
+高维积分通常难直接求。
+
+\section{VAE}
+
+VAE 同时训练：
+\begin{itemize}
+  \item encoder：
+  \[
+  q_\phi(z|x)
+  \]
+  近似后验；
+  \item decoder：
+  \[
+  p_\theta(x|z).
+  \]
+\end{itemize}
+
+\section{ELBO}
+
+从：
+\[
+\log p_\theta(x)
+\]
+可以推导 evidence lower bound：
+\[
+\log p_\theta(x)
+\ge
+\E_{q_\phi(z|x)}
+[
+\log p_\theta(x|z)
+]
+-
+\KL(
+q_\phi(z|x)
+\|
+p(z)
+).
+\]
+
+第一项鼓励重构，第二项约束潜在分布接近先验。
+
+训练最小化：
+\[
+L_{\mathrm{VAE}}
+=
+L_{\mathrm{recon}}
++
+\KL(q_\phi(z|x)\|p(z)).
+\]
+
+\begin{intuitionbox}
+VAE 不是普通 autoencoder 加一点随机噪声。它要求编码器输出一个“分布”，并通过 KL 项让不同样本的潜在区域形成可采样的连续空间。
+\end{intuitionbox}
+
+\section{重参数化技巧}
+
+若：
+\[
+q_\phi(z|x)
+=
+\mathcal N(
+\mu_\phi(x),
+\operatorname{diag}(\sigma_\phi^2(x))
+),
+\]
+直接随机采样似乎阻断梯度。
+
+改写：
+\[
+\epsilon\sim\mathcal N(0,I),
+\]
+\[
+z
+=
+\mu_\phi(x)
++
+\sigma_\phi(x)\odot\epsilon.
+\]
+
+随机性转移到与参数无关的 $\epsilon$，梯度可通过 $\mu,\sigma$ 传播。
+
+\section{GAN}
+
+GAN 包含生成器：
+\[
+G(z)
+\]
+和判别器：
+\[
+D(x).
+\]
+
+经典目标：
+\[
+\min_G
+\max_D
+\E_{x\sim p_{\mathrm{data}}}
+[\log D(x)]
++
+\E_{z\sim p(z)}
+[
+\log(1-D(G(z)))
+].
+\]
+
+判别器区分真/假，生成器试图让生成样本骗过判别器。
+
+\section{对抗训练的直觉}
+
+判别器提供一个“学习出来的损失函数”。与像素级 MSE 不同，它可以根据数据分布学习什么样的样本更真实。
+
+这使 GAN 能产生锐利样本，但优化是双方博弈，比单一最小化目标更难稳定。
+
+\section{Mode Collapse}
+
+生成器可能只覆盖真实数据分布的一部分模式。
+
+例如真实有多个类别，但生成器只会生成其中少数类别。
+
+这称 mode collapse。
+
+因此评价生成模型不能只看少量“最好看”的样本，还要考虑多样性和覆盖。
+
+\section{扩散模型的核心想法}
+
+前向过程不断加噪：
+\[
+x_0
+\rightarrow
+x_1
+\rightarrow
+\cdots
+\rightarrow
+x_T.
+\]
+
+最终：
+\[
+x_T
+\approx
+\mathcal N(0,I).
+\]
+
+训练一个网络学习逆过程，从噪声逐步恢复数据。
+
+\section{前向加噪}
+
+一种常见形式：
+\[
+q(x_t|x_{t-1})
+=
+\mathcal N(
+\sqrt{1-\beta_t}x_{t-1},
+\beta_t I
+).
+\]
+
+可以推导直接从 $x_0$ 得到任意 $x_t$：
+\[
+x_t
+=
+\sqrt{\bar\alpha_t}x_0
++
+\sqrt{1-\bar\alpha_t}\epsilon,
+\quad
+\epsilon\sim\mathcal N(0,I).
+\]
+
+其中：
+\[
+\alpha_t=1-\beta_t,
+\qquad
+\bar\alpha_t=\prod_{s=1}^{t}\alpha_s.
+\]
+
+\section{噪声预测}
+
+训练网络：
+\[
+\epsilon_\theta(x_t,t)
+\]
+预测加入的噪声。
+
+常见简化损失：
+\[
+L
+=
+\E
+\left[
+\|
+\epsilon
+-
+\epsilon_\theta(x_t,t)
+\|^2
+\right].
+\]
+
+推理从随机噪声开始，通过多步去噪生成样本。
+
+\section{条件生成}
+
+希望根据条件 $c$ 生成：
+\[
+p(x|c).
+\]
+
+$c$ 可以是：
+\begin{itemize}
+  \item 类别；
+  \item 文本；
+  \item 另一张图；
+  \item mask；
+  \item 结构信息。
+\end{itemize}
+
+条件信息可通过拼接、cross-attention 或其他控制机制注入。
+
+\section{三类方法的比较}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{lXXX}
+\toprule
+方法 & 主要优点 & 主要挑战 & 核心机制\\
+\midrule
+VAE & 概率解释清晰、潜空间连续 & 样本可能偏平滑 & 变分推断\\
+GAN & 样本锐利、一步生成 & 训练不稳定、mode collapse & 对抗博弈\\
+Diffusion & 训练稳定、样本质量高 & 采样多步、计算较大 & 逐步去噪\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{如何评价生成模型}
+
+指标通常只能覆盖部分性质。
+
+应综合考虑：
+\begin{itemize}
+  \item fidelity：像不像真实数据；
+  \item diversity：覆盖是否丰富；
+  \item likelihood 或代理指标；
+  \item 条件一致性；
+  \item 人类主观评价；
+  \item 生成速度和成本。
+\end{itemize}
+
+单个数值很难概括所有生成质量。
+
+\section{生成模型的风险}
+
+生成模型可能：
+\begin{itemize}
+  \item 复现训练数据；
+  \item 生成错误事实；
+  \item 放大数据偏差；
+  \item 被用于伪造内容。
+\end{itemize}
+
+因此应用设计还需要数据治理、内容标记、访问控制和评测机制。
+
+
+\section{生成模型的三种建模路线}
+
+可以从三个问题区分生成模型。
+
+\paragraph{是否直接建 likelihood}
+VAE、autoregressive model 和 diffusion 都有明确概率建模联系；GAN 更偏隐式分布匹配。
+
+\paragraph{如何采样}
+GAN 可以一次前向生成；自回归逐 token 生成；diffusion 多步去噪。
+
+\paragraph{如何覆盖数据模式}
+模型既要生成逼真样本，也要覆盖真实分布的多样性。
+
+因此：
+\[
+\text{sample quality}
+\neq
+\text{distribution coverage}.
+\]
+
+\section{Score Function}
+
+数据分布的 score：
+\[
+s(x)
+=
+\nabla_x\log p(x).
+\]
+
+它指向“密度增长最快”的方向。
+
+扩散/score-based 模型可以学习带噪分布的 score，再沿逆向随机过程从噪声逐步走向数据高密度区域。
+
+\section{Classifier-Free Guidance}
+
+条件扩散模型既学习条件预测：
+\[
+\epsilon_\theta(x_t,c),
+\]
+也学习无条件预测：
+\[
+\epsilon_\theta(x_t,\varnothing).
+\]
+
+推理时组合：
+\[
+\hat\epsilon
+=
+\epsilon_{\mathrm{uncond}}
++
+w(
+\epsilon_{\mathrm{cond}}
+-
+\epsilon_{\mathrm{uncond}}
+).
+\]
+
+较大 guidance scale \(w\) 通常增强条件一致性，但可能损失多样性或产生过饱和。
+
+\section{Latent Diffusion}
+
+直接在高分辨率像素空间扩散成本很高。
+
+先用 autoencoder：
+\[
+x\rightarrow z
+\]
+把图像压到潜空间，再对 \(z\) 做 diffusion：
+\[
+z_T\rightarrow\cdots\rightarrow z_0.
+\]
+
+最后 decoder：
+\[
+z_0\rightarrow \hat x.
+\]
+
+这把大量计算从像素空间转移到更小的潜空间。
+
+\section{生成模型的记忆与隐私}
+
+如果训练数据量有限、重复率高或模型容量大，生成模型可能复现训练样本片段。
+
+因此评测应考虑：
+\begin{itemize}
+  \item nearest-neighbor similarity；
+  \item membership inference；
+  \item 训练数据去重；
+  \item 隐私敏感内容过滤。
+\end{itemize}
+
+“样本看起来新”并不能自动证明模型没有记忆训练数据。
+
+\section{生成评价的 Pareto 视角}
+
+生成系统常同时优化：
+\[
+\text{quality},
+\quad
+\text{diversity},
+\quad
+\text{condition fidelity},
+\quad
+\text{latency}.
+\]
+
+不同方法可能位于不同 Pareto front，不能只凭单一 FID 或人工展示图判断“绝对最好”。
+
+\begin{summarybox}
+VAE 用近似后验和 ELBO 学潜变量；GAN 用对抗博弈学习分布；扩散模型用加噪—去噪过程学习生成。三者不是简单“谁替代谁”，而是在概率建模、训练稳定性、样本质量和采样效率上做不同权衡。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 解释 VAE 中重构项和 KL 项分别起什么作用。
+  \item 为什么重参数化技巧允许梯度通过随机采样？
+  \item GAN 的 mode collapse 是什么？
+  \item 从 $x_0$ 直接构造 $x_t$ 为什么对扩散训练很重要？
+  \item 设计一个包含质量、多样性和速度的生成模型评估方案。
+\end{enumerate}
+\end{exercisebox}

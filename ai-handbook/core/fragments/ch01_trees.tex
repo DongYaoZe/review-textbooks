@@ -1,0 +1,316 @@
+\section{决策树、随机森林与梯度提升}
+\chapterlead{树模型把预测写成一系列可解释的条件判断。集成学习进一步展示了一个重要事实：多个“没那么强”的模型，通过正确组合可以形成非常强的预测器。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解决策树的递归划分；
+  \item 理解熵、Gini impurity 和信息增益；
+  \item 理解 bagging 与 random forest；
+  \item 理解 boosting 与 gradient boosting；
+  \item 能判断树模型和深度模型的常见适用场景。
+\end{enumerate}
+\end{learninggoals}
+
+\subsection{决策树}
+
+树中的内部节点进行条件判断，例如：
+\[
+x_j<t.
+\]
+
+样本根据条件进入不同子树，最终叶节点给出预测。
+
+分类叶节点可输出多数类或类别分布；回归叶节点常输出均值。
+
+\subsection{如何选择划分}
+
+目标是让子节点“更纯”。
+
+\subsubsection{熵}
+
+类别比例 $p_c$：
+\[
+H
+=
+-\sum_c
+p_c\log p_c.
+\]
+
+纯节点只有一个类别：
+\[
+H=0.
+\]
+
+\subsubsection{Gini Impurity}
+
+\[
+G
+=
+1-\sum_c p_c^2.
+\]
+
+它同样在纯节点取 0。
+
+\subsubsection{信息增益}
+
+父节点 impurity：
+\[
+I(S).
+\]
+
+划分后：
+\[
+S_L,S_R.
+\]
+
+加权子节点 impurity：
+\[
+\frac{|S_L|}{|S|}I(S_L)
++
+\frac{|S_R|}{|S|}I(S_R).
+\]
+
+信息增益：
+\[
+\Delta I
+=
+I(S)
+-
+\left[
+\frac{|S_L|}{|S|}I(S_L)
++
+\frac{|S_R|}{|S|}I(S_R)
+\right].
+\]
+
+选择 $\Delta I$ 最大的划分。
+
+\subsection{树为什么容易过拟合}
+
+如果不断划分直到每个叶子几乎只含一个样本，训练误差可非常低，但方差很高。
+
+控制复杂度的方式：
+\begin{itemize}
+  \item 最大深度；
+  \item 叶节点最小样本数；
+  \item 最小信息增益；
+  \item 剪枝。
+\end{itemize}
+
+\subsection{Bagging}
+
+对训练集有放回采样多个 bootstrap 数据集：
+\[
+D^{(1)},\ldots,D^{(M)}.
+\]
+
+训练多个模型：
+\[
+f_1,\ldots,f_M.
+\]
+
+回归平均：
+\[
+\hat y
+=
+\frac1M
+\sum_{m=1}^{M}f_m(x).
+\]
+
+分类投票。
+
+若各模型误差不完全相关，平均可以显著降低方差。
+
+\subsection{随机森林}
+
+Random Forest 在 bagging 基础上再加入：
+\begin{quote}
+每个节点划分时只考虑随机抽取的一部分特征。
+\end{quote}
+
+这样减少不同树之间的相关性，增强集成效果。
+
+随机森林通常：
+\begin{itemize}
+  \item 对表格数据强；
+  \item 预处理要求不高；
+  \item 不需要特征缩放；
+  \item 可处理非线性交互。
+\end{itemize}
+
+\subsection{Boosting 的思想}
+
+Bagging 中模型大致并行独立训练；boosting 则按顺序训练，每一步专门修正前面模型的错误。
+
+加法模型：
+\[
+F_M(x)
+=
+\sum_{m=1}^{M}
+\alpha_m h_m(x).
+\]
+
+\subsection{Gradient Boosting}
+
+希望最小化：
+\[
+\sum_i
+L(y_i,F(x_i)).
+\]
+
+第 $m$ 轮计算对当前预测的负梯度：
+\[
+r_{im}
+=
+-
+\left.
+\frac{\partial L(y_i,F(x_i))}
+{\partial F(x_i)}
+\right|_{F=F_{m-1}}.
+\]
+
+再用一个弱学习器拟合这些 pseudo-residual。
+
+更新：
+\[
+F_m(x)
+=
+F_{m-1}(x)
++
+\eta h_m(x).
+\]
+
+因此 boosting 可以理解为“在函数空间中做梯度下降”。
+
+\subsection{学习率与树数}
+
+小学习率：
+\[
+\eta\ll1
+\]
+通常需要更多树，但可能泛化更好。
+
+学习率过大容易快速拟合训练集并过拟合。
+
+这与神经网络优化中“步长和迭代次数”的权衡非常相似。
+
+\subsection{树模型与神经网络}
+
+表格数据中，梯度提升树常是非常强的首选基线，尤其当：
+\begin{itemize}
+  \item 样本数中等；
+  \item 特征已经结构化；
+  \item 缺失值和类别特征较多；
+  \item 不需要端到端处理图像、音频或长文本。
+\end{itemize}
+
+深度学习更擅长从高维非结构化数据学习表示。
+
+\subsection{特征重要性要谨慎解释}
+
+树模型可以给出 feature importance，但“重要”不等于“因果”。
+
+一个变量可能因为和真正原因高度相关而被模型频繁使用。
+
+任何重要性解释都应结合：
+\begin{itemize}
+  \item 数据生成机制；
+  \item 共线性；
+  \item 分布变化；
+  \item 因果假设。
+\end{itemize}
+
+
+\subsection{回归树}
+
+分类树使用 Gini/Entropy，回归树通常最小化节点内平方误差。
+
+对一个叶节点区域 \(R\)，最优常数预测为：
+\[
+c^\star
+=
+\frac1{|R|}
+\sum_{i\in R}y_i.
+\]
+
+候选切分选择使：
+\[
+\sum_{i\in R_L}
+(y_i-\bar y_L)^2
++
+\sum_{i\in R_R}
+(y_i-\bar y_R)^2
+\]
+最小的特征与阈值。
+
+\subsection{Out-of-Bag 评估}
+
+随机森林中的每棵树由 bootstrap 样本训练。
+
+一个训练样本有一定概率没有进入某棵树的 bootstrap 集，因此可以用“未见过该样本”的树进行预测。
+
+Out-of-Bag score 提供无需额外验证集的一种内部估计，但正式模型选择和最终评测仍应根据任务使用独立验证/测试设计。
+
+\subsection{梯度提升中的函数空间}
+
+普通梯度下降更新参数：
+\[
+\theta_{m}
+=
+\theta_{m-1}
+-\eta\nabla_\theta L.
+\]
+
+Gradient Boosting 更新的是函数：
+\[
+F_m
+=
+F_{m-1}
++
+\eta h_m.
+\]
+
+弱学习器 \(h_m\) 拟合当前损失对预测值的负梯度，因此可以把 boosting 理解为：
+\[
+\boxed{
+\text{用树作为“函数空间中的下降方向”}.
+}
+\]
+
+\subsection{现代梯度提升的工程优化}
+
+现代树提升系统之所以强，不仅因为算法思想，还因为：
+\begin{itemize}
+  \item 直方图分桶减少候选切分；
+  \item 并行/分布式训练；
+  \item 稀疏特征与缺失值处理；
+  \item 正则化叶权重；
+  \item 高效类别特征策略。
+\end{itemize}
+
+在表格数据任务中，梯度提升树应当被视为深度学习之前的强基线，而不是“旧方法”。
+
+\subsection{树模型的外推限制}
+
+树的叶节点输出通常来自训练区域内的常数或局部统计，因此对训练范围之外的连续数值外推并不自然。
+
+如果任务要求：
+\[
+x>\max(x_{\mathrm{train}})
+\]
+时继续沿趋势外推，线性/结构化时序模型可能更合适。
+
+\begin{tcolorbox}[breakable,colback=lightyellow,colframe=orange!65!black,title=\textbf{树模型与集成学习小结}]
+决策树靠递归划分形成非线性规则；随机森林用随机化和平均降低方差；梯度提升则序列化地修正残差。集成学习的核心是：\textbf{如何让多个模型的错误互补，而不是简单堆数量。}
+\end{tcolorbox}
+
+\begin{tcolorbox}[breakable,colback=white,colframe=darkgray,title=\textbf{树模型专项习题}]
+\begin{enumerate}
+  \item 计算二分类比例为 $(0.5,0.5)$ 和 $(0.9,0.1)$ 时的熵。
+  \item 为什么随机森林中的特征随机化有助于降低树之间相关性？
+  \item Bagging 与 Boosting 的训练顺序有何不同？
+  \item 用平方误差推导 gradient boosting 的 pseudo-residual。
+  \item 为什么 feature importance 不能直接解释为因果效应？
+\end{enumerate}
+\end{tcolorbox}
+

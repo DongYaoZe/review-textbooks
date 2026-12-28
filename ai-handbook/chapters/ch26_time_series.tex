@@ -1,0 +1,461 @@
+\chapter{时间序列、预测与时空建模}
+\chapterlead{时间序列不是普通表格数据加一个“时间列”。时间顺序带来因果方向、趋势、季节性、非平稳性和信息泄漏风险。预测未来时，任何来自未来的信息都必须严格隔离。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解趋势、季节性、自相关和非平稳性；
+  \item 理解时间序列的数据划分与滚动验证；
+  \item 掌握 autoregressive、moving average 与状态空间思想；
+  \item 理解 RNN/TCN/Transformer 在时间序列中的角色；
+  \item 理解概率预测、预测区间与时空图建模。
+\end{enumerate}
+\end{learninggoals}
+
+\section{时间序列与 IID 假设}
+
+普通监督学习常把样本近似看作独立同分布：
+\[
+(x_i,y_i)\overset{\mathrm{iid}}{\sim}p(x,y).
+\]
+
+时间序列：
+\[
+y_1,y_2,\ldots,y_T
+\]
+通常具有显著相关性：
+\[
+p(y_t\mid y_{<t})
+\neq p(y_t).
+\]
+
+因此随机打乱训练/测试可能把未来信息泄漏到过去。
+
+\section{时间序列的常见结构}
+
+趋势：
+\[
+T_t
+\]
+表示长期上升/下降。
+
+季节性：
+\[
+S_t
+\]
+表示周期模式。
+
+残差：
+\[
+\epsilon_t
+\]
+表示未解释波动。
+
+一种加法分解：
+\[
+y_t
+=
+T_t+S_t+\epsilon_t.
+\]
+
+也可使用乘法分解：
+\[
+y_t
+=
+T_tS_t\epsilon_t.
+\]
+
+\section{滞后特征}
+
+最基本特征：
+\[
+y_{t-1},
+y_{t-2},
+\ldots,
+y_{t-p}.
+\]
+
+还可构造：
+\begin{itemize}
+  \item 过去 7 天均值；
+  \item 同比/环比；
+  \item 星期几；
+  \item 节假日；
+  \item 外生变量。
+\end{itemize}
+
+关键原则：
+\[
+\boxed{
+\text{预测时刻 }t\text{ 的特征只能使用当时可获得的信息。}
+}
+\]
+
+\section{自相关}
+
+自相关函数：
+\[
+\rho(k)
+=
+\operatorname{Corr}(
+y_t,
+y_{t-k}
+).
+\]
+
+如果某些 lag 上相关显著，说明历史可能包含预测信息。
+
+但自相关也可能由共同趋势或季节性产生，因此通常要结合去趋势和差分分析。
+
+\section{平稳性}
+
+弱平稳序列要求：
+\[
+\E[y_t]=\mu
+\]
+不随时间变化，且
+\[
+\operatorname{Cov}(y_t,y_{t-k})
+\]
+只依赖 lag \(k\)。
+
+现实序列常非平稳。常见处理：
+\begin{itemize}
+  \item 差分；
+  \item 对数变换；
+  \item 去趋势；
+  \item 季节调整。
+\end{itemize}
+
+\section{AR 模型}
+
+AR(\(p\))：
+\[
+y_t
+=
+c
++
+\sum_{i=1}^{p}
+\phi_i y_{t-i}
++
+\epsilon_t.
+\]
+
+它就是对 lag 特征做线性回归。
+
+AR 的价值在于解释性强、训练快，是复杂模型之前的重要 baseline。
+
+\section{移动平均模型}
+
+MA(\(q\))：
+\[
+y_t
+=
+\mu
++
+\epsilon_t
++
+\sum_{i=1}^{q}
+\theta_i\epsilon_{t-i}.
+\]
+
+ARMA/ARIMA 进一步组合自回归、移动平均和差分。
+
+即使使用深度学习，ARIMA 类模型仍然是许多业务预测任务的必要基线。
+
+\section{状态空间模型}
+
+隐藏状态：
+\[
+z_t
+=
+A z_{t-1}
++
+w_t.
+\]
+
+观测：
+\[
+y_t
+=
+C z_t
++
+v_t.
+\]
+
+Kalman Filter 在高斯线性条件下可以递归计算后验：
+\[
+p(z_t\mid y_{1:t}).
+\]
+
+它体现“预测—观测更新”的经典在线估计思想。
+
+\section{RNN/LSTM 时间序列}
+
+给定过去窗口：
+\[
+x_{t-L+1:t},
+\]
+RNN 可以编码历史状态：
+\[
+h_t=f(h_{t-1},x_t),
+\]
+再预测：
+\[
+\hat y_{t+1}=g(h_t).
+\]
+
+LSTM 适合非线性时间依赖，但并不自动解决：
+\begin{itemize}
+  \item 数据泄漏；
+  \item 非平稳；
+  \item 少样本；
+  \item 外部冲击。
+\end{itemize}
+
+\section{Temporal Convolution}
+
+一维因果卷积：
+\[
+h_t
+=
+\sum_{k=0}^{K-1}
+w_k x_{t-k}.
+\]
+
+通过 dilation 可以快速扩大感受野：
+\[
+1,2,4,8,\ldots
+\]
+
+TCN 可并行训练，常是 RNN 的强替代。
+
+\section{Transformer 时间序列}
+
+把每个时间点或 patch 映射为 token，再使用 self-attention。
+
+优点：
+\begin{itemize}
+  \item 长距离依赖；
+  \item 多变量交互；
+  \item 高并行性。
+\end{itemize}
+
+限制：
+\begin{itemize}
+  \item 数据需求较大；
+  \item 时间归纳偏置弱；
+  \item 长序列计算成本；
+  \item 很容易被简单 baseline 反超。
+\end{itemize}
+
+\section{时间 Patch}
+
+长序列可分块：
+\[
+[x_1,\ldots,x_P]
+\rightarrow
+z_1,
+\]
+\[
+[x_{P+1},\ldots,x_{2P}]
+\rightarrow
+z_2.
+\]
+
+这样 token 数从 \(T\) 降到 \(T/P\)，同时让模型在局部窗口上形成更高层表示。
+
+\section{单步与多步预测}
+
+单步：
+\[
+\hat y_{t+1}.
+\]
+
+多步：
+\[
+\hat y_{t+1:t+H}.
+\]
+
+多步有两种常见方式。
+
+递归：
+\[
+\hat y_{t+1}
+\rightarrow
+\hat y_{t+2}
+\rightarrow\cdots
+\]
+会累积误差。
+
+直接：
+\[
+f(x)
+\rightarrow
+(\hat y_{t+1},\ldots,\hat y_{t+H})
+\]
+一次输出整个 horizon。
+
+\section{Walk-Forward Validation}
+
+不能随机 k-fold。
+
+一个合理流程：
+\[
+[1,\ldots,t_1]
+\rightarrow
+(t_1,t_2],
+\]
+\[
+[1,\ldots,t_2]
+\rightarrow
+(t_2,t_3],
+\]
+逐步向前扩展训练窗口。
+
+也可以使用固定长度 rolling window。
+
+\section{预测区间}
+
+点预测：
+\[
+\hat y_t
+\]
+不能表达风险。
+
+可以输出：
+\[
+[\ell_t,u_t]
+\]
+作为预测区间。
+
+评价不仅看 MAE/MSE，还应看：
+\begin{itemize}
+  \item coverage；
+  \item interval width；
+  \item quantile loss。
+\end{itemize}
+
+\section{Quantile Regression}
+
+目标分位数 \(\tau\)：
+
+Pinball loss：
+\[
+L_\tau(y,\hat y)
+=
+\begin{cases}
+\tau(y-\hat y),&y\ge\hat y,\\
+(1-\tau)(\hat y-y),&y<\hat y.
+\end{cases}
+\]
+
+训练 \(\tau=0.1,0.5,0.9\) 可得到预测分布的多个分位点。
+
+\section{外生变量}
+
+预测需求量时可能使用：
+\begin{itemize}
+  \item 天气；
+  \item 促销；
+  \item 节假日；
+  \item 价格。
+\end{itemize}
+
+但必须确认未来时这些变量是否真实可用。若天气只在预测时有“天气预报”而非真实未来天气，训练时也应模拟相同信息条件。
+
+\section{时空建模}
+
+交通、气象、电网等既有时间结构又有空间/图结构。
+
+节点：
+\[
+v_i=\text{传感器/站点}.
+\]
+
+空间关系：
+\[
+A.
+\]
+
+时间数据：
+\[
+X_t:(N_{\mathrm{node}},D).
+\]
+
+可以组合：
+\[
+\text{GNN spatial mixing}
++
+\text{RNN/TCN/Transformer temporal modeling}.
+\]
+
+\section{异常与结构突变}
+
+时间序列可能出现：
+\begin{itemize}
+  \item 传感器故障；
+  \item 政策变化；
+  \item 疫情；
+  \item 产品上线；
+  \item 节假日结构改变。
+\end{itemize}
+
+这不是普通随机噪声，而可能代表 data-generating process 发生变化。
+
+模型应具备监控和再训练机制。
+
+\section{常用指标}
+
+MAE：
+\[
+\frac1N\sum_i|y_i-\hat y_i|.
+\]
+
+RMSE：
+\[
+\sqrt{
+\frac1N
+\sum_i
+(y_i-\hat y_i)^2
+}.
+\]
+
+MAPE：
+\[
+\frac1N
+\sum_i
+\left|
+\frac{y_i-\hat y_i}{y_i}
+\right|.
+\]
+
+当 \(y_i\) 接近 0 时，MAPE 会极不稳定，因此不能机械使用。
+
+\section{最重要的 baseline}
+
+时间序列首先比较：
+\[
+\hat y_t=y_{t-1}
+\]
+的 naive forecast。
+
+季节性：
+\[
+\hat y_t=y_{t-s}.
+\]
+
+如果复杂 Transformer 还不如“上周同一时刻”，问题通常不在模型不够复杂。
+
+\begin{summarybox}
+时间序列建模首先是时间因果纪律，其次才是模型。正确切分、可获得特征、简单 baseline 和滚动验证，往往比更深网络更重要。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 构造一个会导致未来泄漏的时间序列特征，并修复。
+  \item 写出 AR(3) 的监督学习设计矩阵。
+  \item 比较递归多步预测和直接多步预测的误差特点。
+  \item 设计一个 walk-forward validation。
+  \item 为什么 MAPE 在目标接近零时不可靠？
+\end{enumerate}
+\end{exercisebox}

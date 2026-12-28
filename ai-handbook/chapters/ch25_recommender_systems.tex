@@ -1,0 +1,436 @@
+\chapter{推荐系统与排序学习}
+\chapterlead{推荐系统不是“给用户预测一个类别”，而是在极大候选集合中找到最值得展示的少量内容。它同时涉及偏好建模、召回、排序、反馈循环、冷启动和长期目标，是机器学习系统化思维的典型案例。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解显式反馈与隐式反馈；
+  \item 掌握矩阵分解和 embedding 推荐的基本形式；
+  \item 理解召回—粗排—精排的多阶段系统；
+  \item 理解 pointwise、pairwise 与 listwise 排序学习；
+  \item 理解曝光偏差、反馈循环、探索与多目标推荐。
+\end{enumerate}
+\end{learninggoals}
+
+\section{推荐问题}
+
+用户集合：
+\[
+U=\{u_1,\ldots,u_M\},
+\]
+物品集合：
+\[
+I=\{i_1,\ldots,i_N\}.
+\]
+
+目标不是为一个固定输入类别分类，而是对每个用户从数百万候选中选择：
+\[
+\operatorname{TopK}(u).
+\]
+
+这要求系统同时解决“相关性”和“检索效率”。
+
+\section{显式反馈与隐式反馈}
+
+显式反馈：
+\begin{itemize}
+  \item 评分；
+  \item 喜欢/不喜欢；
+  \item 问卷偏好。
+\end{itemize}
+
+隐式反馈：
+\begin{itemize}
+  \item 点击；
+  \item 浏览时长；
+  \item 购买；
+  \item 跳过；
+  \item 收藏。
+\end{itemize}
+
+隐式反馈更丰富，但“没有点击”不等于“不喜欢”，因为用户可能根本没有看到该物品。
+
+\section{用户—物品矩阵}
+
+构造：
+\[
+R\in\R^{M\times N}.
+\]
+
+大多数位置未知，因此矩阵非常稀疏。
+
+最简单的协同过滤思想：
+\[
+\text{偏好相似的用户}
+\rightarrow
+\text{可能喜欢相似物品}.
+\]
+
+\section{矩阵分解}
+
+为用户学习向量：
+\[
+p_u\in\R^d,
+\]
+为物品学习向量：
+\[
+q_i\in\R^d.
+\]
+
+预测评分：
+\[
+\hat r_{ui}
+=
+p_u^\top q_i.
+\]
+
+加入偏置：
+\[
+\hat r_{ui}
+=
+\mu+b_u+b_i+p_u^\top q_i.
+\]
+
+平方误差：
+\[
+L
+=
+\sum_{(u,i)\in\Omega}
+(r_{ui}-\hat r_{ui})^2
++
+\lambda
+(
+\|p_u\|^2+\|q_i\|^2
+).
+\]
+
+\section{Embedding 视角}
+
+矩阵分解本质上把用户和物品映射到同一向量空间。
+
+现代推荐可以用神经网络构造：
+\[
+z_u=f_\theta(\text{user features}),
+\]
+\[
+z_i=g_\phi(\text{item features}),
+\]
+然后：
+\[
+s(u,i)
+=
+z_u^\top z_i.
+\]
+
+这样新用户/新物品也可以通过属性得到 embedding，而不必完全依赖 ID。
+
+\section{Two-Tower 召回}
+
+大规模候选集合无法逐个运行复杂交互模型。
+
+Two-tower 模型分别计算用户和物品向量：
+\[
+z_u=f(u),
+\qquad
+z_i=g(i).
+\]
+
+在线只需做最近邻检索：
+\[
+\operatorname{TopK}_i
+z_u^\top z_i.
+\]
+
+物品向量可以离线预计算并建立 ANN 索引。
+
+\section{负采样}
+
+隐式反馈中正样本是用户交互过的物品，但负样本数量巨大。
+
+通常从未交互物品中采样负例。
+
+然而随机负样本可能太容易；hard negative 可以提高训练信息量，但如果采到其实用户喜欢却未曝光的物品，又会引入噪声。
+
+\section{排序学习}
+
+\subsection{Pointwise}
+
+把每个用户—物品对独立看作分类/回归：
+\[
+L(
+s_{ui},
+y_{ui}
+).
+\]
+
+简单，但训练目标与“相对顺序”不完全一致。
+
+\subsection{Pairwise}
+
+关心：
+\[
+i^+\succ i^-.
+\]
+
+BPR 风格损失：
+\[
+L
+=
+-\log
+\sigma(
+s(u,i^+)-s(u,i^-)
+).
+\]
+
+它直接鼓励正物品得分高于负物品。
+
+\subsection{Listwise}
+
+把整个候选列表作为对象，直接优化排序分布或 NDCG 类目标的代理。
+
+更接近最终排序任务，但计算和实现通常更复杂。
+
+\section{多阶段推荐}
+
+真实大规模系统常见：
+\[
+\boxed{
+\text{candidate generation}
+\rightarrow
+\text{coarse ranking}
+\rightarrow
+\text{fine ranking}
+\rightarrow
+\text{re-ranking}
+}.
+\]
+
+召回阶段追求高 recall 和低成本；精排允许使用更多交叉特征和复杂模型。
+
+\section{CTR 模型}
+
+点击率预测：
+\[
+p(
+\text{click}=1
+\mid
+u,i,c
+),
+\]
+其中 \(c\) 是上下文。
+
+常见输入：
+\begin{itemize}
+  \item user ID / profile；
+  \item item ID / content；
+  \item 时间；
+  \item 设备；
+  \item 历史序列。
+\end{itemize}
+
+类别特征常先 embedding，再与连续特征拼接进入 MLP 或交互模块。
+
+\section{推荐中的序列}
+
+用户兴趣会随时间变化：
+\[
+i_1,i_2,\ldots,i_T.
+\]
+
+可以使用 RNN、Transformer 或 attention 建模近期行为。
+
+自回归式目标也可写成：
+\[
+p(i_{t+1}\mid i_{\le t}).
+\]
+
+这与语言模型“预测下一 token”的结构非常相似，只是 token 变成了物品。
+
+\section{冷启动}
+
+新用户：
+\[
+\text{没有历史行为}.
+\]
+
+新物品：
+\[
+\text{没有交互记录}.
+\]
+
+解决方向：
+\begin{itemize}
+  \item 使用内容/属性；
+  \item onboarding 问卷；
+  \item 探索曝光；
+  \item 元学习或迁移；
+  \item 热门/编辑基线。
+\end{itemize}
+
+\section{曝光偏差}
+
+训练数据中的交互是由旧推荐系统产生的：
+\[
+\text{user preference}
++
+\text{what was exposed}
+\rightarrow
+\text{observed clicks}.
+\]
+
+因此未点击可能只是未曝光。
+
+推荐系统的数据不是被动 IID 样本，而是策略作用后的选择性数据。
+
+\section{反馈循环}
+
+模型推荐更多某类内容：
+\[
+\Downarrow
+\]
+用户看到更多这类内容：
+\[
+\Downarrow
+\]
+训练数据中这类交互增加：
+\[
+\Downarrow
+\]
+模型进一步认为它更重要。
+
+这种反馈循环可能导致：
+\begin{itemize}
+  \item 热门偏置；
+  \item 过滤气泡；
+  \item 新物品难获得曝光；
+  \item 内容生态单一化。
+\end{itemize}
+
+\section{探索与利用}
+
+只推荐当前估计最优物品：
+\[
+\text{exploitation}.
+\]
+
+主动展示不确定候选：
+\[
+\text{exploration}.
+\]
+
+Bandit 方法把推荐看成在线决策：
+\[
+a_t=\text{推荐物品},
+\qquad
+r_t=\text{反馈}.
+\]
+
+这与强化学习连接起来。
+
+\section{离线指标}
+
+Recall@K：
+\[
+\operatorname{Recall@K}
+=
+\frac{
+|\text{relevant}\cap\text{topK}|
+}{
+|\text{relevant}|
+}.
+\]
+
+Precision@K：
+\[
+\operatorname{Precision@K}
+=
+\frac{
+|\text{relevant}\cap\text{topK}|
+}{
+K
+}.
+\]
+
+NDCG 对排名位置赋予折扣：
+\[
+DCG@K
+=
+\sum_{j=1}^{K}
+\frac{
+2^{rel_j}-1
+}{
+\log_2(j+1)
+}.
+\]
+
+再除以理想排序得到 NDCG。
+
+\section{在线 A/B 测试}
+
+离线指标不能完全预测线上行为。真正部署时常需要随机实验比较：
+\begin{itemize}
+  \item CTR；
+  \item 转化；
+  \item 时长；
+  \item 留存；
+  \item 投诉/负反馈；
+  \item 长期用户价值。
+\end{itemize}
+
+短期点击提升可能以长期满意度下降为代价。
+
+\section{多目标推荐}
+
+系统往往同时优化：
+\[
+\text{relevance},
+\quad
+\text{diversity},
+\quad
+\text{novelty},
+\quad
+\text{safety},
+\quad
+\text{business constraints}.
+\]
+
+一个简单加权目标：
+\[
+J
+=
+\sum_k
+\lambda_k J_k.
+\]
+
+但权重代表产品价值判断，不只是技术超参数。
+
+\section{公平与责任}
+
+推荐可能影响：
+\begin{itemize}
+  \item 信息暴露；
+  \item 创作者机会；
+  \item 消费决策；
+  \item 观点形成。
+\end{itemize}
+
+因此应评价：
+\begin{itemize}
+  \item 不同用户群体性能；
+  \item 创作者曝光分布；
+  \item 有害内容放大；
+  \item 可控性和退出机制。
+\end{itemize}
+
+\begin{summarybox}
+推荐系统是“机器学习 + 检索 + 排序 + 在线决策”的综合系统。最关键的区别是：模型不仅预测用户行为，还会通过曝光改变未来行为数据，因此必须关注反馈循环和长期目标。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 推导矩阵分解中用户向量 \(p_u\) 的梯度。
+  \item 比较 pointwise 与 pairwise ranking 的训练目标。
+  \item 为什么随机未交互物品不一定是真负样本？
+  \item 设计一个召回—精排两阶段系统，并给出各自指标。
+  \item 举例说明 CTR 提升但长期用户体验可能下降的情况。
+\end{enumerate}
+\end{exercisebox}

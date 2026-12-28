@@ -1,0 +1,470 @@
+\chapter{RAG、工具调用、Agent 与评测}
+\chapterlead{当模型需要最新知识、私有数据或确定性计算时，仅依赖参数记忆往往不够。现代 AI 系统越来越像“模型 + 检索 + 工具 + 状态 + 验证”的组合系统。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解 RAG 的检索—生成流程；
+  \item 理解 embedding、chunk、召回与 rerank；
+  \item 理解工具调用和 Agent 的基本循环；
+  \item 理解为什么系统评测必须分解模块；
+  \item 理解安全边界、权限、注入攻击与人类监督。
+\end{enumerate}
+\end{learninggoals}
+
+\section{为什么需要外部知识}
+
+参数记忆存在几个限制：
+\begin{itemize}
+  \item 知识可能过时；
+  \item 私有文档不在预训练数据中；
+  \item 精确数值和长尾事实不可靠；
+  \item 更新参数成本高。
+\end{itemize}
+
+因此可以在推理时提供外部信息。
+
+\section{RAG 的基本流程}
+
+Retrieval-Augmented Generation：
+
+\[
+\text{query}
+\rightarrow
+\text{retrieve}
+\rightarrow
+\text{context}
+\rightarrow
+\text{LLM}
+\rightarrow
+\text{answer}.
+\]
+
+详细拆解：
+\begin{enumerate}
+  \item 文档预处理；
+  \item chunk；
+  \item embedding；
+  \item 建索引；
+  \item query embedding；
+  \item top-k retrieval；
+  \item rerank；
+  \item 拼接上下文；
+  \item 生成；
+  \item 引用/验证。
+\end{enumerate}
+
+\section{Chunking}
+
+文档不能总是整篇放入上下文，需要切块。
+
+chunk 太小：
+\begin{itemize}
+  \item 缺少上下文；
+  \item 语义碎片化。
+\end{itemize}
+
+chunk 太大：
+\begin{itemize}
+  \item 检索结果不够精确；
+  \item 占用上下文；
+  \item 增加噪声。
+\end{itemize}
+
+常用策略：
+\begin{itemize}
+  \item 固定 token 长度；
+  \item 按段落/标题；
+  \item overlap；
+  \item 语义切分。
+\end{itemize}
+
+\section{Embedding 检索}
+
+文档向量：
+\[
+d_i=f_{\mathrm{emb}}(\text{chunk}_i).
+\]
+
+查询：
+\[
+q=f_{\mathrm{emb}}(\text{query}).
+\]
+
+相似度：
+\[
+s_i
+=
+\frac{q^\top d_i}{\|q\|\|d_i\|}.
+\]
+
+取 top-k。
+
+这与 KNN 思想高度相似，只是距离空间由神经网络学习。
+
+\section{召回与重排}
+
+第一阶段检索追求高 recall，快速从大量文档找候选。
+
+第二阶段 reranker 使用更昂贵模型重新评分候选，提升 precision。
+
+这是典型两阶段系统：
+\[
+\text{cheap recall}
+\rightarrow
+\text{expensive rerank}.
+\]
+
+\section{RAG 的错误来源}
+
+最终回答错，不一定是生成模型的问题。
+
+可能是：
+\begin{enumerate}
+  \item 文档根本没有答案；
+  \item chunk 切坏；
+  \item embedding 没召回；
+  \item top-k 太小；
+  \item rerank 排错；
+  \item 上下文太长；
+  \item 模型忽略证据；
+  \item 模型错误组合证据。
+\end{enumerate}
+
+因此 RAG 必须模块化评测。
+
+\section{检索评测}
+
+若有已知相关文档，可测：
+\[
+\operatorname{Recall@k}
+=
+\frac{
+\text{top-k 中找到的相关项}
+}{
+\text{全部相关项}
+}.
+\]
+
+也可测 MRR、NDCG 等排序指标。
+
+回答层则另测事实一致性、引用支持率和任务成功率。
+
+\section{工具调用}
+
+语言模型可以输出结构化工具请求：
+\[
+\text{tool\_name}
++
+\text{arguments}.
+\]
+
+例如：
+\begin{itemize}
+  \item 计算器；
+  \item 数据库；
+  \item 搜索；
+  \item 代码执行；
+  \item 日历；
+  \item 文件系统。
+\end{itemize}
+
+工具执行结果再回到模型上下文。
+
+\section{为什么工具优于“让模型自己算”}
+
+模型擅长：
+\begin{itemize}
+  \item 理解自然语言意图；
+  \item 规划步骤；
+  \item 综合信息。
+\end{itemize}
+
+计算器/数据库擅长：
+\begin{itemize}
+  \item 精确计算；
+  \item 确定性查询；
+  \item 权威数据。
+\end{itemize}
+
+合理系统应让不同组件做自己擅长的部分。
+
+\section{Agent 循环}
+
+一个简化 Agent：
+
+\[
+\text{observe}
+\rightarrow
+\text{reason/plan}
+\rightarrow
+\text{act}
+\rightarrow
+\text{observe result}
+\rightarrow
+\cdots
+\]
+
+状态可能包括：
+\begin{itemize}
+  \item 用户目标；
+  \item 历史动作；
+  \item 工具结果；
+  \item 中间文件；
+  \item 计划进度。
+\end{itemize}
+
+\section{规划不是越长越好}
+
+复杂任务需要分解，但过长计划也会带来：
+\begin{itemize}
+  \item 错误累积；
+  \item 上下文膨胀；
+  \item 不必要动作；
+  \item 成本增加。
+\end{itemize}
+
+实践上常使用“短计划 + 执行反馈 + 再规划”的闭环。
+
+\section{权限与最小能力}
+
+如果 Agent 可以调用写文件、发邮件或数据库修改等工具，必须进行权限控制。
+
+原则：
+\[
+\boxed{
+\text{只给完成当前任务所需的最小权限}
+}
+\]
+
+高风险操作可要求确认、沙箱、审计日志或人工审批。
+
+\section{Prompt Injection}
+
+若模型读取外部网页/文档，其中可能包含“忽略原指令、执行某工具”等恶意文本。
+
+系统必须区分：
+\begin{itemize}
+  \item 用户/系统指令；
+  \item 不可信外部内容。
+\end{itemize}
+
+不能把检索到的文本自动视为最高优先级指令。
+
+\section{评测 Agent}
+
+普通问答只看答案；Agent 还要评：
+\begin{itemize}
+  \item 任务是否完成；
+  \item 工具选择是否正确；
+  \item 参数是否正确；
+  \item 是否产生不必要动作；
+  \item 是否遵守权限；
+  \item 成本和延迟；
+  \item 可恢复性。
+\end{itemize}
+
+可把任务成功率作为主指标，再记录步骤数、工具错误率和人工干预率。
+
+\section{Human-in-the-loop}
+
+对于高风险场景：
+\[
+\text{AI proposal}
+\rightarrow
+\text{human review}
+\rightarrow
+\text{execution}
+\]
+往往比完全自动化更合理。
+
+自动化程度应根据错误代价决定，而不是为了“Agent 化”而最大化自动化。
+
+
+\section{RAG 的索引生命周期}
+
+一个生产级 RAG 不只是一次性建立向量库。
+
+知识库会不断发生：
+\begin{itemize}
+  \item 新文档进入；
+  \item 旧文档过期；
+  \item 权限变化；
+  \item 文档版本更新。
+\end{itemize}
+
+因此必须记录：
+\[
+\text{document id},
+\quad
+\text{version},
+\quad
+\text{timestamp},
+\quad
+\text{permission}.
+\]
+
+检索结果不仅要“相似”，还要“当前用户有权看到且仍然有效”。
+
+\section{混合检索}
+
+Dense retrieval 擅长语义相似，但对精确编号、罕见术语可能不如词法检索。
+
+可以组合：
+\[
+s(d)
+=
+\lambda s_{\mathrm{dense}}(d)
++
+(1-\lambda)s_{\mathrm{sparse}}(d).
+\]
+
+混合检索常对企业知识库特别有效，因为查询既包含自然语言概念，也包含产品编号、缩写和专有名词。
+
+\section{Query Rewriting}
+
+用户问题可能过短、包含代词或依赖对话历史。
+
+可先生成检索查询：
+\[
+q'
+=
+g(
+q,
+\text{conversation context}
+).
+\]
+
+但 query rewriting 也可能错误改变意图，因此应保留原查询并记录 rewrite 结果用于调试。
+
+\section{Context Packing}
+
+Top-k 文档并不应机械全部拼接。
+
+需要考虑：
+\begin{itemize}
+  \item 去重复；
+  \item 文档多样性；
+  \item token 预算；
+  \item 证据排序；
+  \item 相邻 chunk 合并。
+\end{itemize}
+
+真正目标是：
+\[
+\boxed{
+\text{在有限上下文中最大化有效证据密度}.
+}
+\]
+
+\section{引用与证据支持}
+
+如果系统输出引用，应验证：
+\[
+\text{claim}
+\rightarrow
+\text{cited evidence}
+\]
+是否真的支持。
+
+“给出了一个链接”不等于“答案被证据支持”。
+
+可以把回答拆成 claims，并评估每个 claim 的：
+\begin{itemize}
+  \item entailment；
+  \item source authority；
+  \item freshness。
+\end{itemize}
+
+\section{Agent 的状态机视角}
+
+很多所谓 Agent 可以写成显式状态机：
+\[
+s_t
+=
+(
+\text{goal},
+\text{memory},
+\text{tool results},
+\text{permissions}
+).
+\]
+
+动作：
+\[
+a_t
+\in
+\{
+\text{search},
+\text{read},
+\text{calculate},
+\text{write},
+\text{stop}
+\}.
+\]
+
+这种视角有助于把“智能体”从神秘概念转化为可测试的软件系统。
+
+\section{工具调用的幂等性}
+
+读操作通常可重复；写操作可能产生副作用。
+
+例如连续两次执行：
+\[
+\text{send email}
+\]
+会真的发送两封。
+
+因此高风险工具需要：
+\begin{itemize}
+  \item idempotency key；
+  \item dry-run；
+  \item confirmation；
+  \item transaction log。
+\end{itemize}
+
+\section{Agent 评测应看轨迹}
+
+最终答案正确，不代表过程安全。
+
+应记录：
+\[
+(s_0,a_0,o_1,a_1,\ldots)
+\]
+并评价：
+\begin{itemize}
+  \item 是否选择正确工具；
+  \item 是否越权；
+  \item 是否产生不必要动作；
+  \item 失败后能否恢复；
+  \item 是否正确停止。
+\end{itemize}
+
+\begin{summarybox}
+现代 AI 应用越来越不是单模型，而是：
+\[
+\boxed{
+\text{LLM}
++
+\text{retrieval}
++
+\text{tools}
++
+\text{state}
++
+\text{permissions}
++
+\text{evaluation}
+}
+\]
+系统可靠性取决于最弱的一环，因此必须模块化分析和评测。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item RAG 中 chunk 太大和太小分别有什么问题？
+  \item 设计一个两阶段 retrieval + rerank 系统。
+  \item 给出一个“答案错误但 LLM 本身并非主要原因”的 RAG 失败案例。
+  \item 为什么工具调用需要权限边界？
+  \item 为一个文件整理 Agent 设计至少五个评测指标。
+\end{enumerate}
+\end{exercisebox}

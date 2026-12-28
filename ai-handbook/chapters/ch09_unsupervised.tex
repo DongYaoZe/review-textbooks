@@ -1,0 +1,334 @@
+\chapter{聚类、降维与无监督学习}
+\chapterlead{没有标签时，机器仍然可以学习：发现群体结构、压缩数据、估计低维表示，或者构造后续监督任务更有用的特征。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解 K-means 的目标函数和迭代算法；
+  \item 理解 PCA 的方差最大化与低秩近似视角；
+  \item 理解聚类评价的困难；
+  \item 区分降维、可视化与表示学习；
+  \item 理解无监督学习中“结构”依赖建模假设。
+\end{enumerate}
+\end{learninggoals}
+
+\section{无监督学习的问题}
+
+只有：
+\[
+\{x_i\}_{i=1}^{N},
+\]
+没有目标 $y_i$。
+
+“学到什么”不再唯一。可能目标包括：
+\begin{itemize}
+  \item 聚类；
+  \item 降维；
+  \item 密度估计；
+  \item 异常检测；
+  \item 表示学习。
+\end{itemize}
+
+\begin{intuitionbox}
+没有标签不代表没有假设。K-means 假设欧氏距离和球状簇有意义，PCA 假设主要结构由线性低维子空间描述。无监督学习的结果高度依赖这些归纳偏置。
+\end{intuitionbox}
+
+\section{K-means}
+
+目标：
+\[
+\min_{\mu_1,\ldots,\mu_K}
+\sum_{i=1}^{N}
+\min_k
+\|x_i-\mu_k\|_2^2.
+\]
+
+算法交替两步。
+
+\subsection{Assignment}
+
+\[
+c_i
+=
+\argmin_k
+\|x_i-\mu_k\|^2.
+\]
+
+\subsection{Update}
+
+\[
+\mu_k
+=
+\frac{
+\sum_i
+\mathbf1[c_i=k]x_i
+}{
+\sum_i
+\mathbf1[c_i=k]
+}.
+\]
+
+两步都会使目标函数不增，因此迭代会收敛到局部最优。
+
+\section{初始化的重要性}
+
+随机初始化可能产生很差局部最优。
+
+K-means++ 通过偏好远离已有中心的点进行初始化，通常更稳定。
+
+实践中常多次随机重启，选择目标函数最低结果。
+
+\section{K 怎么选}
+
+可参考：
+\begin{itemize}
+  \item elbow curve；
+  \item silhouette score；
+  \item 下游任务效果；
+  \item 领域知识。
+\end{itemize}
+
+不存在完全通用的“正确簇数”，因为聚类本身依赖尺度和定义。
+
+\section{聚类的局限}
+
+如果簇是：
+\begin{itemize}
+  \item 非球状；
+  \item 密度差异大；
+  \item 尺度差异大；
+\end{itemize}
+K-means 可能失败。
+
+其他方法如层次聚类、DBSCAN、Gaussian Mixture 对结构有不同假设。
+
+\section{PCA}
+
+中心化数据：
+\[
+X\in\R^{N\times D}.
+\]
+
+希望找到单位方向 $v$，使投影方差最大：
+\[
+\max_{\|v\|=1}
+v^\top
+\Sigma
+v,
+\]
+其中：
+\[
+\Sigma
+=
+\frac1N
+X^\top X.
+\]
+
+解是协方差矩阵最大特征值对应的特征向量。
+
+多个主成分对应前 $k$ 个特征向量。
+
+\section{PCA 作为重构}
+
+投影矩阵：
+\[
+W\in\R^{D\times k}.
+\]
+
+低维：
+\[
+Z=XW.
+\]
+
+重构：
+\[
+\hat X=ZW^\top.
+\]
+
+PCA 也可写成：
+\[
+\min_{W^\top W=I}
+\|X-XWW^\top\|_F^2.
+\]
+
+因此它是最佳线性低秩近似之一。
+
+\section{SVD 视角}
+
+奇异值分解：
+\[
+X
+=
+U\Sigma V^\top.
+\]
+
+截断前 $k$ 个奇异值：
+\[
+X_k
+=
+U_k\Sigma_kV_k^\top.
+\]
+
+这提供直接的低秩近似。
+
+\section{标准化与 PCA}
+
+若不同维量纲差别很大，PCA 可能被高方差量纲主导。
+
+是否标准化取决于“绝对方差是否具有意义”。
+
+例如像素强度可以直接中心化；不同单位的表格特征常应标准化。
+
+\section{降维与可视化}
+
+二维/三维可视化很有吸引力，但要谨慎：
+\begin{itemize}
+  \item 投影必然丢信息；
+  \item 距离关系可能被扭曲；
+  \item 图上“看起来有簇”不等于原空间有清晰分类边界。
+\end{itemize}
+
+t-SNE、UMAP 更强调局部结构，适合探索，但不应把图形直接解释成严格概率结论。
+
+\section{异常检测}
+
+一种简单思路是学习正常数据的分布或低维结构。
+
+如果新样本：
+\begin{itemize}
+  \item 到最近簇中心很远；
+  \item 重构误差很大；
+  \item 似然很低；
+\end{itemize}
+可能是异常。
+
+但异常检测尤其需要领域判断，因为“罕见”不一定“错误”。
+
+\section{无监督到自监督}
+
+传统无监督常直接优化聚类或重构目标。现代大规模表示学习则更多构造预训练任务：
+\begin{itemize}
+  \item 遮挡预测；
+  \item 对比学习；
+  \item 下一 token 预测；
+  \item 图像 patch 重构。
+\end{itemize}
+
+它们不依赖昂贵人工标签，却能产生可迁移表示。
+
+
+\section{Gaussian Mixture Model}
+
+K-means 对每个样本给出硬簇：
+\[
+c_i\in\{1,\ldots,K\}.
+\]
+
+Gaussian Mixture Model 使用软概率：
+\[
+p(x)
+=
+\sum_{k=1}^{K}
+\pi_k
+\mathcal N(
+x;\mu_k,\Sigma_k
+).
+\]
+
+后验责任度：
+\[
+r_{ik}
+=
+p(z_i=k\mid x_i).
+\]
+
+因此一个样本可以对多个簇具有不同概率，而不必被强行二选一。
+
+\section{EM 算法}
+
+隐变量 \(z_i\) 不可观测时，Expectation-Maximization 交替：
+
+E-step：
+\[
+q(z)
+\leftarrow
+p(z\mid x,\theta^{old}).
+\]
+
+M-step：
+\[
+\theta^{new}
+=
+\argmax_\theta
+\E_{q(z)}
+[
+\log p(x,z\mid\theta)
+].
+\]
+
+GMM 的均值、协方差和混合权重可以由责任度加权更新。
+
+EM 是“隐变量推断 + 参数优化”交替进行的经典范式。
+
+\section{PCA 与概率模型}
+
+PCA 可以从最大方差、最小重构误差和 SVD 三个角度理解。
+
+进一步假设：
+\[
+x
+=
+Wz+\mu+\epsilon,
+\]
+\[
+z\sim\mathcal N(0,I),
+\qquad
+\epsilon\sim\mathcal N(0,\sigma^2I),
+\]
+就得到 Probabilistic PCA。
+
+这表明降维也可以被解释为隐变量生成模型。
+
+\section{聚类没有天然“真标签”}
+
+无监督任务最容易出现的误区是：
+\begin{quote}
+“算法分出了三个簇，所以数据天然有三个类型。”
+\end{quote}
+
+实际上聚类结果取决于：
+\begin{itemize}
+  \item 表示；
+  \item 距离；
+  \item 算法；
+  \item 超参数；
+  \item 数据采样。
+\end{itemize}
+
+聚类是模型假设与数据共同产生的结构，而不是自动发现唯一客观类别。
+
+\section{表示学习改变聚类问题}
+
+在原始像素空间做 K-means 可能毫无意义；在预训练 embedding 上却可能形成语义簇。
+
+因此现代无监督学习常分成：
+\[
+\text{learn representation}
+\rightarrow
+\text{cluster/search/analyze}.
+\]
+
+这说明“先学好距离空间”往往比选择哪个聚类算法更关键。
+
+\begin{summarybox}
+无监督学习并不是“让数据自己说话”。算法总会通过距离、分布、重构或预训练任务加入某种结构假设。理解这个假设，比只看聚类图更重要。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 证明 K-means 的中心更新是固定簇分配下平方距离目标的最优解。
+  \item 为什么 K-means 对特征尺度敏感？
+  \item 从最大方差视角解释 PCA。
+  \item PCA 和自编码器有哪些相似与不同？
+  \item 为什么二维可视化图不能直接证明“数据天然分成若干类”？
+\end{enumerate}
+\end{exercisebox}

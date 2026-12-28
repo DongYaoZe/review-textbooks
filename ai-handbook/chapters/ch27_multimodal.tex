@@ -1,0 +1,345 @@
+\chapter{多模态学习与视觉语言模型}
+\chapterlead{现实世界的信息同时存在于文字、图像、语音、视频与传感器中。多模态学习研究如何分别编码这些信号，再让不同模态在共同表示空间中对齐、交互与生成。}
+
+\begin{learninggoals}
+\begin{enumerate}
+\item 理解模态表示、跨模态对齐与融合；
+\item 理解图文对比学习和共享 embedding；
+\item 理解 cross-attention 与视觉语言模型；
+\item 理解多模态数据的缺失、分辨率和成本问题；
+\item 理解 grounding、多模态幻觉与评测。
+\end{enumerate}
+\end{learninggoals}
+
+\section{什么是多模态学习}
+
+常见模态包括文本、图像、音频、视频、传感器、图和表格。不同模态的数据结构并不相同：
+\[
+\text{text}:(T),\qquad
+\text{image}:(C,H,W),\qquad
+\text{audio}:(T_a,F).
+\]
+
+因此通常先用模态专用 encoder：
+\[
+z_m=f_m(x_m),
+\]
+再设计跨模态融合。
+
+\section{多模态任务}
+
+多模态理解包括视觉问答、图表理解、图文检索和医学多源诊断；多模态生成包括图像描述、文本生成图像、语音生成以及视频理解与生成。
+
+这些任务可以统一理解为：
+\[
+\text{多个信息源}
+\rightarrow
+\text{共享或交互表示}
+\rightarrow
+\text{预测/生成}.
+\]
+
+\section{早期融合与晚期融合}
+
+早期融合先拼接：
+\[
+z=[z^{(1)};z^{(2)};\cdots],
+\]
+然后进入共享网络。它允许较早交互，但对模态尺度、长度和缺失较敏感。
+
+晚期融合让各模态独立预测：
+\[
+p_m(y\mid x_m),
+\]
+再组合：
+\[
+p(y)=\sum_m\alpha_m p_m(y).
+\]
+
+晚期融合模块独立、鲁棒，但细粒度跨模态交互较弱。
+
+\section{共享表示空间}
+
+图像 encoder：
+\[
+z_I=f_I(I),
+\]
+文本 encoder：
+\[
+z_T=f_T(T).
+\]
+
+我们希望匹配图文相似度高：
+\[
+\operatorname{sim}(z_I,z_T),
+\]
+不匹配图文相似度低。
+
+若 embedding 归一化，常使用 cosine similarity 或点积。
+
+\section{图文对比学习}
+
+一个 batch 包含 \(N\) 个匹配图文对。定义：
+\[
+s_{ij}
+=
+\frac{z_i^{I\top}z_j^T}{\tau}.
+\]
+
+图到文损失：
+\[
+L_{I\rightarrow T}
+=
+-\frac1N
+\sum_i
+\log
+\frac{\exp(s_{ii})}
+{\sum_j\exp(s_{ij})}.
+\]
+
+文到图同理，最终：
+\[
+L=
+\frac12
+\left(
+L_{I\rightarrow T}
++
+L_{T\rightarrow I}
+\right).
+\]
+
+这种训练让图像和语言共享一个可比较的语义空间。
+
+\section{Zero-Shot 分类}
+
+若类别文本为 \(c_1,\ldots,c_K\)，可以构造多个文本描述并编码为：
+\[
+z_1^T,\ldots,z_K^T.
+\]
+
+给定图像表示 \(z_I\)，预测：
+\[
+\hat y
+=
+\argmax_k
+\operatorname{sim}(z_I,z_k^T).
+\]
+
+分类器因此不必完全限制在训练时固定的线性分类头上。
+
+\section{Cross-Attention}
+
+若图像 token：
+\[
+V:(N,T_v,D),
+\]
+文本 token：
+\[
+T:(N,T_t,D),
+\]
+可以用文本产生 Query，用视觉产生 Key 和 Value：
+\[
+Q=TW_Q,\qquad
+K=VW_K,\qquad
+V'=VW_V.
+\]
+
+于是：
+\[
+O
+=
+\softmax
+\left(
+\frac{QK^\top}{\sqrt d}
+\right)V'.
+\]
+
+每个文本位置可以动态读取相关视觉区域。
+
+\section{视觉接入语言模型}
+
+常见视觉语言架构：
+\[
+\text{image}
+\rightarrow
+\text{vision encoder}
+\rightarrow
+\text{projector}
+\rightarrow
+\text{language model}.
+\]
+
+若视觉维度为 \(D_v\)，语言模型维度为 \(D_l\)，projector 学习：
+\[
+P:\R^{D_v}\rightarrow\R^{D_l}.
+\]
+
+它不仅改变 shape，也承担表示对齐。
+
+\section{多模态指令微调}
+
+预训练对齐不等于自然语言指令遵循。可以使用：
+\[
+(\text{image},\text{instruction},\text{response})
+\]
+进行指令微调。
+
+任务可包括：
+\begin{itemize}
+\item 图像问答；
+\item OCR 与文档理解；
+\item 图表推理；
+\item 视觉描述；
+\item 空间关系分析。
+\end{itemize}
+
+\section{视觉 Token 成本}
+
+高分辨率图像切成 patch 后：
+\[
+T_v
+=
+\frac{H}{P}
+\cdot
+\frac{W}{P}.
+\]
+
+若图像为 \(1024\times1024\)，patch 为 \(16\times16\)，则：
+\[
+T_v=64^2=4096.
+\]
+
+标准 attention 的二次复杂度使高分辨率视觉输入非常昂贵，因此常使用下采样、token pooling、动态分辨率或稀疏交互。
+
+\section{视频的时空成本}
+
+视频增加时间维：
+\[
+X:(T,C,H,W).
+\]
+
+若每一帧都产生大量 patch token，总 token 数近似：
+\[
+T_{\mathrm{all}}
+=
+T
+\cdot
+\frac{H}{P}
+\cdot
+\frac{W}{P}.
+\]
+
+因此视频模型必须同时压缩时间和空间，并处理事件顺序与长程关系。
+
+\section{音频与语音}
+
+音频可直接建模波形，也常转换为时频表示：
+\[
+X:(T,F).
+\]
+
+语音识别：
+\[
+\text{audio}\rightarrow\text{text}.
+\]
+
+语音合成：
+\[
+\text{text}\rightarrow
+\text{acoustic representation}
+\rightarrow
+\text{waveform}.
+\]
+
+现代多模态系统也在探索统一的离散/连续音频表示。
+
+\section{缺失模态}
+
+部署时模态可能缺失。例如影像存在，但某项化验缺失。
+
+训练时可使用：
+\begin{itemize}
+\item modality dropout；
+\item 缺失标记；
+\item 独立 encoder 与鲁棒融合；
+\item 显式 imputation。
+\end{itemize}
+
+如果模型只在“所有模态永远完整”的数据上训练，现实鲁棒性通常不足。
+
+\section{多模态幻觉}
+
+视觉语言模型可能描述图中不存在的对象。原因可能包括：
+\begin{itemize}
+\item 语言先验强于视觉证据；
+\item 视觉分辨率不足；
+\item 图文训练数据存在偏差；
+\item decoder 偏好流畅补全。
+\end{itemize}
+
+因此多模态系统必须评价 grounding，而不能只评价语言流畅性。
+
+\section{Grounding}
+
+Grounding 要求文本输出与具体输入证据对应。
+
+例如把短语关联到：
+\[
+\text{bounding box}
+\quad\text{或}\quad
+\text{segmentation mask}.
+\]
+
+这使“模型为什么说有这个对象”获得更明确空间证据。
+
+\section{多模态评测}
+
+应分别评价：
+\begin{itemize}
+\item 感知：是否看清/听清；
+\item 识别：对象和属性；
+\item 关系：空间与时间关系；
+\item 推理：能否组合多条证据；
+\item 生成：语言质量；
+\item grounding：输出是否由输入支持；
+\item 安全：隐私与敏感内容。
+\end{itemize}
+
+\section{多模态与具身智能}
+
+如果模型进一步接收机器人传感器并输出动作，多模态学习就连接到具身智能：
+\[
+\text{perception}
+\rightarrow
+\text{world representation}
+\rightarrow
+\text{planning}
+\rightarrow
+\text{action}.
+\]
+
+这比静态视觉问答更强调实时性、物理约束和安全。
+
+\begin{summarybox}
+多模态学习的核心是三个层次：
+\[
+\boxed{
+\text{模态内表示}
+\rightarrow
+\text{跨模态对齐}
+\rightarrow
+\text{跨模态交互与生成}.
+}
+\]
+对齐决定不同模态是否“说的是同一件事”，交互决定模型能否真正联合推理。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+\item 比较 early fusion 与 late fusion。
+\item 推导 batch 图文对比损失的矩阵 shape。
+\item 为什么高分辨率图像会使视觉 token 成本迅速增加？
+\item 设计一个检验视觉语言模型是否真正使用图像的对照实验。
+\item 为缺失模态场景设计训练和评测方案。
+\end{enumerate}
+\end{exercisebox}

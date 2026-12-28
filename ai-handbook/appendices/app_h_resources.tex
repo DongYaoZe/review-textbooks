@@ -1,0 +1,260 @@
+\chapter{公开数据集、基准任务与进一步学习地图}
+
+本附录不给出“唯一推荐榜单”，而提供按任务类型组织的数据与学习入口。实际使用任何数据集前，都应再次确认其当前许可证、访问条件、隐私和研究用途要求。
+
+\section{表格数据}
+
+适合学习：
+\begin{itemize}
+\item 缺失值；
+\item 类别特征；
+\item 线性/树模型；
+\item calibration；
+\item 数据泄漏。
+\end{itemize}
+
+可寻找：
+\begin{itemize}
+\item UCI Machine Learning Repository 中的经典数据；
+\item Kaggle 上明确许可证的小型教学数据；
+\item scikit-learn 自带 toy datasets。
+\end{itemize}
+
+\section{图像分类}
+
+经典教学：
+\begin{itemize}
+\item MNIST/Fashion-MNIST；
+\item CIFAR-10/CIFAR-100。
+\end{itemize}
+
+适合：
+\[
+\text{MLP}
+\rightarrow
+\text{CNN}
+\rightarrow
+\text{augmentation}
+\rightarrow
+\text{ResNet}.
+\]
+
+\section{检测与分割}
+
+常见大规模基准包括 COCO 等。初学实践也可以使用自建少量标注或小规模开源子集，以降低下载和训练成本。
+
+重要的不是数据越大越好，而是掌握：
+\begin{itemize}
+\item box/mask 数据格式；
+\item IoU；
+\item mAP/mIoU；
+\item 标注可视化；
+\item 错误案例。
+\end{itemize}
+
+\section{文本}
+
+可从：
+\begin{itemize}
+\item 情感分类；
+\item 新闻分类；
+\item 命名实体识别；
+\item 问答；
+\item 摘要
+\end{itemize}
+逐步学习。
+
+使用公开文本时尤其需要关注：
+\begin{itemize}
+\item 许可证；
+\item 个人隐私；
+\item 网络内容再分发限制；
+\item benchmark contamination。
+\end{itemize}
+
+\section{图数据}
+
+典型教学任务：
+\begin{itemize}
+\item Cora/Citeseer 类 citation graph；
+\item 分子性质预测；
+\item link prediction；
+\item traffic graph。
+\end{itemize}
+
+图数据实验必须先明确 transductive/inductive 和 split protocol。
+
+\section{时间序列}
+
+适合的数据：
+\begin{itemize}
+\item 能耗；
+\item 气象；
+\item 交通；
+\item 传感器；
+\item 销量。
+\end{itemize}
+
+应优先建立：
+\[
+\text{naive}
+\quad\text{和}\quad
+\text{seasonal naive}
+\]
+基线。
+
+\section{强化学习}
+
+教学环境通常从：
+\begin{itemize}
+\item multi-armed bandit；
+\item gridworld；
+\item CartPole 类低维控制
+\end{itemize}
+开始。
+
+先验证 Bellman/Q-learning/policy gradient，再进入高维环境。
+
+\section{RAG 自建数据}
+
+RAG 最适合用自己能理解的文档做教学：
+\begin{itemize}
+\item 课程讲义；
+\item 项目文档；
+\item 产品手册；
+\item 论文摘要；
+\item 公开制度文件。
+\end{itemize}
+
+这样可以人工判断“检索结果是否真的相关”，比盲目使用巨大文库更适合学习。
+
+\section{学习地图：数学}
+
+如果线性代数不牢：
+\[
+\text{vector}
+\rightarrow
+\text{matrix}
+\rightarrow
+\text{eigen/SVD}
+\rightarrow
+\text{matrix calculus}.
+\]
+
+概率：
+\[
+\text{conditional probability}
+\rightarrow
+\text{Bayes}
+\rightarrow
+\text{expectation}
+\rightarrow
+\text{likelihood}
+\rightarrow
+\text{graphical model}.
+\]
+
+优化：
+\[
+\text{derivative}
+\rightarrow
+\text{gradient}
+\rightarrow
+\text{SGD}
+\rightarrow
+\text{momentum/Adam}
+\rightarrow
+\text{curvature}.
+\]
+
+\section{学习地图：模型}
+
+推荐主线：
+\[
+\text{Linear}
+\rightarrow
+\text{MLP}
+\rightarrow
+\text{CNN/RNN}
+\rightarrow
+\text{Attention}
+\rightarrow
+\text{Transformer}.
+\]
+
+专题分支：
+\[
+\text{Graph}
+\rightarrow
+\text{GNN},
+\]
+\[
+\text{Generation}
+\rightarrow
+\text{VAE/GAN/Diffusion},
+\]
+\[
+\text{Decision}
+\rightarrow
+\text{RL}.
+\]
+
+\section{学习地图：工程}
+
+\[
+\text{Python}
+\rightarrow
+\text{NumPy}
+\rightarrow
+\text{PyTorch}
+\rightarrow
+\text{Dataset/Loader}
+\rightarrow
+\text{Experiment}
+\rightarrow
+\text{Deployment}
+\rightarrow
+\text{MLOps}.
+\]
+
+\section{学习地图：现代基础模型}
+
+\[
+\text{Transformer}
+\rightarrow
+\text{pretraining}
+\rightarrow
+\text{instruction tuning}
+\rightarrow
+\text{retrieval/tools}
+\rightarrow
+\text{agent systems}
+\rightarrow
+\text{evaluation/safety}.
+\]
+
+\section{如何阅读论文}
+
+建议按以下问题做一页 paper note：
+\begin{enumerate}
+\item 它解决什么具体限制？
+\item baseline 是什么？
+\item 新模块输入输出 shape 是什么？
+\item 损失改变了什么？
+\item 计算量增加多少？
+\item 实验真正支持了哪条主张？
+\item 哪些结论仍未被验证？
+\end{enumerate}
+
+\section{如何判断“新方法”是否值得学}
+
+不要只看社交媒体热度。问：
+\begin{itemize}
+\item 是否改变基础假设？
+\item 是否在公平预算下显著改善？
+\item 是否被多个独立实验复现？
+\item 是否降低成本或扩大能力边界？
+\item 是否只是工程组合而没有新的普遍结论？
+\end{itemize}
+
+对初学者来说，掌握稳定思想比追逐所有最新缩写更重要。

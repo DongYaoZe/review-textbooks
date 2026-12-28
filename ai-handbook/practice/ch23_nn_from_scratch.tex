@@ -1,0 +1,778 @@
+\chapter{从零实现神经网络与优化器}
+\chapterlead{这一章是理解深度学习代码的核心。我们暂时不用自动微分，而是亲手实现 forward、cache、backward、梯度检查、两层网络与 Adam。掌握一次，之后使用 PyTorch 才不会把 \texttt{loss.backward()} 当作魔法。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 实现 affine、ReLU、Softmax 的 forward/backward；
+  \item 理解 cache 为什么存在；
+  \item 组装两层与任意深度 MLP；
+  \item 实现 SGD、Momentum、RMSProp、Adam；
+  \item 用梯度检查和小数据过拟合验证网络。
+\end{enumerate}
+\end{learninggoals}
+
+\section{统一层接口}
+
+推荐每一层都使用：
+\[
+\text{forward}(x,\theta)
+\rightarrow
+(out,cache)
+\]
+以及：
+\[
+\text{backward}(dout,cache)
+\rightarrow
+(dx,d\theta).
+\]
+
+这样复杂网络只是层的组合。
+
+\section{Affine 前向}
+
+输入可能不是二维，例如：
+\[
+x:(N,C,H,W).
+\]
+
+先拉平：
+\begin{lstlisting}
+def affine_forward(x, w, b):
+    x_row = x.reshape(
+        x.shape[0],
+        -1
+    )
+
+    out = x_row @ w + b
+
+    cache = (x, w, b)
+
+    return out, cache
+\end{lstlisting}
+
+若拉平后：
+\[
+x_{\mathrm{row}}:(N,D),
+\quad
+w:(D,H),
+\]
+输出：
+\[
+out:(N,H).
+\]
+
+\section{Affine 反向}
+
+\[
+Y=XW+b.
+\]
+
+给定：
+\[
+dY:(N,H),
+\]
+则：
+\[
+dX=dYW^\top,
+\]
+\[
+dW=X^\top dY,
+\]
+\[
+db=\sum_i dY_i.
+\]
+
+\begin{lstlisting}
+def affine_backward(dout, cache):
+    x, w, b = cache
+
+    x_row = x.reshape(
+        x.shape[0],
+        -1
+    )
+
+    dx_row = dout @ w.T
+
+    dx = dx_row.reshape(
+        x.shape
+    )
+
+    dw = x_row.T @ dout
+
+    db = np.sum(
+        dout,
+        axis=0
+    )
+
+    return dx, dw, db
+\end{lstlisting}
+
+\section{ReLU}
+
+\begin{lstlisting}
+def relu_forward(x):
+    out = np.maximum(0, x)
+    cache = x
+
+    return out, cache
+\end{lstlisting}
+
+反向：
+\begin{lstlisting}
+def relu_backward(dout, cache):
+    x = cache
+
+    dx = dout * (x > 0)
+
+    return dx
+\end{lstlisting}
+
+\section{Softmax Loss}
+
+\begin{lstlisting}
+def softmax_loss(scores, y):
+    N = scores.shape[0]
+
+    shifted = scores - np.max(
+        scores,
+        axis=1,
+        keepdims=True
+    )
+
+    exp_scores = np.exp(shifted)
+
+    probs = exp_scores / np.sum(
+        exp_scores,
+        axis=1,
+        keepdims=True
+    )
+
+    loss = -np.mean(
+        np.log(
+            probs[
+                np.arange(N),
+                y
+            ]
+        )
+    )
+
+    dscores = probs.copy()
+
+    dscores[
+        np.arange(N),
+        y
+    ] -= 1
+
+    dscores /= N
+
+    return loss, dscores
+\end{lstlisting}
+
+\section{组合层}
+
+常用组合：
+\[
+\text{Affine}\rightarrow\text{ReLU}.
+\]
+
+\begin{lstlisting}
+def affine_relu_forward(
+    x,
+    w,
+    b
+):
+    a, fc_cache = affine_forward(
+        x,
+        w,
+        b
+    )
+
+    out, relu_cache = relu_forward(
+        a
+    )
+
+    cache = (
+        fc_cache,
+        relu_cache
+    )
+
+    return out, cache
+\end{lstlisting}
+
+反向：
+\begin{lstlisting}
+def affine_relu_backward(
+    dout,
+    cache
+):
+    fc_cache, relu_cache = cache
+
+    da = relu_backward(
+        dout,
+        relu_cache
+    )
+
+    dx, dw, db = affine_backward(
+        da,
+        fc_cache
+    )
+
+    return dx, dw, db
+\end{lstlisting}
+
+\section{两层网络}
+
+结构：
+\[
+\boxed{
+\text{Affine}
+\rightarrow
+\text{ReLU}
+\rightarrow
+\text{Affine}
+\rightarrow
+\text{Softmax}
+}
+\]
+
+初始化：
+\begin{lstlisting}
+class TwoLayerNet:
+    def __init__(
+        self,
+        input_dim,
+        hidden_dim,
+        num_classes,
+        weight_scale=1e-2,
+        reg=0.0
+    ):
+        self.reg = reg
+
+        self.params = {}
+
+        self.params["W1"] = (
+            weight_scale
+            * np.random.randn(
+                input_dim,
+                hidden_dim
+            )
+        )
+
+        self.params["b1"] = np.zeros(
+            hidden_dim
+        )
+
+        self.params["W2"] = (
+            weight_scale
+            * np.random.randn(
+                hidden_dim,
+                num_classes
+            )
+        )
+
+        self.params["b2"] = np.zeros(
+            num_classes
+        )
+\end{lstlisting}
+
+\section{两层网络前向}
+
+\begin{lstlisting}
+def loss(self, X, y=None):
+    W1 = self.params["W1"]
+    b1 = self.params["b1"]
+    W2 = self.params["W2"]
+    b2 = self.params["b2"]
+
+    hidden, cache1 = (
+        affine_relu_forward(
+            X,
+            W1,
+            b1
+        )
+    )
+
+    scores, cache2 = affine_forward(
+        hidden,
+        W2,
+        b2
+    )
+
+    if y is None:
+        return scores
+\end{lstlisting}
+
+为什么测试时 \texttt{y=None} 直接返回 scores？因为预测不需要计算 loss 和 gradient。
+
+\section{两层网络反向}
+
+继续在 \texttt{loss} 函数中：
+\begin{lstlisting}
+    loss, dscores = softmax_loss(
+        scores,
+        y
+    )
+
+    loss += 0.5 * self.reg * (
+        np.sum(W1 ** 2)
+        + np.sum(W2 ** 2)
+    )
+
+    dhidden, dW2, db2 = (
+        affine_backward(
+            dscores,
+            cache2
+        )
+    )
+
+    dX, dW1, db1 = (
+        affine_relu_backward(
+            dhidden,
+            cache1
+        )
+    )
+
+    grads = {}
+
+    grads["W1"] = (
+        dW1 + self.reg * W1
+    )
+    grads["b1"] = db1
+
+    grads["W2"] = (
+        dW2 + self.reg * W2
+    )
+    grads["b2"] = db2
+
+    return loss, grads
+\end{lstlisting}
+
+\section{梯度检查每一个参数}
+
+\begin{lstlisting}
+for name in model.params:
+    param = model.params[name]
+
+    numeric = eval_numerical_gradient(
+        lambda _: model.loss(
+            X_small,
+            y_small
+        )[0],
+        param
+    )
+
+    loss, grads = model.loss(
+        X_small,
+        y_small
+    )
+
+    print(
+        name,
+        rel_error(
+            numeric,
+            grads[name]
+        )
+    )
+\end{lstlisting}
+
+实际实现数值梯度时要确保函数修改的是当前参数对象；最简单做法是直接在参数数组上做中心差分。
+
+\section{为什么先过拟合极小数据}
+
+取 20--100 个训练样本：
+\begin{lstlisting}
+X_tiny = X_train[:50]
+y_tiny = y_train[:50]
+\end{lstlisting}
+
+用容量足够的网络训练。
+
+若实现正确且超参数合理，训练准确率应显著提高，甚至接近 100\%。
+
+如果小数据都过拟合不了，优先检查：
+\begin{itemize}
+  \item backward；
+  \item 参数是否更新；
+  \item 学习率；
+  \item label；
+  \item 激活是否全死；
+  \item 正则化是否过强。
+\end{itemize}
+
+\section{SGD}
+
+统一优化器接口：
+\begin{lstlisting}
+next_w, config = update(
+    w,
+    dw,
+    config
+)
+\end{lstlisting}
+
+SGD：
+\begin{lstlisting}
+def sgd(w, dw, config=None):
+    if config is None:
+        config = {}
+
+    config.setdefault(
+        "learning_rate",
+        1e-2
+    )
+
+    lr = config["learning_rate"]
+
+    next_w = w - lr * dw
+
+    return next_w, config
+\end{lstlisting}
+
+\section{Momentum}
+
+\begin{lstlisting}
+def sgd_momentum(
+    w,
+    dw,
+    config=None
+):
+    if config is None:
+        config = {}
+
+    config.setdefault(
+        "learning_rate",
+        1e-2
+    )
+
+    config.setdefault(
+        "momentum",
+        0.9
+    )
+
+    config.setdefault(
+        "velocity",
+        np.zeros_like(w)
+    )
+
+    lr = config["learning_rate"]
+    mu = config["momentum"]
+    v = config["velocity"]
+
+    v = mu * v - lr * dw
+
+    next_w = w + v
+
+    config["velocity"] = v
+
+    return next_w, config
+\end{lstlisting}
+
+\section{RMSProp}
+
+\begin{lstlisting}
+def rmsprop(w, dw, config=None):
+    if config is None:
+        config = {}
+
+    config.setdefault(
+        "learning_rate",
+        1e-3
+    )
+    config.setdefault(
+        "decay_rate",
+        0.99
+    )
+    config.setdefault(
+        "epsilon",
+        1e-8
+    )
+    config.setdefault(
+        "cache",
+        np.zeros_like(w)
+    )
+
+    lr = config["learning_rate"]
+    rho = config["decay_rate"]
+    eps = config["epsilon"]
+    cache = config["cache"]
+
+    cache = (
+        rho * cache
+        + (1 - rho) * dw ** 2
+    )
+
+    next_w = (
+        w
+        - lr
+        * dw
+        / (
+            np.sqrt(cache)
+            + eps
+        )
+    )
+
+    config["cache"] = cache
+
+    return next_w, config
+\end{lstlisting}
+
+\section{Adam}
+
+\begin{lstlisting}
+def adam(w, dw, config=None):
+    if config is None:
+        config = {}
+
+    config.setdefault(
+        "learning_rate",
+        1e-3
+    )
+    config.setdefault("beta1", 0.9)
+    config.setdefault("beta2", 0.999)
+    config.setdefault("epsilon", 1e-8)
+    config.setdefault(
+        "m",
+        np.zeros_like(w)
+    )
+    config.setdefault(
+        "v",
+        np.zeros_like(w)
+    )
+    config.setdefault("t", 0)
+
+    lr = config["learning_rate"]
+    beta1 = config["beta1"]
+    beta2 = config["beta2"]
+    eps = config["epsilon"]
+
+    m = config["m"]
+    v = config["v"]
+    t = config["t"] + 1
+
+    m = (
+        beta1 * m
+        + (1 - beta1) * dw
+    )
+
+    v = (
+        beta2 * v
+        + (1 - beta2) * dw ** 2
+    )
+
+    m_hat = m / (
+        1 - beta1 ** t
+    )
+
+    v_hat = v / (
+        1 - beta2 ** t
+    )
+
+    next_w = (
+        w
+        - lr
+        * m_hat
+        / (
+            np.sqrt(v_hat)
+            + eps
+        )
+    )
+
+    config["m"] = m
+    config["v"] = v
+    config["t"] = t
+
+    return next_w, config
+\end{lstlisting}
+
+\section{一个通用训练器}
+
+\begin{lstlisting}
+def train_model(
+    model,
+    X_train,
+    y_train,
+    X_val,
+    y_val,
+    update_rule=adam,
+    learning_rate=1e-3,
+    batch_size=128,
+    num_iters=2000
+):
+    N = X_train.shape[0]
+
+    optim_configs = {
+        name: {
+            "learning_rate":
+                learning_rate
+        }
+        for name in model.params
+    }
+
+    history = {
+        "loss": [],
+        "val_acc": []
+    }
+
+    for t in range(num_iters):
+        idx = np.random.choice(
+            N,
+            batch_size,
+            replace=True
+        )
+
+        X_batch = X_train[idx]
+        y_batch = y_train[idx]
+
+        loss, grads = model.loss(
+            X_batch,
+            y_batch
+        )
+
+        history["loss"].append(loss)
+
+        for name in model.params:
+            next_w, cfg = update_rule(
+                model.params[name],
+                grads[name],
+                optim_configs[name]
+            )
+
+            model.params[name] = next_w
+            optim_configs[name] = cfg
+
+        if t % 100 == 0:
+            scores = model.loss(X_val)
+
+            pred = np.argmax(
+                scores,
+                axis=1
+            )
+
+            acc = np.mean(
+                pred == y_val
+            )
+
+            history["val_acc"].append(
+                acc
+            )
+
+            print(
+                t,
+                f"loss={loss:.4f}",
+                f"val={acc:.3f}"
+            )
+
+    return history
+\end{lstlisting}
+
+\section{任意深度网络如何组织}
+
+如果隐藏层：
+\[
+[D,H_1,H_2,\ldots,H_L,C],
+\]
+参数命名：
+\[
+W_1,b_1,\ldots,W_{L+1},b_{L+1}.
+\]
+
+前向可循环：
+\begin{lstlisting}
+caches = []
+out = X
+
+for layer in range(1, L + 1):
+    out, cache = affine_relu_forward(
+        out,
+        params[f"W{layer}"],
+        params[f"b{layer}"]
+    )
+
+    caches.append(cache)
+\end{lstlisting}
+
+最后一层只 affine。
+
+反向按相反顺序：
+\begin{lstlisting}
+for layer in range(L, 0, -1):
+    dout, dW, db = (
+        affine_relu_backward(
+            dout,
+            caches[layer - 1]
+        )
+    )
+\end{lstlisting}
+
+这就是“模块化网络”的核心。
+
+\section{Dropout 手写}
+
+inverted dropout：
+\begin{lstlisting}
+def dropout_forward(
+    x,
+    keep_prob=0.5,
+    training=True
+):
+    if not training:
+        return x, None
+
+    mask = (
+        np.random.rand(*x.shape)
+        < keep_prob
+    ) / keep_prob
+
+    out = x * mask
+
+    return out, mask
+\end{lstlisting}
+
+反向：
+\begin{lstlisting}
+def dropout_backward(
+    dout,
+    mask
+):
+    return dout * mask
+\end{lstlisting}
+
+梯度检查时应固定 mask 或暂时关闭 Dropout。
+
+\section{实践完成标准}
+
+只有满足下面条件，才算“手写网络真正完成”：
+\begin{enumerate}
+  \item 每层 forward shape 正确；
+  \item 每层 backward 通过数值梯度；
+  \item 两层网络整体梯度通过；
+  \item 小数据能过拟合；
+  \item loss 曲线合理下降；
+  \item validation 结果明显优于随机猜测。
+\end{enumerate}
+
+\begin{summarybox}
+这一章建立了深度学习最重要的软件抽象：
+\[
+\boxed{
+\text{Layer}
+=
+\text{Forward}
++
+\text{Cache}
++
+\text{Backward}
+}
+\]
+网络只是 Layer 的组合；优化器只是使用梯度更新参数。下一章 PyTorch 所做的，是把 cache、计算图和 backward 自动化，而不是改变这些数学原理。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 给 affine-relu-affine 网络逐层写出 shape。
+  \item 为 ReLU 写数值梯度测试。
+  \item 在两层网络中加入 Dropout，并区分 train/test。
+  \item 比较 SGD、Momentum 与 Adam 的 loss 曲线。
+  \item 写一个三隐藏层网络，并用循环实现 forward/backward。
+\end{enumerate}
+\end{exercisebox}

@@ -1,0 +1,146 @@
+\chapter*{符号、张量与阅读约定}
+\addcontentsline{toc}{chapter}{符号、张量与阅读约定}
+
+\section*{基本符号}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+符号 & 含义\\
+\midrule
+\(N\) & 样本数或 batch size\\
+\(D\) & 输入/表示维度\\
+\(H\) & 隐藏维度；在视觉上下文也可能表示图像高度，具体见上下文\\
+\(W\) & 权重矩阵；在视觉 shape 中也可能表示宽度\\
+\(C\) & 类别数或通道数\\
+\(T\) & 序列长度/时间步数\\
+\(V\) & 词表大小或图节点集合，依上下文区分\\
+\(\theta\) & 模型全部可学习参数\\
+\(L\) & 损失函数或网络层数，依上下文区分\\
+\(\eta\) & 学习率\\
+\(\lambda\) & 正则化强度或一般权重系数\\
+\(\E[\cdot]\) & 期望\\
+\(\Pp(\cdot)\) & 概率\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{Shape 约定}
+
+表格：
+\[
+X:(N,D).
+\]
+
+分类 logits：
+\[
+S:(N,C).
+\]
+
+PyTorch 图像默认：
+\[
+X:(N,C,H,W).
+\]
+
+序列：
+\[
+X:(N,T,D).
+\]
+
+多头注意力内部：
+\[
+Q,K,V:
+(N,H_{\mathrm{head}},T,D_h).
+\]
+
+\section*{向量方向}
+
+本书在机器学习矩阵公式中通常把一个样本写作行向量，因此：
+\[
+X:(N,D),
+\qquad
+W:(D,H),
+\]
+得到：
+\[
+XW:(N,H).
+\]
+
+个别概率与数学推导中可能使用列向量。遇到疑问时，以明确标出的 shape 为准，而不是机械记忆转置位置。
+
+\section*{损失平均约定}
+
+batch loss 通常取平均：
+\[
+L
+=
+\frac1N
+\sum_iL_i.
+\]
+
+因此梯度中通常也包含 \(1/N\)。如果代码使用 sum reduction，梯度尺度会随 batch size 改变。
+
+\section*{正则化约定}
+
+本书多数章节使用：
+\[
+L_{\mathrm{reg}}
+=
+\frac{\lambda}{2}\|W\|_2^2,
+\]
+因此：
+\[
+\nabla_WL_{\mathrm{reg}}
+=
+\lambda W.
+\]
+
+如果其他资料写：
+\[
+\lambda\|W\|^2,
+\]
+则梯度多一个 2。比较不同实现时必须先比较损失定义。
+
+\section*{概率与 logits}
+
+logit 是 Softmax/Sigmoid 前未归一化分数。多分类：
+\[
+p=\softmax(z).
+\]
+
+模型输出 logits 时，PyTorch 的 \texttt{CrossEntropyLoss} 已内部包含 log-softmax，不应事先再手工 Softmax。
+
+\section*{随机变量与样本值}
+
+大写：
+\[
+X,Y,Z
+\]
+通常表示随机变量。
+
+小写：
+\[
+x,y,z
+\]
+表示具体取值或向量。
+
+实际代码里变量名遵循工程习惯，未必严格区分大小写。
+
+\section*{代码省略}
+
+为突出核心逻辑，部分代码省略：
+\begin{itemize}
+\item 完整异常处理；
+\item 数据下载细节；
+\item 命令行参数解析；
+\item 日志框架；
+\item 生产权限配置。
+\end{itemize}
+
+当章节进入工程/MLOps/Agent 时，会专门补回这些系统性要求。
+
+\section*{可复现性约定}
+
+书中固定随机种子示例主要用于教学复现，不表示实际实验只需要一个 seed。科研结论应在合理情况下使用多随机种子、置信区间和独立测试集。
+
+\cleardoublepage

@@ -1,0 +1,495 @@
+\section{线性回归、逻辑回归与 Softmax}
+\chapterlead{线性模型看似简单，却集中体现了监督学习的核心：表示、损失、正则化、梯度和概率解释。掌握它们以后，神经网络只是把“线性变换”堆叠并加入非线性。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 推导线性回归和均方误差；
+  \item 理解逻辑回归不是回归任务，而是概率分类器；
+  \item 推导二元交叉熵和 Softmax 交叉熵；
+  \item 理解决策边界、特征工程和正则化；
+  \item 能把公式直接转换为向量化实现。
+\end{enumerate}
+\end{learninggoals}
+
+\subsection{线性回归}
+
+模型：
+\[
+\hat y
+=
+w^\top x+b.
+\]
+
+batch 形式：
+\[
+\hat y=Xw+b.
+\]
+
+平方误差：
+\[
+L(w,b)
+=
+\frac1{2N}
+\sum_{i=1}^{N}
+(\hat y_i-y_i)^2.
+\]
+
+系数 $1/2$ 只是为了让导数更整洁。
+
+\subsubsection{概率解释}
+
+假设：
+\[
+y
+=
+w^\top x+b+\epsilon,
+\qquad
+\epsilon\sim\mathcal N(0,\sigma^2).
+\]
+
+则：
+\[
+p(y|x,w,b)
+=
+\mathcal N(
+y;
+w^\top x+b,
+\sigma^2
+).
+\]
+
+最大似然等价于最小化平方误差。因此 MSE 对应一个明确的噪声模型，而不仅是“常用经验公式”。
+
+\subsection{解析解}
+
+忽略偏置或将偏置并入特征：
+\[
+L(w)=
+\|Xw-y\|_2^2.
+\]
+
+令梯度为 0：
+\[
+X^\top(Xw-y)=0.
+\]
+
+若 $X^\top X$ 可逆：
+\[
+w^\star
+=
+(X^\top X)^{-1}X^\top y.
+\]
+
+实际大规模问题不一定显式求逆，更常用数值线性代数或梯度法。
+
+\subsection{Ridge 回归}
+
+加入 $L_2$：
+\[
+L(w)
+=
+\frac1{2N}\|Xw-y\|^2
++
+\frac{\lambda}{2}\|w\|^2.
+\]
+
+它惩罚过大的权重，降低方差。
+
+解析形式：
+\[
+w^\star
+=
+(X^\top X+N\lambda I)^{-1}X^\top y.
+\]
+
+\subsection{从回归到分类}
+
+二分类需要输出概率：
+\[
+p(y=1|x).
+\]
+
+若仍直接用 $w^\top x$，结果不受 $[0,1]$ 限制。
+
+Sigmoid：
+\[
+\sigma(z)
+=
+\frac1{1+e^{-z}}.
+\]
+
+于是：
+\[
+p(y=1|x)
+=
+\sigma(w^\top x+b).
+\]
+
+这就是逻辑回归（Logistic Regression）。
+
+\subsection{为什么叫“逻辑回归”}
+
+它对 log-odds 建模：
+\[
+\log
+\frac{
+p(y=1|x)
+}{
+1-p(y=1|x)
+}
+=
+w^\top x+b.
+\]
+
+因此概率经过 logit 变换后与特征呈线性关系。
+
+分类决策通常：
+\[
+\hat y
+=
+\mathbf 1[
+p(y=1|x)\ge 0.5
+].
+\]
+
+对应：
+\[
+w^\top x+b\ge 0.
+\]
+
+所以逻辑回归的决策边界仍是超平面。
+
+\subsection{二元交叉熵}
+
+Bernoulli 似然：
+\[
+p(y|x)
+=
+p^y(1-p)^{1-y}.
+\]
+
+负对数似然：
+\[
+L
+=
+-y\log p
+-
+(1-y)\log(1-p).
+\]
+
+对 batch：
+\[
+L
+=
+-\frac1N
+\sum_i
+[
+y_i\log p_i
++
+(1-y_i)\log(1-p_i)
+].
+\]
+
+这就是 binary cross entropy。
+
+\subsection{梯度}
+
+令：
+\[
+z=Xw+b,
+\qquad
+p=\sigma(z).
+\]
+
+可得到非常简洁的结果：
+\[
+\frac{\partial L}{\partial z}
+=
+\frac1N(p-y).
+\]
+
+因此：
+\[
+\nabla_w L
+=
+\frac1N
+X^\top(p-y).
+\]
+
+这与 Softmax 多分类情形高度一致。
+
+\subsection{多分类 Softmax}
+
+类别数 $C$：
+\[
+s=XW+b,
+\]
+其中：
+\[
+W\in\R^{D\times C},
+\qquad
+s\in\R^{N\times C}.
+\]
+
+Softmax：
+\[
+p_{ic}
+=
+\frac{
+e^{s_{ic}}
+}{
+\sum_{j=1}^{C}
+e^{s_{ij}}
+}.
+\]
+
+若真实类别为 $y_i$：
+\[
+L
+=
+-\frac1N
+\sum_i
+\log p_{i,y_i}.
+\]
+
+\subsection{Softmax 梯度}
+
+对每个样本：
+\[
+\frac{\partial L}{\partial s_{ic}}
+=
+\frac1N
+\left(
+p_{ic}
+-
+\mathbf1[c=y_i]
+\right).
+\]
+
+矩阵形式：
+\[
+dS
+=
+\frac1N(P-Y_{\mathrm{onehot}}).
+\]
+
+于是：
+\[
+dW
+=
+X^\top dS,
+\]
+\[
+db
+=
+\sum_i dS_i.
+\]
+
+这是实践篇会反复使用的核心公式。
+
+\subsection{数值稳定性}
+
+直接计算：
+\[
+e^{1000}
+\]
+会溢出。
+
+由于：
+\[
+\softmax(s)
+=
+\softmax(s-c),
+\]
+取：
+\[
+c=\max_j s_j
+\]
+可使最大 logit 变为 0。
+
+稳定实现中：
+\[
+s
+\leftarrow
+s-\max(s).
+\]
+
+更一般地，log-sum-exp：
+\[
+\log\sum_i e^{x_i}
+=
+m+
+\log\sum_i e^{x_i-m},
+\quad
+m=\max_i x_i.
+\]
+
+\subsection{正则化}
+
+Softmax 线性分类器常使用：
+\[
+L_{\text{total}}
+=
+L_{\text{data}}
++
+\frac{\lambda}{2}\|W\|_F^2.
+\]
+
+梯度：
+\[
+dW
+=
+dW_{\text{data}}
++
+\lambda W.
+\]
+
+通常不正则化偏置，因为偏置不直接控制输入方向上的敏感性。
+
+\subsection{特征工程与非线性}
+
+线性模型不等于“只能拟合直线”。如果先做非线性特征变换：
+\[
+\phi(x),
+\]
+再学习：
+\[
+w^\top\phi(x),
+\]
+就能得到非线性决策边界。
+
+例如二维输入加入：
+\[
+x_1^2,\quad
+x_2^2,\quad
+x_1x_2
+\]
+后，线性分类器在原空间可表示二次边界。
+
+神经网络可理解为自动学习这种表示变换。
+
+\subsection{概率校准}
+
+一个分类器不仅要“排名正确”，还可能需要概率可信。
+
+如果模型对一批预测为 0.8 的样本，实际约 80\% 正确，则可称较好校准。
+
+医学、金融和风险决策中，概率校准可能比单纯 top-1 accuracy 更重要。
+
+
+\subsection{从几何视角理解决策边界}
+
+线性分类器的分数：
+\[
+s_c(x)=w_c^\top x+b_c.
+\]
+二分类中决策边界满足：
+\[
+w^\top x+b=0.
+\]
+向量 \(w\) 是超平面的法向量。点 \(x\) 到边界的有符号距离与
+\[
+\frac{w^\top x+b}{\|w\|}
+\]
+成正比。
+
+这说明权重不仅是“模型参数”，还定义了特征空间中的几何方向。
+
+\subsection{标准化为什么影响优化}
+
+若不同特征尺度差异巨大：
+\[
+x_1\sim O(1),
+\qquad
+x_2\sim O(10^6),
+\]
+则同一个学习率对不同权重方向产生完全不同的有效步长，损失等高线会非常狭长。
+
+标准化：
+\[
+x_j'
+=
+\frac{x_j-\mu_j}{\sigma_j}
+\]
+可以改善优化条件数。
+
+对于带正则化的线性模型，特征缩放还会改变“惩罚不同权重”的相对意义，因此更需要统一尺度。
+
+\subsection{多重共线性}
+
+如果两个特征高度相关：
+\[
+x_2\approx a x_1,
+\]
+可能存在多组权重给出几乎相同预测。
+
+此时：
+\begin{itemize}
+  \item 预测性能可能仍然很好；
+  \item 单个权重解释却不稳定；
+  \item 小数据扰动就可能使系数大幅变化。
+\end{itemize}
+
+Ridge 正则可以缓解参数方差，但不能让“相关性系数”自动获得因果解释。
+
+\subsection{类别不平衡与决策阈值}
+
+逻辑回归输出：
+\[
+p(y=1\mid x).
+\]
+
+默认阈值 0.5 并非总是合理。若漏检代价更高，可以使用较低阈值提升 recall；若误报代价更高，可以提高阈值。
+
+因此训练概率模型和制定最终决策应分开：
+\[
+\boxed{
+\text{probability estimation}
+\rightarrow
+\text{decision threshold}
+}.
+\]
+
+阈值应在验证集上根据业务成本或目标指标选择，不能在测试集上反复调。
+
+\subsection{线性模型为什么仍然重要}
+
+即使深度学习非常强，线性模型仍然是：
+\begin{itemize}
+  \item 最重要的 baseline；
+  \item 高维稀疏文本的强方法；
+  \item 小数据表格任务的可靠模型；
+  \item 检查数据泄漏和特征质量的工具；
+  \item 解释复杂模型提升是否真正必要的参照。
+\end{itemize}
+
+复杂模型若不能稳定超过一个正确调优的线性基线，应优先检查数据、指标和实验设计。
+
+\begin{tcolorbox}[breakable,colback=lightyellow,colframe=orange!65!black,title=\textbf{线性模型小结}]
+线性模型给出一条重要模板：
+\[
+\boxed{
+\text{线性分数}
+\rightarrow
+\text{概率链接函数}
+\rightarrow
+\text{负对数似然}
+\rightarrow
+\text{梯度}
+\rightarrow
+\text{正则化}
+}
+\]
+神经网络仍然沿用这套训练逻辑，只是把“线性分数”之前的表示学习变得更复杂。
+\end{tcolorbox}
+
+\begin{tcolorbox}[breakable,colback=white,colframe=darkgray,title=\textbf{线性模型专项习题}]
+\begin{enumerate}
+  \item 推导逻辑回归的 $dL/dz=p-y$。
+  \item 为什么 Softmax 中所有 logits 同时加常数不改变概率？
+  \item 对 $X:(128,256)$，$W:(256,10)$，写出 scores、probs、$dW$ 的 shape。
+  \item 解释 Ridge 回归与 L2 正则化的关系。
+  \item 构造一个二维问题，使线性模型失败，但加入二次特征后可以分开。
+\end{enumerate}
+\end{tcolorbox}
+

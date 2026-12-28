@@ -1,0 +1,739 @@
+\chapter{视觉进阶实践：目标检测与语义分割}
+\chapterlead{分类任务只需要一个标签；检测和分割要求模型输出空间结构。本章用 PyTorch/torchvision 展示数据格式、模型接口、损失字典、IoU、mask 与可视化。重点是学会处理复杂监督信号，而不是追求某个 benchmark 的最高分。}
+
+\begin{learninggoals}
+\begin{enumerate}
+\item 理解检测 Dataset 应返回的 target 结构；
+\item 正确处理可变数量 bounding boxes；
+\item 使用 torchvision 检测模型完成一次训练/推理；
+\item 手写 IoU 与 NMS 的核心逻辑；
+\item 构造一个简单 U-Net 式语义分割网络。
+\end{enumerate}
+\end{learninggoals}
+
+\section{检测数据和分类数据有什么不同}
+
+分类样本：
+\begin{lstlisting}
+image, class_id
+\end{lstlisting}
+
+检测样本：
+\begin{lstlisting}
+image, {
+    "boxes": ...,
+    "labels": ...
+}
+\end{lstlisting}
+
+一张图可能有不同数量对象，所以：
+\[
+K_1\neq K_2.
+\]
+
+这意味着默认把 target 自动 stack 成一个固定 tensor 往往不可行。
+
+\section{检测 Target 约定}
+
+常见：
+\begin{lstlisting}
+target = {
+    "boxes": torch.tensor(
+        [
+            [xmin, ymin, xmax, ymax],
+            ...
+        ],
+        dtype=torch.float32
+    ),
+    "labels": torch.tensor(
+        [1, 3, ...],
+        dtype=torch.int64
+    )
+}
+\end{lstlisting}
+
+要求：
+\[
+boxes:(K,4),
+\qquad
+labels:(K,).
+\]
+
+很多检测库把 0 留给 background，因此自定义类别编号要阅读对应模型接口。
+
+\section{自定义 Dataset 框架}
+
+\begin{lstlisting}
+class DetectionDataset(
+    torch.utils.data.Dataset
+):
+    def __init__(
+        self,
+        records,
+        transform=None
+    ):
+        self.records = records
+        self.transform = transform
+
+    def __len__(self):
+        return len(
+            self.records
+        )
+
+    def __getitem__(
+        self,
+        idx
+    ):
+        record = (
+            self.records[idx]
+        )
+
+        image = load_image(
+            record["image_path"]
+        )
+
+        boxes = torch.tensor(
+            record["boxes"],
+            dtype=torch.float32
+        )
+
+        labels = torch.tensor(
+            record["labels"],
+            dtype=torch.int64
+        )
+
+        if self.transform:
+            image = self.transform(
+                image
+            )
+
+        target = {
+            "boxes": boxes,
+            "labels": labels
+        }
+
+        return image, target
+\end{lstlisting}
+
+真实检测增强必须同步变换 image 和 boxes，不能只翻转图像却不更新框。
+
+\section{自定义 Collate}
+
+因为每张图对象数不同：
+\begin{lstlisting}
+def collate_fn(batch):
+    return tuple(
+        zip(*batch)
+    )
+\end{lstlisting}
+
+DataLoader：
+\begin{lstlisting}
+loader = DataLoader(
+    dataset,
+    batch_size=4,
+    shuffle=True,
+    collate_fn=collate_fn
+)
+\end{lstlisting}
+
+一个 batch 得到：
+\begin{lstlisting}
+images, targets
+\end{lstlisting}
+它们都是长度为 batch size 的序列，而不是简单固定 shape 的 target tensor。
+
+\section{手写 IoU}
+
+\begin{lstlisting}
+def box_iou(
+    box_a,
+    box_b
+):
+    x1 = max(
+        box_a[0],
+        box_b[0]
+    )
+
+    y1 = max(
+        box_a[1],
+        box_b[1]
+    )
+
+    x2 = min(
+        box_a[2],
+        box_b[2]
+    )
+
+    y2 = min(
+        box_a[3],
+        box_b[3]
+    )
+
+    inter_w = max(
+        0.0,
+        x2 - x1
+    )
+
+    inter_h = max(
+        0.0,
+        y2 - y1
+    )
+
+    inter = (
+        inter_w
+        * inter_h
+    )
+
+    area_a = (
+        (box_a[2]-box_a[0])
+        *
+        (box_a[3]-box_a[1])
+    )
+
+    area_b = (
+        (box_b[2]-box_b[0])
+        *
+        (box_b[3]-box_b[1])
+    )
+
+    union = (
+        area_a
+        + area_b
+        - inter
+    )
+
+    return inter / max(
+        union,
+        1e-12
+    )
+\end{lstlisting}
+
+先用手工可算框测试：
+\begin{lstlisting}
+a = [0, 0, 2, 2]
+b = [1, 1, 3, 3]
+
+print(
+    box_iou(a, b)
+)
+\end{lstlisting}
+
+交集面积 1，并集面积 7，所以：
+\[
+IoU=1/7.
+\]
+
+\section{NMS 核心逻辑}
+
+假设 boxes 和 scores：
+\begin{enumerate}
+\item 按 score 降序；
+\item 取最高分；
+\item 删除与其 IoU 大于阈值的框；
+\item 重复。
+\end{enumerate}
+
+教学版：
+\begin{lstlisting}
+def nms_python(
+    boxes,
+    scores,
+    iou_threshold=0.5
+):
+    order = np.argsort(
+        scores
+    )[::-1]
+
+    keep = []
+
+    while len(order) > 0:
+        i = order[0]
+        keep.append(i)
+
+        remain = []
+
+        for j in order[1:]:
+            iou = box_iou(
+                boxes[i],
+                boxes[j]
+            )
+
+            if (
+                iou
+                <= iou_threshold
+            ):
+                remain.append(j)
+
+        order = np.array(
+            remain,
+            dtype=int
+        )
+
+    return keep
+\end{lstlisting}
+
+实际项目用 torchvision 的优化实现。
+
+\section{加载预训练检测模型}
+
+\begin{lstlisting}
+import torchvision
+
+model = (
+    torchvision.models
+    .detection
+    .fasterrcnn_resnet50_fpn(
+        weights="DEFAULT"
+    )
+)
+\end{lstlisting}
+
+如果要换成自定义类别，需要替换分类 predictor。具体接口可能随 torchvision 版本变化，应打印模型并查看当前官方 API。
+
+\section{检测模型训练接口}
+
+很多 torchvision detection model 在训练模式下接收：
+\begin{lstlisting}
+loss_dict = model(
+    images,
+    targets
+)
+\end{lstlisting}
+
+其中：
+\begin{lstlisting}
+images = [
+    img.to(device)
+    for img in images
+]
+
+targets = [
+    {
+        k: v.to(device)
+        for k, v
+        in target.items()
+    }
+    for target in targets
+]
+\end{lstlisting}
+
+总损失：
+\begin{lstlisting}
+loss = sum(
+    value
+    for value
+    in loss_dict.values()
+)
+\end{lstlisting}
+
+然后正常：
+\begin{lstlisting}
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()
+\end{lstlisting}
+
+\section{检测推理}
+
+\begin{lstlisting}
+model.eval()
+
+with torch.no_grad():
+    predictions = model(
+        images
+    )
+\end{lstlisting}
+
+每张图一般得到：
+\begin{lstlisting}
+{
+    "boxes": ...,
+    "labels": ...,
+    "scores": ...
+}
+\end{lstlisting}
+
+过滤：
+\begin{lstlisting}
+keep = (
+    predictions[0]["scores"]
+    > 0.5
+)
+
+boxes = (
+    predictions[0]["boxes"][
+        keep
+    ]
+)
+\end{lstlisting}
+
+阈值 0.5 不是 universal truth，应在验证集上根据 precision/recall 调整。
+
+\section{检测可视化}
+
+\begin{lstlisting}
+from torchvision.utils import (
+    draw_bounding_boxes
+)
+
+img_uint8 = (
+    image
+    .mul(255)
+    .byte()
+    .cpu()
+)
+
+vis = draw_bounding_boxes(
+    img_uint8,
+    boxes=boxes.cpu()
+)
+\end{lstlisting}
+
+然后转为 HWC：
+\begin{lstlisting}
+plt.imshow(
+    vis.permute(
+        1, 2, 0
+    )
+)
+
+plt.axis("off")
+plt.show()
+\end{lstlisting}
+
+\section{检测数据增强}
+
+Horizontal flip 时：
+\[
+x'_{\min}
+=
+W-x_{\max},
+\]
+\[
+x'_{\max}
+=
+W-x_{\min}.
+\]
+
+因此图像与框必须一起变换。
+
+随机 crop 更复杂，因为需要：
+\begin{itemize}
+\item 更新坐标；
+\item 裁剪框到边界；
+\item 删除完全落在 crop 外的对象；
+\item 检查过小框。
+\end{itemize}
+
+\section{语义分割数据}
+
+每个样本：
+\begin{lstlisting}
+image, mask
+\end{lstlisting}
+
+输入：
+\[
+image:(3,H,W).
+\]
+
+mask：
+\[
+mask:(H,W)
+\]
+每个位置是类别整数。
+
+不要把类别 mask 当普通 RGB 图像做插值；resize mask 时应使用 nearest-neighbor，否则会产生不存在的中间类别。
+
+\section{一个简单 U-Net Block}
+
+\begin{lstlisting}
+class DoubleConv(nn.Module):
+    def __init__(
+        self,
+        in_ch,
+        out_ch
+    ):
+        super().__init__()
+
+        self.net = nn.Sequential(
+            nn.Conv2d(
+                in_ch,
+                out_ch,
+                3,
+                padding=1
+            ),
+            nn.BatchNorm2d(
+                out_ch
+            ),
+            nn.ReLU(),
+
+            nn.Conv2d(
+                out_ch,
+                out_ch,
+                3,
+                padding=1
+            ),
+            nn.BatchNorm2d(
+                out_ch
+            ),
+            nn.ReLU()
+        )
+
+    def forward(self, x):
+        return self.net(x)
+\end{lstlisting}
+
+\section{下采样和上采样}
+
+下采样：
+\begin{lstlisting}
+self.pool = nn.MaxPool2d(2)
+\end{lstlisting}
+
+上采样：
+\begin{lstlisting}
+self.up = nn.ConvTranspose2d(
+    in_channels,
+    out_channels,
+    kernel_size=2,
+    stride=2
+)
+\end{lstlisting}
+
+或：
+\begin{lstlisting}
+F.interpolate(
+    x,
+    scale_factor=2,
+    mode="bilinear",
+    align_corners=False
+)
+\end{lstlisting}
+
+\section{Skip Connection}
+
+Encoder 特征：
+\[
+e_1,e_2,e_3.
+\]
+
+Decoder 每次上采样后与对应 encoder 特征拼接：
+\[
+d_2
+=
+\operatorname{Conv}
+(
+[
+\operatorname{Up}(d_3);
+e_2
+]
+).
+\]
+
+PyTorch：
+\begin{lstlisting}
+x = torch.cat(
+    [x, skip],
+    dim=1
+)
+\end{lstlisting}
+
+注意拼接后通道数改变。
+
+\section{最小 U-Net 骨架}
+
+\begin{lstlisting}
+class TinyUNet(nn.Module):
+    def __init__(
+        self,
+        num_classes
+    ):
+        super().__init__()
+
+        self.enc1 = DoubleConv(
+            3, 32
+        )
+
+        self.enc2 = DoubleConv(
+            32, 64
+        )
+
+        self.pool = nn.MaxPool2d(
+            2
+        )
+
+        self.bottleneck = DoubleConv(
+            64, 128
+        )
+
+        self.up2 = (
+            nn.ConvTranspose2d(
+                128,
+                64,
+                2,
+                stride=2
+            )
+        )
+
+        self.dec2 = DoubleConv(
+            128, 64
+        )
+
+        self.up1 = (
+            nn.ConvTranspose2d(
+                64,
+                32,
+                2,
+                stride=2
+            )
+        )
+
+        self.dec1 = DoubleConv(
+            64, 32
+        )
+
+        self.head = nn.Conv2d(
+            32,
+            num_classes,
+            1
+        )
+
+    def forward(self, x):
+        e1 = self.enc1(x)
+
+        e2 = self.enc2(
+            self.pool(e1)
+        )
+
+        b = self.bottleneck(
+            self.pool(e2)
+        )
+
+        d2 = self.up2(b)
+
+        d2 = self.dec2(
+            torch.cat(
+                [d2, e2],
+                dim=1
+            )
+        )
+
+        d1 = self.up1(d2)
+
+        d1 = self.dec1(
+            torch.cat(
+                [d1, e1],
+                dim=1
+            )
+        )
+
+        return self.head(d1)
+\end{lstlisting}
+
+输入：
+\[
+(N,3,H,W)
+\]
+输出：
+\[
+(N,C,H,W).
+\]
+
+\section{分割损失}
+
+\begin{lstlisting}
+logits = model(images)
+
+loss = F.cross_entropy(
+    logits,
+    masks
+)
+\end{lstlisting}
+
+要求：
+\[
+masks.dtype
+=
+\texttt{torch.long}.
+\]
+
+\section{计算 IoU}
+
+对类别 \(c\)：
+\begin{lstlisting}
+pred = logits.argmax(
+    dim=1
+)
+
+pred_c = pred == c
+true_c = masks == c
+
+inter = (
+    pred_c
+    &
+    true_c
+).sum()
+
+union = (
+    pred_c
+    |
+    true_c
+).sum()
+
+iou = (
+    inter.float()
+    /
+    union.clamp(min=1)
+)
+\end{lstlisting}
+
+多个类别平均得到 mIoU。
+
+\section{不要只报告总像素 Accuracy}
+
+若 98\% 像素是背景，一个“全预测背景”的模型 accuracy 也可能达到 98\%。
+
+因此应至少报告：
+\begin{itemize}
+\item per-class IoU；
+\item mIoU；
+\item Dice；
+\item 小目标类别表现。
+\end{itemize}
+
+\section{本章项目建议}
+
+选择一个小型公开数据集，完成：
+\begin{enumerate}
+\item 可视化标注；
+\item 检测或分割 baseline；
+\item 训练/验证划分；
+\item loss 曲线；
+\item 定量指标；
+\item 5--10 个典型失败案例；
+\item 讨论标注质量和域差异。
+\end{enumerate}
+
+\begin{summarybox}
+检测和分割实践最重要的新能力是处理“结构化标签”：
+\[
+\boxed{
+\text{可变数量 boxes}
+\quad\text{或}\quad
+\text{像素级 mask}.
+}
+\]
+一旦数据接口、坐标变换和指标正确，训练循环仍然是熟悉的 forward--loss--backward--update。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+\item 手写并验证 IoU。
+\item 为水平翻转实现 bounding box 变换。
+\item 使用一个预训练检测器对自己的图片推理并可视化。
+\item 完成 TinyUNet 的 shape 检查。
+\item 比较 pixel accuracy 与 mIoU 在类别不平衡下的差异。
+\end{enumerate}
+\end{exercisebox}

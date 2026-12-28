@@ -1,0 +1,284 @@
+\chapterlead{深度学习真正改变人工智能的一点，是把“什么是好特征”也交给模型学习。自监督学习进一步让海量无标签数据本身成为监督信号的来源。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解表示学习与手工特征的区别；
+  \item 理解迁移学习、预训练与微调；
+  \item 理解自监督学习的基本思想；
+  \item 区分掩码建模、对比学习和自回归预训练；
+  \item 理解线性探针、冻结主干与全量微调等评估方式。
+\end{enumerate}
+\end{learninggoals}
+
+\section{什么是表示}
+
+原始输入 $x$ 往往并不直接适合下游任务。我们希望学习一个编码器：
+\[
+z=f_\theta(x),
+\]
+使得 $z$ 保留任务相关信息，同时丢弃无关扰动。
+
+例如图像中，像素值受：
+\begin{itemize}
+  \item 光照；
+  \item 位置；
+  \item 背景；
+  \item 相机参数
+\end{itemize}
+影响，而分类任务更关心物体本身。
+
+文本中，token id 只是离散编号，好的 embedding 则应包含语义、句法和上下文信息。
+
+\section{手工特征到表示学习}
+
+传统计算机视觉常使用 HOG、SIFT、颜色直方图等手工特征。它们把领域知识直接写入表示。
+
+深度学习则学习：
+\[
+x
+\rightarrow
+h^{(1)}
+\rightarrow
+h^{(2)}
+\rightarrow
+\cdots
+\rightarrow
+z.
+\]
+
+优点是更灵活，缺点是更依赖数据、计算与训练设计。
+
+\section{迁移学习}
+
+假设源任务数据丰富：
+\[
+\mathcal D_s,
+\]
+目标任务数据较少：
+\[
+\mathcal D_t.
+\]
+
+先训练：
+\[
+f_{\theta_s}
+\]
+得到通用表示，再迁移到目标任务。
+
+常见方式：
+\begin{enumerate}
+  \item 冻结 encoder，只训练新分类头；
+  \item 先冻结再逐步解冻；
+  \item 全量微调；
+  \item 参数高效微调。
+\end{enumerate}
+
+\section{为什么预训练有效}
+
+如果不同任务共享底层结构，则预训练能够先学习这些共性。
+
+视觉中：
+\[
+\text{边缘、纹理、形状}
+\]
+可能被多个任务共享。
+
+语言中：
+\[
+\text{词义、语法、事实模式、篇章结构}
+\]
+也可跨任务迁移。
+
+这把训练拆成：
+\[
+\text{大规模通用学习}
++
+\text{小规模任务适配}.
+\]
+
+\section{自监督学习}
+
+自监督学习不依赖人工逐样本标签，而是从输入本身构造监督信号。
+
+例如句子：
+\[
+x_1,x_2,\ldots,x_T.
+\]
+
+可以构造：
+\begin{itemize}
+  \item 下一 token 预测；
+  \item 遮挡 token 预测；
+  \item 句子/图像视图之间的一致性；
+  \item 重构被破坏输入。
+\end{itemize}
+
+\section{自回归目标}
+
+语言模型：
+\[
+p(x)
+=
+\prod_{t=1}^{T}
+p(x_t\mid x_{<t}).
+\]
+
+损失：
+\[
+L
+=
+-\sum_t
+\log p(x_t\mid x_{<t}).
+\]
+
+监督标签就是原序列向右错一位。
+
+这种目标训练模型学习：
+\begin{itemize}
+  \item 局部语法；
+  \item 长程依赖；
+  \item 常识统计规律；
+  \item 生成能力。
+\end{itemize}
+
+\section{Masked Modeling}
+
+随机遮挡部分输入，再预测被遮挡内容。
+
+文本：
+\[
+\text{我喜欢 [MASK] 学习}
+\]
+要求模型利用双向上下文恢复 token。
+
+图像中也可遮挡 patch，再重构像素或潜在表示。
+
+\section{对比学习}
+
+目标是让“语义上应接近”的两个视图表示靠近，让无关样本远离。
+
+设正样本对：
+\[
+(z_i,z_i^+),
+\]
+负样本：
+\[
+\{z_j^-\}.
+\]
+
+一种常见形式：
+\[
+L_i
+=
+-\log
+\frac{
+\exp(\operatorname{sim}(z_i,z_i^+)/\tau)
+}{
+\exp(\operatorname{sim}(z_i,z_i^+)/\tau)
++
+\sum_j
+\exp(\operatorname{sim}(z_i,z_j^-)/\tau)
+}.
+\]
+
+$\tau$ 是温度参数。
+
+\begin{intuitionbox}
+对比学习的关键不是“把所有不同样本都推远”，而是定义什么变化应该被认为是“同一个语义对象”。数据增强策略实际上在告诉模型我们希望它对哪些变化保持不变。
+\end{intuitionbox}
+
+\section{正样本设计就是归纳偏置}
+
+图像中，如果随机 crop、颜色变化不应改变物体类别，则可把两个增强视图当正样本。
+
+但如果任务本身依赖颜色，强颜色抖动可能删除有用信息。
+
+因此自监督目标并非完全无监督，它通过数据变换编码了任务假设。
+
+\section{Linear Probe}
+
+冻结 encoder：
+\[
+z=f_\theta(x),
+\]
+只训练线性分类器：
+\[
+\hat y=Wz+b.
+\]
+
+如果线性分类器表现好，说明表示中已经以较容易读取的方式编码了任务信息。
+
+Linear probe 常用于评价表示质量。
+
+\section{Fine-tuning}
+
+全量微调：
+\[
+\theta
+\leftarrow
+\theta-\eta\nabla_\theta L_{\mathrm{task}}.
+\]
+
+优点：适配能力强。
+
+风险：
+\begin{itemize}
+  \item 目标数据少时过拟合；
+  \item 灾难性遗忘；
+  \item 训练成本高。
+\end{itemize}
+
+常用更小学习率、冻结部分层、早停或参数高效方法。
+
+\section{域差异}
+
+预训练数据分布：
+\[
+p_s(x)
+\]
+与目标数据：
+\[
+p_t(x)
+\]
+差异越大，迁移越不一定有效。
+
+例如自然图像上的视觉表示不一定能直接完美迁移到显微图像；通用文本表示在专业术语密集领域也可能需要额外适配。
+
+\section{表示是否“语义化”}
+
+高维表示可能编码许多信息，但“某个维度就是某个概念”的解释通常过于简单。
+
+可以使用：
+\begin{itemize}
+  \item 线性 probe；
+  \item 最近邻检索；
+  \item 消融；
+  \item 表征相似性分析；
+  \item 下游迁移
+\end{itemize}
+来更系统地判断表示结构。
+
+\begin{tcolorbox}[breakable,colback=lightyellow,colframe=orange!65!black,title=\textbf{表示学习基础小结}]
+自监督学习的核心是：
+\[
+\boxed{
+\text{从数据自身构造预测任务}
+\rightarrow
+\text{学到可迁移表示}
+\rightarrow
+\text{用少量任务监督完成适配}
+}
+\]
+预训练目标、增强方式和数据分布共同决定表示学到了什么。
+\end{tcolorbox}
+
+\begin{tcolorbox}[breakable,colback=white,colframe=darkgray,title=\textbf{表示学习专项习题}]
+\begin{enumerate}
+  \item 为什么“无人工标签”不等于“没有归纳偏置”？
+  \item 比较自回归预训练和 masked modeling 的上下文可见范围。
+  \item 设计一个图像对比学习的正样本生成策略，并说明潜在风险。
+  \item Linear probe 和全量 fine-tuning 分别在测什么？
+  \item 当预训练域和目标域差异很大时，有哪些适配策略？
+\end{enumerate}
+\end{tcolorbox}
+

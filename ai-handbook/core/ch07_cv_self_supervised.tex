@@ -1,0 +1,425 @@
+\chapter{计算机视觉中的自监督学习}
+\chapterlead{视觉数据昂贵的不是“获取图像”，而是高质量标注。自监督视觉学习通过图像自身的几何、上下文和多视图一致性构造训练信号，使模型在没有人工类别标签的情况下学习可迁移的视觉表示。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解视觉自监督从代理任务到对比学习、教师—学生与掩码建模的发展；
+  \item 掌握 SimCLR、MoCo、BYOL、DINO、MAE 的核心机制；
+  \item 理解数据增强为何在视觉自监督中承担“定义不变性”的角色；
+  \item 理解线性探针、k-NN、迁移学习和下游检测/分割评测；
+  \item 理解塌缩、负样本、教师网络和 patch masking 等关键问题。
+\end{enumerate}
+\end{learninggoals}
+
+\section{视觉自监督的核心问题}
+
+一张图像本身没有现成的“下一 token”标签。我们需要设计一个任务，使模型必须理解视觉结构才能完成。
+
+早期代理任务包括：
+\begin{itemize}
+  \item 预测图像旋转角度；
+  \item 预测 patch 相对位置；
+  \item 图像着色；
+  \item 图像拼图；
+  \item 修复被遮挡区域。
+\end{itemize}
+
+这些任务的共同思想是：
+\[
+\boxed{
+\text{利用图像内部结构自动生成监督信号}.
+}
+\]
+
+\section{数据增强定义不变性}
+
+从同一图像 \(x\) 采样两种增强：
+\[
+\tilde x_1\sim t_1(x),
+\qquad
+\tilde x_2\sim t_2(x).
+\]
+
+希望表示：
+\[
+z_1=f_\theta(\tilde x_1),
+\qquad
+z_2=f_\theta(\tilde x_2)
+\]
+保持接近。
+
+这实际上在告诉模型：
+\[
+\text{颜色轻微变化、裁剪、翻转等不应改变语义}.
+\]
+
+因此增强策略不是简单的“正则化技巧”，而是在显式定义视觉表示应该忽略哪些变化。
+
+\section{SimCLR}
+
+SimCLR 为同一图像的两个增强视图构造正样本对，不同图像作为负样本。
+
+流程：
+\[
+x
+\rightarrow
+\tilde x
+\rightarrow
+h=f_\theta(\tilde x)
+\rightarrow
+z=g_\phi(h),
+\]
+其中 \(g_\phi\) 是 projection head。
+
+对样本 \(i\) 的正样本 \(j\)，InfoNCE：
+\[
+L_{i,j}
+=
+-\log
+\frac{
+\exp(
+\operatorname{sim}(z_i,z_j)/\tau
+)
+}{
+\sum_{k\neq i}
+\exp(
+\operatorname{sim}(z_i,z_k)/\tau
+)
+}.
+\]
+
+\section{为什么需要 Projection Head}
+
+经验上，最终下游使用 encoder 表示 \(h\)，而不是对比损失直接作用的投影 \(z\)。
+
+可以理解为：
+\[
+h
+\rightarrow
+g_\phi(h)
+\]
+给自监督目标一个专门优化空间，使 encoder 不必把所有信息都压缩成只适合对比损失的形式。
+
+\section{大 Batch 与负样本}
+
+SimCLR 中 batch 内其他样本提供负样本，因此 batch 越大，负样本越丰富。
+
+但大 batch 代价高：
+\[
+\text{memory}\uparrow,
+\quad
+\text{communication}\uparrow.
+\]
+
+这推动了“跨 batch 保存负样本”的方法。
+
+\section{MoCo：动量编码器与队列}
+
+MoCo 使用两个 encoder：
+
+query encoder：
+\[
+f_q,
+\]
+key encoder：
+\[
+f_k.
+\]
+
+key encoder 不直接通过梯度更新，而采用动量：
+\[
+\theta_k
+\leftarrow
+m\theta_k
++
+(1-m)\theta_q.
+\]
+
+同时维护大量历史 key 的 queue，得到比单 batch 更大的负样本集合。
+
+\begin{intuitionbox}
+MoCo 的关键不是“多一个网络”，而是让负样本字典在跨 batch 使用时保持表示空间相对稳定。如果历史特征由剧烈变化的 encoder 产生，旧 key 和新 query 就不可比较。
+\end{intuitionbox}
+
+\section{没有负样本会不会塌缩}
+
+如果只要求两个增强表示相同，一个最坏解是：
+\[
+f_\theta(x)=c
+\]
+对所有输入都输出同一个常量。
+
+这称为 representation collapse。
+
+有趣的是，BYOL 等方法可以在显式负样本缺失的情况下避免塌缩。
+
+\section{BYOL}
+
+BYOL 有 online network 和 target network。
+
+在线分支：
+\[
+z_\theta
+=
+q_\theta(
+g_\theta(
+f_\theta(x_1)
+)).
+\]
+
+目标分支：
+\[
+z_\xi
+=
+g_\xi(
+f_\xi(x_2)
+).
+\]
+
+优化 online 预测 target：
+\[
+L
+=
+\left\|
+\frac{z_\theta}{\|z_\theta\|}
+-
+\frac{z_\xi}{\|z_\xi\|}
+\right\|^2.
+\]
+
+target 参数使用 EMA 更新：
+\[
+\xi
+\leftarrow
+\tau\xi+(1-\tau)\theta.
+\]
+
+停止梯度和非对称 predictor 对避免塌缩很重要。
+
+\section{DINO：自蒸馏与视觉结构}
+
+DINO 使用 teacher-student 框架，让不同 crop 的预测分布保持一致。
+
+Teacher 通常通过 student 的 EMA 更新。
+
+一个重要现象是：即使没有人工分割标签，ViT 的自注意力或 token 表示可能形成明显对象区域结构。
+
+这说明自监督目标不仅能学分类特征，还可能学习空间组织。
+
+\section{多裁剪策略}
+
+可以给同一图像：
+\begin{itemize}
+  \item 少量 global crop；
+  \item 多个 local crop。
+\end{itemize}
+
+学生从局部视图预测教师对全局视图的表示，从而迫使模型建立：
+\[
+\text{局部}
+\leftrightarrow
+\text{整体}
+\]
+的语义对应。
+
+\section{Masked Image Modeling}
+
+视觉 Transformer 把图像切成 patch：
+\[
+x_1,\ldots,x_T.
+\]
+
+随机遮挡大量 patch，只输入少数可见 patch，让模型重建被遮挡部分。
+
+这与 NLP 的 MLM 类似，但视觉像素具有强局部冗余，如果 mask 比例太低，任务可能太容易。
+
+\section{MAE}
+
+Masked Autoencoder 通常采用：
+\begin{itemize}
+  \item 高 mask ratio；
+  \item encoder 只处理可见 patch；
+  \item 轻量 decoder 重建像素。
+\end{itemize}
+
+若 mask 比例为 \(75\%\)，encoder token 数只剩原来的 \(25\%\)，训练计算显著下降。
+
+这是一个典型例子：
+\[
+\boxed{
+\text{训练目标设计同时改变表示学习和系统成本}.
+}
+\]
+
+\section{重建像素还是重建语义}
+
+像素重建强调低级细节，但下游任务可能更关心语义。
+
+因此后续方法也会考虑：
+\begin{itemize}
+  \item 重建离散视觉 token；
+  \item 重建教师特征；
+  \item 预测语义 embedding；
+  \item 像素与语义联合目标。
+\end{itemize}
+
+“重建什么”决定模型被鼓励保留什么信息。
+
+\section{对比式与生成式视觉自监督}
+
+对比学习：
+\[
+\text{强调不同视图的语义一致性}.
+\]
+
+掩码重建：
+\[
+\text{强调从可见内容恢复缺失信息}.
+\]
+
+教师—学生：
+\[
+\text{强调跨视图预测和稳定目标}.
+\]
+
+这三条路线可以相互组合，而不是互斥。
+
+\section{Linear Probe}
+
+冻结 encoder：
+\[
+z=f_\theta(x),
+\]
+只训练线性分类器：
+\[
+\hat y=Wz+b.
+\]
+
+它测试“表示是否已经线性可分”，尽量减少下游模型容量干扰。
+
+\section{k-NN Evaluation}
+
+直接在 embedding 空间做：
+\[
+\hat y
+=
+\operatorname{kNN}(z).
+\]
+
+不训练额外模型，可以快速判断同类样本是否自然聚集。
+
+但 k-NN 高分不代表下游检测、分割一定好。
+
+\section{Full Fine-Tuning}
+
+下游任务更新整个 encoder。
+
+这测试的是：
+\[
+\text{预训练初始化}
++
+\text{下游可适应性}.
+\]
+
+有些表示线性探针一般，但全量微调很好；因此不能用单一评测概括全部迁移能力。
+
+\section{迁移到检测与分割}
+
+分类只需要全局表示，而检测/分割需要空间信息。
+
+因此视觉自监督的真正价值应进一步测试：
+\begin{itemize}
+  \item object detection；
+  \item semantic segmentation；
+  \item instance segmentation；
+  \item dense correspondence。
+\end{itemize}
+
+\section{小数据场景}
+
+当下游标签很少时，自监督预训练的优势通常更明显。
+
+可以构造：
+\[
+1\%,\ 10\%,\ 100\%
+\]
+标签比例实验，比较从零训练与预训练微调。
+
+这比只在完整大数据集上比较更能说明预训练的数据效率。
+
+\section{域迁移}
+
+如果预训练来自自然图像，而下游是：
+\[
+\text{医学影像、遥感、显微图像},
+\]
+有效性取决于低层统计和高层语义是否共享。
+
+因此应比较：
+\begin{itemize}
+  \item 通用大规模预训练；
+  \item 同域无标签预训练；
+  \item 从零训练。
+\end{itemize}
+
+\section{增强过强也会伤害语义}
+
+如果目标是识别颜色相关类别，却使用极强 color jitter，模型会被训练为“忽略颜色”。
+
+因此不变性不是越多越好。正确问题是：
+\[
+\boxed{
+\text{哪些变化不应该改变任务语义？}
+}
+\]
+
+\section{自监督学习的评测矩阵}
+
+一个完整实验建议报告：
+
+\begin{center}
+\begin{tabularx}{\textwidth}{lXXXX}
+\toprule
+方法 & Linear probe & Fine-tune & 检测/分割 & 预训练成本\\
+\midrule
+From scratch & -- & 基线 & 基线 & 低\\
+Contrastive &  &  &  & \\
+Teacher-student &  &  &  & \\
+Masked modeling &  &  &  & \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{视觉自监督与多模态预训练}
+
+图文对比学习进一步把正样本定义为：
+\[
+(\text{image},\text{text description}),
+\]
+使视觉表示与语言语义对齐。
+
+这将单模态自监督自然连接到第 11 章的多模态大模型。
+
+\begin{summarybox}
+视觉自监督学习的核心不是记住 SimCLR、MoCo、BYOL、DINO、MAE 这些名字，而是理解三类问题：
+\[
+\boxed{
+\text{什么视图应当一致？}
++
+\text{如何避免表示塌缩？}
++
+\text{如何验证表示真正可迁移？}
+}
+\]
+数据增强、教师网络、负样本和掩码任务都在回答这些问题。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 解释 SimCLR 中数据增强为什么属于模型假设的一部分。
+  \item 推导 MoCo 动量更新，并说明为什么不能让 key encoder 每步独立梯度更新。
+  \item 解释 BYOL 没有显式负样本时为什么仍需非对称结构。
+  \item 对 ViT 输入计算 MAE 在 75\% mask 下 encoder token 数。
+  \item 设计一个自然图像预训练迁移到医学影像的小样本实验。
+\end{enumerate}
+\end{exercisebox}

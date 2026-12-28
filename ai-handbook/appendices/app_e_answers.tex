@@ -1,0 +1,150 @@
+\chapter{部分习题提示与学习建议}
+
+本附录只给思路，不替代独立推导。建议先自行完成，再对照。
+
+\section{关于 shape}
+
+任何矩阵题，先写：
+\[
+\text{左矩阵最后一维}
+=
+\text{右矩阵倒数第二维}.
+\]
+
+例如：
+\[
+(N,D)(D,H)\rightarrow(N,H).
+\]
+
+Attention：
+\[
+(N,H,T,D_h)
+(N,H,D_h,T)
+\rightarrow
+(N,H,T,T).
+\]
+
+\section{Softmax 稳定性}
+
+证明平移不变：
+\[
+\frac{e^{z_i-c}}{\sum_j e^{z_j-c}}
+=
+\frac{e^{z_i}e^{-c}}
+{e^{-c}\sum_j e^{z_j}}
+=
+\frac{e^{z_i}}{\sum_j e^{z_j}}.
+\]
+
+因此可令：
+\[
+c=\max_jz_j.
+\]
+
+\section{Affine 梯度}
+
+从元素形式：
+\[
+Y_{ik}
+=
+\sum_jX_{ij}W_{jk}+b_k
+\]
+出发，分别对 $X,W,b$ 求偏导，再识别矩阵乘法结构。
+
+\section{为什么极小数据过拟合重要}
+
+极小数据把“泛化”暂时移出问题，只检查：
+\begin{itemize}
+  \item 模型是否有容量；
+  \item forward/backward 是否正确；
+  \item optimizer 是否真正更新。
+\end{itemize}
+
+如果 20 个样本都学不会，增加正则化通常不是正确方向。
+
+\section{CNN 输出尺寸}
+
+建议始终写：
+\[
+H'
+=
+\left\lfloor
+\frac{H+2P-K}{S}
+\right\rfloor+1.
+\]
+
+不要凭直觉猜。
+
+\section{RNN 梯度问题}
+
+关键不是“RNN 一定梯度消失”，而是长程导数包含多个 Jacobian 的乘积。重复乘法的谱尺度决定衰减或增长趋势。
+
+\section{LSTM}
+
+重点观察：
+\[
+c_t
+=
+f_t\odot c_{t-1}
++\cdots
+\]
+因此：
+\[
+\frac{\partial c_t}{\partial c_{t-1}}
+=
+f_t.
+\]
+
+当 $f_t$ 近 1，梯度可较直接传递。
+
+\section{Attention scaling}
+
+若 $q_i,k_i$ 方差约为 1，点积是 $d_k$ 项之和，其方差约与 $d_k$ 成正比，标准差约：
+\[
+\sqrt{d_k}.
+\]
+
+除以它使 logit 尺度更稳定。
+
+\section{强化学习}
+
+Bellman equation 的核心是把无限未来拆成：
+\[
+\text{当前一步}
++
+\gamma\times
+\text{下一状态的未来}.
+\]
+
+Q-learning 用：
+\[
+\max_{a'}Q(s',a')
+\]
+作为 bootstrap 目标。
+
+\section{推荐复习法}
+
+第一轮：不看代码，能用自然语言解释模型。
+
+第二轮：写公式和 shape。
+
+第三轮：不看答案手写最小 forward。
+
+第四轮：解释 backward 或 Autograd 依赖。
+
+第五轮：回答“为什么不用另一个方法”和 trade-off。
+
+最终目标不是记忆模板，而是能面对没见过的新模型，拆出：
+\[
+\boxed{
+\text{表示}
++
+\text{计算图}
++
+\text{目标}
++
+\text{优化}
++
+\text{评估}
+}
+\]

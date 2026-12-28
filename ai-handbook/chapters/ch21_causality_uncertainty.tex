@@ -1,0 +1,441 @@
+\chapter{因果推断、不确定性与概率校准}
+\chapterlead{预测相关性并不等于理解因果关系；输出概率也不等于知道自己有多确定。本章把“相关、干预、反事实”和“数据噪声、模型不确定性、概率校准”组织到统一框架中。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 区分相关、条件相关与因果效应；
+  \item 理解结构因果模型、干预与 do-operator；
+  \item 理解混杂、碰撞偏差和选择偏差；
+  \item 区分 aleatoric 与 epistemic uncertainty；
+  \item 理解 calibration、Brier score、ECE 与 abstention。
+\end{enumerate}
+\end{learninggoals}
+
+\section{预测问题与因果问题}
+
+预测问题问：
+\[
+p(Y\mid X=x).
+\]
+
+因果问题问：
+\[
+p(Y\mid do(X=x)).
+\]
+
+这两个量一般并不相等。
+
+例如：
+\[
+X=\text{是否接受某治疗},
+\qquad
+Y=\text{是否康复}.
+\]
+
+若病情严重的人更可能接受治疗，那么治疗组和未治疗组的直接比较会被病情严重程度混杂。
+
+\section{结构因果模型}
+
+结构因果模型写成
+\[
+X_i
+=
+f_i(
+\operatorname{Pa}(X_i),
+U_i
+),
+\]
+其中 \(U_i\) 是外生噪声。
+
+例如：
+\[
+Z=U_Z,
+\]
+\[
+X=f_X(Z,U_X),
+\]
+\[
+Y=f_Y(X,Z,U_Y).
+\]
+
+图结构为
+\[
+Z\rightarrow X,\qquad
+Z\rightarrow Y,\qquad
+X\rightarrow Y.
+\]
+
+\section{干预与 do-operator}
+
+观测条件
+\[
+p(Y\mid X=x)
+\]
+只是筛选自然情况下 \(X=x\) 的样本。
+
+干预
+\[
+do(X=x)
+\]
+则强制把结构方程中的 \(X\) 设置为固定值，并切断所有指向 \(X\) 的入边。
+
+因此
+\[
+p(Y\mid do(X=x))
+\]
+描述“如果主动把 \(X\) 设为 \(x\)，结果会怎样”。
+
+\section{潜在结果与平均处理效应}
+
+二元处理 \(T\in\{0,1\}\) 下，定义潜在结果
+\[
+Y(1),\qquad Y(0).
+\]
+
+平均处理效应：
+\[
+ATE
+=
+\E[Y(1)-Y(0)].
+\]
+
+根本困难是：
+\[
+\boxed{
+\text{同一个个体无法同时观察 }Y(1)\text{ 和 }Y(0).
+}
+\]
+
+这就是因果推断的 fundamental problem。
+
+\section{随机试验为什么重要}
+
+如果处理分配满足
+\[
+T\perp(Y(0),Y(1)),
+\]
+那么：
+\[
+ATE
+=
+\E[Y\mid T=1]
+-
+\E[Y\mid T=0].
+\]
+
+随机化通过设计切断了系统性混杂，因此是识别因果效应的黄金标准之一。
+
+\section{观察数据中的混杂}
+
+若存在
+\[
+Z\rightarrow T,
+\qquad
+Z\rightarrow Y,
+\]
+则 \(Z\) 是混杂变量。
+
+在适当条件下：
+\[
+p(y\mid do(t))
+=
+\sum_z
+p(y\mid t,z)p(z).
+\]
+
+这就是 back-door adjustment 的基本形式。
+
+\section{为什么不能控制所有变量}
+
+若
+\[
+X\rightarrow C\leftarrow Y,
+\]
+\(C\) 是 collider。
+
+对 \(C\) 条件化会打开原本阻断的路径，从而制造统计相关。
+
+\begin{warningbox}
+“把所有变量都放进回归”不是可靠的因果策略。变量是否控制，应由因果结构和目标效应定义决定，而不是仅由相关性大小决定。
+\end{warningbox}
+
+\section{中介变量}
+
+若
+\[
+X\rightarrow M\rightarrow Y,
+\]
+\(M\) 是中介。
+
+如果目标是估计 \(X\) 对 \(Y\) 的总效应，随意控制 \(M\) 可能会把真正的因果路径切掉。
+
+若目标是区分直接效应和间接效应，则需要专门的 mediation 分析。
+
+\section{反事实}
+
+反事实问：
+\begin{quote}
+这个人已经接受治疗并康复；如果当时没有接受治疗，会怎样？
+\end{quote}
+
+它针对同一实体比较
+\[
+Y_{T=1}
+\quad\text{与}\quad
+Y_{T=0}.
+\]
+
+反事实通常需要比总体干预效应更强的结构假设。
+
+\section{因果与分布变化}
+
+预测模型可能利用一个训练期稳定、部署期失效的相关性。
+
+如果某特征只是结果的代理而非稳定原因：
+\[
+p_{\mathrm{train}}(Y\mid X)
+\]
+在环境变化后可能不再保持。
+
+因果思维能帮助寻找跨环境更稳定的机制，但“因果特征一定稳定”也不是无条件成立，需要明确干预和环境假设。
+
+\section{两类不确定性}
+
+\subsection{Aleatoric uncertainty}
+
+来自数据本身：
+\begin{itemize}
+  \item 测量噪声；
+  \item 标签歧义；
+  \item 随机过程。
+\end{itemize}
+
+即使无限数据也不能完全消除。
+
+\subsection{Epistemic uncertainty}
+
+来自知识不足：
+\begin{itemize}
+  \item 数据覆盖不足；
+  \item 参数估计不确定；
+  \item 输入远离训练分布。
+\end{itemize}
+
+更多合适数据可能降低它。
+
+\section{异方差回归}
+
+令
+\[
+y
+\sim
+\mathcal N(
+\mu_\theta(x),
+\sigma_\theta^2(x)
+).
+\]
+
+模型同时输出均值与方差。负对数似然可写为
+\[
+L
+=
+\frac12
+\log\sigma^2(x)
++
+\frac{
+(y-\mu(x))^2
+}{
+2\sigma^2(x)
+}
++\text{const}.
+\]
+
+噪声更大的样本允许更大的预测方差，这比固定 MSE 更能表达输入相关的不确定性。
+
+\section{分类概率与校准}
+
+模型输出
+\[
+p_\theta(y=1\mid x)=0.9
+\]
+并不自动意味着长期统计上“有 90\% 的这类预测是正确的”。
+
+理想校准要求
+\[
+\Pp(
+Y=\hat Y
+\mid
+\hat P=p
+)
+\approx p.
+\]
+
+若置信度为 0.9 的样本只有 70\% 正确，模型就是过度自信。
+
+\section{Reliability Diagram}
+
+把样本按预测置信度分桶，每个 bin 比较：
+\[
+\operatorname{conf}(B_m)
+\]
+与
+\[
+\operatorname{acc}(B_m).
+\]
+
+如果两者接近，点应靠近对角线。
+
+\section{Brier Score}
+
+二分类：
+\[
+\operatorname{Brier}
+=
+\frac1N
+\sum_i
+(p_i-y_i)^2.
+\]
+
+它既评价预测是否正确，也惩罚不合理的过度自信。
+
+\section{Expected Calibration Error}
+
+将样本分成置信度区间 \(B_m\)：
+\[
+ECE
+=
+\sum_m
+\frac{|B_m|}{N}
+\left|
+\operatorname{acc}(B_m)
+-
+\operatorname{conf}(B_m)
+\right|.
+\]
+
+ECE 易解释，但依赖分桶方式，不能当成唯一校准标准。
+
+\section{Temperature Scaling}
+
+在验证集上学习一个温度 \(T\)：
+\[
+p_i
+=
+\softmax
+\left(
+\frac{z_i}{T}
+\right).
+\]
+
+若 \(T>1\)，概率分布更平；若 \(T<1\)，更尖锐。
+
+它不改变 logits 的排序，所以 top-1 分类不变，却可能改善概率质量。
+
+\section{Deep Ensemble}
+
+训练多个独立模型：
+\[
+p(y\mid x)
+\approx
+\frac1M
+\sum_{m=1}^{M}
+p_{\theta_m}(y\mid x).
+\]
+
+如果不同模型对某输入分歧很大，可能提示 epistemic uncertainty 较高。
+
+其缺点是训练与存储成本按模型数增加。
+
+\section{MC Dropout}
+
+推理时仍启用 Dropout，多次前向：
+\[
+p^{(1)},\ldots,p^{(M)}.
+\]
+
+预测均值作为最终概率，样本方差可作为一种不确定性近似。
+
+它是实用方法，但并不等价于精确贝叶斯后验。
+
+\section{分布外输入}
+
+OOD 输入满足：
+\[
+x\not\sim p_{\mathrm{train}}(x).
+\]
+
+神经网络可能对 OOD 输入仍给出极高 Softmax 分数。因此：
+\[
+\boxed{
+\text{高置信度}\neq\text{输入属于已知分布}.
+}
+\]
+
+OOD detection 必须作为独立能力评估。
+
+\section{选择性预测与拒答}
+
+允许系统：
+\[
+\text{predict}
+\quad\text{or}\quad
+\text{abstain}.
+\]
+
+定义 coverage：
+\[
+\text{自动处理样本占比}.
+\]
+
+随着置信阈值升高，通常：
+\[
+\text{coverage}\downarrow,
+\qquad
+\text{risk}\downarrow.
+\]
+
+risk-coverage curve 特别适用于高风险决策系统。
+
+\section{Conformal Prediction 的思想}
+
+Conformal 方法不一定直接输出传统概率，而构造预测集合：
+\[
+\Gamma_\alpha(x)
+\]
+并在交换性等条件下控制覆盖率：
+\[
+\Pp(
+Y\in\Gamma_\alpha(X)
+)
+\ge
+1-\alpha.
+\]
+
+它提供一种“集合式不确定性”思路：如果系统不够确定，就输出更大的候选集合。
+
+\section{结论强度与假设强度}
+
+因果推断依赖识别假设，不确定性估计依赖分布和近似假设。
+
+因此应明确写出：
+\begin{itemize}
+  \item 数据从哪里来；
+  \item 哪些变量未观测；
+  \item 哪些分布假设成立；
+  \item 校准在哪个分布上完成；
+  \item 结论能推广到哪些环境。
+\end{itemize}
+
+\begin{summarybox}
+预测问“看到 \(X\) 后 \(Y\) 多可能”；因果问“主动改变 \(X\) 会怎样”；不确定性问“这个判断有多可靠”。三者互相联系，但不能混为一谈。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 构造一个相关但非因果的例子，并指出混杂变量。
+  \item 解释为什么 collider 不应被无条件控制。
+  \item 推导异方差高斯回归的负对数似然。
+  \item 设计一个校准前后 reliability diagram 实验。
+  \item 设计一个 risk-coverage 实验评价拒答策略。
+\end{enumerate}
+\end{exercisebox}

@@ -1,0 +1,220 @@
+\chapter{Python、NumPy 与 PyTorch 速查}
+
+\section{Python}
+
+列表：
+\begin{lstlisting}
+xs = [1, 2, 3]
+xs.append(4)
+xs[0]
+xs[-1]
+\end{lstlisting}
+
+字典：
+\begin{lstlisting}
+d = {
+    "lr": 1e-3,
+    "epochs": 10
+}
+
+d["lr"]
+\end{lstlisting}
+
+循环：
+\begin{lstlisting}
+for i in range(10):
+    print(i)
+\end{lstlisting}
+
+函数：
+\begin{lstlisting}
+def f(x, scale=1.0):
+    return scale * x
+\end{lstlisting}
+
+类：
+\begin{lstlisting}
+class Model:
+    def __init__(self, dim):
+        self.dim = dim
+\end{lstlisting}
+
+\section{NumPy}
+
+创建：
+\begin{lstlisting}
+np.zeros((N, D))
+np.ones((N, D))
+np.random.randn(N, D)
+np.arange(10)
+\end{lstlisting}
+
+shape：
+\begin{lstlisting}
+x.shape
+x.reshape(N, -1)
+x.T
+x.transpose(0, 3, 1, 2)
+\end{lstlisting}
+
+聚合：
+\begin{lstlisting}
+np.sum(x, axis=0)
+np.mean(x, axis=1)
+np.max(
+    x,
+    axis=-1,
+    keepdims=True
+)
+\end{lstlisting}
+
+矩阵：
+\begin{lstlisting}
+x @ w
+np.linalg.norm(x)
+\end{lstlisting}
+
+索引：
+\begin{lstlisting}
+x[:, 0]
+x[1:5]
+x[mask]
+x[np.arange(N), y]
+\end{lstlisting}
+
+数值：
+\begin{lstlisting}
+np.isfinite(x).all()
+np.maximum(x, 0)
+np.clip(x, a, b)
+\end{lstlisting}
+
+\section{PyTorch Tensor}
+
+\begin{lstlisting}
+torch.zeros(N, D)
+torch.randn(N, D)
+torch.tensor(data)
+torch.arange(T)
+\end{lstlisting}
+
+变换：
+\begin{lstlisting}
+x.view(N, -1)
+x.reshape(N, -1)
+x.transpose(-2, -1)
+x.permute(0, 2, 1)
+torch.flatten(x, start_dim=1)
+\end{lstlisting}
+
+设备：
+\begin{lstlisting}
+x = x.to(device)
+model = model.to(device)
+\end{lstlisting}
+
+常用：
+\begin{lstlisting}
+torch.softmax(x, dim=-1)
+torch.argmax(x, dim=1)
+torch.cat(xs, dim=1)
+torch.stack(xs, dim=0)
+torch.isfinite(x).all()
+\end{lstlisting}
+
+\section{Autograd}
+
+\begin{lstlisting}
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()
+\end{lstlisting}
+
+推理：
+\begin{lstlisting}
+model.eval()
+
+with torch.no_grad():
+    y = model(x)
+\end{lstlisting}
+
+\section{常用层}
+
+\begin{lstlisting}
+nn.Linear(D, H)
+nn.ReLU()
+nn.GELU()
+nn.Dropout(0.1)
+nn.BatchNorm2d(C)
+nn.LayerNorm(D)
+nn.Conv2d(Cin, Cout, 3, padding=1)
+nn.MaxPool2d(2)
+nn.Embedding(V, D)
+nn.RNN(D, H, batch_first=True)
+nn.LSTM(D, H, batch_first=True)
+\end{lstlisting}
+
+\section{损失}
+
+分类：
+\begin{lstlisting}
+F.cross_entropy(
+    logits,
+    y
+)
+\end{lstlisting}
+
+回归：
+\begin{lstlisting}
+F.mse_loss(
+    pred,
+    target
+)
+\end{lstlisting}
+
+\section{优化器}
+
+\begin{lstlisting}
+torch.optim.SGD(
+    model.parameters(),
+    lr=1e-2,
+    momentum=0.9
+)
+
+torch.optim.AdamW(
+    model.parameters(),
+    lr=3e-4,
+    weight_decay=1e-2
+)
+\end{lstlisting}
+
+\section{DataLoader}
+
+\begin{lstlisting}
+DataLoader(
+    dataset,
+    batch_size=128,
+    shuffle=True,
+    num_workers=2
+)
+\end{lstlisting}
+
+\section{调试}
+
+\begin{lstlisting}
+print(x.shape)
+print(x.dtype)
+print(x.device)
+print(torch.isfinite(x).all())
+print(loss.item())
+\end{lstlisting}
+
+梯度：
+\begin{lstlisting}
+for name, p in model.named_parameters():
+    if p.grad is not None:
+        print(
+            name,
+            p.grad.norm().item()
+        )
+\end{lstlisting}

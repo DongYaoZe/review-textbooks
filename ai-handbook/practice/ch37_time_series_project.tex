@@ -1,0 +1,643 @@
+\chapter{时间序列实践：从 Naive Baseline 到 LSTM 与 Transformer}
+\chapterlead{时间序列项目最容易因为随机切分、未来特征或错误标准化得到虚高结果。本章先建立最严格的时间数据纪律，再比较 naive、线性、LSTM 和 Transformer。}
+
+\begin{learninggoals}
+\begin{enumerate}
+\item 正确进行按时间切分和滚动验证；
+\item 构造 lag、rolling 与 calendar 特征；
+\item 建立 naive/seasonal baseline；
+\item 把连续序列转换为监督学习窗口；
+\item 用 LSTM 和 Transformer 做多步预测并比较。
+\end{enumerate}
+\end{learninggoals}
+
+\section{构造一个可复现实验序列}
+
+没有真实数据时先用合成序列：
+\begin{lstlisting}
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(42)
+
+n = 2000
+t = np.arange(n)
+
+trend = 0.002 * t
+
+season = (
+    2.0
+    * np.sin(
+        2 * np.pi * t / 50
+    )
+)
+
+noise = rng.normal(
+    0,
+    0.5,
+    size=n
+)
+
+y = trend + season + noise
+
+df = pd.DataFrame({
+    "time": t,
+    "y": y
+})
+\end{lstlisting}
+
+\section{先画图}
+
+\begin{lstlisting}
+import matplotlib.pyplot as plt
+
+plt.plot(
+    df["time"],
+    df["y"]
+)
+
+plt.xlabel("time")
+plt.ylabel("y")
+plt.show()
+\end{lstlisting}
+
+先观察：
+\begin{itemize}
+\item 趋势；
+\item 周期；
+\item 异常；
+\item 结构变化。
+\end{itemize}
+
+\section{按时间切分}
+
+\begin{lstlisting}
+n_train = int(
+    0.7 * len(df)
+)
+
+n_val = int(
+    0.15 * len(df)
+)
+
+train_df = df.iloc[
+    :n_train
+]
+
+val_df = df.iloc[
+    n_train:
+    n_train + n_val
+]
+
+test_df = df.iloc[
+    n_train + n_val:
+]
+\end{lstlisting}
+
+绝不：
+\begin{lstlisting}
+train_test_split(
+    df,
+    shuffle=True
+)
+\end{lstlisting}
+因为那会让训练见到未来模式。
+
+\section{Naive Baseline}
+
+预测下一时刻：
+\[
+\hat y_t
+=
+y_{t-1}.
+\]
+
+\begin{lstlisting}
+test_y = (
+    test_df["y"]
+    .to_numpy()
+)
+
+naive_pred = test_y[:-1]
+naive_true = test_y[1:]
+
+mae = np.mean(
+    np.abs(
+        naive_true
+        - naive_pred
+    )
+)
+
+print(
+    "naive MAE:",
+    mae
+)
+\end{lstlisting}
+
+任何复杂模型都应该和它比较。
+
+\section{Seasonal Baseline}
+
+已知周期 \(s=50\)：
+\[
+\hat y_t
+=
+y_{t-50}.
+\]
+
+\begin{lstlisting}
+s = 50
+
+seasonal_pred = test_y[:-s]
+seasonal_true = test_y[s:]
+
+mae = np.mean(
+    np.abs(
+        seasonal_true
+        - seasonal_pred
+    )
+)
+
+print(
+    "seasonal MAE:",
+    mae
+)
+\end{lstlisting}
+
+如果季节性非常稳定，这个 baseline 可能很强。
+
+\section{Lag Feature}
+
+先对完整时间顺序生成 lag：
+\begin{lstlisting}
+work = df.copy()
+
+for lag in [
+    1, 2, 3, 10, 50
+]:
+    work[f"lag_{lag}"] = (
+        work["y"].shift(lag)
+    )
+\end{lstlisting}
+
+rolling mean：
+\begin{lstlisting}
+work["roll_10"] = (
+    work["y"]
+    .shift(1)
+    .rolling(10)
+    .mean()
+)
+\end{lstlisting}
+
+关键是：
+\begin{lstlisting}
+shift(1)
+\end{lstlisting}
+确保预测 \(y_t\) 时 rolling 特征不包含 \(y_t\) 本身。
+
+\section{特征泄漏示例}
+
+错误：
+\begin{lstlisting}
+work["roll_bad"] = (
+    work["y"]
+    .rolling(10)
+    .mean()
+)
+\end{lstlisting}
+
+当前标签 \(y_t\) 被包含在特征里。
+
+这是最隐蔽也最常见的时间序列泄漏之一。
+
+\section{监督学习表格}
+
+删除 lag 导致的前几行 NaN：
+\begin{lstlisting}
+work = work.dropna()
+
+feature_cols = [
+    c
+    for c in work.columns
+    if c.startswith(
+        "lag_"
+    )
+    or c.startswith(
+        "roll_"
+    )
+]
+\end{lstlisting}
+
+然后继续按 time 划分，使用线性回归/树模型。
+
+\section{标准化也只能 Fit 在过去}
+
+\begin{lstlisting}
+from sklearn.preprocessing import (
+    StandardScaler
+)
+
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(
+    X_train
+)
+
+X_val = scaler.transform(
+    X_val
+)
+
+X_test = scaler.transform(
+    X_test
+)
+\end{lstlisting}
+
+不要：
+\begin{lstlisting}
+scaler.fit(
+    np.concatenate(
+        [
+            X_train,
+            X_val,
+            X_test
+        ]
+    )
+)
+\end{lstlisting}
+
+\section{构造序列窗口}
+
+输入长度：
+\[
+L=64.
+\]
+
+预测 horizon：
+\[
+H=12.
+\]
+
+\begin{lstlisting}
+def make_windows(
+    values,
+    input_len=64,
+    horizon=12
+):
+    X = []
+    y = []
+
+    end = (
+        len(values)
+        - input_len
+        - horizon
+        + 1
+    )
+
+    for start in range(end):
+        mid = (
+            start
+            + input_len
+        )
+
+        X.append(
+            values[
+                start:mid
+            ]
+        )
+
+        y.append(
+            values[
+                mid:
+                mid + horizon
+            ]
+        )
+
+    return (
+        np.array(X),
+        np.array(y)
+    )
+\end{lstlisting}
+
+shape：
+\[
+X:(N,L),
+\quad
+y:(N,H).
+\]
+
+\section{切分窗口的正确顺序}
+
+一种最安全做法：
+\begin{enumerate}
+\item 先按时间得到 train/val/test 原序列；
+\item 分别在每个区间构造窗口；
+\item 验证窗口不跨 split 边界。
+\end{enumerate}
+
+如果先在完整数据上造窗口再随机切，就会产生大量重叠泄漏。
+
+\section{PyTorch Dataset}
+
+\begin{lstlisting}
+class WindowDataset(
+    torch.utils.data.Dataset
+):
+    def __init__(self, X, y):
+        self.X = torch.tensor(
+            X,
+            dtype=torch.float32
+        ).unsqueeze(-1)
+
+        self.y = torch.tensor(
+            y,
+            dtype=torch.float32
+        )
+
+    def __len__(self):
+        return len(self.X)
+
+    def __getitem__(
+        self,
+        idx
+    ):
+        return (
+            self.X[idx],
+            self.y[idx]
+        )
+\end{lstlisting}
+
+输入：
+\[
+(N,L,1).
+\]
+
+\section{LSTM Forecaster}
+
+\begin{lstlisting}
+class LSTMForecaster(nn.Module):
+    def __init__(
+        self,
+        hidden_dim,
+        horizon
+    ):
+        super().__init__()
+
+        self.lstm = nn.LSTM(
+            input_size=1,
+            hidden_size=hidden_dim,
+            batch_first=True
+        )
+
+        self.head = nn.Linear(
+            hidden_dim,
+            horizon
+        )
+
+    def forward(self, x):
+        out, _ = self.lstm(x)
+
+        last = out[:, -1, :]
+
+        return self.head(last)
+\end{lstlisting}
+
+直接一次输出未来 \(H\) 步。
+
+\section{训练}
+
+\begin{lstlisting}
+model = LSTMForecaster(
+    hidden_dim=64,
+    horizon=12
+).to(device)
+
+optimizer = torch.optim.Adam(
+    model.parameters(),
+    lr=1e-3
+)
+
+for epoch in range(30):
+    model.train()
+
+    for x, y in train_loader:
+        x = x.to(device)
+        y = y.to(device)
+
+        pred = model(x)
+
+        loss = F.mse_loss(
+            pred,
+            y
+        )
+
+        optimizer.zero_grad()
+        loss.backward()
+
+        torch.nn.utils.clip_grad_norm_(
+            model.parameters(),
+            1.0
+        )
+
+        optimizer.step()
+\end{lstlisting}
+
+\section{按 Horizon 分析误差}
+
+不要只计算所有未来步平均 MAE。
+
+\begin{lstlisting}
+error = np.abs(
+    y_true
+    - y_pred
+)
+
+mae_by_horizon = (
+    error.mean(axis=0)
+)
+
+plt.plot(
+    np.arange(
+        1,
+        len(mae_by_horizon)+1
+    ),
+    mae_by_horizon
+)
+\end{lstlisting}
+
+通常：
+\[
+\text{horizon 越远}
+\rightarrow
+\text{误差越大}.
+\]
+
+\section{一个最小 Transformer Forecaster}
+
+输入 \(x:(N,L,1)\)，先投影：
+\begin{lstlisting}
+class TransformerForecaster(
+    nn.Module
+):
+    def __init__(
+        self,
+        d_model=64,
+        nhead=4,
+        num_layers=2,
+        horizon=12,
+        max_len=512
+    ):
+        super().__init__()
+
+        self.input_proj = nn.Linear(
+            1,
+            d_model
+        )
+
+        self.pos = nn.Embedding(
+            max_len,
+            d_model
+        )
+
+        layer = (
+            nn.TransformerEncoderLayer(
+                d_model=d_model,
+                nhead=nhead,
+                dim_feedforward=256,
+                batch_first=True
+            )
+        )
+
+        self.encoder = (
+            nn.TransformerEncoder(
+                layer,
+                num_layers=num_layers
+            )
+        )
+
+        self.head = nn.Linear(
+            d_model,
+            horizon
+        )
+
+    def forward(self, x):
+        N, L, _ = x.shape
+
+        pos = torch.arange(
+            L,
+            device=x.device
+        )
+
+        h = (
+            self.input_proj(x)
+            + self.pos(pos)[None]
+        )
+
+        h = self.encoder(h)
+
+        return self.head(
+            h[:, -1]
+        )
+\end{lstlisting}
+
+\section{Transformer 一定更好吗}
+
+不一定。
+
+对短序列、小数据、强季节性的任务：
+\begin{itemize}
+\item Seasonal Naive；
+\item Linear/Tree；
+\item LSTM
+\end{itemize}
+都可能比 Transformer 更合适。
+
+必须控制参数量和训练预算做公平比较。
+
+\section{Walk-Forward 实验}
+
+例如：
+\[
+\text{train }[1,1000],
+\quad
+\text{val }[1001,1200].
+\]
+
+下一轮：
+\[
+\text{train }[1,1200],
+\quad
+\text{val }[1201,1400].
+\]
+
+多个滚动窗口可以减少“某一固定时间段偶然容易/困难”造成的结论偏差。
+
+\section{概率预测：Quantile Loss}
+
+模型输出：
+\[
+q_{0.1},
+q_{0.5},
+q_{0.9}.
+\]
+
+Pinball loss：
+\begin{lstlisting}
+def pinball_loss(
+    pred,
+    target,
+    tau
+):
+    diff = target - pred
+
+    return torch.maximum(
+        tau * diff,
+        (tau - 1) * diff
+    ).mean()
+\end{lstlisting}
+
+如果 80\% 区间：
+\[
+[q_{0.1},q_{0.9}]
+\]
+覆盖率明显低于 80\%，说明区间过窄或分布发生变化。
+
+\section{真实项目检查表}
+
+\begin{checklistbox}
+\begin{enumerate}
+\item Train/Val/Test 是否严格按时间？
+\item 所有特征在预测时是否真实可用？
+\item rolling 是否 shift？
+\item scaler 是否只 fit 训练期？
+\item 是否有 naive/seasonal baseline？
+\item 是否分 horizon 报告误差？
+\item 是否评估结构突变时期？
+\end{enumerate}
+\end{checklistbox}
+
+\begin{summarybox}
+时间序列项目的第一优先级不是 LSTM 还是 Transformer，而是：
+\[
+\boxed{
+\text{时间顺序}
++
+\text{信息可用性}
++
+\text{强 baseline}
++
+\text{滚动评测}.
+}
+\]
+只要这些没做好，复杂模型的高分很可能没有真实意义。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+\item 构造 Naive 与 Seasonal Naive baseline。
+\item 人为制造一个 rolling leakage 并比较虚高结果。
+\item 实现 LSTM 多步预测。
+\item 实现 Transformer forecaster 并控制参数量比较。
+\item 加入 quantile loss，报告预测区间 coverage。
+\end{enumerate}
+\end{exercisebox}

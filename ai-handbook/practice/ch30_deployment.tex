@@ -1,0 +1,451 @@
+\chapter{推理、部署、模型压缩与系统边界}
+\chapterlead{模型训练完成并不代表项目完成。部署阶段关注的是：怎样稳定地把输入变成输出，怎样控制延迟和资源，怎样监控分布变化，以及什么时候必须拒绝自动化。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 正确构造推理函数；
+  \item 理解训练预处理与部署预处理必须一致；
+  \item 理解 batch、latency、throughput 与 memory；
+  \item 了解量化、蒸馏、剪枝等压缩思想；
+  \item 能设计最基本的监控、测试和失败边界。
+\end{enumerate}
+\end{learninggoals}
+
+\section{推理代码与训练代码不同}
+
+推理不需要：
+\begin{itemize}
+  \item optimizer；
+  \item backward；
+  \item 数据增强；
+  \item 随机 Dropout。
+\end{itemize}
+
+基本模式：
+\begin{lstlisting}
+model.eval()
+
+with torch.no_grad():
+    logits = model(x)
+\end{lstlisting}
+
+\section{建立单一 preprocess 函数}
+
+训练和部署最危险的问题之一，是预处理不一致。
+
+例如训练时：
+\[
+x'
+=
+\frac{x-\mu}{\sigma},
+\]
+部署却忘记标准化，模型输入分布会彻底改变。
+
+建议把确定性预处理封装：
+\begin{lstlisting}
+def preprocess(image):
+    x = resize(image)
+    x = to_tensor(x)
+    x = normalize(x)
+
+    return x
+\end{lstlisting}
+
+训练的随机增强和推理确定性预处理要明确分开。
+
+\section{分类推理函数}
+
+\begin{lstlisting}
+@torch.no_grad()
+def predict(
+    model,
+    x,
+    device
+):
+    model.eval()
+
+    x = x.to(device)
+
+    logits = model(x)
+
+    probs = torch.softmax(
+        logits,
+        dim=-1
+    )
+
+    pred = probs.argmax(
+        dim=-1
+    )
+
+    confidence = probs.max(
+        dim=-1
+    ).values
+
+    return pred, confidence
+\end{lstlisting}
+
+注意：Softmax 最大概率不是“绝对可信度”。模型可能过度自信。
+
+\section{保存模型的推荐方式}
+
+保存：
+\begin{lstlisting}
+torch.save(
+    {
+        "model_state":
+            model.state_dict(),
+        "config":
+            model_config,
+        "classes":
+            class_names
+    },
+    "model_package.pt"
+)
+\end{lstlisting}
+
+恢复时必须知道：
+\begin{itemize}
+  \item 模型结构；
+  \item 输入尺寸；
+  \item 类别映射；
+  \item 预处理参数。
+\end{itemize}
+
+单独一个 \texttt{state\_dict} 往往不足以完整复现推理。
+
+\section{输入验证}
+
+部署接口必须检查输入。
+
+例如图像：
+\begin{lstlisting}
+def validate_image(x):
+    if x.ndim != 3:
+        raise ValueError(
+            "expected HWC image"
+        )
+
+    if x.shape[2] != 3:
+        raise ValueError(
+            "expected RGB image"
+        )
+\end{lstlisting}
+
+文本系统则要限制：
+\begin{itemize}
+  \item 最大长度；
+  \item 编码；
+  \item 空输入；
+  \item 非法字符；
+  \item 上传文件大小。
+\end{itemize}
+
+\section{Latency 与 Throughput}
+
+Latency：
+\[
+\text{一次请求从输入到输出的时间}.
+\]
+
+Throughput：
+\[
+\text{单位时间处理的样本数}.
+\]
+
+batch 增大通常提高吞吐，但单请求等待时间可能变长。
+
+在线交互服务更关注 latency；离线批处理更关注 throughput。
+
+\section{Warmup}
+
+GPU 第一次运行可能包含：
+\begin{itemize}
+  \item kernel 初始化；
+  \item 内存分配；
+  \item 编译/缓存。
+\end{itemize}
+
+测 latency 前先 warmup：
+\begin{lstlisting}
+with torch.no_grad():
+    for _ in range(10):
+        _ = model(dummy)
+\end{lstlisting}
+
+再进行多次计时，报告分位数而不只平均值。
+
+\section{P50/P95/P99}
+
+如果 100 次请求多数很快，但少数很慢，平均值会隐藏尾部问题。
+
+常报告：
+\[
+P50,\quad P95,\quad P99.
+\]
+
+在线系统的用户体验常由尾部 latency 决定。
+
+\section{模型大小}
+
+参数量：
+\begin{lstlisting}
+num_params = sum(
+    p.numel()
+    for p in model.parameters()
+)
+
+print(num_params)
+\end{lstlisting}
+
+若 float32，每参数约 4 bytes。
+
+仅参数显存粗略：
+\[
+4\times \#\text{parameters}.
+\]
+
+训练时还需：
+\begin{itemize}
+  \item gradient；
+  \item optimizer state；
+  \item activation。
+\end{itemize}
+
+所以训练显存远高于参数文件大小。
+
+\section{量化}
+
+float32：
+\[
+32\text{ bits}.
+\]
+
+量化可将权重/激活表示为：
+\[
+16,\ 8,\ 4
+\text{ bits}
+\]
+等更低精度。
+
+潜在收益：
+\begin{itemize}
+  \item 更小模型；
+  \item 更低内存带宽；
+  \item 某些硬件更快。
+\end{itemize}
+
+代价：
+\begin{itemize}
+  \item 精度可能下降；
+  \item 需要硬件/算子支持；
+  \item 不同层对量化敏感度不同。
+\end{itemize}
+
+\section{蒸馏}
+
+Teacher：
+\[
+p_T(y|x).
+\]
+
+Student：
+\[
+p_S(y|x).
+\]
+
+除了真实标签损失，还让 student 模仿 teacher 分布：
+\[
+L
+=
+(1-\alpha)L_{\mathrm{hard}}
++
+\alpha T^2
+\KL(
+p_T^{(T)}
+\|
+p_S^{(T)}
+).
+\]
+
+Teacher 的“软概率”包含类别间相似性信息。
+
+\section{剪枝}
+
+剪掉：
+\begin{itemize}
+  \item 小权重；
+  \item 通道；
+  \item attention head；
+  \item block
+\end{itemize}
+以降低计算。
+
+非结构化稀疏不一定在普通硬件上直接加速；结构化剪枝更容易带来真实 latency 收益。
+
+\section{正确性测试}
+
+部署前至少建立以下测试。
+
+\paragraph{Preprocess consistency}
+同一原始输入在训练评估代码和部署代码得到相同张量。
+
+\paragraph{Golden examples}
+保存一组固定输入和预期输出。
+
+\paragraph{Shape tests}
+不同合法 batch size 均可运行。
+
+\paragraph{Bad input tests}
+错误格式得到明确异常，而不是系统崩溃。
+
+\section{分布监控}
+
+训练：
+\[
+p_{\mathrm{train}}(x).
+\]
+
+部署：
+\[
+p_{\mathrm{deploy}}(x).
+\]
+
+可监控：
+\begin{itemize}
+  \item 输入均值/方差；
+  \item 类别预测分布；
+  \item embedding 分布；
+  \item 缺失值；
+  \item 长度；
+  \item 置信度；
+  \item 人工反馈。
+\end{itemize}
+
+分布变化不一定代表性能下降，但应触发进一步调查。
+
+\section{性能监控}
+
+有延迟标签时，可持续计算：
+\begin{itemize}
+  \item accuracy/F1；
+  \item calibration；
+  \item subgroup performance；
+  \item error types。
+\end{itemize}
+
+高风险应用还应建立人工复核。
+
+\section{拒绝与 fallback}
+
+不是所有输入都应该强行给预测。
+
+如果：
+\[
+\max_c p_c<\tau
+\]
+可以返回：
+\begin{quote}
+“无法可靠判断，需要人工处理。”
+\end{quote}
+
+但阈值必须在验证数据上设定，并结合实际成本。
+
+其他 fallback：
+\begin{itemize}
+  \item 规则系统；
+  \item 更大型模型；
+  \item 人工；
+  \item 再采集信息。
+\end{itemize}
+
+\section{API 的概念结构}
+
+即使不学习 Web 框架，也应理解请求生命周期：
+
+\[
+\text{request}
+\rightarrow
+\text{validate}
+\rightarrow
+\text{preprocess}
+\rightarrow
+\text{model}
+\rightarrow
+\text{postprocess}
+\rightarrow
+\text{response}.
+\]
+
+每个阶段都应可测试。
+
+\section{安全边界}
+
+模型部署要考虑：
+\begin{itemize}
+  \item 输入是否包含敏感数据；
+  \item 日志是否泄露隐私；
+  \item 模型文件是否可信；
+  \item API 是否鉴权；
+  \item 工具型系统是否拥有过高权限；
+  \item 外部文本是否可能诱导模型执行不安全动作。
+\end{itemize}
+
+\section{什么时候不该自动化}
+
+如果：
+\begin{itemize}
+  \item 错误代价极高；
+  \item 缺少可验证数据；
+  \item 模型无法检测分布外输入；
+  \item 决策涉及重大权利与责任；
+\end{itemize}
+则应考虑人类审核或只做决策辅助。
+
+技术上“能预测”不等于产品上“应该自动执行”。
+
+\section{从 Notebook 到系统的最后检查}
+
+\begin{enumerate}
+  \item 是否固定了模型版本？
+  \item 是否固定 tokenizer/类别表？
+  \item preprocess 是否一致？
+  \item 是否 eval + no-grad？
+  \item 是否处理错误输入？
+  \item 是否有 latency 基线？
+  \item 是否记录模型输出和版本？
+  \item 是否有监控？
+  \item 是否有 rollback？
+  \item 是否有人工 fallback？
+\end{enumerate}
+
+\begin{summarybox}
+部署不是把 \texttt{model(x)} 放进服务器，而是把一个实验变成可靠系统：
+\[
+\boxed{
+\text{版本}
++
+\text{输入契约}
++
+\text{预处理}
++
+\text{推理}
++
+\text{测试}
++
+\text{监控}
++
+\text{失败处理}
+}
+\]
+模型只是其中一个组件。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 为 CIFAR-10 模型写一个完整 \texttt{predict()}。
+  \item 保存模型配置、类别名和权重并重新加载。
+  \item 测量 batch size 为 1、16、128 时的 latency/throughput。
+  \item 设计 5 个部署输入错误测试。
+  \item 为一个高风险任务设计人工 fallback 规则。
+\end{enumerate}
+\end{exercisebox}

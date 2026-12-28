@@ -1,0 +1,735 @@
+\chapter{PyTorch：自动微分、模块与数据管线}
+\chapterlead{手写反向传播后，PyTorch 不再神秘：Tensor 对应数组，Autograd 对应自动链式法则，nn.Module 对应模型结构，Optimizer 对应参数更新，DataLoader 对应 mini-batch 数据流。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 掌握 Tensor、device、dtype 与 Autograd；
+  \item 理解 \texttt{nn.Module} 和参数注册；
+  \item 能写标准训练/验证循环；
+  \item 使用 Dataset/DataLoader；
+  \item 正确保存 checkpoint、恢复训练和做推理。
+\end{enumerate}
+\end{learninggoals}
+
+\section{Tensor 与 NumPy}
+
+\begin{lstlisting}
+import torch
+
+x = torch.tensor([
+    [1.0, 2.0],
+    [3.0, 4.0]
+])
+
+print(x)
+print(x.shape)
+print(x.dtype)
+\end{lstlisting}
+
+NumPy 转 Tensor：
+\begin{lstlisting}
+import numpy as np
+
+a = np.random.randn(3, 4)
+
+x = torch.from_numpy(a)
+
+print(x.dtype)
+\end{lstlisting}
+
+注意 NumPy 默认浮点常是 float64，而深度学习通常使用 float32：
+\begin{lstlisting}
+x = x.float()
+\end{lstlisting}
+
+Tensor 转 NumPy：
+\begin{lstlisting}
+a = x.detach().cpu().numpy()
+\end{lstlisting}
+
+\section{device}
+
+\begin{lstlisting}
+device = torch.device(
+    "cuda"
+    if torch.cuda.is_available()
+    else "cpu"
+)
+
+x = x.to(device)
+\end{lstlisting}
+
+模型也必须：
+\begin{lstlisting}
+model = model.to(device)
+\end{lstlisting}
+
+\begin{warningbox}
+一个 Tensor 在 CUDA、另一个在 CPU，不能直接做矩阵乘法。看到 device mismatch 时，打印：
+\begin{lstlisting}
+print(x.device)
+
+for name, p in model.named_parameters():
+    print(name, p.device)
+\end{lstlisting}
+\end{warningbox}
+
+\section{Autograd 最小例子}
+
+\begin{lstlisting}
+x = torch.tensor(
+    3.0,
+    requires_grad=True
+)
+
+y = x ** 2 + 2 * x
+
+y.backward()
+
+print(x.grad)
+\end{lstlisting}
+
+理论：
+\[
+y=x^2+2x,
+\quad
+\frac{dy}{dx}=2x+2.
+\]
+
+$x=3$ 时输出 8。
+
+\section{计算图}
+
+\begin{lstlisting}
+w = torch.randn(
+    10,
+    5,
+    requires_grad=True
+)
+
+x = torch.randn(4, 10)
+
+scores = x @ w
+loss = (scores ** 2).mean()
+
+loss.backward()
+\end{lstlisting}
+
+前向操作构成计算图；\texttt{backward()} 从 loss 逆向自动应用链式法则。
+
+\section{为什么梯度会累加}
+
+\begin{lstlisting}
+x = torch.tensor(
+    2.0,
+    requires_grad=True
+)
+
+(x ** 2).backward()
+print(x.grad)
+
+(x ** 2).backward()
+print(x.grad)
+\end{lstlisting}
+
+第二次梯度会加到第一次上。
+
+所以训练中必须：
+\begin{lstlisting}
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()
+\end{lstlisting}
+
+\section{no\_grad 与 detach}
+
+推理不需要计算图：
+\begin{lstlisting}
+with torch.no_grad():
+    scores = model(x)
+\end{lstlisting}
+
+从图中分离：
+\begin{lstlisting}
+z = x.detach()
+\end{lstlisting}
+
+不要随意 \texttt{detach()}，否则梯度路径会被切断。
+
+\section{Barebones PyTorch：先不用 Module}
+
+\begin{lstlisting}
+import torch.nn.functional as F
+
+D = 3 * 32 * 32
+H = 400
+C = 10
+
+w1 = (
+    torch.randn(
+        D,
+        H,
+        device=device
+    )
+    * (2.0 / D) ** 0.5
+)
+
+w2 = (
+    torch.randn(
+        H,
+        C,
+        device=device
+    )
+    * (2.0 / H) ** 0.5
+)
+
+w1.requires_grad_()
+w2.requires_grad_()
+\end{lstlisting}
+
+前向：
+\begin{lstlisting}
+def two_layer_fc(
+    x,
+    w1,
+    w2
+):
+    x = torch.flatten(
+        x,
+        start_dim=1
+    )
+
+    hidden = F.relu(
+        x @ w1
+    )
+
+    return hidden @ w2
+\end{lstlisting}
+
+训练一步：
+\begin{lstlisting}
+scores = two_layer_fc(
+    x,
+    w1,
+    w2
+)
+
+loss = F.cross_entropy(
+    scores,
+    y
+)
+
+loss.backward()
+
+with torch.no_grad():
+    w1 -= 1e-2 * w1.grad
+    w2 -= 1e-2 * w2.grad
+
+    w1.grad.zero_()
+    w2.grad.zero_()
+\end{lstlisting}
+
+这和上一章手写训练完全一致，只是梯度由 Autograd 计算。
+
+\section{nn.Module}
+
+\begin{lstlisting}
+from torch import nn
+
+class TwoLayerFC(nn.Module):
+    def __init__(
+        self,
+        input_dim,
+        hidden_dim,
+        num_classes
+    ):
+        super().__init__()
+
+        self.fc1 = nn.Linear(
+            input_dim,
+            hidden_dim
+        )
+
+        self.fc2 = nn.Linear(
+            hidden_dim,
+            num_classes
+        )
+
+    def forward(self, x):
+        x = torch.flatten(
+            x,
+            start_dim=1
+        )
+
+        x = F.relu(
+            self.fc1(x)
+        )
+
+        return self.fc2(x)
+\end{lstlisting}
+
+实例化：
+\begin{lstlisting}
+model = TwoLayerFC(
+    3 * 32 * 32,
+    400,
+    10
+).to(device)
+\end{lstlisting}
+
+\section{参数自动注册}
+
+\begin{lstlisting}
+for name, param in (
+    model.named_parameters()
+):
+    print(
+        name,
+        param.shape
+    )
+\end{lstlisting}
+
+只要子层赋值给 \texttt{self.xxx}，PyTorch 就会登记其参数。
+
+\section{Sequential}
+
+简单顺序模型：
+\begin{lstlisting}
+model = nn.Sequential(
+    nn.Flatten(),
+    nn.Linear(
+        3 * 32 * 32,
+        400
+    ),
+    nn.ReLU(),
+    nn.Linear(
+        400,
+        10
+    )
+).to(device)
+\end{lstlisting}
+
+复杂多分支结构建议自定义 \texttt{nn.Module}。
+
+\section{Optimizer}
+
+\begin{lstlisting}
+optimizer = torch.optim.AdamW(
+    model.parameters(),
+    lr=1e-3,
+    weight_decay=1e-4
+)
+\end{lstlisting}
+
+标准一步：
+\begin{lstlisting}
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()
+\end{lstlisting}
+
+\section{Dataset 与 DataLoader}
+
+\texttt{Dataset} 定义“第 $i$ 个样本是什么”；\texttt{DataLoader} 定义如何组成 batch、shuffle 和并行读取。
+
+自定义 Dataset：
+\begin{lstlisting}
+from torch.utils.data import (
+    Dataset,
+    DataLoader
+)
+
+class ArrayDataset(Dataset):
+    def __init__(self, X, y):
+        self.X = torch.tensor(
+            X,
+            dtype=torch.float32
+        )
+
+        self.y = torch.tensor(
+            y,
+            dtype=torch.long
+        )
+
+    def __len__(self):
+        return len(self.X)
+
+    def __getitem__(self, idx):
+        return (
+            self.X[idx],
+            self.y[idx]
+        )
+\end{lstlisting}
+
+DataLoader：
+\begin{lstlisting}
+train_set = ArrayDataset(
+    X_train,
+    y_train
+)
+
+train_loader = DataLoader(
+    train_set,
+    batch_size=128,
+    shuffle=True
+)
+\end{lstlisting}
+
+查看 batch：
+\begin{lstlisting}
+x, y = next(
+    iter(train_loader)
+)
+
+print(x.shape)
+print(y.shape)
+\end{lstlisting}
+
+\section{标准训练函数}
+
+\begin{lstlisting}
+def train_one_epoch(
+    model,
+    loader,
+    optimizer,
+    device
+):
+    model.train()
+
+    total_loss = 0.0
+    total_correct = 0
+    total_num = 0
+
+    for x, y in loader:
+        x = x.to(device)
+        y = y.to(device)
+
+        scores = model(x)
+
+        loss = F.cross_entropy(
+            scores,
+            y
+        )
+
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+        total_loss += (
+            loss.item()
+            * x.shape[0]
+        )
+
+        pred = scores.argmax(
+            dim=1
+        )
+
+        total_correct += (
+            pred == y
+        ).sum().item()
+
+        total_num += x.shape[0]
+
+    return (
+        total_loss / total_num,
+        total_correct / total_num
+    )
+\end{lstlisting}
+
+\section{验证函数}
+
+\begin{lstlisting}
+def evaluate(
+    model,
+    loader,
+    device
+):
+    model.eval()
+
+    total_loss = 0.0
+    total_correct = 0
+    total_num = 0
+
+    with torch.no_grad():
+        for x, y in loader:
+            x = x.to(device)
+            y = y.to(device)
+
+            scores = model(x)
+
+            loss = F.cross_entropy(
+                scores,
+                y
+            )
+
+            total_loss += (
+                loss.item()
+                * x.shape[0]
+            )
+
+            pred = scores.argmax(
+                dim=1
+            )
+
+            total_correct += (
+                pred == y
+            ).sum().item()
+
+            total_num += x.shape[0]
+
+    return (
+        total_loss / total_num,
+        total_correct / total_num
+    )
+\end{lstlisting}
+
+\section{为什么 model.train 与 eval 很重要}
+
+它会影响 Dropout 和 BatchNorm。
+
+训练：
+\begin{lstlisting}
+model.train()
+\end{lstlisting}
+
+评估：
+\begin{lstlisting}
+model.eval()
+\end{lstlisting}
+
+忘记切换是非常常见的实验错误。
+
+\section{完整 epoch 循环}
+
+\begin{lstlisting}
+history = {
+    "train_loss": [],
+    "train_acc": [],
+    "val_loss": [],
+    "val_acc": []
+}
+
+for epoch in range(20):
+    train_loss, train_acc = (
+        train_one_epoch(
+            model,
+            train_loader,
+            optimizer,
+            device
+        )
+    )
+
+    val_loss, val_acc = evaluate(
+        model,
+        val_loader,
+        device
+    )
+
+    history["train_loss"].append(
+        train_loss
+    )
+    history["train_acc"].append(
+        train_acc
+    )
+    history["val_loss"].append(
+        val_loss
+    )
+    history["val_acc"].append(
+        val_acc
+    )
+
+    print(
+        f"epoch={epoch:02d} "
+        f"train={train_acc:.3f} "
+        f"val={val_acc:.3f}"
+    )
+\end{lstlisting}
+
+\section{保存最佳模型}
+
+不要默认保存最后一轮。
+
+\begin{lstlisting}
+best_val = -1.0
+
+for epoch in range(num_epochs):
+    train_one_epoch(
+        model,
+        train_loader,
+        optimizer,
+        device
+    )
+
+    _, val_acc = evaluate(
+        model,
+        val_loader,
+        device
+    )
+
+    if val_acc > best_val:
+        best_val = val_acc
+
+        torch.save(
+            model.state_dict(),
+            "best_model.pt"
+        )
+\end{lstlisting}
+
+加载：
+\begin{lstlisting}
+model.load_state_dict(
+    torch.load(
+        "best_model.pt",
+        map_location=device
+    )
+)
+
+model.eval()
+\end{lstlisting}
+
+\section{保存可恢复 checkpoint}
+
+\begin{lstlisting}
+torch.save(
+    {
+        "epoch": epoch,
+        "model":
+            model.state_dict(),
+        "optimizer":
+            optimizer.state_dict(),
+        "best_val":
+            best_val
+    },
+    "checkpoint.pt"
+)
+\end{lstlisting}
+
+恢复：
+\begin{lstlisting}
+ckpt = torch.load(
+    "checkpoint.pt",
+    map_location=device
+)
+
+model.load_state_dict(
+    ckpt["model"]
+)
+
+optimizer.load_state_dict(
+    ckpt["optimizer"]
+)
+
+start_epoch = ckpt["epoch"] + 1
+best_val = ckpt["best_val"]
+\end{lstlisting}
+
+\section{Scheduler}
+
+\begin{lstlisting}
+scheduler = (
+    torch.optim.lr_scheduler
+    .CosineAnnealingLR(
+        optimizer,
+        T_max=20
+    )
+)
+\end{lstlisting}
+
+每个 epoch 后：
+\begin{lstlisting}
+scheduler.step()
+\end{lstlisting}
+
+查看学习率：
+\begin{lstlisting}
+print(
+    optimizer
+    .param_groups[0]["lr"]
+)
+\end{lstlisting}
+
+\section{梯度裁剪}
+
+RNN 或不稳定训练：
+\begin{lstlisting}
+optimizer.zero_grad()
+loss.backward()
+
+torch.nn.utils.clip_grad_norm_(
+    model.parameters(),
+    max_norm=1.0
+)
+
+optimizer.step()
+\end{lstlisting}
+
+\section{调试 PyTorch 的固定顺序}
+
+\begin{enumerate}
+  \item 打印输入 shape/dtype/device；
+  \item 只做一个 forward；
+  \item 检查 logits shape；
+  \item 计算一个 loss；
+  \item 检查 loss 是否 finite；
+  \item backward；
+  \item 检查梯度；
+  \item 做一次 optimizer.step；
+  \item 确认参数发生变化；
+  \item 再进入完整训练。
+\end{enumerate}
+
+\section{参数是否真的更新}
+
+\begin{lstlisting}
+before = (
+    next(model.parameters())
+    .detach()
+    .clone()
+)
+
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()
+
+after = (
+    next(model.parameters())
+    .detach()
+    .clone()
+)
+
+print(
+    torch.norm(
+        after - before
+    ).item()
+)
+\end{lstlisting}
+
+若始终为 0，训练循环有问题。
+
+\begin{summarybox}
+PyTorch 训练的核心循环只有五步：
+\[
+\boxed{
+\text{forward}
+\rightarrow
+\text{loss}
+\rightarrow
+\text{zero grad}
+\rightarrow
+\text{backward}
+\rightarrow
+\text{step}
+}
+\]
+真正复杂的是围绕它的数据、模式切换、checkpoint、评估与调试纪律。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 用 \texttt{nn.Module} 重写上一章的 TwoLayerNet。
+  \item 人为忘记 \texttt{zero\_grad()}，观察训练行为。
+  \item 写函数打印所有参数的 shape、device 和梯度范数。
+  \item 保存 checkpoint 后重新启动 Notebook 并恢复训练。
+  \item 分别使用 SGD、AdamW 训练同一个 MLP 并比较曲线。
+\end{enumerate}
+\end{exercisebox}

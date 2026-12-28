@@ -1,0 +1,384 @@
+\chapter{分词与大语言模型}
+\chapterlead{大语言模型从“文本”到“模型计算”之间，首先经过 tokenizer；从“下一个 token 预测”到可交互系统之间，又经历规模化预训练、指令适配、推理解码与系统优化。本章把这些环节连成完整链路。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解字符、词、子词与字节级 tokenization 的差别；
+  \item 掌握 BPE、WordPiece、Unigram/SentencePiece 的基本思想；
+  \item 理解 decoder-only LLM 的训练目标、上下文和推理；
+  \item 理解 scaling、数据质量、KV cache、采样与长上下文；
+  \item 理解语言模型评测、幻觉、污染和成本边界。
+\end{enumerate}
+\end{learninggoals}
+
+\section{为什么 Tokenization 是第一层模型}
+
+语言模型真正看到的是整数序列：
+\[
+t_1,t_2,\ldots,t_T.
+\]
+
+Tokenizer 决定：
+\[
+\text{字符串}
+\rightarrow
+\text{token 序列}.
+\]
+
+如果分得更细：
+\[
+T\uparrow,
+\]
+上下文和计算成本增加；如果词表更大：
+\[
+V\uparrow,
+\]
+embedding 与输出层参数增加。
+
+因此 tokenizer 同时影响：
+\[
+\text{统计效率}
++
+\text{多语言公平性}
++
+\text{上下文长度}
++
+\text{推理成本}.
+\]
+
+\section{字符、词与子词}
+
+\paragraph{字符级}
+词表小、几乎没有 OOV，但序列长。
+
+\paragraph{词级}
+序列短，但词表极大且新词处理困难。
+
+\paragraph{子词级}
+在两者之间折中，让高频片段保持整体，低频词拆分。
+
+现代 LLM 大多使用子词或字节级子词方案。
+
+\section{BPE 的基本过程}
+
+从最小符号单元开始，统计相邻 token pair：
+\[
+(a,b)
+\]
+的频率。
+
+每轮选择最高频 pair，合并成新 token：
+\[
+a+b\rightarrow ab.
+\]
+
+重复直到达到目标词表规模。
+
+例如：
+\[
+l,o,w,e,r
+\]
+可能逐步形成：
+\[
+low,\quad er,\quad lower.
+\]
+
+BPE 本质是数据驱动的词表压缩。
+
+\section{WordPiece}
+
+WordPiece 与 BPE 类似，但合并标准并不一定只是“最高频 pair”，而更关注合并后对语言模型或似然的改善。
+
+实际使用时更重要的是理解：
+\[
+\boxed{
+\text{tokenizer vocabulary 由训练语料统计结构决定}.
+}
+\]
+
+因此同一词在不同模型中可能被完全不同地拆分。
+
+\section{Unigram 与 SentencePiece}
+
+Unigram 方法先构造较大的候选子词集合，再逐步删除对整体似然贡献较小的 token。
+
+SentencePiece 的重要工程特点是：
+\begin{itemize}
+  \item 可以直接在原始 Unicode 文本上训练；
+  \item 不必先依赖语言特定分词；
+  \item 适合多语言和无空格语言。
+\end{itemize}
+
+\section{字节级 Tokenization}
+
+把文本最终回退到 byte，可以保证任何 Unicode 字符都能编码。
+
+优点：
+\begin{itemize}
+  \item 几乎没有真正 OOV；
+  \item 可覆盖代码、符号和多语言文本。
+\end{itemize}
+
+缺点是某些字符可能被拆成多个 byte-level token，增加序列长度。
+
+\section{Tokenizer 的多语言成本}
+
+如果某种语言平均每个字符需要更多 token，那么同样长度的文本会：
+\[
+\text{占用更多上下文}
+\]
+并产生更高推理费用。
+
+因此评估多语言模型时，不应只比较字符级任务质量，也应比较：
+\[
+\text{tokens per character}
+\quad\text{或}\quad
+\text{tokens per semantic unit}.
+\]
+
+\input{core/fragments/ch10_llm}
+
+\section{Encoder、Decoder 与 LLM 主流结构}
+
+大型生成语言模型通常使用 decoder-only：
+\[
+p(x)
+=
+\prod_t p(x_t\mid x_{<t}).
+\]
+
+Encoder-only 更适合双向理解；encoder-decoder 更适合条件生成。
+
+“LLM”不是严格等于 decoder-only，但当前通用对话/代码模型大多采用该结构。
+
+\section{参数量是怎么来的}
+
+Transformer 主要参数来自：
+\begin{itemize}
+  \item token embedding；
+  \item attention projection；
+  \item FFN；
+  \item output head。
+\end{itemize}
+
+若隐藏维度为 \(D\)，单层 attention 与 FFN 参数大致按：
+\[
+O(D^2)
+\]
+增长。
+
+因此宽度增加会快速推高模型参数与计算量。
+
+\section{预训练数据的混合}
+
+大模型预训练常混合：
+\begin{itemize}
+  \item 网页；
+  \item 书籍；
+  \item 代码；
+  \item 学术文本；
+  \item 多语言语料；
+  \item 专业领域数据。
+\end{itemize}
+
+关键问题不只是“更多”，还包括：
+\[
+\text{比例、去重、质量、时间范围、许可}.
+\]
+
+不同数据配比会影响模型最终能力结构。
+
+\section{Scaling Law 的正确理解}
+
+经验上损失会随：
+\[
+N=\text{参数量},
+\quad
+D=\text{数据量},
+\quad
+C=\text{计算量}
+\]
+呈现可预测趋势。
+
+但 scaling law 不是：
+\[
+\text{模型越大一定越好}.
+\]
+
+固定预算下必须决定把计算分给：
+\[
+\text{更大模型}
+\quad\text{还是}\quad
+\text{更多训练 token}.
+\]
+
+\section{上下文窗口}
+
+模型只能显式处理有限 token：
+\[
+T\le T_{\max}.
+\]
+
+更长上下文带来：
+\begin{itemize}
+  \item 更大 attention 成本；
+  \item 更大 KV cache；
+  \item 更难训练的位置外推；
+  \item 更复杂的信息检索问题。
+\end{itemize}
+
+因此“支持 1M context”与“能稳定利用 1M context”不是同一个结论。
+
+\section{Prefill 与 Decode}
+
+LLM 推理分为两种计算形态。
+
+\paragraph{Prefill}
+一次处理整个 prompt，矩阵规模大，GPU 利用率较高。
+
+\paragraph{Decode}
+每一步只生成一个 token，受序列依赖和内存带宽限制。
+
+这解释了为什么：
+\[
+\text{输入很长}
+\]
+和：
+\[
+\text{输出很长}
+\]
+会产生不同延迟特征。
+
+\section{KV Cache}
+
+历史 Key/Value：
+\[
+K_{1:t-1},V_{1:t-1}
+\]
+在生成后续 token 时不会改变，因此可以缓存。
+
+收益：
+\[
+\text{避免重复计算}.
+\]
+
+代价：
+\[
+\text{显存}\propto
+\text{层数}\times
+\text{上下文长度}\times
+\text{batch}.
+\]
+
+长上下文和高并发服务中，KV cache 常成为主要内存瓶颈。
+
+\section{采样不是模型能力本身}
+
+同一个模型使用不同：
+\begin{itemize}
+  \item temperature；
+  \item top-k；
+  \item top-p；
+  \item repetition penalty
+\end{itemize}
+会得到不同输出。
+
+因此比较两个模型时，必须记录相同或合理的 decoding config。
+
+\section{Perplexity 的边界}
+
+若平均 token NLL 为：
+\[
+L,
+\]
+perplexity：
+\[
+\operatorname{PPL}=e^L.
+\]
+
+PPL 适合比较同 tokenizer、同数据协议下的语言建模质量。
+
+不同 tokenizer 下：
+\[
+\text{token 定义不同},
+\]
+PPL 不能简单横向比较。
+
+\section{能力评测}
+
+大语言模型评测至少应区分：
+\begin{itemize}
+  \item 知识；
+  \item 推理；
+  \item 编程；
+  \item 数学；
+  \item 多语言；
+  \item 长上下文；
+  \item 工具使用；
+  \item 安全；
+  \item 延迟与成本。
+\end{itemize}
+
+单一总榜分数无法表示全部能力。
+
+\section{污染与记忆}
+
+如果测试题在预训练数据中出现过：
+\[
+\text{高分}
+\]
+可能部分来自记忆。
+
+需要：
+\begin{itemize}
+  \item 时间切分；
+  \item 近重复检测；
+  \item 私有测试集；
+  \item 动态生成评测。
+\end{itemize}
+
+\section{LLM 不是知识数据库}
+
+参数中存储的是分布式统计模式，不具备传统数据库那样的：
+\begin{itemize}
+  \item 强一致性；
+  \item 可追溯来源；
+  \item 实时更新。
+\end{itemize}
+
+需要新鲜、可验证知识时，更适合结合：
+\[
+\text{RAG}
+\quad\text{或}\quad
+\text{工具调用}.
+\]
+
+\begin{summarybox}
+分词与大语言模型构成一条完整链路：
+\[
+\resizebox{.99\linewidth}{!}{$\displaystyle \boxed{
+\text{text}
+\rightarrow
+\text{tokenizer}
+\rightarrow
+\text{Transformer}
+\rightarrow
+\text{next-token pretraining}
+\rightarrow
+\text{post-training}
+\rightarrow
+\text{decoding/system serving}.
+}$}
+\]
+Tokenizer、数据、架构、训练和推理任何一环都会改变最终能力与成本。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 手工执行若干轮 BPE pair merge。
+  \item 比较同一中英文句子在不同 tokenizer 下的 token 数。
+  \item 解释为什么不同 tokenizer 的 perplexity 不能直接比较。
+  \item 推导 KV cache 随 batch、layer、sequence length 的内存变化。
+  \item 设计一个同时报告模型质量、延迟和 token 成本的 LLM 评测表。
+\end{enumerate}
+\end{exercisebox}

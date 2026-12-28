@@ -1,0 +1,433 @@
+\chapter{自然语言处理系统：从 Tokenization 到检索与生成}
+\chapterlead{Transformer 解释了核心架构，但自然语言处理系统远不止 Attention。本章从文本预处理、tokenization、表示、理解任务、生成任务、检索和评价出发，建立完整 NLP 工作流。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解字符、词、子词 tokenization 的权衡；
+  \item 区分 encoder、decoder 与 encoder-decoder NLP 架构；
+  \item 理解序列分类、token 分类、问答和生成任务；
+  \item 理解 beam search、BLEU/ROUGE 与语义评价的局限；
+  \item 理解 dense retrieval 与生成式 NLP 的连接。
+\end{enumerate}
+\end{learninggoals}
+
+\section{文本表示为什么困难}
+
+图像像素天然是数值；语言首先是离散符号。
+
+例如 “unbelievable” 可以看作：
+\begin{itemize}
+  \item 一个词；
+  \item 多个字符；
+  \item 若干语素；
+  \item 若干数据驱动子词。
+\end{itemize}
+
+tokenization 直接影响：
+\begin{itemize}
+  \item 词表大小；
+  \item 序列长度；
+  \item 未登录词；
+  \item 多语言共享；
+  \item 模型上下文与推理成本。
+\end{itemize}
+
+\section{词级 Tokenization}
+
+词表：
+\[
+V=
+\{\text{the},\text{cat},\text{runs},\ldots\}.
+\]
+
+优点：
+\begin{itemize}
+  \item 单位接近直觉词义；
+  \item 序列较短。
+\end{itemize}
+
+缺点：
+\begin{itemize}
+  \item 词表大；
+  \item 稀有词和新词难处理；
+  \item 词形变化导致数据稀疏。
+\end{itemize}
+
+\section{字符级 Tokenization}
+
+字符词表很小，几乎没有 OOV；但序列会显著变长，模型需要经过更多组合才能形成词和短语的语义。
+
+字符级建模在拼写敏感、低资源语言或教学语言模型中仍然很有价值。
+
+\section{子词方法}
+
+BPE、WordPiece、Unigram 等方法在词级和字符级之间折中。
+
+核心思想是：
+\[
+\boxed{
+\text{高频片段保留整体，低频词拆成更小单位。}
+}
+\]
+
+例如：
+\[
+\text{unbelievable}
+\rightarrow
+[\text{un},\text{believ},\text{able}].
+\]
+
+同一段文本在不同 tokenizer 下 token 数可以完全不同，因此“字符数”不能直接等价于“上下文长度”。
+
+\section{特殊 Token}
+
+实际 tokenizer 往往还有：
+\begin{itemize}
+  \item padding token；
+  \item beginning/end token；
+  \item separator；
+  \item mask；
+  \item unknown token。
+\end{itemize}
+
+它们不是自然文本的一部分，而是模型接口协议的一部分。
+
+\section{静态与上下文表示}
+
+静态 embedding：
+\[
+e(w)
+\]
+对同一个词始终相同。
+
+上下文表示：
+\[
+h_i
+=
+f(
+x_1,\ldots,x_T
+)_i
+\]
+允许同一个 token 根据上下文得到不同表示。
+
+例如“苹果很好吃”和“苹果发布新芯片”中的“苹果”需要不同语义。
+
+\section{Encoder-only}
+
+完整序列双向可见。
+
+常用于：
+\begin{itemize}
+  \item 文本分类；
+  \item token classification；
+  \item sentence embedding；
+  \item extractive QA；
+  \item dense retrieval。
+\end{itemize}
+
+\section{Decoder-only}
+
+使用 causal mask：
+\[
+p(x)
+=
+\prod_t
+p(x_t\mid x_{<t}).
+\]
+
+擅长开放生成、对话、代码和统一文本接口。
+
+但“能用生成完成”不代表所有任务都必须使用大型 decoder；专用 encoder 往往延迟更低、成本更小。
+
+\section{Encoder-Decoder}
+
+Encoder 阅读条件输入，Decoder 自回归生成：
+\[
+p(y\mid x)
+=
+\prod_t
+p(y_t\mid y_{<t},x).
+\]
+
+适合翻译、摘要、结构化转换和条件生成。
+
+\section{序列分类}
+
+输入：
+\[
+x:(N,T).
+\]
+
+Encoder 输出：
+\[
+H:(N,T,D).
+\]
+
+可使用首 token：
+\[
+z=H[:,0,:]
+\]
+或 masked mean pooling，然后：
+\[
+s=zW+b.
+\]
+
+\section{Token Classification}
+
+每个 token 输出类别：
+\[
+s:(N,T,C).
+\]
+
+命名实体识别、词性标注都属于这类任务。
+
+Padding 位置不能计入 loss，应使用 attention mask 或 ignore index。
+
+\section{抽取式问答}
+
+给定 question 和 context，模型预测：
+\[
+p_{\mathrm{start}}(i),
+\qquad
+p_{\mathrm{end}}(j).
+\]
+
+答案是原文中的一个 span：
+\[
+(i^\star,j^\star).
+\]
+
+这种方法不会自由生成答案，因此与生成式问答在可靠性和能力边界上不同。
+
+\section{Seq2Seq 训练}
+
+训练时 teacher forcing：
+\[
+y_{<t}^{\mathrm{true}}
+\rightarrow
+p(y_t).
+\]
+
+推理时真实未来不可用，需要模型根据自己生成的前缀继续解码。
+
+因此训练目标之外，解码算法也会影响最终质量。
+
+\section{Greedy Search}
+
+每步取最大概率 token：
+\[
+y_t
+=
+\argmax_y
+p(y\mid y_{<t},x).
+\]
+
+它速度快，但局部最优不保证整个序列最优。
+
+\section{Beam Search}
+
+维护 \(B\) 个候选前缀，每一步扩展并保留累计分数最高的 \(B\) 个。
+
+序列分数常为：
+\[
+\sum_t
+\log p(y_t\mid y_{<t},x).
+\]
+
+需要考虑 length penalty，否则短序列可能天然具有优势。
+
+Beam search 更适合翻译等“有较明确目标输出”的任务，不一定适合开放对话，因为它常降低多样性。
+
+\section{Temperature、Top-k 与 Top-p}
+
+开放生成可对 logits 做温度缩放：
+\[
+p_i
+=
+\softmax(z_i/T).
+\]
+
+Top-k 只保留最高的 \(k\) 个 token。
+
+Top-p 保留最小集合，使累计概率达到阈值 \(p\)。
+
+它们改变的是推理分布，而不是模型本身。
+
+\section{BLEU}
+
+BLEU 主要基于 n-gram precision 和长度惩罚。
+
+优点：
+\begin{itemize}
+  \item 自动；
+  \item 便于复现；
+  \item 适合大规模机器翻译比较。
+\end{itemize}
+
+缺点：
+\begin{itemize}
+  \item 对同义改写不敏感；
+  \item 单句层面波动大；
+  \item 不保证事实正确。
+\end{itemize}
+
+\section{ROUGE}
+
+摘要常使用 ROUGE 衡量生成摘要与参考摘要的 n-gram 或最长公共子序列重叠。
+
+高 ROUGE 不代表摘要没有幻觉；低 ROUGE 也可能只是表达方式不同。
+
+\section{语义评价}
+
+可以使用 embedding 相似度或学习型 evaluator，但任何评估器都可能继承训练数据偏差。
+
+开放生成至少应分开评价：
+\begin{itemize}
+  \item 内容覆盖；
+  \item 事实一致性；
+  \item 风格与指令遵循；
+  \item 安全；
+  \item 延迟与成本。
+\end{itemize}
+
+\section{Dense Retrieval}
+
+Query encoder：
+\[
+q=f_q(x_q).
+\]
+
+Document encoder：
+\[
+d=f_d(x_d).
+\]
+
+相似度：
+\[
+s(q,d)
+=
+q^\top d
+\]
+或 cosine similarity。
+
+检索：
+\[
+\operatorname{topk}_d s(q,d).
+\]
+
+训练可使用对比损失，让相关 query-document 更近。
+
+\section{Bi-Encoder 与 Cross-Encoder}
+
+Bi-encoder 分别编码 query 和 document，文档 embedding 可以预先离线计算，适合大规模召回。
+
+Cross-encoder 联合输入：
+\[
+[\text{query};\text{document}]
+\]
+进行细粒度交互，通常更准但无法高效预计算全部 query-document 对。
+
+因此经典流程是：
+\[
+\boxed{
+\text{bi-encoder recall}
+\rightarrow
+\text{cross-encoder rerank}.
+}
+\]
+
+\section{长文本处理}
+
+标准 self-attention 存在：
+\[
+O(T^2)
+\]
+注意力矩阵。
+
+即使上下文窗口足够大，模型仍可能无法有效利用所有远距离信息。
+
+常见策略：
+\begin{itemize}
+  \item chunking；
+  \item hierarchical encoding；
+  \item retrieval；
+  \item sparse/local attention；
+  \item sliding window。
+\end{itemize}
+
+\section{Prompt 是条件分布设计}
+
+对于生成模型，prompt 改变：
+\[
+p(y\mid \text{prompt}).
+\]
+
+较完整的 prompt 通常明确：
+\begin{itemize}
+  \item 任务；
+  \item 输入背景；
+  \item 输出格式；
+  \item 约束；
+  \item 必要示例。
+\end{itemize}
+
+但 prompt engineering 不能弥补根本缺少的数据、能力或外部工具。
+
+\section{NLP 数据污染与评测}
+
+网络语料极易与 benchmark 重叠。若测试题出现在预训练数据中，模型表现可能包含记忆因素。
+
+因此需要考虑：
+\begin{itemize}
+  \item 时间切分；
+  \item 去重；
+  \item 文档级而非句子级划分；
+  \item 私有或动态评测；
+  \item 人工构造对抗样本。
+\end{itemize}
+
+\section{语言系统的产品边界}
+
+不同任务应选择不同系统结构。
+
+\begin{center}
+\begin{tabularx}{\textwidth}{lXX}
+\toprule
+任务 & 常见方案 & 主要关注\\
+\midrule
+分类 & Encoder + head & 准确率、延迟、校准\\
+检索 & Bi-encoder + rerank & Recall@k、NDCG、吞吐\\
+翻译 & Encoder-decoder & BLEU、人工质量\\
+开放生成 & Decoder-only & 事实性、安全、成本\\
+问答 & Retrieval + model & 证据支持率、可追溯性\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{summarybox}
+NLP 系统不是“把文本喂给 Transformer”。完整链路是：
+\[
+\boxed{
+\text{tokenization}
+\rightarrow
+\text{representation}
+\rightarrow
+\text{task/generation}
+\rightarrow
+\text{decoding}
+\rightarrow
+\text{evaluation}
+}.
+\]
+检索进一步把闭卷生成扩展为“先寻找证据，再组织答案”。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 比较词级、字符级和子词 tokenization 的优缺点。
+  \item 为什么 beam search 不一定适合开放式对话？
+  \item 为一个 token classification 模型标注所有主要 shape。
+  \item 比较 bi-encoder 和 cross-encoder 的效率与准确性。
+  \item 设计一个同时评价事实性、覆盖率和语言质量的摘要评测方案。
+\end{enumerate}
+\end{exercisebox}

@@ -1,0 +1,194 @@
+\chapterlead{判别模型回答“这是什么”，生成模型则尝试描述“数据是怎样产生的”。这使模型能够采样、补全、编辑、压缩和构造新的数据。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解生成建模的目标；
+  \item 理解 latent variable 与 VAE 的 ELBO；
+  \item 理解 GAN 的生成器—判别器博弈；
+  \item 理解扩散模型的加噪与去噪思想；
+  \item 能比较 likelihood、sample quality、training stability 等不同维度。
+\end{enumerate}
+\end{learninggoals}
+
+\section{生成建模的目标}
+
+观测数据：
+\[
+x\sim p_{\mathrm{data}}(x).
+\]
+
+生成模型希望学习：
+\[
+p_\theta(x)
+\]
+或一个可以从简单噪声产生数据的过程。
+
+训练后：
+\[
+z\sim p(z),
+\quad
+x\sim p_\theta(x|z)
+\]
+即可生成新样本。
+
+\section{显式与隐式密度}
+
+部分模型显式定义概率密度：
+\[
+p_\theta(x),
+\]
+可计算或近似 likelihood。
+
+部分模型只定义采样过程：
+\[
+z\rightarrow x
+\]
+但不方便直接计算密度。
+
+GAN 是典型隐式生成模型；VAE 和扩散模型具有不同形式的概率建模解释。
+
+\section{潜变量模型}
+
+引入不可直接观测的 latent：
+\[
+z.
+\]
+
+联合分布：
+\[
+p_\theta(x,z)
+=
+p(z)p_\theta(x|z).
+\]
+
+边缘 likelihood：
+\[
+p_\theta(x)
+=
+\int
+p(z)p_\theta(x|z)\,dz.
+\]
+
+高维积分通常难直接求。
+
+\section{VAE}
+
+VAE 同时训练：
+\begin{itemize}
+  \item encoder：
+  \[
+  q_\phi(z|x)
+  \]
+  近似后验；
+  \item decoder：
+  \[
+  p_\theta(x|z).
+  \]
+\end{itemize}
+
+\section{ELBO}
+
+从：
+\[
+\log p_\theta(x)
+\]
+可以推导 evidence lower bound：
+\[
+\log p_\theta(x)
+\ge
+\E_{q_\phi(z|x)}
+[
+\log p_\theta(x|z)
+]
+-
+\KL(
+q_\phi(z|x)
+\|
+p(z)
+).
+\]
+
+第一项鼓励重构，第二项约束潜在分布接近先验。
+
+训练最小化：
+\[
+L_{\mathrm{VAE}}
+=
+L_{\mathrm{recon}}
++
+\KL(q_\phi(z|x)\|p(z)).
+\]
+
+\begin{intuitionbox}
+VAE 不是普通 autoencoder 加一点随机噪声。它要求编码器输出一个“分布”，并通过 KL 项让不同样本的潜在区域形成可采样的连续空间。
+\end{intuitionbox}
+
+\section{重参数化技巧}
+
+若：
+\[
+q_\phi(z|x)
+=
+\mathcal N(
+\mu_\phi(x),
+\operatorname{diag}(\sigma_\phi^2(x))
+),
+\]
+直接随机采样似乎阻断梯度。
+
+改写：
+\[
+\epsilon\sim\mathcal N(0,I),
+\]
+\[
+z
+=
+\mu_\phi(x)
++
+\sigma_\phi(x)\odot\epsilon.
+\]
+
+随机性转移到与参数无关的 $\epsilon$，梯度可通过 $\mu,\sigma$ 传播。
+
+\section{GAN}
+
+GAN 包含生成器：
+\[
+G(z)
+\]
+和判别器：
+\[
+D(x).
+\]
+
+经典目标：
+\[
+\min_G
+\max_D
+\E_{x\sim p_{\mathrm{data}}}
+[\log D(x)]
++
+\E_{z\sim p(z)}
+[
+\log(1-D(G(z)))
+].
+\]
+
+判别器区分真/假，生成器试图让生成样本骗过判别器。
+
+\section{对抗训练的直觉}
+
+判别器提供一个“学习出来的损失函数”。与像素级 MSE 不同，它可以根据数据分布学习什么样的样本更真实。
+
+这使 GAN 能产生锐利样本，但优化是双方博弈，比单一最小化目标更难稳定。
+
+\section{Mode Collapse}
+
+生成器可能只覆盖真实数据分布的一部分模式。
+
+例如真实有多个类别，但生成器只会生成其中少数类别。
+
+这称 mode collapse。
+
+因此评价生成模型不能只看少量“最好看”的样本，还要考虑多样性和覆盖。
+

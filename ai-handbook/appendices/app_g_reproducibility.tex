@@ -1,0 +1,264 @@
+\chapter{实验报告、论文与复现模板}
+
+\section{实验报告模板}
+
+\subsection*{1. 问题定义}
+任务是什么？输入、输出、使用者、错误成本是什么？
+
+\subsection*{2. 数据}
+说明来源、规模、时间范围、类别分布、缺失、重复、许可与隐私。
+
+\subsection*{3. 划分}
+明确：
+\[
+\text{train},
+\quad
+\text{validation},
+\quad
+\text{test}.
+\]
+
+说明为什么这种划分符合部署场景。
+
+\subsection*{4. Baseline}
+至少包含一个低复杂度、可解释、合理调优的 baseline。
+
+\subsection*{5. 方法}
+写清：
+\begin{itemize}
+\item 模型；
+\item 损失；
+\item 优化器；
+\item 正则化；
+\item 主要 shape；
+\item 参数量。
+\end{itemize}
+
+\subsection*{6. 实验设置}
+记录：
+\begin{itemize}
+\item 软件版本；
+\item 硬件；
+\item batch size；
+\item 学习率；
+\item epoch；
+\item 随机种子；
+\item checkpoint 选择规则。
+\end{itemize}
+
+\subsection*{7. 结果}
+不要只给最好一行。至少给：
+\begin{itemize}
+\item baseline；
+\item main model；
+\item ablation；
+\item 多 seed 或不确定性；
+\item 计算成本。
+\end{itemize}
+
+\subsection*{8. 错误分析}
+按照错误类型统计，而不是只展示几个案例。
+
+\subsection*{9. 限制}
+哪些数据、环境、人群、时间范围没有覆盖？
+
+\subsection*{10. 结论}
+结论强度必须与实验强度匹配。
+
+\section{实验登记卡}
+
+每次运行建议生成：
+
+\begin{verbatim}
+run_id:
+date:
+git_commit:
+data_version:
+seed:
+model:
+optimizer:
+learning_rate:
+batch_size:
+epochs:
+best_val:
+test_metric:
+checkpoint:
+notes:
+\end{verbatim}
+
+\section{模型卡模板}
+
+\begin{verbatim}
+Model Name:
+Version:
+
+Intended Use:
+Out-of-Scope Use:
+
+Training Data:
+Validation/Test Data:
+
+Primary Metrics:
+Subgroup Metrics:
+Calibration:
+Robustness:
+
+Known Limitations:
+Ethical/Safety Notes:
+
+Preprocessing:
+Input Contract:
+Output Contract:
+
+Hardware:
+Latency:
+Model Size:
+
+Contact / Maintainer:
+\end{verbatim}
+
+\section{数据卡模板}
+
+\begin{verbatim}
+Dataset Name:
+Version:
+Source:
+License:
+
+Collection Process:
+Time Range:
+Population / Domain:
+Features:
+Target:
+
+Missingness:
+Duplicates:
+Label Process:
+Known Biases:
+
+Recommended Split:
+Prohibited Uses:
+Privacy Notes:
+\end{verbatim}
+
+\section{消融表模板}
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+实验 & 模块A & 模块B & 模块C & 指标\\
+\midrule
+Base & -- & -- & -- & \\
++A & yes & -- & -- & \\
++B & -- & yes & -- & \\
++A+B & yes & yes & -- & \\
+Full & yes & yes & yes & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{随机种子报告}
+
+至少报告：
+\[
+\mu
+=
+\frac1K
+\sum_{k=1}^{K}m_k,
+\]
+\[
+\sigma
+=
+\sqrt{
+\frac1{K-1}
+\sum_k
+(m_k-\mu)^2
+}.
+\]
+
+形式：
+\[
+83.4\pm0.6.
+\]
+
+若只运行一个 seed，应明确说明。
+
+\section{图表检查清单}
+
+\begin{checklistbox}
+\begin{enumerate}
+\item 坐标轴是否标单位？
+\item 是否说明误差条？
+\item 多曲线是否有图例？
+\item 是否避免截断 y 轴制造视觉夸大？
+\item 表中最佳值是否同时报告计算成本？
+\item 图是否能从原始日志重新生成？
+\end{enumerate}
+\end{checklistbox}
+
+\section{论文式摘要模板}
+
+一个技术摘要通常回答：
+\begin{enumerate}
+\item 背景/问题；
+\item 现有方法缺口；
+\item 本文方法；
+\item 核心实验；
+\item 主要结论；
+\item 限制或意义。
+\end{enumerate}
+
+不要在摘要中写实验没有支持的宏大结论。
+
+\section{复现包最小结构}
+
+\begin{verbatim}
+reproducibility_package/
+  README.md
+  environment/
+  configs/
+  data_instructions/
+  src/
+  tests/
+  checkpoints/
+  logs/
+  figures/
+  report/
+\end{verbatim}
+
+若数据不能公开，应提供：
+\begin{itemize}
+\item 获取方式；
+\item 预处理脚本；
+\item schema；
+\item 可公开小样例。
+\end{itemize}
+
+\section{README 最低要求}
+
+README 应让一个没参与项目的人回答：
+\begin{enumerate}
+\item 这是什么项目？
+\item 环境怎么装？
+\item 数据放哪里？
+\item 一条命令如何训练？
+\item 一条命令如何评估？
+\item 主要结果在哪里？
+\item 已知限制是什么？
+\end{enumerate}
+
+\section{投稿前自查}
+
+\begin{checklistbox}
+\begin{enumerate}
+\item 是否存在测试集调参？
+\item 是否隐瞒失败实验？
+\item baseline 是否被弱化？
+\item 比较方法是否训练预算不公平？
+\item 是否报告统计波动？
+\item 数据是否有泄漏/重复？
+\item 结论是否超出数据范围？
+\item 图表数字能否从日志复现？
+\item 代码是否对应最终论文版本？
+\end{enumerate}
+\end{checklistbox}

@@ -1,0 +1,332 @@
+\chapter{自然语言处理中的自监督学习}
+\chapterlead{自然语言是最适合自监督学习的领域之一：文本本身就包含顺序、上下文、共现与缺失恢复信号。现代语言模型的大规模预训练，本质上是在海量无人工标签文本上构造预测任务，再把学到的表示迁移到理解、检索和生成。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解语言自监督学习从词向量到预训练语言模型的发展脉络；
+  \item 掌握自回归语言建模、掩码语言建模和去噪建模三类目标；
+  \item 理解负采样、对比学习与句向量学习；
+  \item 区分预训练目标、模型架构与下游适配方式；
+  \item 理解数据去重、污染、上下文长度与评测对自监督学习的影响。
+\end{enumerate}
+\end{learninggoals}
+
+\section{为什么语言天然适合自监督}
+
+给定一句文本：
+\[
+x_1,x_2,\ldots,x_T,
+\]
+即使没有人工标签，也可以从序列内部构造监督信号。例如：
+
+\begin{itemize}
+  \item 用前文预测下一个 token；
+  \item 隐藏一部分 token，再恢复它们；
+  \item 打乱、删除或替换文本片段，再重建原文；
+  \item 判断两段文本是否表达相近语义；
+  \item 从一个句子构造两个随机扰动视图并做对比学习。
+\end{itemize}
+
+因此“无标签”并不等于“没有训练目标”。更准确地说，自监督学习把标签从人工标注改为由数据结构自动生成。
+
+\input{core/fragments/ch06_representation}
+
+\section{词向量：早期自监督表示学习}
+
+在深度预训练模型之前，词向量已经体现了自监督思想。给定中心词 \(w_t\) 和上下文词 \(w_{t+j}\)，可以训练模型最大化：
+\[
+p(w_{t+j}\mid w_t).
+\]
+
+Skip-gram 的核心目标可写为：
+\[
+\sum_t
+\sum_{-c\le j\le c,j\neq0}
+\log
+p(w_{t+j}\mid w_t).
+\]
+
+如果直接对整个词表做 Softmax 成本很高，可以使用 negative sampling，把“真实共现词对”和“随机噪声词对”转化为二分类任务。
+
+\begin{intuitionbox}
+词向量不是由人工定义“语义坐标”，而是通过“哪些词经常出现在类似上下文”自动形成几何结构。分布式语义假设可以概括为：一个词的含义，可以部分由它出现的上下文来刻画。
+\end{intuitionbox}
+
+\section{自回归语言建模}
+
+自回归目标：
+\[
+p(x)
+=
+\prod_{t=1}^{T}
+p(x_t\mid x_{<t}).
+\]
+
+训练损失：
+\[
+L_{\mathrm{AR}}
+=
+-\sum_{t=1}^{T}
+\log
+p_\theta(
+x_t\mid x_{<t}
+).
+\]
+
+特点：
+\begin{itemize}
+  \item 训练目标与生成过程高度一致；
+  \item 每个位置只使用左侧上下文；
+  \item 非常适合 decoder-only Transformer；
+  \item 可自然用于开放式文本生成。
+\end{itemize}
+
+它的监督信号极其密集：一个长度为 \(T\) 的序列能够提供接近 \(T\) 个预测目标。
+
+\section{掩码语言建模}
+
+随机选择位置集合：
+\[
+M\subset\{1,\ldots,T\},
+\]
+把对应 token 替换或遮挡，模型根据其余上下文恢复原 token：
+\[
+L_{\mathrm{MLM}}
+=
+-\sum_{i\in M}
+\log
+p_\theta(
+x_i
+\mid
+x_{\setminus M}
+).
+\]
+
+与自回归相比，MLM 可以同时利用左右上下文，更适合学习双向表示，因此经典 encoder-only 预训练常使用这一目标。
+
+\section{为什么 Mask 不能太简单}
+
+如果所有被预测位置都替换成一个固定 \texttt{[MASK]}，模型在预训练时会看到一种下游任务从未出现的特殊模式。
+
+因此实际方案可能混合：
+\begin{itemize}
+  \item 替换为 \texttt{[MASK]}；
+  \item 替换为随机 token；
+  \item 保留原 token 但仍要求预测。
+\end{itemize}
+
+目标是让模型既获得清晰的恢复任务，又减少预训练—微调分布差异。
+
+\section{去噪自编码}
+
+更一般地，先定义破坏过程：
+\[
+\tilde x
+\sim
+q(\tilde x\mid x),
+\]
+再让模型重建：
+\[
+p_\theta(x\mid\tilde x).
+\]
+
+破坏可以是：
+\begin{itemize}
+  \item span masking；
+  \item token deletion；
+  \item sentence permutation；
+  \item text infilling。
+\end{itemize}
+
+这类目标很适合 encoder-decoder 架构，因为输入是“受损文本”，输出是“恢复后的文本”。
+
+\section{Span Corruption}
+
+与逐 token mask 相比，连续遮挡一个 span：
+\[
+x_i,\ldots,x_j
+\]
+更接近真实语言缺失，并迫使模型学习更长范围结构。
+
+例如原文：
+\[
+\text{人工智能正在快速改变科研方法}
+\]
+可以被破坏为：
+\[
+\text{人工智能 <mask> 科研方法}.
+\]
+
+模型需要根据上下文生成整个缺失片段，而不是独立猜每个词。
+
+\section{句子级对比学习}
+
+Token 表示之外，很多检索和聚类任务需要句向量：
+\[
+z=f_\theta(s).
+\]
+
+构造正样本：
+\[
+(s,s^+)
+\]
+和 batch 内负样本 \(s_j^-\)，可使用 InfoNCE：
+\[
+L_i
+=
+-\log
+\frac{
+\exp(
+\operatorname{sim}(z_i,z_i^+)/\tau
+)
+}{
+\sum_j
+\exp(
+\operatorname{sim}(z_i,z_j)/\tau
+)
+}.
+\]
+
+这样可以让语义相近句子在向量空间中靠近。
+
+\section{对比学习中的负样本问题}
+
+负样本并不一定真是“语义无关”。
+
+如果 batch 中两个句子其实同义，却被当成负样本，会产生 false negative。
+
+因此语义表示训练需要考虑：
+\begin{itemize}
+  \item batch size；
+  \item hard negative；
+  \item false negative；
+  \item 温度系数；
+  \item 数据增强质量。
+\end{itemize}
+
+\section{预训练目标与架构不是一回事}
+
+容易混淆：
+\[
+\text{BERT}
+\approx
+\text{MLM},
+\quad
+\text{GPT}
+\approx
+\text{AR}.
+\]
+
+更准确地说：
+\begin{itemize}
+  \item BERT 是 encoder-only 架构与掩码预训练等设计的组合；
+  \item GPT 类模型是 decoder-only 架构与自回归目标的组合；
+  \item encoder-decoder 可以使用 span corruption 等目标。
+\end{itemize}
+
+理论上，同一种架构可以搭配不同预训练目标。
+
+\section{预训练、微调与线性探针}
+
+得到预训练模型 \(f_\theta\) 后，下游常见三种使用方式：
+
+\paragraph{冻结表示}
+只训练线性分类器：
+\[
+\hat y
+=
+W f_\theta(x)+b.
+\]
+
+\paragraph{部分微调}
+只更新高层或 adapter/LoRA。
+
+\paragraph{全量微调}
+所有参数参与：
+\[
+\theta\leftarrow
+\theta-\eta\nabla_\theta L_{\mathrm{task}}.
+\]
+
+三者分别对应不同数据量、算力和过拟合风险。
+
+\section{多任务自监督}
+
+可以同时优化多个目标：
+\[
+L
+=
+\lambda_1 L_{\mathrm{AR}}
++
+\lambda_2 L_{\mathrm{MLM}}
++
+\lambda_3 L_{\mathrm{contrastive}}.
+\]
+
+但“目标越多越好”并不成立。多个目标可能梯度冲突，而且最终表示质量取决于任务是否与下游需求一致。
+
+\section{数据质量与去重}
+
+自监督学习对数据规模敏感，但重复数据不等于新信息。
+
+如果同一文档重复出现很多次，会：
+\begin{itemize}
+  \item 提高记忆风险；
+  \item 造成频率偏差；
+  \item 增加 benchmark contamination；
+  \item 浪费训练计算。
+\end{itemize}
+
+因此大规模预训练数据通常需要近重复检测、语言识别、质量过滤和隐私治理。
+
+\section{上下文长度也是训练信号设计}
+
+训练序列长度为 \(T\) 时，模型能观察的依赖范围受到限制。
+
+更长上下文可以覆盖更远关系，但会带来：
+\[
+\text{memory}\uparrow,
+\qquad
+\text{compute}\uparrow.
+\]
+
+而且“能放入更长文本”不代表模型一定能有效利用所有远距离信息，因此必须用专门长上下文评测验证。
+
+\section{评估自监督表示}
+
+不能只看预训练 loss。
+
+需要从多个角度评价：
+\begin{itemize}
+  \item linear probe；
+  \item full fine-tuning；
+  \item few-shot transfer；
+  \item retrieval；
+  \item domain shift；
+  \item calibration；
+  \item 计算成本。
+\end{itemize}
+
+\begin{summarybox}
+自然语言处理中的自监督学习可以统一理解为：
+\[
+\boxed{
+\text{从文本内部构造预测信号}
+\rightarrow
+\text{学习可迁移表示}
+\rightarrow
+\text{适配下游任务}.
+}
+\]
+自回归、掩码建模、去噪和对比学习只是不同的信息约束方式；真正决定效果的还包括数据质量、架构、优化和评测协议。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 比较自回归语言建模和 MLM 的信息可见范围。
+  \item 解释为什么 span corruption 比独立 token mask 更适合某些生成任务。
+  \item 写出句子对比学习中的正样本、负样本和温度参数。
+  \item 设计一个实验比较冻结 encoder、LoRA 和全量微调。
+  \item 说明预训练 loss 下降但下游性能不提升的至少三种可能原因。
+\end{enumerate}
+\end{exercisebox}

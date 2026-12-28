@@ -1,0 +1,64 @@
+\chapter{深度学习基础}
+\chapterlead{深度学习的核心不是“网络很深”，而是把表示学习、可微分计算图、反向传播和大规模优化统一起来。本章从多层感知机出发，建立后续 CNN、RNN、Transformer 和生成模型共同依赖的基础。}
+
+\begin{learninggoals}
+\begin{enumerate}
+  \item 理解多层网络如何通过非线性形成层次表示；
+  \item 掌握计算图、链式法则、反向传播和自动微分；
+  \item 理解初始化、优化器、正则化与归一化；
+  \item 理解梯度消失、爆炸、数值稳定与训练诊断；
+  \item 建立“表示能力—可优化性—泛化能力”三者分离的思维。
+\end{enumerate}
+\end{learninggoals}
+
+\input{core/fragments/ch02_mlp}
+\input{core/fragments/ch02_optimization}
+
+\section{从基础模块到现代网络}
+
+后续模型可以看作对本章模块的结构化组合：
+\[
+\text{CNN}
+=
+\text{局部共享线性变换}
++
+\text{非线性}
++
+\text{优化},
+\]
+\[
+\text{RNN}
+=
+\text{跨时间参数共享}
++
+\text{状态递推}
++
+\text{BPTT},
+\]
+\[
+\text{Transformer}
+=
+\text{Attention}
++
+\text{FFN}
++
+\text{Residual}
++
+\text{Normalization}.
+\]
+
+因此一旦能够独立推导 affine、activation、loss 和 optimizer，绝大多数现代模型的训练机制都可以还原到同一个反向传播框架。
+
+\begin{summarybox}
+深度学习基础由三条线组成：用层次非线性函数提升表示能力，用反向传播/自动微分计算梯度，用优化、初始化、归一化与正则化让训练稳定并获得泛化。后续各种网络结构主要改变信息如何交互，而训练仍建立在这些机制之上。
+\end{summarybox}
+
+\begin{exercisebox}
+\begin{enumerate}
+  \item 推导 affine--ReLU--affine 网络的反向传播。
+  \item 解释 Xavier 与 He 初始化分别适合什么激活函数。
+  \item 比较 Momentum、RMSProp、AdamW 的状态和更新。
+  \item 解释 BatchNorm 与 LayerNorm 在归一化维度上的差异。
+  \item 设计一个小数据过拟合测试验证你的训练链路。
+\end{enumerate}
+\end{exercisebox}
