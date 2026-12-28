@@ -1,0 +1,338 @@
+\chapter{假设检验}
+
+\begin{syllabusbox}
+\textbf{必考范围（压轴必考大题，约占期末 10–12 分）}：8.1 假设检验基本概念（原假设 $H_0$ 与备择假设 $H_1$、简单/复合假设、检验步骤、两类错误概念）；8.2 正态总体均值的假设检验（单总体 $u/t$ 检验、双总体 $u/t$ 检验、\textbf{成对数据的 $t$ 检验}）；8.3 正态总体方差的假设检验（单总体 $\chi^2$ 检验、双总体 $F$ 检验）。\par
+\textbf{明确不考}：8.1 第四部分 \textbf{$p$-值检验法}；\textbf{8.4 拟合优度检验}；\textbf{8.5 独立性检验}（教材习题八第 11–17 题全部不考，已排除）。\par
+\textbf{暑假笔记衔接（对应笔记第 9 章，pp.\,37–39）}：暑假笔记的逻辑与手绘双曲线图极其精彩！本章为你完成三项关键升级：\textbf{①} \textbf{补齐暑假笔记缺失的「成对数据 $t$ 检验」}（南大 §8.2 第三部分及习题 8.8）；\textbf{②} 统一原假设 $H_0$ 的两条建立原则与南大记号（拒绝域记 $W$，临界不等号用 $\geqslant,\leqslant$，分位点统一用上侧 $u_\alpha, t_\alpha, \chi^2_\alpha, F_\alpha$）；\textbf{③} 聚焦近年统考高频压轴原型（单正态 $t/u/\chi^2$ 检验，尤其是连续两年复现的灯泡寿命 $t$ 检验）。
+\end{syllabusbox}
+
+\section{假设检验的基本概念与两类错误}
+
+\begin{notebox}[笔记回声 · 什么时候用参数估计？什么时候用假设检验？]
+暑假笔记 p.\,37 用一句话点破了第 7 章与第 8 章的分工：对参数\textbf{一无所知} $\longrightarrow$ 用\textbf{参数估计}；对参数\textbf{已有一定认识但有怀疑猜测需要证实} $\longrightarrow$ 用\textbf{假设检验}！其底层理论就是第 5 章学过的\textbf{小概率原理}：假设 $H_0$ 成立，如果观测结果落入了概率仅有 $\alpha$ 的极端区域（拒绝域 $W$），按「概率意义下的反证法」，我们就拒绝 $H_0$。
+\end{notebox}
+
+\begin{definition}{原假设、备择假设、简单假设与复合假设}{hyp-basic}
+\begin{enumerate}
+  \item 待检验的假设称为\textbf{原假设（零假设）}$H_0$，其对立面称为\textbf{备择假设} $H_1$。
+  \item 若假设能\textbf{唯一确定总体分布}（如 $N(\mu,\sigma^2)$ 中 $H_0:\mu=0,\sigma=1$），称\textbf{简单假设}；否则（含不等号或仍有未定参数）称\textbf{复合假设}。
+  \item 拒绝原假设的样本区域称为\textbf{拒绝域} $W$，其补集为\textbf{接受域} $\bar{W}$；显著性水平 $\alpha$ 控制犯第一类错误的概率上限。
+\end{enumerate}
+\end{definition}
+
+\begin{propbox}[如何建立 $H_0$ 与 $H_1$？（统一暑假笔记 pp.\,37–38 的两条原则）]
+\begin{enumerate}
+  \item \textbf{等号永远留在 $H_0$}：双边检验一律写 $H_0:\theta=\theta_0,\; H_1:\theta\neq\theta_0$；单边检验把「希望验证/证明的新变化（提高、降低、偏大、更优）」放进备择假设 $H_1$，因为「拒绝 $H_0$」具有强说服力，而「不拒绝 $H_0$」只代表证据尚不足以推翻现状！
+  \item \textbf{保护原则（控制第一类错误）}：由于奈曼--皮尔逊原则优先把第一类错误（弃真）概率控制在极小的 $\alpha$ 以下，$H_0$ 受到特别保护——因此将\textbf{既有经验标准、维持现状、或一旦误拒后果严重的结论}置于 $H_0$。
+\end{enumerate}
+\end{propbox}
+
+\subsection{两类错误（弃真 vs 取伪）}
+
+由于只靠抽样数据作决策，无论拒绝还是不拒绝 $H_0$，都可能犯错：
+
+\begin{center}
+\small
+\begin{tabularx}{0.86\textwidth}{>{\sffamily\bfseries\color{njuNavy}}c >{\centering\arraybackslash}X >{\centering\arraybackslash}X}
+\toprule
+\tblhead{客观真实情况 $\backslash$ 统计决策} & \tblhead{接受（不拒绝）$H_0$} & \tblhead{拒绝 $H_0$} \\
+\midrule
+$H_0$ 为真 & \color{njuTeal}\textbf{正确决策}（概率 $1-\alpha$） & \color{njuAmber}\textbf{第一类错误（弃真错误）}，概率 $\alpha$ \\
+\rowcolor{njuLightGray}
+$H_0$ 为假（$H_1$ 为真） & \color{njuPlum}\textbf{第二类错误（取伪错误）}，概率 $\beta$ & \color{njuTeal}\textbf{正确决策}（功效 $1-\beta$） \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Stacked dual-curve alpha vs beta diagram (redrawn & elevated from summer notes p.37!)
+  \begin{axis}[
+    name=topax, width=12.6cm, height=3.1cm,
+    xmin=-3.6, xmax=5.8, ymin=0, ymax=0.48,
+    axis lines=left, ytick=\empty,
+    xtick={0, 1.96, -1.96}, xticklabels={$\mu_0$, $c_2$, $c_1$},
+    tick label style={font=\scriptsize,color=njuSlate},
+    ylabel={\sffamily\scriptsize\color{njuNavy}$H_0$ 为真},
+    ylabel style={rotate=-90, anchor=east, xshift=-4pt},
+  ]
+    \addplot[name path=h0, curveA, domain=-3.5:3.8, samples=90] {0.3989*exp(-x*x/2)};
+    \addplot[name path=b0, draw=none, domain=-3.5:5.6] {0};
+    \addplot[tailfill] fill between[of=h0 and b0, soft clip={domain=-3.5:-1.96}];
+    \addplot[tailfill] fill between[of=h0 and b0, soft clip={domain=1.96:3.8}];
+    \draw[dashguide,njuAmber,thick] (axis cs:-1.96,0) -- (axis cs:-1.96,0.45);
+    \draw[dashguide,njuAmber,thick] (axis cs:1.96,0) -- (axis cs:1.96,0.45);
+    \node[font=\scriptsize\sffamily,njuAmber] at (axis cs:-2.75,0.14) {$\alpha/2$（拒绝）};
+    \node[font=\scriptsize\sffamily,njuAmber] at (axis cs:2.95,0.14) {$\alpha/2$（拒绝）};
+    \node[font=\scriptsize\sffamily,njuTeal] at (axis cs:0,0.18) {接受域 $\bar{W}$（$1-\alpha$）};
+  \end{axis}
+
+  \begin{axis}[
+    name=botax, at={($(topax.south)+(0,-0.45cm)$)}, anchor=north,
+    width=12.6cm, height=3.1cm,
+    xmin=-3.6, xmax=5.8, ymin=0, ymax=0.48,
+    axis lines=left, ytick=\empty,
+    xtick={-1.96, 1.96, 2.7}, xticklabels={$c_1$, $c_2$, $\mu_1$},
+    tick label style={font=\scriptsize,color=njuSlate},
+    ylabel={\sffamily\scriptsize\color{njuPlum}$H_1$ 为真},
+    ylabel style={rotate=-90, anchor=east, xshift=-4pt},
+  ]
+    \addplot[name path=h1, curveB, domain=-1.2:5.7, samples=90] {0.3989*exp(-(x-2.7)*(x-2.7)/2)};
+    \addplot[name path=b1, draw=none, domain=-3.5:5.7] {0};
+    \addplot[fill=njuPlum!22, draw=njuPlum] fill between[of=h1 and b1, soft clip={domain=-1.2:1.96}];
+    \draw[dashguide,njuAmber,thick] (axis cs:-1.96,0) -- (axis cs:-1.96,0.45);
+    \draw[dashguide,njuAmber,thick] (axis cs:1.96,0) -- (axis cs:1.96,0.45);
+    \node[font=\scriptsize\sffamily,njuPlum] at (axis cs:0.15,0.22) {第二类错误 $\beta$};
+    \draw[->,njuPlum,thin] (axis cs:0.95,0.18) -- (axis cs:1.58,0.09);
+    \node[font=\scriptsize\sffamily,njuTeal] at (axis cs:4.65,0.29) {正确拒绝（$1-\beta$）};
+  \end{axis}
+\end{tikzpicture}
+\caption{双曲线假设检验机制图（重绘自暑假笔记 p.\,37）：固定样本量 $n$ 时，$\alpha$ 越小（两虚线外移），$\beta$ 必然增大；只有增大 $n$（曲线变尖瘦），才能同时减小 $\alpha$ 与 $\beta$}
+\end{figure}
+
+\begin{methodbox}[假设检验标准四步法（考场答题得分点清单）]
+\textbf{第一步（立假设）}：根据题干关键词写清 $H_0$ 与 $H_1$（有「相等/有无差异」用双边 $\neq$；「提高/超过」用右边 $>$；「降低/低于」用左边 $<$）。\\
+\textbf{第二步（选统计量）}：指明在 $H_0$ 成立时检验统计量的公式与精确分布（自由度千万别漏减 $1$ 或减 $2$！）。\\
+\textbf{第三步（定拒绝域 $W$）}：按给定 $\alpha$ 与 $H_1$ 方向写出拒绝域 $W$ 并查出临界值（单边用 $\alpha$，双边用 $\alpha/2$）。\\
+\textbf{第四步（算值下结论）}：代入样本数据算出统计量观测值，判断是否落入 $W$，明确写出「在显著性水平 $\alpha$ 下，拒绝（或不拒绝）$H_0$，即……」。
+\end{methodbox}
+
+\section{正态总体均值与方差的假设检验总览 \hottag}
+
+本节将南大教材 8.2 节（单正态均值、双正态均值差、\textbf{成对数据}）与 8.3 节（单正态方差、双正态方差比）浓缩为一张\textbf{全场景考场查表总表}，让你一眼锁定统计量与拒绝域！
+
+\begin{center}
+\footnotesize
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries}p{22mm} >{\raggedright\arraybackslash}p{20mm} >{\centering\arraybackslash}p{38mm} >{\raggedright\arraybackslash}X}
+\toprule
+\tblhead{检验问题} & \tblhead{前提条件} & \tblhead{检验统计量（$H_0$ 下分布）} & \tblhead{原假设 $H_0$、备择假设 $H_1$ 与拒绝域 $W$} \\
+\midrule
+\multirow{3}{*}{\makecell[l]{\color{njuNavy}单正态均值\\\color{njuNavy}$\mu$（$u$ 检验）}} & \multirow{3}{*}{$\sigma^2$ 已知} & \multirow{3}{*}{$U=\dfrac{\bar{X}-\mu_0}{\sigma/\sqrt{n}}\sim N(0,1)$} &
+  $H_0:\mu=\mu_0,\; H_1:\mu\neq\mu_0 \implies |U|\geqslant u_{\alpha/2}$ \\
+  & & & $H_0:\mu\leqslant\mu_0,\; H_1:\mu>\mu_0 \implies U\geqslant u_\alpha$ \\
+  & & & $H_0:\mu\geqslant\mu_0,\; H_1:\mu<\mu_0 \implies U\leqslant -u_\alpha$ \\
+\midrule
+\multirow{3}{*}{\makecell[l]{\color{njuNavy}单正态均值\\\color{njuNavy}$\mu$（$t$ 检验）}} & \multirow{3}{*}{$\sigma^2$ 未知} & \multirow{3}{*}{$T=\dfrac{\bar{X}-\mu_0}{S/\sqrt{n}}\sim t(n-1)$} &
+  $H_0:\mu=\mu_0,\; H_1:\mu\neq\mu_0 \implies |T|\geqslant t_{\alpha/2}(n-1)$ \\
+  & & & $H_0:\mu\leqslant\mu_0,\; H_1:\mu>\mu_0 \implies T\geqslant t_\alpha(n-1)$ \\
+  & & & $H_0:\mu\geqslant\mu_0,\; H_1:\mu<\mu_0 \implies T\leqslant -t_\alpha(n-1)$ \\
+\midrule
+\textcolor{njuNavy}{双正态均值差} & $\sigma_1^2,\sigma_2^2$ 已知 & $U=\dfrac{\bar{X}-\bar{Y}-\delta}{\sqrt{\sigma_1^2/n_1+\sigma_2^2/n_2}}\sim N(0,1)$ &
+  双边 $|U|\geqslant u_{\alpha/2}$；右边 $U\geqslant u_\alpha$；左边 $U\leqslant -u_\alpha$（常考 $\delta=0$） \\
+\midrule
+\textcolor{njuNavy}{双正态均值差} & $\sigma_1^2=\sigma_2^2$ 未知 & $T=\dfrac{\bar{X}-\bar{Y}-\delta}{S_w\sqrt{\frac{1}{n_1}+\frac{1}{n_2}}}\sim t(n_1+n_2-2)$ &
+  双边 $|T|\geqslant t_{\alpha/2}(m)$；单边 $\pm t_\alpha(m)$（$m=n_1+n_2-2$） \\
+\midrule
+\textcolor{njuNavy}{成对数据均值} & \makecell[l]{$Z_i=X_i-Y_i$\\$\sim N(\mu_Z,\sigma_Z^2)$} & $T=\dfrac{\bar{Z}}{S_Z/\sqrt{n}}\sim t(n-1)$ &
+  先逐对作差化为单样本，检验 $H_0:\mu_Z=0$（同单样本 $t$ 检验！） \\
+\midrule
+\multirow{3}{*}{\makecell[l]{\color{njuNavy}单正态方差\\\color{njuNavy}$\sigma^2$（$\chi^2$ 检验）}} & \multirow{3}{*}{$\mu$ 未知} & \multirow{3}{*}{$\chi^2=\dfrac{(n-1)S^2}{\sigma_0^2}\sim\chi^2(n-1)$} &
+  $H_1:\sigma^2\neq\sigma_0^2 \implies \chi^2\leqslant\chi^2_{1-\alpha/2}(n-1)\text{ 或 }\chi^2\geqslant\chi^2_{\alpha/2}(n-1)$ \\
+  & & & $H_1:\sigma^2>\sigma_0^2 \implies \chi^2\geqslant\chi^2_\alpha(n-1)$ \\
+  & & & $H_1:\sigma^2<\sigma_0^2 \implies \chi^2\leqslant\chi^2_{1-\alpha}(n-1)$ \\
+\midrule
+\multirow{2}{*}{\makecell[l]{\color{njuNavy}双正态方差比\\\color{njuNavy}（$F$ 检验）}} & \multirow{2}{*}{$\mu_1,\mu_2$ 未知} & \multirow{2}{*}{$F=\dfrac{S_1^2}{S_2^2}\sim F(n_1-1,n_2-1)$} &
+  $H_1:\sigma_1^2\neq\sigma_2^2 \implies F\leqslant F_{1-\alpha/2}\text{ 或 }F\geqslant F_{\alpha/2}$ \\
+  & & & $H_1:\sigma_1^2>\sigma_2^2 \implies F\geqslant F_\alpha$；$H_1:\sigma_1^2<\sigma_2^2 \implies F\leqslant F_{1-\alpha}$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\noindent{\footnotesize\color{njuSlate}注：表中合并标准差 $S_w=\sqrt{\frac{(n_1-1)S_1^2+(n_2-1)S_2^2}{n_1+n_2-2}}$；若单正态方差检验中 $\mu$ 已知，只需将 $(n-1)S^2$ 换为 $\sum(X_i-\mu)^2$、自由度 $n-1$ 换为 $n$。}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=5mm and 7mm]
+  % Left: Rejection region direction sketches (3 mini curves)
+  \begin{scope}[local bounding box=rejbox]
+    % Two-sided
+    \begin{axis}[
+      name=r1, width=4.6cm, height=2.5cm,
+      title={\sffamily\scriptsize\color{njuNavy}双侧 $H_1:\theta\neq\theta_0$},
+      xmin=-3.2, xmax=3.2, ymin=0, ymax=0.46, axis lines=left, ytick=\empty,
+      xtick={-1.96,1.96}, xticklabels={$-c$,$c$}, tick label style={font=\tiny}
+    ]
+      \addplot[name path=c1, curveA, domain=-3.1:3.1, samples=60] {0.3989*exp(-x*x/2)};
+      \addplot[name path=b1, draw=none, domain=-3.1:3.1] {0};
+      \addplot[tailfill] fill between[of=c1 and b1, soft clip={domain=-3.1:-1.96}];
+      \addplot[tailfill] fill between[of=c1 and b1, soft clip={domain=1.96:3.1}];
+      \node[font=\tiny,njuAmber] at (axis cs:2.55,0.13) {$\alpha/2$};
+      \node[font=\tiny,njuAmber] at (axis cs:-2.55,0.13) {$\alpha/2$};
+    \end{axis}
+    % Right-sided
+    \begin{axis}[
+      name=r2, at={($(r1.east)+(0.5cm,0)$)}, anchor=west,
+      width=4.6cm, height=2.5cm,
+      title={\sffamily\scriptsize\color{njuNavy}右侧 $H_1:\theta>\theta_0$},
+      xmin=-3.2, xmax=3.2, ymin=0, ymax=0.46, axis lines=left, ytick=\empty,
+      xtick={1.645}, xticklabels={$u_\alpha$}, tick label style={font=\tiny}
+    ]
+      \addplot[name path=c2, curveA, domain=-3.1:3.1, samples=60] {0.3989*exp(-x*x/2)};
+      \addplot[name path=b2, draw=none, domain=-3.1:3.1] {0};
+      \addplot[tailfill] fill between[of=c2 and b2, soft clip={domain=1.645:3.1}];
+      \node[font=\tiny,njuAmber] at (axis cs:2.4,0.14) {$\alpha$};
+    \end{axis}
+    % Left-sided
+    \begin{axis}[
+      name=r3, at={($(r2.east)+(0.5cm,0)$)}, anchor=west,
+      width=4.6cm, height=2.5cm,
+      title={\sffamily\scriptsize\color{njuNavy}左侧 $H_1:\theta<\theta_0$},
+      xmin=-3.2, xmax=3.2, ymin=0, ymax=0.46, axis lines=left, ytick=\empty,
+      xtick={-1.645}, xticklabels={$-u_\alpha$}, tick label style={font=\tiny}
+    ]
+      \addplot[name path=c3, curveA, domain=-3.1:3.1, samples=60] {0.3989*exp(-x*x/2)};
+      \addplot[name path=b3, draw=none, domain=-3.1:3.1] {0};
+      \addplot[tailfill] fill between[of=c3 and b3, soft clip={domain=-3.1:-1.645}];
+      \node[font=\tiny,njuAmber] at (axis cs:-2.4,0.14) {$\alpha$};
+    \end{axis}
+  \end{scope}
+
+  % Bottom: Duality diagram (from summer notes p.39!)
+  \node[flownode, below=7mm of r1, xshift=0.6cm, minimum width=5.1cm] (ci) {\textbf{第七章 · 区间估计（置信度 $1-\alpha$）}\\枢轴量 $G(X;\theta)$ \;\textbar\; 置信区间 $[\hat{\theta}_1,\hat{\theta}_2]$};
+  \node[flownodePlum, right=2.9cm of ci, minimum width=5.1cm] (ht) {\textbf{第八章 · 假设检验（显著性 $\alpha$）}\\检验统计量 $G(X;\theta_0)$ \;\textbar\; 接受域 $\bar{W}$};
+  \draw[{Stealth[length=5pt]}-{Stealth[length=5pt]}, very thick, njuTeal] (ci.east) -- node[above=2pt,font=\scriptsize\sffamily\bfseries,color=njuTeal]{完全对偶} node[below=2pt,font=\tiny\sffamily,color=njuSlate]{$\theta_0\in\mathrm{CI}\iff\text{不拒绝 }H_0$} (ht.west);
+\end{tikzpicture}
+\caption{三类拒绝域形态对照（方向完全跟随备择假设 $H_1$ 的不等号！）与区间估计 $\leftrightarrow$ 假设检验对偶关系（呼应暑假笔记 p.\,39）}
+\end{figure}
+
+\begin{notebox}[暑假笔记补盲：成对数据 $t$ 检验何时触发？]
+如果你看到数据表里\textbf{每一组编号（同一批试验、同一批受试者、同一样品的两种测法）都有一对 $(X_i,Y_i)$}，它们是\textbf{配对相关}而非独立两样本！此时绝不能用双样本 $t$ 检验，而应先逐对作差 $Z_i = X_i - Y_i$（$i=1,\dots,n$），瞬间化归为\textbf{单正态总体 $H_0:\mu_Z=0$ 的 $t(n-1)$ 检验}（见习题 8.8）。
+\end{notebox}
+
+\begin{warnbox}[假设检验考场四大排雷]
+\begin{enumerate}
+  \item \textbf{自由度别被干扰项坑了！} 22–23 期末卷面同时给了 $t_{0.025}(15)=2.132$ 和 $t_{0.025}(16)=2.120$（$n=16$），务必选 $n-1=15$！
+  \item \textbf{拒绝域方向只看 $H_1$}：右尾 $>$ 看右侧，左尾 $<$ 看左侧，不等 $\neq$ 看双侧（$\alpha/2$）。
+  \item \textbf{不同显著性水平 $\alpha$ 的接受域包含关系}（参考图题型 13 例 1）：$\alpha$ 越小，拒绝门槛越高、接受域越宽！因此「$\alpha=0.05$ 不拒绝 $\implies \alpha=0.01$ 必不拒绝」；「$\alpha=0.01$ 拒绝 $\implies \alpha=0.05$ 必拒绝」。
+  \item \textbf{「加工精度/稳定性」= 检验方差！} 看到「精度、波动、整齐度」，立刻反应考的是 $\chi^2$ 检验或 $F$ 检验，而非均值检验。
+\end{enumerate}
+\end{warnbox}
+
+\section{统考高频真题精讲}
+
+\begin{exambox}{真题 8.1｜单正态均值双侧 $t$ 检验（连续两年复现原型！）\examtag{24-25期末A 六 (12分)}\ \examtag{22-23期末 五}}
+设某厂生产的灯泡寿命服从正态分布，从中抽取 $16$ 个灯泡，测得样本均值为 $946$ 小时，样本标准差为 $120$ 小时。试在显著性水平 $\alpha=0.05$ 下检验整批灯泡的寿命是否为 $1000$ 小时？（附表：$t_{0.025}(15)=2.13$）
+
+\medskip\noindent\textbf{【解】} 设灯泡寿命 $X\sim N(\mu,\sigma^2)$（方差未知）。\\
+（1）建立假设：$H_0:\mu=1000,\; H_1:\mu\neq 1000$（双侧检验）。\\
+（2）构造统计量：$H_0$ 成立时，$T=\dfrac{\bar{X}-1000}{S/\sqrt{n}}\sim t(n-1)=t(15)$。\\
+（3）确定拒绝域：$\alpha=0.05$ 时，$W=\{|T|\geqslant t_{0.025}(15)=2.13\}$。\\
+（4）计算与结论：观测值 $t=\dfrac{946-1000}{120/\sqrt{16}}=\dfrac{-54}{30}=-1.8$。因 $|t|=1.8<2.13$，未落入拒绝域，故在 $\alpha=0.05$ 下\anstext{不拒绝 $H_0$}，可认为整批灯泡平均寿命为 $1000$ 小时。（注：22–23 期末仅把 $\bar{x}=946$ 改为 $940$，算得 $t=-2$，同样不拒绝 $H_0$。）
+\end{exambox}
+
+\begin{exambox}{真题 8.2｜单正态均值左侧 $u$ 检验 + 区间长度反求 $n$ \examtag{23秋期末A 七 (10分)}}
+一台机床加工轴的椭圆度 $X$（mm）服从 $N(0.095,0.02^2)$。机床调整后随机取 $25$ 根测得 $\bar{x}=0.088$，已知总体方差不变。（1）问调整后椭圆度均值有无显著降低（$\alpha=0.05$）？（2）$n$ 取多少才能使 $\mu$ 的 $95\%$ 置信区间长度小于 $0.01$？（$\Phi(1.645)=0.95,\; \Phi(1.96)=0.975$）
+
+\medskip\noindent\textbf{【解】} （1）\textbf{左侧 $u$ 检验}：$H_0:\mu\geqslant 0.095,\; H_1:\mu<0.095$。在 $\mu=0.095$ 下 $U=\frac{\bar{X}-0.095}{0.02/\sqrt{25}}\sim N(0,1)$；拒绝域 $W=\{U\leqslant -u_{0.05}=-1.645\}$。观测值 $u=\frac{0.088-0.095}{0.004}=-1.75 \leqslant -1.645$，落入拒绝域，故\anstext{拒绝 $H_0$}，均值显著降低。\\
+（2）$95\%$ 置信区间长度 $L=2u_{0.025}\frac{\sigma}{\sqrt{n}}=2\times 1.96\times\frac{0.02}{\sqrt{n}}<0.01 \iff \sqrt{n}>7.84 \iff n>61.47$，故至少取 \ans{n=62}。
+\end{exambox}
+
+\begin{exambox}{真题 8.3｜单正态均值双侧 $t$ 检验 + 方差右侧 $\chi^2$ 检验 \examtag{2018统考 七 (10分)}}
+某种金属零件直径 $X\sim N(\mu,\sigma^2)$，要求均值 $\mu=5$、方差 $\sigma^2\leqslant 0.1$。抽 $16$ 件测得 $\bar{x}=4.9,\, s^2=0.16$。在 $\alpha=0.05$ 下检验均值与方差是否符合标准？（$t_{0.025}(15)=2.131,\; \chi^2_{0.05}(15)=25.00$）
+
+\medskip\noindent\textbf{【解】} \textbf{均值检验}：$H_0:\mu=5,\; H_1:\mu\neq 5$；$t=\frac{4.9-5}{0.4/4}=-1$，$|t|=1<t_{0.025}(15)=2.131$，不拒绝 $H_0$。\\
+\textbf{方差检验}：$H_0:\sigma^2\leqslant 0.1,\; H_1:\sigma^2>0.1$；在 $\sigma^2=0.1$ 下 $\chi^2=\frac{15S^2}{0.1}\sim\chi^2(15)$，右侧拒绝域 $\chi^2\geqslant 25.00$。观测值 $\chi^2=\frac{15\times 0.16}{0.1}=24<25.00$，不拒绝 $H_0$。综上，均值与方差\anstext{均符合标准}。
+\end{exambox}
+
+\section{课后作业题全录与精简详解（习题八 1–10 题）}
+{\footnotesize\color{njuSlate}注：本节全部采用南大教材上侧分位点记号 $u_\alpha, t_\alpha(n), \chi^2_\alpha(n), F_\alpha(n_1,n_2)$（对应原 GPT 作业中的累积记号 $z_{1-\alpha}, t_{1-\alpha}$ 等，数值完全一致）；原教材习题八第 11–17 题属不考的 8.4–8.5 节，不在本作业集内。}
+
+\begin{hwproblem}{8.1}{判断简单假设与复合假设}
+设总体 $X\sim N(\mu,\sigma^2)$（$\mu,\sigma^2$ 未知），问下列假设哪些是简单假设、哪些是复合假设：（1）$H_0:\mu=0,\sigma=1$；（2）$H_0:\mu=0,\sigma>1$；（3）$H_0:\mu<0,\sigma=1$；（4）$H_0:0<\mu<3$。
+\hwsol
+唯一确定总体分布者为简单假设，否则为复合假设。（1）确定 $X\sim N(0,1)$，为\anstext{简单假设}；（2）（3）（4）均对应无穷多个可能分布，均为\anstext{复合假设}。
+\end{hwproblem}
+
+\begin{hwproblem}{8.2}{检验桶装油的平均质量（单样本双侧 $t$ 检验）}
+某公司桶装油标准质量 $10\text{ kg}$，抽 $10$ 桶测得：$10.2, 9.7, 10.1, 10.3, 10.1, 9.8, 9.9, 10.4, 10.3, 9.8$。假定质量服从正态分布，在 $\alpha=0.01$ 下检验平均质量是否为 $10\text{ kg}$？
+\hwsol
+\textbf{① 设假设}：$H_0:\mu=10,\; H_1:\mu\neq 10$（方差未知，双侧 $t$ 检验）。\\
+\textbf{② 算统计量}：$n=10$，$\bar{x}=\frac{100.6}{10}=10.06$，$s^2=\frac{1}{9}\sum_{i=1}^{10}(x_i-\bar{x})^2=\frac{0.544}{9}=0.060444$，$s\approx 0.24585$。\\
+\textbf{③ 检验与结论}：$H_0$ 下 $T=\frac{\bar{X}-10}{S/\sqrt{10}}\sim t(9)$，查表 $t_{0.005}(9)=3.2498$，拒绝域 $|T|\geqslant 3.2498$。观测值 $t=\frac{10.06-10}{0.24585/\sqrt{10}}\approx 0.7717$，因 $|t|<3.2498$，\anstext{不拒绝 $H_0$}，可认为平均质量为 $10\text{ kg}$。
+\end{hwproblem}
+
+\begin{hwproblem}{8.3}{检验矿砂的锂含量均值（单样本双侧 $t$ 检验）}
+某批矿砂 $5$ 个样本锂含量（$\%$）为：$3.25, 3.27, 3.24, 3.26, 3.24$。假定总体正态，在 $\alpha=0.01$ 下能否认为均值为 $3.25\%$？
+\hwsol
+\textbf{①} $H_0:\mu=3.25,\; H_1:\mu\neq 3.25$。
+\textbf{②} $n=5$，$\bar{x}=\frac{16.26}{5}=3.252$，$s^2=\frac{0.00068}{4}=0.00017$，$s\approx 0.013038$。\\
+\textbf{③} $H_0$ 下 $T=\frac{\bar{X}-3.25}{S/\sqrt{5}}\sim t(4)$，拒绝域 $|T|\geqslant t_{0.005}(4)=4.6041$。观测值 $t=\frac{3.252-3.25}{0.013038/\sqrt{5}}\approx 0.3430$，因 $|t|<4.6041$，\anstext{不拒绝 $H_0$}，能认为锂含量均值为 $3.25\%$。
+\end{hwproblem}
+
+\begin{hwproblem}{8.4}{检验钢索质量是否提高（单样本右侧 $u$ 检验）}
+钢索断裂强度服从 $N(\mu_0, 40^2)$，抽 $9$ 根测得平均断裂强度 $\bar{x}$ 较正常均值 $\mu_0$ 大 $20$。在 $\alpha=0.01$ 下能否认为质量有所提高？
+\hwsol
+\textbf{①} 检验「是否提高」用右侧检验：$H_0:\mu\leqslant\mu_0,\; H_1:\mu>\mu_0$。
+\textbf{②} 方差已知，在边界 $\mu=\mu_0$ 下 $U=\frac{\bar{X}-\mu_0}{40/\sqrt{9}}\sim N(0,1)$，观测值 $u=\frac{20}{40/3}=1.5$。\\
+\textbf{③} 拒绝域 $U\geqslant u_{0.01}=2.3263$（教材表 $2.33$）。因 $1.5<2.3263$，\anstext{不拒绝 $H_0$}，不能认为钢索质量有所提高。
+\end{hwproblem}
+
+\begin{hwproblem}{8.5}{两个正态总体均值之差的检验（方差已知，双样本 $u$ 检验）}
+两台车床产品性能分别服从 $N(\mu_1,8)$ 与 $N(\mu_2,6)$，样本值为甲：26, 25, 23, 26, 25, 29, 21；乙：30, 26, 32, 28, 28, 30, 29。在 $\alpha=0.05$ 下两车床产品质量有无显著差异？
+\hwsol
+\textbf{①} $H_0:\mu_1=\mu_2,\; H_1:\mu_1\neq\mu_2$。
+\textbf{②} $n_1=n_2=7$，$\bar{x}=\frac{175}{7}=25$，$\bar{y}=\frac{203}{7}=29$。\\
+\textbf{③} 两方差已知，$H_0$ 下 $U=\frac{\bar{X}-\bar{Y}}{\sqrt{\sigma_1^2/n_1+\sigma_2^2/n_2}}\sim N(0,1)$，拒绝域 $|U|\geqslant u_{0.025}=1.96$。观测值 $u=\frac{25-29}{\sqrt{8/7+6/7}}=-2\sqrt{2}\approx -2.8284$，因 $|u|>1.96$，\anstext{拒绝 $H_0$}，两车床产品质量存在显著差异。
+\end{hwproblem}
+
+\begin{hwproblem}{8.6}{两种小麦蛋白质含量检验（方差未知但相等，合并 $t$ 检验）}
+抽 $A$ 种小麦 $10$ 份得 $\bar{x}=14.3, s_1^2=1.62$；抽 $B$ 种小麦 $5$ 份得 $\bar{y}=11.7, s_2^2=0.14$。假定两总体正态且方差相同，在 $\alpha=0.01$ 下含量有无差异？
+\hwsol
+\textbf{①} $H_0:\mu_1=\mu_2,\; H_1:\mu_1\neq\mu_2$。
+\textbf{②} 合并方差 $s_w^2=\frac{(n_1-1)s_1^2+(n_2-1)s_2^2}{n_1+n_2-2}=\frac{9\times 1.62+4\times 0.14}{13}=\frac{15.14}{13}\approx 1.1646$。\\
+\textbf{③} $H_0$ 下 $T=\frac{\bar{X}-\bar{Y}}{S_w\sqrt{\frac{1}{n_1}+\frac{1}{n_2}}}\sim t(13)$，查表 $t_{0.005}(13)=3.0123$，拒绝域 $|T|\geqslant 3.0123$。观测值 $t=\frac{14.3-11.7}{\sqrt{1.1646(\frac{1}{10}+\frac{1}{5})}}=\frac{2.6}{0.5911}\approx 4.3987>3.0123$，\anstext{拒绝 $H_0$}，两种小麦蛋白质含量有显著差异（$A$ 高于 $B$）。
+\end{hwproblem}
+
+\begin{hwproblem}{8.7}{构造 $H_0:\mu_1=C\mu_2$ 的双边检验}
+设 $X_1,\dots,X_{n_1}\iid N(\mu_1,\sigma^2)$ 与 $Y_1,\dots,Y_{n_2}\iid N(\mu_2,\sigma^2)$ 独立，参数未知，$C\neq 0$ 为已知常数。构造 $H_0:\mu_1=C\mu_2$ 的显著性水平 $\alpha$ 双边检验。
+\hwsol
+\textbf{①} $H_0:\mu_1-C\mu_2=0,\; H_1:\mu_1-C\mu_2\neq 0$。
+\textbf{②} 由独立性，$E(\bar{X}-C\bar{Y})=\mu_1-C\mu_2$，$D(\bar{X}-C\bar{Y})=\sigma^2\bigl(\frac{1}{n_1}+\frac{C^2}{n_2}\bigr)$。在 $H_0$ 下 $Z=\dfrac{\bar{X}-C\bar{Y}}{\sigma\sqrt{\frac{1}{n_1}+\frac{C^2}{n_2}}}\sim N(0,1)$。\\
+\textbf{③} 令合并方差 $S_w^2=\frac{(n_1-1)S_1^2+(n_2-1)S_2^2}{n_1+n_2-2}$，则 $W=\frac{(n_1+n_2-2)S_w^2}{\sigma^2}\sim\chi^2(n_1+n_2-2)$ 且与 $Z$ 独立。由 $t$ 分布定义消去 $\sigma$ 得检验统计量与双边拒绝域：
+\[
+  T = \frac{\bar{X}-C\bar{Y}}{S_w\sqrt{\frac{1}{n_1}+\frac{C^2}{n_2}}}\sim t(n_1+n_2-2),\qquad \ans{W=\bigl\{|T|\geqslant t_{\alpha/2}(n_1+n_2-2)\bigr\}}.
+\]
+（注：$C=1$ 时即退化为第 6 题常规双样本 $t$ 检验。）
+\end{hwproblem}
+
+\begin{hwproblem}{8.8}{甲乙两名试验员的配对 $t$ 检验 \hottag}
+甲、乙对同一批 $8$ 次试验分析结果如下：甲 $4.3, 3.2, 3.8, 3.5, 3.5, 4.8, 3.3, 3.9$；乙 $3.7, 4.1, 3.8, 3.8, 4.6, 3.9, 2.8, 4.4$。试问甲乙分析有无显著差异（$\alpha=0.05$）？
+\hwsol
+两组数据按试验号逐一配对，令差值 $D_i = X_i - Y_i$（$i=1,\dots,8$），算得 $d_i$ 依次为 $0.6$, $-0.9$, $0$, $-0.3$, $-1.1$, $0.9$, $0.5$, $-0.5$。\\
+\textbf{①} 设 $D_i\iid N(\mu_D,\sigma_D^2)$，检验 $H_0:\mu_D=0,\; H_1:\mu_D\neq 0$。\\
+\textbf{②} $\sum d_i=-0.8\implies\bar{d}=-0.1$；$\sum d_i^2=3.78\implies s_D^2=\frac{3.78-8\times 0.1^2}{7}=\frac{3.70}{7}\approx 0.52857$，$s_D\approx 0.72703$。\\
+\textbf{③} $H_0$ 下 $T=\frac{\bar{D}}{S_D/\sqrt{8}}\sim t(7)$，拒绝域 $|T|\geqslant t_{0.025}(7)=2.3646$。观测值 $t=\frac{-0.1}{0.72703/\sqrt{8}}\approx -0.3890$，因 $|t|<2.3646$，\anstext{不拒绝 $H_0$}，甲乙两人试验分析无显著差异。
+\end{hwproblem}
+
+\begin{hwproblem}{8.9}{检验瓶装矿泉水质量的标准差（单样本 $\chi^2$ 检验）}
+矿泉水要求标准差 $\sigma=0.02$，随机抽 $20$ 瓶测得样本标准差 $S=0.03$。假定质量正态，在 $\alpha=0.05$ 下能否认为达到要求？
+\hwsol
+\textbf{①} 按等式立双侧检验：$H_0:\sigma=0.02,\; H_1:\sigma\neq 0.02$。
+\textbf{②} $H_0$ 下 $\chi^2=\frac{(n-1)S^2}{\sigma_0^2}\sim\chi^2(19)$，观测值 $\chi^2=\frac{19\times 0.03^2}{0.02^2}=19\times 2.25=42.75$。\\
+\textbf{③} 查表 $\chi^2_{0.975}(19)=8.907,\, \chi^2_{0.025}(19)=32.852$，拒绝域 $\chi^2\leqslant 8.907$ 或 $\chi^2\geqslant 32.852$。因 $42.75>32.852$，\anstext{拒绝 $H_0$}，未达到要求（注：若按右侧检验 $H_1:\sigma>0.02$，临界值 $\chi^2_{0.05}(19)=30.144$，同样拒绝）。
+\end{hwproblem}
+
+\begin{hwproblem}{8.10}{检验两台机床加工精度是否存在显著差异（双样本 $F$ 检验）}
+两台机床加工零件直径为：甲 $20.5, 19.8, 19.7, 20.4, 20.1, 20.0, 19.0, 19.9$；乙 $19.7, 20.8, 20.5, 19.8, 19.4, 20.6, 19.2$。假定直径正态，在 $\alpha=0.05$ 下加工精度有无显著差异？
+\hwsol
+「加工精度」对应总体方差比较。\\
+\textbf{①} $H_0:\sigma_1^2=\sigma_2^2,\; H_1:\sigma_1^2\neq\sigma_2^2$。\\
+\textbf{②} 甲：$n_1=8,\, \bar{x}=\frac{159.4}{8}=19.925,\, s_1^2=\frac{1.515}{7}=0.21643$；乙：$n_2=7,\, \bar{y}=\frac{140}{7}=20,\, s_2^2=\frac{2.38}{6}=0.39667$。\\
+\textbf{③} $H_0$ 下 $F=\frac{S_1^2}{S_2^2}\sim F(7,6)$，观测值 $f=\frac{0.21643}{0.39667}\approx 0.5456$。查表得 $F_{0.025}(7,6)=5.70$，$F_{0.975}(7,6)=1/F_{0.025}(6,7)=1/5.12\approx 0.195$，拒绝域为 $F\leqslant 0.195$ 或 $F\geqslant 5.70$。因 $0.195<0.5456<5.70$，\anstext{不拒绝 $H_0$}，两台机床加工精度无显著差异。
+\end{hwproblem}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}p{25mm} >{\centering\arraybackslash}p{17mm} >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}p{25mm} >{\centering\arraybackslash}p{17mm} >{\raggedright\arraybackslash}X}
+\toprule
+\multicolumn{8}{c}{\tblhead{第八章课后作业答案速查表}} \\
+\midrule
+1 & 假设分类 & — & (1)简单；(2)–(4)复合 & 6 & 合并方差 $t$ & $4.3987$ & 拒绝（有差异） \\
+2 & 单样本双侧 $t$ & $0.7717$ & 不拒绝（$=10$） & 7 & 构造双边 $t$ & $t(n_1+n_2-2)$ & 见公式 \\
+3 & 单样本双侧 $t$ & $0.3430$ & 不拒绝（$=3.25\%$） & 8 & 配对 $t$ 检验 & $-0.3890$ & 不拒绝（无差异） \\
+4 & 单样本右侧 $u$ & $1.5000$ & 不拒绝（未提高） & 9 & 单样本 $\chi^2$ & $42.750$ & 拒绝（未达标） \\
+5 & 双样本双侧 $u$ & $-2.8284$ & 拒绝（有差异） & 10 & 双样本双侧 $F$ & $0.5456$ & 不拒绝（无差异） \\
+\bottomrule
+\end{tabularx}
+\end{center}

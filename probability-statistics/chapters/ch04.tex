@@ -1,0 +1,316 @@
+\chapter{随机变量的数字特征}
+
+\begin{syllabusbox}
+\textbf{必考范围（期末简答 100\% 必考 + 常见综合大题）}：4.1 数学期望（离散、连续、随机变量函数期望 LOTUS、性质）；4.2 方差（定义、性质、切比雪夫不等式）；4.3 协方差与相关系数；4.4 第一部分 \textbf{矩（$k$ 阶原点矩与中心矩）}。\par
+\textbf{明确不考}：4.4 第二部分 \textbf{协方差阵}（教材习题四第 26–27 题不考）。\par
+\textbf{暑假笔记衔接（对应笔记第 4 章，pp.\,19–24）}：完整承接你暑假笔记的「示性变量拆和」「区间长度平方的 $1/12$」「相关系数 = 标准尺度下的协方差」「单位圆不相关但不独立」等绝佳直觉，并重点补齐南大统考高频大题技法：\textbf{① Gamma 积分速算} $\int_0^\infty x^n\ee^{-\lambda x}\dd x=\frac{n!}{\lambda^{n+1}}$；\textbf{② Laplace 分布 $c\ee^{-|x|}$ 综合题}（23 秋期末三）；\textbf{③ 极值 $\max/\min$ 期望速算}（24–25 期末三）。
+\end{syllabusbox}
+
+\section{数学期望与方差 \hottag}
+
+\begin{definition}{数学期望与随机变量函数期望（LOTUS）}{expectation}
+\begin{enumerate}
+  \item \textbf{离散型}：$E(X)=\sum_k x_k p_k$（要求级数\textbf{绝对收敛} $\sum|x_k|p_k<\infty$——暑假笔记 p.\,19 指出这源于黎曼重排定理：随机结果无固定次序！）；\textbf{连续型}：$E(X)=\int_{-\infty}^{+\infty} x p(x)\dd x$（同样要求绝对收敛）。
+  \item \textbf{函数期望（不用先求 $g(X)$ 的分布！）}：
+  \[
+    E[g(X)] = \begin{cases} \sum_k g(x_k)p_k & (\text{离散}), \\ \int_{-\infty}^{+\infty} g(x)p(x)\dd x & (\text{连续}); \end{cases}\qquad
+    E[g(X,Y)] = \iint_{\R^2} g(x,y)p(x,y)\dd x\dd y.
+  \]
+\end{enumerate}
+\end{definition}
+
+\begin{propbox}[数学期望与方差核心性质（速算必背！）]
+\begin{itemize}
+  \item \textbf{期望线性性（不要求独立！）}：$E(aX+bY+c)=aE(X)+bE(Y)+c$。\textbf{独立乘积}：$X,Y$ 独立 $\implies E(XY)=E(X)E(Y)$。
+  \item \textbf{方差定义与第一计算公式}：$D(X)=E[(X-EX)^2]=\mathbf{E(X^2)-(EX)^2}$（做题一律用后者！且 $E(X^2)=DX+(EX)^2$）。
+  \item \textbf{方差运算律}：$D(c)=0$；$D(aX+b)=a^2 D(X)$；一般地
+  \[
+    D(X\pm Y) = D(X)+D(Y)\pm 2\Cov(X,Y).
+  \]
+  当 $X,Y$ 独立（或不相关）时，\textbf{$D(X-Y)=D(X)+D(Y)$}（负号平方变正号！）。
+  \item \textbf{切比雪夫不等式}：对任意 $\varepsilon>0$，$P(|X-EX|\geqslant\varepsilon)\leqslant\dfrac{D(X)}{\varepsilon^2}$。
+  \item \textbf{实用积分捷径（Gamma 积分）}：$\int_0^{+\infty} x^n \ee^{-\lambda x}\dd x = \dfrac{n!}{\lambda^{n+1}}$（$\lambda>0,\, n\in\Nset$），秒算指数与拉普拉斯分布各阶矩！
+\end{itemize}
+\end{propbox}
+
+\section{协方差、相关系数与矩 \hottag}
+
+\begin{definition}{协方差、相关系数与 $k$ 阶矩}{cov-corr}
+\begin{enumerate}
+  \item \textbf{协方差}：$\Cov(X,Y)=E\bigl[(X-EX)(Y-EY)\bigr] = E(XY)-EX\cdot EY$。
+  \item \textbf{相关系数}（度量 $X,Y$ 之间\textbf{线性}相关强弱）：$\rho_{XY}=\dfrac{\Cov(X,Y)}{\sqrt{D(X)D(Y)}} = \Cov(X^*,Y^*)$（标准尺度下的协方差）。
+  \item \textbf{$k$ 阶矩（§4.4 第一部分，考纲内！）}：$k$ 阶原点矩 $\mu_k=E(X^k)$，$k$ 阶中心矩 $\nu_k=E[(X-EX)^k]$（例：正态 $N(\mu,\sigma^2)$ 的奇次中心矩为 $0$，偶次中心矩为 $\sigma^{2m}(2m-1)!!$；习题四 \#25：$p(x)=\frac{x}{2}\,(0<x<2)$ 的 $k$ 阶原点矩 $EX^k=\int_0^2\frac{x^{k+1}}{2}\dd x=\frac{2^{k+1}}{k+2}$）。
+\end{enumerate}
+\end{definition}
+
+\begin{propbox}[协方差与相关系数高频结论]
+\begin{itemize}
+  \item \textbf{双线性}：$\Cov(aX+b,cY+d)=ac\Cov(X,Y)$；$\Cov(X+Y,X-Y)=D(X)-D(Y)$。
+  \item \textbf{界与线性充要}：$|\rho_{XY}|\leqslant 1$；$|\rho_{XY}|=1 \iff$ 存在 $a\neq 0,b$ 使 $P(Y=aX+b)=1$。
+  \item \textbf{独立与不相关}：独立 $\implies \rho_{XY}=0$（不相关）；\textbf{反之一般不成立}（反例：单位圆均匀分布、对称密度下 $X$ 与 $|X|$），\textbf{唯独二维正态分布除外：不相关 $\iff$ 独立！}
+\end{itemize}
+\end{propbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Left: Unit disk uniform (uncorrelated but NOT independent, summer notes p.23-24!)
+  \begin{axis}[
+    name=f1, width=5.6cm, height=4.4cm, clip=false,
+    title={\sffamily\scriptsize\color{njuNavy}单位圆均匀分布：$\rho_{XY}=0$ 但不独立},
+    xlabel={$x$}, ylabel={$y$}, xmin=-1.35, xmax=1.35, ymin=-1.35, ymax=1.35,
+    axis lines=middle, xtick={-1,1}, ytick={-1,1}, axis equal image,
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\tiny,color=njuSlate}
+  ]
+    \fill[njuNavy!15] (axis cs:0,0) circle (1);
+    \draw[curveA] (axis cs:0,0) circle (1);
+    \node[font=\tiny\sffamily,njuTeal] at (axis cs:0.48,0.48) {$xy>0$};
+    \node[font=\tiny\sffamily,njuAmber] at (axis cs:-0.48,0.48) {$xy<0$};
+    \node[font=\tiny\sffamily,njuTeal] at (axis cs:-0.48,-0.48) {$xy>0$};
+    \node[font=\tiny\sffamily,njuAmber] at (axis cs:0.48,-0.48) {$xy<0$};
+    \node[font=\tiny\sffamily,njuPlum] at (axis cs:0,-1.65) {对称抵消 $E(XY)=0$，圆非矩形故不独立};
+  \end{axis}
+
+  % Right: HW 4.18 rectangle [0,2]x[0,1] partitioned by x=y and x=2y
+  \begin{axis}[
+    name=f2, at={($(f1.east)+(1.5cm,0)$)}, anchor=west,
+    width=6.6cm, height=4.4cm,
+    title={\sffamily\scriptsize\color{njuPlum}习题 4.18：矩形分区求 $(U,V)$ 联合分布},
+    xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=2.25, ymin=0, ymax=1.22,
+    axis lines=left, xtick={0,1,2}, ytick={0,1},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\tiny,color=njuSlate}
+  ]
+    \fill[njuNavy!16] (axis cs:0,0) -- (axis cs:0,1) -- (axis cs:1,1) -- cycle;
+    \fill[njuTeal!18] (axis cs:0,0) -- (axis cs:1,1) -- (axis cs:2,1) -- cycle;
+    \fill[njuPlum!16] (axis cs:0,0) -- (axis cs:2,1) -- (axis cs:2,0) -- cycle;
+    \draw[njuNavy,thick] (axis cs:0,0) rectangle (axis cs:2,1);
+    \draw[curveA] (axis cs:0,0) -- (axis cs:1,1) node[pos=0.62,left,font=\tiny]{$x=y$};
+    \draw[curveB] (axis cs:0,0) -- (axis cs:2,1) node[pos=0.76,below,sloped,font=\tiny]{$x=2y$};
+    \node[font=\tiny\sffamily\bfseries,njuNavy] at (axis cs:0.35,0.82) {$(0,0):\frac{1}{4}$};
+    \node[font=\tiny\sffamily\bfseries,njuTeal] at (axis cs:1.25,0.84) {$(1,0):\frac{1}{4}$};
+    \node[font=\tiny\sffamily\bfseries,njuPlum] at (axis cs:1.48,0.28) {$(1,1):\frac{1}{2}$};
+  \end{axis}
+\end{tikzpicture}
+\caption{二维几何直观：左图解释「不相关 $\not\Rightarrow$ 独立」（暑假笔记 p.\,23）；右图为习题 4.18 矩形分区面积图}
+\end{figure}
+
+\section{统考高频真题精讲}
+
+\begin{exambox}{真题 4.1｜数字特征代数速算（简答头号常客！）\examtag{24-25期末A 一.3 (8分)}\ \examtag{同源习题 4.15}}
+设 $X,Y$ 相关系数为 $0.25$，$EX=0,\, EY=2,\, DX=DY=1$，求 $E(X+2Y)^2$。
+
+\medskip\noindent\textbf{【解】} $\Cov(X,Y)=\rho_{XY}\sqrt{DX\cdot DY}=0.25$。令 $Z=X+2Y$，则 $EZ=0+4=4$，$DZ=DX+4DY+4\Cov(X,Y)=1+4+1=6$，故 $E(X+2Y)^2=DZ+(EZ)^2=6+16=\ans{22}$。
+\end{exambox}
+
+\begin{exambox}{真题 4.2｜对称 Laplace 分布综合题 \examtag{23秋期末A 三 (14分)}\ \examtag{同源习题 4.10}}
+设 $X$ 的概率密度为 $f(x)=c\ee^{-|x|}\,(x\in\R,\; c>0)$，求：（1）$c$；（2）$F(x)$；（3）$EX$ 与 $DX$；（4）$\Cov(X,|X|)$。
+
+\medskip\noindent\textbf{【解】} （1）$2c\int_0^\infty\ee^{-x}\dd x=2c=1\implies \ans{c=\frac{1}{2}}$。\\
+（2）$x<0$ 时 $F(x)=\int_{-\infty}^x\frac{1}{2}\ee^t\dd t=\frac{1}{2}\ee^x$；$x\geqslant 0$ 时 $F(x)=1-\frac{1}{2}\ee^{-x}$。\\
+（3）偶对称得 \ans{EX=0}；用 Gamma 积分 $DX=E(X^2)=2\cdot\frac{1}{2}\int_0^\infty x^2\ee^{-x}\dd x=2!=\ans{2}$。\\
+（4）$\Cov(X,|X|)=E(X|X|)-0=\frac{1}{2}\int_{-\infty}^{+\infty} x|x|\ee^{-|x|}\dd x=\ans{0}$（奇函数在对称区间积分为 $0$；不相关但不独立！）。
+\end{exambox}
+
+\begin{exambox}{真题 4.3｜指数极值 $\max(X,Y)$ 的数学期望 \examtag{24-25期末A 三 (12分)}}
+设 $X,Y\iid E(1)$，求 $E[\max(X,Y)]$。
+
+\medskip\noindent\textbf{【解】} \textbf{法一（分布函数法）}：令 $M=\max(X,Y)$，$z>0$ 时 $F_M(z)=(1-\ee^{-z})^2\implies p_M(z)=2\ee^{-z}-2\ee^{-2z}$，故 $EM=\int_0^\infty z(2\ee^{-z}-2\ee^{-2z})\dd z=2\cdot 1-\frac{1}{2}=\ans{\frac{3}{2}}$。\\
+\textbf{法二（巧用恒等式秒算！）}：由 $\min(X,Y)\sim E(1+1)=E(2)$ 知 $E[\min(X,Y)]=\frac{1}{2}$，又 $\max+\min=X+Y$，故 $E[\max(X,Y)]=EX+EY-E[\min]=1+1-\frac{1}{2}=\ans{\frac{3}{2}}$！
+\end{exambox}
+
+\begin{exambox}{真题 4.4｜二维三角形区域求相关系数 \examtag{20-21统考期中 四 (12分)}}
+设 $p(x,y)=24xy\;(x>0,y>0,x+y<1)$，其它为 $0$。求：（1）边缘密度；（2）相关系数 $\rho_{XY}$。
+
+\medskip\noindent\textbf{【解】} （1）$0<x<1$ 时 $p_X(x)=\int_0^{1-x}24xy\dd y=\ans{12x(1-x)^2}$，对称得 $p_Y(y)=\ans{12y(1-y)^2}\;(0<y<1)$。\\
+（2）$EX=EY=12\int_0^1 x^2(1-x)^2\dd x=\frac{2}{5}$，$EX^2=12\int_0^1 x^3(1-x)^2\dd x=\frac{1}{5}\implies DX=DY=\frac{1}{25}$；$E(XY)=24\int_0^1\int_0^{1-x}x^2y^2\dd y\dd x=\frac{2}{15}$。于是 $\Cov(X,Y)=\frac{2}{15}-\frac{4}{25}=-\frac{2}{75}$，$\rho_{XY}=\frac{-2/75}{1/25}=\ans{-\frac{2}{3}}$。
+\end{exambox}
+
+\section{课后作业题全录与精简详解（习题四 1–24 题）}
+
+\begin{hwproblem}{4.1}{离散随机变量的数学期望}
+$X$ 取 $-1,0,1,2$ 概率为 $0.2,0.3,0.4,0.1$，求 $EX$。
+\hwsol
+$EX=(-1)(0.2)+0(0.3)+1(0.4)+2(0.1)=\ans{0.4}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.2}{五球取三球最大编号期望}
+编号 $1\sim 5$ 的 $5$ 球任取 $3$ 球，记最大编号为 $X$，求 $EX$。
+\hwsol
+$X\in\{3,4,5\}$，总选法 $\binom{5}{3}=10$。$P(X=k)=\frac{\binom{k-1}{2}}{10}$ 得分布律 $P(X=3,4,5)=(\frac{1}{10},\frac{3}{10},\frac{6}{10})$，故 $EX=3\cdot\frac{1}{10}+4\cdot\frac{3}{10}+5\cdot\frac{6}{10}=\ans{\frac{9}{2}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.3}{由密度、期望、区间概率定 $a,b,c$}
+$p(x)=ax\,(0<x<2);\; bx+c\,(2\leqslant x<4);\; 0\,(\text{其他})$，已知 $EX=2,\, P(1<X<3)=\frac{3}{4}$，求 $a,b,c$。
+\hwsol
+由归一化、期望与区间概率分别列三式：
+\[
+  \int_0^2 ax\dd x+\int_2^4(bx+c)\dd x=1 \implies 2a+6b+2c=1 \iff a+3b+c=\tfrac{1}{2},
+\]
+\[
+  \int_0^2 ax^2\dd x+\int_2^4(bx^2+cx)\dd x=2 \implies 8a+56b+18c=6,
+\]
+\[
+  \int_1^2 ax\dd x+\int_2^3(bx+c)\dd x=\tfrac{3}{4} \implies 6a+10b+4c=3.
+\]
+联立：(3) 减 2 倍 (1) 得 $a-b=\frac{1}{2}\implies a=b+\frac{1}{2}$，代回 (1) 得 $c=-4b$，再代入 (2) 得 $-8b=2\implies b=-\frac{1}{4}$。故 \ans{a=\frac{1}{4},\; b=-\frac{1}{4},\; c=1}（检验密度在 $(0,4)$ 恒非负）。
+\end{hwproblem}
+
+\begin{hwproblem}{4.4}{几何分布的数学期望}
+每次成功概率 $p\in(0,1)$（$q=1-p$），$X$ 为首次成功的试验次数，求 $EX$。
+\hwsol
+$P(X=k)=q^{k-1}p\,(k\geqslant 1)$。对等比级数 $\sum_{k=0}^\infty q^k=\frac{1}{1-q}$ 逐项求导得 $\sum_{k=1}^\infty kq^{k-1}=\frac{1}{(1-q)^2}=\frac{1}{p^2}$，故 $EX=p\sum_{k=1}^\infty kq^{k-1}=\ans{\frac{1}{p}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.5}{出口商品数量最优决策（报童模型）}
+年需求量 $X\sim U[2000,4000]$（吨），售出每吨获利 $3$ 万元，未售出每吨保管费 $1$ 万元。应出口多少吨使期望收益最大？
+\hwsol
+设计划出口 $q\in[2000,4000]$ 吨，收益 $R(q,x)=4x-q\,(x<q)$；$3q\,(x\geqslant q)$。期望收益为
+\[
+  E[R(q)]=\frac{1}{2000}\left[\int_{2000}^q (4x-q)\dd x+\int_q^{4000} 3q\dd x\right] = 3q - \frac{(q-2000)^2}{1000}.
+\]
+令导数 $3-\frac{q-2000}{500}=0$（二阶导 $-\frac{1}{500}<0$），解得最优出口量 \ans{q=3500\text{ 吨}}，最大期望收益 $8250$ 万元。
+\end{hwproblem}
+
+\begin{hwproblem}{4.6}{对数正态分布的数学期望}
+已知 $Y=\ln X\sim N(\mu,\sigma^2)$，求 $EX$。
+\hwsol
+$EX=E(\ee^Y)=\frac{1}{\sqrt{2\pi}\sigma}\int_{-\infty}^{+\infty}\ee^{y-\frac{(y-\mu)^2}{2\sigma^2}}\dd y$。指数配方 $y-\frac{(y-\mu)^2}{2\sigma^2}=-\frac{(y-\mu-\sigma^2)^2}{2\sigma^2}+\mu+\frac{\sigma^2}{2}$，剩余正态密度积分为 $1$，故 \ans{EX=\ee^{\mu+\sigma^2/2}}。
+\end{hwproblem}
+
+\begin{hwproblem}{4.7}{圆内均匀分布点到圆心距离的期望}
+$(X,Y)$ 在圆 $x^2+y^2\leqslant R^2$ 内均匀分布，$Z=\sqrt{X^2+Y^2}$，求 $EZ$。
+\hwsol
+联合密度 $p(x,y)=\frac{1}{\pi R^2}$。化极坐标 $x=r\cos\theta,\, y=r\sin\theta$：$EZ=\frac{1}{\pi R^2}\int_0^{2\pi}\dd\theta\int_0^R r\cdot r\dd r=\frac{2\pi}{\pi R^2}\cdot\frac{R^3}{3}=\ans{\frac{2R}{3}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.8}{帽子问题（示性变量法经典！）}
+$N$ 人将帽子抛向空中混合后每人随机拿一顶，求恰好拿到自己帽子的人数期望。
+\hwsol
+令示性变量 $I_i=1$（第 $i$ 人拿到自己帽子），否则 $0$，则总人数 $X=\sum_{i=1}^N I_i$。每人拿到自己帽子的概率 $P(I_i=1)=\frac{1}{N}\implies EI_i=\frac{1}{N}$。由期望线性性（不需独立！）：$EX=\sum_{i=1}^N EI_i=N\cdot\frac{1}{N}=\ans{1}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.9}{$n$ 个均匀变量最小值的期望}
+$X_1,\dots,X_n\iid U[0,1]$，$X_{(1)}=\min(X_1,\dots,X_n)$，求 $EX_{(1)}$。
+\hwsol
+对 $0\leqslant x\leqslant 1$，$F_{X_{(1)}}(x)=1-P(\text{全}>x)=1-(1-x)^n\implies p_{X_{(1)}}(x)=n(1-x)^{n-1}$。分部积分得
+\[
+  EX_{(1)} = n\int_0^1 x(1-x)^{n-1}\dd x = [-x(1-x)^n]_0^1 + \int_0^1 (1-x)^n\dd x = \ans{\frac{1}{n+1}}.
+\]
+\end{hwproblem}
+
+\begin{hwproblem}{4.10}{拉普拉斯分布的方差}
+$p(x)=\frac{1}{2}\ee^{-|x-\mu|}\,(x\in\R)$，求 $DX$。
+\hwsol
+由对称性 $EX=\mu$。令 $t=x-\mu$，由偶函数性质与分部积分（或 Gamma 积分）得 $DX=\int_0^\infty t^2\ee^{-t}\dd t=2!=\ans{2}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.11}{泊松分布的方差}
+$X\sim P(\lambda)\,(\lambda>0)$，求 $DX$。
+\hwsol
+已知 $EX=\lambda$。拆 $X^2=X(X-1)+X$，其中 $E[X(X-1)]=\sum_{k=2}^\infty k(k-1)\ee^{-\lambda}\frac{\lambda^k}{k!}=\lambda^2\ee^{-\lambda}\sum_{j=0}^\infty\frac{\lambda^j}{j!}=\lambda^2$，故 $E(X^2)=\lambda^2+\lambda$，$DX=E(X^2)-(EX)^2=\ans{\lambda}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.12}{证明方差最小均方误差性 $DX\leqslant E(X-c)^2$}
+证明对任意常数 $c$ 均有 $DX\leqslant E(X-c)^2$。
+\hwproof
+记 $\mu=EX$，拆 $X-c=(X-\mu)+(\mu-c)$ 平方取期望，利用 $E(X-\mu)=0$ 得 $E(X-c)^2=E[(X-\mu)^2]+(\mu-c)^2=DX+(\mu-c)^2\geqslant DX$（当且仅当 $c=EX$ 取等）。证毕。
+\end{hwproblem}
+
+\begin{hwproblem}{4.13}{三个独立变量线性组合的方差}
+$X_1\sim U[0,6],\, X_2\sim N(0,4),\, X_3\sim P(5)$ 独立，$Y=X_1-2X_2+3X_3$，求 $DY$。
+\hwsol
+$DX_1=\frac{6^2}{12}=3,\; DX_2=4,\; DX_3=5$。由独立性得 $DY=DX_1+(-2)^2DX_2+3^2DX_3=3+16+45=\ans{64}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.14}{正态与均匀线性组合方差}
+$X\sim N(0,4),\, Y\sim U[0,4]$ 独立，求 $D(X+Y)$ 与 $D(2X-3Y)$。
+\hwsol
+$DX=4,\; DY=\frac{4^2}{12}=\frac{4}{3}$。由独立性：$D(X+Y)=4+\frac{4}{3}=\ans{\frac{16}{3}}$；$D(2X-3Y)=4\times 4+9\times\frac{4}{3}=\ans{28}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.15}{由相关系数求二次函数期望 \examtag{24-25期末A一.3原题原型}}
+$\rho_{XY}=0.25,\, EX=0,\, EY=2,\, DX=DY=1$，求 $E(2X+Y)^2$。
+\hwsol
+$\Cov(X,Y)=0.25\implies E(XY)=\frac{1}{4}$；$E(X^2)=1,\; E(Y^2)=1+4=5$。展开得 $E(2X+Y)^2=4E(X^2)+4E(XY)+E(Y^2)=4+1+5=\ans{10}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.16}{极值 $(U,V)$ 的联合分布、期望与协方差}
+$X,Y\iid$ 且 $P(X=1)=\frac{2}{3},\, P(X=2)=\frac{1}{3}$，$U=\max(X,Y),\, V=\min(X,Y)$，求（1）$(U,V)$ 分布律；（2）$EU, EV$；（3）$\Cov(U,V)$。
+\hwsol
+（1）$(U,V)$ 仅取 $(1,1),(2,1),(2,2)$，概率为 $\frac{4}{9},\, 2\cdot\frac{2}{3}\cdot\frac{1}{3}=\frac{4}{9},\, \frac{1}{9}$（$P(U=1,V=2)=0$）。\\
+（2）边缘：$P(U=1,2)=(\frac{4}{9},\frac{5}{9})\implies \ans{EU=\frac{14}{9}}$；$P(V=1,2)=(\frac{8}{9},\frac{1}{9})\implies \ans{EV=\frac{10}{9}}$。\\
+（3）巧用 $UV=XY$ 与独立性：$EX=EY=\frac{4}{3}\implies E(UV)=\frac{16}{9}$，故 $\Cov(U,V)=\frac{16}{9}-\frac{14}{9}\cdot\frac{10}{9}=\ans{\frac{4}{81}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.17}{由联合分布求协方差与相关系数}
+$(X,Y)$ 仅在 $(0,0)$ 取概率 $1-p$，$(1,1)$ 取概率 $p$，求 $\Cov(X,Y)$ 与 $\rho_{XY}$。
+\hwsol
+即 $P(X=Y)=1$，均服从 $B(1,p)$：$EX=EY=p,\; DX=DY=p(1-p),\; E(XY)=p$。故 \ans{\Cov(X,Y)=p(1-p)}；当 $0<p<1$ 时 \ans{\rho_{XY}=1}。
+\end{hwproblem}
+
+\begin{hwproblem}{4.18}{矩形均匀分布示性变换的相关系数（参见图 4.1 右）}
+$(X,Y)$ 在 $\{0\leqslant x\leqslant 2,\, 0\leqslant y\leqslant 1\}$ 均匀分布，$U=\ind_{X>Y},\; V=\ind_{X>2Y}$，求（1）$(U,V)$ 联合分布；（2）$\rho_{UV}$。
+\hwsol
+（1）矩形面积 $2$，用 $x=y$ 与 $x=2y$ 切为三块（见图 4.1 右）：$P(0,0)=\frac{1}{2}\cdot\frac{1}{2}=\frac{1}{4}$，$P(0,1)=0$，$P(1,0)=\frac{1}{4}$，$P(1,1)=\frac{1}{2}$。\\
+（2）$U\sim B(1,\frac{3}{4})\implies EU=\frac{3}{4},\, DU=\frac{3}{16}$；$V\sim B(1,\frac{1}{2})\implies EV=\frac{1}{2},\, DV=\frac{1}{4}$；$E(UV)=P(1,1)=\frac{1}{2}$。故 $\Cov(U,V)=\frac{1}{2}-\frac{3}{8}=\frac{1}{8}$，$\rho_{UV}=\frac{1/8}{\sqrt{3/64}}=\ans{\frac{1}{\sqrt{3}}\approx 0.5774}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.19}{样本均值与样本方差的期望}
+$X_1,\dots,X_n\iid$ 期望 $\mu$、方差 $\sigma^2$，求（1）$E\bar{X}, D\bar{X}$；（2）$E(S^2)$。
+\hwsol
+（1）由线性与独立性得 \ans{E\bar{X}=\mu,\; D\bar{X}=\frac{\sigma^2}{n}}。\\
+（2）由恒等式 $\sum_{i=1}^n(X_i-\bar{X})^2=\sum_{i=1}^n(X_i-\mu)^2-n(\bar{X}-\mu)^2$ 取期望，得 $n\sigma^2-n\cdot\frac{\sigma^2}{n}=(n-1)\sigma^2$，两边除 $n-1$ 得 \ans{E(S^2)=\sigma^2}。
+\end{hwproblem}
+
+\begin{hwproblem}{4.20}{由联合密度求相关系数}
+$p(x,y)=x+y\,(0\leqslant x,y\leqslant 1)$，其余为 $0$，求 $\rho_{XY}$。
+\hwsol
+边缘密度 $p_X(x)=x+\frac{1}{2}\,(0<x<1)$，$p_Y(y)=y+\frac{1}{2}$。算得 $EX=EY=\int_0^1(x^2+\frac{x}{2})\dd x=\frac{7}{12}$；$E(X^2)=\int_0^1(x^3+\frac{x^2}{2})\dd x=\frac{5}{12}\implies DX=DY=\frac{5}{12}-\frac{49}{144}=\frac{11}{144}$；$E(XY)=\iint(x^2y+xy^2)\dd x\dd y=\frac{1}{3}$。于是 $\Cov(X,Y)=\frac{1}{3}-\frac{49}{144}=-\frac{1}{144}$，$\rho_{XY}=\frac{-1/144}{11/144}=\ans{-\frac{1}{11}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.21}{相关系数的线性变换性质（含原题疏漏提示）}
+设 $a,b,c,d\in\R,\; ac\neq 0$，讨论 $aX+b$ 与 $cY+d$ 的相关系数与 $\rho_{XY}$ 的关系。
+\hwproof
+记 $U=aX+b,\, V=cY+d$，则 $\Cov(U,V)=ac\Cov(X,Y)$，$DU=a^2DX,\, DV=c^2DY$，故
+\[
+  \rho_{UV} = \frac{ac\Cov(X,Y)}{\sqrt{a^2c^2 DX\cdot DY}} = \frac{ac}{|ac|}\rho_{XY} = \ans{\operatorname{sgn}(ac)\rho_{XY}}.
+\]
+注：原题漏写 $ac>0$ 条件；当 $ac>0$ 时不变，当 $ac<0$ 时符号反转。证毕。
+\end{hwproblem}
+
+\begin{hwproblem}{4.22}{切比雪夫不等式定投币次数}
+用切比雪夫不等式确定抛均匀硬币至少多少次，使正面频率落于 $(0.4,0.6)$ 的概率不小于 $90\%$。
+\hwsol
+记频率 $\bar{X}=\frac{1}{n}\sum_{i=1}^n X_i$，$E\bar{X}=\frac{1}{2},\, D\bar{X}=\frac{1}{4n}$。由切比雪夫不等式 $P(|\bar{X}-\frac{1}{2}|<0.1)\geqslant 1-\frac{1/(4n)}{0.01}=1-\frac{25}{n}\geqslant 0.9 \implies \ans{n\geqslant 250}$。
+\end{hwproblem}
+
+\begin{hwproblem}{4.23}{证明非负随机变量的尾概率期望公式}
+证明：（1）非负整数值离散 $X$ 有 $EX=\sum_{k=1}^\infty P(X\geqslant k)$；（2）非负连续 $X$ 有 $EX=\int_0^\infty[1-F(x)]\dd x$。
+\hwproof
+（1）对非负项交换求和序：$EX=\sum_{j=1}^\infty\bigl(\sum_{k=1}^j 1\bigr)p_j=\sum_{k=1}^\infty\sum_{j=k}^\infty p_j=\sum_{k=1}^\infty P(X\geqslant k)$。\\
+（2）将 $x=\int_0^x 1\dd t$ 代入并交换积分序：$EX=\int_0^\infty\int_0^x p(x)\dd t\dd x=\int_0^\infty\int_t^\infty p(x)\dd x\dd t=\int_0^\infty[1-F(t)]\dd t$。证毕。
+\end{hwproblem}
+
+\begin{hwproblem}{4.24}{证明独立乘积方差不等式 $D(XY)\geqslant DX\cdot DY$}
+已知 $X,Y$ 相互独立（方差有限），证明 $D(XY)\geqslant DX\cdot DY$。
+\hwproof
+由独立性，$D(XY)=E(X^2)E(Y^2)-(EX)^2(EY)^2=[DX+(EX)^2][DY+(EY)^2]-(EX)^2(EY)^2 = DX\cdot DY + DX(EY)^2 + DY(EX)^2 \geqslant DX\cdot DY$（后两项均非负）。证毕。
+\end{hwproblem}
+
+\begin{center}
+\scriptsize
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X}
+\toprule
+\multicolumn{6}{c}{\tblhead{第四章课后作业答案速查表（1–24 题）}} \\
+\midrule
+1 & $0.4$ & 9 & $\frac{1}{n+1}$ & 17 & $\Cov=p(1-p),\; \rho=1$ \\
+2 & $9/2$ & 10 & $2$ & 18 & $\rho_{UV}=1/\sqrt{3}$ \\
+3 & $a=\frac{1}{4},b=-\frac{1}{4},c=1$ & 11 & $\lambda$ & 19 & $\mu,\;\sigma^2/n,\;\sigma^2$ \\
+4 & $1/p$ & 12 & 等号当 $c=EX$ & 20 & $-1/11$ \\
+5 & $3500$ 吨 ($8250$ 万) & 13 & $64$ & 21 & $\operatorname{sgn}(ac)\rho_{XY}$ \\
+6 & $\ee^{\mu+\sigma^2/2}$ & 14 & $16/3;\; 28$ & 22 & $n\geqslant 250$ \\
+7 & $2R/3$ & 15 & $10$ & 23 & 交换求和/积分序 \\
+8 & $1$ & 16 & $EU=\frac{14}{9},EV=\frac{10}{9},\Cov=\frac{4}{81}$ & 24 & 差为 $DX(EY)^2+DY(EX)^2$ \\
+\bottomrule
+\end{tabularx}
+\end{center}

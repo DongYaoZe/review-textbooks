@@ -1,0 +1,118 @@
+% ==================== 封面与前言 ====================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  % 顶部深藏青装饰带与南大紫细边
+  \fill[njuNavy] (current page.north west) rectangle ([yshift=-26mm]current page.north east);
+  \fill[njuPlum] ([yshift=-26mm]current page.north west) rectangle ([yshift=-29mm]current page.north east);
+  % 右上角几何概率/钟形曲线抽象背景纹样
+  \begin{scope}[shift={([xshift=-52mm,yshift=-110mm]current page.north east)},opacity=0.07]
+    \draw[njuNavy,line width=2pt,domain=-3.5:3.5,samples=80] plot (\x*1.3,{4.8*exp(-\x*\x/2)});
+    \fill[njuPlum] (-1.96*1.3,0) -- plot[domain=-1.96:1.96,samples=60] (\x*1.3,{4.8*exp(-\x*\x/2)}) -- (1.96*1.3,0) -- cycle;
+    \draw[njuNavy,line width=1.2pt] (-4.8,0) -- (4.8,0);
+  \end{scope}
+  % 底部简约色条
+  \fill[njuNavy!12] (current page.south west) rectangle ([yshift=18mm]current page.south east);
+  \fill[njuNavy] (current page.south west) rectangle ([yshift=3mm]current page.south east);
+\end{tikzpicture}
+
+\vspace*{4mm}
+{\sffamily\color{white}\small NANJING UNIVERSITY \quad $\cdot$ \quad UNIFIED FINAL EXAM EDITION}
+
+\vspace*{28mm}
+\begin{flushleft}
+  {\sffamily\bfseries\color{njuPlum}\large 南京大学全校统考复习精讲教材（第 1–8 章）}\\[10pt]
+  {\sffamily\bfseries\fontsize{32}{40}\selectfont\color{njuNavy} 概率论与数理统计}\\[8pt]
+  {\sffamily\bfseries\fontsize{16}{22}\selectfont\color{njuSlate} 期末周速通与习题全解典藏本}\\[14pt]
+  {\color{njuPlum}\rule{55mm}{1.8pt}}\hspace{4pt}{\color{njuNavy!35}\rule{85mm}{0.8pt}}
+\end{flushleft}
+
+\vspace*{14mm}
+\begin{tcolorbox}[
+  enhanced,arc=3pt,boxrule=0.6pt,colback=njuNavyBg,colframe=njuNavy!40,
+  borderline west={3.5pt}{0pt}{njuNavy},left=12pt,right=12pt,top=10pt,bottom=10pt
+]
+  {\sffamily\bfseries\color{njuNavy} 本书特色与定制说明}\par\medskip
+  \begin{itemize}[itemsep=4pt]
+    \item \textbf{严守统考考纲}：严格对齐南大版《概率论与数理统计》第 1–8 章期末考纲，明确剔除 1.6 可靠性分析、3.4 条件分布、3.5 积与商、4.4 协方差阵、定理 6.2 证明、7.3 一致性、7.4 大样本法、8.1 $p$ 值检验及 8.4–8.5 节；每章首页附「考纲导航」。
+    \item \textbf{衔接暑假笔记}：保留你在 2026 夏网课笔记中的记号习惯（如 $E(X),\, D(X),\, p(x)$）与直观隐喻（火柴梗图、跃度、概率统计搭台微积分唱戏、区间与检验对偶），并专门补齐暑假笔记相对南大统考的薄弱与缺失环节。
+    \item \textbf{全部 171 道课后作业无损转录}：逐题还原南大教材原题题干，忠实保留你熟悉的解题思路，重构压缩冗长行间公式为紧凑易读的书本排版，核验并勘误原书与网传解答中的若干瑕疵，非考纲作业题标注 \outtag。
+    \item \textbf{统考真题母题贯通}：弱化偏难的数院专修题，精选 22–23、23 秋、24–25 等近年全校统考真题与老师所给高频题型，配全矢量 TikZ / pgfplots 精绘插图，助你期末周高效冲刺。
+  \end{itemize}
+\end{tcolorbox}
+
+\vfill
+\begin{flushright}
+  {\sffamily\color{njuSlate}\normalsize 编整定制：为 \textbf{DYZ} 期末周预习与冲刺专用}\\[4pt]
+  {\sffamily\color{njuSlate!80}\small 参考底本：南大版《概率论与数理统计》· 2026夏网课笔记 · 课后作业全集 · 近年全校统考真题}\\[4pt]
+  {\sffamily\color{njuPlum}\small 2026 年 12 月}
+\end{flushright}
+\vspace*{10mm}
+\end{titlepage}
+
+% ==================== 前言与考纲记号速查 ====================
+\chapter*{使用指南、考纲全景与记号桥接}
+\addcontentsline{toc}{chapter}{使用指南、考纲全景与记号桥接}
+\markboth{使用指南、考纲全景与记号桥接}{使用指南、考纲全景与记号桥接}
+
+本书专为\textbf{「暑假看过一遍网课、但未系统读过南大教材、期末周需要快速重建知识体系并拿下统考高分」}的复习节奏量身编写。全书在章节编排上严格遵循南大版教材第 1–8 章结构，在讲解口吻与直觉上无缝衔接你的 2026 年暑假笔记，并在每章末尾完整收录该章全部课后作业题与精简详解。
+
+\section*{一、期末考纲全景与统考分值分布}
+
+依据历年南京大学全校统考《概率论与数理统计》期末试卷（22–23、23 秋、24–25 A 卷等），试卷通常由\textbf{简答/计算题（30–40 分）}与\textbf{5–6 道综合大题（60–70 分）}构成。四大必考大题支柱几乎年年出现：\textbf{① 二维连续分布/边缘/和的分布}、\textbf{② 正态总体三大抽样分布构造}、\textbf{③ 矩估计与极大似然估计}、\textbf{④ 正态总体假设检验}。
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\leavevmode\color{njuNavy}}p{16mm} >{\raggedright\arraybackslash}p{26mm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{41mm} >{\centering\arraybackslash}p{14mm}}
+\toprule
+\tblhead{南大章节} & \tblhead{对应暑假笔记} & \tblhead{期末必考核心内容与高频题型} & \tblhead{明确不考内容} & \tblhead{课后作业} \\
+\midrule
+第一章 & 第 1 章 & 事件运算、古典/几何概型、条件概率、全概率与贝叶斯、独立性、伯努利概型 & 1.6 可靠性分析（作业第 31 题作选读） & 37 题 \\
+\rowcolor{njuLightGray}
+第二章 & 第 2 章 & 分布函数、离散/连续常用分布（补：几何、超几何）、正态标准化、一维函数分布 & 无（全考） & 26 题 \\
+第三章 & 第 3 章 & 二维分布函数、联合/边缘分布、独立性、和/差/极值 $\max,\min$ 的分布 & 3.4 条件分布；3.5 积与商的分布（作业 13–19 等作选读） & 33 题 \\
+\rowcolor{njuLightGray}
+第四章 & 第 4 章 & 数学期望、方差、切比雪夫不等式、协方差、相关系数、原点矩与中心矩 & 4.4 第二部分协方差阵 & 24 题 \\
+第五章 & 第 5 章 & 依概率收敛、大数定律（切比雪夫/辛钦/伯努利）、中心极限定理（舍入误差/二项近似） & 无（全考） & 10 题 \\
+\rowcolor{njuLightGray}
+第六章 & 第 6 章 & 总体与样本、统计量、$\chi^2/t/F$ 分布与上 $\alpha$ 分位点、定理 6.2 结论与三大推论 & 定理 6.2 的证明（结论必考！） & 12 题 \\
+第七章 & 第 8 章（错位+1） & 矩估计、极大似然估计（常规求导+边界单调）、无偏性与均方误差、5 类正态置信区间 & 7.3 第三部分一致性；7.4 第六部分大样本法（作业 18–19 选读） & 19 题 \\
+\rowcolor{njuLightGray}
+第八章 & 第 9 章（错位+1） & 原/备择假设、两类错误概念、单/双正态均值检验（$u/t$/成对）、单/双方差检验（$\chi^2/F$） & 8.1 第四部分 $p$ 值检验法；8.4 拟合优度；8.5 独立性检验 & 10 题 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{二、南大教材 vs 暑假笔记：关键记号与概念桥接表}
+
+暑假网课（第 7 章插了一章描述统计，导致后两章序号 $+1$）与南大教材在少数记号上略有出入，上考场前务必完成以下「记号对齐」，避免在查表或写统计量时丢分：
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\leavevmode\color{njuNavy}}p{28mm} >{\centering\arraybackslash}p{31mm} >{\centering\arraybackslash}p{25mm} >{\raggedright\arraybackslash}X}
+\toprule
+\tblhead{数学对象} & \tblhead{南大教材/统考卷} & \tblhead{你的暑假笔记} & \tblhead{本书统一约定与提醒} \\
+\midrule
+期望、方差、协方差 & $EX,\, DX,\, \Cov(X,Y)$ & $E(X),\, D(X),\, \Cov$ & 沿用你熟悉的 $E(X),\, D(X),\, \Cov(X,Y)$（简写 $EX,DX$） \\
+\rowcolor{njuLightGray}
+概率密度函数 & $p(x),\, p(x,y)$ & $p(x),\, p(x,y)$（偶用 $f$） & 正文统一用 $p(x),\, p(x,y)$；真题原题保留其 $f(x)$ \\
+指数分布 & $E(\lambda)$ 或 $\frac{1}{\theta}\ee^{-x/\theta}$ & $\mathrm{EXP}(\lambda)$ & 明确标出参数含义：率参数 $\lambda$ 时 $E=1/\lambda$，尺度 $\theta$ 时 $E=\theta$ \\
+\rowcolor{njuLightGray}
+样本二阶中心矩（除以 $n$） & $S^{*2}=\frac{1}{n}\sum(X_i-\bar X)^2$ & $S_n^2$ & 样本方差 $S^2$ 一律除以 $n-1$（无偏）；除以 $n$ 记作 $S^{*2}$（即 $S_n^2$） \\
+合并样本标准差 & $S_w$ & 根式直接展开 & 记作 $S_w$（作业中亦写作 $S_p$），自由度 $n_1+n_2-2$ \\
+\rowcolor{njuLightGray}
+标准正态上 $\alpha$ 分位点 & $u_\alpha$（$\Phi(u_\alpha)=1-\alpha$） & $z_\alpha$（偶用 $u_\alpha$） & 统一采用上侧定义 $P(Z>u_\alpha)=\alpha$；注：GPT 作业中的 $z_{1-\alpha/2}$ 即 $u_{\alpha/2}$ \\
+假设检验拒绝域记号 & $W$（用 $\geqslant,\leqslant$） & $R$ & 统一记为 $W$，所有临界不等号按南大习惯写 $\geqslant,\leqslant$ \\
+\rowcolor{njuLightGray}
+CLT 离散连续性修正 & 一般不作 $\pm 0.5$ 修正 & 不作修正 & 考场按南大习惯直接标准化；第 5 章作业同时列出精确值对照 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{notebox}[期末周 3 天高效通关建议]
+\begin{enumerate}[label=\textbf{Day \arabic*：},leftmargin=4.2em]
+  \item \textbf{攻克下半册核心大题（第 6、7、8 章）}——这三章在期末卷中稳定占 45–55 分，且套路高度固定。先读每章「考纲导航」与「笔记回声」，重点补齐暑假笔记缺失的\textbf{边界型极大似然估计}与\textbf{成对数据 $t$ 检验}，再刷完对应真题与作业题。
+  \item \textbf{突破中段计算支柱（第 3、4、5 章）}——重点攻克二维非矩形区域积分、$Z=X+Y$ 与 $\max/\min$ 的分布、数字特征速算、以及中心极限定理（特别是舍入误差和二项近似）。跳过标记 \outtag\ 的 3.4/3.5 作业题。
+  \item \textbf{扫尾上半册 + 速查附录模考（第 1、2 章 + 附录）}——快速过一遍古典/几何/全概率与贝叶斯、正态分位数、非单调变换 $Y=X^2$，背熟附录中的分布速查表与检验/区间对偶总表即可从容进场！
+\end{enumerate}
+\end{notebox}

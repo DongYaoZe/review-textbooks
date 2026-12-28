@@ -1,0 +1,373 @@
+\chapter{随机变量及其概率分布}
+
+\begin{syllabusbox}
+\textbf{必考范围（本章全考，简答常驻 + 综合题前半段）}：2.1 随机变量与分布函数 $F(x)$；2.2 离散型随机变量与常用分布（0--1、二项、泊松、\textbf{几何分布 $g(p)$}、超几何分布）；2.3 连续型随机变量与常用分布（均匀、指数、正态分布与标准化）；2.4 随机变量函数的分布（离散合并、连续单调公式法与\textbf{非单调分布函数法}、概率积分变换）。\par
+\textbf{明确不考}：无排除节。\par
+\textbf{暑假笔记衔接（对应笔记第 2 章，pp.\,8–14）}：重温你笔记里最形象的三个词——「\textbf{火柴梗图}」「\textbf{跃度}」「\textbf{概率统计搭台，微积分唱戏}」！同时专门为你补齐暑假笔记缺失的四大考场高频项：\textbf{① 几何分布 $g(p)$ 与离散无记忆性}；\textbf{② 混合型分布函数跳跃点概率}（如 25–26 期中 $Y=\min(X,3)$）；\textbf{③ 非单调变换 $Y=X^2,\, Y=|X|$ 双支合并}（22–23 期末一.2 原题！）；\textbf{④ 概率积分变换 $F(X)\sim U[0,1]$}（习题 2.25–2.26）。
+\end{syllabusbox}
+
+\section{随机变量与分布函数}
+
+\begin{definition}{分布函数及其三条充要判据}{cdf}
+设 $X$ 为随机变量，定义其\textbf{分布函数}为 $F(x)=P(X\leqslant x)$（$-\infty<x<+\infty$）。任意函数 $F(x)$ 成为某随机变量的分布函数，当且仅当满足：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{单调不减}：$x_1<x_2\implies F(x_1)\leqslant F(x_2)$；
+  \item \textbf{规范极限}：$F(-\infty)=\lim_{x\to-\infty}F(x)=0$，$F(+\infty)=\lim_{x\to+\infty}F(x)=1$；
+  \item \textbf{右连续}：对任意 $x_0$ 有 $F(x_0+0)=F(x_0)$。
+\end{enumerate}
+\end{definition}
+
+\begin{propbox}[由分布函数算一切概率（混合型/离散型核心防坑公式！）]
+\[
+  P(a<X\leqslant b)=F(b)-F(a),\quad P(X=a)=F(a)-F(a-0)\text{（跃度）},\quad P(X>a)=1-F(a).
+\]
+\textbf{注意}：若 $X$ 是连续型随机变量，$F(x)$ 处处连续，跃度恒为 $0$，单点概率 $P(X=a)=0$（但「概率为 $0$ $\neq$ 不可能事件」），区间开闭端点可任意互换；而对离散或混合型随机变量，跳跃点处 $P(X=a)>0$ 绝不可忽略！
+\end{propbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Left: Discrete Matchstick PMF + Step CDF
+  \begin{axis}[
+    name=c1, width=7.5cm, height=4.0cm,
+    title={\sffamily\footnotesize\color{njuNavy}离散型：火柴梗分布律与阶梯分布函数（标出跃度）},
+    xlabel={$x$}, xmin=-1.8, xmax=2.3, ymin=0, ymax=1.18,
+    axis lines=left, xtick={-1,0,1}, ytick={0,0.25,0.75,1}, yticklabels={$0$,$\frac{1}{4}$,$\frac{3}{4}$,$1$},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    % Matchsticks (PMF)
+    \draw[njuPlum,very thick] (axis cs:-1,0) -- (axis cs:-1,0.25);
+    \draw[njuPlum,very thick] (axis cs:0,0) -- (axis cs:0,0.5);
+    \draw[njuPlum,very thick] (axis cs:1,0) -- (axis cs:1,0.25);
+    \fill[njuPlum] (axis cs:-1,0.25) circle (2.2pt) (axis cs:0,0.5) circle (2.2pt) (axis cs:1,0.25) circle (2.2pt);
+    % Step CDF (HW 2.4!)
+    \draw[curveA] (axis cs:-1.7,0) -- (axis cs:-1,0);
+    \draw[curveA] (axis cs:-1,0.25) -- (axis cs:0,0.25);
+    \draw[curveA] (axis cs:0,0.75) -- (axis cs:1,0.75);
+    \draw[curveA] (axis cs:1,1) -- (axis cs:2.1,1);
+    % Open right, closed left (right-continuous!)
+    \fill[njuNavy] (axis cs:-1,0.25) circle (2pt) (axis cs:0,0.75) circle (2pt) (axis cs:1,1) circle (2pt);
+    \draw[njuNavy,fill=white,thick] (axis cs:-1,0) circle (2pt) (axis cs:0,0.25) circle (2pt) (axis cs:1,0.75) circle (2pt);
+    \draw[decorate,decoration={brace,amplitude=4pt},njuAmber,thick] (axis cs:0.06,0.75) -- (axis cs:0.06,0.25) node[midway,right=4pt,font=\tiny\sffamily,njuAmber]{跃度 $P(X=0)=\frac{1}{2}$};
+    \node[font=\tiny\sffamily,njuPlum] at (axis cs:-1.38,0.42) {火柴梗 $p_k$};
+    \node[font=\tiny\sffamily,njuNavy] at (axis cs:1.58,1.08) {$F(x)$ 右连续};
+  \end{axis}
+
+  % Right: Mixed CDF Y = min(X, 3) (25-26 Midterm Q5!)
+  \begin{axis}[
+    name=c2, at={($(c1.east)+(1.1cm,0)$)}, anchor=west,
+    width=7.5cm, height=4.0cm,
+    title={\sffamily\footnotesize\color{njuPlum}混合型真题：$X\sim E(1),\; Y=\min(X,3)$ 的分布函数},
+    xlabel={$y$}, xmin=-0.6, xmax=4.5, ymin=0, ymax=1.18,
+    axis lines=left, xtick={0,3}, ytick={0,0.95,1}, yticklabels={$0$,$1-\ee^{-3}$,$1$},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    \draw[curveB] (axis cs:-0.5,0) -- (axis cs:0,0);
+    \addplot[curveB, domain=0:3, samples=60] {1-exp(-x)};
+    \draw[curveB] (axis cs:3,1) -- (axis cs:4.3,1);
+    \draw[dashguide] (axis cs:3,0) -- (axis cs:3,1);
+    \draw[njuPlum,fill=white,thick] (axis cs:3,0.95) circle (2pt);
+    \fill[njuPlum] (axis cs:3,1) circle (2pt);
+    \node[font=\tiny\sffamily,njuAmber,align=left] at (axis cs:3.65,0.68) {$y=3$ 处跳跃！\\$P(Y=3)=\ee^{-3}$};
+    \draw[->,njuAmber,thin] (axis cs:3.3,0.78) -- (axis cs:3.04,0.97);
+    \node[font=\tiny\sffamily,njuPlum] at (axis cs:1.4,0.62) {$1-\ee^{-y}$};
+  \end{axis}
+\end{tikzpicture}
+\caption{离散阶梯分布函数（对应习题 2.4）与混合型截断分布函数（对应 25–26 期中第五题）对比}
+\end{figure}
+
+\section{常用离散型与连续型分布全景 \hottag}
+
+\subsection{五大常用离散分布（补齐几何与超几何！）}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{0--1 分布 $B(1,p)$}：$P(X=1)=p,\; P(X=0)=1-p$。
+  \item \textbf{二项分布 $B(n,p)$}：$P(X=k)=\binom{n}{k}p^k q^{n-k}\ (k=0,\dots,n)$。最可能成功次数：当 $(n+1)p$ 非整数时取 $\lfloor(n+1)p\rfloor$，为整数时 $(n+1)p$ 与 $(n+1)p-1$ 并列最大。
+  \item \textbf{泊松分布 $P(\lambda)$}：$P(X=k)=\dfrac{\lambda^k}{k!}\ee^{-\lambda}\ (k=0,1,2,\dots)$。\textbf{泊松定理}：$n$ 很大、$p$ 很小且 $\lambda=np$ 适中时，$\binom{n}{k}p^k(1-p)^{n-k}\approx \frac{\lambda^k}{k!}\ee^{-\lambda}$。
+  \item \textbf{几何分布 $g(p)$（暑假笔记补盲！）}：独立伯努利试验直至\textbf{首次成功}的试验次数 $X$，$P(X=k)=q^{k-1}p\ (k=1,2,\dots)$。它具有\textbf{离散无记忆性}：$P(X=s+t\mid X>t)=P(X=s)$（且 $P(X>t)=q^t$）。
+  \item \textbf{超几何分布 $H(n,M,N)$}：不放回抽样（如习题 1.3、2.7），当总体 $N$ 远大于样本 $n$ 时可近似为二项分布 $B(n,M/N)$。
+\end{enumerate}
+
+\subsection{三大常用连续分布与正态标准化}
+连续型随机变量满足 $F(x)=\int_{-\infty}^x p(t)\dd t$，密度函数 $p(x)\geqslant 0$ 且归一化 $\int_{-\infty}^{+\infty} p(x)\dd x=1$。
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{均匀分布 $U[a,b]$}：$p(x)=\frac{1}{b-a}\ (a\leqslant x\leqslant b)$；概率仅与子区间长度成正比。
+  \item \textbf{指数分布 $E(\lambda)$}：$p(x)=\lambda\ee^{-\lambda x}\ (x>0)$，$F(x)=1-\ee^{-\lambda x}\ (x\geqslant 0)$，$P(X>t)=\ee^{-\lambda t}$。它是\textbf{唯一具有无记忆性的连续分布}：$P(X>s+t\mid X>s)=P(X>t)$（寿命模型核心！）。
+  \item \textbf{正态分布 $N(\mu,\sigma^2)$}：密度 $p(x)=\frac{1}{\sqrt{2\pi}\sigma}\exp\bigl(-\frac{(x-\mu)^2}{2\sigma^2}\bigr)$。核心法则：
+  \[
+    Z = \frac{X-\mu}{\sigma} \sim N(0,1),\qquad P(a<X\leqslant b)=\Phi\!\left(\frac{b-\mu}{\sigma}\right)-\Phi\!\left(\frac{a-\mu}{\sigma}\right),\qquad \Phi(-x)=1-\Phi(x).
+  \]
+  \textbf{$3\sigma$ 原则}：$P(|X-\mu|<\sigma)=0.6826$，$P(|X-\mu|<2\sigma)=0.9544$，$P(|X-\mu|<3\sigma)=0.9974$。
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Panel 1: Exponential lambda=1 vs lambda=3 (summer notes p.12!)
+  \begin{axis}[
+    name=d1, width=7.5cm, height=3.9cm,
+    title={\sffamily\footnotesize\color{njuNavy}指数分布 $E(\lambda)$ 衰减对比（$\lambda=1$ vs $\lambda=3$）},
+    xlabel={$x$}, ylabel={$p(x)$}, xmin=0, xmax=3.6, ymin=0, ymax=3.2,
+    axis lines=left, label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate},
+    legend pos=north east, legend style={font=\scriptsize,draw=njuBorder}
+  ]
+    \addplot[curveA, domain=0:3.5, samples=70] {exp(-x)};
+    \addlegendentry{$\lambda=1$（均值 $1$）}
+    \addplot[curveB, domain=0:3.5, samples=70] {3*exp(-3*x)};
+    \addlegendentry{$\lambda=3$（均值 $1/3$）}
+    \node[font=\tiny\sffamily,njuTeal] at (axis cs:1.95,1.35) {$\lambda$ 越大起峰越高、衰减越快};
+  \end{axis}
+
+  % Panel 2: Normal 3-sigma & upper quantile u_alpha (summer notes p.13!)
+  \begin{axis}[
+    name=d2, at={($(d1.east)+(1.1cm,0)$)}, anchor=west,
+    width=7.5cm, height=3.9cm,
+    title={\sffamily\footnotesize\color{njuNavy}标准正态 $N(0,1)$ 对称性与上分位点 $u_\alpha$},
+    xlabel={$z$}, ylabel={$\varphi(z)$}, xmin=-3.5, xmax=3.5, ymin=0, ymax=0.45,
+    axis lines=left, ytick=\empty, xtick={-2,-1,0,1,1.65}, xticklabels={$-2$,$-1$,$0$,$1$,$u_\alpha$},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    \addplot[name path=n0, curveA, domain=-3.4:3.4, samples=80] {0.3989*exp(-x*x/2)};
+    \addplot[name path=nb, draw=none, domain=-3.4:3.4] {0};
+    \addplot[keepfill] fill between[of=n0 and nb, soft clip={domain=-1:1}];
+    \addplot[tailfill] fill between[of=n0 and nb, soft clip={domain=1.65:3.4}];
+    \node[font=\tiny\sffamily\bfseries,njuTeal] at (axis cs:0,0.16) {$68.26\%$};
+    \node[font=\tiny\sffamily,njuAmber] at (axis cs:2.45,0.11) {右尾 $\alpha$};
+  \end{axis}
+\end{tikzpicture}
+\caption{指数分布交叉衰减对比与标准正态 $N(0,1)$ 概率面积图（重绘自暑假笔记 pp.\,12–13）}
+\end{figure}
+
+\section{一维随机变量函数的分布 \hottag}
+
+已知 $X$ 的分布，求 $Y=g(X)$ 的分布：\textbf{离散型}直接逐点算出 $g(x_k)$ 并合并相同取值概率；\textbf{连续型}有两条路线：
+
+\begin{methodbox}[连续型 $Y=g(X)$ 分布两把钥匙]
+\begin{enumerate}[label=\textbf{法\arabic*：},leftmargin=3.2em]
+  \item \textbf{万能分布函数法（非单调/分段必用！）}：先定 $Y$ 的值域 $\to$ 写 $F_Y(y)=P(g(X)\leqslant y)$ $\to$ 解不等式化为 $X$ 的区间概率 $\to$ 对 $y$ 求导得 $p_Y(y)$。对 $Y=X^2$ 或 $Y=|X|$，务必兼顾正负两支！
+  \item \textbf{严格单调公式法（最快捷！）}：若 $g(x)$ 严格单调且反函数 $x=h(y)$ 可导，则在 $Y$ 的值域内
+  \[
+    p_Y(y) = p_X\bigl(h(y)\bigr)\,\bigl|h'(y)\bigr| \qquad (\text{切勿漏掉绝对值导数 } |h'(y)|!).
+  \]
+\end{enumerate}
+\textbf{\faStar\ 必记两大特例}：\textbf{① 正态线性不变性}：$X\sim N(\mu,\sigma^2)\implies aX+b\sim N(a\mu+b,\, a^2\sigma^2)$（$a\neq 0$）；\textbf{② 概率积分变换}：连续型 $X$ 的分布函数严格递增时，$Y=F_X(X)\sim U[0,1]$！
+\end{methodbox}
+
+\section{统考高频真题精讲}
+
+\begin{exambox}{真题 2.1｜正态分布分位数反求阈值 \examtag{23秋期末A 一.2 (5分)}}
+某加油站每周需油量 $X\sim N(500,50^2)$（kg），为使无油可售概率小于 $0.01$，油库容量起码应多大？（$\Phi(2.33)=0.99$）
+
+\medskip\noindent\textbf{【解】} 设容量为 $h$，要求 $P(X>h)<0.01 \iff \Phi\bigl(\frac{h-500}{50}\bigr)>0.99=\Phi(2.33)$，故 $h>500+50\times 2.33=\ans{616.5\text{ kg}}$（取整 $617\text{ kg}$）。
+\end{exambox}
+
+\begin{exambox}{真题 2.2｜非单调变换 $Y=X^2$ 密度 \examtag{22-23期末 一.2 (8分)}\ \examtag{同源习题 2.20}}
+设 $X\sim U(-1,1)$，求 $Y=X^2$ 的概率密度函数。
+
+\medskip\noindent\textbf{【解】} $Y\in[0,1)$。对 $0<y<1$，$F_Y(y)=P(X^2\leqslant y)=P(-\sqrt{y}\leqslant X\leqslant\sqrt{y})=\int_{-\sqrt{y}}^{\sqrt{y}}\frac{1}{2}\dd x=\sqrt{y}$。求导得 \ans{p_Y(y)=\frac{1}{2\sqrt{y}}\;(0<y<1)}，其它为 $0$。
+\end{exambox}
+
+\begin{exambox}{真题 2.3｜泊松稀疏化（泊松嵌套二项）\examtag{22-23期末 六 (5分)}}
+放射性物质放射粒子数 $X\sim P(\lambda)$，每粒独立以概率 $p$ 被仪器记录，求被记录粒子数 $Y$ 的分布。
+
+\medskip\noindent\textbf{【解】} 由全概率公式，对 $k=0,1,2,\dots$：
+\[
+  P(Y=k)=\sum_{n=k}^\infty \frac{\lambda^n}{n!}\ee^{-\lambda}\binom{n}{k}p^k(1-p)^{n-k} = \frac{(\lambda p)^k}{k!}\ee^{-\lambda}\sum_{m=0}^\infty\frac{[\lambda(1-p)]^m}{m!} = \frac{(\lambda p)^k}{k!}\ee^{-\lambda p},
+\]
+即 \ans{Y\sim P(\lambda p)}（记住这个漂亮结论：泊松流按概率 $p$ 独立稀释后仍是泊松分布！）。
+\end{exambox}
+
+\section{课后作业题全录与精简详解（习题二 1–26 题）}
+
+\begin{hwproblem}{2.1}{三球放四盒最大球数分布律}
+将 $3$ 个小球随机放入 $4$ 个盒子中，设盒子中球的最多个数为 $X$，求 $X$ 的分布律。
+\hwsol
+总放法 $4^3=64$。$X=1$（各在不同盒）：$\frac{4\cdot 3\cdot 2}{64}=\frac{3}{8}$；$X=3$（全同盒）：$\frac{4}{64}=\frac{1}{16}$；$X=2$（恰两球同盒）：$\frac{\binom{3}{2}\cdot 4\cdot 3}{64}=\frac{9}{16}$。分布律为 \ans{P(X=1,2,3)=\bigl(\tfrac{3}{8},\,\tfrac{9}{16},\,\tfrac{1}{16}\bigr)}。
+\end{hwproblem}
+
+\begin{hwproblem}{2.2}{$1\sim 9$ 放入 $3\times 3$ 格子列最小值之最大}
+将 $1\sim 9$ 随机放入 $3\times 3$ 格子，各列最小值为 $a_1,a_2,a_3$，求 $T=\max\{a_1,a_2,a_3\}$ 的分布律。
+\hwsol
+$T$ 可能取值 $3,4,5,6,7$。事件 $\{T\leqslant k\}$ 即 $1,\dots,k$ 分布于全部三列，由容斥得 $P(T\leqslant k)=1-\dfrac{3\binom{6}{k}-3\binom{3}{k}}{\binom{9}{k}}$（$k>m$ 时 $\binom{m}{k}=0$）。依次算得 $P(T\leqslant 2,3,4,5,6,7)=0,\frac{9}{28},\frac{9}{14},\frac{6}{7},\frac{27}{28},1$。相邻作差 $P(T=k)=P(T\leqslant k)-P(T\leqslant k-1)$ 得分布律：
+\[
+  \ans{P(T=3,4,5,6,7)=\Bigl(\frac{9}{28},\;\frac{9}{28},\;\frac{3}{14},\;\frac{3}{28},\;\frac{1}{28}\Bigr)}.
+\]
+\end{hwproblem}
+
+\begin{hwproblem}{2.3}{由归一化求分布律常数 $C$}
+确定 $C$ 使下列数列为分布律：（1）$p_k=C(\frac{2}{3})^k\ (k=1,2,3)$；（2）$p_k=C\frac{\lambda^k}{k!}\ (k=1,2,\dots)$。
+\hwsol
+（1）$C\bigl[\frac{2}{3}+\frac{4}{9}+\frac{8}{27}\bigr]=C\cdot\frac{38}{27}=1\implies \ans{C=\frac{27}{38}}$。（2）由 $\sum_{k=1}^\infty\frac{\lambda^k}{k!}=\ee^\lambda-1$ 得 \ans{C=\frac{1}{\ee^\lambda-1}\;(\lambda>0)}。
+\end{hwproblem}
+
+\begin{hwproblem}{2.4}{由分布律与分布函数求常数（参见图 2.1 左）}
+$X$ 取 $-1,0,1$ 概率为 $\frac{1}{4},a,b$；分布函数 $F(x)=c\,(x<-1),\; d\,(-1\leqslant x<0),\; \frac{3}{4}\,(0\leqslant x<1),\; e\,(x\geqslant 1)$，求 $a,b,c,d,e$。
+\hwsol
+由 $F(-\infty)=0$ 得 $c=0$；$d=P(X=-1)=\frac{1}{4}$；$\frac{1}{4}+a=\frac{3}{4}\implies a=\frac{1}{2}$；归一化得 $b=1-\frac{1}{4}-\frac{1}{2}=\frac{1}{4}$；$F(+\infty)=1\implies e=1$。综上 \ans{a=\frac{1}{2},\, b=\frac{1}{4},\, c=0,\, d=\frac{1}{4},\, e=1}。
+\end{hwproblem}
+
+\begin{hwproblem}{2.5}{甲乙各射三次命中数比较}
+甲乙独立各射 $3$ 次，命中率 $0.6, 0.7$，求：（1）命中数相等概率；（2）甲比乙多概率。
+\hwsol
+$X\sim B(3,0.6)$ 分布律 $(0.064, 0.288, 0.432, 0.216)$；$Y\sim B(3,0.7)$ 分布律 $(0.027, 0.189, 0.441, 0.343)$。\\
+（1）$P(X=Y)=0.064(0.027)+0.288(0.189)+0.432(0.441)+0.216(0.343)=\ans{0.32076}$。\\
+（2）$P(X>Y)=0.288(0.027)+0.432(0.027+0.189)+0.216(0.027+0.189+0.441)=\ans{0.243}$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.6}{汽车经 $n$ 个红绿灯（截断几何分布）}
+$n$ 个路口红绿灯独立，时长比 $1:2$。以 $X$ 表示首次遇红灯前已通过路口数，求 $X$ 分布律。
+\hwsol
+$P(\text{红})=\frac{1}{3},\, P(\text{绿})=\frac{2}{3}$。$X=k\ (0\leqslant k\leqslant n-1)$ 表示前 $k$ 绿第 $k+1$ 红；$X=n$ 表示全绿。故
+\[
+  \ans{P(X=k)=\frac{1}{3}\Bigl(\frac{2}{3}\Bigr)^k\;(k=0,1,\dots,n-1),\qquad P(X=n)=\Bigl(\frac{2}{3}\Bigr)^n}.
+\]
+\end{hwproblem}
+
+\begin{hwproblem}{2.7}{名酒辨别试验（超几何 + 小概率原理）}
+甲乙名酒各 $4$ 杯，挑 $4$ 杯全为甲酒算成功一次。（1）随机猜一次成功概率；（2）独立试验 $10$ 次成功 $3$ 次，按小概率原理推断。
+\hwsol
+（1）总选法 $\binom{8}{4}=70$，仅 $1$ 种成功，故 \ans{P=\frac{1}{70}}。（2）若纯靠猜，成功次数 $X\sim B(10,1/70)$，则 $P(X=3)=\binom{10}{3}(\frac{1}{70})^3(\frac{69}{70})^7\approx 0.000316$（$P(X\geqslant 3)<0.001$）。依小概率原理，\anstext{可推断此人确有区分能力}。
+\end{hwproblem}
+
+\begin{hwproblem}{2.8}{泊松分布与港口服务能力}
+每天到达油船数 $X\sim P(2.5)$，港口最多服务 $3$ 只。（1）需转港概率；（2）最可能到达船数及概率；（3）服务能力提至多少可使 $90\%$ 以上不转港？
+\hwsol
+（1）$P(X>3)=1-\ee^{-2.5}\bigl(1+2.5+\frac{2.5^2}{2}+\frac{2.5^3}{6}\bigr)\approx \ans{0.2424}$。\\
+（2）考察比值 $\frac{P(X=k+1)}{P(X=k)}=\frac{2.5}{k+1}$，$k<1.5$ 增、$k>1.5$ 减，故最可能为 \ans{2\text{ 只}}，$P(X=2)=\ee^{-2.5}\frac{2.5^2}{2}\approx \ans{0.2565}$。\\
+（3）算得 $P(X\leqslant 4)\approx 0.8912<0.9$，$P(X\leqslant 5)\approx 0.9580>0.9$，故至少提至 \ans{5\text{ 只}}。
+\end{hwproblem}
+
+\begin{hwproblem}{2.9}{三次独立观测均匀变量 \examtag{23秋期末A一.4同型}}
+$X\sim U[2,6]$，三次独立观测，求至少两次大于 $3$ 的概率。
+\hwsol
+单次大于 $3$ 的概率 $p=\frac{6-3}{6-2}=\frac{3}{4}$，次数 $Y\sim B(3,3/4)$，故 $P(Y\geqslant 2)=\binom{3}{2}(\frac{3}{4})^2\frac{1}{4}+(\frac{3}{4})^3=\ans{\frac{27}{32}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.10}{由密度归一化求常数 $a$}
+确定 $a$ 使下列函数为密度：（1）$a\ee^{-|x|}\,(x\in\R)$；（2）$a\sin\frac{x}{2}\,(0\leqslant x\leqslant 2\pi)$；（3）$\cos x\,(0\leqslant x\leqslant a)$；（4）$\frac{a}{1+x^2}\,(|x|\leqslant 1)$。
+\hwsol
+（1）$2a\int_0^\infty\ee^{-x}\dd x=2a=1\implies \ans{a=\frac{1}{2}}$；（2）$a[-2\cos\frac{x}{2}]_0^{2\pi}=4a=1\implies \ans{a=\frac{1}{4}}$；（3）$\int_0^a\cos x\dd x=\sin a=1$ 且 $[0,a]$ 上 $\cos x\geqslant 0\implies \ans{a=\frac{\pi}{2}}$；（4）$a[\arctan x]_{-1}^1=a\cdot\frac{\pi}{2}=1\implies \ans{a=\frac{2}{\pi}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.11}{由分布函数求常数与区间概率}
+$F(x)=A+B\ee^{-x^2/2}\,(x>0);\; 0\,(x\leqslant 0)$，求 $A,B$ 及 $P(-1<X\leqslant 1)$。
+\hwsol
+由 $\lim_{x\to+\infty}F(x)=1\implies \ans{A=1}$；由右连续 $F(0)=F(0^+)\implies 0=A+B\implies \ans{B=-1}$。于是 $P(-1<X\leqslant 1)=F(1)-F(-1)=\ans{1-\ee^{-1/2}\approx 0.3935}$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.12}{密度、分布函数与中位数}
+$p(x)=Ax^3\,(0<x<1)$，其余为 $0$。求：（1）$A$；（2）$F(x)$；（3）$B$ 使 $P(X<B)=P(X>B)$。
+\hwsol
+（1）$\int_0^1 Ax^3\dd x=\frac{A}{4}=1\implies \ans{A=4}$。（2）$0<x<1$ 时 $F(x)=\int_0^x 4t^3\dd t=x^4$，故 $F(x)=0\,(x\leqslant 0)$，\ans{F(x)=x^4\,(0<x<1)}，$F(x)=1\,(x\geqslant 1)$。（3）连续变量要求 $F(B)=\frac{1}{2}\implies B^4=\frac{1}{2}\implies \ans{B=2^{-1/4}\approx 0.8409}$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.13}{二次方程有实根的概率}
+$p(x)=\frac{x^2}{18}\,(-3\leqslant x\leqslant 3)$，其余为 $0$，求 $4y^2+4Xy+X+2=0$ 有实根的概率。
+\hwsol
+判别式 $\Delta=16X^2-16(X+2)=16(X-2)(X+1)\geqslant 0 \iff X\leqslant -1$ 或 $X\geqslant 2$。故 $P=\int_{-3}^{-1}\frac{x^2}{18}\dd x+\int_2^3\frac{x^2}{18}\dd x=\frac{26}{54}+\frac{19}{54}=\ans{\frac{5}{6}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.14}{正态分布分位数}
+$X\sim N(5,4)$，求 $a$ 使：（1）$P(X<a)=0.9$；（2）$P(|X-5|>a)=0.01$。
+\hwsol
+$\mu=5,\sigma=2$。（1）$\Phi(\frac{a-5}{2})=0.9\implies \frac{a-5}{2}=1.2816\implies \ans{a\approx 7.5632}$。（2）$\Phi(\frac{a}{2})=0.995\implies \frac{a}{2}=2.5758\implies \ans{a\approx 5.1516}$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.15}{按三区间概率比 $3:4:5$ 求分点}
+$X\sim N(60,9)$，求 $x_1,x_2$ 使落在 $(-\infty,x_1),(x_1,x_2),(x_2,+\infty)$ 的概率之比为 $3:4:5$。
+\hwsol
+总份数 $12$，故 $P(X<x_1)=\frac{1}{4}=0.25$，$P(X<x_2)=\frac{7}{12}\approx 0.5833$。标准化（$\mu=60,\sigma=3$）：$\frac{x_1-60}{3}=-0.6745\implies \ans{x_1\approx 57.98}$；$\frac{x_2-60}{3}=0.2104\implies \ans{x_2\approx 60.63}$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.16}{比较两个正态分布的概率}
+$X\sim N(\mu,4^2),\, Y\sim N(\mu,5^2)$，比较 $p_1=P(X\leqslant\mu-4)$ 与 $p_2=P(Y\geqslant\mu+5)$。
+\hwsol
+标准化得 $p_1=\Phi(-1)$，$p_2=1-\Phi(1)=\Phi(-1)$，故 \ans{p_1=p_2\approx 0.1587}。
+\end{hwproblem}
+
+\begin{hwproblem}{2.17}{电源电压与元件损坏（正态 + 全概率 + 贝叶斯）}
+电压 $X\sim N(220,25^2)$，在 $X\leqslant 200,\, 200<X\leqslant 240,\, X>240$ 时损坏率分别为 $0.1, 0.001, 0.2$。求：（1）损坏概率；（2）损坏条件下电压在 $200\sim 240\text{ V}$ 概率。
+\hwsol
+标准化 $Z=(X-220)/25$：$P(X\leqslant 200)=P(X>240)=\Phi(-0.8)\approx 0.21186$，$P(200<X\leqslant 240)=\Phi(0.8)-\Phi(-0.8)\approx 0.57629$。\\
+（1）全概率：$P(D)=0.1(0.21186)+0.001(0.57629)+0.2(0.21186)\approx \ans{0.06413}$。\\
+（2）贝叶斯：$P(200<X\leqslant 240\mid D)=\frac{0.001\times 0.57629}{0.06413}\approx \ans{0.00899}$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.18}{英语考试及格分数线}
+标准分 $X\sim N(500,\sigma^2)$，$612$ 分以上占 $5.5\%$，若使 $85\%$ 考生通过，及格线应设多少分（取整）？
+\hwsol
+由 $P(X<612)=0.945\implies \Phi(\frac{112}{\sigma})=0.945\approx\Phi(1.60)\implies \sigma\approx 70$。设及格线 $a$，由 $P(X<a)=0.15\implies \frac{a-500}{70}=-1.0364\implies a\approx 427.45$，取整得 \ans{427\text{ 分}}。
+\end{hwproblem}
+
+\begin{hwproblem}{2.19}{离散随机变量函数分布律}
+$X$ 取 $-2,-\frac{1}{2},0,\frac{1}{2},4$ 概率 $\frac{1}{8},\frac{1}{4},\frac{1}{8},\frac{1}{6},\frac{1}{3}$。求（1）$Y=2X$；（2）$Y=X^2$；（3）$Y=\sin(\frac{\pi}{2}X)$ 分布律。
+\hwsol
+逐点映射并合并相同取值概率：\\
+（1）\ans{Y=-4,-1,0,1,8}，概率保持 $\frac{1}{8},\frac{1}{4},\frac{1}{8},\frac{1}{6},\frac{1}{3}$；\\
+（2）$\pm\frac{1}{2}\mapsto\frac{1}{4}$ 合并概率 $\frac{1}{4}+\frac{1}{6}=\frac{5}{12}$，故 \ans{Y=0,\tfrac{1}{4},4,16} 对应 $\frac{1}{8},\frac{5}{12},\frac{1}{8},\frac{1}{3}$；\\
+（3）$-2,0,4\mapsto 0$ 合并概率 $\frac{1}{8}+\frac{1}{8}+\frac{1}{3}=\frac{7}{12}$，故 \ans{Y=-\tfrac{\sqrt{2}}{2},0,\tfrac{\sqrt{2}}{2}} 对应 $\frac{1}{4},\frac{7}{12},\frac{1}{6}$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.20}{均匀变量平方 $Y=X^2$ \examtag{22-23期末一.2原题}}
+$X\sim U[-1,1]$，求 $Y=X^2$ 的密度函数。
+\hwsol
+$0\leqslant Y\leqslant 1$。对 $0\leqslant y\leqslant 1$，$F_Y(y)=P(-\sqrt{y}\leqslant X\leqslant\sqrt{y})=\frac{2\sqrt{y}}{2}=\sqrt{y}$，求导得 \ans{p_Y(y)=\frac{1}{2\sqrt{y}}\;(0<y<1)}，其它为 $0$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.21}{正态分布线性变换}
+$p_X(x)=\frac{1}{4\sqrt{\pi}}\ee^{-\frac{1}{16}(x^2-4x+4)}$，求 $Y=2X+4$ 的密度。
+\hwsol
+配方得 $p_X(x)=\frac{1}{4\sqrt{\pi}}\ee^{-\frac{(x-2)^2}{16}}$，对照正态密度知 $X\sim N(2,8)$。由线性不变性 $Y=2X+4\sim N(8,32)$，故 \ans{p_Y(y)=\frac{1}{8\sqrt{\pi}}\ee^{-\frac{(y-8)^2}{64}}\;(y\in\R)}。
+\end{hwproblem}
+
+\begin{hwproblem}{2.22}{均匀变量正弦变换 $Y=\sin X$}
+$X\sim U[0,\pi]$，求 $Y=\sin X$ 的密度函数。
+\hwsol
+$0<y<1$ 时 $y=\sin x$ 在 $(0,\pi)$ 有两解 $x_1=\arcsin y,\; x_2=\pi-\arcsin y$，均有 $|\frac{\dd x_i}{\dd y}|=\frac{1}{\sqrt{1-y^2}}$。两支叠加得 $p_Y(y)=\frac{1}{\pi}\frac{1}{\sqrt{1-y^2}}+\frac{1}{\pi}\frac{1}{\sqrt{1-y^2}}=\ans{\frac{2}{\pi\sqrt{1-y^2}}\;(0<y<1)}$，其它为 $0$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.23}{标准正态绝对值变换}
+$X\sim N(0,1)$，求 $Y=2(1-|X|)$ 的密度函数。
+\hwsol
+$Y\leqslant 2$。对 $y<2$，$F_Y(y)=P(|X|\geqslant 1-\frac{y}{2})=2\bigl[1-\Phi(1-\frac{y}{2})\bigr]$；对 $y\geqslant 2$ 为 $1$。求导得 \ans{p_Y(y)=\frac{1}{\sqrt{2\pi}}\ee^{-\frac{(y-2)^2}{8}}\;(y<2)}，其余为 $0$。
+\end{hwproblem}
+
+\begin{hwproblem}{2.24}{柯西分布单调变换}
+$p_X(x)=\frac{1}{\pi(1+x^2)}\,(x\in\R)$，求 $Y=1-\sqrt[3]{X}$ 的密度函数。
+\hwsol
+反函数 $x=(1-y)^3$ 严格单调，$|x'(y)|=3(1-y)^2$。由单调公式法得 \ans{p_Y(y)=\frac{3(1-y)^2}{\pi[1+(1-y)^6]}\;(y\in\R)}。
+\end{hwproblem}
+
+\begin{hwproblem}{2.25}{分布函数作用于随机变量（概率积分变换！）}
+$p_X(x)=\frac{1}{3\sqrt[3]{x^2}}\,(1\leqslant x\leqslant 8)$，其余为 $0$，$F(x)$ 为其分布函数，求 $Y=F(X)$ 的分布。
+\hwsol
+积分得 $1\leqslant x\leqslant 8$ 时 $F(x)=\int_1^x\frac{1}{3}t^{-2/3}\dd t=\sqrt[3]{x}-1$。于是 $0\leqslant Y\leqslant 1$，对 $0\leqslant y\leqslant 1$ 有 $F_Y(y)=P(\sqrt[3]{X}-1\leqslant y)=F((y+1)^3)=(y+1)-1=y$，故 \ans{Y\sim U[0,1]}。
+\end{hwproblem}
+
+\begin{hwproblem}{2.26}{指数分布的概率积分变换证明}
+$X\sim E(2)$，证明 $Y=1-\ee^{-2X}\sim U[0,1]$。
+\hwproof
+$0\leqslant Y<1$。对 $0\leqslant y<1$，$F_Y(y)=P(1-\ee^{-2X}\leqslant y)=P\bigl(X\leqslant -\frac{1}{2}\ln(1-y)\bigr)=1-\ee^{\ln(1-y)}=y$；$y<0$ 为 $0$，$y\geqslant 1$ 为 $1$，即 $U[0,1]$ 的分布函数。证毕。
+\end{hwproblem}
+
+\begin{center}
+\scriptsize
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X}
+\toprule
+\multicolumn{4}{c}{\tblhead{第二章课后作业答案速查表（1–26 题）}} \\
+\midrule
+1 & $P(1,2,3)=(3/8, 9/16, 1/16)$ & 14 & (1) $7.5632$；(2) $5.1516$ \\
+2 & $P(3..7)=(9/28, 9/28, 3/14, 3/28, 1/28)$ & 15 & $x_1\approx 57.98,\; x_2\approx 60.63$ \\
+3 & (1) $27/38$；(2) $1/(\ee^\lambda-1)$ & 16 & $p_1=p_2\approx 0.1587$ \\
+4 & $a=\frac{1}{2},b=\frac{1}{4},c=0,d=\frac{1}{4},e=1$ & 17 & (1) $0.06413$；(2) $0.00899$ \\
+5 & (1) $0.32076$；(2) $0.243$ & 18 & $427$ 分 \\
+6 & $\frac{1}{3}(\frac{2}{3})^k\ (k<n),\; (\frac{2}{3})^n\ (k=n)$ & 19 & 见合并分布律 \\
+7 & (1) $1/70$；(2) 确有区分能力 & 20 & $1/(2\sqrt{y})\ (0<y<1)$ \\
+8 & (1) $0.2424$；(2) $2$ 只 ($0.2565$)；(3) $5$ 只 & 21 & $N(8,32)$ \\
+9 & $27/32$ & 22 & $2/(\pi\sqrt{1-y^2})\ (0<y<1)$ \\
+10 & (1) $1/2$；(2) $1/4$；(3) $\pi/2$；(4) $2/\pi$ & 23 & $\frac{1}{\sqrt{2\pi}}\ee^{-(y-2)^2/8}\ (y<2)$ \\
+11 & $A=1,B=-1;\; 1-\ee^{-1/2}$ & 24 & $\frac{3(1-y)^2}{\pi[1+(1-y)^6]}$ \\
+12 & $A=4,\; x^4,\; B=2^{-1/4}$ & 25 & $U[0,1]$ \\
+13 & $5/6$ & 26 & 证 $U[0,1]$ \\
+\bottomrule
+\end{tabularx}
+\end{center}

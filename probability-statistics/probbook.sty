@@ -1,0 +1,422 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{probbook}[2026/12/26 NJU Probability & Statistics Review Textbook Style v1.0]
+
+% ==================== 页面布局（A4 紧凑高可读教科书版式） ====================
+\RequirePackage[
+  a4paper,
+  left=18mm,
+  right=18mm,
+  top=20mm,
+  bottom=20mm,
+  headheight=22pt,
+  headsep=5mm,
+  footskip=10mm
+]{geometry}
+
+% ==================== 字体与中文排版 ====================
+\RequirePackage{xeCJK}
+\RequirePackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+
+% 英文与数学主字体采用 XeLaTeX 默认 Latin Modern（与 amsmath/amssymb 数学字体笔触高度统一）
+
+% 中文主字体：霞鹜新致宋正文 + 霞鹜新晰黑标题 + 霞鹜文楷直观批注（适度 FakeBold，印刷级清晰锐利）
+\newif\ifprobfonts
+\IfFontExistsTF{LXGW Neo ZhiSong}{%
+  \IfFontExistsTF{LXGW Neo XiHei}{%
+    \IfFontExistsTF{LXGW WenKai GB Lite}{\probfontstrue}{}%
+  }{}%
+}{}
+\ifprobfonts
+\setCJKmainfont{LXGW Neo ZhiSong}[
+  AutoFakeBold = 0.55,
+  ItalicFont = {LXGW WenKai GB Lite},
+  AutoFakeSlant = 0.15
+]
+\setCJKsansfont{LXGW Neo XiHei}[
+  AutoFakeBold = 0.45
+]
+\setCJKmonofont{LXGW WenKai GB Lite}
+\newCJKfontfamily\wenkai{LXGW WenKai GB Lite}[AutoFakeBold=0.55]
+\newCJKfontfamily\heitihei{LXGW Neo XiHei}[AutoFakeBold=0.45]
+\else
+  % Keep the ctex defaults when the LXGW family is unavailable.
+  \newcommand{\wenkai}{\kaishu}
+  \newcommand{\heitihei}{\heiti}
+\fi
+% 将带圈数字 ①-⑳ 归入 CJK 字符类，避免落入 Latin Modern 缺字
+\xeCJKDeclareCharClass{CJK}{"2460 -> "2473}
+
+% 紧凑而舒适的行距与段距
+\linespread{1.16}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{1.5pt plus 1pt minus 0.5pt}
+
+% 紧凑行间公式间距（解决页数虚高、每页不够紧密问题）
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{5pt plus 2pt minus 2pt}%
+  \setlength{\belowdisplayskip}{5pt plus 2pt minus 2pt}%
+  \setlength{\abovedisplayshortskip}{2.5pt plus 1.5pt minus 1pt}%
+  \setlength{\belowdisplayshortskip}{3.5pt plus 1.5pt minus 1pt}%
+  \setlength{\jot}{2.5pt}%
+}
+
+% ==================== 数学宏包与统一记号（贴合用户习惯与南大考纲） ====================
+\RequirePackage{amsmath,amssymb,amsthm,mathtools,bm}
+\RequirePackage{array,booktabs,tabularx,multirow,makecell,colortbl}
+\RequirePackage{enumitem,multicol,needspace,xparse,calc,etoolbox}
+\RequirePackage{graphicx,float,caption,subcaption}
+\RequirePackage[table,dvipsnames,svgnames]{xcolor}
+\RequirePackage{fontawesome5}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{tikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{
+  arrows.meta,calc,positioning,patterns,patterns.meta,
+  shapes.geometric,shapes.multipart,decorations.pathreplacing,
+  decorations.markings,intersections,backgrounds,fit,shadows.blur
+}
+\RequirePackage[
+  colorlinks=true,
+  linkcolor=njuNavy,
+  citecolor=njuTeal,
+  urlcolor=njuPlum,
+  bookmarksnumbered=true,
+  bookmarksopen=true,
+  bookmarksopenlevel=1,
+  pdfauthor={DYZ},
+  pdftitle={概率论与数理统计期末精讲教材}
+]{hyperref}
+
+% 列表紧凑化
+\setlist[enumerate]{topsep=2.5pt,itemsep=1.5pt,parsep=0pt,leftmargin=2.2em}
+\setlist[itemize]{topsep=2.5pt,itemsep=1.5pt,parsep=0pt,leftmargin=1.8em}
+
+% 图表标题样式
+\captionsetup{
+  font={small,sf},
+  labelfont={bf,color=njuNavy},
+  skip=5pt
+}
+
+% ==================== 雅致学术配色体系 ====================
+\definecolor{njuNavy}{HTML}{1B3A5C}       % 主色：深藏青（章标题、定义、框线）
+\definecolor{njuNavyBg}{HTML}{F2F6FA}     % 浅藏青底
+\definecolor{njuPlum}{HTML}{6B2D5C}       % 副色：南大紫（定理、核心结论）
+\definecolor{njuPlumBg}{HTML}{FBF4F9}     % 浅紫底
+\definecolor{njuTeal}{HTML}{196B69}       % 辅色：松石青（暑假笔记回声、直观理解）
+\definecolor{njuTealBg}{HTML}{F1F9F8}     % 浅青底
+\definecolor{njuAmber}{HTML}{B34B1C}      % 警示色：暖赭红（易错点、考场排雷）
+\definecolor{njuAmberBg}{HTML}{FDF6F2}    % 浅赭底
+\definecolor{njuGold}{HTML}{9E7318}       % 金褐（统考真题、高频题型）
+\definecolor{njuGoldBg}{HTML}{FCF9F0}     % 浅金底
+\definecolor{njuSlate}{HTML}{4A5568}      % 中灰（页眉页脚、次要标注）
+\definecolor{njuLightGray}{HTML}{F6F7F9}  % 极浅灰（表格隔行、作业底色）
+\definecolor{njuBorder}{HTML}{D6DCE5}     % 细边框灰
+\definecolor{outTagBg}{HTML}{ECEFF4}      % 非考纲标签底色
+\definecolor{outTagFg}{HTML}{5C6B7F}      % 非考纲标签字色
+
+% ==================== 常用数学宏（保持用户习惯 E(X), D(X), Cov, p(x)） ====================
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Nset}{\mathbb{N}}
+\newcommand{\E}{\mathrm{E}}
+\newcommand{\D}{\mathrm{D}}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\MSE}{MSE}
+\newcommand{\Prob}{P}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\convP}{\xrightarrow{\,P\,}}
+\newcommand{\convL}{\xrightarrow{\,L\,}}
+\newcommand{\iid}{\stackrel{\text{i.i.d.}}{\sim}}
+\newcommand{\obar}[1]{\overline{#1}}
+% 紧凑结论高亮（替代铺张的行间 \boxed）
+\newcommand{\ans}[1]{\tcbox[on line,boxsep=1.2pt,left=3pt,right=3pt,top=1pt,bottom=1pt,colback=njuGoldBg,colframe=njuGold!65!white,arc=2pt,boxrule=0.5pt]{\ensuremath{#1}}}
+\newcommand{\anstext}[1]{\tcbox[on line,boxsep=1.2pt,left=3.5pt,right=3.5pt,top=1pt,bottom=1pt,colback=njuGoldBg,colframe=njuGold!65!white,arc=2pt,boxrule=0.5pt]{#1}}
+% 非考纲选读标签
+\newcommand{\outtag}[1][非本次考纲·选读]{%
+  \texorpdfstring{\tcbox[on line,boxsep=1pt,left=3.5pt,right=3.5pt,top=0.8pt,bottom=0.8pt,%
+    colback=outTagBg,colframe=outTagFg!55!white,coltext=outTagFg,%
+    arc=2pt,boxrule=0.4pt,fontupper=\sffamily\scriptsize\bfseries]{#1}}{}%
+}
+% 高频考点标签
+\newcommand{\hottag}[1][高频必考]{%
+  \texorpdfstring{\tcbox[on line,boxsep=1pt,left=3.5pt,right=3.5pt,top=0.8pt,bottom=0.8pt,%
+    colback=njuAmberBg,colframe=njuAmber!65!white,coltext=njuAmber,%
+    arc=2pt,boxrule=0.4pt,fontupper=\sffamily\scriptsize\bfseries]{#1}}{}%
+}
+% 真题同源标签
+\newcommand{\examtag}[1]{%
+  \texorpdfstring{\tcbox[on line,boxsep=1pt,left=3.5pt,right=3.5pt,top=0.8pt,bottom=0.8pt,%
+    colback=njuPlumBg,colframe=njuPlum!60!white,coltext=njuPlum,%
+    arc=2pt,boxrule=0.4pt,fontupper=\sffamily\scriptsize\bfseries]{#1}}{}%
+}
+
+% ==================== 页眉页脚（清爽现代教材风） ====================
+\newif\ifinappendix
+\inappendixfalse
+\pretocmd{\appendix}{\inappendixtrue}{}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\ifinappendix 附录~\thechapter\quad #1\else 第\,\zhnumber{\thechapter}\,章\quad #1\fi}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\quad #1}}
+\fancyhead[L]{\sffamily\footnotesize\color{njuSlate}\leftmark}
+\fancyhead[R]{\sffamily\footnotesize\color{njuSlate!80}\rightmark}
+\fancyfoot[C]{\sffamily\footnotesize\color{njuNavy}\textbf{--~\thepage~--}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{njuBorder}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\sffamily\footnotesize\color{njuNavy}\textbf{--~\thepage~--}}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% ==================== 章节标题样式（典雅醒目） ====================
+\ctexset{
+  chapter = {
+    name = {第,章},
+    number = \arabic{chapter},
+    format = \raggedright\sffamily\bfseries\Huge\color{njuNavy},
+    nameformat = \sffamily\bfseries\large\color{njuPlum},
+    titleformat = \sffamily\bfseries\LARGE\color{njuNavy},
+    beforeskip = -10pt,
+    afterskip = 14pt,
+    fixskip = true,
+  },
+  section = {
+    format = \sffamily\bfseries\Large\color{njuNavy},
+    beforeskip = 12pt plus 3pt minus 2pt,
+    afterskip = 6pt plus 1pt minus 1pt,
+    aftername = \hspace{0.6em},
+  },
+  subsection = {
+    format = \sffamily\bfseries\large\color{njuPlum!90!njuNavy},
+    beforeskip = 8pt plus 2pt minus 1pt,
+    afterskip = 3.5pt plus 1pt minus 0.5pt,
+    aftername = \hspace{0.5em},
+  },
+  subsubsection = {
+    format = \sffamily\bfseries\normalsize\color{njuTeal!90!black},
+    beforeskip = 5pt plus 1pt minus 1pt,
+    afterskip = 2pt,
+  }
+}
+
+% 章节装饰线
+\titleformat{\chapter}[display]
+  {\normalfont}
+  {\tikz[baseline=(c.base)]{
+     \node[fill=njuPlum,text=white,font=\sffamily\bfseries\small,rounded corners=2pt,inner xsep=8pt,inner ysep=3.5pt] (c) {\ifinappendix APPENDIX \thechapter\else CHAPTER \thechapter\fi};
+     \node[right=8pt of c,font=\sffamily\bfseries\normalsize,text=njuSlate] {\ifinappendix 附录~\thechapter\else 第\,\zhnumber{\thechapter}\,章\fi};
+   }}
+  {4pt}
+  {\sffamily\bfseries\fontsize{20}{26}\selectfont\color{njuNavy}}
+  [\vspace{3pt}{\color{njuNavy}\titlerule[1.2pt]}\vspace{1pt}{\color{njuPlum!50}\titlerule[0.4pt]}]
+\titlespacing*{\chapter}{0pt}{-18pt}{10pt}
+
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\sffamily\bfseries\fontsize{18}{24}\selectfont\color{njuNavy}}
+  {}
+  {0pt}
+  {}
+  [\vspace{3pt}{\color{njuNavy}\titlerule[1pt]}]
+\titlespacing*{name=\chapter,numberless}{0pt}{-16pt}{10pt}
+
+% 节标题左侧色块点缀
+\titleformat{\section}
+  {\Needspace{4\baselineskip}\sffamily\bfseries\fontsize{13.5}{18}\selectfont\color{njuNavy}}
+  {\tikz[baseline=-0.5ex]{\fill[njuNavy,rounded corners=1pt] (0,-0.2ex) rectangle (3.2pt,2.1ex);}\hspace{5pt}\thesection}
+  {0.6em}
+  {}
+
+% 目录美观配置
+\titlecontents{chapter}[0pt]
+  {\addvspace{6pt}\sffamily\bfseries\color{njuNavy}}
+  {\contentspush{\thecontentslabel\quad}}
+  {}
+  {\titlerule*[0.5pc]{.}\contentspage}
+\titlecontents{section}[1.8em]
+  {\addvspace{1.5pt}\small}
+  {\contentspush{\thecontentslabel\quad}}
+  {}
+  {\titlerule*[0.5pc]{.}\contentspage}
+\titlecontents{subsection}[3.6em]
+  {\footnotesize\color{njuSlate}}
+  {\contentspush{\thecontentslabel\quad}}
+  {}
+  {\titlerule*[0.5pc]{.}\contentspage}
+
+% ==================== 语义化教学方框（全部支持跨页断行，避免大块留白） ====================
+\tcbset{
+  probboxbase/.style={
+    enhanced,
+    breakable,
+    arc=2.5pt,
+    boxrule=0.45pt,
+    leftrule=0.45pt,
+    top=5pt, bottom=5pt, left=9pt, right=8pt,
+    before skip=5.5pt, after skip=5.5pt,
+    toptitle=3pt, bottomtitle=3pt,
+    fonttitle=\sffamily\bfseries\small,
+  }
+}
+
+% 1. 考纲导航与暑假笔记衔接盒（每章开头）
+\newtcolorbox{syllabusbox}[1][本章考纲导航与暑假笔记衔接]{
+  probboxbase,
+  colback=njuLightGray,
+  colframe=njuNavy!45!white,
+  leftrule=3.5pt,
+  colbacktitle=njuNavy,
+  coltitle=white,
+  title={\faCompass\hspace{5pt}#1},
+  fontupper=\small,
+}
+
+% 2. 定义框（按章编号）
+\newtcbtheorem[number within=chapter]{definition}{定义}{
+  probboxbase,
+  colback=njuNavyBg,
+  colframe=njuNavy!45!white,
+  borderline west={3pt}{0pt}{njuNavy},
+  coltitle=njuNavy,
+  attach title to upper={\quad},
+  fonttitle=\sffamily\bfseries\color{njuNavy},
+  separator sign none,
+  description delimiters={（}{）},
+}{def}
+
+% 3. 定理与核心结论框（按章编号）
+\newtcbtheorem[number within=chapter]{theorem}{定理}{
+  probboxbase,
+  colback=njuPlumBg,
+  colframe=njuPlum!45!white,
+  borderline west={3pt}{0pt}{njuPlum},
+  coltitle=njuPlum,
+  attach title to upper={\quad},
+  fonttitle=\sffamily\bfseries\color{njuPlum},
+  separator sign none,
+  description delimiters={（}{）},
+}{thm}
+
+% 4. 重要性质/推论框（不强制编号，简洁灵活）
+\newtcolorbox{propbox}[1][核心性质与常用结论]{
+  probboxbase,
+  colback=njuPlumBg!60!white,
+  colframe=njuPlum!35!white,
+  borderline west={2.8pt}{0pt}{njuPlum!85!white},
+  colbacktitle=njuPlum!10!white,
+  coltitle=njuPlum,
+  title={\faBookmark\hspace{5pt}#1},
+}
+
+% 5. 暑假笔记回声与直观理解框（霞鹜文楷，激活原有记忆）
+\newtcolorbox{notebox}[1][笔记回声 · 直观理解]{
+  probboxbase,
+  colback=njuTealBg,
+  colframe=njuTeal!40!white,
+  borderline west={3pt}{0pt}{njuTeal},
+  colbacktitle=njuTeal!12!white,
+  coltitle=njuTeal,
+  title={\faLightbulb\hspace{5pt}#1},
+  fontupper=\wenkai\small,
+}
+
+% 6. 易错警示与考场排雷框
+\newtcolorbox{warnbox}[1][易错警示 · 考场排雷]{
+  probboxbase,
+  colback=njuAmberBg,
+  colframe=njuAmber!45!white,
+  borderline west={3pt}{0pt}{njuAmber},
+  colbacktitle=njuAmber!12!white,
+  coltitle=njuAmber,
+  title={\faExclamationTriangle\hspace{5pt}#1},
+  fontupper=\small,
+}
+
+% 7. 方法链与解题模板框
+\newtcolorbox{methodbox}[1][解题方法链]{
+  probboxbase,
+  colback=white,
+  colframe=njuNavy!55!white,
+  leftrule=3pt,
+  colbacktitle=njuNavy!10!white,
+  coltitle=njuNavy,
+  title={\faCogs\hspace{5pt}#1},
+  fontupper=\small,
+}
+
+% 8. 高频真题与典例精讲框
+\newtcolorbox{exambox}[1]{
+  probboxbase,
+  colback=njuGoldBg!70!white,
+  colframe=njuGold!55!white,
+  borderline west={3pt}{0pt}{njuGold},
+  colbacktitle=njuGold!14!white,
+  coltitle=njuGold!85!black,
+  title={\faGraduationCap\hspace{5pt}#1},
+  fontupper=\small,
+}
+
+% ==================== 紧凑课后作业题排版环境 ====================
+% 用法：\begin{hwproblem}{题号}{简短标题（可含 \outtag）} 题干 \hwsol 解答 \end{hwproblem}
+\newenvironment{hwproblem}[2]{%
+  \par\vspace{5pt}\Needspace{4\baselineskip}%
+  \noindent\tikz[baseline=(n.base)]{%
+    \node[fill=njuNavy,text=white,font=\sffamily\bfseries\scriptsize,rounded corners=1.5pt,inner xsep=4.5pt,inner ysep=1.5pt] (n) {习题 #1};
+  }\hspace{4pt}{\sffamily\bfseries\color{njuNavy}#2}\par\nopagebreak\vspace{1.5pt}%
+  \noindent\ignorespaces
+}{%
+  \par\vspace{3pt}%
+  {\color{njuBorder!75}\hrule height 0.35pt}%
+  \vspace{2pt}%
+}
+
+\newcommand{\hwsol}{%
+  \par\nopagebreak\vspace{2pt}%
+  \noindent{\sffamily\bfseries\small\color{njuTeal}【解】}\hspace{2pt}\ignorespaces
+}
+\newcommand{\hwproof}{%
+  \par\nopagebreak\vspace{2pt}%
+  \noindent{\sffamily\bfseries\small\color{njuTeal}【证】}\hspace{2pt}\ignorespaces
+}
+
+% 通用表格风格增强
+\renewcommand{\arraystretch}{1.18}
+\newcommand{\tblhead}[1]{\leavevmode\sffamily\bfseries\color{njuNavy}#1}
+
+% TikZ 统一样式宏
+\tikzset{
+  axisline/.style={-{Stealth[length=5pt]},thick,color=njuSlate},
+  curveA/.style={very thick,color=njuNavy},
+  curveB/.style={very thick,color=njuPlum},
+  curveC/.style={very thick,color=njuTeal},
+  curveWarn/.style={very thick,color=njuAmber},
+  dashguide/.style={dashed,color=njuSlate!75,line width=0.6pt},
+  regionfill/.style={fill=njuNavy!16,draw=njuNavy,thick},
+  tailfill/.style={fill=njuAmber!35,draw=njuAmber,thick},
+  keepfill/.style={fill=njuTeal!22,draw=njuTeal,thick},
+  flownode/.style={
+    rectangle,rounded corners=3pt,draw=njuNavy!75,fill=njuNavyBg,
+    font=\sffamily\small,align=center,inner sep=5pt,minimum height=18pt
+  },
+  flownodePlum/.style={
+    rectangle,rounded corners=3pt,draw=njuPlum!75,fill=njuPlumBg,
+    font=\sffamily\small,align=center,inner sep=5pt,minimum height=18pt
+  },
+  flownodeGold/.style={
+    rectangle,rounded corners=3pt,draw=njuGold!75,fill=njuGoldBg,
+    font=\sffamily\small,align=center,inner sep=5pt,minimum height=18pt
+  },
+  flowarrow/.style={-{Stealth[length=5pt]},thick,color=njuNavy!80},
+}

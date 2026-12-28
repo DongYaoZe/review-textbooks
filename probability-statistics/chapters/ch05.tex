@@ -1,0 +1,325 @@
+\chapter{极限理论}
+
+\begin{syllabusbox}
+\textbf{必考范围（本章全考，约占期末 8–10 分）}：依概率收敛；切比雪夫不等式（衔接第四章）；切比雪夫大数定律、独立同分布（辛钦）大数定律、伯努利大数定律；独立同分布中心极限定理（林德贝格--列维）与棣莫弗--拉普拉斯中心极限定理。\par
+\textbf{明确不考}：无排除节。\par
+\textbf{暑假笔记衔接（对应笔记第 5 章，pp.\,24–27）}：知识框架已非常完整！本章重点强化两点：\textbf{①} 辛钦大数定律只需有限期望 $E(X_k)=\mu$，不要求方差有限（暑假笔记 p.\,25 按有限方差给出证明）；\textbf{②} 统考对「独立同分布 CLT（如舍入误差、指数寿命求和）+ 正反两问求概率/求样本量 $n$」考查频率极高，且南大统考一般\textbf{不作 $\pm 0.5$ 连续性修正}。
+\end{syllabusbox}
+
+\section{大数定律}
+
+大数定律揭示了随机现象在大量重复试验下的统计规律性：虽然单次观测结果充满不确定性，但样本算术平均却会以极高概率稳定在理论期望附近。
+
+\begin{definition}{依概率收敛}{conv-p}
+设 $Y_1, Y_2, \dots, Y_n, \dots$ 为随机变量序列，$a$ 为常数。若对任意 $\varepsilon > 0$，均有
+\[
+  \lim_{n\to\infty} P(|Y_n - a| < \varepsilon) = 1 \qquad \bigl(\text{等价地 } \lim_{n\to\infty} P(|Y_n - a| \geqslant \varepsilon) = 0\bigr),
+\]
+则称随机变量序列 $\{Y_n\}$ \textbf{依概率收敛于} $a$，记作 $Y_n \convP a$。
+\end{definition}
+
+\begin{propbox}[依概率收敛的连续映射性质（解题利器）]
+若 $Y_n \convP a$ 且函数 $g(x)$ 在点 $a$ 处连续，则 $g(Y_n) \convP g(a)$。例如习题 2 中由 $\ln Y_n \convP -1$ 立得 $Y_n = \ee^{\ln Y_n} \convP \ee^{-1}$。
+\end{propbox}
+
+\begin{definition}{服从大数定律}{lln}
+若随机变量序列 $\{X_k\}$ 满足 $\dfrac{1}{n}\sum_{k=1}^n X_k - \dfrac{1}{n}\sum_{k=1}^n E(X_k) \convP 0$，则称 $\{X_k\}$ \textbf{服从大数定律}。
+\end{definition}
+
+回忆第四章的\textbf{切比雪夫不等式}：若 $E(X)=\mu,\, D(X)=\sigma^2$ 存在，则对任意 $\varepsilon>0$ 有
+\[
+  P(|X - \mu| \geqslant \varepsilon) \leqslant \frac{\sigma^2}{\varepsilon^2}, \qquad \text{或等价地}\quad P(|X - \mu| < \varepsilon) \geqslant 1 - \frac{\sigma^2}{\varepsilon^2}.
+\]
+将它直接作用在样本均值 $\bar{X}_n = \frac{1}{n}\sum_{k=1}^n X_k$ 上，即立刻得到大数定律的三条核心定理：
+
+\begin{theorem}{大数定律三剑客}{lln-three}
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{切比雪夫大数定律}：设 $\{X_k\}$ 两两不相关（特别地，相互独立），且方差一致有界（存在常数 $C$ 使 $D(X_k)\leqslant C$），则 $\{X_k\}$ 服从大数定律。事实上，只需更弱的\textbf{马尔可夫条件} $\dfrac{1}{n^2}D\Bigl(\sum_{k=1}^n X_k\Bigr) \to 0$ 即可（习题 1 即属此类，$D(X_k)=\ln k$ 无界但 $\frac{1}{n^2}\sum \ln k \leqslant \frac{\ln n}{n} \to 0$）。
+  \item \textbf{独立同分布大数定律（辛钦大数定律）}：设 $\{X_k\}$ 独立同分布，且数学期望 $E(X_k)=\mu$ 存在（\textbf{无需方差有限}），则 $\bar{X}_n = \dfrac{1}{n}\sum_{k=1}^n X_k \convP \mu$。推论：若 $E[g(X_1)]$ 存在，则 $\dfrac{1}{n}\sum_{k=1}^n g(X_k) \convP E[g(X_1)]$。
+  \item \textbf{伯努利大数定律}：设 $n_A$ 为 $n$ 重独立伯努利试验中事件 $A$ 发生的次数，$P(A)=p$，则频率依概率收敛于概率：$\dfrac{n_A}{n} \convP p$。
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[
+    width=12.5cm, height=4.4cm,
+    xlabel={试验次数 $n$}, ylabel={样本均值 $\bar{X}_n$},
+    xmin=0, xmax=105, ymin=-0.05, ymax=1.05,
+    axis lines=left, grid=major, grid style={njuBorder!50,dashed},
+    label style={font=\sffamily\small,color=njuSlate},
+    tick label style={font=\scriptsize,color=njuSlate},
+    legend pos=north east, legend style={font=\scriptsize,draw=njuBorder,fill=white}
+  ]
+    % epsilon band
+    \addplot[name path=upper, draw=njuTeal!70, dashed, thick] coordinates {(0,0.62) (105,0.62)};
+    \addplot[name path=lower, draw=njuTeal!70, dashed, thick] coordinates {(0,0.38) (105,0.38)};
+    \addplot[njuTeal!12] fill between[of=upper and lower];
+    % true mean
+    \addplot[njuPlum, very thick] coordinates {(0,0.5) (105,0.5)};
+    \addlegendentry{理论均值 $\mu=0.5$}
+    % simulated sample mean trajectory
+    \addplot[njuNavy, thick, mark=*, mark size=0.9pt] coordinates {
+      (1,1.00) (2,0.50) (3,0.67) (4,0.75) (5,0.60) (6,0.50) (7,0.43) (8,0.38) (10,0.40)
+      (12,0.42) (15,0.53) (18,0.56) (22,0.45) (26,0.54) (30,0.57) (35,0.51) (40,0.48)
+      (45,0.49) (50,0.52) (55,0.53) (60,0.50) (65,0.48) (70,0.49) (75,0.51) (80,0.50)
+      (85,0.51) (90,0.49) (95,0.50) (100,0.505)
+    };
+    \addlegendentry{样本均值轨迹 $\bar{X}_n$}
+    \node[font=\scriptsize\sffamily,njuTeal] at (axis cs:32,0.73) {$(\mu-\varepsilon,\mu+\varepsilon)$ 稳定带};
+  \end{axis}
+\end{tikzpicture}
+\caption{大数定律直观图：随 $n$ 增大，$\bar{X}_n$ 落入 $(\mu-\varepsilon,\mu+\varepsilon)$ 通道内的概率趋近于 $1$}
+\end{figure}
+
+\begin{notebox}[笔记回声 · 频率稳定与小概率原理]
+暑假笔记 p.\,26 把大数定律与后文假设检验的核心思想放在了一起：\textbf{小概率事件在一次试验中几乎不会发生}（这是第 8 章假设检验的逻辑根基），\textbf{但在大量重复试验中迟早会发生}（伯努利大数定律）。切比雪夫不等式给出的概率界偏「粗糙」，因为它只用了期望与方差两个信息，完全不依赖分布形状；若要精细估算概率，就要请出下一节的中心极限定理。
+\end{notebox}
+
+\section{中心极限定理 \hottag}
+
+大数定律告诉我们「$\bar{X}_n$ 会收敛到 $\mu$」，但并未说明「在有限大 $n$ 下，误差 $\bar{X}_n-\mu$ 的分布长什么样」。中心极限定理给出了惊人的答案：\textbf{只要独立同分布且方差有限，无论单个变量原来服从均匀、泊松、指数还是两点分布，它们的标准化之和都趋近标准正态分布 $N(0,1)$！}
+
+\begin{theorem}{林德贝格--列维中心极限定理（独立同分布 CLT）}{clt-iid}
+设 $X_1, X_2, \dots, X_n, \dots$ 独立同分布，且 $E(X_k)=\mu,\, D(X_k)=\sigma^2>0$，令 $S_n = \sum_{k=1}^n X_k$，则对任意实数 $x$，
+\[
+  \lim_{n\to\infty} P\!\left(\frac{S_n - n\mu}{\sqrt{n}\,\sigma} \leqslant x\right) = \Phi(x) = \frac{1}{\sqrt{2\pi}}\int_{-\infty}^x \ee^{-t^2/2}\dd t.
+\]
+实用近似形式：当 $n$ 充分大时，$S_n \overset{\text{近似}}{\sim} N(n\mu,\, n\sigma^2)$，且 $\bar{X}_n \overset{\text{近似}}{\sim} N\!\left(\mu,\, \dfrac{\sigma^2}{n}\right)$。
+\end{theorem}
+
+\begin{theorem}{棣莫弗--拉普拉斯中心极限定理（二项分布正态近似）}{clt-dl}
+作为定理 \ref{thm:clt-iid} 在 $X_k\sim B(1,p)$ 时的特例，若 $\mu_n \sim B(n,p)$（$q=1-p$），则对任意 $x$，
+\[
+  \lim_{n\to\infty} P\!\left(\frac{\mu_n - np}{\sqrt{npq}} \leqslant x\right) = \Phi(x), \qquad \text{即 }\; \mu_n \overset{\text{近似}}{\sim} N(np,\, npq).
+\]
+\end{theorem}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Left: Binomial standardized approaching N(0,1)
+  \begin{axis}[
+    name=leftax,
+    width=7.3cm, height=4.3cm,
+    title={\sffamily\footnotesize\color{njuNavy}二项分布标准化逼近 $N(0,1)$（$n=20, p=0.5$）},
+    xlabel={标准化值 $z = (k-np)/\sqrt{npq}$}, ylabel={概率密度},
+    xmin=-3.4, xmax=3.4, ymin=0, ymax=0.46,
+    axis lines=left, grid=major, grid style={njuBorder!45,dashed},
+    label style={font=\scriptsize\sffamily,color=njuSlate},
+    tick label style={font=\scriptsize,color=njuSlate},
+  ]
+    % Scaled binomial histogram bars (n=20, p=0.5 => mean=10, sd=sqrt(5)=2.236, dx=1/2.236=0.4472, height=P(X=k)*2.236)
+    \addplot[ybar, bar width=6.5pt, fill=njuNavy!22, draw=njuNavy!80] coordinates {
+      (-2.683,0.010) (-2.236,0.033) (-1.789,0.083) (-1.342,0.165) (-0.894,0.268)
+      (-0.447,0.358) (0.000,0.394)  (0.447,0.358)  (0.894,0.268)  (1.342,0.165)
+      (1.789,0.083)  (2.236,0.033)  (2.683,0.010)
+    };
+    \addplot[curveB, domain=-3.3:3.3, samples=80] {0.39894*exp(-x*x/2)};
+  \end{axis}
+
+  % Right: Two-tail probability for rounding error |S_n|>a
+  \begin{axis}[
+    at={($(leftax.east)+(1.3cm,0)$)}, anchor=west,
+    width=7.2cm, height=4.3cm,
+    title={\sffamily\footnotesize\color{njuNavy}舍入误差双尾：$P(|S_n|>a)\approx 2[1-\Phi(a/\sigma_{S_n})]$},
+    xlabel={$z$}, ylabel={$\varphi(z)$},
+    xmin=-3.4, xmax=3.4, ymin=0, ymax=0.46,
+    axis lines=left,
+    xtick={-1.5,0,1.5}, xticklabels={$-1.5$,$0$,$1.5$},
+    ytick={0,0.2,0.4},
+    label style={font=\scriptsize\sffamily,color=njuSlate},
+    tick label style={font=\scriptsize,color=njuSlate},
+  ]
+    \addplot[name path=bell, curveA, domain=-3.3:3.3, samples=80] {0.39894*exp(-x*x/2)};
+    \addplot[name path=base, draw=none, domain=-3.3:3.3] {0};
+    \addplot[tailfill] fill between[of=bell and base, soft clip={domain=-3.3:-1.5}];
+    \addplot[tailfill] fill between[of=bell and base, soft clip={domain=1.5:3.3}];
+    \draw[dashguide] (axis cs:-1.5,0) -- (axis cs:-1.5,0.1295);
+    \draw[dashguide] (axis cs:1.5,0) -- (axis cs:1.5,0.1295);
+    \node[font=\scriptsize\sffamily,njuAmber] at (axis cs:2.35,0.12) {$1-\Phi(1.5)$};
+    \node[font=\scriptsize\sffamily,njuAmber] at (axis cs:-2.35,0.12) {$1-\Phi(1.5)$};
+    \node[font=\scriptsize\sffamily,njuNavy] at (axis cs:0,0.18) {$2\Phi(1.5)-1$};
+  \end{axis}
+\end{tikzpicture}
+\caption{中心极限定理与标准化查表双尾面积示意（右图对应 22–23 统考真题一.4：$z=15/10=1.5$）}
+\end{figure}
+
+\begin{methodbox}[中心极限定理四步速解模板]
+\textbf{① 拆和定单量}：写出 $S_n = \sum_{i=1}^n X_i$，算出单个变量 $E(X_i)=\mu,\, D(X_i)=\sigma^2$（注意单位统一，如小时化分钟！）。\\
+\textbf{② 算总期望与总标准差}：$E(S_n)=n\mu$，$D(S_n)=n\sigma^2$，\textbf{标准差是 $\sqrt{n}\,\sigma$（切忌漏根号写成 $n\sigma$！）}。\\
+\textbf{③ 标准化化为 $\Phi$}：$P(a < S_n < b) \approx \Phi\!\left(\dfrac{b-n\mu}{\sqrt{n}\,\sigma}\right) - \Phi\!\left(\dfrac{a-n\mu}{\sqrt{n}\,\sigma}\right)$；双侧对称 $P(|S_n-n\mu|<c) \approx 2\Phi\!\left(\dfrac{c}{\sqrt{n}\,\sigma}\right)-1$。\\
+\textbf{④ 正求查 $\Phi(z)$，反求查 $u_\alpha$}：反求 $n$ 或阈值时，根据 $\Phi(z)\ge 1-\alpha$ 查上分位点 $u_\alpha$ 解不等式并\textbf{按题意向上/向下取整}。
+\end{methodbox}
+
+\begin{warnbox}[考场三大高频排雷]
+\begin{enumerate}
+  \item \textbf{分母漏开根号}：$S_n$ 的标准差是 $\sqrt{n}\,\sigma$，样本均值 $\bar{X}_n$ 的标准差是 $\sigma/\sqrt{n}$。
+  \item \textbf{二项逼近怎么选？} $n$ 大、$p$ 极小且 $np=\lambda$ 适中（如 $np\le 5$）优先用\textbf{泊松逼近} $P(\lambda)$；$np$ 和 $n(1-p)$ 均较大（通常 $\ge 5$）用\textbf{正态近似}。
+  \item \textbf{是否作 $\pm 0.5$ 连续性修正？} 南大教材正文与统考真题\textbf{一律不作 $\pm 0.5$ 修正}，直接代入端点标准化查卷面附表！
+\end{enumerate}
+\end{warnbox}
+
+\section{统考高频真题精讲}
+
+\begin{exambox}{真题 5.1｜独立同分布 CLT：舍入误差正反两问 \examtag{22-23期末 一.4}\ \examtag{14-15期末 二}\ \examtag{同源习题 5}}
+计算器在进行加法运算时，将每个加数舍入成最靠近它的整数，设所有舍入误差相互独立且均服从 $(-0.5, 0.5)$ 上的均匀分布。\\
+（1）\textsf{[22-23 期末，8 分]} 将 $1200$ 个数相加，求误差总和的绝对值大于 $15$ 的概率（附表：$\Phi(1.5)=0.9332$）；\\
+（2）\textsf{[14-15 期末]} 最多允许多少个数相加，才能使误差总和的绝对值小于 $10$ 的概率不小于 $0.90$？（附表：$\Phi(1.645)=0.95$）
+
+\medskip\noindent\textbf{【解】} 设单次舍入误差 $X_i \iid U(-0.5,0.5)$，则 $E(X_i)=0$，$D(X_i)=\frac{1^2}{12}=\frac{1}{12}$（口诀：区间长度平方的 $1/12$）。令 $S_n=\sum_{i=1}^n X_i$，则 $E(S_n)=0,\, D(S_n)=\frac{n}{12}$。\\
+（1）$n=1200$ 时 $D(S_{1200})=100$，标准差为 $10$。由中心极限定理：
+\[
+  P(|S_{1200}|>15) \approx 2\Bigl[1-\Phi\!\Bigl(\frac{15}{10}\Bigr)\Bigr] = 2[1-\Phi(1.5)] = 2(1-0.9332) = \ans{0.1336}.
+\]
+（2）要求 $P(|S_n|<10) \approx 2\Phi\!\left(\frac{10}{\sqrt{n/12}}\right)-1 \geqslant 0.90 \iff \Phi\!\left(10\sqrt{\frac{12}{n}}\right) \geqslant 0.95 = \Phi(1.645)$，故 $10\sqrt{\frac{12}{n}} \geqslant 1.645 \implies n \leqslant \frac{1200}{1.645^2} \approx 443.45$，最多允许 \ans{443} 个数相加。
+\end{exambox}
+
+\begin{exambox}{真题 5.2｜指数分布 + CLT + 单位换算 \examtag{23秋期末A 五 (8分)}}
+假设生产线组装每件成品的时间 $X$ 服从指数分布，统计资料表明该生产线每件成品的组装时间平均为 $10$ 分钟，各件产品的组装时间相互独立。（1）求组装一件产品至少需要 $5$ 分钟的概率；（2）求组装 $100$ 件成品需要 $15$ 到 $20$ 小时的概率。（附表：$\Phi(1)=0.8413,\, \Phi(2)=0.9772$）
+
+\medskip\noindent\textbf{【解】} （1）$E(X)=10\text{ min}$，故率参数 $\lambda=\frac{1}{10}$，$P(X\geqslant 5)=\ee^{-5/10}=\ans{\ee^{-0.5}\approx 0.6065}$。\\
+（2）\textbf{先统一单位}：$15\sim 20$ 小时即 $900\sim 1200$ 分钟。指数分布 $E(X_i)=10,\, D(X_i)=1/\lambda^2=100$。总时间 $T=\sum_{i=1}^{100} X_i$ 满足 $E(T)=1000,\, D(T)=10000$，标准差 $100$。由中心极限定理：
+\[
+  P(900<T<1200) \approx \Phi\!\left(\frac{1200-1000}{100}\right) - \Phi\!\left(\frac{900-1000}{100}\right) = \Phi(2)-\Phi(-1) = \Phi(2)+\Phi(1)-1 = \ans{0.8185}.
+\]
+\end{exambox}
+
+\begin{exambox}{真题 5.3｜二项分布正态近似反求座位数 \examtag{2009商院期末 四 (12分)}}
+甲、乙两影院竞争 $1000$ 名观众，每位观众独立以 $1/2$ 的概率选择甲或乙。（1）若每院设 $525$ 座，求有人因无座离去的概率；（2）每院至少设多少座，才能使有人无座离去的概率小于 $1\%$？（$\Phi(1.581)\approx 0.9431,\, u_{0.005}\approx 2.576$）
+
+\medskip\noindent\textbf{【解】} 设去甲院人数 $N\sim B(1000,0.5)$，则 $E(N)=500,\, D(N)=250$。每院设 $m\ (\geqslant 500)$ 座时，有人离去即 $\{N>m\}\cup\{1000-N>m\}=\{|N-500|>m-500\}$。\\
+（1）由棣莫弗--拉普拉斯定理：$P(|N-500|>25)\approx 2\bigl[1-\Phi(25/\sqrt{250})\bigr]=2[1-\Phi(1.581)]\approx \ans{0.1138}$。\\
+（2）要求 $2\bigl[1-\Phi((m-500)/\sqrt{250})\bigr]<0.01 \iff \frac{m-500}{\sqrt{250}}>u_{0.005}=2.576 \implies m>500+40.73=540.73$，故至少设 \ans{541} 个座位。
+\end{exambox}
+
+\section{课后作业题全录与精简详解（习题五 1–10 题）}
+
+\begin{hwproblem}{5.1}{利用切比雪夫不等式证明大数定律 \examtag{09商院期末同题}}
+设 $\{X_k\}$ 为相互独立的随机变量序列，其分布律为 $P(X_k=\sqrt{\ln k})=P(X_k=-\sqrt{\ln k})=\frac{1}{2}$，$k=1,2,\dots$，试利用切比雪夫不等式证明 $\{X_k\}$ 服从大数定律。
+\hwproof
+先算各变量数字特征：$E(X_k)=\frac{1}{2}\sqrt{\ln k}-\frac{1}{2}\sqrt{\ln k}=0$，$D(X_k)=E(X_k^2)=\frac{1}{2}\ln k+\frac{1}{2}\ln k=\ln k$。令 $\bar{X}_n=\frac{1}{n}\sum_{k=1}^n X_k$，由独立性及 $\ln k \leqslant \ln n\ (1\leqslant k\leqslant n)$ 得
+\[
+  D(\bar{X}_n) = \frac{1}{n^2}\sum_{k=1}^n D(X_k) = \frac{1}{n^2}\sum_{k=1}^n \ln k \leqslant \frac{n\ln n}{n^2} = \frac{\ln n}{n}.
+\]
+对任意 $\varepsilon>0$，由切比雪夫不等式有 $0 \leqslant P(|\bar{X}_n|\geqslant \varepsilon) \leqslant \dfrac{D(\bar{X}_n)}{\varepsilon^2} \leqslant \dfrac{\ln n}{n\varepsilon^2} \xrightarrow{n\to\infty} 0$。故 \ans{\bar{X}_n \convP 0}，即 $\{X_k\}$ 服从大数定律。证毕。
+\end{hwproblem}
+
+\begin{hwproblem}{5.2}{利用大数定律求几何平均数的极限}
+设 $\{X_k\}$ 为独立同分布的随机变量序列，其公共分布为 $(0,1)$ 上均匀分布，令 $Y_n = \bigl(\prod_{i=1}^n X_i\bigr)^{1/n}$，证明存在常数 $C$，使得 $Y_n \convP C$。
+\hwproof
+由于 $X_i>0$ 几乎处处成立，取自然对数得 $\ln Y_n = \frac{1}{n}\sum_{i=1}^n \ln X_i$。令 $Z_i=\ln X_i$，因 $X_i\sim U(0,1)$，分部积分算得
+\[
+  E(Z_i)=\int_0^1 \ln x\dd x = [x\ln x-x]_0^1 = -1,\qquad E(Z_i^2)=\int_0^1 (\ln x)^2\dd x = 2 \implies D(Z_i)=2-(-1)^2=1<\infty.
+\]
+由独立同分布大数定律得 $\ln Y_n = \frac{1}{n}\sum_{i=1}^n Z_i \convP -1$。由指数函数连续性（连续映射定理），$Y_n = \ee^{\ln Y_n} \convP \ee^{-1}$，故存在常数 \ans{C=\ee^{-1}\approx 0.3679}。（注：由强大数定律亦有 $Y_n \xrightarrow{\text{a.s.}} \ee^{-1}$。）
+\end{hwproblem}
+
+\begin{hwproblem}{5.3}{抛掷均匀硬币确定所需次数（切比雪夫 vs CLT）}
+抛一枚均匀硬币，试用切比雪夫不等式、中心极限定理分别确定，至少抛多少次才能使出现正面向上的频率介于 $0.4\sim 0.6$ 的概率不小于 $0.9$。
+\hwsol
+设抛 $n$ 次正面次数 $S_n\sim B(n,1/2)$，频率 $F_n=S_n/n$，则 $E(F_n)=\frac{1}{2},\, D(F_n)=\frac{1}{4n}$。要求 $P(|F_n-\frac{1}{2}|<0.1)\geqslant 0.9$。
+\begin{enumerate}[label=\textbf{（\arabic*）}]
+  \item \textbf{切比雪夫不等式}：$P(|F_n-\frac{1}{2}|\geqslant 0.1)\leqslant \frac{D(F_n)}{0.1^2}=\frac{25}{n}$，故 $P(|F_n-\frac{1}{2}|<0.1)\geqslant 1-\frac{25}{n}$。令 $1-\frac{25}{n}\geqslant 0.9$，解得 \ans{n\geqslant 250}。
+  \item \textbf{中心极限定理}：由棣莫弗--拉普拉斯定理，$\frac{S_n-n/2}{\sqrt{n}/2}\approx N(0,1)$，于是
+  \[
+    P(0.4<F_n<0.6) = P\!\left(-0.2\sqrt{n}<\frac{S_n-n/2}{\sqrt{n}/2}<0.2\sqrt{n}\right) \approx 2\Phi(0.2\sqrt{n})-1 \geqslant 0.9.
+  \]
+  即 $\Phi(0.2\sqrt{n})\geqslant 0.95=\Phi(1.64485)$，解得 $n\geqslant (1.64485/0.2)^2 \approx 67.64$，近似取 \ans{n=68}（教材取 $u_{0.05}\approx 1.65$ 凑整得 $69$）。\par
+  {\footnotesize\color{njuSlate}〔精确二项核对〕因频率离散，经逐项计算 $n=62,67,68,69,76$ 对应精确概率为 $0.9020, 0.9136, 0.8857, 0.9088, 0.9154$：单点最小满足为 $62$，之后恒满足需 $n\geqslant 76$。}
+\end{enumerate}
+\end{hwproblem}
+
+\begin{hwproblem}{5.4}{100 个泊松随机变量之和的概率}
+设随机变量 $X$ 服从泊松分布，$P(X=k)=\frac{1}{k!}\ee^{-1}\ (k=0,1,2,\dots)$，做 $100$ 次独立试验获得 $X_1,\dots,X_{100}$，求 $P(X_1+\dots+X_{100}<120)$。
+\hwsol
+令 $S_{100}=\sum_{i=1}^{100} X_i$，由泊松可加性 $S_{100}\sim P(100)$，故 $E(S_{100})=D(S_{100})=100$，标准差 $10$。由中心极限定理，$\frac{S_{100}-100}{10}\approx N(0,1)$。
+\begin{itemize}
+  \item \textbf{按南大考场口径（不作连续性修正）}：$P(S_{100}<120)\approx \Phi\!\left(\frac{120-100}{10}\right)=\Phi(2)=\ans{0.9772}$。
+  \item \textbf{按作业原解（作 $0.5$ 连续性修正与精确值）}：$S_{100}<120 \iff S_{100}\leqslant 119$，修正后得 $\Phi\!\left(\frac{119.5-100}{10}\right)=\Phi(1.95)\approx \ans{0.9744}$；精确泊松求和 $\ee^{-100}\sum_{k=0}^{119}\frac{100^k}{k!}\approx 0.9718$。
+\end{itemize}
+\end{hwproblem}
+
+\begin{hwproblem}{5.5}{舍入误差之和的概率 \hottag\ \examtag{22-23/14-15真题原题}}
+计算器在进行加法运算时，将每个加数舍入成最靠近它的整数，设所有舍入误差相互独立且在 $(-0.5,0.5)$ 上服从均匀分布。（1）将 $1500$ 个数相加，求误差总和的绝对值大于 $15$ 的概率；（2）为使误差总和的绝对值小于 $10$ 的概率不小于 $0.96$，最多允许多少个数相加？
+\hwsol
+设每次舍入误差 $X_i\iid U(-0.5,0.5)$，则 $E(X_i)=0,\, D(X_i)=\frac{1^2}{12}=\frac{1}{12}$。总误差 $S_n=\sum_{i=1}^n X_i$ 满足 $E(S_n)=0,\, D(S_n)=\frac{n}{12}$，由中心极限定理 $\frac{S_n}{\sqrt{n/12}}\approx N(0,1)$。
+\begin{enumerate}[label=\textbf{（\arabic*）}]
+  \item $n=1500$ 时 $D(S_{1500})=125$，$\sigma_{S_{1500}}=\sqrt{125}\approx 11.1803$。故
+  \[
+    P(|S_{1500}|>15) \approx 2\Bigl[1-\Phi\!\Bigl(\frac{15}{\sqrt{125}}\Bigr)\Bigr] = 2[1-\Phi(1.3416)] \approx 2(1-0.9101) \approx \ans{0.1798}.
+  \]
+  （注：原书取 $\Phi(1.34)=0.9099$ 得 $0.1802$。）
+  \item 要求 $P(|S_n|<10)\approx 2\Phi\!\left(\frac{10}{\sqrt{n/12}}\right)-1\geqslant 0.96 \iff \Phi\!\left(\frac{10}{\sqrt{n/12}}\right)\geqslant 0.98$。查表得 $u_{0.02}\approx 2.05375$，从而 $\frac{10}{\sqrt{n/12}}\geqslant 2.05375 \implies n \leqslant 12\left(\frac{10}{2.05375}\right)^2\approx 284.5$，故最多允许 \ans{284} 个数相加。（注：原书答案误取 $u_{0.02}\approx 2$ 凑得 $300$；原 GPT 作业解答将区间 $(-0.5,0.5)$ 误抄为 $(-0.05,0.05)$ 致方差缩百倍，此处已按课本原题纠正，思路完全一致。）
+\end{enumerate}
+\end{hwproblem}
+
+\begin{hwproblem}{5.6}{泊松分布的销售量问题}
+商店出售某种大件商品，每周销量服从参数为 $\lambda=2$ 的泊松分布，各周销量相互独立，用中心极限定理计算 $50$ 周售出件数在 $90$ 件到 $110$ 件之间的概率。
+\hwsol
+设 $50$ 周总销量 $S_{50}=\sum_{i=1}^{50} X_i\sim P(100)$，则 $E(S_{50})=D(S_{50})=100$，标准差 $10$。由中心极限定理 $\frac{S_{50}-100}{10}\approx N(0,1)$：
+\begin{itemize}
+  \item \textbf{南大考场不作修正}：$P(90\leqslant S_{50}\leqslant 110)\approx \Phi(1)-\Phi(-1)=2\Phi(1)-1=\ans{0.6826}$。
+  \item \textbf{作业原解（作 $0.5$ 修正）}：$P(90\leqslant S_{50}\leqslant 110)\approx 2\Phi\!\left(\frac{110.5-100}{10}\right)-1=2\Phi(1.05)-1\approx \ans{0.7063}$（精确泊松值 $0.7065$）。
+\end{itemize}
+\end{hwproblem}
+
+\begin{hwproblem}{5.7}{1000 件产品中次品数不超过 60 的概率}
+某种元件次品率为 $0.05$，现任取 $1000$ 件，求其中次品数不超过 $60$ 的概率。
+\hwsol
+设次品数 $X\sim B(1000,0.05)$，则 $E(X)=50,\, D(X)=1000\times 0.05\times 0.95=47.5$，$\sigma=\sqrt{47.5}\approx 6.8920$。由棣莫弗--拉普拉斯定理：
+\begin{itemize}
+  \item \textbf{南大考场不作修正}：$P(X\leqslant 60)\approx \Phi\!\left(\frac{60-50}{\sqrt{47.5}}\right)=\Phi(1.451)\approx \ans{0.9266}$（原书 $0.926$）。
+  \item \textbf{作业原解（作 $0.5$ 修正）}：$P(X\leqslant 60)\approx \Phi\!\left(\frac{60.5-50}{\sqrt{47.5}}\right)=\Phi(1.5235)\approx \ans{0.9362}$（精确二项值 $0.9329$）。
+\end{itemize}
+\end{hwproblem}
+
+\begin{hwproblem}{5.8}{系统正常运行的概率}
+某系统由 $100$ 个独立工作的部件组成，运行时每个部件损坏的概率为 $0.1$，系统维持运行的必要条件是至少有 $85$ 个部件正常工作。（1）求系统正常运行的概率；（2）要使系统正常运行的概率达到 $0.98$，每个部件正常工作的概率应达到多少？
+\hwsol
+设正常工作部件数 $X\sim B(100,p)$。
+\begin{enumerate}[label=\textbf{（\arabic*）}]
+  \item $p=0.9$ 时 $E(X)=90,\, D(X)=9,\, \sigma=3$。不作修正得 $P(X\geqslant 85)\approx 1-\Phi\!\left(\frac{85-90}{3}\right)=\Phi(1.667)\approx \ans{0.9522}$；作业原解作 $0.5$ 修正得 $\Phi\!\left(\frac{90-84.5}{3}\right)=\Phi(1.8333)\approx 0.9666$（精确二项值 $0.9601$）。
+  \item 要求 $P(X\geqslant 85)\geqslant 0.98$，其中 $E(X)=100p,\, D(X)=100p(1-p)$，查表 $u_{0.02}\approx 2.05375$：
+  \[
+    \frac{100p-84.5}{\sqrt{100p(1-p)}} \geqslant 2.05375 \implies p\gtrsim 0.9052\quad(\text{不作修正用 }85\text{ 得 }p\gtrsim 0.9087\text{，精确二项解为 }0.9082).
+  \]
+  取两位小数或整数百分数，单部件正常概率至少应达到 \ans{0.91\; (91\%)}。
+\end{enumerate}
+\end{hwproblem}
+
+\begin{hwproblem}{5.9}{每盒至少需要多少只产品}
+某产品合格率为 $0.9$，问每盒中至少要装多少只产品，才能以 $95\%$ 的概率保证一盒内至少有 $100$ 只合格品。
+\hwsol
+设每盒装 $n$ 只，合格品数 $X\sim B(n,0.9)$，则 $E(X)=0.9n,\, D(X)=0.09n,\, \sigma=0.3\sqrt{n}$。要求 $P(X\geqslant 100)\geqslant 0.95$。由 $u_{0.05}\approx 1.64485$，作 $0.5$ 修正得
+\[
+  P(X\geqslant 100) \approx \Phi\!\left(\frac{0.9n-99.5}{0.3\sqrt{n}}\right)\geqslant 0.95 \iff 0.9n-0.4935\sqrt{n}-99.5\geqslant 0.
+\]
+令 $t=\sqrt{n}$ 解二次不等式得 $n\gtrsim 116.47$，即 $n\geqslant 117$（精确二项验算：$n=116$ 时概率 $0.9298<0.95$，$n=117$ 时 $0.9569>0.95$），故精确最小装盒数为 \ans{117\text{ 只}}。（注：若按南大考场不作 $0.5$ 修正、将 $99.5$ 换为 $100$，则解得 $n\gtrsim 117.04$，取整得原书答案 $118$ 只。）
+\end{hwproblem}
+
+\begin{hwproblem}{5.10}{6000 粒种子的良种比例估计}
+现从良种率为 $1/6$ 的种子中任取 $6000$ 粒，试以 $0.99$ 的概率推断，在这 $6000$ 粒种子中良种所占的比例与 $1/6$ 的差的绝对值不超过多少？相应的良种粒数在哪个范围内？
+\hwsol
+设良种数 $X\sim B(6000,1/6)$，则 $E(X)=1000,\, D(X)=6000\cdot\frac{1}{6}\cdot\frac{5}{6}=\frac{2500}{3}$；样本比例 $\hat{p}=X/6000$ 有 $E(\hat{p})=\frac{1}{6},\, D(\hat{p})=\frac{5}{216000}$。由中心极限定理与 $u_{0.005}\approx 2.5758$，要求 $P(|\hat{p}-\frac{1}{6}|\leqslant \varepsilon)\approx 0.99$，取
+\[
+  \varepsilon = 2.5758\sqrt{\frac{5}{216000}} \approx \ans{0.0124}.
+\]
+两边乘以 $6000$ 得 $|X-1000|\leqslant 74.36$，即 $925.64\leqslant X\leqslant 1074.36$。因 $X$ 为整数，良种数范围为 \ans{926\sim 1074\text{ 粒}}（精确二项概率 $0.99015$；原书写作开区间 $(925,1075)$，整数含义完全一致）。
+\end{hwproblem}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X}
+\toprule
+\multicolumn{4}{c}{\tblhead{第五章课后作业答案速查表}} \\
+\midrule
+1 & $\bar{X}_n\convP 0$（切比雪夫证） & 6 & 不修正 $0.6826$；修正 $0.7063$（精确 $0.7065$） \\
+2 & $C=\ee^{-1}$ & 7 & 不修正 $0.9266$；修正 $0.9362$（精确 $0.9329$） \\
+3 & 切比雪夫 $250$；CLT $68$（原书 $69$） & 8 & (1) $0.9522$/修正 $0.9666$；(2) $0.91\ (91\%)$ \\
+4 & 不修正 $0.9772$；修正 $0.9744$（精确 $0.9718$） & 9 & 精确 $117$ 只（不修正 $118$ 只） \\
+5 & (1) $0.1802$；(2) $284$（原书 $300$，已勘误） & 10 & 误差 $\le 0.0124$；良种 $926\sim 1074$ 粒 \\
+\bottomrule
+\end{tabularx}
+\end{center}

@@ -1,0 +1,475 @@
+\chapter{随机事件与概率}
+
+\begin{syllabusbox}
+\textbf{必考范围（期中同考纲，期末简答+大题约占 8–18 分）}：1.1 随机事件及其运算；1.2 事件的概率及性质（容斥、减法、对立）；1.3 古典概型；1.4 几何概率；1.5 条件概率、乘法公式、\textbf{全概率公式与贝叶斯公式}；1.6 独立性（第一、二部分：两事件与多事件独立性）；1.7 独立重复试验（伯努利概型）。\par
+\textbf{明确不考}：1.6 第三部分 \textbf{可靠性分析}（习题 1.31 标注 \outtag\ 完整保留，供选读）。\par
+\textbf{暑假笔记衔接（对应笔记第 1 章，pp.\,1–8）}：本章与你暑假笔记吻合度最高！已将你笔记中的核心直觉（抽签无关次序、全概率「分解至简单路径」、贝叶斯「由果溯因」、独立 $\neq$ 互不相容）全部融入，并顺手修正了笔记 p.\,1 划分互斥笔误（$A_i\cap A_j=\emptyset$）及课后作业原解第 28、29 题的两处误读。
+\end{syllabusbox}
+
+\section{随机事件、概率性质与古典/几何概型}
+
+\begin{definition}{事件运算与概率公理化定义}{prob-axioms}
+设样本空间为 $\Omega$，对每个事件 $A$ 赋予实数 $P(A)$，满足：\textbf{① 非负性} $P(A)\geqslant 0$；\textbf{② 规范性} $P(\Omega)=1$；\textbf{③ 可列可加性}：两两互不相容事件列 $A_1,A_2,\dots$ 有 $P\bigl(\bigcup_{i=1}^\infty A_i\bigr)=\sum_{i=1}^\infty P(A_i)$。
+\end{definition}
+
+\begin{propbox}[必背概率运算性质与德摩根律]
+\begin{itemize}
+  \item \textbf{对立与差}：$P(\bar{A})=1-P(A)$；\textbf{$P(A-B)=P(A\bar{B})=P(A)-P(AB)$}（仅当 $B\subset A$ 时才是 $P(A)-P(B)$！）。
+  \item \textbf{加法公式（容斥原理）}：$P(A\cup B)=P(A)+P(B)-P(AB)$；三事件：
+  \[
+    P(A\cup B\cup C)=P(A)+P(B)+P(C)-P(AB)-P(AC)-P(BC)+P(ABC).
+  \]
+  \item \textbf{德摩根律}：$\overline{A\cup B}=\bar{A}\bar{B}$，$\overline{AB}=\bar{A}\cup\bar{B}$（口诀：「长杠变短杠，开口换方向」）。
+  \item \textbf{古典概型与几何概型}：等可能有限样本点 $P(A)=\dfrac{k}{n}$；连续均匀区域 $P(A)=\dfrac{\text{有利区域测度（长度/面积/体积）}}{\text{总区域测度}}$。
+\end{itemize}
+\end{propbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Panel 1: Meeting problem |x-y| <= 20 in [0,60]^2 (summer notes p.4!)
+  \begin{axis}[
+    name=g1, width=5.2cm, height=4.4cm,
+    title={\sffamily\scriptsize\color{njuNavy}经典会面问题（$|x-y|\leqslant 20$）},
+    xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=65, ymin=0, ymax=65,
+    axis lines=left, xtick={0,20,60}, ytick={0,20,60},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\tiny,color=njuSlate}
+  ]
+    \fill[njuLightGray] (axis cs:0,0) rectangle (axis cs:60,60);
+    \fill[njuNavy!20] (axis cs:0,0) -- (axis cs:20,0) -- (axis cs:60,40) -- (axis cs:60,60) -- (axis cs:40,60) -- (axis cs:0,20) -- cycle;
+    \draw[njuNavy,thick] (axis cs:0,0) rectangle (axis cs:60,60);
+    \draw[curveA] (axis cs:0,20) -- (axis cs:40,60);
+    \draw[curveA] (axis cs:20,0) -- (axis cs:60,40);
+    \node[font=\tiny\sffamily\bfseries,njuNavy] at (axis cs:30,30) {$P=1-\frac{40^2}{60^2}=\frac{5}{9}$};
+  \end{axis}
+
+  % Panel 2: 22-23 Final Q1.1 XY < 0.5 in (0,1)^2
+  \begin{axis}[
+    name=g2, at={($(g1.east)+(0.85cm,0)$)}, anchor=west,
+    width=5.2cm, height=4.4cm,
+    title={\sffamily\scriptsize\color{njuPlum}22-23真题：$XY<0.5$},
+    xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=1.12, ymin=0, ymax=1.12,
+    axis lines=left, xtick={0,0.5,1}, ytick={0,0.5,1},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\tiny,color=njuSlate}
+  ]
+    \fill[njuPlum!18] (axis cs:0,0) rectangle (axis cs:0.5,1);
+    \addplot[name path=hyp, curveB, domain=0.5:1, samples=50] {0.5/x};
+    \addplot[name path=b2, draw=none, domain=0.5:1] {0};
+    \addplot[fill=njuPlum!18, draw=none] fill between[of=hyp and b2];
+    \draw[njuNavy,thick] (axis cs:0,0) rectangle (axis cs:1,1);
+    \draw[dashguide] (axis cs:0.5,0) -- (axis cs:0.5,1);
+    \node[font=\tiny\sffamily\bfseries,njuPlum] at (axis cs:0.32,0.45) {$S=\frac{1+\ln 2}{2}$};
+    \node[font=\tiny,njuPlum] at (axis cs:0.78,0.82) {$xy=\frac{1}{2}$};
+  \end{axis}
+
+  % Panel 3: HW 1.12 q <= p^2 / 4 in [-1,1]^2
+  \begin{axis}[
+    name=g3, at={($(g2.east)+(0.85cm,0)$)}, anchor=west,
+    width=5.2cm, height=4.4cm,
+    title={\sffamily\scriptsize\color{njuTeal}习题 1.12：实根 $q\leqslant p^2/4$},
+    xlabel={$p$}, ylabel={$q$}, xmin=-1.15, xmax=1.15, ymin=-1.15, ymax=1.15,
+    axis lines=middle, xtick={-1,1}, ytick={-1,1},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\tiny,color=njuSlate}
+  ]
+    \addplot[name path=par, curveC, domain=-1:1, samples=50] {x*x/4};
+    \addplot[name path=bot, draw=none, domain=-1:1] {-1};
+    \addplot[fill=njuTeal!18, draw=none] fill between[of=par and bot];
+    \draw[njuNavy,thick] (axis cs:-1,-1) rectangle (axis cs:1,1);
+    \node[font=\tiny\sffamily\bfseries,njuTeal] at (axis cs:0,-0.55) {$P=\frac{13/6}{4}=\frac{13}{24}$};
+    \node[font=\tiny,njuTeal] at (axis cs:0.55,0.42) {$q=\frac{p^2}{4}$};
+  \end{axis}
+\end{tikzpicture}
+\caption{几何概型三大经典区域图（会面问题、22–23 统考真题、习题 1.12）：先画总区域框，再用不等式切出有利阴影}
+\end{figure}
+
+\section{条件概率、全概率公式、贝叶斯公式与独立性 \hottag}
+
+\begin{theorem}{条件概率、全概率与贝叶斯公式}{total-bayes}
+设 $P(B)>0$，定义条件概率 $P(A\mid B)=\dfrac{P(AB)}{P(B)}$，从而得乘法公式 $P(AB)=P(B)P(A\mid B)$。\\
+若 $B_1,B_2,\dots,B_n$ 构成样本空间 $\Omega$ 的一个\textbf{完备事件组（划分）}（即 $B_i B_j=\emptyset\,(i\neq j)$ 且 $\bigcup_{i=1}^n B_i=\Omega$，$P(B_i)>0$），则对任意事件 $A$：
+\begin{align*}
+  \textbf{全概率公式：}\; P(A) &= \sum_{i=1}^n P(B_i)P(A\mid B_i), \\
+  \textbf{贝叶斯公式：}\; P(B_k\mid A) &= \frac{P(B_k)P(A\mid B_k)}{\sum_{i=1}^n P(B_i)P(A\mid B_i)}\quad \bigl(P(A)>0\bigr).
+\end{align*}
+\end{theorem}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  % Left: Partition Omega into B1..B4 sliced by A
+  \begin{scope}
+    \fill[njuNavyBg] (0,0) rectangle (6.2,3.1);
+    \draw[njuNavy,thick,rounded corners=2pt] (0,0) rectangle (6.2,3.1);
+    \draw[njuNavy!70,thick] (1.55,0) -- (1.55,3.1);
+    \draw[njuNavy!70,thick] (3.10,0) -- (3.10,3.1);
+    \draw[njuNavy!70,thick] (4.65,0) -- (4.65,3.1);
+    % Event A oval
+    \begin{scope}
+      \clip (0,0) rectangle (6.2,3.1);
+      \fill[njuPlum!22] (3.1,1.55) ellipse (2.55 and 0.92);
+      \fill[njuAmber!35] (1.55,0) rectangle (3.10,3.1);
+    \end{scope}
+    % Re-clip cleanly to highlight B2 cap A
+    \fill[njuNavyBg] (1.55,0) rectangle (3.10,3.1);
+    \begin{scope}
+      \clip (1.55,0) rectangle (3.10,3.1);
+      \fill[njuAmber!38] (3.1,1.55) ellipse (2.55 and 0.92);
+    \end{scope}
+    \draw[njuNavy,thick,rounded corners=2pt] (0,0) rectangle (6.2,3.1);
+    \draw[njuNavy!70,thick] (1.55,0) -- (1.55,3.1) (3.10,0) -- (3.10,3.1) (4.65,0) -- (4.65,3.1);
+    \draw[njuPlum,very thick] (3.1,1.55) ellipse (2.55 and 0.92);
+    \node[font=\sffamily\scriptsize\bfseries,njuNavy] at (0.78,2.72) {$B_1$};
+    \node[font=\sffamily\scriptsize\bfseries,njuAmber] at (2.32,2.72) {$B_2$};
+    \node[font=\sffamily\scriptsize\bfseries,njuNavy] at (3.88,2.72) {$B_3$};
+    \node[font=\sffamily\scriptsize\bfseries,njuNavy] at (5.42,2.72) {$B_4$};
+    \node[font=\sffamily\scriptsize\bfseries,njuAmber!90!black] at (2.32,1.55) {$AB_2$};
+    \node[font=\sffamily\scriptsize\bfseries,njuPlum] at (5.15,1.55) {$A$};
+    \node[font=\sffamily\scriptsize,njuSlate] at (3.1,-0.35) {全概率：$A$ 被切分为 $AB_1+\dots+AB_4$};
+  \end{scope}
+
+  % Right: Cause -> Effect (Total Prob) vs Effect -> Cause (Bayes)
+  \begin{scope}[shift={(7.4,0.1)}]
+    \node[flownode,minimum width=1.9cm] (b1) at (0,2.55) {原因 $B_1$};
+    \node[flownodeGold,minimum width=1.9cm] (b2) at (0,1.50) {原因 $B_2$};
+    \node[flownode,minimum width=1.9cm] (b3) at (0,0.45) {原因 $B_3$};
+    \node[flownodePlum,minimum width=2.2cm,minimum height=1.2cm] (a) at (4.5,1.50) {\textbf{结果 $A$}\\$P(A)=\sum P(B_i)P(A|B_i)$};
+    \draw[flowarrow] (b1.east) -- node[above,sloped,font=\tiny]{$P(A|B_1)$} (a.west);
+    \draw[flowarrow,njuAmber] (b2.east) -- node[above,font=\tiny,njuAmber]{$P(A|B_2)$} (a.west);
+    \draw[flowarrow] (b3.east) -- node[below,sloped,font=\tiny]{$P(A|B_3)$} (a.west);
+    \draw[-{Stealth[length=5pt]},dashed,very thick,njuTeal] (a.south) .. controls (3.8,-0.55) and (1.4,-0.55) .. (b3.south) node[midway,below=2pt,font=\scriptsize\sffamily\bfseries,njuTeal]{贝叶斯：由果溯因 $P(B_k\mid A)$};
+  \end{scope}
+\end{tikzpicture}
+\caption{全概率划分剖面图与贝叶斯「由果溯因」路径图（重绘自暑假笔记 p.\,6）}
+\end{figure}
+
+\begin{definition}{事件独立性与伯努利概型}{indep-bern}
+\begin{enumerate}
+  \item 两事件 $A,B$ \textbf{相互独立} $\iff P(AB)=P(A)P(B)$（此时 $(A,\bar{B}),(\bar{A},B),(\bar{A},\bar{B})$ 亦独立）。
+  \item 三事件 $A,B,C$ \textbf{相互独立}必须同时满足\textbf{两两独立}（$3$ 式）以及 \textbf{$P(ABC)=P(A)P(B)P(C)$}（共 $4$ 式！两两独立推不出相互独立，见习题 1.29）。
+  \item \textbf{$n$ 重伯努利试验}：独立重复 $n$ 次、每次成功概率 $p$，恰成功 $k$ 次的概率为 $P_n(k)=\binom{n}{k}p^k(1-p)^{n-k}$。
+\end{enumerate}
+\end{definition}
+
+\begin{warnbox}[第一章高频排雷（整合参考图题型 1 与暑假笔记 p.\,7）]
+\textbf{① 独立 $\neq$ 互不相容}：若 $P(A)>0,P(B)>0$，互不相容意味着 $P(AB)=0\neq P(A)P(B)$，恰恰最不独立！\\
+\textbf{② 抽签无关次序}：不放回依次抽取时，第 $k$ 个人中签的概率永远与第 1 个人相同（对称性秒算，如习题 1.19、1.23）。\\
+\textbf{③ 多局制胜题（如 5 局 3 胜）}：不能直接套二项分布 $P(X\geqslant 3)$ 算第 3 局——不对，其实若补齐 5 局与「先赢 3 局即停」等价，\textbf{分终局拆项}（恰第 $3,4,5$ 局终结）最清晰且绝不重不漏！
+\end{warnbox}
+
+\section{统考高频真题精讲}
+
+\begin{exambox}{真题 1.1｜条件概率 + 经典骰子 \examtag{24-25期末A 一.1 (8分)}}
+掷三个均匀的骰子。已知掷出的点数各不相同，问最大点数恰为 $6$ 的概率？
+
+\medskip\noindent\textbf{【解】} 记 $A=\{\text{三点数互异}\}$，$B=\{\text{最大点数恰为 }6\}$。$A$ 含 $6\times 5\times 4=120$ 个等可能样本点（或 $\binom{6}{3}=20$ 组无序组合）；$AB$ 即三个互异点数中含 $6$，有 $3\times 5\times 4=60$ 个（或 $\binom{5}{2}=10$ 组）。故 $P(B\mid A)=\frac{60}{120}=\ans{\frac{1}{2}}$。
+\end{exambox}
+
+\begin{exambox}{真题 1.2｜全概率反求参数最小值 \examtag{24-25期末A 一.2 (8分)}}
+某场战斗调甲、乙两部队参加，每支部队按时赶到的概率均为 $\alpha$（独立）。仅一支部队参加时胜率 $0.4$；两支部队均参加必胜；均未赶到必败。若要以 $0.9$ 以上概率取胜，求 $\alpha$ 最小值。
+
+\medskip\noindent\textbf{【解】} 赶到部队数 $K\sim B(2,\alpha)$，由全概率公式：$P(\text{胜})=0\cdot(1-\alpha)^2+0.4\cdot 2\alpha(1-\alpha)+1\cdot\alpha^2=0.2\alpha^2+0.8\alpha$。解 $0.2\alpha^2+0.8\alpha\geqslant 0.9 \iff 2\alpha^2+8\alpha-9\geqslant 0$，取正根得 $\alpha_{\min}=\ans{\frac{\sqrt{34}-4}{2}\approx 0.9155}$。
+\end{exambox}
+
+\begin{exambox}{真题 1.3｜二项分布 + 全概率 + 贝叶斯 \examtag{23秋期末A 二 (10分)}\ \examtag{同源习题 1.22}}
+高射炮向敌机连发三弹，各弹独立且命中率均为 $0.3$。敌机中一、二、三弹坠毁概率分别为 $0.2,\,0.6,\,1$。求：（1）敌机坠毁概率；（2）若敌机坠毁，求它被击中两弹的概率。
+
+\medskip\noindent\textbf{【解】} 中弹数 $K\sim B(3,0.3)$，得 $P(A_1)=3(0.3)(0.7)^2=0.441$，$P(A_2)=3(0.3)^2(0.7)=0.189$，$P(A_3)=0.3^3=0.027$。\\
+（1）全概率：$P(B)=0.441\times 0.2+0.189\times 0.6+0.027\times 1=\ans{0.2286}$。\\
+（2）贝叶斯：$P(A_2\mid B)=\dfrac{0.189\times 0.6}{0.2286}=\ans{\frac{63}{127}\approx 0.4961}$。
+\end{exambox}
+
+\begin{exambox}{真题 1.4｜五局三胜制伯努利概型 \examtag{23秋期末A 一.3 (5分)}}
+甲乙打乒乓球，每局甲胜率 $\frac{2}{3}$、乙胜率 $\frac{1}{3}$，采用 $5$ 局 $3$ 胜制，求甲最终获胜的概率。
+
+\medskip\noindent\textbf{【解】} 按终局分三类（终局必甲胜）：$P=\bigl(\frac{2}{3}\bigr)^3+\binom{3}{2}\bigl(\frac{2}{3}\bigr)^2\frac{1}{3}\cdot\frac{2}{3}+\binom{4}{2}\bigl(\frac{2}{3}\bigr)^2\bigl(\frac{1}{3}\bigr)^2\cdot\frac{2}{3}=\frac{8}{27}+\frac{8}{27}+\frac{16}{81}=\ans{\frac{64}{81}}$。
+\end{exambox}
+
+\section{课后作业题全录与精简详解（习题一 1–37 题）}
+
+\begin{hwproblem}{1.1}{射击事件表示}
+某人向目标射击 $3$ 次，第 $i$ 次命中为 $A_i$，用 $A_i$ 运算表示：（1）只有第一次命中；（2）目标被命中；（3）至多命中一次；（4）至多命中两次；（5）至少命中两次。
+\hwsol
+（1）\ans{A_1\bar{A}_2\bar{A}_3}；（2）\ans{A_1\cup A_2\cup A_3}；（3）\ans{\bar{A}_1\bar{A}_2\bar{A}_3\cup A_1\bar{A}_2\bar{A}_3\cup\bar{A}_1 A_2\bar{A}_3\cup\bar{A}_1\bar{A}_2 A_3}；（4）即不同时三次命中：\ans{\overline{A_1A_2A_3}}；（5）\ans{A_1A_2\cup A_1A_3\cup A_2A_3}。
+\end{hwproblem}
+
+\begin{hwproblem}{1.2}{同专业选人概率}
+$36$ 个大学生中英语 $12$、电子 $10$、计算机 $8$、金融 $6$ 人，任选 $2$ 人，求两人专业相同的概率。
+\hwsol
+总选法 $\binom{36}{2}=630$；同专业选法 $\binom{12}{2}+\binom{10}{2}+\binom{8}{2}+\binom{6}{2}=66+45+28+15=154$，故 $P=\frac{154}{630}=\ans{\frac{11}{45}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.3}{油漆发货超几何概型}
+仓库有白漆 $10$、黑漆 $4$、红漆 $3$ 共 $17$ 桶（标签脱落），顾客订白 $4$、黑 $3$、红 $2$ 共 $9$ 桶，随机发货，求如数得到的概率。
+\hwsol
+$P=\dfrac{\binom{10}{4}\binom{4}{3}\binom{3}{2}}{\binom{17}{9}}=\dfrac{210\times 4\times 3}{24310}=\dfrac{2520}{24310}=\ans{\frac{252}{2431}\approx 0.1037}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.4}{两枚骰子坐标落圆内}
+抛两枚骰子，以点数 $(m,n)$ 为坐标，求落入圆 $x^2+y^2=19$ 内的概率。
+\hwsol
+总计 $36$ 个等可能点，满足 $m^2+n^2<19$ 的枚举：$m=1\,(n=1,2,3,4$ 共 $4$ 个$)$；$m=2\,(n=1,2,3$ 共 $3$ 个$)$；$m=3\,(n=1,2,3$ 共 $3$ 个$)$；$m=4\,(n=1$ 共 $1$ 个$)$，合计 $11$ 个，故 \ans{P=\frac{11}{36}}。
+\end{hwproblem}
+
+\begin{hwproblem}{1.5}{球入盒子模型}
+将 $n$ 只小球随机放入 $N$ 个盒子（$N\geqslant n$），求某指定盒子恰有 $m$ 个球的概率。
+\hwsol
+每球独立等可能落入指定盒子的概率为 $\frac{1}{N}$，故该盒球数 $X\sim B\bigl(n,\frac{1}{N}\bigr)$，从而\\ \ans{P(X=m)=\binom{n}{m}\Bigl(\frac{1}{N}\Bigr)^m\Bigl(1-\frac{1}{N}\Bigr)^{n-m}}。
+\end{hwproblem}
+
+\begin{hwproblem}{1.6}{次品铆钉装同部件}
+$50$ 只铆钉中 $3$ 只弱铆钉；$10$ 个部件各装 $3$ 只，同部件全装弱铆钉则不合格。随机取用，求恰有 $1$ 个部件不合格的概率。
+\hwsol
+把最终位置看作 $50$ 个槽位（前 $30$ 位构成 $10$ 个部件，后 $20$ 位不用）。$3$ 只弱铆钉的总位次 $\binom{50}{3}=19600$，同占某一部件有 $10$ 种，故 $P=\frac{10}{19600}=\ans{\frac{1}{1960}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.7}{乘积被 10 整除（容斥原理）}
+从 $1\sim 9$ 有放回取 $n$ 个数，求乘积能被 $10$ 整除的概率。
+\hwsol
+被 $10$ 整除即同时含因子 $5$（只有数字 $5$）与因子 $2$（偶数 $2,4,6,8$ 共 $4$ 个）。用容斥原理：
+\[
+  P = 1 - P(\text{无 }5) - P(\text{无偶数}) + P(\text{既无 }5\text{又无偶数}) = \ans{1 - \Bigl(\frac{8}{9}\Bigr)^n - \Bigl(\frac{5}{9}\Bigr)^n + \Bigl(\frac{4}{9}\Bigr)^n}.
+\]
+\end{hwproblem}
+
+\begin{hwproblem}{1.8}{三数之和被 3 整除}
+从 $1\sim 30$ 任选三个不同整数，求三数之和能被 $3$ 整除的概率。
+\hwsol
+按模 $3$ 余数 $0,1,2$ 各有 $10$ 个数。和被 $3$ 整除须余数组合为 $(0,0,0),(1,1,1),(2,2,2)$ 或 $(0,1,2)$，有利选法 $3\binom{10}{3}+10^3=1360$，总选法 $\binom{30}{3}=4060$，故 $P=\frac{1360}{4060}=\ans{\frac{68}{203}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.9}{三事件都不发生的概率}
+已知 $P(A)=P(B)=P(C)=\frac{1}{4}$，$P(AC)=P(BC)=\frac{1}{16}$，$P(A-B)=\frac{1}{4}$，求 $A,B,C$ 都不发生的概率。
+\hwsol
+由 $P(A-B)=P(A)-P(AB)=\frac{1}{4}=P(A)$ 知 $P(AB)=0$，故 $P(ABC)=0$。由三事件容斥公式：$P(A\cup B\cup C)=\frac{1}{4}+\frac{1}{4}+\frac{1}{4}-0-\frac{1}{16}-\frac{1}{16}+0=\frac{5}{8}$，于是都不发生概率为 $1-\frac{5}{8}=\ans{\frac{3}{8}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.10}{两天旅游下雨问题}
+外出旅游 $2$ 天，第一天下雨概率 $0.6$（$A$），第二天下雨 $0.3$（$B$），两天都下 $0.1$（$AB$）。求（1）至少一天下；（2）两天都不下；（3）至少一天不下；（4）第一天下第二天不下；（5）恰一天下。
+\hwsol
+（1）$P(A\cup B)=0.6+0.3-0.1=\ans{0.8}$；（2）$1-0.8=\ans{0.2}$；（3）$1-P(AB)=1-0.1=\ans{0.9}$；（4）$P(A\bar{B})=P(A)-P(AB)=\ans{0.5}$；（5）$P(A\bar{B})+P(\bar{A}B)=(0.6-0.1)+(0.3-0.1)=\ans{0.7}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.11}{不能被 6 和 8 整除}
+从 $1\sim 2000$ 任取一整数，求不能被 $6$ 也不能被 $8$ 整除的概率。
+\hwsol
+被 $6,8,24$ 整除的个数分别为 $\lfloor 2000/6\rfloor=333$、$\lfloor 2000/8\rfloor=250$、$\lfloor 2000/24\rfloor=83$。被 $6$ 或 $8$ 整除共 $333+250-83=500$ 个，都不能整除有 $1500$ 个，故 $P=\frac{1500}{2000}=\ans{\frac{3}{4}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.12}{二次方程有实根的概率（几何概型，见图 1.1 右）}
+$(p,q)$ 在 $|p|\leqslant 1, |q|\leqslant 1$ 内等可能出现，求 $x^2+px+q=0$ 有实根的概率。
+\hwsol
+判别式 $\Delta=p^2-4q\geqslant 0\iff q\leqslant p^2/4$。总面积 $4$，有利面积 $S=\int_{-1}^1(1+\frac{p^2}{4})\dd p=2+\frac{1}{6}=\frac{13}{6}$，故 $P=\frac{13/6}{4}=\ans{\frac{13}{24}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.13}{折线段构成三角形（几何概型）}
+将线段 $(0,2a)$ 任意折成 $3$ 折，求能构成三角形的概率。
+\hwsol
+设排序后两折点为 $0<x<y<2a$，三段长 $x,\, y-x,\, 2a-y$。构成三角形当且仅当每段均小于半周长 $a$，即 $0<x<a$ 且 $a<y<x+a$。总域 $0<x<y<2a$ 面积 $\frac{1}{2}(2a)^2=2a^2$，有利面积 $\int_0^a [(x+a)-a]\dd x=\frac{a^2}{2}$，故 $P=\frac{a^2/2}{2a^2}=\ans{\frac{1}{4}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.14}{条件概率运算}
+已知 $P(B)=\frac{2}{5},\, P(B-A)=\frac{1}{3},\, P(A\cup B)=\frac{3}{4}$，求 $P(B\mid A)$。
+\hwsol
+由 $P(AB)=P(B)-P(B-A)=\frac{2}{5}-\frac{1}{3}=\frac{1}{15}$ 及 $P(A)=P(A\cup B)-P(B-A)=\frac{3}{4}-\frac{1}{3}=\frac{5}{12}$，得 $P(B\mid A)=\frac{1/15}{5/12}=\ans{\frac{4}{25}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.15}{条件概率与德摩根律}
+已知 $P(A)=\frac{1}{4},\, P(B\mid A)=\frac{1}{3},\, P(A\mid B)=\frac{1}{2}$，求 $P(\bar{A}\bar{B})$。
+\hwsol
+$P(AB)=P(A)P(B\mid A)=\frac{1}{12}$；由 $\frac{P(AB)}{P(B)}=\frac{1}{2}$ 得 $P(B)=\frac{1}{6}$。故 $P(A\cup B)=\frac{1}{4}+\frac{1}{6}-\frac{1}{12}=\frac{1}{3}$，$P(\bar{A}\bar{B})=1-\frac{1}{3}=\ans{\frac{2}{3}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.16}{抽次品条件概率}
+$10$ 件产品中有 $4$ 件次品，任取 $2$ 件，已知至少有 $1$ 件次品，求两件都是次品的概率。
+\hwsol
+「至少一件次品」共 $\binom{10}{2}-\binom{6}{2}=45-15=30$ 种；「两件皆次品」有 $\binom{4}{2}=6$ 种，故所求条件概率为 $\frac{6}{30}=\ans{\frac{1}{5}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.17}{条件概率不等式与独立性证明}
+（1）已知 $P(A)=a, P(B)=b$，证明 $P(A\mid B)\geqslant\frac{a+b-1}{b}$；（2）若 $P(A\mid B)+P(\bar{A}\mid\bar{B})=1$，证明 $A,B$ 独立。
+\hwproof
+（1）由 $P(A\cup B)=a+b-P(AB)\leqslant 1$ 得 $P(AB)\geqslant a+b-1$，当 $b>0$ 时两边除以 $b$ 即得 $P(A\mid B)\geqslant\frac{a+b-1}{b}$。\\
+（2）因 $P(\bar{A}\mid\bar{B})=1-P(A\mid\bar{B})$，条件化为 $P(A\mid B)=P(A\mid\bar{B})$，设公共值为 $c$。由全概率公式 $P(A)=cP(B)+cP(\bar{B})=c=P(A\mid B)$，故 $P(AB)=P(A)P(B)$，$A,B$ 相互独立。证毕。
+\end{hwproblem}
+
+\begin{hwproblem}{1.18}{三车间次品（全概率 + 贝叶斯）}
+甲、乙、丙车间产量占 $25\%,35\%,40\%$，次品率 $5\%,4\%,2\%$。任取一件：（1）求次品概率；（2）已知次品，求来自甲车间概率。
+\hwsol
+设 $A$ 为次品，$B_1,B_2,B_3$ 为三车间。（1）全概率：$P(A)=0.25\times 0.05+0.35\times 0.04+0.40\times 0.02=\ans{0.0345}$。（2）贝叶斯：$P(B_1\mid A)=\frac{0.25\times 0.05}{0.0345}=\ans{\frac{25}{69}\approx 0.3623}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.19}{两轮乒乓球取新球（巧妙对称解！）}
+盒中有 $9$ 新 $3$ 旧共 $12$ 只球，每轮取 $3$ 只用后变旧放回。求第二轮取出的 $3$ 只都是新球的概率。
+\hwsol
+第二轮取出 $3$ 只仍未使用过的新球，等价于：① 第二轮这 $3$ 只原本都属于 $9$ 只新球（概率 $\frac{\binom{9}{3}}{\binom{12}{3}}$）；② 给定这 $3$ 只，第一轮须避开它们从余下 $9$ 只中取 $3$ 只（概率 $\frac{\binom{9}{3}}{\binom{12}{3}}$）。故 $P=\bigl(\frac{\binom{9}{3}}{\binom{12}{3}}\bigr)^2=\bigl(\frac{84}{220}\bigr)^2=\ans{\frac{441}{3025}\approx 0.1458}$。（用全概率按第一轮新球数 $0,1,2,3$ 展开结果完全相同！）
+\end{hwproblem}
+
+\begin{hwproblem}{1.20}{元件抽检出厂（全概率 + 贝叶斯）}
+每盒 $20$ 只元件，含 $0,1,2$ 只次品的概率为 $0.8, 0.1, 0.1$；抽检 $4$ 只无次品即可出厂。（1）求可出厂概率；（2）已知出厂，求无次品概率。
+\hwsol
+设次品数为 $D$，条件通过率分别为 $1$、$\frac{\binom{19}{4}}{\binom{20}{4}}=\frac{4}{5}$、$\frac{\binom{18}{4}}{\binom{20}{4}}=\frac{12}{19}$。\\
+（1）$P(\text{通过})=0.8+0.1\times\frac{4}{5}+0.1\times\frac{12}{19}=\ans{\frac{448}{475}\approx 0.9432}$；（2）$P(D=0\mid\text{通过})=\frac{0.8}{448/475}=\ans{\frac{95}{112}\approx 0.8482}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.21}{裁判三张卡片（红红、黄黄、红黄）}
+三张卡片为 $RR, YY, RY$，任抽一张出示一面见红，求另一面为黄的概率。
+\hwsol
+共有 $3$ 个等可能被展示的红面（$RR$ 占 $2$ 个，$RY$ 占 $1$ 个），仅 $RY$ 的红面背面为黄，故 \ans{P=\frac{1}{3}}。
+\end{hwproblem}
+
+\begin{hwproblem}{1.22}{三门火炮击落敌机}
+甲乙丙独立各射 $1$ 炮，命中率 $0.4, 0.5, 0.65$。敌机中 $1,2,3$ 炮被击落概率为 $0.4, 0.8, 1$，求被击落概率。
+\hwsol
+设中弹数为 $N$：$P(N=0)=0.6\cdot 0.5\cdot 0.35=0.105$；$P(N=1)=0.4(0.5)(0.35)+0.6(0.5)(0.35)+0.6(0.5)(0.65)=0.37$；$P(N=3)=0.4\cdot 0.5\cdot 0.65=0.13$；故 $P(N=2)=1-0.105-0.37-0.13=0.395$。由全概率公式 $P(\text{击落})=0.37(0.4)+0.395(0.8)+0.13=\ans{0.594}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.23}{甲乙两袋转丙袋取白球}
+甲袋 $4$ 白 $6$ 红，乙袋 $5$ 白 $5$ 红；从甲取 $2$ 球、乙取 $1$ 球入丙袋，再从丙袋取 $1$ 球，求取白球概率。
+\hwsol
+从丙袋任取 $1$ 球，有 $\frac{2}{3}$ 概率取到甲袋来的球（白球率 $\frac{4}{10}=\frac{2}{5}$），$\frac{1}{3}$ 概率取到乙袋来的球（白球率 $\frac{1}{2}$）。由全概率公式：$P=\frac{2}{3}\cdot\frac{2}{5}+\frac{1}{3}\cdot\frac{1}{2}=\frac{4}{15}+\frac{1}{6}=\ans{\frac{13}{30}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.24}{独立事件概率方程 I}
+$A,B$ 独立，至少发生一个概率 $\frac{8}{9}$，$A$ 发生 $B$ 不发生概率 $\frac{5}{9}$，求 $P(A)$。
+\hwsol
+设 $P(A)=a, P(B)=b$。由 $P(A\cup B)=P(B)+P(A\bar{B})$ 得 $b+\frac{5}{9}=\frac{8}{9}\implies b=\frac{1}{3}$。再由 $a(1-b)=\frac{5}{9}\implies \frac{2}{3}a=\frac{5}{9}\implies \ans{P(A)=\frac{5}{6}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.25}{独立事件概率方程 II}
+$A,B$ 独立，都不发生概率 $\frac{1}{9}$，$P(A\bar{B})=P(\bar{A}B)$，求 $P(A)$。
+\hwsol
+由 $a(1-b)=b(1-a)$ 得 $a=b$；代入 $(1-a)(1-b)=(1-a)^2=\frac{1}{9}$，解得 $1-a=\frac{1}{3}\implies \ans{P(A)=\frac{2}{3}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.26}{火炮独立射击配炮数}
+每门火炮命中率 $0.6$（独立）。（1）$3$ 门各射一弹求命中目标概率；（2）至少配多少门才能以 $99\%$ 概率命中？
+\hwsol
+（1）$P=1-0.4^3=1-0.064=\ans{0.936}$。（2）要求 $1-0.4^n\geqslant 0.99\iff 0.4^n\leqslant 0.01$；因 $0.4^5=0.01024>0.01$、$0.4^6=0.004096<0.01$，至少配 \ans{6\text{ 门炮}}。
+\end{hwproblem}
+
+\begin{hwproblem}{1.27}{一月生日人数下界}
+每人生日在各月等可能且独立，至少一人在一月的概率 $\geqslant 0.96$，问至少多少人？
+\hwsol
+要求 $1-\bigl(\frac{11}{12}\bigr)^n\geqslant 0.96 \iff \bigl(\frac{11}{12}\bigr)^n\leqslant 0.04 \iff n\geqslant \frac{\ln 0.04}{\ln(11/12)}\approx 36.994$，故至少 \ans{37\text{ 人}}。
+\end{hwproblem}
+
+\begin{hwproblem}{1.28}{连过两关游戏成功概率（含 GPT 作业原解重要勘误！）}
+某游戏共有独立的 $5$ 关，\textbf{连过 $2$ 关}则成功，每关通过概率为 $\frac{1}{2}$，求过关成功的概率。
+\hwsol
+$5$ 关胜负共 $2^5=32$ 种等可能序列（记 $1$ 胜 $0$ 负）。求对立事件「不存在相邻两个 $1$（未连过 $2$ 关）」的序列数：含零个 $1$ 有 $1$ 种；含一个 $1$ 有 $5$ 种；含两个不相邻 $1$ 有 $\binom{4}{2}=6$ 种；含三个不相邻 $1$ 仅 `10101` $1$ 种，共 $1+5+6+1=13$ 种。故连过 $2$ 关成功的概率为
+\[
+  P = 1 - \frac{13}{32} = \ans{\frac{19}{32} = 0.59375}.
+\]
+{\footnotesize\color{njuAmber}〔原作业勘误〕原 GPT 作业解答误将原题读作「$p=1/3$、至少过 $2$ 关」而算得 $131/243$，此处已按教材原题「$p=1/2$、连过 $2$ 关」修正。}
+\end{hwproblem}
+
+\begin{hwproblem}{1.29}{两两独立但不相互独立（含细节修正）}
+抛两个骰子，$A=\{\text{1号奇数}\},\; B=\{\text{2号奇数}\},\; C=\{\text{点数和为奇数}\}$，验证 $A,B,C$ 两两独立但不相互独立。
+\hwsol
+易知 $P(A)=P(B)=P(C)=\frac{1}{2}$。验证两两独立：$P(AB)=\frac{1}{4}=P(A)P(B)$；$AC=\{\text{1号奇、2号偶}\}$ 占 $9/36=\frac{1}{4}=P(A)P(C)$；同理 $P(BC)=\frac{1}{4}=P(B)P(C)$，故\anstext{两两独立}。但 $ABC=\emptyset$（两奇数之和必为偶数，不可能为奇数），于是 $P(ABC)=0\neq \frac{1}{8}=P(A)P(B)P(C)$，故\anstext{不相互独立}。（注：若 $C$ 改取和为偶数，则 $P(ABC)=\frac{1}{4}\neq\frac{1}{8}$，结论相同。）
+\end{hwproblem}
+
+\begin{hwproblem}{1.30}{连续投篮求至多投中一次}
+某人连投 $4$ 次至少投中 $1$ 次概率为 $\frac{80}{81}$，若连投 $5$ 次，求至多投中 $1$ 次的概率。
+\hwsol
+设不中率为 $q=1-p$，由 $1-q^4=\frac{80}{81}\implies q^4=\frac{1}{81}\implies q=\frac{1}{3},\, p=\frac{2}{3}$。连投 $5$ 次命中数 $X\sim B(5,2/3)$，故 $P(X\leqslant 1)=\bigl(\frac{1}{3}\bigr)^5+\binom{5}{1}\frac{2}{3}\bigl(\frac{1}{3}\bigr)^4=\frac{1+10}{243}=\ans{\frac{11}{243}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.31}{先并后串 vs 先串后并系统可靠性比较 \outtag[非本次考纲 1.6·选读]}
+如图 1-19（左），系统由 $n$ 个「两元件并联组」串联构成（共 $2n$ 个独立元件，各可靠度 $p\in(0,1)$）。求其可靠性 $R_1$，并与例 1.25「两条 $n$ 元件串联支路并联」（右，记 $R_2$）比较大小。
+\begin{center}
+\begin{tikzpicture}[scale=0.78, every node/.style={font=\scriptsize}]
+  % Left: Fig 1-19 (n parallel pairs in series)
+  \draw[njuNavy,thick] (0,0) -- (0.5,0);
+  \foreach \x in {0.5, 2.3, 4.9}{
+    \draw[njuNavy,thick] (\x,0) -- (\x,0.45) -- (\x+0.3,0.45);
+    \draw[njuNavy,thick] (\x,0) -- (\x,-0.45) -- (\x+0.3,-0.45);
+    \draw[njuNavy,fill=njuNavyBg,thick] (\x+0.3,0.25) rectangle (\x+1.1,0.65);
+    \draw[njuNavy,fill=njuNavyBg,thick] (\x+0.3,-0.65) rectangle (\x+1.1,-0.25);
+    \draw[njuNavy,thick] (\x+1.1,0.45) -- (\x+1.4,0.45) -- (\x+1.4,-0.45) -- (\x+1.1,-0.45);
+  }
+  \draw[njuNavy,thick] (1.9,0) -- (2.3,0) (3.7,0) -- (4.05,0) (4.6,0) -- (4.9,0) (6.3,0) -- (6.8,0);
+  \node[njuNavy] at (4.33,0) {$\cdots$};
+  \node[njuSlate,below] at (3.4,-0.8) {图 1-19（先并后串，$R_1$）};
+
+  % Right: Example 1.25 (2 parallel chains of n series)
+  \begin{scope}[shift={(8.4,0)}]
+    \draw[njuPlum,thick] (0,0) -- (0.5,0) (0.5,-0.5) -- (0.5,0.5);
+    \foreach \y in {0.5,-0.5}{
+      \draw[njuPlum,thick] (0.5,\y) -- (0.8,\y) (1.6,\y) -- (2.0,\y) (2.8,\y) -- (3.15,\y) (3.75,\y) -- (4.1,\y) (4.9,\y) -- (5.2,\y);
+      \foreach \x in {0.8, 2.0, 4.1}{
+        \draw[njuPlum,fill=njuPlumBg,thick] (\x,\y-0.2) rectangle (\x+0.8,\y+0.2);
+      }
+      \node[njuPlum] at (3.45,\y) {$\cdots$};
+    }
+    \draw[njuPlum,thick] (5.2,-0.5) -- (5.2,0.5) (5.2,0) -- (5.7,0);
+    \node[njuSlate,below] at (2.85,-0.8) {例 1.25（先串后并，$R_2$）};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+\hwsol
+每对并联可靠度为 $1-(1-p)^2=p(2-p)$，共 $n$ 对串联得 \ans{R_1=[p(2-p)]^n}。例 1.25 每条支路可靠度 $p^n$，两条并联得 $R_2=1-(1-p^n)^2=p^n(2-p^n)$。作差 $R_1-R_2=p^n[(2-p)^n-(2-p^n)]$。令 $x=1-p\in(0,1)$，当 $n\geqslant 2$ 时由二项式展开 $(2-p)^n+p^n=(1+x)^n+(1-x)^n=2+2\binom{n}{2}x^2+\dots>2$，故 $(2-p)^n>2-p^n$，即 \ans{R_1>R_2\;(n\geqslant 2)}（先并后串可靠性更高）。
+\end{hwproblem}
+
+\begin{hwproblem}{1.32}{两人各投 2 球命中数相等}
+甲、乙独立投篮，命中率 $\frac{2}{3},\frac{1}{3}$，各投 $2$ 球，求命中次数相等的概率。
+\hwsol
+甲中 $0,1,2$ 次概率为 $\frac{1}{9},\frac{4}{9},\frac{4}{9}$；乙为 $\frac{4}{9},\frac{4}{9},\frac{1}{9}$。故 $P=\frac{1}{9}\cdot\frac{4}{9}+\frac{4}{9}\cdot\frac{4}{9}+\frac{4}{9}\cdot\frac{1}{9}=\frac{24}{81}=\ans{\frac{8}{27}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.33}{O 型血至多一人}
+人群 O 型血概率 $0.46$，任选 $5$ 人，求至多一个 O 型血的概率。
+\hwsol
+$X\sim B(5,0.46)$，$P(X\leqslant 1)=0.54^5+5(0.46)(0.54)^4\approx \ans{0.2415}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.34}{选择题靠蒙及格（嵌套二项分布）}
+$5$ 道四选一选择题，每题 $20$ 分、$60$ 分及格。（1）一名考生靠蒙及格概率；（2）$5$ 名考生至少 $2$ 人靠蒙及格概率。
+\hwsol
+（1）答对数 $X\sim B(5,1/4)$，$q=P(X\geqslant 3)=\frac{\binom{5}{3}\cdot 3^2+\binom{5}{4}\cdot 3+1}{4^5}=\frac{106}{1024}=\ans{\frac{53}{512}\approx 0.1035}$。\\
+（2）$5$ 人中至少 $2$ 人及格：$1-(1-q)^5-5q(1-q)^4=1-\bigl(\frac{459}{512}\bigr)^5-5\cdot\frac{53}{512}\bigl(\frac{459}{512}\bigr)^4\approx \ans{0.08665}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.35}{车间供电不足概率}
+$10$ 台 $10\text{ kW}$ 机床独立工作，各台工作概率 $0.2$，供电 $30\text{ kW}$，求不能正常工作的概率。
+\hwsol
+工作台数 $X\sim B(10,0.2)$，超过 $3$ 台则跳闸：$P(X\geqslant 4)=1-\sum_{k=0}^3\binom{10}{k}0.2^k 0.8^{10-k}\approx \ans{0.1209}$。
+\end{hwproblem}
+
+\begin{hwproblem}{1.36}{电话分机外线数确定}
+$100$ 台分机各自独立以 $5\%$ 概率用外线，设多少条外线能以 $90\%$ 以上概率不被占线？
+\hwsol
+用线数 $X\sim B(100,0.05)$，求最小 $m$ 使 $P(X\leqslant m)\geqslant 0.90$。算得 $P(X\leqslant 7)\approx 0.8720<0.90$，$P(X\leqslant 8)\approx 0.9369>0.90$（用泊松近似 $P(5)$ 查表亦同），故至少设 \ans{8\text{ 条外线}}。
+\end{hwproblem}
+
+\begin{hwproblem}{1.37}{掷骰子 10 次条件概率}
+抛骰子 $10$ 次，已知至少出现一次 $6$ 点，求至少出现 $2$ 次 $6$ 点的概率。
+\hwsol
+$X\sim B(10,1/6)$，由条件概率公式：
+\[
+  P(X\geqslant 2\mid X\geqslant 1)=\frac{P(X\geqslant 2)}{P(X\geqslant 1)}=\frac{1-(5/6)^{10}-\frac{10}{6}(5/6)^9}{1-(5/6)^{10}}\approx \ans{0.6148}.
+\]
+\end{hwproblem}
+
+\begin{center}
+\scriptsize
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X}
+\toprule
+\multicolumn{6}{c}{\tblhead{第一章课后作业答案速查表（1–37 题）}} \\
+\midrule
+1 & 见题解五式 & 14 & $4/25$ & 27 & $37$ 人 \\
+2 & $11/45$ & 15 & $2/3$ & 28 & $19/32$（已勘误） \\
+3 & $252/2431$ & 16 & $1/5$ & 29 & 两两独立但不相互独立 \\
+4 & $11/36$ & 17 & 见证明 & 30 & $11/243$ \\
+5 & $\binom{n}{m}(1/N)^m(1-1/N)^{n-m}$ & 18 & (1) $0.0345$；(2) $25/69$ & 31 & $R_1=[p(2-p)]^n>R_2$（选读） \\
+6 & $1/1960$ & 19 & $441/3025$ & 32 & $8/27$ \\
+7 & $1-(8/9)^n-(5/9)^n+(4/9)^n$ & 20 & (1) $448/475$；(2) $95/112$ & 33 & $0.2415$ \\
+8 & $68/203$ & 21 & $1/3$ & 34 & (1) $53/512$；(2) $0.08665$ \\
+9 & $3/8$ & 22 & $0.594$ & 35 & $0.1209$ \\
+10 & $0.8, 0.2, 0.9, 0.5, 0.7$ & 23 & $13/30$ & 36 & $8$ 条外线 \\
+11 & $3/4$ & 24 & $5/6$ & 37 & $0.6148$ \\
+12 & $13/24$ & 25 & $2/3$ & & \\
+13 & $1/4$ & 26 & (1) $0.936$；(2) $6$ 门 & & \\
+\bottomrule
+\end{tabularx}
+\end{center}

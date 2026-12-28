@@ -1,0 +1,388 @@
+\chapter{参数估计}
+
+\begin{syllabusbox}
+\textbf{必考范围（期末绝对核心，约占 20–28 分！）}：7.1 矩估计法；7.2 极大似然估计法（含\textbf{常规求导型}、\textbf{支撑含参边界型}及\textbf{不变性原则}）；7.3 估计量评选标准（一、无偏性；二、均方误差准则 $\MSE$）；7.4 区间估计（一至五部分：枢轴变量法、单正态 $\mu$ 与 $\sigma^2$、双正态 $\mu_1-\mu_2$ 与 $\sigma_1^2/\sigma_2^2$ 的精确置信区间，含由区间长度反求 $n$）。\par
+\textbf{明确不考}：7.3 第三部分 \textbf{一致性（相合性）}；7.4 第六部分 \textbf{非正态总体均值的区间估计（大样本法）}（习题 7.18–7.19 已标注 \outtag\ 完整保留）。\par
+\textbf{暑假笔记衔接（对应笔记第 8 章，pp.\,32–36，序号错位 +1！）}：本章为你精准补齐暑假笔记的\textbf{三大考场核心盲区}：\textbf{① 边界型极大似然估计}（暑假笔记 0 道例题，却在 23 秋期末与习题 7.4–7.6 密集考查！）；\textbf{② 均方误差 $\MSE$ 准则与 MLE 不变性}；\textbf{③} 修正暑假笔记 p.\,36 单正态方差置信区间上限分母笔误（应为 $\chi^2_{1-\alpha/2}(n-1)$ 而非 $\chi^2_{1-\alpha}(n-1)$）。
+\end{syllabusbox}
+
+\section{点估计：矩估计法与极大似然估计法 \hottag}
+
+\subsection{矩估计法（MME）——「替代思想」}
+
+\begin{definition}{矩估计法}{mom}
+设总体分布含 $k$ 个未知参数 $\theta_1,\dots,\theta_k$，其前 $k$ 阶总体原点矩 $\mu_j(\theta_1,\dots,\theta_k)=E(X^j)$ 存在。以相应的样本原点矩 $A_j=\frac{1}{n}\sum_{i=1}^n X_i^j$（必要时亦可用中心矩 $B_2=S^{*2}=A_2-\bar{X}^2$ 替代 $D(X)$）替换总体矩，联立方程组
+\[
+  \mu_j(\theta_1,\dots,\theta_k) = A_j \qquad (j=1,\dots,k),
+\]
+解出的 $\hat{\theta}_1,\dots,\hat{\theta}_k$ 称为\textbf{矩估计量}。
+\end{definition}
+
+\begin{notebox}[笔记回声 · 矩估计三条军规（暑假笔记 p.\,32）]
+① 有几个未知参数就建几个矩方程；② 优先用\textbf{尽量低阶}的矩（如 1 参数只用 $E(X)=\bar{X}$）；③ \textbf{矩估计不唯一}（如泊松分布 $E(X)=D(X)=\lambda$，用一阶矩得 $\bar{X}$，用二阶中心矩得 $S^{*2}$），通常按最低阶选取。其理论依据是第 5 章的大数定律 $A_j\convP E(X^j)$。
+\end{notebox}
+
+\subsection{极大似然估计法（MLE）——两种题型全攻略}
+
+\begin{definition}{似然函数与极大似然估计}{mle}
+设样本观测值为 $x_1,\dots,x_n$，定义\textbf{似然函数}为样本的联合分布律或联合密度（把 $x_1,\dots,x_n$ 视为已知，把 $\theta$ 视为自变量）：
+\[
+  L(\theta) = \prod_{i=1}^n p(x_i;\theta).
+\]
+使 $L(\theta)$ 达到最大值的参数值 $\hat{\theta}=\arg\max_\theta L(\theta)$ 称为 $\theta$ 的\textbf{极大似然估计}。
+\end{definition}
+
+\begin{notebox}[笔记回声 · 三盒摸黑球直觉与 MLE 不变性]
+暑假笔记 p.\,33 举了甲（黑:白=2:8）、乙（5:5）、丙（9:1）三个盒子：摸出一个黑球，你自然推断它最可能来自丙盒——这就是极大似然「\textbf{已知结果，反推最容易产生该结果的参数}」的精髓！\par
+\textbf{MLE 不变性原则（南大教材 p.\,127，必记！）}：若 $\hat{\theta}$ 是 $\theta$ 的极大似然估计，函数 $g(\theta)$ 具有单值反函数，则 $g(\theta)$ 的极大似然估计就是 $g(\hat{\theta})$（如习题 7.8 中由 $\hat{\lambda}=\bar{X}$ 直接得 $\widehat{P(X=0)}=\ee^{-\bar{X}}$）。
+\end{notebox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Left: Interior stationary point ln L(theta)
+  \begin{axis}[
+    name=mle1, width=7.5cm, height=4.1cm,
+    title={\sffamily\footnotesize\color{njuNavy}题型一：支撑不含参（内点求导 $\frac{\dd\ln L}{\dd\theta}=0$）},
+    xlabel={参数 $p$}, ylabel={对数似然 $\ln L(p)$},
+    xmin=0.05, xmax=0.98, ymin=-16, ymax=-3.5,
+    axis lines=left, ytick=\empty, xtick={0.8}, xticklabels={$\hat{p}_{\mathrm{MLE}}=0.8$},
+    label style={font=\scriptsize\sffamily,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    % 8 ln p + 2 ln(1-p)
+    \addplot[curveA, domain=0.18:0.97, samples=90] {8*ln(x)+2*ln(1-x)};
+    \draw[dashguide,njuPlum,thick] (axis cs:0.8,-16) -- (axis cs:0.8,-5.004);
+    \draw[njuPlum,thick] (axis cs:0.65,-5.004) -- (axis cs:0.94,-5.004);
+    \fill[njuPlum] (axis cs:0.8,-5.004) circle (2.2pt);
+    \node[font=\scriptsize\sffamily,njuPlum] at (axis cs:0.52,-4.45) {切线水平：$\ell'(\hat{p})=0$};
+  \end{axis}
+
+  % Right: Boundary monotonic jump L(theta) = theta^{-n} 1_{theta >= X_(n)}
+  \begin{axis}[
+    name=mle2, at={($(mle1.east)+(1.1cm,0)$)}, anchor=west,
+    width=7.5cm, height=4.1cm,
+    title={\sffamily\footnotesize\color{njuAmber}题型二：支撑含参（严禁求导！边界单调取端点）},
+    xlabel={参数 $\theta$}, ylabel={似然函数 $L(\theta)$},
+    xmin=0, xmax=3.6, ymin=0, ymax=1.25,
+    axis lines=left, ytick=\empty, xtick={1.2}, xticklabels={$\hat{\theta}_{\mathrm{MLE}}=X_{(n)}$},
+    label style={font=\scriptsize\sffamily,color=njuSlate}, tick label style={font=\scriptsize,color=njuAmber}
+  ]
+    % L = 0 for theta < 1.2
+    \addplot[curveWarn, domain=0:1.2, samples=10] {0};
+    % L = (1.2/x)^4 for theta >= 1.2
+    \addplot[curveWarn, domain=1.2:3.5, samples=80] {(1.2/x)^4};
+    \draw[dashguide,njuAmber,thick] (axis cs:1.2,0) -- (axis cs:1.2,1.0);
+    \fill[njuAmber] (axis cs:1.2,1.0) circle (2.4pt);
+    \draw[njuAmber,fill=white,thick] (axis cs:1.2,0) circle (2pt);
+    \node[font=\scriptsize\sffamily,njuAmber,align=left] at (axis cs:2.45,0.85) {$L(\theta)=\theta^{-n}$ 严格递减\\在左端点 $X_{(n)}$ 跳崖取最大！};
+    \node[font=\scriptsize\sffamily,njuSlate] at (axis cs:0.58,0.22) {$L(\theta)\equiv 0$};
+  \end{axis}
+\end{tikzpicture}
+\caption{极大似然估计两大核心题型对比（补齐暑假笔记盲区！）：做题第一步务必先检查支撑区间是否含未知参数 $\theta$}
+\end{figure}
+
+\begin{methodbox}[矩估计 vs 极大似然估计速查对照]
+\begin{center}
+\footnotesize
+\begin{tabularx}{0.96\linewidth}{>{\sffamily\bfseries\leavevmode\color{njuNavy}}p{22mm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\tblhead{维度} & \tblhead{矩估计（MME）} & \tblhead{极大似然估计（MLE）} \\
+\midrule
+核心思想 & 让样本矩匹配总体矩（解方程） & 让已观测样本出现概率最大（求极值） \\
+\rowcolor{njuLightGray}
+常规步骤 & 算 $EX$（双参再算 $EX^2$ 或 $DX$）$\to$ 令等于 $\bar{X}, A_2$ 反解 & ① 查支撑是否含参；② 不含参则取 $\ln L$ 求导令零；③ 含参则定允许区间判单调取端点 $X_{(1)}$ 或 $X_{(n)}$ \\
+典型代表 & 几乎所有分布均适用，计算简便 & 常规：习题 1,2,3,7、22–23 四、24–25 五；\textbf{边界}：习题 4,5,6、\textbf{23 秋 六} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{methodbox}
+
+\section{估计量的评价标准：无偏性与均方误差}
+
+\begin{definition}{无偏性与均方误差（MSE）}{unbiased-mse}
+设 $\hat{\theta}=\hat{\theta}(X_1,\dots,X_n)$ 是参数 $\theta$ 的点估计：
+\begin{enumerate}
+  \item \textbf{无偏性}：若对一切允许的 $\theta$ 均有 $E(\hat{\theta})=\theta$，称 $\hat{\theta}$ 为 $\theta$ 的\textbf{无偏估计}（直观：没有系统误差）。若 $E(\hat{\theta})=k\theta$，则 $\hat{\theta}/k$ 即可纠偏为无偏估计。
+  \item \textbf{均方误差准则（南大 §7.3 二）}：定义均方误差
+  \[
+    \MSE(\hat{\theta}) = E\bigl[(\hat{\theta}-\theta)^2\bigr] = D(\hat{\theta}) + \bigl[E(\hat{\theta})-\theta\bigr]^2 = \text{方差} + \text{偏差}^2.
+  \]
+  $\MSE$ 越小估计越优；当两个估计量均为无偏估计时，偏差为 $0$，比较 $\MSE$ 等价于比较方差 $D(\hat{\theta})$（方差小者更\textbf{有效}）。
+\end{enumerate}
+\end{definition}
+
+\begin{warnbox}[常见无偏 vs 有偏速记]
+$\bar{X}$ 恒为 $\mu$ 的无偏估计；样本方差 $S^2=\frac{1}{n-1}\sum(X_i-\bar{X})^2$ 恒为 $\sigma^2$ 的无偏估计；但正态方差的矩估计与极大似然估计 $S^{*2}=\frac{1}{n}\sum(X_i-\bar{X})^2$ 满足 $E(S^{*2})=\frac{n-1}{n}\sigma^2$，是\textbf{有偏估计}！若 $\mu$ 已知，则 $\hat{\sigma}^2=\frac{1}{n}\sum(X_i-\mu)^2$ 无偏且 $\MSE=\frac{2\sigma^4}{n} < \frac{2\sigma^4}{n-1}=\MSE(S^2)$（习题 7.12）。
+\end{warnbox}
+
+\section{正态总体的区间估计（枢轴变量法）\hottag}
+
+\begin{definition}{置信区间与置信度}{ci}
+对给定 $0<\alpha<1$，若两个统计量 $\hat{\theta}_1(X_1,\dots,X_n) \leqslant \hat{\theta}_2(X_1,\dots,X_n)$ 满足 $P(\hat{\theta}_1 \leqslant \theta \leqslant \hat{\theta}_2) = 1-\alpha$，则称随机区间 $(\hat{\theta}_1,\hat{\theta}_2)$ 为 $\theta$ 的置信度（置信水平）为 $1-\alpha$ 的\textbf{置信区间}。类似地，满足 $P(\theta\geqslant\hat{\theta}_L)=1-\alpha$ 称\textbf{单侧置信下限}，$P(\theta\leqslant\hat{\theta}_U)=1-\alpha$ 称\textbf{单侧置信上限}。
+\end{definition}
+
+\begin{methodbox}[枢轴变量法四步曲（暑假笔记 p.\,35 原汁原味！）]
+\textbf{① 构造枢轴变量 $G(X_1,\dots,X_n;\theta)$}：含待估参数 $\theta$，不含其他未知参数，且分布\textbf{完全已知}（如 $N(0,1),\, t(k),\, \chi^2(k),\, F(k_1,k_2)$）——注意枢轴变量因含 $\theta$ 不是统计量！\\
+\textbf{② 查分位点定等概率区间}：找 $a,b$ 使 $P(a\leqslant G\leqslant b)=1-\alpha$（对称分布取 $\pm u_{\alpha/2},\pm t_{\alpha/2}$；偏态取 $\chi^2_{1-\alpha/2},\chi^2_{\alpha/2}$ 或 $F_{1-\alpha/2},F_{\alpha/2}$）。\\
+\textbf{③ 反解不等式}：将 $a\leqslant G(X;\theta)\leqslant b$ 等价变形为 $\hat{\theta}_1\leqslant \theta\leqslant \hat{\theta}_2$（注意倒数翻转不等号：「\textbf{大配小、小配大}」）。\\
+\textbf{④ 代入样本观测值}：写出具体数值区间。
+\end{methodbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Left: Pivotal quantity symmetry N(0,1)
+  \begin{axis}[
+    name=ci1, width=7.5cm, height=3.8cm,
+    title={\sffamily\footnotesize\color{njuNavy}对称枢轴量（$N(0,1)$ / $t$）：双侧置信度 $1-\alpha$},
+    xlabel={$G$}, xmin=-3.4, xmax=3.4, ymin=0, ymax=0.45,
+    axis lines=left, ytick=\empty, xtick={-1.96,0,1.96}, xticklabels={$-u_{\alpha/2}$,$0$,$u_{\alpha/2}$},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    \addplot[name path=c, curveA, domain=-3.3:3.3, samples=80] {0.3989*exp(-x*x/2)};
+    \addplot[name path=b, draw=none, domain=-3.3:3.3] {0};
+    \addplot[keepfill] fill between[of=c and b, soft clip={domain=-1.96:1.96}];
+    \addplot[tailfill] fill between[of=c and b, soft clip={domain=-3.3:-1.96}];
+    \addplot[tailfill] fill between[of=c and b, soft clip={domain=1.96:3.3}];
+    \node[font=\scriptsize\sffamily\bfseries,njuTeal] at (axis cs:0,0.18) {置信度 $1-\alpha$};
+    \node[font=\scriptsize\sffamily,njuAmber] at (axis cs:2.6,0.10) {$\alpha/2$};
+    \node[font=\scriptsize\sffamily,njuAmber] at (axis cs:-2.6,0.10) {$\alpha/2$};
+  \end{axis}
+
+  % Right: Asymmetric Chi-square pivot showing big-denom -> lower bound
+  \begin{axis}[
+    name=ci2, at={($(ci1.east)+(1.1cm,0)$)}, anchor=west,
+    width=7.5cm, height=3.8cm,
+    title={\sffamily\footnotesize\color{njuPlum}偏态枢轴量（$\chi^2 / F$）：反解时「大配小、小配大」},
+    xlabel={$\chi^2=(n-1)S^2/\sigma^2$}, xmin=0, xmax=24, ymin=0, ymax=0.14,
+    axis lines=left, ytick=\empty, xtick={2.7,19.0}, xticklabels={$\chi^2_{1-\alpha/2}$,$\chi^2_{\alpha/2}$},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    \addplot[name path=ch, curveB, domain=0.1:23.5, samples=80] {(x^3.5)*exp(-x/2)/380};
+    \addplot[name path=b2, draw=none, domain=0:23.5] {0};
+    \addplot[keepfill] fill between[of=ch and b2, soft clip={domain=2.7:19.0}];
+    \addplot[tailfill] fill between[of=ch and b2, soft clip={domain=0.1:2.7}];
+    \addplot[tailfill] fill between[of=ch and b2, soft clip={domain=19.0:23.5}];
+    \node[font=\scriptsize\sffamily\bfseries,njuTeal] at (axis cs:9.6,0.032) {置信度 $1-\alpha$};
+    \node[font=\scriptsize\sffamily,njuAmber] at (axis cs:21.4,0.03) {$\alpha/2$};
+    \node[font=\scriptsize\sffamily,njuPlum,align=center] at (axis cs:15.5,0.115) {$\chi^2_{\alpha/2}$ 更大 $\to$ 放\textbf{下限}分母！};
+  \end{axis}
+\end{tikzpicture}
+\caption{枢轴变量法构造置信区间几何图：区间长度 $2u_{\alpha/2}\sigma/\sqrt{n}$ 随 $n\uparrow$ 按 $1/\sqrt{n}$ 缩短，随 $(1-\alpha)\uparrow$ 变宽}
+\end{figure}
+
+\begin{propbox}[考纲内 5 类正态总体精确置信区间汇总（南大 §7.4 第一至五部分）]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{单正态均值 $\mu$（$\sigma^2$ 已知）}：$\left(\bar{X}-u_{\alpha/2}\dfrac{\sigma}{\sqrt{n}},\;\bar{X}+u_{\alpha/2}\dfrac{\sigma}{\sqrt{n}}\right)$；区间长度 $L=2u_{\alpha/2}\dfrac{\sigma}{\sqrt{n}}$；单侧置信下/上限改用 $u_\alpha$。
+  \item \textbf{单正态均值 $\mu$（$\sigma^2$ 未知）}：$\left(\bar{X}-t_{\alpha/2}(n-1)\dfrac{S}{\sqrt{n}},\;\bar{X}+t_{\alpha/2}(n-1)\dfrac{S}{\sqrt{n}}\right)$。
+  \item \textbf{单正态方差 $\sigma^2$（$\mu$ 未知）}：$\left(\dfrac{(n-1)S^2}{\chi^2_{\alpha/2}(n-1)},\;\dfrac{(n-1)S^2}{\chi^2_{1-\alpha/2}(n-1)}\right)$（$\sigma$ 的置信区间两端开方；若 $\mu$ 已知则分子改 $\sum(X_i-\mu)^2$、自由度改 $n$）。
+  \item \textbf{两独立正态均值差 $\mu_1-\mu_2$}：
+  \begin{itemize}
+    \item $\sigma_1^2,\sigma_2^2$ 已知：$\bar{X}-\bar{Y}\pm u_{\alpha/2}\sqrt{\dfrac{\sigma_1^2}{n_1}+\dfrac{\sigma_2^2}{n_2}}$；
+    \item $\sigma_1^2=\sigma_2^2$ 未知：$\bar{X}-\bar{Y}\pm t_{\alpha/2}(n_1+n_2-2)S_w\sqrt{\dfrac{1}{n_1}+\dfrac{1}{n_2}}$。
+  \end{itemize}
+  \item \textbf{两独立正态方差比 $\sigma_1^2/\sigma_2^2$（$\mu_1,\mu_2$ 未知）}：
+  \[
+    \left(\frac{S_1^2}{S_2^2}\cdot\frac{1}{F_{\alpha/2}(n_1-1,n_2-1)},\;\;\frac{S_1^2}{S_2^2}\cdot F_{\alpha/2}(n_2-1,n_1-1)\right).
+  \]
+\end{enumerate}
+\end{propbox}
+
+\section{统考高频真题精讲}
+
+\begin{exambox}{真题 7.1｜支撑含参边界型 MLE + 矩估计 + 无偏性 \examtag{23秋期末A 六 (15分)}}
+设总体 $X$ 的概率密度为 $f(x)=\dfrac{3x^2}{\theta^3}\ (0<x<\theta)$，其余为 $0$。$X_1,\dots,X_n$ 为样本。求：（1）$\theta$ 的矩估计量 $\hat{\theta}_M$；（2）判断 $\hat{\theta}_M$ 的无偏性；（3）求 $\theta$ 的极大似然估计量。
+
+\medskip\noindent\textbf{【解】} （1）$E(X)=\int_0^\theta \frac{3x^3}{\theta^3}\dd x=\frac{3}{4}\theta$，令 $\frac{3}{4}\theta=\bar{X}$ 得 \ans{\hat{\theta}_M=\frac{4}{3}\bar{X}}。\\
+（2）$E(\hat{\theta}_M)=\frac{4}{3}E(\bar{X})=\frac{4}{3}\cdot\frac{3}{4}\theta=\theta$，故 $\hat{\theta}_M$ 是 $\theta$ 的\anstext{无偏估计}。\\
+（3）\textbf{支撑含 $\theta$，严禁求导！}所有样本满足 $0<x_i<\theta \iff \theta>\max_i x_i=x_{(n)}$，似然函数为
+\[
+  L(\theta) = \frac{3^n}{\theta^{3n}}\prod_{i=1}^n x_i^2 \cdot \ind_{\{\theta>x_{(n)}\}}.
+\]
+在 $\theta\geqslant x_{(n)}$ 上 $L(\theta)$ 关于 $\theta$ 严格递减，故在左端点取最大，得 \ans{\hat{\theta}_{\mathrm{MLE}}=X_{(n)}=\max(X_1,\dots,X_n)}。
+\end{exambox}
+
+\begin{exambox}{真题 7.2｜复合参数求导型矩估计与 MLE \examtag{24-25期末A 五 (12分)}\ \examtag{对比 22-23 四}}
+设总体密度 $p(x)=\sqrt{\theta}\,x^{\sqrt{\theta}-1}\ (0<x<1)$，其它为 $0$（$\theta>0$）。$X_1,\dots,X_n$ 为样本，求 $\theta$ 的矩估计和极大似然估计。
+
+\medskip\noindent\textbf{【解】} \textbf{矩估计}：$E(X)=\int_0^1 \sqrt{\theta}\,x^{\sqrt{\theta}}\dd x=\frac{\sqrt{\theta}}{\sqrt{\theta}+1}$。令 $\frac{\sqrt{\theta}}{\sqrt{\theta}+1}=\bar{X}$，解得 $\sqrt{\theta}=\frac{\bar{X}}{1-\bar{X}}$，故 \ans{\hat{\theta}_M=\left(\frac{\bar{X}}{1-\bar{X}}\right)^2}。\\
+\textbf{极大似然估计}：支撑 $(0,1)$ 不含 $\theta$。$\ln L(\theta)=\frac{n}{2}\ln\theta+(\sqrt{\theta}-1)\sum_{i=1}^n \ln x_i$，令 $\frac{\dd\ln L}{\dd\theta}=\frac{n}{2\theta}+\frac{1}{2\sqrt{\theta}}\sum_{i=1}^n\ln x_i=0$，解得 $\sqrt{\theta}=-\frac{n}{\sum_{i=1}^n \ln x_i}>0$，故 \ans{\hat{\theta}_L=\frac{n^2}{\left(\sum_{i=1}^n \ln X_i\right)^2}}。
+\end{exambox}
+
+\begin{exambox}{真题 7.3｜帕累托分布矩估计与 MLE \examtag{22-23期末 四 (20分)}}
+设总体密度 $p(x;\theta)=\theta x^{-(\theta+1)}\ (x>1;\; \theta>1)$，其它为 $0$，求 $\theta$ 的矩估计与极大似然估计。
+
+\medskip\noindent\textbf{【解】} \textbf{矩估计}：$E(X)=\int_1^{+\infty}\theta x^{-\theta}\dd x=\frac{\theta}{\theta-1}=\bar{X}\implies \ans{\hat{\theta}_M=\frac{\bar{X}}{\bar{X}-1}}$。\\
+\textbf{极大似然估计}：$\ln L(\theta)=n\ln\theta-(\theta+1)\sum_{i=1}^n \ln x_i$，令 $\frac{\dd\ln L}{\dd\theta}=\frac{n}{\theta}-\sum_{i=1}^n\ln x_i=0$（二阶导 $-\frac{n}{\theta^2}<0$），得 \ans{\hat{\theta}_L=\frac{n}{\sum_{i=1}^n \ln X_i}}。
+\end{exambox}
+
+\begin{exambox}{真题 7.4｜方差未知单正态均值置信区间实算 \examtag{2018统考 一.5 (8分)}}
+设 $X\sim N(\mu,\sigma^2)$，抽取 $9$ 个样本：$14,16,17,12,18,17,15,19,16$，求 $\mu$ 的 $0.95$ 置信区间。（$t_{0.025}(8)=2.306$）
+
+\medskip\noindent\textbf{【解】} 算得 $n=9,\,\bar{x}=\frac{144}{9}=16,\,\sum(x_i-16)^2=36,\, s^2=\frac{36}{8}=4.5,\, s=\sqrt{4.5}\approx 2.1213$。方差未知用 $t$ 枢轴量：$\bar{x}\pm t_{0.025}(8)\frac{s}{\sqrt{9}} = 16\pm 2.306\times\frac{\sqrt{4.5}}{3}=16\pm 1.6306\approx \ans{(14.37,\; 17.63)}$。
+\end{exambox}
+
+\section{课后作业题全录与精简详解（习题七 1–19 题）}
+{\footnotesize\color{njuSlate}注：统一记 $\bar{X}=\frac{1}{n}\sum_{i=1}^n X_i,\; A_2=\frac{1}{n}\sum_{i=1}^n X_i^2,\; S^2=\frac{1}{n-1}\sum_{i=1}^n(X_i-\bar{X})^2,\; X_{(1)}=\min_i X_i,\; X_{(n)}=\max_i X_i$；所有分位点均已对齐南大教材上侧记号 $u_\alpha, t_\alpha, \chi^2_\alpha, F_\alpha$。}
+
+\begin{hwproblem}{7.1}{二项分布参数的矩估计与极大似然估计}
+设总体 $X\sim B(n,p)$，其中 $n$ 为已知常数，$p$ 为未知参数，$X_1,\dots,X_n$ 是来自总体的样本。求 $p$ 的矩估计和极大似然估计。
+\hwsol
+（1）\textbf{矩估计}：$E(X)=np$，令 $np=\bar{X}$，得 \ans{\hat{p}_{\mathrm{MM}}=\frac{\bar{X}}{n}}。\\
+（2）\textbf{极大似然估计}：$L(p)=\bigl(\prod_{i=1}^n\binom{n}{x_i}\bigr)p^{\sum x_i}(1-p)^{n^2-\sum x_i}$，取对数 $\ln L=C+\sum x_i\ln p+(n^2-\sum x_i)\ln(1-p)$。令 $\frac{\dd\ln L}{\dd p}=\frac{\sum x_i}{p}-\frac{n^2-\sum x_i}{1-p}=0$，得 $\sum x_i=n^2 p$，故 \ans{\hat{p}_{\mathrm{MLE}}=\frac{1}{n^2}\sum_{i=1}^n X_i=\frac{\bar{X}}{n}}。
+\end{hwproblem}
+
+\begin{hwproblem}{7.2}{幂函数分布的参数估计 \examtag{24-25期末A五同源}}
+设总体密度 $p(x;\alpha)=(\alpha+1)x^\alpha\ (0\leqslant x\leqslant 1)$，其余为 $0$，其中 $\alpha>-1$ 未知。求 $\alpha$ 的矩估计和极大似然估计。
+\hwsol
+（1）\textbf{矩估计}：$E(X)=\int_0^1 (\alpha+1)x^{\alpha+1}\dd x=\frac{\alpha+1}{\alpha+2}$。令 $\frac{\alpha+1}{\alpha+2}=\bar{X}$，整理得 $\alpha(1-\bar{X})=2\bar{X}-1$，故 \ans{\hat{\alpha}_{\mathrm{MM}}=\frac{2\bar{X}-1}{1-\bar{X}}}。\\
+（2）\textbf{极大似然估计}：$L(\alpha)=(\alpha+1)^n\prod_{i=1}^n x_i^\alpha$，$\ln L=n\ln(\alpha+1)+\alpha\sum_{i=1}^n\ln x_i$。令 $\frac{\dd\ln L}{\dd\alpha}=\frac{n}{\alpha+1}+\sum_{i=1}^n\ln x_i=0$（且二阶导 $-\frac{n}{(\alpha+1)^2}<0$ 为极大值），解得 \ans{\hat{\alpha}_{\mathrm{MLE}}=-\frac{n}{\sum_{i=1}^n\ln X_i}-1}。
+\end{hwproblem}
+
+\begin{hwproblem}{7.3}{对数正态分布的参数估计}
+设总体服从对数正态分布，密度 $p(x;\mu,\sigma^2)=(2\pi\sigma^2)^{-1/2}x^{-1}\exp\bigl\{-\frac{1}{2\sigma^2}(\ln x-\mu)^2\bigr\}\ (x>0)$。求 $\mu,\sigma^2$ 的矩估计和极大似然估计。
+\hwsol
+（1）\textbf{矩估计}：$\ln X\sim N(\mu,\sigma^2)$，由第四章结论 $E(X)=\ee^{\mu+\frac{1}{2}\sigma^2},\; E(X^2)=\ee^{2\mu+2\sigma^2}$。令 $\bar{X}=\ee^{\mu+\frac{1}{2}\sigma^2},\; A_2=\ee^{2\mu+2\sigma^2}$，取对数联立得 $\ln\bar{X}=\mu+\frac{1}{2}\sigma^2,\; \ln A_2=2\mu+2\sigma^2$。第二式减第一式两倍得 $\sigma^2=\ln A_2-2\ln\bar{X}$，回代得
+\[
+  \ans{\hat{\mu}_{\mathrm{MM}}=2\ln\bar{X}-\frac{1}{2}\ln A_2},\qquad \ans{\hat{\sigma}^2_{\mathrm{MM}}=\ln\frac{A_2}{\bar{X}^2}}.
+\]
+（2）\textbf{极大似然估计}：$\ln L=-\frac{n}{2}\ln(2\pi\sigma^2)-\sum_{i=1}^n\ln x_i-\frac{1}{2\sigma^2}\sum_{i=1}^n(\ln x_i-\mu)^2$。分别对 $\mu,\sigma^2$ 求偏导令零：$\frac{1}{\sigma^2}\sum(\ln x_i-\mu)=0$，$-\frac{n}{2\sigma^2}+\frac{1}{2\sigma^4}\sum(\ln x_i-\mu)^2=0$，解得
+\[
+  \ans{\hat{\mu}_{\mathrm{MLE}}=\frac{1}{n}\sum_{i=1}^n\ln X_i},\qquad \ans{\hat{\sigma}^2_{\mathrm{MLE}}=\frac{1}{n}\sum_{i=1}^n(\ln X_i-\hat{\mu}_{\mathrm{MLE}})^2}.
+\]
+（直观理解：令 $Y_i=\ln X_i\sim N(\mu,\sigma^2)$ 即可化归为普通正态总体；注意 MLE 方差分母为 $n$。）
+\end{hwproblem}
+
+\begin{hwproblem}{7.4}{平移指数分布的参数估计（边界型 MLE！）\hottag}
+设总体密度 $p(x;\mu,\theta)=\frac{1}{\theta}\ee^{-(x-\mu)/\theta}\ (x\geqslant\mu)$，其余为 $0$（$\theta>0$，$\mu,\theta$ 未知）。求 $\mu,\theta$ 的矩估计和极大似然估计。
+\hwsol
+（1）\textbf{矩估计}：令 $Y=X-\mu\sim E(1/\theta)$，则 $E(Y)=\theta,\, D(Y)=\theta^2$，故 $E(X)=\mu+\theta,\, D(X)=\theta^2$。联立 $\mu+\theta=\bar{X},\; \theta^2=A_2-\bar{X}^2=S^{*2}$（因 $\theta>0$），解得 \ans{\hat{\theta}_{\mathrm{MM}}=\sqrt{A_2-\bar{X}^2}=S^*},\; \ans{\hat{\mu}_{\mathrm{MM}}=\bar{X}-S^*}。\\
+（2）\textbf{极大似然估计}：所有样本须满足 $x_i\geqslant\mu\iff \mu\leqslant x_{(1)}$，故似然函数在 $\mu\leqslant x_{(1)}$ 上为 $L(\mu,\theta)=\theta^{-n}\exp\bigl(-\frac{\sum x_i-n\mu}{\theta}\bigr)$，否则为 $0$。取对数 $\ln L=-n\ln\theta-\frac{\sum x_i-n\mu}{\theta}$。因 $\frac{\partial\ln L}{\partial\mu}=\frac{n}{\theta}>0$，固定 $\theta$ 时 $\ln L$ 随 $\mu$ 严格递增，故在右边界取最大：\ans{\hat{\mu}_{\mathrm{MLE}}=X_{(1)}}。再令 $\frac{\partial\ln L}{\partial\theta}=-\frac{n}{\theta}+\frac{\sum x_i-n\mu}{\theta^2}=0$ 得 $\theta=\bar{x}-\mu$，代入 $\hat{\mu}_{\mathrm{MLE}}$ 得 \ans{\hat{\theta}_{\mathrm{MLE}}=\bar{X}-X_{(1)}}。
+\end{hwproblem}
+
+\begin{hwproblem}{7.5}{均匀分布位置参数的估计（不唯一边界型 MLE！）\hottag}
+设总体 $X\sim U[\theta-\frac{1}{2},\theta+\frac{1}{2}]$，求 $\theta$ 的矩估计和极大似然估计。
+\hwsol
+（1）\textbf{矩估计}：$E(X)=\theta\implies \ans{\hat{\theta}_{\mathrm{MM}}=\bar{X}}$。\\
+（2）\textbf{极大似然估计}：所有样本满足 $\theta-\frac{1}{2}\leqslant x_{(1)}$ 且 $x_{(n)}\leqslant\theta+\frac{1}{2} \iff x_{(n)}-\frac{1}{2}\leqslant\theta\leqslant x_{(1)}+\frac{1}{2}$。在此允许区间上 $L(\theta)\equiv 1$，其余为 $0$。因此区间 \ans{\left[X_{(n)}-\frac{1}{2},\; X_{(1)}+\frac{1}{2}\right]} 内\textbf{任意一点}都是 $\theta$ 的极大似然估计（不唯一），通常可取区间中点 $\hat{\theta}_{\mathrm{MLE}}=\frac{X_{(1)}+X_{(n)}}{2}$。
+\end{hwproblem}
+
+\begin{hwproblem}{7.6}{均匀分布 $U[\theta,2\theta]$ 的参数估计（边界型 MLE！）\hottag}
+设总体 $X\sim U[\theta,2\theta]$（$\theta>0$），求 $\theta$ 的矩估计和极大似然估计。
+\hwsol
+（1）\textbf{矩估计}：$E(X)=\frac{3}{2}\theta=\bar{X}\implies \ans{\hat{\theta}_{\mathrm{MM}}=\frac{2}{3}\bar{X}}$。\\
+（2）\textbf{极大似然估计}：由 $\theta\leqslant x_{(1)}$ 与 $x_{(n)}\leqslant 2\theta$ 得允许范围 $\frac{x_{(n)}}{2}\leqslant\theta\leqslant x_{(1)}$，其上 $L(\theta)=\theta^{-n}$ 严格递减，故在左端点取最大：\ans{\hat{\theta}_{\mathrm{MLE}}=\frac{X_{(n)}}{2}}。
+\end{hwproblem}
+
+\begin{hwproblem}{7.7}{离散型总体的矩估计与极大似然估计（通式 + 实算合并版）}
+设总体 $X$ 的分布律为 $P(X=0)=\theta^2,\; P(X=1)=2\theta(1-\theta),\; P(X=2)=\theta^2,\; P(X=3)=1-2\theta$（$0<\theta<\frac{1}{2}$）。现有 $8$ 个样本观察值为 $3,1,3,0,3,1,2,3$，求 $\theta$ 的矩估计与极大似然估计。
+\hwsol
+（1）\textbf{矩估计}：$E(X)=0\cdot\theta^2+1\cdot 2\theta(1-\theta)+2\theta^2+3(1-2\theta)=3-4\theta$。通式 $\hat{\theta}_{\mathrm{MM}}=\frac{3-\bar{X}}{4}$。代入样本均值 $\bar{x}=\frac{3+1+3+0+3+1+2+3}{8}=2$，解 $3-4\theta=2$ 得 \ans{\hat{\theta}_{\mathrm{MM}}=\frac{1}{4}}。\\
+（2）\textbf{极大似然估计}：统计样本频数 $n_0=1, n_1=2, n_2=1, n_3=4$（一般情形令 $a=2n_0+n_1+2n_2, b=n_1, c=n_3$）。代入得
+\[
+  L(\theta)=\theta^2[2\theta(1-\theta)]^2\theta^2(1-2\theta)^4 = 4\theta^6(1-\theta)^2(1-2\theta)^4,\qquad \ln L=\ln 4+6\ln\theta+2\ln(1-\theta)+4\ln(1-2\theta).
+\]
+令 $\frac{\dd\ln L}{\dd\theta}=\frac{6}{\theta}-\frac{2}{1-\theta}-\frac{8}{1-2\theta}=0$，通分整理得 $12\theta^2-14\theta+3=0$，根为 $\theta=\frac{7\pm\sqrt{13}}{12}$。因 $0<\theta<\frac{1}{2}$ 且 $\frac{\dd^2\ln L}{\dd\theta^2}<0$ 恒成立，取较小根为唯一最大值点：\ans{\hat{\theta}_{\mathrm{MLE}}=\frac{7-\sqrt{13}}{12}\approx 0.2829}。
+\end{hwproblem}
+
+\begin{hwproblem}{7.8}{泊松分布中 $P(X=0)$ 的极大似然估计（不变性原则！）}
+设总体 $X\sim P(\lambda)$（$\lambda$ 未知），$X_1,\dots,X_n$ 为样本，求 $P(X=0)$ 的极大似然估计。
+\hwsol
+先求 $\lambda$ 的 MLE：$L(\lambda)=\frac{\ee^{-n\lambda}\lambda^{\sum x_i}}{\prod x_i!}$，$\ln L=-n\lambda+\sum x_i\ln\lambda-\sum\ln(x_i!)$，令 $\frac{\dd\ln L}{\dd\lambda}=-n+\frac{\sum x_i}{\lambda}=0$ 得 $\hat{\lambda}_{\mathrm{MLE}}=\bar{X}$。因 $P(X=0)=\ee^{-\lambda}$ 为 $\lambda$ 的单调函数，由 MLE 不变性原则立得 \ans{\widehat{P(X=0)}=\ee^{-\bar{X}}}。
+\end{hwproblem}
+
+\begin{hwproblem}{7.9}{验证无偏性并比较均方误差}
+设总体 $X\sim N(\mu,1)$，$X_1,X_2$ 为样本。验证 $\hat{\mu}_1=\frac{1}{4}X_1+\frac{3}{4}X_2$ 与 $\hat{\mu}_2=\frac{1}{2}X_1+\frac{1}{2}X_2$ 均为 $\mu$ 的无偏估计，并比较其均方误差。
+\hwsol
+（1）\textbf{无偏性}：$E(\hat{\mu}_1)=\frac{1}{4}\mu+\frac{3}{4}\mu=\mu$，$E(\hat{\mu}_2)=\frac{1}{2}\mu+\frac{1}{2}\mu=\mu$，均无偏。\\
+（2）\textbf{均方误差}：无偏估计的 $\MSE$ 等于方差。由独立性与 $D(X_i)=1$：
+\[
+  \MSE(\hat{\mu}_1)=D(\hat{\mu}_1)=\frac{1}{16}+\frac{9}{16}=\frac{5}{8},\qquad \MSE(\hat{\mu}_2)=D(\hat{\mu}_2)=\frac{1}{4}+\frac{1}{4}=\frac{1}{2}.
+\]
+因 $\frac{1}{2}<\frac{5}{8}$，故 \ans{\MSE(\hat{\mu}_2)<\MSE(\hat{\mu}_1)}，$\hat{\mu}_2$ 更有效。
+\end{hwproblem}
+
+\begin{hwproblem}{7.10}{求方差最小的线性组合估计量（逆方差加权）}
+设 $\hat{\theta}_1,\hat{\theta}_2$ 均为 $\theta$ 的独立无偏估计，$D(\hat{\theta}_1)=\sigma_1^2,\; D(\hat{\theta}_2)=\sigma_2^2$（已知）。求常数 $c$ 使 $\hat{\theta}=c\hat{\theta}_1+(1-c)\hat{\theta}_2$ 的方差最小。
+\hwsol
+显然对任意 $c$ 有 $E(\hat{\theta})=c\theta+(1-c)\theta=\theta$（无偏）。由独立性，记 $f(c)=D(\hat{\theta})=c^2\sigma_1^2+(1-c)^2\sigma_2^2$。求导令零 $f'(c)=2c\sigma_1^2-2(1-c)\sigma_2^2=0$（且 $f''(c)=2(\sigma_1^2+\sigma_2^2)>0$），解得 \ans{c=\frac{\sigma_2^2}{\sigma_1^2+\sigma_2^2}}。此时最优估计 $\hat{\theta}=\frac{\sigma_2^2\hat{\theta}_1+\sigma_1^2\hat{\theta}_2}{\sigma_1^2+\sigma_2^2}$，最小方差 $D_{\min}=\frac{\sigma_1^2\sigma_2^2}{\sigma_1^2+\sigma_2^2}$（谁方差小谁权重大）。
+\end{hwproblem}
+
+\begin{hwproblem}{7.11}{构造总体方差的无偏估计}
+设 $X_1,\dots,X_n\iid N(\mu,\sigma^2)$，选常数 $c$ 使 $\hat{\sigma}^2=c\sum_{i=1}^{n-1}(X_{i+1}-X_i)^2$ 为 $\sigma^2$ 的无偏估计。
+\hwsol
+由同分布及独立性，$E(X_{i+1}-X_i)=0,\, D(X_{i+1}-X_i)=2\sigma^2$，故 $E[(X_{i+1}-X_i)^2]=2\sigma^2$。利用期望线性性（不需相邻差值独立！）：$E(\hat{\sigma}^2)=c(n-1)\cdot 2\sigma^2=\sigma^2 \implies \ans{c=\frac{1}{2(n-1)}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{7.12}{已知总体均值时方差的极大似然估计及 MSE 比较}
+设 $X_1,\dots,X_n\iid N(\mu,\sigma^2)$，其中 $\mu$ 已知。求 $\sigma^2$ 的极大似然估计，并与样本方差 $S^2$ 比较均方误差。
+\hwsol
+（1）\textbf{MLE}：$\ln L=-\frac{n}{2}\ln(2\pi\sigma^2)-\frac{1}{2\sigma^2}\sum_{i=1}^n(x_i-\mu)^2$，令 $\frac{\dd\ln L}{\dd\sigma^2}=-\frac{n}{2\sigma^2}+\frac{\sum(x_i-\mu)^2}{2\sigma^4}=0$，\\得 \ans{\hat{\sigma}^2=\frac{1}{n}\sum_{i=1}^n(X_i-\mu)^2}。\\
+（2）\textbf{MSE 比较}：因 $\frac{n\hat{\sigma}^2}{\sigma^2}\sim\chi^2(n)$，有 $E(\hat{\sigma}^2)=\sigma^2$ 且 $\MSE(\hat{\sigma}^2)=D(\hat{\sigma}^2)=\frac{\sigma^4}{n^2}\cdot 2n=\frac{2\sigma^4}{n}$；而 $\frac{(n-1)S^2}{\sigma^2}\sim\chi^2(n-1)$，有 $E(S^2)=\sigma^2$ 且 $\MSE(S^2)=D(S^2)=\frac{2\sigma^4}{n-1}$。显然\\ \ans{\MSE(\hat{\sigma}^2)=\frac{2\sigma^4}{n}<\frac{2\sigma^4}{n-1}=\MSE(S^2)}，利用已知 $\mu$ 信息更有效。
+\end{hwproblem}
+
+\begin{hwproblem}{7.13}{根据置信区间长度确定样本容量 \examtag{23秋期末A七(2)同型}}
+对方差 $\sigma^2$ 已知的正态总体，需抽取多大样本容量 $n$，才能使 $\mu$ 的 $1-\alpha$ 置信区间长度不大于 $L$？
+\hwsol
+方差已知，$\mu$ 的 $1-\alpha$ 置信区间为 $\bar{X}\pm u_{\alpha/2}\frac{\sigma}{\sqrt{n}}$，区间长度 $l=2u_{\alpha/2}\frac{\sigma}{\sqrt{n}}$。令 $2u_{\alpha/2}\frac{\sigma}{\sqrt{n}}\leqslant L$，解得 $n\geqslant \frac{4\sigma^2 u_{\alpha/2}^2}{L^2}$，故最小样本容量 \ans{n_{\min}=\left\lceil \frac{4\sigma^2 u_{\alpha/2}^2}{L^2}\right\rceil}。
+\end{hwproblem}
+
+\begin{hwproblem}{7.14}{方差未知时总体均值的置信区间}
+$9$ 个油漆样本干燥时间（小时）为 $6.0, 5.7, 5.8, 6.5, 7.0, 6.3, 5.6, 6.1, 5.0$，服从 $N(\mu,\sigma^2)$（$\sigma^2$ 未知），求 $\mu$ 的 $95\%$ 置信区间。
+\hwsol
+$n=9$，算得 $\bar{x}=\frac{54}{9}=6$，$s^2=\frac{1}{8}\sum_{i=1}^9(x_i-6)^2=\frac{2.64}{8}=0.33$，$s\approx 0.57446$。方差未知用 $t$ 枢轴量 $T=\frac{\bar{X}-\mu}{S/\sqrt{9}}\sim t(8)$，查表 $t_{0.025}(8)=2.3060$。代入得 $6\pm 2.3060\times\frac{0.57446}{3}=6\pm 0.4416$，即 \ans{(5.558,\; 6.442)\text{ 小时}}。
+\end{hwproblem}
+
+\begin{hwproblem}{7.15}{正态总体标准差的置信区间（含原书双重勘误！）}
+测得 $8$ 根钢筋直径（厘米）：$5.35, 5.41, 5.32, 5.33, 5.44, 5.36, 5.37, 5.38$，总体正态，求 $\sigma$ 的 $90\%$ 置信区间。
+\hwsol
+$n=8$，算得 $\bar{x}=5.37$，$\sum_{i=1}^8(x_i-\bar{x})^2=0.0112$，$s^2=\frac{0.0112}{7}=0.0016,\, s=0.04$。用枢轴量 $\frac{7S^2}{\sigma^2}\sim\chi^2(7)$，$\alpha=0.10$ 查表得 $\chi^2_{0.05}(7)=14.067,\; \chi^2_{0.95}(7)=2.167$。先得 $\sigma^2$ 的 $90\%$ CI 为 $\bigl(\frac{0.0112}{14.067},\frac{0.0112}{2.167}\bigr)=(7.96\times 10^{-4}, 5.17\times 10^{-3})$，两端开方得 $\sigma$ 的 $90\%$ CI：\ans{(0.0282,\; 0.0719)\text{ 厘米}}。（\textbf{原书答案勘误}：教材书后误印为 $(6.99\times 10^{-4}, 6.63\times 10^{-3})$，这是误用 $95\%$ 置信度算了 $\sigma^2$ 且忘了开方！）
+\end{hwproblem}
+
+\begin{hwproblem}{7.16}{两个正态总体均值之差的置信区间（方差未知相等）}
+抽甲组导线 $4$ 根电阻：$0.143, 0.142, 0.143, 0.137$；乙组 $5$ 根：$0.140, 0.142, 0.136, 0.138, 0.140$。总体正态且方差相同，求 $\mu_1-\mu_2$ 的 $95\%$ 置信区间。
+\hwsol
+算得甲：$n_1=4,\bar{x}=0.14125, s_1^2=8.25\times 10^{-6}$；乙：$n_2=5,\bar{y}=0.13920, s_2^2=5.20\times 10^{-6}$；$\bar{x}-\bar{y}=0.00205$。合并方差 $s_w^2=\frac{3\times 8.25+4\times 5.20}{7}\times 10^{-6}=6.5071\times 10^{-6}$，故 $s_w\approx 0.002551$。自由度 $n_1+n_2-2=7$，查表 $t_{0.025}(7)=2.3646$，代入得
+\[
+  0.00205 \pm 2.3646\times 0.002551\sqrt{\frac{1}{4}+\frac{1}{5}} = 0.00205 \pm 0.004046 \implies \ans{(-0.0020,\; 0.0061)\text{ 欧姆}}.
+\]
+\end{hwproblem}
+
+\begin{hwproblem}{7.17}{两个正态总体方差比的置信区间}
+抽机器 $A$ 钢管 $18$ 根得 $S_A^2=0.34$，机器 $B$ 钢管 $13$ 根得 $S_B^2=0.29$，总体正态，求 $\sigma_A^2/\sigma_B^2$ 的 $90\%$ 置信区间。
+\hwsol
+取枢轴量 $F=\frac{S_A^2/\sigma_A^2}{S_B^2/\sigma_B^2}\sim F(17,12)$。$\alpha=0.10$，查表得 $F_{0.05}(17,12)\approx 2.583$，$F_{0.95}(17,12)=1/F_{0.05}(12,17)=1/2.380\approx 0.420$。代入公式 $\bigl(\frac{S_A^2/S_B^2}{F_{0.05}(17,12)},\frac{S_A^2/S_B^2}{F_{0.95}(17,12)}\bigr)=\bigl(\frac{0.34/0.29}{2.583},\frac{0.34/0.29}{0.420}\bigr)$，得 \ans{(0.454,\; 2.791)}。
+\end{hwproblem}
+
+\begin{hwproblem}{7.18}{总体比例的近似置信区间 \outtag[非本次考纲 7.4.6·选读]}
+随机抽 $1000$ 个家庭，其中 $228$ 家有彩电，求总体比例 $p$ 的 $95\%$ 置信区间。
+\hwsol
+样本比例 $\hat{p}=228/1000=0.228$。大样本下由 CLT 与替换分母得近似区间 $\hat{p}\pm u_{0.025}\sqrt{\frac{\hat{p}(1-\hat{p})}{n}} = 0.228\pm 1.96\sqrt{\frac{0.228\times 0.772}{1000}} = 0.228\pm 0.0260$，故为 \ans{(0.2020,\; 0.2540)}。
+\end{hwproblem}
+
+\begin{hwproblem}{7.19}{泊松分布参数的近似置信区间 \outtag[非本次考纲 7.4.6·选读]}
+设 $X_1,\dots,X_n\iid P(\lambda)$，求 $\lambda$ 的 $1-\alpha$ 近似置信区间。
+\hwsol
+$E(\bar{X})=\lambda,\, D(\bar{X})=\frac{\lambda}{n}$。大样本下由 CLT 与大数定律（Slutsky 定理），$\frac{\bar{X}-\lambda}{\sqrt{\bar{X}/n}}\approx N(0,1)$，反解得常用近似区间 \ans{\left(\bar{X}-u_{\alpha/2}\sqrt{\frac{\bar{X}}{n}},\;\bar{X}+u_{\alpha/2}\sqrt{\frac{\bar{X}}{n}}\right)}。\\
+\textbf{另一种解法（不替换分母）}：直接解二次不等式 $\frac{n(\bar{X}-\lambda)^2}{\lambda}\leqslant u_{\alpha/2}^2$（记 $u=u_{\alpha/2}$），得 $\lambda\in\Bigl[\bar{X}+\frac{u^2}{2n}\pm u\sqrt{\frac{\bar{X}}{n}+\frac{u^2}{4n^2}}\Bigr]$，可避免出现负下限。
+\end{hwproblem}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X}
+\toprule
+\multicolumn{4}{c}{\tblhead{第七章课后作业答案速查表}} \\
+\midrule
+1 & MME/MLE 均为 $\frac{\bar{X}}{n}$ & 11 & $c=\frac{1}{2(n-1)}$ \\
+2 & MME $\frac{2\bar{X}-1}{1-\bar{X}}$；MLE $-\frac{n}{\sum\ln X_i}-1$ & 12 & $\hat{\sigma}^2=\frac{1}{n}\sum(X_i-\mu)^2$，$\MSE$ 小于 $S^2$ \\
+3 & MME $(2\ln\bar{X}-\frac{1}{2}\ln A_2,\ln\frac{A_2}{\bar{X}^2})$；MLE 见上 & 13 & $n_{\min}=\lceil 4\sigma^2 u_{\alpha/2}^2/L^2\rceil$ \\
+4 & MME $(\bar{X}-S^*,S^*)$；MLE $(X_{(1)},\bar{X}-X_{(1)})$ & 14 & $(5.558, 6.442)$ \\
+5 & MME $\bar{X}$；MLE $[X_{(n)}-\frac{1}{2}, X_{(1)}+\frac{1}{2}]$ 任一点 & 15 & $(0.0282, 0.0719)$（原书答案勘误） \\
+6 & MME $\frac{2}{3}\bar{X}$；MLE $\frac{1}{2}X_{(n)}$ & 16 & $(-0.0020, 0.0061)$ \\
+7 & MME $\frac{1}{4}$；MLE $\frac{7-\sqrt{13}}{12}\approx 0.2829$ & 17 & $(0.454, 2.791)$ \\
+8 & $\ee^{-\bar{X}}$ & 18 & $(0.2020, 0.2540)$（非考纲） \\
+9 & 均无偏，$\MSE(\hat{\mu}_2)=\frac{1}{2}<\frac{5}{8}$ & 19 & $\bar{X}\pm u_{\alpha/2}\sqrt{\bar{X}/n}$（非考纲） \\
+10 & $c=\frac{\sigma_2^2}{\sigma_1^2+\sigma_2^2}$ & & \\
+\bottomrule
+\end{tabularx}
+\end{center}

@@ -1,0 +1,327 @@
+\chapter{统计量与抽样分布}
+
+\begin{syllabusbox}
+\textbf{必考范围（极高频大题章节，约占期末 12–15 分）}：总体与简单随机样本；统计量定义与常用统计量（$\bar{X}, S^2, S^{*2}, A_k, B_k$）；$\chi^2(n),\, t(n),\, F(n_1,n_2)$ 三大抽样分布的定义、性质与上 $\alpha$ 分位点；\textbf{定理 6.2 的结论及其三大推论（推论 6.1–6.3）}。\par
+\textbf{明确不考}：\textbf{定理 6.2 的证明不考}（但结论是第 6–8 章全部参数估计与假设检验的基石，必须倒背如流！）。\par
+\textbf{暑假笔记衔接（对应笔记第 6 章，pp.\,27–30）}：注意三处关键衔接与修正：\textbf{①} 南大教材将除以 $n$ 的样本二阶中心矩记作 $S^{*2}$（你暑假笔记记作 $S_n^2$），而 $S^2$ 一律除以 $n-1$；\textbf{②} 暑假笔记 p.\,29 查表例题笔误 $\chi^2_{0.05}(5)=12.59$ 实为 $\chi^2_{0.05}(6)=12.592$（$\chi^2_{0.05}(5)=11.071$）；\textbf{③} 强化「双正态样本构造 $t / F$ 分布」与「样本配对重组化归 $\chi^2$」（22–23 与 24–25 连续两年出大题！）。
+\end{syllabusbox}
+
+\section{总体、样本与常用统计量}
+
+\begin{notebox}[笔记回声 · 概率论 vs 数理统计]
+正如暑假笔记 p.\,27 所总结：\textbf{概率论是「演绎推理」}（已知总体分布，算事件概率与数字特征）；从本章起进入\textbf{数理统计的「归纳推理」}（总体分布含未知参数，从样本反推总体并度量不确定性）。
+\end{notebox}
+
+\begin{definition}{简单随机样本与统计量}{stat}
+\begin{enumerate}
+  \item 若随机变量 $X_1, X_2, \dots, X_n$ 相互独立且均与总体 $X$ 同分布（$X_i \iid X$），称 $(X_1,\dots,X_n)$ 为容量为 $n$ 的\textbf{简单随机样本}，其联合密度为 $\prod_{i=1}^n p(x_i)$。
+  \item 设 $T=g(X_1,\dots,X_n)$ 是样本的函数，若 $g$ 中\textbf{不含任何未知参数}，则称 $T$ 为\textbf{统计量}。
+\end{enumerate}
+\end{definition}
+
+\begin{propbox}[常用样本统计量及其基本期望方差（对任意总体成立！）]
+设总体 $E(X)=\mu,\, D(X)=\sigma^2$，样本为 $X_1,\dots,X_n$：
+\begin{itemize}
+  \item \textbf{样本均值}：$\bar{X}=\dfrac{1}{n}\sum_{i=1}^n X_i$，满足 $E(\bar{X})=\mu,\; D(\bar{X})=\dfrac{\sigma^2}{n}$。
+  \item \textbf{样本方差（无偏，分母 $n-1$）}：$S^2 = \dfrac{1}{n-1}\sum_{i=1}^n (X_i-\bar{X})^2 = \dfrac{1}{n-1}\Bigl(\sum_{i=1}^n X_i^2 - n\bar{X}^2\Bigr)$，满足 $E(S^2)=\sigma^2$。
+  \item \textbf{样本二阶中心矩（有偏，分母 $n$）}：$S^{*2} = \dfrac{1}{n}\sum_{i=1}^n (X_i-\bar{X})^2 = \dfrac{n-1}{n}S^2$（暑假笔记记作 $S_n^2$），满足 $E(S^{*2})=\dfrac{n-1}{n}\sigma^2$。
+  \item \textbf{样本 $k$ 阶原点矩与中心矩}：$A_k = \dfrac{1}{n}\sum_{i=1}^n X_i^k$（$A_1=\bar{X}$），$B_k = \dfrac{1}{n}\sum_{i=1}^n (X_i-\bar{X})^k$（$B_2=S^{*2}$）。
+\end{itemize}
+\end{propbox}
+
+\section{三大抽样分布与上 \texorpdfstring{$\alpha$}{α} 分位点 \hottag}
+
+\begin{definition}{三大抽样分布（$\chi^2,\, t,\, F$）}{big-three}
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{$\chi^2$ 分布}：若 $Z_1,\dots,Z_n \iid N(0,1)$，则 $\chi^2 = \sum_{i=1}^n Z_i^2 \sim \chi^2(n)$（自由度为 $n$）。\\
+  \textbf{性质}：期望 $E(\chi^2)=n$，方差 $D(\chi^2)=2n$；\textbf{可加性}：若 $U\sim\chi^2(n_1),\, V\sim\chi^2(n_2)$ 独立，则 $U+V\sim\chi^2(n_1+n_2)$。
+  \item \textbf{$t$ 分布}：若 $Z\sim N(0,1)$、$U\sim\chi^2(n)$ 且两者\textbf{相互独立}，则 $T = \dfrac{Z}{\sqrt{U/n}} \sim t(n)$。\\
+  \textbf{性质}：密度关于 $0$ 偶对称，比 $N(0,1)$ 峰矮尾厚；当 $n\to\infty$ 时 $p_n(x)\to\varphi(x)$（见习题 6）；$n>2$ 时 $E(T)=0,\, D(T)=\frac{n}{n-2}$。
+  \item \textbf{$F$ 分布}：若 $U\sim\chi^2(n_1)$、$V\sim\chi^2(n_2)$ 且两者\textbf{相互独立}，则 $F = \dfrac{U/n_1}{V/n_2} \sim F(n_1,n_2)$。\\
+  \textbf{性质}：倒数性 $F\sim F(n_1,n_2)\implies \dfrac{1}{F}\sim F(n_2,n_1)$；平方联系 $T\sim t(n)\implies T^2\sim F(1,n)$。
+\end{enumerate}
+\end{definition}
+
+\begin{definition}{上 $\alpha$ 分位点}{quantile}
+对给定 $0<\alpha<1$，若数 $\lambda_\alpha$ 满足右尾概率 $P(X>\lambda_\alpha)=\alpha$，则称 $\lambda_\alpha$ 为该分布的\textbf{上 $\alpha$ 分位点}。南大教材依次记作 $u_\alpha$（暑假笔记常写 $z_\alpha$）、$\chi^2_\alpha(n)$、$t_\alpha(n)$、$F_\alpha(n_1,n_2)$。重要换算公式：
+\[
+  u_{1-\alpha} = -u_\alpha, \qquad t_{1-\alpha}(n) = -t_\alpha(n), \qquad F_{1-\alpha}(n_1,n_2) = \frac{1}{F_\alpha(n_2,n_1)}.
+\]
+\end{definition}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Panel 1: Chi-square family
+  \begin{axis}[
+    name=ax1, width=5.5cm, height=4.1cm,
+    title={\sffamily\footnotesize\color{njuNavy}$\chi^2(k)$ 分布与上 $\alpha$ 分位点},
+    xlabel={$x$}, xmin=0, xmax=26, ymin=0, ymax=0.22,
+    axis lines=left, ytick=\empty, xtick={4,10,18.3}, xticklabels={$4$,$10$,$\chi^2_\alpha$},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate},
+    legend pos=north east, legend style={font=\tiny,draw=njuBorder,inner sep=1.5pt}
+  ]
+    % k=4: x/4 * exp(-x/2)
+    \addplot[curveA, domain=0.05:25, samples=70] {(x/4)*exp(-x/2)};
+    \addlegendentry{$k=4$}
+    % k=10: x^4 * exp(-x/2) / (32*24)
+    \addplot[name path=c10, curveB, domain=0.1:25, samples=80] {(x^4)*exp(-x/2)/768};
+    \addlegendentry{$k=10$}
+    % k=16 approx Gaussian-like
+    \addplot[curveC, dashed, domain=1:25, samples=70] {0.071*exp(-(x-14)^2/56)};
+    \addlegendentry{$k=16$}
+    \addplot[name path=b1, draw=none, domain=0:25] {0};
+    \addplot[tailfill] fill between[of=c10 and b1, soft clip={domain=18.3:25}];
+    \node[font=\tiny\sffamily,njuAmber] at (axis cs:22.4,0.06) {面积 $\alpha$};
+    \draw[->,njuAmber,thin] (axis cs:21.8,0.048) -- (axis cs:20.2,0.015);
+  \end{axis}
+
+  % Panel 2: t(n) vs N(0,1)
+  \begin{axis}[
+    name=ax2, at={($(ax1.east)+(0.65cm,0)$)}, anchor=west,
+    width=5.5cm, height=4.1cm,
+    title={\sffamily\footnotesize\color{njuNavy}$t(n)$ 与 $N(0,1)$ 对比及双侧分位点},
+    xlabel={$t$}, xmin=-4, xmax=4, ymin=0, ymax=0.45,
+    axis lines=left, ytick=\empty, xtick={-2.1,0,2.1}, xticklabels={$-t_{\alpha/2}$,$0$,$t_{\alpha/2}$},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate},
+    legend pos=north east, legend style={font=\tiny,draw=njuBorder,inner sep=1.5pt}
+  ]
+    \addplot[curveA, domain=-3.9:3.9, samples=80] {0.3989*exp(-x*x/2)};
+    \addlegendentry{$N(0,1)$}
+    % t(2) density: 1/(2*sqrt(2)*(1+x^2/2)^(3/2))
+    \addplot[name path=t2, curveB, domain=-3.9:3.9, samples=80] {0.35355/((1+x*x/2)^1.5)};
+    \addlegendentry{$t(2)$}
+    \addplot[name path=b2, draw=none, domain=-3.9:3.9] {0};
+    \addplot[tailfill] fill between[of=t2 and b2, soft clip={domain=-3.9:-2.1}];
+    \addplot[tailfill] fill between[of=t2 and b2, soft clip={domain=2.1:3.9}];
+    \node[font=\tiny\sffamily,njuAmber] at (axis cs:3.0,0.09) {$\alpha/2$};
+    \node[font=\tiny\sffamily,njuAmber] at (axis cs:-3.0,0.09) {$\alpha/2$};
+  \end{axis}
+
+  % Panel 3: F(n1,n2)
+  \begin{axis}[
+    name=ax3, at={($(ax2.east)+(0.65cm,0)$)}, anchor=west,
+    width=5.5cm, height=4.1cm,
+    title={\sffamily\footnotesize\color{njuNavy}$F(n_1,n_2)$ 分布与左右分位点},
+    xlabel={$F$}, xmin=0, xmax=5.2, ymin=0, ymax=0.85,
+    axis lines=left, ytick=\empty, xtick={0.35,3.2}, xticklabels={$F_{1-\alpha}$,$F_\alpha$},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate},
+  ]
+    % F(6,10) scaled curve shape: ~ c * x^2 / (1 + 0.6*x)^8
+    \addplot[name path=fcur, curveC, domain=0.01:5.1, samples=90] {5.4*(x^2)/((1+0.6*x)^8)};
+    \addplot[name path=b3, draw=none, domain=0:5.1] {0};
+    \addplot[tailfill] fill between[of=fcur and b3, soft clip={domain=3.2:5.1}];
+    \addplot[fill=njuNavy!20, draw=njuNavy] fill between[of=fcur and b3, soft clip={domain=0.01:0.35}];
+    \node[font=\tiny\sffamily,njuAmber] at (axis cs:4.1,0.14) {右尾 $\alpha$};
+    \node[font=\tiny\sffamily,njuNavy] at (axis cs:1.3,0.18) {左尾 $\alpha$};
+    \draw[->,njuNavy,thin] (axis cs:0.9,0.15) -- (axis cs:0.25,0.08);
+  \end{axis}
+\end{tikzpicture}
+\caption{三大抽样分布全景画廊（重绘并精化自暑假笔记 p.\,29）：$\chi^2(k)$ 随自由度右移趋对称，$t(n)$ 较 $N(0,1)$ 峰矮尾厚，$F$ 分布非负右偏}
+\end{figure}
+
+\section{正态总体的抽样分布定理（定理 6.2 与三大推论）\hottag}
+
+\begin{theorem}{正态总体样本均值与样本方差的分布（教材定理 6.2，证明不考，结论必背！）}{thm62}
+设 $X_1, X_2, \dots, X_n$ 是来自正态总体 $N(\mu,\sigma^2)$ 的简单随机样本，样本均值 $\bar{X}$，样本方差 $S^2=\frac{1}{n-1}\sum_{i=1}^n (X_i-\bar{X})^2$，则：
+\[
+  \text{(1)}\;\; \bar{X} \sim N\!\left(\mu,\frac{\sigma^2}{n}\right);\qquad
+  \text{(2)}\;\; \frac{(n-1)S^2}{\sigma^2} = \frac{1}{\sigma^2}\sum_{i=1}^n (X_i-\bar{X})^2 \sim \chi^2(n-1);\qquad
+  \text{(3)}\;\; \bar{X}\text{ 与 }S^2\text{ 相互独立}.
+\]
+\end{theorem}
+
+由定理 \ref{thm:thm62} 的三条结论配合三大抽样分布定义，立即可推出后续参数估计与假设检验的全部核心推论：
+
+\begin{propbox}[定理 6.2 的三大必背推论（教材推论 6.1–6.3）]
+\begin{enumerate}[label=\textbf{推论 6.\arabic*：},leftmargin=4.8em]
+  \item \textbf{单正态 $t$ 统计量}：设 $X_1,\dots,X_n\iid N(\mu,\sigma^2)$，则
+  \[
+    T = \frac{\sqrt{n}(\bar{X}-\mu)}{S} = \frac{(\bar{X}-\mu)/(\sigma/\sqrt{n})}{\sqrt{\frac{(n-1)S^2/\sigma^2}{n-1}}} \sim t(n-1).
+  \]
+  \item \textbf{双正态 $F$ 统计量}：设 $X_1,\dots,X_{n_1}\iid N(\mu_1,\sigma_1^2)$ 与 $Y_1,\dots,Y_{n_2}\iid N(\mu_2,\sigma_2^2)$ 两样本相互独立，则
+  \[
+    F = \frac{S_1^2 / \sigma_1^2}{S_2^2 / \sigma_2^2} = \frac{S_1^2 \sigma_2^2}{S_2^2 \sigma_1^2} \sim F(n_1-1,\, n_2-1).
+  \]
+  \item \textbf{双正态等方差合并 $t$ 统计量}：在上条条件下若 $\sigma_1^2=\sigma_2^2=\sigma^2$，令合并样本标准差 $S_w = \sqrt{\dfrac{(n_1-1)S_1^2 + (n_2-1)S_2^2}{n_1+n_2-2}}$，则
+  \[
+    T = \frac{(\bar{X}-\bar{Y})-(\mu_1-\mu_2)}{S_w\sqrt{\frac{1}{n_1}+\frac{1}{n_2}}} \sim t(n_1+n_2-2).
+  \]
+\end{enumerate}
+\end{propbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=7mm and 4.5mm]
+  \node[flownodePlum, minimum width=9.6cm] (t62) {\textbf{定理 6.2（单正态 $N(\mu,\sigma^2)$）}\\$\bar{X}\sim N(\mu,\sigma^2/n)$,\quad $\frac{(n-1)S^2}{\sigma^2}\sim\chi^2(n-1)$,\quad $\bar{X}\perp S^2$};
+  \node[flownode, below=8mm of t62, minimum width=4.8cm] (c2) {\textbf{推论 6.2（双样本 $F$）}\\$\frac{S_1^2/\sigma_1^2}{S_2^2/\sigma_2^2}\sim F(n_1-1,n_2-1)$\\[-1pt]{\scriptsize\color{njuSlate}用于方差比 $\sigma_1^2/\sigma_2^2$ 的 CI / 检验}};
+  \node[flownode, left=4.5mm of c2, minimum width=4.6cm] (c1) {\textbf{推论 6.1（单样本 $t$）}\\$\frac{\bar{X}-\mu}{S/\sqrt{n}}\sim t(n-1)$\\[-1pt]{\scriptsize\color{njuSlate}用于 $\sigma^2$ 未知 $\mu$ 的 CI / 检验}};
+  \node[flownode, right=4.5mm of c2, minimum width=5.2cm] (c3) {\textbf{推论 6.3（双样本合并 $t$）}\\$\frac{(\bar{X}-\bar{Y})-(\mu_1-\mu_2)}{S_w\sqrt{1/n_1+1/n_2}}\sim t(n_1+n_2-2)$\\[-1pt]{\scriptsize\color{njuSlate}用于等方差 $\mu_1-\mu_2$ 的 CI / 检验}};
+  \draw[flowarrow] (t62.south) -- ++(0,-3.5mm) -| (c1.north);
+  \draw[flowarrow] (t62.south) -- (c2.north);
+  \draw[flowarrow] (t62.south) -- ++(0,-3.5mm) -| (c3.north);
+\end{tikzpicture}
+\caption{定理 6.2 与三大推论的逻辑派生网络——第 6、7、8 三章一脉相承的核心骨架}
+\end{figure}
+
+\begin{warnbox}[三大抽样分布构造易错点]
+\begin{enumerate}
+  \item \textbf{减 $\mu$ 自由度为 $n$，减 $\bar{X}$ 自由度为 $n-1$}：$\frac{1}{\sigma^2}\sum_{i=1}^n(X_i-\mu)^2\sim\chi^2(n)$，而 $\frac{1}{\sigma^2}\sum_{i=1}^n(X_i-\bar{X})^2\sim\chi^2(n-1)$！并且只有 $S^2$（减 $\bar{X}$）才与 $\bar{X}$ 独立，若用 $S_\mu=\sqrt{\frac{1}{n}\sum(X_i-\mu)^2}$ 放在 $t$ 的分母，因分子分母不独立，\textbf{不服从 $t$ 分布}！
+  \item \textbf{系数配平口诀}：判 $t$ 分布先将分子化为 $N(0,1)$、分母根号内化为 $\chi^2(k)/k$，最后消去 $\sigma$ 对齐常数；判 $F$ 分布注意\textbf{分子自由度在前、分母自由度在后}。
+  \item \textbf{样本方差的方差}：由 $\frac{(n-1)S^2}{\sigma^2}\sim\chi^2(n-1)$ 及 $D(\chi^2(k))=2k$，立得正态总体下 $D(S^2)=\dfrac{2\sigma^4}{n-1}$。
+\end{enumerate}
+\end{warnbox}
+
+\section{统考高频真题精讲}
+
+\begin{exambox}{真题 6.1｜双正态样本构造 $N,\,\chi^2,\,t$ 三连问 \examtag{22-23期末 三 (15分)}}
+设总体 $X\sim N(1,4)$，总体 $Y\sim N(1,2)$，$X_1,\dots,X_4$ 及 $Y_1,Y_2$ 分别为来自 $X,Y$ 的独立简单随机样本，样本均值 $\bar{X},\bar{Y}$，样本方差 $S_1^2,S_2^2$。求：（1）使 $c_1(\bar{X}-\bar{Y})\sim N(0,1)$ 的 $c_1$；（2）使 $c_2 S_1^2\sim\chi^2(n)$ 的 $c_2,n$；（3）$\dfrac{2(\bar{X}-\bar{Y})}{\sqrt{\frac{3}{2}S_1^2+S_2^2}}$ 的分布。
+
+\medskip\noindent\textbf{【解】} （1）$\bar{X}\sim N(1,4/4)=N(1,1)$，$\bar{Y}\sim N(1,2/2)=N(1,1)$ 且独立，故 $\bar{X}-\bar{Y}\sim N(0,2)$，从而 $2c_1^2=1\implies \ans{c_1=\pm\frac{\sqrt{2}}{2}}$。\\
+（2）由定理 6.2(2)，$\frac{(4-1)S_1^2}{4}=\frac{3}{4}S_1^2\sim\chi^2(3)$，故 \ans{c_2=\frac{3}{4},\; n=3}。\\
+（3）同理 $\frac{1}{2}S_2^2\sim\chi^2(1)$，与 $\frac{3}{4}S_1^2\sim\chi^2(3)$ 独立，由卡方可加性 $W=\frac{3}{4}S_1^2+\frac{1}{2}S_2^2\sim\chi^2(4)$，且与 $Z=\frac{\bar{X}-\bar{Y}}{\sqrt{2}}\sim N(0,1)$ 独立。于是
+\[
+  \frac{Z}{\sqrt{W/4}} = \frac{(\bar{X}-\bar{Y})/\sqrt{2}}{\sqrt{(\frac{3}{2}S_1^2+S_2^2)/8}} = \frac{2(\bar{X}-\bar{Y})}{\sqrt{\frac{3}{2}S_1^2+S_2^2}} \sim \ans{t(4)}.
+\]
+\end{exambox}
+
+\begin{exambox}{真题 6.2｜样本配对重组化归 $\chi^2(n-1)$ \examtag{24-25期末A 四 (12分)}\ \examtag{母题：习题 6.8}}
+设 $X_1,\dots,X_{2n}\iid N(0,1)$，$\bar{X}=\frac{1}{2n}\sum_{i=1}^{2n} X_i$。求 $Y=\frac{1}{2}\sum_{i=1}^n (X_i+X_{i+n}-2\bar{X})^2$ 的分布。
+
+\medskip\noindent\textbf{【解】} 令 $Z_i = X_i+X_{i+n}\ (i=1,\dots,n)$。因各下标互不重叠，$Z_1,\dots,Z_n\iid N(0,2)$（方差 $\sigma_Z^2=2$），且样本均值 $\bar{Z}=\frac{1}{n}\sum_{i=1}^n Z_i = \frac{1}{n}\sum_{j=1}^{2n} X_j = 2\bar{X}$。于是
+\[
+  Y = \frac{1}{2}\sum_{i=1}^n (Z_i-\bar{Z})^2 = \frac{(n-1)S_Z^2}{\sigma_Z^2} \sim \ans{\chi^2(n-1)}\quad (n\geqslant 2).
+\]
+（注：若 $n=1$，则 $Y\equiv 0$ 退化为常数 $0$。对比课后习题 6.8 可见，24–25 期末几乎直接由该作业母题改编！）
+\end{exambox}
+
+\begin{exambox}{真题 6.3｜构造 $F$ 分布定常数与查分位点 \examtag{2018统考 五 (10分)}}
+设 $X\sim N(1,5),\, Y\sim N(2,8)$ 独立，$X_1,X_2$ 与 $Y_1,\dots,Y_9$ 分别为两总体样本。（1）求 $C_1$ 使 $C_1\dfrac{(X_1-1)^2+(X_2-1)^2}{\sum_{k=1}^9(Y_k-2)^2}$ 服从 $F$ 分布；（2）若 $P\bigl(C_2\sum_{k=1}^2(X_k-1)^2 \leqslant \sum_{k=1}^9(Y_k-2)^2\bigr)=0.9$，求 $C_2$（$F_{0.1}(2,9)=3.01$）。
+
+\medskip\noindent\textbf{【解】} 记 $A=\sum_{k=1}^2(X_k-1)^2,\, B=\sum_{k=1}^9(Y_k-2)^2$，则 $U=A/5\sim\chi^2(2),\, V=B/8\sim\chi^2(9)$ 且独立，故 $F=\frac{U/2}{V/9}=\frac{36}{5}\frac{A}{B}\sim F(2,9)$。\\
+（1）显然 \ans{C_1=\frac{36}{5}}；（2）条件即 $P\bigl(F\leqslant \frac{36}{5C_2}\bigr)=0.9$，故 $\frac{36}{5C_2}=F_{0.1}(2,9)=3.01\implies \ans{C_2=\frac{36}{15.05}\approx 2.392}$。
+\end{exambox}
+
+\section{课后作业题全录与精简详解（习题六 1–12 题）}
+
+\begin{hwproblem}{6.1}{判断哪些是统计量}
+设总体 $X\sim N(\mu,\sigma^2)$，其中 $\mu$ 未知，$\sigma^2$ 已知，$X_1,\dots,X_n$ 是来自总体 $X$ 的样本。问 $X_1-\mu,\,\bar{X},\,\frac{1}{\sigma^2}\sum_{i=1}^n(X_i-\bar{X})^2,\,\frac{1}{\sigma^2}\sum_{i=1}^n(X_i-\mu)^2,\,\min_{1\leqslant i\leqslant n} X_i$ 中哪些是统计量？
+\hwsol
+统计量不能含任何未知参数（此处 $\mu$ 未知，$\sigma^2$ 已知）。$X_1-\mu$ 与 $\frac{1}{\sigma^2}\sum(X_i-\mu)^2$ 均含未知参数 $\mu$，\textbf{不是}统计量；\ans{\bar{X},\;\frac{1}{\sigma^2}\sum_{i=1}^n(X_i-\bar{X})^2,\;\min_{1\leqslant i\leqslant n} X_i} 不含未知参数，\textbf{是统计量}。
+\end{hwproblem}
+
+\begin{hwproblem}{6.2}{均匀总体样本均值的期望与方差}
+设 $X_1,\dots,X_n$ 是来自总体 $U[0,1]$ 的样本，求样本均值 $\bar{X}$ 的期望与方差。
+\hwsol
+由 $X_i\iid U[0,1]$ 知 $E(X_i)=\frac{1}{2},\, D(X_i)=\frac{1}{12}$。利用线性性与独立性得
+\[
+  E(\bar{X}) = \frac{1}{n}\sum_{i=1}^n E(X_i) = \ans{\frac{1}{2}},\qquad D(\bar{X}) = \frac{1}{n^2}\sum_{i=1}^n D(X_i) = \frac{n}{12n^2} = \ans{\frac{1}{12n}}.
+\]
+\end{hwproblem}
+
+\begin{hwproblem}{6.3}{证明样本方差的计算公式与无偏性（解答暑假笔记 p.\,34 思考题！）}
+设 $X_1,\dots,X_n$ 为来自均值为 $\mu$、方差为 $\sigma^2$ 的总体的样本，证明：（1）$S^2=\frac{1}{n-1}\bigl[\sum_{i=1}^n X_i^2-n\bar{X}^2\bigr]$；（2）$E(S^2)=\sigma^2$。
+\hwproof
+（1）展开定义并代入 $\sum_{i=1}^n X_i = n\bar{X}$：
+\[
+  (n-1)S^2 = \sum_{i=1}^n(X_i^2-2X_i\bar{X}+\bar{X}^2) = \sum_{i=1}^n X_i^2 - 2\bar{X}\cdot n\bar{X} + n\bar{X}^2 = \sum_{i=1}^n X_i^2 - n\bar{X}^2,
+\]
+两边同除 $n-1$ 即证。（2）由 $E(X_i^2)=\sigma^2+\mu^2$ 及 $E(\bar{X}^2)=D(\bar{X})+[E(\bar{X})]^2=\frac{\sigma^2}{n}+\mu^2$，代入（1）得
+\[
+  E(S^2) = \frac{1}{n-1}\left[\sum_{i=1}^n E(X_i^2)-nE(\bar{X}^2)\right] = \frac{1}{n-1}\left[n(\sigma^2+\mu^2)-n\Bigl(\frac{\sigma^2}{n}+\mu^2\Bigr)\right] = \frac{(n-1)\sigma^2}{n-1} = \ans{\sigma^2}.
+\]
+顺带可见 $E(S^{*2})=\frac{n-1}{n}\sigma^2\neq\sigma^2$，这正是你暑假笔记 p.\,34 思考题的完整解答！证毕。
+\end{hwproblem}
+
+\begin{hwproblem}{6.4}{证明卡方分布的期望与方差}
+若 $\chi^2\sim\chi^2(n)$，证明：$E(\chi^2)=n,\, D(\chi^2)=2n$。
+\hwproof
+由定义可写 $\chi^2=\sum_{i=1}^n Z_i^2$，其中 $Z_i\iid N(0,1)$，有 $E(Z_i)=0,\, E(Z_i^2)=D(Z_i)=1$，故 $E(\chi^2)=\sum_{i=1}^n 1=\ans{n}$。再分部积分算四阶矩：
+\[
+  E(Z_i^4) = \frac{1}{\sqrt{2\pi}}\int_{-\infty}^{+\infty} z^3\cdot z\ee^{-z^2/2}\dd z = \frac{3}{\sqrt{2\pi}}\int_{-\infty}^{+\infty} z^2\ee^{-z^2/2}\dd z = 3,
+\]
+于是 $D(Z_i^2)=E(Z_i^4)-[E(Z_i^2)]^2=3-1=2$。由各 $Z_i^2$ 相互独立得 $D(\chi^2)=\sum_{i=1}^n D(Z_i^2)=\ans{2n}$。证毕。
+\end{hwproblem}
+
+\begin{hwproblem}{6.5}{利用卡方分布计算概率}
+设 $X_1,\dots,X_{10}$ 是来自正态总体 $N(0,5)$ 的样本，试求 $P\bigl(\sum_{i=1}^{10} X_i^2>80\bigr)$。
+\hwsol
+令 $Z_i=X_i/\sqrt{5}\iid N(0,1)$，则 $\frac{1}{5}\sum_{i=1}^{10} X_i^2\sim\chi^2(10)$，故所求概率为 $P(\chi^2(10)>16)$。查南大附表 5 得 $\chi^2_{0.10}(10)=15.987\approx 16$，故查表近似为 \ans{0.1}；若用 $\chi^2(10)$ 密度 $f(x)=\frac{x^4\ee^{-x/2}}{2^5\Gamma(5)}$ 精确分部积分，得 $\ee^{-8}\sum_{k=0}^4\frac{8^k}{k!}\approx \ans{0.0996}$。
+\end{hwproblem}
+
+\begin{hwproblem}{6.6}{证明 $t$ 分布密度趋于标准正态密度}
+设 $p_n(x)$ 为自由度为 $n$ 的 $t$ 分布密度函数，求证：$\lim_{n\to\infty} p_n(x)=\frac{1}{\sqrt{2\pi}}\ee^{-x^2/2}$。
+\hwproof
+写出 $t(n)$ 密度 $p_n(x)=\dfrac{\Gamma(\frac{n+1}{2})}{\sqrt{n\pi}\,\Gamma(\frac{n}{2})}\left(1+\dfrac{x^2}{n}\right)^{-\frac{n+1}{2}}$，分两步取极限：\\
+\textbf{第一步（归一化系数）}：由 Stirling 公式 $\Gamma(z)\sim\sqrt{2\pi}\,z^{z-\frac{1}{2}}\ee^{-z}\ (z\to+\infty)$，得
+\[
+  \frac{\Gamma(z+\frac{1}{2})}{\Gamma(z)} \sim \frac{(z+\frac{1}{2})^z\ee^{-z-\frac{1}{2}}}{z^{z-\frac{1}{2}}\ee^{-z}} = \sqrt{z}\left(1+\frac{1}{2z}\right)^z\ee^{-\frac{1}{2}} \sim \sqrt{z}.
+\]
+令 $z=n/2$ 即得 $\frac{\Gamma(\frac{n+1}{2})}{\Gamma(\frac{n}{2})}\sim\sqrt{\frac{n}{2}}$，从而系数极限为 $\lim_{n\to\infty}\frac{\Gamma(\frac{n+1}{2})}{\sqrt{n\pi}\,\Gamma(\frac{n}{2})}=\frac{1}{\sqrt{2\pi}}$。\\
+\textbf{第二步（含 $x$ 因子）}：对固定 $x\in\R$，$\lim_{n\to\infty}\bigl[(1+\frac{x^2}{n})^n\bigr]^{-1/2}(1+\frac{x^2}{n})^{-1/2}=(\ee^{x^2})^{-1/2}\cdot 1=\ee^{-x^2/2}$。两极限相乘即得 $\lim_{n\to\infty}p_n(x)=\ans{\frac{1}{\sqrt{2\pi}}\ee^{-x^2/2}}$。证毕。
+\end{hwproblem}
+
+\begin{hwproblem}{6.7}{判断随机变量所服从的 $F$ 分布}
+设 $X_1,\dots,X_{15}$ 是来自正态总体 $N(0,4)$ 的样本，求 $Y=\dfrac{X_1^2+\dots+X_{10}^2}{2(X_{11}^2+\dots+X_{15}^2)}$ 的分布。
+\hwsol
+因 $X_i/2\iid N(0,1)$，令 $U=\frac{1}{4}\sum_{i=1}^{10} X_i^2\sim\chi^2(10)$，$V=\frac{1}{4}\sum_{i=11}^{15} X_i^2\sim\chi^2(5)$。两组下标不重叠故 $U,V$ 独立，由 $F$ 分布定义得 $\frac{U/10}{V/5}=\frac{U}{2V}=Y\sim \ans{F(10,5)}$。
+\end{hwproblem}
+
+\begin{hwproblem}{6.8}{求样本二次型的数学期望 \examtag{24-25期末A四母题}}
+设 $X_1,\dots,X_{2n}\ (n\geqslant 2)$ 是来自正态总体 $N(\mu,\sigma^2)$ 的样本，$\bar{X}=\frac{1}{2n}\sum_{i=1}^{2n} X_i$，$Y=\sum_{i=1}^n (X_i+X_{n+i}-2\bar{X})^2$，求 $E(Y)$。
+\hwsol
+令 $Z_i=X_i+X_{n+i}\ (i=1,\dots,n)$，下标互不重叠，故 $Z_1,\dots,Z_n\iid N(2\mu,2\sigma^2)$，且样本均值 $\bar{Z}=\frac{1}{n}\sum_{i=1}^n Z_i = 2\bar{X}$。于是 $Y=\sum_{i=1}^n(Z_i-\bar{Z})^2=(n-1)S_Z^2$。由样本方差无偏性 $E(S_Z^2)=D(Z_i)=2\sigma^2$，立得 \ans{E(Y)=2(n-1)\sigma^2}。（进一步有 $Y/(2\sigma^2)\sim\chi^2(n-1)$。）
+\end{hwproblem}
+
+\begin{hwproblem}{6.9}{由新观测值与样本均值构成统计量的分布}
+设 $X_1,\dots,X_{n+1}$ 是来自正态总体 $N(\mu,\sigma^2)$ 的样本，$\bar{X}=\frac{1}{n}\sum_{i=1}^n X_i$，$S^2=\frac{1}{n-1}\sum_{i=1}^n(X_i-\bar{X})^2$，求 $T=\frac{X_{n+1}-\bar{X}}{S}\sqrt{\frac{n}{n+1}}$ 的分布。
+\hwsol
+\textbf{① 分子}：$X_{n+1}\sim N(\mu,\sigma^2)$ 与 $\bar{X}\sim N(\mu,\sigma^2/n)$ 独立，故 $X_{n+1}-\bar{X}\sim N\bigl(0,\frac{n+1}{n}\sigma^2\bigr)$，标准化得 $Z=\frac{X_{n+1}-\bar{X}}{\sigma}\sqrt{\frac{n}{n+1}}\sim N(0,1)$。\\
+\textbf{② 分母与独立性}：$W=\frac{(n-1)S^2}{\sigma^2}\sim\chi^2(n-1)$；因 $S^2$ 与 $\bar{X}$ 独立，且 $X_{n+1}$ 独立于前 $n$ 个样本，故 $Z$ 与 $W$ 独立。\\
+\textbf{③ 套定义}：$\dfrac{Z}{\sqrt{W/(n-1)}}=\dfrac{X_{n+1}-\bar{X}}{S}\sqrt{\dfrac{n}{n+1}}=T\sim \ans{t(n-1)}$。
+\end{hwproblem}
+
+\begin{hwproblem}{6.10}{正态总体样本均值、最小值与最大值的概率}
+设 $X_1,\dots,X_5$ 是来自正态总体 $N(12,4)$ 的样本，求：（1）$\bar{X}>13$ 的概率；（2）$\min_{1\leqslant i\leqslant 5} X_i<10$ 的概率；（3）$\max_{1\leqslant i\leqslant 5} X_i>15$ 的概率。
+\hwsol
+（1）$\bar{X}\sim N(12,4/5)$，故 $P(\bar{X}>13)=1-\Phi\!\left(\frac{13-12}{2/\sqrt{5}}\right)=1-\Phi(1.118)\approx \ans{0.1318}$（原书查 $\Phi(1.12)$ 得 $0.1314$）。\\
+（2）利用对立事件，$P(X_i\geqslant 10)=1-\Phi(-1)=\Phi(1)\approx 0.841345$，故 $P(\min X_i<10)=1-[\Phi(1)]^5\approx \ans{0.5784}$。\\
+（3）同理 $P(X_i\leqslant 15)=\Phi(1.5)\approx 0.933193$，故 $P(\max X_i>15)=1-[\Phi(1.5)]^5\approx \ans{0.2923}$。
+\end{hwproblem}
+
+\begin{hwproblem}{6.11}{求两组样本合并后的均值与方差}
+从同一总体抽得容量为 $n_1,n_2$ 的两组样本，均值与方差为 $\bar{X},\bar{Y},S_1^2,S_2^2$。合并成容量 $N=n_1+n_2$ 的联合样本，试将合并均值 $\bar{Z}$ 与方差 $S^2$ 用 $\bar{X},\bar{Y},S_1^2,S_2^2$ 表示。
+\hwsol
+（1）合并均值：\ans{\bar{Z}=\frac{n_1\bar{X}+n_2\bar{Y}}{n_1+n_2}}。\\
+（2）对第一组拆项 $X_i-\bar{Z}=(X_i-\bar{X})+(\bar{X}-\bar{Z})$，交叉项 $\sum(X_i-\bar{X})=0$，得 $\sum_{i=1}^{n_1}(X_i-\bar{Z})^2=(n_1-1)S_1^2+n_1(\bar{X}-\bar{Z})^2$；第二组同理。代入 $\bar{X}-\bar{Z}=\frac{n_2}{N}(\bar{X}-\bar{Y})$ 与 $\bar{Y}-\bar{Z}=-\frac{n_1}{N}(\bar{X}-\bar{Y})$，合并组间项得 $\frac{n_1n_2^2+n_2n_1^2}{N^2}(\bar{X}-\bar{Y})^2=\frac{n_1n_2}{N}(\bar{X}-\bar{Y})^2$，故
+\[
+  \ans{S^2 = \frac{1}{n_1+n_2-1}\left[(n_1-1)S_1^2 + (n_2-1)S_2^2 + \frac{n_1n_2}{n_1+n_2}(\bar{X}-\bar{Y})^2\right]}.
+\]
+（注：展开后与原书答案形式完全等价；可见合并方差包含组内差异与组间均值差异两部分。）
+\end{hwproblem}
+
+\begin{hwproblem}{6.12}{两个正态总体合并方差估计量的期望与方差（含原书勘误！）}
+设 $X_1,\dots,X_{n_1}\sim N(\mu_1,\sigma^2)$ 与 $Y_1,\dots,Y_{n_2}\sim N(\mu_2,\sigma^2)$ 为独立样本，求 $S_w^2 = \dfrac{\sum_{i=1}^{n_1}(X_i-\bar{X})^2+\sum_{j=1}^{n_2}(Y_j-\bar{Y})^2}{n_1+n_2-2}$ 的期望和方差。
+\hwsol
+记 $m=n_1+n_2-2$。由定理 6.2(2) 与两样本独立性，
+\[
+  U=\frac{1}{\sigma^2}\sum_{i=1}^{n_1}(X_i-\bar{X})^2\sim\chi^2(n_1-1),\quad V=\frac{1}{\sigma^2}\sum_{j=1}^{n_2}(Y_j-\bar{Y})^2\sim\chi^2(n_2-1) \implies \frac{m S_w^2}{\sigma^2}=U+V\sim\chi^2(m).
+\]
+由卡方期望 $m$ 与方差 $2m$ 立得 $E(S_w^2)=\frac{\sigma^2}{m}\cdot m=\ans{\sigma^2}$，$D(S_w^2)=\bigl(\frac{\sigma^2}{m}\bigr)^2\cdot 2m = \ans{\frac{2\sigma^4}{n_1+n_2-2}}$。（\textbf{原书答案勘误}：教材书后答案漏印分母，误作 $2\sigma^4$，正确方差须除以 $n_1+n_2-2$。）
+\end{hwproblem}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X}
+\toprule
+\multicolumn{4}{c}{\tblhead{第六章课后作业答案速查表}} \\
+\midrule
+1 & 第 2、3、5 个是统计量 & 7 & $Y\sim F(10,5)$ \\
+2 & $E\bar{X}=\frac{1}{2},\; D\bar{X}=\frac{1}{12n}$ & 8 & $E(Y)=2(n-1)\sigma^2$ \\
+3 & 见展开证明，$E(S^2)=\sigma^2$ & 9 & $T\sim t(n-1)$ \\
+4 & $E(\chi^2)=n,\; D(\chi^2)=2n$ & 10 & (1) $0.1318$；(2) $0.5784$；(3) $0.2923$ \\
+5 & 精确 $0.0996$（查表 $0.1$） & 11 & 合并均值与方差公式见上 \\
+6 & Stirling 公式证趋于 $\varphi(x)$ & 12 & $E=\sigma^2,\; D=\frac{2\sigma^4}{n_1+n_2-2}$（原书漏分母） \\
+\bottomrule
+\end{tabularx}
+\end{center}

@@ -1,0 +1,439 @@
+\chapter{二维随机变量及其分布}
+
+\begin{syllabusbox}
+\textbf{必考范围（期末 100\% 必考大题支柱，约占 10–15 分！）}：3.1 二维分布函数 $F(x,y)$ 与矩形概率；3.2 二维离散型（联合/边缘分布律、独立性）；3.3 二维连续型（联合/边缘密度、独立性、二维均匀与二维正态）；3.5 二维随机变量函数分布之\textbf{离散函数、连续型和与差（卷积）、$\max$ 与 $\min$ 的分布}及混合型。\par
+\textbf{明确不考}：\textbf{3.4 条件分布}（习题 3.13–3.19 标注 \outtag\ 完整保留）；\textbf{3.5 第二部分「积与商的分布」}（习题 3.28 标注 \outtag\ 完整保留）。\par
+\textbf{暑假笔记衔接（对应笔记第 3 章，pp.\,14–18）}：重温你笔记里最关键的两条铁律——「\textbf{联合决定边际（缘），反之不一定}」与「\textbf{独立因子分解判据：函数可分离且支撑域须为矩形}」！同时专门补齐非正态卷积（如双均匀梯形密度、指数和）与一般 $n$ 变量极值密度，直接打通 22–23、23 秋、24–25 连续三套统考二维大题。
+\end{syllabusbox}
+
+\section{联合分布、边缘分布与独立性 \hottag}
+
+\begin{definition}{二维分布函数与联合/边缘密度}{2d-dist}
+\begin{enumerate}
+  \item \textbf{联合分布函数}：$F(x,y)=P(X\leqslant x,Y\leqslant y)$；矩形区域概率（容斥几何）：
+  \[
+    P(x_1<X\leqslant x_2,\; y_1<Y\leqslant y_2) = F(x_2,y_2)-F(x_1,y_2)-F(x_2,y_1)+F(x_1,y_1).
+  \]
+  边缘分布函数：$F_X(x)=F(x,+\infty)$，$F_Y(y)=F(+\infty,y)$。
+  \item \textbf{二维连续型联合密度 $p(x,y)$}：满足 $p(x,y)\geqslant 0$、$\iint_{\R^2}p(x,y)\dd x\dd y=1$，事件概率 $P((X,Y)\in G)=\iint_G p(x,y)\dd x\dd y$，边缘密度：
+  \[
+    p_X(x)=\int_{-\infty}^{+\infty}p(x,y)\dd y,\qquad p_Y(y)=\int_{-\infty}^{+\infty}p(x,y)\dd x.
+  \]
+  \item \textbf{独立性充要条件}：$F(x,y)=F_X(x)F_Y(y)$；离散型 $p_{ij}=p_{i\bullet}p_{\bullet j}$；连续型 $p(x,y)=p_X(x)p_Y(y)$。
+\end{enumerate}
+\end{definition}
+
+\begin{propbox}[必记两个二维常用分布与独立性秒判口诀]
+\begin{itemize}
+  \item \textbf{二维区域 $D$ 上的均匀分布}：$p(x,y)=\dfrac{1}{S_D}\ ((x,y)\in D)$，区域概率直接化为面积之比！
+  \item \textbf{二维正态分布 $N(\mu_1,\mu_2,\sigma_1^2,\sigma_2^2,\rho)$}：两边缘必为 $X\sim N(\mu_1,\sigma_1^2),\, Y\sim N(\mu_2,\sigma_2^2)$；\textbf{独立 $\iff \rho=0$（不相关）}；任意非零线性组合 $aX+bY$ 仍服从一维正态分布！
+  \item \textbf{连续型独立性秒判法（暑假笔记 p.\,17 利器！）}：若 $p(x,y)$ 的正支撑域\textbf{不是坐标轴平行的矩形（如三角形、圆域、抛物线域）}，则 $X,Y$ \textbf{必不独立}！只有支撑域为矩形（含全平面）且密度能分解成 $g(x)h(y)$ 时才独立。
+\end{itemize}
+\end{propbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Left: 2D CDF Rectangle inclusion-exclusion (summer notes p.15!)
+  \begin{axis}[
+    name=b1, width=5.2cm, height=4.4cm,
+    title={\sffamily\scriptsize\color{njuNavy}矩形概率容斥公式几何示意},
+    xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=3.2, ymin=0, ymax=3.0,
+    axis lines=left, xtick={1.1,2.5}, xticklabels={$x_1$,$x_2$}, ytick={0.9,2.3}, yticklabels={$y_1$,$y_2$},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    \fill[njuLightGray] (axis cs:0,0) rectangle (axis cs:2.5,2.3);
+    \fill[njuNavy!25] (axis cs:1.1,0.9) rectangle (axis cs:2.5,2.3);
+    \draw[dashguide] (axis cs:1.1,0) -- (axis cs:1.1,2.3) (axis cs:0,0.9) -- (axis cs:2.5,0.9);
+    \draw[curveA] (axis cs:1.1,0.9) rectangle (axis cs:2.5,2.3);
+    \node[font=\tiny\sffamily\bfseries,njuNavy] at (axis cs:1.8,1.6) {$+$ 矩形概率};
+    \node[font=\tiny,njuSlate] at (axis cs:0.55,0.45) {多减一次};
+  \end{axis}
+
+  % Middle: 24-25 Final Q2 Triangle (0,1),(1,0),(1,1) & x+y=z line
+  \begin{axis}[
+    name=b2, at={($(b1.east)+(0.85cm,0)$)}, anchor=west,
+    width=5.2cm, height=4.4cm,
+    title={\sffamily\scriptsize\color{njuPlum}24-25真题：三角形均匀与 $x+y=z$},
+    xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=1.3, ymin=0, ymax=1.3,
+    axis lines=left, xtick={0,1}, ytick={0,1},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    \fill[njuPlum!16] (axis cs:0,1) -- (axis cs:1,0) -- (axis cs:1,1) -- cycle;
+    \fill[njuAmber!28] (axis cs:0.45,1) -- (axis cs:1,0.45) -- (axis cs:1,1) -- cycle;
+    \draw[curveB] (axis cs:0,1) -- (axis cs:1,0) -- (axis cs:1,1) -- cycle;
+    \draw[curveWarn,dashed] (axis cs:0.35,1.1) -- (axis cs:1.1,0.35);
+    \node[font=\tiny\sffamily,njuPlum] at (axis cs:0.46,0.72) {$p=2$};
+    \node[font=\tiny\sffamily,njuAmber] at (axis cs:0.74,0.88) {$x+y>z$};
+    \node[font=\tiny,njuSlate] at (axis cs:0.38,0.28) {$x+y=1$};
+  \end{axis}
+
+  % Right: 22-23 Final Q2 Parabola 0<y<1-x^2 marginal slicing
+  \begin{axis}[
+    name=b3, at={($(b2.east)+(0.85cm,0)$)}, anchor=west,
+    width=5.2cm, height=4.4cm,
+    title={\sffamily\scriptsize\color{njuTeal}22-23真题：曲边域求边缘密度切片},
+    xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=1.22, ymin=0, ymax=1.22,
+    axis lines=left, xtick={0,0.333,1}, xticklabels={$0$,$\frac{1}{3}$,$1$}, ytick={0,1},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    \addplot[name path=par, curveC, domain=0:1, samples=50] {1-x*x};
+    \addplot[name path=base, draw=none, domain=0:1] {0};
+    \addplot[fill=njuTeal!16, draw=none] fill between[of=par and base];
+    \addplot[fill=njuNavy!25, draw=none] fill between[of=par and base, soft clip={domain=0:0.333}];
+    \draw[njuNavy,thick,->] (axis cs:0.55,0) -- (axis cs:0.55,0.697);
+    \node[font=\tiny\sffamily,njuNavy,anchor=west] at (axis cs:0.59,0.38) {定 $x$ 积 $y$};
+    \node[font=\tiny,njuTeal] at (axis cs:0.78,0.84) {$y=1-x^2$};
+  \end{axis}
+\end{tikzpicture}
+\caption{二维分布几何三大招：矩形容斥、三角形斜线扫描（24–25 期末）、曲边支撑域垂线切片（22–23 期末）}
+\end{figure}
+
+\section{二维随机变量函数的分布（和、差与极值）\hottag}
+
+\begin{propbox}[考纲内三大必背变换公式（跳过 3.5 积与商！）]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{和的分布 $Z=X+Y$（卷积公式）}：
+  \[
+    p_Z(z)=\int_{-\infty}^{+\infty}p(x,z-x)\dd x \;\stackrel{\text{独立}}{=}\; \int_{-\infty}^{+\infty}p_X(x)p_Y(z-x)\dd x.
+  \]
+  \textbf{可加性结论}（独立前提）：二项 $B(n_1,p)+B(n_2,p)\sim B(n_1+n_2,p)$；泊松 $P(\lambda_1)+P(\lambda_2)\sim P(\lambda_1+\lambda_2)$；正态 $N(\mu_1,\sigma_1^2)+N(\mu_2,\sigma_2^2)\sim N(\mu_1+\mu_2,\sigma_1^2+\sigma_2^2)$。
+  \item \textbf{差的分布 $Z=X-Y$}：$p_Z(z)=\int_{-\infty}^{+\infty}p(z+y,y)\dd y$（习题 3.26–3.27）。
+  \item \textbf{最大值与最小值（独立前提！）}：设 $X_1,\dots,X_n$ 相互独立，分布函数 $F_i(x)$：
+  \[
+    F_{\max}(z)=\prod_{i=1}^n F_i(z),\qquad F_{\min}(z)=1-\prod_{i=1}^n [1-F_i(z)].
+  \]
+  \textbf{高频特例}：$X\sim E(\alpha),\, Y\sim E(\beta)$ 独立 $\implies \min(X,Y)\sim E(\alpha+\beta)$；且 $P(X<Y)=\int_0^\infty F_X(x)p_Y(x)\dd x=\dfrac{\alpha}{\alpha+\beta}$。
+\end{enumerate}
+\end{propbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Left: Convolution strip for U[0,2] + U[0,1] (HW 3.25)
+  \begin{axis}[
+    name=cv1, width=7.2cm, height=3.8cm,
+    title={\sffamily\footnotesize\color{njuNavy}习题 3.25：$X\sim U[0,2],\, Y\sim U[0,1]$ 卷积扫描},
+    xlabel={$x$}, ylabel={$y$}, xmin=0, xmax=2.5, ymin=0, ymax=1.45,
+    axis lines=left, xtick={0,1,2}, ytick={0,1},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    \fill[njuNavyBg] (axis cs:0,0) rectangle (axis cs:2,1);
+    \draw[njuNavy,thick] (axis cs:0,0) rectangle (axis cs:2,1);
+    \draw[curveB] (axis cs:0,0.65) -- (axis cs:0.65,0) node[above right,pos=0.4,font=\tiny,njuPlum]{$0<z<1$};
+    \draw[curveC] (axis cs:0.5,1) -- (axis cs:1.5,0) node[above right,pos=0.5,font=\tiny,njuTeal]{$1\le z\le 2$};
+    \draw[curveWarn] (axis cs:1.4,1) -- (axis cs:2,0.4);
+    \node[font=\tiny,njuAmber] at (axis cs:1.72,1.16) {$2<z<3$};
+    \draw[->,njuAmber,very thin] (axis cs:1.72,1.08) -- (axis cs:1.72,0.75);
+  \end{axis}
+
+  % Right: Resulting Trapezoid PDF of Z = X+Y
+  \begin{axis}[
+    name=cv2, at={($(cv1.east)+(1.1cm,0)$)}, anchor=west,
+    width=7.2cm, height=3.8cm,
+    title={\sffamily\footnotesize\color{njuPlum}和 $Z=X+Y$ 的梯形密度函数 $p_Z(z)$},
+    xlabel={$z$}, ylabel={$p_Z(z)$}, xmin=-0.2, xmax=3.3, ymin=0, ymax=0.68,
+    axis lines=left, xtick={0,1,2,3}, ytick={0,0.5}, yticklabels={$0$,$\frac{1}{2}$},
+    label style={font=\scriptsize,color=njuSlate}, tick label style={font=\scriptsize,color=njuSlate}
+  ]
+    \fill[njuPlum!15] (axis cs:0,0) -- (axis cs:1,0.5) -- (axis cs:2,0.5) -- (axis cs:3,0) -- cycle;
+    \draw[curveB] (axis cs:0,0) -- (axis cs:1,0.5) -- (axis cs:2,0.5) -- (axis cs:3,0);
+    \draw[dashguide] (axis cs:1,0) -- (axis cs:1,0.5) (axis cs:2,0) -- (axis cs:2,0.5);
+    \node[font=\tiny\sffamily,njuPlum] at (axis cs:0.45,0.34) {$\frac{z}{2}$};
+    \node[font=\tiny\sffamily,njuPlum] at (axis cs:1.5,0.58) {$\frac{1}{2}$};
+    \node[font=\tiny\sffamily,njuPlum] at (axis cs:2.62,0.34) {$\frac{3-z}{2}$};
+  \end{axis}
+\end{tikzpicture}
+\caption{卷积公式定积分限的几何本质：用斜线 $x+y=z$ 扫过支撑矩形，交线投影到 $x$ 轴即为积分区间}
+\end{figure}
+
+\section{统考高频真题精讲}
+
+\begin{exambox}{真题 3.1｜二维分布函数定常数、矩形概率与独立性 \examtag{23秋期末A 四 (13分)}}
+设 $(X,Y)$ 分布函数 $F(x,y)=A\bigl(B+\arctan\frac{x}{2}\bigr)\bigl(C+\arctan\frac{y}{3}\bigr)$，求：（1）$A,B,C$；（2）$P(0<X\leqslant 2,0<Y\leqslant 3)$；（3）$F_X,F_Y$；（4）是否独立？
+
+\medskip\noindent\textbf{【解】} （1）由 $F(-\infty,y)=F(x,-\infty)=0$ 得 $B=C=\frac{\pi}{2}$；由 $F(+\infty,+\infty)=A\pi^2=1$ 得 \ans{A=\frac{1}{\pi^2},\; B=C=\frac{\pi}{2}}。\\
+（2）$F(2,3)-F(0,3)-F(2,0)+F(0,0)=\frac{9}{16}-\frac{3}{8}-\frac{3}{8}+\frac{1}{4}=\ans{\frac{1}{16}}$。\\
+（3）$F_X(x)=\frac{1}{\pi}(\frac{\pi}{2}+\arctan\frac{x}{2})$，$F_Y(y)=\frac{1}{\pi}(\frac{\pi}{2}+\arctan\frac{y}{3})$。（4）恒有 $F(x,y)=F_X(x)F_Y(y)$，\anstext{相互独立}。
+\end{exambox}
+
+\begin{exambox}{真题 3.2｜三角形均匀分布：$F(x,y)$ 与 $Z=X+Y$ 密度 \examtag{24-25期末A 二 (12分)}}
+$(X,Y)$ 在顶点为 $(0,1),(1,0),(1,1)$ 的三角形 $D$ 上均匀分布，求：（1）$F(x,y)$；（2）$Z=X+Y$ 的密度。
+
+\medskip\noindent\textbf{【解】} $D=\{0<x<1,0<y<1,x+y>1\}$，面积 $\frac{1}{2}$，故 $p(x,y)=2\ ((x,y)\in D)$（见图 3.1 中）。\\
+（1）按交集面积 $F(x,y)=2\cdot\operatorname{Area}(D\cap(-\infty,x]\times(-\infty,y])$ 分五段：
+\[
+  F(x,y)=\begin{cases}
+    (x+y-1)^2, & 0<x<1,\; 0<y<1,\; x+y>1,\\
+    y^2, & x\geqslant 1,\; 0<y<1, \qquad\quad x^2,\quad 0<x<1,\; y\geqslant 1,\\
+    1, & x\geqslant 1,\; y\geqslant 1, \qquad\qquad\;\;\; 0,\quad \text{其它}.
+  \end{cases}
+\]
+（2）$1<z<2$ 时由卷积 $p_Z(z)=\int_{z-1}^1 2\dd x=\ans{2(2-z)\;(1<z<2)}$，其它为 $0$。
+\end{exambox}
+
+\begin{exambox}{真题 3.3｜曲边区域联合密度与边缘概率 \examtag{22-23期末 二 (10分)}}
+$p(x,y)=k(x^2+y)\ (0<x<1,\; 0<y<1-x^2)$，其它为 $0$。求：（1）$k$；（2）$P(0<X<\frac{1}{3})$。
+
+\medskip\noindent\textbf{【解】} （1）$1=k\int_0^1\int_0^{1-x^2}(x^2+y)\dd y\dd x=\frac{k}{2}\int_0^1(1-x^4)\dd x=\frac{2k}{5}\implies \ans{k=\frac{5}{2}}$。\\
+（2）$p_X(x)=\int_0^{1-x^2}\frac{5}{2}(x^2+y)\dd y=\frac{5}{4}(1-x^4)\ (0<x<1)$，故 $P(0<X<\frac{1}{3})=\frac{5}{4}(\frac{1}{3}-\frac{1}{5\times 243})=\ans{\frac{101}{243}}$。
+\end{exambox}
+
+\begin{exambox}{真题 3.4｜独立均匀分布差的绝对值 $|X-Y|$ \examtag{25-26统考期中 二 (15分)}}
+$X,Y\iid U(-1,1)$，求 $Z=|X-Y|$ 的概率密度函数。
+
+\medskip\noindent\textbf{【解】} 令 $D=X-Y$，由卷积得 $p_D(d)=\frac{1}{4}\operatorname{len}((-1,1)\cap(d-1,d+1))=\frac{2-|d|}{4}\ (|d|<2)$。由对称性，对 $0<z<2$ 有 $p_Z(z)=p_D(z)+p_D(-z)=\ans{1-\frac{z}{2}\;(0<z<2)}$，其它为 $0$。
+\end{exambox}
+
+\section{课后作业题全录与精简详解（习题三 1–33 题）}
+
+\begin{hwproblem}{3.1}{盒中取球二维超几何分布}
+盒中有 $3$ 黑、$2$ 红、$2$ 白共 $7$ 球，任取 $4$ 球，$X$ 为黑球数、$Y$ 为红球数。求（1）$(X,Y)$ 联合分布律；（2）$P(X>Y),\, P(Y=2X),\, P(X+Y<3)$。
+\hwsol
+（1）总取法 $\binom{7}{4}=35$，$P(X=x,Y=y)=\frac{\binom{3}{x}\binom{2}{y}\binom{2}{4-x-y}}{35}$，非零项：$(0,2):\frac{1}{35}$；$(1,1),(1,2):\frac{6}{35},\frac{6}{35}$；$(2,0),(2,1),(2,2):\frac{3}{35},\frac{12}{35},\frac{3}{35}$；$(3,0),(3,1):\frac{2}{35},\frac{2}{35}$。\\
+（2）$P(X>Y)=\frac{3+12+2+2}{35}=\ans{\frac{19}{35}}$；$P(Y=2X)=P(1,2)=\ans{\frac{6}{35}}$；$P(X+Y<3)=\frac{1+6+3}{35}=\ans{\frac{2}{7}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.2}{两步等可能抽样联合与边缘分布}
+$X$ 在 $1,2,3$ 中任取，$Y$ 在 $1\sim X$ 中任取，求联合分布律与边缘分布律。
+\hwsol
+$P(X=x,Y=y)=\frac{1}{3x}\ (1\leqslant y\leqslant x\leqslant 3)$，即 $(1,1):\frac{1}{3}$；$(2,1),(2,2):\frac{1}{6},\frac{1}{6}$；$(3,1),(3,2),(3,3):\frac{1}{9},\frac{1}{9},\frac{1}{9}$。边缘：\ans{P(X=1,2,3)=(\tfrac{1}{3},\tfrac{1}{3},\tfrac{1}{3})}；\ans{P(Y=1,2,3)=(\tfrac{11}{18},\tfrac{5}{18},\tfrac{1}{9})}。
+\end{hwproblem}
+
+\begin{hwproblem}{3.3}{由联合分布表与独立性定 $a,b$}
+$X=1$ 行 $(Y=1,2,3)$ 为 $(\frac{1}{6},\frac{1}{9},\frac{1}{18})$；$X=2$ 行为 $(\frac{1}{3},a,b)$。（1）求 $a,b$ 关系；（2）独立时求 $a,b$。
+\hwsol
+（1）归一化 $\frac{2}{3}+a+b=1\implies \ans{a+b=\frac{1}{3}\;(a,b\geqslant 0)}$。（2）边缘 $P(X=1)=\frac{1}{3}$，$P(Y=2)=\frac{1}{9}+a$；由独立性 $\frac{1}{9}=\frac{1}{3}(\frac{1}{9}+a)\implies \ans{a=\frac{2}{9},\; b=\frac{1}{9}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.4}{已知共同边缘与 $P(XY=0)=1$}
+$X,Y$ 边缘均为 $(-1,0,1)\mapsto(\frac{1}{4},\frac{1}{2},\frac{1}{4})$，且 $P(XY=0)=1$。求（1）联合分布；（2）$P(X=Y)$；（3）独立性。
+\hwsol
+（1）不能同时非零，仅四个轴上非零点 $(-1,0),(1,0),(0,-1),(0,1)$ 概率均为 $\frac{1}{4}$，其余（含 $(0,0)$）全为 $0$。（2）对角线全为 $0\implies \ans{P(X=Y)=0}$。（3）$P(0,0)=0\neq\frac{1}{2}\cdot\frac{1}{2}$，\anstext{不独立}。
+\end{hwproblem}
+
+\begin{hwproblem}{3.5}{二维连续密度求联合分布函数}
+$p(x,y)=x\ee^{-y}\,(0<x<y)$，其余为 $0$，求 $F(x,y)$。
+\hwsol
+$x\leqslant 0$ 或 $y\leqslant 0$ 时 $F(x,y)=0$。当 $0<x<y$ 时，$F(x,y)=\int_0^x\int_u^y u\ee^{-v}\dd v\dd u=\int_0^x u(\ee^{-u}-\ee^{-y})\dd u=1-(x+1)\ee^{-x}-\frac{x^2}{2}\ee^{-y}$；当 $0<y\leqslant x$ 时积分域为 $0<u<v<y$，代入 $x=y$ 得 $1-(1+y+\frac{y^2}{2})\ee^{-y}$。综上分段即得 \ans{F(x,y)}。
+\end{hwproblem}
+
+\begin{hwproblem}{3.6}{由联合分布函数判独立性}
+$F(x,y)=1-\ee^{-x}-\ee^{-y}+\ee^{-x-y}\,(x>0,y>0)$，其余为 $0$，判断是否独立。
+\hwsol
+因式分解得 $F(x,y)=(1-\ee^{-x})(1-\ee^{-y})=F_X(x)F_Y(y)$（对一切 $x,y$ 成立），故\anstext{相互独立}（均服从 $E(1)$）。
+\end{hwproblem}
+
+\begin{hwproblem}{3.7}{正态乘三角调制密度定 $C$、边缘与独立性}
+$p(x,y)=C\ee^{-(x^2+y^2)/2}(1+\sin x\sin y)\ (x,y\in\R)$，求 $C$、边缘密度并判独立性。
+\hwsol
+因 $\int_{-\infty}^\infty\ee^{-x^2/2}\sin x\dd x=0$（奇函数），归一化得 $1=C(\sqrt{2\pi})^2\implies \ans{C=\frac{1}{2\pi}}$。同理由奇函数消去 $\sin y$ 项得 \ans{p_X(x)=\frac{1}{\sqrt{2\pi}}\ee^{-x^2/2},\; p_Y(y)=\frac{1}{\sqrt{2\pi}}\ee^{-y^2/2}}（边缘均为 $N(0,1)$！）。但 $p(x,y)\neq p_X(x)p_Y(y)$，\anstext{不独立}（再次验证：边缘正态推不出二维正态或独立！）。
+\end{hwproblem}
+
+\begin{hwproblem}{3.8}{三角形支撑域判独立性 \examtag{25-26期中三原题}}
+$p(x,y)=\frac{24}{5}(2-x)y\,(0\leqslant y\leqslant x\leqslant 1)$，其余为 $0$，判独立性。
+\hwsol
+边缘密度：$p_X(x)=\int_0^x\frac{24}{5}(2-x)y\dd y=\frac{12}{5}(2-x)x^2\,(0<x<1)$，$p_Y(y)=\int_y^1\frac{24}{5}(2-x)y\dd x=\frac{12}{5}y(1-y)(3-y)\,(0<y<1)$。支撑域为三角形非矩形（对 $0<x<y<1$ 有 $p(x,y)=0\neq p_X(x)p_Y(y)$），\anstext{不独立}。
+\end{hwproblem}
+
+\begin{hwproblem}{3.9}{矩形域 vs 三角形域定 $A$ 与独立性}
+$p(x,y)=Ax^2y^2\ ((x,y)\in G)$，按（1）$G=\{0<x<3,0<y<3\}$；（2）$G=\{0<x<y<3\}$ 求 $A$ 并判独立。
+\hwsol
+（1）$A(\int_0^3 x^2\dd x)^2=81A=1\implies \ans{A=\frac{1}{81}}$，矩形域且变量分离，\anstext{独立}。\\
+（2）$A\int_0^3\int_0^y x^2y^2\dd x\dd y=A\int_0^3\frac{y^5}{3}\dd y=\frac{81}{2}A=1\implies \ans{A=\frac{2}{81}}$，三角形域非矩形，\anstext{不独立}。
+\end{hwproblem}
+
+\begin{hwproblem}{3.10}{指数型二维联合密度五连问}
+$p(x,y)=A\ee^{-2(x+y)}\,(x>0,y>0)$，其余为 $0$。求（1）$A$；（2）$F(x,y)$；（3）$p_X(x)$；（4）$P(X<2,0<Y<1)$；（5）$P(X+Y<2)$。
+\hwsol
+（1）$A(\frac{1}{2})(\frac{1}{2})=1\implies \ans{A=4}$（即 $X,Y\iid E(2)$）。（2）$x,y>0$ 时 \ans{F(x,y)=(1-\ee^{-2x})(1-\ee^{-2y})}，其余 $0$。（3）\ans{p_X(x)=2\ee^{-2x}\,(x>0)}。（4）独立得 \ans{(1-\ee^{-4})(1-\ee^{-2})}。（5）$\int_0^2\int_0^{2-x}4\ee^{-2(x+y)}\dd y\dd x=\int_0^2(2\ee^{-2x}-2\ee^{-4})\dd x=\ans{1-5\ee^{-4}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.11}{边缘密度与 $P(X+Y<1)$}
+$p(x,y)=\ee^{-y}\,(0<x<y)$，其余为 $0$，求（1）边缘密度；（2）$P(X+Y<1)$。
+\hwsol
+（1）$p_X(x)=\int_x^\infty\ee^{-y}\dd y=\ans{\ee^{-x}\,(x>0)}$；$p_Y(y)=\int_0^y\ee^{-y}\dd x=\ans{y\ee^{-y}\,(y>0)}$。\\
+（2）由 $0<x<y<1-x$ 知 $0<x<\frac{1}{2}$，$P(X+Y<1)=\int_0^{1/2}\int_x^{1-x}\ee^{-y}\dd y\dd x=\int_0^{1/2}(\ee^{-x}-\ee^{-(1-x)})\dd x=\ans{(1-\ee^{-1/2})^2}$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.12}{证明 $P(X<Y)=\int_0^\infty F_X(x)p_Y(x)\dd x$}
+$X,Y$ 独立且非负连续，证明 $P(X<Y)=\int_0^\infty F_X(x)p_Y(x)\dd x$。
+\hwproof
+由独立性与二重积分化累次积分：$P(X<Y)=\int_0^\infty p_Y(y)\bigl[\int_0^y p_X(x)\dd x\bigr]\dd y=\int_0^\infty F_X(y)p_Y(y)\dd y$，将积分哑元 $y$ 换为 $x$ 即证。（注：对比老师参考图 10.jpg 的笔误，本题才是正确方向！）
+\end{hwproblem}
+
+\begin{hwproblem}{3.13}{离散条件分布与独立性 \outtag[非本次考纲 3.4·选读]}
+联合分布表：$X=0:(0.1,0.2,0)$；$X=1:(0.3,0.05,0.1)$；$X=2:(0.15,0,0.1)$（$Y=-1,0,2$）。求（1）$Y=0$ 时 $X$ 条件分布；（2）独立性。
+\hwsol
+（1）$P(Y=0)=0.25$，相除得 \ans{P(X=0,1,2\mid Y=0)=(\tfrac{4}{5},\,\tfrac{1}{5},\,0)}。（2）$P(X=0)P(Y=-1)=0.3\times 0.55=0.165\neq 0.1=P(0,-1)$，\anstext{不独立}。
+\end{hwproblem}
+
+\begin{hwproblem}{3.14}{连续射击至第二次命中 \outtag[非本次考纲 3.4·选读]}
+命中率 $p$（$q=1-p$），$X$ 为首次命中次数，$Y$ 为二次命中总次数，求联合与条件分布律。
+\hwsol
+联合：$P(X=x,Y=y)=q^{x-1}p\cdot q^{y-x-1}p=\ans{p^2q^{y-2}\;(1\leqslant x<y)}$。边缘：$P(Y=y)=(y-1)p^2q^{y-2}\,(y\geqslant 2)$，$P(X=x)=pq^{x-1}$。条件：\ans{P(X=x\mid Y=y)=\frac{1}{y-1}\,(1\leqslant x\leqslant y-1)}（前 $y-1$ 次均匀）；\ans{P(Y=y\mid X=x)=pq^{y-x-1}\,(y>x)}。
+\end{hwproblem}
+
+\begin{hwproblem}{3.15}{泊松型联合分布 \outtag[非本次考纲 3.4·选读]}
+$P(X=n,Y=m)=\frac{\ee^{-14}7.14^m 6.86^{n-m}}{m!(n-m)!}\,(0\leqslant m\leqslant n)$（原书误印 $m$ 从 $1$ 起），求边缘与条件分布律。
+\hwsol
+（1）由二项式定理 $P(X=n)=\frac{\ee^{-14}}{n!}(7.14+6.86)^n=\frac{14^n}{n!}\ee^{-14}$，即 \ans{X\sim P(14)}；对 $n\geqslant m$ 求和得 \ans{Y\sim P(7.14)}。\\
+（2）相除得 \ans{Y\mid X=n\sim B(n,0.51)}（因 $7.14/14=0.51$），\ans{(X-m)\mid Y=m\sim P(6.86)}。
+\end{hwproblem}
+
+\begin{hwproblem}{3.16}{均匀分布的条件分布函数 \outtag[非本次考纲 3.4·选读]}
+$X\sim U[0,1]$，求 $X>\frac{1}{2}$ 条件下 $X$ 的条件分布函数。
+\hwsol
+$\frac{1}{2}<x<1$ 时 $F^*(x)=\frac{P(1/2<X\leqslant x)}{P(X>1/2)}=\frac{x-1/2}{1/2}=2x-1$，故 \ans{F^*(x)=0\,(x\leqslant\frac{1}{2});\; 2x-1\,(\frac{1}{2}<x<1);\; 1\,(x\geqslant 1)}，即 $U(\frac{1}{2},1)$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.17}{独立正态与均匀的联合与条件密度 \outtag[非本次考纲 3.4·选读]}
+$X\sim N(\mu,\sigma^2)$ 与 $Y\sim U(-a,a)$ 独立，求联合密度与条件密度。
+\hwsol
+独立故联合密度为乘积 \ans{p(x,y)=\frac{1}{2a\sqrt{2\pi}\sigma}\ee^{-\frac{(x-\mu)^2}{2\sigma^2}}\;(|y|<a)}；条件密度即各自边缘密度 $p_{X|Y}=p_X,\; p_{Y|X}=p_Y$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.18}{连续条件密度与条件概率 \outtag[非本次考纲 3.4·选读]}
+$p(x,y)=x\ee^{-y}\,(0<x<y)$，求（1）$p_{X|Y},p_{Y|X}$；（2）$P(X<1\mid Y<2)$ 与 $P(X<1\mid Y=2)$。
+\hwsol
+先求边缘：$p_X(x)=x\ee^{-x}\,(x>0)$，$p_Y(y)=\frac{y^2}{2}\ee^{-y}\,(y>0)$。\\
+（1）相除得 \ans{p_{X|Y=y}(x)=\frac{2x}{y^2}\,(0<x<y)}，\ans{p_{Y|X=x}(y)=\ee^{-(y-x)}\,(y>x)}。\\
+（2）$P(Y<2)=1-5\ee^{-2}$，$P(X<1,Y<2)=\int_0^1 x(\ee^{-x}-\ee^{-2})\dd x=1-2\ee^{-1}-\frac{1}{2}\ee^{-2}$，相除得 \ans{\frac{1-2\ee^{-1}-\frac{1}{2}\ee^{-2}}{1-5\ee^{-2}}\approx 0.609}；又 $p_{X|Y=2}(x)=\frac{x}{2}$，故 $P(X<1\mid Y=2)=\int_0^1\frac{x}{2}\dd x=\ans{\frac{1}{4}}$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.19}{分层均匀抽样 \outtag[非本次考纲 3.4·选读]}
+$X\sim U(0,1)$，$Y\mid X=x\sim U(x,1)$。求（1）$p_Y(y)$；（2）$P(Y>\frac{1}{2})$ 与 $P(X+Y>1)$。
+\hwsol
+联合密度 $p(x,y)=\frac{1}{1-x}\,(0<x<y<1)$。（1）$p_Y(y)=\int_0^y\frac{1}{1-x}\dd x=\ans{-\ln(1-y)\;(0<y<1)}$。\\
+（2）$P(Y>\frac{1}{2})=\int_{1/2}^1-\ln(1-y)\dd y=\ans{\frac{1+\ln 2}{2}}$；$P(X+Y>1)=\int_0^{1/2}\int_{1-x}^1\frac{\dd y\dd x}{1-x}+\int_{1/2}^1\int_x^1\frac{\dd y\dd x}{1-x}=(\ln 2-\frac{1}{2})+\frac{1}{2}=\ans{\ln 2}$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.20}{二维离散随机变量函数分布律}
+联合表：$X=-1:(\frac{5}{20},\frac{2}{20},\frac{6}{20})$；$X=2:(\frac{3}{20},\frac{3}{20},\frac{1}{20})$（$Y=-1,1,2$）。求（1）$X+Y$；（2）$XY$；（3）$X/Y$；（4）$\max(X,Y)$。
+\hwsol
+对六个点逐一映射并合并相同值概率：\\
+（1）$X+Y$：\ans{(-2,0,1,3,4)\mapsto(\tfrac{5}{20},\tfrac{2}{20},\tfrac{9}{20},\tfrac{3}{20},\tfrac{1}{20})}；
+（2）$XY$：\ans{(-2,-1,1,2,4)\mapsto(\tfrac{9}{20},\tfrac{2}{20},\tfrac{5}{20},\tfrac{3}{20},\tfrac{1}{20})}；\\
+（3）$X/Y$：\ans{(-2,-1,-\tfrac{1}{2},1,2)\mapsto(\tfrac{3}{20},\tfrac{2}{20},\tfrac{6}{20},\tfrac{6}{20},\tfrac{3}{20})}；
+（4）$\max$：\ans{(-1,1,2)\mapsto(\tfrac{5}{20},\tfrac{2}{20},\tfrac{13}{20})}。
+\end{hwproblem}
+
+\begin{hwproblem}{3.21}{两个独立几何变量之和}
+$X,Y$ 独立，$P(X=k)=P(Y=k)=1/2^k\,(k\geqslant 1)$，求 $Z=X+Y$ 分布律。
+\hwsol
+对 $n\geqslant 2$，$P(Z=n)=\sum_{k=1}^{n-1}\frac{1}{2^k}\frac{1}{2^{n-k}}=\ans{\frac{n-1}{2^n}\;(n=2,3,\dots)}$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.22}{证明二项分布可加性}
+$X\sim B(k_1,p),\, Y\sim B(k_2,p)$ 独立，证明 $Z=X+Y\sim B(k_1+k_2,p)$。
+\hwproof
+由独立性与 Vandermonde 恒等式 $\sum_j\binom{k_1}{j}\binom{k_2}{n-j}=\binom{k_1+k_2}{n}$，得
+\[
+  P(Z=n)=\sum_j \binom{k_1}{j}\binom{k_2}{n-j}p^n(1-p)^{k_1+k_2-n}=\binom{k_1+k_2}{n}p^n(1-p)^{k_1+k_2-n}\quad(n=0,\dots,k_1+k_2).
+\]
+即 $Z\sim B(k_1+k_2,p)$。证毕。
+\end{hwproblem}
+
+\begin{hwproblem}{3.23}{离散极值 $(U,V)$ 的联合分布律}
+$X,Y$ 独立等可能取 $1,2,3$，$U=\max(X,Y),\, V=\min(X,Y)$，求 $(U,V)$ 联合分布律。
+\hwsol
+九个有序对各占 $\frac{1}{9}$，必有 $1\leqslant V\leqslant U\leqslant 3$。$u=v$ 有 $1$ 个原像，$v<u$ 有 $2$ 个原像，故
+\[
+  \ans{P(U=u,V=v)=\tfrac{1}{9}\;(u=v),\qquad \tfrac{2}{9}\;(v<u),\qquad 0\;(v>u)}.
+\]
+\end{hwproblem}
+
+\begin{hwproblem}{3.24}{平移指数独立和的密度（分布函数法）}
+$X,Y\iid p(x)=\ee^{1-x}\,(x>1)$，用分布函数法求 $Z=X+Y$ 的密度。
+\hwsol
+$Z>2$。对 $z>2$，$F_Z(z)=\int_1^{z-1}\ee^{1-x}\bigl[\int_1^{z-x}\ee^{1-y}\dd y\bigr]\dd x=\int_1^{z-1}(\ee^{1-x}-\ee^{2-z})\dd x=1-(z-1)\ee^{2-z}$。求导得 \ans{p_Z(z)=(z-2)\ee^{2-z}\;(z>2)}，其它为 $0$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.25}{两个独立均匀分布之和（参见图 3.2）}
+$X\sim U[0,2],\, Y\sim U[0,1]$ 独立，求 $Z=X+Y$ 的密度。
+\hwsol
+卷积 $p_Z(z)=\int_{\max(0,z-1)}^{\min(2,z)}\frac{1}{2}\dd x$，分三段计算区间长度得：
+\[
+  \ans{p_Z(z)=\tfrac{z}{2}\;(0<z<1),\qquad \tfrac{1}{2}\;(1\leqslant z\leqslant 2),\qquad \tfrac{3-z}{2}\;(2<z<3),\qquad 0\;(\text{其他})}.
+\]
+\end{hwproblem}
+
+\begin{hwproblem}{3.26}{证明差的密度公式}
+证明 $Z=X-Y$ 的密度函数为 $p_Z(z)=\int_{-\infty}^{+\infty}p(z+y,y)\dd y$。
+\hwproof
+$F_Z(z)=P(X\leqslant z+Y)=\int_{-\infty}^{+\infty}\bigl[\int_{-\infty}^{z+y}p(x,y)\dd x\bigr]\dd y$，对 $z$ 求导（变上限求导）立得 $p_Z(z)=\int_{-\infty}^{+\infty}p(z+y,y)\dd y$。证毕。
+\end{hwproblem}
+
+\begin{hwproblem}{3.27}{三角形密度求 $Z=X-Y$ 的密度}
+$p(x,y)=3x\,(0<y<x<1)$，其余为 $0$，求 $Z=X-Y$ 的密度。
+\hwsol
+代入上题公式，要求 $0<y<z+y<1\iff 0<z<1$ 且 $0<y<1-z$。积分得 $p_Z(z)=\int_0^{1-z}3(z+y)\dd y=\ans{\frac{3}{2}(1-z^2)\;(0<z<1)}$，其它为 $0$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.28}{随机矩形面积（附原作业周长解）\outtag[非本次考纲 3.5.2·选读]}
+$(X,Y)$ 在 $D=\{0\leqslant x\leqslant 2,\, 0\leqslant y\leqslant 1\}$ 上均匀分布，求边长为 $X,Y$ 的矩形\textbf{面积} $Z=XY$ 的密度函数。
+\hwsol
+$0<Z<2$。对 $0<z<2$，在 $D$ 中 $xy\leqslant z$ 的面积为 $\int_0^z 1\dd x+\int_z^2\frac{z}{x}\dd x=z+z\ln\frac{2}{z}$，除以总面积 $2$ 得 $F_Z(z)=\frac{z}{2}(1+\ln\frac{2}{z})$，求导得面积密度 \ans{p_Z(z)=\frac{1}{2}\ln\frac{2}{z}\;(0<z<2)}，其它为 $0$。\\
+{\footnotesize\color{njuSlate}〔注〕原 GPT 作业误将「面积」读作「周长 $Z=2(X+Y)$」，由习题 3.25 作缩放 $p_{2S}(z)=\frac{1}{2}p_S(\frac{z}{2})$ 得 $\frac{z}{8}\,(0<z<2);\; \frac{1}{4}\,(2\leqslant z\leqslant 4);\; \frac{6-z}{8}\,(4<z<6)$，该思路完全正确，顺附于此供对照。}
+\end{hwproblem}
+
+\begin{hwproblem}{3.29}{两独立几何分布的最大值}
+$X,Y\iid g(p)$（南大教材约定 $P(X=k)=q^{k-1}p,\; k=1,2,\dots$，$q=1-p$），求 $Z=\max(X,Y)$ 的分布律。
+\hwsol
+$P(X\leqslant k)=1-q^k$，由独立性 $P(Z\leqslant k)=(1-q^k)^2$，作差得
+\[
+  P(Z=k)=(1-q^k)^2-(1-q^{k-1})^2 = \ans{2pq^{k-1}-p(2-p)q^{2k-2}\qquad (k=1,2,\dots)}.
+\]
+{\footnotesize\color{njuSlate}〔注〕若按 $k=0,1,\dots$ 约定（原 GPT 解答），则把上式中的 $k-1$ 换为 $k$ 即可，结构完全一致。}
+\end{hwproblem}
+
+\begin{hwproblem}{3.30}{两独立泊松分布最大值正概率（已采用修正后的泊松解！）}
+$X,Y\iid P(\lambda)$，已知 $P(X=1)=2P(X=2)$，求 $P(\max(X,Y)>0)$。
+\hwsol
+由 $\ee^{-\lambda}\lambda=2\ee^{-\lambda}\frac{\lambda^2}{2}$ 且 $\lambda>0$ 得 $\lambda=1$。利用对立事件，$P(\max(X,Y)>0)=1-P(X=0,Y=0)=1-\ee^{-1}\cdot\ee^{-1}=\ans{1-\ee^{-2}\approx 0.8647}$。
+\end{hwproblem}
+
+\begin{hwproblem}{3.31}{两独立 $U(0,1)$ 极值 $U,V$ 的密度函数}
+$X,Y\iid U(0,1)$，$U=\max(X,Y),\, V=\min(X,Y)$，求 $U,V$ 的密度函数（及联合密度）。
+\hwsol
+\textbf{各自边缘密度（原题所求）}：$F_U(u)=u^2\implies \ans{p_U(u)=2u\;(0<u<1)}$；$F_V(v)=1-(1-v)^2\implies \ans{p_V(v)=2(1-v)\;(0<v<1)}$（其余为 $0$）。\textbf{联合密度（作业所求）}：每个 $0<v<u<1$ 对应 $(u,v),(v,u)$ 两原像，故 $p_{U,V}(u,v)=2\;(0<v<u<1)$，对其积分即还原上述两边缘密度。
+\end{hwproblem}
+
+\begin{hwproblem}{3.32}{串联、并联、备用系统寿命密度}
+独立子系统寿命 $X\sim E(\alpha),\, Y\sim E(\beta)$，求系统寿命 $Z$ 的密度：（1）串联；（2）并联；（3）备用（$L_1$ 坏后 $L_2$ 启）。
+\hwsol
+对 $z>0$（$z\leqslant 0$ 全为 $0$）：\\
+（1）\textbf{串联 $Z=\min(X,Y)$}：$P(Z>z)=\ee^{-(\alpha+\beta)z}\implies \ans{p_Z(z)=(\alpha+\beta)\ee^{-(\alpha+\beta)z}}$（即 $E(\alpha+\beta)$）。\\
+（2）\textbf{并联 $Z=\max(X,Y)$}：$F_Z(z)=(1-\ee^{-\alpha z})(1-\ee^{-\beta z})$，求导得 \ans{p_Z(z)=\alpha\ee^{-\alpha z}+\beta\ee^{-\beta z}-(\alpha+\beta)\ee^{-(\alpha+\beta)z}}。\\
+（3）\textbf{备用 $Z=X+Y$}：卷积 $p_Z(z)=\int_0^z \alpha\ee^{-\alpha x}\beta\ee^{-\beta(z-x)}\dd x$，分情形得
+\[
+  \ans{p_Z(z)=\frac{\alpha\beta}{\beta-\alpha}\bigl(\ee^{-\alpha z}-\ee^{-\beta z}\bigr)\;(\alpha\neq\beta),\qquad p_Z(z)=\lambda^2 z\ee^{-\lambda z}\;(\alpha=\beta=\lambda)}.
+\]
+\end{hwproblem}
+
+\begin{hwproblem}{3.33}{离散与连续混合线性组合 $Z=2X+Y$}
+$X,Y$ 独立，$P(X=1)=\frac{1}{3},\, P(X=2)=\frac{2}{3}$，$Y$ 密度为 $p(y)$，求 $Z=2X+Y$ 的密度 $g(z)$。
+\hwsol
+按 $X=1,2$ 用全概率公式：$F_Z(z)=\frac{1}{3}F_Y(z-2)+\frac{2}{3}F_Y(z-4)$，求导得 \ans{g(z)=\frac{1}{3}p(z-2)+\frac{2}{3}p(z-4)\;(z\in\R)}。
+\end{hwproblem}
+
+\begin{center}
+\scriptsize
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X >{\sffamily\bfseries\color{njuNavy}}c >{\raggedright\arraybackslash}X}
+\toprule
+\multicolumn{6}{c}{\tblhead{第三章课后作业答案速查表（1–33 题；带 $\star$ 为非考纲选读）}} \\
+\midrule
+1 & $19/35,\; 6/35,\; 2/7$ & 12 & 累次积分证 & 23 & $u=v:\frac{1}{9};\; v<u:\frac{2}{9}$ \\
+2 & $P_Y=(\frac{11}{18},\frac{5}{18},\frac{1}{9})$ & 13$\star$ & $(\frac{4}{5},\frac{1}{5},0)$；不独立 & 24 & $(z-2)\ee^{2-z}\,(z>2)$ \\
+3 & $a+b=\frac{1}{3}$；独立 $a=\frac{2}{9},b=\frac{1}{9}$ & 14$\star$ & $p^2q^{y-2}$；$X|Y$ 均匀 & 25 & 梯形密度 $(\frac{z}{2},\frac{1}{2},\frac{3-z}{2})$ \\
+4 & $P(X=Y)=0$；不独立 & 15$\star$ & $P(14),P(7.14)$；$B(n,0.51)$ & 26 & 分布函数法证 \\
+5 & 见分段 $F(x,y)$ & 16$\star$ & $U(\frac{1}{2},1)$ & 27 & $\frac{3}{2}(1-z^2)\,(0<z<1)$ \\
+6 & 独立 & 17$\star$ & 乘积；条件=边缘 & 28$\star$ & 面积 $\frac{1}{2}\ln\frac{2}{z}\,(0<z<2)$ \\
+7 & $C=\frac{1}{2\pi}$；$N(0,1)$ 不独立 & 18$\star$ & $\frac{2x}{y^2},\;\ee^{-(y-x)},\;\frac{1}{4}$ & 29 & $(1-q^k)^2-(1-q^{k-1})^2$ \\
+8 & 不独立 & 19$\star$ & $-\ln(1-y),\;\frac{1+\ln 2}{2},\;\ln 2$ & 30 & $1-\ee^{-2}\approx 0.8647$ \\
+9 & (1) $\frac{1}{81}$ 独立；(2) $\frac{2}{81}$ 不独立 & 20 & 四函数合并见上 & 31 & $p_U=2u,\; p_V=2(1-v)$ \\
+10 & $A=4,\; 2\ee^{-2x},\; 1-5\ee^{-4}$ & 21 & $(n-1)/2^n\,(n\geqslant 2)$ & 32 & 串 $E(\alpha+\beta)$；并/备见上 \\
+11 & $\ee^{-x},\; y\ee^{-y};\; (1-\ee^{-1/2})^2$ & 22 & Vandermonde 证 & 33 & $\frac{1}{3}p(z-2)+\frac{2}{3}p(z-4)$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
