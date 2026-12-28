@@ -1,0 +1,381 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\ExamSetup{
+ title={概率论与数理统计 2024 Final},
+ year={未注明},semester={未注明},kind={期末},
+ date={2024 年 6 月 19 日},
+ teachers={尹一通\quad 刘景铖},
+ department={未注明},mode={未注明},
+ course={概率论与数理统计},
+ originalyear={2024},
+ source={24概率论与数理统计-sp-期末.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.07}\fi
+\begin{document}
+\ExamMakeTitleMinimal
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+\begin{examquestion}{1}{20}
+\textbf{多选和填空}（$4\times5'=20'$）
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 设 $A$ 和 $B$ 是概率空间中的事件，以下哪些也是概率空间的事件。
+\begin{enumerate}[label=\Alph*.,leftmargin=2.4em,topsep=1pt,itemsep=0pt]
+\item $A\cup B$
+\item $A^{\mathrm c}\cap B$
+\item $A\cup B^{\mathrm c}$
+\item $A^{\mathrm c}\cap B^{\mathrm c}$
+\end{enumerate}
+\item 以下哪个是 a.s.\ 的定义。
+\begin{enumerate}[label=\Alph*.,leftmargin=2.4em,topsep=1pt,itemsep=0pt]
+\item $\Pr\bigl(\lim_{n\to\infty}X_n=X\bigr)=1$
+\item $\lim_{n\to\infty}\Pr(X_n=X)=1$
+\end{enumerate}
+\item 一个均匀的六面骰子，不停地独立地投掷，直到连续出现两次 $6$ 为止，则投掷次数的期望为（\quad）。
+\item 一个 $n\times m$ 的 $0/1$ 网格，每个格子独立地以 $\frac12$ 的概率取 $1$，以 $\frac12$ 的概率取 $0$，则每一行和每一列均有偶数个 $1$ 的概率为（\quad）。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item \textbf{A、B、C、D 全选。}
+概率空间中的事件构成 $\sigma$-代数，对补集、有限并、有限交封闭，所以四项均为事件。
+\item \textbf{A。}
+几乎必然收敛（almost sure convergence）记为 $X_n\xrightarrow{\mathrm{a.s.}}X$，其定义正是
+$\Pr(\{\omega:\lim_{n\to\infty}X_n(\omega)=X(\omega)\})=1$。
+B 不是该定义，例如 $X_n\equiv 1/n,\ X\equiv0$ 时 A 成立，但每个 $n$ 都有 $\Pr(X_n=X)=0$。
+\item \textbf{$42$ 次。}
+记 $E_0$ 为当前未连续出现 $6$ 时的剩余期望次数，$E_1$ 为上一掷为 $6$ 时的剩余期望次数。
+对下一掷分类得到
+\[
+ E_0=1+\frac56E_0+\frac16E_1,\qquad
+ E_1=1+\frac56E_0.
+\]
+第二式代入第一式，得 $E_0=6+E_1=7+\frac56E_0$，故 $E_0=42$。
+\item \textbf{$2^{-(n+m-1)}$（$n,m\ge1$）。}
+先任意指定左上角 $(n-1)\times(m-1)$ 个格子的值，共 $2^{(n-1)(m-1)}$ 种；
+为了令前 $n-1$ 行为偶数，最后一列各格被唯一确定；
+为了令前 $m-1$ 列为偶数，最后一行各格也被唯一确定。
+右下角的值由最后一行与最后一列的奇偶性约束一致地决定，因为全部行的奇偶性之和
+与全部列的奇偶性之和恒相等。因此合格网格占全部 $2^{nm}$ 个等概率网格的比例为
+\[
+ \frac{2^{(n-1)(m-1)}}{2^{nm}}=2^{-(n+m-1)}.
+\]
+\end{enumerate}
+\end{examanswer}
+
+\begin{examquestion}{2}{20}
+\textbf{球与桶模型}（$20'$）
+
+有 $n$ 个球，$k$ 个盒子，每个球独立等概率地放入盒子中。
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 求第一个盒子为空的概率。
+\item 求第一个盒子和第二个盒子均为空的概率。
+\item 事件“第一个盒子为空”和“第二个盒子为空”是否独立？
+\item 设 $n\ge 2k\ln k$，证明存在一个盒子为空的概率是 $O(\frac1k)$ 的。
+\item 设 $k=n$，证明出现球最多的盒子中的球数多于
+$\dfrac{3\ln n}{\ln\ln n}$ 的概率是极小的。
+\end{enumerate}
+\end{examquestion}
+\ifexamsolutions\Needspace{7\baselineskip}\fi
+\begin{examanswer}
+设 $A_i$ 表示第 $i$ 个盒子为空。
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 每个球不进入第一个盒子的概率为 $1-1/k$，各球相互独立，故
+\[
+ \Pr(A_1)=\left(1-\frac1k\right)^n.
+\]
+\item 对 $k\ge2$，一个球同时避开前两个盒子的概率为 $1-2/k$，故
+\[
+ \Pr(A_1\cap A_2)=\left(1-\frac2k\right)^n.
+\]
+\item 对 $n\ge1,\ k\ge2$，事件\textbf{不独立}，因为
+\[
+ \Pr(A_1)\Pr(A_2)=\left(1-\frac1k\right)^{2n}
+ =\left(1-\frac2k+\frac1{k^2}\right)^n
+ >\left(1-\frac2k\right)^n=\Pr(A_1\cap A_2).
+\]
+如果允许 $n=0$，两个事件均必然发生，属于平凡的独立情形。
+\item 由并集界与 $1-u\le \ee^{-u}$（$0\le u\le1$），
+\[
+ \begin{aligned}
+ \Pr\left(\bigcup_{i=1}^k A_i\right)
+ &\le\sum_{i=1}^k\Pr(A_i)
+ =k\left(1-\frac1k\right)^n\\
+ &\le k\ee^{-n/k}
+ \le k\ee^{-2\ln k}=\frac1k.
+ \end{aligned}
+\]
+因此，存在至少一个空盒子的概率为 $O(1/k)$。
+\item 令 $N_i$ 为第 $i$ 盒中的球数，则 $N_i\sim\mathrm{Bin}(n,1/n)$。
+对任意正整数 $r$，
+\[
+ \Pr(N_i\ge r)
+ \le \binom nr\left(\frac1n\right)^r
+ \le \left(\frac{\ee}{r}\right)^r.
+\]
+第一不等式来自：若第 $i$ 盒至少有 $r$ 球，则存在某个 $r$ 元球子集全部进入它，
+对所有 $\binom nr$ 个子集应用并集界。设
+\[
+ r_n=\left\lceil\frac{3\ln n}{\ln\ln n}\right\rceil
+ \qquad(n>\ee),
+\]
+再对 $n$ 个盒子应用并集界：
+\[
+ \Pr\!\left(\max_{1\le i\le n}N_i
+  >\frac{3\ln n}{\ln\ln n}\right)
+ \le n\left(\frac{\ee}{r_n}\right)^{r_n}.
+\]
+（若阈值为整数，右式仍为合法上界。）因为
+$r_n=\frac{3\ln n}{\ln\ln n}+O(1)$ 且
+$\ln r_n=\ln\ln n-\ln\ln\ln n+\ln3+o(1)$，所以
+\[
+ \ln\!\left[n\left(\frac{\ee}{r_n}\right)^{r_n}\right]
+ =\ln n+r_n(1-\ln r_n)
+ =-2\ln n+o(\ln n).
+\]
+故所求概率至多为 $n^{-2+o(1)}\to0$，定量地说明它“极小”。
+\end{enumerate}
+\end{examanswer}
+
+\begin{examquestion}{3}{20}
+\textbf{离散随机变量}（$2\times10'=20'$）
+
+\medskip\noindent\textbf{3.1.}
+
+设公路上有 $n$ 辆车，它们的初始车速互不相同，且车速大小的排列等可能，均向同一个方向行驶。
+如果车速更大的车前面有车速更小的车，则车速更大的车会减速，直到和前面的车速度相同。
+在经过充分长的时间后，车速相同的车被称为一个“聚类”，求聚类的个数的期望。
+
+\ifexamsolutions\Needspace{7\baselineskip}\fi
+\medskip\noindent\textbf{3.2.}
+
+有 $n$ 个球，依次标号为 $1$ 到 $n$。按照下面的规则均匀独立地抽球，直到所有球被取出：
+每次抽球要求本次得到的球是剩下的球中拿出编号最小的球，否则把球放回去。
+从而，最后拿出的球的编号依次是 $1,2,\ldots,n$。
+设 $T$ 为抽球的次数，求 $\E(T)$ 和 $\Var(T)$。
+\end{examquestion}
+\begin{examanswer}
+\noindent\textbf{3.1.}
+按照车头到车尾的顺序，把初始速度记作 $v_1,\ldots,v_n$。
+第 $j$ 辆车经过足够长时间后的速度为前 $j$ 辆车的最小初始速度
+$\min(v_1,\ldots,v_j)$；每当扫描到一个严格小于此前所有速度的新纪录，
+就开始一个新的聚类。因此聚类数为
+\[
+ C=\sum_{j=1}^n I_j,\qquad
+ I_j=\mathbf1_{\{v_j=\min(v_1,\ldots,v_j)\}}.
+\]
+由车速次序等可能，
+则前 $j$ 辆车中最慢的恰好在第 $j$ 位的概率为 $1/j$。由期望线性性，
+\[
+ \E(C)=\sum_{j=1}^n\frac1j=H_n
+ =\ln n+\gamma+o(1).
+\]
+不要求 $I_j$ 相互独立。
+\medskip\noindent\textbf{3.2.}
+当还剩 $j$ 个球时，每次从这 $j$ 个球中均匀取样，
+抽中最小编号球的成功概率为 $p_j=1/j$。
+设 $G_j$ 为这一阶段直到抽中成功球所需抽取的次数（包括成功的一次），则
+$G_j\sim\mathrm{Geom}(1/j)$（取值 $1,2,\ldots$），且不同阶段的抽取相互独立。
+于是 $T=\sum_{j=1}^nG_j$。由几何分布的均值和方差，
+\[
+ \E(G_j)=\frac1{p_j}=j,\qquad
+ \Var(G_j)=\frac{1-p_j}{p_j^2}=j(j-1).
+\]
+故
+\[
+ \E(T)=\sum_{j=1}^n j=\frac{n(n+1)}2,
+\qquad
+ \Var(T)=\sum_{j=1}^n j(j-1)
+ =\frac{n(n+1)(n-1)}3.
+\]
+\end{examanswer}
+
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{4}{20}
+\textbf{连续随机变量}（$2\times10'=20'$）
+
+\medskip\noindent\textbf{4.1.}
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 设独立的 $X\sim U(0,1)$，$Y\sim U(0,2)$，求
+\[
+ \Pr\bigl(\max\{X,Y\}-\min\{X,Y\}\le1\bigr).
+\]
+\item 设独立的 $Y\sim U(0,1)$，$X$ 定义在 $[0,1]$ 且有概率密度函数
+$f_X(x)=2x,\ x\in[0,1]$。求
+\[
+ \Pr\bigl(\max\{X,Y\}-\min\{X,Y\}\le1\bigr).
+\]
+\end{enumerate}
+\medskip\noindent\textbf{4.2.}
+
+两个人打靶。甲打靶时，击中点和靶心的距离服从 $U(0,1)$。
+乙打靶时，击中点在以靶心为圆心的半径为 $1$ 的圆内服从均匀分布。
+两人公平地选一个人上场打靶。
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 求击中点到靶心的距离的概率密度函数 $f(x)$。
+\item 若已知击中点到靶心的距离为 $\frac12$，则上场的人是甲的概率是多少。
+\item 让已上场的人再开一枪，则此次击中点到靶心的距离的期望是多少。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\noindent\textbf{4.1.}
+注意 $\max\{X,Y\}-\min\{X,Y\}=|X-Y|$。
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 在给定 $X=x\in[0,1]$ 时，$|X-Y|\le1$ 相当于
+$0\le Y\le x+1$；由于 $Y\sim U(0,2)$，条件概率为 $(x+1)/2$。
+对 $x$ 积分，得到
+\[
+ \Pr(|X-Y|\le1)=\int_0^1\frac{x+1}{2}\,\dd x
+ =\frac12\left(\frac12+1\right)=\frac34.
+\]
+\item $X,Y$ 均几乎必然位于 $[0,1]$，故 $|X-Y|\le1$ 必然成立。
+因此所求概率为 $1$，不依赖 $f_X(x)=2x$ 的具体形状。
+\end{enumerate}
+
+\medskip\noindent\textbf{4.2.}
+记 $R$ 为击中点到靶心的距离，$J$ 为上场者。
+对甲，$f_{R\mid J=\text{甲}}(r)=1$（$0<r<1$）。
+对乙，面积均匀意味着
+\[
+ \Pr(R\le r\mid J=\text{乙})=\frac{\pi r^2}{\pi}=r^2,
+ \qquad 0\le r\le1,
+\]
+故 $f_{R\mid J=\text{乙}}(r)=2r$。
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 由全概率公式及两人被选中的概率均为 $1/2$，
+\[
+ f_R(r)=
+ \begin{cases}\frac12+r,&0<r<1,\\0,&\text{其他}.\end{cases}
+\]
+验证积分 $\int_0^1(\frac12+r)\,\dd r=1$。
+\item 连续分布的“已知 $R=\frac12$”按条件密度的贝叶斯公式处理：
+\[
+ \Pr(J=\text{甲}\mid R=\tfrac12)
+ =\frac{\Pr(J=\text{甲})f_{R\mid J=\text{甲}}(1/2)}
+ {f_R(1/2)}
+ =\frac{(1/2)\cdot1}{1/2+1/2}
+ =\frac12.
+\]
+\item 若射手身份确定，再次开枪的距离仍服从对应的原分布。
+甲的距离期望为 $\int_0^1r\,\dd r=\frac12$，
+乙的距离期望为 $\int_0^1r(2r)\,\dd r=\frac23$。
+按照第 2 问的后验概率，两名射手各占 $1/2$，故
+\[
+ \E(R_{\rm next}\mid R_{\rm first}=1/2)
+ =\frac12\cdot\frac12+\frac12\cdot\frac23=\frac7{12}.
+\]
+即使第 3 问按未条件化的再次开枪解释，先验射手概率也均为 $1/2$，
+本题数值仍为 $7/12$。
+\end{enumerate}
+\end{examanswer}
+
+\begin{examquestion}{5}{20}
+\textbf{测度集中和极限定理}（$2\times10'=20'$）
+
+\medskip\noindent\textbf{5.1.}
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 设 $U$ 是 $[0,1]$ 上的均匀分布，求证：$-\log U$ 服从参数为 $1$ 的指数分布。
+\item 求
+\[
+ \lim_{n\to\infty}\int_0^1\int_0^1\cdots\int_0^1
+  (x_1x_2\cdots x_n)^{\frac1n}
+ \,\dd x_1\,\dd x_2\cdots\dd x_n.
+\]
+\item 设 $f$ 是 $[0,1]\to\mathbb R$ 上的连续函数，使用大数定律求
+\[
+ \lim_{n\to\infty}\int_0^1\int_0^1\cdots\int_0^1
+ f\bigl((x_1x_2\cdots x_n)^{\frac1n}\bigr)
+ \,\dd x_1\,\dd x_2\cdots\dd x_n.
+\]
+\end{enumerate}
+\medskip\noindent\textbf{5.2.}
+
+回忆对于随机变量 $X$，其矩生成函数为
+$M_X(t)=\E[\ee^{tX}]$。
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 若 $\mu=\E[X]$，证明 $M_X(t)\ge \ee^{t\mu}$。
+\item 设 $X$ 的矩生成函数为 $M_X(t)=\dfrac{\ee^t}{1-t^2}$。
+求 $\E[X]$。并证明对任意 $a>0$，有
+\[
+ \Pr(X\ge a)\le 3\ee^{-\frac a2}.
+\]
+\end{enumerate}
+\end{examquestion}
+\ifexamsolutions\Needspace{7\baselineskip}\fi
+\begin{examanswer}
+\noindent\textbf{5.1.}
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 令 $Z=-\log U$。因为 $U\in(0,1)$ 几乎必然成立，
+对 $z\ge0$，
+\[
+ F_Z(z)=\Pr(-\log U\le z)
+ =\Pr(U\ge\ee^{-z})=1-\ee^{-z};
+\]
+对 $z<0$，$F_Z(z)=0$。于是
+$f_Z(z)=\ee^{-z}\mathbf1_{\{z\ge0\}}$，
+这正是率参数为 $1$ 的指数分布的密度。
+\item 取相互独立的 $U_1,\ldots,U_n\sim U(0,1)$。
+所求 $n$ 重积分等于
+\[
+ \E\left[(U_1\cdots U_n)^{1/n}\right]
+ =\E\!\left[\exp\left(-\frac1n\sum_{j=1}^nZ_j\right)\right],
+ \quad Z_j=-\log U_j\sim\mathrm{Exp}(1).
+\]
+由于 $\E Z_j=1$，强大数定律给出
+$n^{-1}\sum_{j=1}^nZ_j\to1$ 几乎必然成立，因此几何均值
+$(U_1\cdots U_n)^{1/n}\to\ee^{-1}$ 几乎必然成立。
+又几何均值总在 $[0,1]$，由有界收敛定理，
+\[
+ \lim_{n\to\infty}\E[(U_1\cdots U_n)^{1/n}]
+ =\ee^{-1}.
+\]
+（也可直接验证有限 $n$ 时积分为
+$\bigl(\frac{n}{n+1}\bigr)^n$。）
+\item 同样利用强大数定律，
+$G_n=(U_1\cdots U_n)^{1/n}\to\ee^{-1}$ 几乎必然。
+因 $f$ 在紧区间 $[0,1]$ 上连续，所以
+$f(G_n)\to f(\ee^{-1})$ 几乎必然，而且
+$|f(G_n)|\le\max_{0\le x\le1}|f(x)|<\infty$。
+由有界收敛定理，
+\[
+ \lim_{n\to\infty}\E[f(G_n)]=f(\ee^{-1}).
+\]
+即原题的 $n$ 重积分极限为 $f(\ee^{-1})$。
+\end{enumerate}
+
+\medskip\noindent\textbf{5.2.}
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item 对任意固定实数 $t$，函数 $x\mapsto\ee^{tx}$ 为凸函数。
+若 $\E|X|<\infty$ 且矩生成函数在所讨论的 $t$ 处存在，
+由 Jensen 不等式，
+\[
+ M_X(t)=\E[\ee^{tX}]
+ \ge\ee^{t\E[X]}=\ee^{t\mu}.
+\]
+\item 由于 $M_X(0)=1$，且
+\[
+ M'_X(t)=\frac{\ee^t}{1-t^2}
+  +\frac{2t\ee^t}{(1-t^2)^2},
+\]
+在 $t=0$ 处得到
+$\E[X]=M'_X(0)=1$。
+对 $a>0$，对非负随机变量 $\ee^{X/2}$ 使用 Markov 不等式：
+\[
+ \begin{aligned}
+ \Pr(X\ge a)
+ &=\Pr(\ee^{X/2}\ge\ee^{a/2})\\
+ &\le \ee^{-a/2}\E[\ee^{X/2}]
+ =\ee^{-a/2}M_X(1/2)\\
+ &=\frac43\,\ee^{1/2}\ee^{-a/2}
+ \le 3\ee^{-a/2}.
+ \end{aligned}
+\]
+最后一式使用 $\frac43\sqrt{\ee}<3$。
+因此结论对所有 $a>0$ 成立。
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill
+\end{document}

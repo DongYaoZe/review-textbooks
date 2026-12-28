@@ -1,0 +1,373 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+
+\ExamSetup{
+ title={南京大学数学系概率论期中测试卷(2012)},
+ year={2013/2014},semester={第二学期},kind={期中},
+ date={2014/05/05},teachers={代雄平\ 刘荣丽},department={数学系},
+ mode={闭卷},course={概率论},originalyear={2012},source={14期中.pdf}
+}
+\fancyfoot[C]{\footnotesize 第\thepage 页（共\getpagerefnumber{LastPage}页）}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.03}\fi
+\begin{document}
+\ExamMakeTitle
+\ExamScoreTableTen
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+\begin{examquestion}{一}{15}
+陈述概率空间的定义并证明：
+\begin{enumerate}[label=(\arabic*)]
+\item 如果$\{A_n\}$是单调增序列，则
+\[\Prob\left(\bigcup_{n=1}^{\infty}A_n\right)=\lim_{n\to\infty}\Prob(A_n);\]
+\item 如果$\{B_n\}$是单调减序列，则
+\[\Prob\left(\bigcap_{n=1}^{\infty}B_n\right)=\lim_{n\to\infty}\Prob(B_n).\]
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+称三元组 $(\Omega,\mathcal F,\Prob)$ 为概率空间，是指：
+$\Omega$ 为非空样本空间；$\mathcal F$ 是 $\Omega$ 上的
+$\sigma$-代数，即 $\Omega\in\mathcal F$，若 $A\in\mathcal F$
+则 $A^{\mathrm c}\in\mathcal F$，且对任意
+$A_1,A_2,\ldots\in\mathcal F$ 有
+$\bigcup_{n=1}^{\infty}A_n\in\mathcal F$；
+$\Prob:\mathcal F\to[0,1]$ 满足
+$\Prob(\Omega)=1$，以及对两两不交的事件 $E_n$，
+\[
+ \Prob\left(\bigcup_{n=1}^{\infty}E_n\right)
+     =\sum_{n=1}^{\infty}\Prob(E_n).
+\]
+特别地，$\Prob(\varnothing)=0$。下面证明连续性。
+
+\begin{enumerate}[label=(\arabic*)]
+\item 设 $A_1\subseteq A_2\subseteq\cdots$。
+令 $C_1=A_1$，$C_n=A_n\setminus A_{n-1}$（$n\ge2$）。
+各 $C_n$ 两两不交，而且
+\[
+ A_m=\biguplus_{n=1}^{m}C_n,\qquad
+ \bigcup_{m=1}^{\infty}A_m=\biguplus_{n=1}^{\infty}C_n.
+\]
+因此，由可列可加性，
+\[
+ \Prob\left(\bigcup_{n=1}^{\infty}A_n\right)
+ =\sum_{n=1}^{\infty}\Prob(C_n)
+ =\lim_{m\to\infty}\sum_{n=1}^{m}\Prob(C_n)
+ =\lim_{m\to\infty}\Prob(A_m).
+\]
+\item 设 $B_1\supseteq B_2\supseteq\cdots$，则
+$B_1^{\mathrm c}\subseteq B_2^{\mathrm c}\subseteq\cdots$。
+由 (1) 和德摩根律，
+\begin{align*}
+ 1-\Prob\left(\bigcap_{n=1}^{\infty}B_n\right)
+ &=\Prob\left(\bigcup_{n=1}^{\infty}B_n^{\mathrm c}\right)\\
+ &=\lim_{n\to\infty}\Prob(B_n^{\mathrm c})
+ =1-\lim_{n\to\infty}\Prob(B_n).
+\end{align*}
+移项即得所证结论。
+\end{enumerate}
+\end{examanswer}
+
+\ExamPageFill
+\begin{examquestion}{二}{10}
+Banach的左右口袋中各有一盒火柴。他每次抽烟时从左口袋中掏火柴的概率为$3/5$。
+已知每盒有50根火柴。求遇到左边一盒空而右边恰好余10根火柴的概率。
+\end{examquestion}
+\begin{examanswer}
+记每次抽左盒的概率为 $p=3/5$，抽右盒的概率为
+$q=2/5$，且各次抽取相互独立。
+
+发现左盒为空时，本次选中了已经取尽火柴的左盒。
+此时右盒剩 10 根，故此前恰好有
+$50$ 次从左盒成功取出火柴、$40$ 次从右盒成功取出火柴，
+共 $90$ 次成功抽取；第 $91$ 次必须选中左盒。
+
+前 $90$ 次抽取中左、右次数的排列数为
+$\binom{90}{50}$。每种排列与最后一次选择左盒的
+联合概率为 $p^{50}q^{40}p$，故
+\[
+ \displaystyle
+ \Prob(\text{发现左盒空，右盒尚余10根})
+ =\binom{90}{50}\left(\frac35\right)^{51}
+                   \left(\frac25\right)^{40}.
+\]
+
+\end{examanswer}
+
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{三}{10}
+已知$\Prob(E)=0.9$，$\Prob(F)=0.8$。证明：$\Prob(F\mid E)\geq\dfrac79$。
+\end{examquestion}
+\begin{examanswer}
+由于 $\Prob(E\cup F)\le 1$，由容斥公式，
+\[
+ \Prob(E\cap F)
+ =\Prob(E)+\Prob(F)-\Prob(E\cup F)
+ \ge 0.9+0.8-1=0.7.
+\]
+又 $\Prob(E)=0.9>0$，故条件概率满足
+\[
+ \Prob(F\mid E)
+ =\frac{\Prob(F\cap E)}{\Prob(E)}
+ \ge\frac{0.7}{0.9}=\frac79.
+\]
+这里使用的只是概率的基本性质，无须假设 $E,F$ 独立。
+\end{examanswer}
+
+\ExamPageFill
+\begin{examquestion}{四}{10}
+设一个试验有三种等可能的结果：$1,2,3$。
+现将这一试验独立地重复做下去，用$X$表示每个结果至少出现一次所需试验次数。
+求$\Prob(X=10)$。
+\end{examquestion}
+\begin{examanswer}
+$X=10$ 当且仅当前 $9$ 次实验中\emph{恰好出现两种}
+结果，而第 $10$ 次出现此前尚未出现的第三种结果。
+
+先选出未出现的那一种结果，共有 $3$ 种选法；
+前 $9$ 次只能使用剩下的两种结果且两种都至少出现一次，
+其排列数为 $2^9-2$（减去全是第一种、全是第二种这两种）。
+因此符合要求的长度为 $10$ 的结果序列共有
+$3(2^9-2)$ 条。由于每条序列的概率均为 $3^{-10}$，
+\[
+ \Prob(X=10)
+ =\frac{3(2^9-2)}{3^{10}}
+ =\frac{2^9-2}{3^9}
+ =\frac{510}{19683}.
+\]
+也可将其理解为“首次集齐三种结果恰好发生在第 $10$ 次”。
+\end{examanswer}
+
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{五}{10}
+\begin{enumerate}[label=(\arabic*)]
+\item 设随机变量$X$服从几何分布，求$\Prob(X=10)$；
+\item 设随机变量$X$服从Poisson分布$\mathrm{P}(3)$。求$\Prob(X=10)$。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item 设几何分布的成功概率为 $p$，$0<p\le1$，
+$X$ 为第一次成功所需的试验次数，则
+\[
+ \Prob(X=k)=(1-p)^{k-1}p,\qquad k=1,2,\ldots.
+\]
+代入 $k=10$，得
+\[
+ \Prob(X=10)=(1-p)^9p.
+\]
+
+\item 若 $X\sim\mathrm{Poisson}(3)$，
+其概率质量函数为
+$\Prob(X=k)=\ee^{-3}3^k/k!$（$k=0,1,\ldots$），于是
+\[
+ \Prob(X=10)=\frac{3^{10}}{10!}\ee^{-3}.
+\]
+\end{enumerate}
+\end{examanswer}
+
+\ExamPageFill
+\begin{examquestion}{六}{10}
+若随机变量$X$服从指数分布$\mathrm{E}(1)$。
+求分布函数$F_X(x)$在$x=10$时的取值。
+\end{examquestion}
+\begin{examanswer}
+按参数为率 $\lambda=1$ 的指数分布定义，其密度为
+\[
+ f_X(x)=
+ \begin{cases}
+ \ee^{-x},&x\ge0,\\
+ 0,&x<0.
+ \end{cases}
+\]
+故对 $x\ge0$，
+\[
+ F_X(x)=\Prob(X\le x)
+ =\int_0^x\ee^{-t}\,\dd t=1-\ee^{-x}.
+\]
+将 $x=10$ 代入，得到
+\[
+ F_X(10)=1-\ee^{-10}\approx0.9999546.
+\]
+
+\end{examanswer}
+
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{七}{10}
+设$X$是从火车南站到北站所用时间（单位：分钟）。
+（1）走市中心时，已知$X\sim N(50,100)$；
+（2）走环城路时，已知$X\sim N(60,16)$。问：
+\begin{enumerate}[label=(\alph*)]
+\item 若提前70分钟出发，应该走哪条路？
+\item 若提前65分钟出发，应该走哪条路？
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+比较两条路线的\emph{准时到达概率}。
+设 $X_{\mathrm c}\sim N(50,100)$ 表示走市中心的时间，
+$X_{\mathrm r}\sim N(60,16)$ 表示走环城路的时间。
+这里正态分布的第二个参数是方差，
+故标准差分别为 $10$ 和 $4$ 分钟。
+设 $\Phi$ 为标准正态分布函数，则
+\[
+ \Prob(X_{\mathrm c}\le t)
+ =\Phi\left(\frac{t-50}{10}\right),\qquad
+ \Prob(X_{\mathrm r}\le t)
+ =\Phi\left(\frac{t-60}{4}\right).
+\]
+\begin{enumerate}[label=(\alph*)]
+\item 提前 $70$ 分钟出发时，
+\[
+ \begin{aligned}
+ \Prob(X_{\mathrm c}\le70)&=\Phi(2)\approx0.97725,\\
+ \Prob(X_{\mathrm r}\le70)&=\Phi(2.5)\approx0.99379.
+ \end{aligned}
+\]
+由于环城路的准时到达概率更大，
+\textbf{应走环城路}。
+
+\item 提前 $65$ 分钟出发时，
+\[
+ \begin{aligned}
+ \Prob(X_{\mathrm c}\le65)&=\Phi(1.5)\approx0.93319,\\
+ \Prob(X_{\mathrm r}\le65)&=\Phi(1.25)\approx0.89435.
+ \end{aligned}
+\]
+由于市中心路线的准时到达概率更大，
+\textbf{应走市中心}。
+\end{enumerate}
+这说明虽然环城路波动较小，但选择还取决于剩余时间。
+\end{examanswer}
+
+\ExamPageFill
+\begin{examquestion}{八}{10}
+在$n$次独立的试验中，以$p_n$代表事件$A$在试验中发生的概率，它与$n$有关。
+如果$\lim_{n\to\infty}np_n=\lambda$，证明：
+\[\lim_{n\to\infty}B(k;n,p_n)=\frac{\lambda^k}{k!}\ee^{-\lambda}.\]
+\end{examquestion}
+\begin{examanswer}
+对固定的非负整数 $k$，二项分布概率为
+\[
+ B(k;n,p_n)=\binom nk p_n^k(1-p_n)^{n-k}.
+\]
+由于 $0\le p_n\le1$ 且 $np_n\to\lambda<\infty$，
+必有 $\lambda\ge0$、$p_n\to0$。
+
+先设 $\lambda>0$。将上式写成
+\[
+ B(k;n,p_n)
+ =\frac{(np_n)^k}{k!}
+ \underbrace{\prod_{j=0}^{k-1}
+ \left(1-\frac jn\right)}_{\longrightarrow\,1}
+ (1-p_n)^n(1-p_n)^{-k}.
+\]
+这里 $np_n^2=(np_n)p_n\to0$，
+由 $\log(1-t)=-t+O(t^2)$ 可得
+\[
+ n\log(1-p_n)
+ =-np_n+O(np_n^2)\longrightarrow-\lambda,
+\quad\text{从而}\quad (1-p_n)^n\to\ee^{-\lambda}.
+\]
+同时 $(1-p_n)^{-k}\to1$，所以
+\[
+ \lim_{n\to\infty}B(k;n,p_n)
+ =\frac{\lambda^k}{k!}\ee^{-\lambda}.
+\]
+
+最后考虑边界情形 $\lambda=0$：
+当 $k=0$ 时，
+$(1-p_n)^n\to1$；当 $k\ge1$ 时，
+\[
+ 0\le B(k;n,p_n)
+ \le \binom nk p_n^k
+ \le \frac{(np_n)^k}{k!}\longrightarrow0.
+\]
+因此结论对 $\lambda=0$ 也成立（$k=0$ 时按
+$\lambda^0=1$ 理解）。
+\end{examanswer}
+
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{九}{10}
+设$X\sim N(0,1)$且$Y=\Phi(X)$。求$Y$的分布。
+\end{examquestion}
+\begin{examanswer}
+记 $\Phi$ 为标准正态分布函数。由于 $\Phi$ 连续且严格递增，
+并且 $\Phi(\mathbb R)=(0,1)$，
+随机变量 $Y=\Phi(X)$ 几乎必然落在 $(0,1)$ 内。
+
+对于 $0<y<1$，令 $z=\Phi^{-1}(y)$。于是
+\[
+ \begin{aligned}
+ F_Y(y)
+ &=\Prob(Y\le y)
+ =\Prob\bigl(\Phi(X)\le y\bigr)\\
+ &=\Prob\bigl(X\le\Phi^{-1}(y)\bigr)
+ =\Phi\bigl(\Phi^{-1}(y)\bigr)=y.
+ \end{aligned}
+\]
+因此
+\[
+ F_Y(y)=
+ \begin{cases}
+ 0,&y\le0,\\
+ y,&0<y<1,\\
+ 1,&y\ge1.
+ \end{cases}
+\qquad
+Y\sim U(0,1).
+\]
+这也是连续型随机变量的概率积分变换。
+\end{examanswer}
+
+\ExamPageFill
+\begin{examquestion}{十}{10}
+设$X,Y$独立且都服从标准正态分布。证明：
+$U=\dfrac{X}{Y}$与$V=X^2+Y^2$独立。
+\end{examquestion}
+\begin{examanswer}
+因 $X,Y$ 独立且均为 $N(0,1)$，联合密度为
+\[
+ f_{X,Y}(x,y)=\frac{1}{2\pi}
+ \exp\left(-\frac{x^2+y^2}{2}\right),
+ \qquad(x,y)\in\mathbb R^2.
+\]
+作极坐标变换
+$X=R\cos\Theta,\ Y=R\sin\Theta$，
+其中 $R>0$，$0\le\Theta<2\pi$。
+在原点的概率为零，不影响变换。
+雅可比行列式的绝对值为 $r$，于是
+\[
+ \begin{aligned}
+ f_{R,\Theta}(r,\theta)
+ &= f_{X,Y}(r\cos\theta,r\sin\theta)\,r\\
+ &=\underbrace{r\ee^{-r^2/2}}_{f_R(r)}
+   \underbrace{\frac{1}{2\pi}}_{f_\Theta(\theta)},
+ \quad r>0,\ 0\le\theta<2\pi.
+ \end{aligned}
+\]
+右端分解为边缘密度之积，因此
+$R$ 与 $\Theta$ 相互独立。
+
+又在 $Y\ne0$（概率为 $1$）时，
+\[
+ U=\frac XY=\frac{R\cos\Theta}{R\sin\Theta}
+ =\cot\Theta,\qquad
+ V=X^2+Y^2=R^2.
+\]
+$U$ 仅为 $\Theta$ 的函数，$V$ 仅为 $R$ 的函数；
+独立随机变量的可测函数仍然独立，故
+\[
+ U\ \text{与}\ V\ \text{相互独立}.
+\]
+作为检验，$U$ 服从标准柯西分布，
+$f_U(u)=1/[\pi(1+u^2)]$，而
+$V\sim\chi^2(2)$，$f_V(v)=\tfrac12\ee^{-v/2}$（$v>0$）。
+\end{examanswer}
+
+\ExamPageFill
+\end{document}

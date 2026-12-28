@@ -1,0 +1,426 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 17期中.pdf，2017年4月18日，原件3页双拼、5页A4逻辑分页。
+\ExamSetup{
+ title={南京大学数学系概率论期中试卷(2017)},
+ year={2016/2017},semester={第二学期},kind={期中},
+ date={2017/04/18},teachers={代雄平\ 赵进},department={数学系},
+ mode={闭卷},course={概率论基础},
+ originalyear={2017},source={17期中.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.03}\fi
+\begin{document}
+\ExamMakeTitle
+\ExamScoreTableCustom{|c|c|c|c|c|c|c|c|c|}{
+题号 & 一 & 二 & 三 & 四 & 五 & 六 & 七 & 总分}{
+得分 & & & & & & & &}
+\ifexamsolutions
+\begin{center}\small\heiti
+参考解答
+\end{center}
+\fi
+
+% 原卷A3第1页左半：A4逻辑第1页
+\begin{examquestion}{一}{10}
+证明：抽签与顺序无关。
+\end{examquestion}
+\begin{examanswer}
+按照不放回的公平抽签模型，设共有 $N$ 张外观相同的签，
+其中 $K$ 张为中签，$N-K$ 张为未中签，
+$N$ 个人依次各抽一张，每一步在剩余的签中等可能选取。
+欲证每个人中签的概率都为 $K/N$，与抽取的先后顺序无关。
+
+\textbf{方法一（排列对称性）。}
+将全部 $N$ 张签随机排列并依次交给第 $1,2,\ldots,N$ 人，
+是等概率地从 $N!$ 种排列中选择一排列。
+固定一个次序位置 $j$。对于每一张指定的中签，
+它恰落在位置 $j$ 的排列数为 $(N-1)!$，
+故该位置得到这张签的概率为 $1/N$。
+由于不同中签对应互斥的事件，
+\[
+ \Prob(\text{第 }j\text{ 人中签})
+ =\sum_{r=1}^K\frac1N
+ =\frac KN,\qquad j=1,\ldots,N.
+\]
+故结果与顺序无关。
+
+\textbf{方法二（逐次条件概率）。}
+第一人中签概率为 $K/N$；
+第二人中签的全概率为
+\[
+ \frac KN\frac{K-1}{N-1}
+ +\frac{N-K}{N}\frac K{N-1}
+ =\frac KN.
+\]
+对任意位置同理可由随机排列的交换对称性或归纳法得到 $K/N$。
+无须假设各人抽中的事件相互独立；实际上不放回抽签时通常并不独立。
+
+\textbf{结论：}在公平、不放回且抽签规则不依参与者而改变的条件下，
+先抽和后抽中签机会相同。
+\end{examanswer}
+\AnswerSpace{58mm}
+\ExamPageFill
+
+\begin{examquestion}{二}{10}
+从一副纸牌（52张）中随机地抽取一张。用 $E$ 表示抽得一张 A；
+用 $F$ 表示抽得一张黑桃。问：$E$ 与 $F$ 是否独立并证明。
+\end{examquestion}
+\begin{examanswer}
+样本空间由一副标准扑克牌的 52 张牌组成，每张牌等可能。
+一共有 4 张 A 和 13 张黑桃，其中恰有 1 张黑桃 A。因此
+\[
+ \Prob(E)=\frac4{52}=\frac1{13},
+ \qquad
+ \Prob(F)=\frac{13}{52}=\frac14,
+ \qquad
+ \Prob(E\cap F)=\frac1{52}.
+\]
+而
+\[
+ \Prob(E)\Prob(F)=\frac1{13}\cdot\frac14
+ =\frac1{52}=\Prob(E\cap F).
+\]
+依事件独立的定义，
+\[
+ E\ \text{与}\ F\ \text{相互独立}.
+\]
+也可直接核验 $\Prob(E\mid F)=1/13=\Prob(E)$。
+\end{examanswer}
+\AnswerSpace{60mm}
+\ExamPageFill\ExamPageBreak
+
+% 原卷A3第1页右半：A4逻辑第2页
+\begin{examquestion}{三}{10}
+Buffon针问题：平面上画满等距平行直线（间距 $=d$）。
+现在将一根长为 $l$（$l<d$）的细针随机地扔到平面上。
+求针与直线相交的概率。
+\end{examquestion}
+\begin{examanswer}
+把平行直线取为水平方向。令 $\Theta$ 为细针与平行线的夹角，
+按 Buffon 针经典均匀投掷模型，
+$\Theta$ 在 $[0,\pi)$ 上均匀分布，
+且与针中点沿垂直方向的位置独立。
+令 $D$ 为针中点到最近一条平行线的距离，
+则 $D\sim U(0,d/2)$，与 $\Theta$ 独立。
+
+针端点相对于中点的最大垂直距离为
+$(l/2)|\sin\Theta|$，故针与至少一条直线相交，当且仅当
+\[
+ D\le\frac l2|\sin\Theta|.
+\]
+因为 $l<d$，右侧始终小于 $d/2$。
+于是给定 $\Theta=\theta$ 时，
+\[
+ \Prob(\text{相交}\mid\Theta=\theta)
+ =\frac{(l/2)|\sin\theta|}{d/2}
+ =\frac ld|\sin\theta|.
+\]
+用全概率公式对角度积分：
+\[
+ \begin{aligned}
+ \Prob(\text{相交})
+ &=\frac1\pi\int_0^\pi
+   \frac ld\sin\theta\,\dd\theta\\
+ &=\frac l{\pi d}\bigl[-\cos\theta\bigr]_0^\pi
+ =\frac{2l}{\pi d}.
+ \end{aligned}
+\]
+故所求概率为
+\[
+ \frac{2l}{\pi d}.
+\]
+\end{examanswer}
+\AnswerSpace{83mm}
+\ExamPageFill
+
+\begin{examquestion}{四}{10}
+分赌问题：一个 $B(1,p)$-型 Bernoulli 试验独立重复做下去。
+问：在 $m$ 次失败之前取得 $n$ 次成功的概率是多少？
+\end{examquestion}
+\begin{examanswer}
+设每次成功概率为 $p$，失败概率 $q=1-p$，
+各次独立，且 $m,n$ 为正整数。
+记 $A$ 为“第 $n$ 次成功发生于第 $m$ 次失败之前”。
+这与“先取得 $n$ 次成功”同义（不把先达到失败阈值的一次算在内）。
+
+\textbf{方法一：按取得第 $n$ 次成功前的失败数分解。}
+设第 $n$ 次成功前恰有 $k$ 次失败。
+事件 $A$ 中 $k=0,1,\ldots,m-1$；
+若 $k$ 给定，前 $n+k-1$ 次试验中有
+$n-1$ 次成功和 $k$ 次失败，
+最后第 $n+k$ 次必须成功。
+因此该事件概率为
+\[
+ \binom{n+k-1}{k}p^{n}q^{k}.
+\]
+对各可能的 $k$ 求和得到
+\[
+ \Prob(A)
+ =\sum_{k=0}^{m-1}\binom{n+k-1}{k}
+ p^{n}(1-p)^{k}.
+\]
+
+\textbf{方法二：用有限次二项分布。}
+第 $n$ 次成功早于第 $m$ 次失败，当且仅当
+前 $m+n-1$ 次试验中至少出现 $n$ 次成功。
+设 $S_{m+n-1}\sim B(m+n-1,p)$，则
+\[
+ \Prob(A)
+ =\Prob(S_{m+n-1}\ge n)
+ =\sum_{j=n}^{m+n-1}
+ \binom{m+n-1}{j}p^j(1-p)^{m+n-1-j}.
+\]
+以上两式相等，任选其一作答即可。
+当 $p=0$ 时概率为 $0$，$p=1$ 时为 $1$，也符合公式。
+\end{examanswer}
+\AnswerSpace{82mm}
+\ExamPageFill\ExamPageBreak
+
+% 原卷A3第2页左半：A4逻辑第3页
+\begin{examquestion}{五}{25}
+\begin{enumerate}[label=(\alph*)]
+\item 陈述概率空间的定义。（5分）
+\item 若 $B$ 是一事件满足 $\Prob(B)>0$。
+证明：条件概率 $\Prob(\cdot\mid B)$ 是一个概率。（10分）
+\item 证明概率具有（上，下）连续性。（10分）
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{概率空间的定义。}
+三元组 $(\Omega,\mathcal F,\Prob)$ 称为概率空间，是指：
+$\Omega$ 为非空的样本空间；
+$\mathcal F$ 为 $\Omega$ 上的 $\sigma$-代数，
+满足 $\Omega\in\mathcal F$、$A\in\mathcal F$
+蕴含 $A^{\mathrm c}\in\mathcal F$，以及
+$A_1,A_2,\ldots\in\mathcal F$ 蕴含
+$\bigcup_{k=1}^{\infty}A_k\in\mathcal F$；
+$\Prob:\mathcal F\to[0,1]$ 满足
+\[
+ \Prob(\Omega)=1,\qquad
+ \Prob\left(\bigcup_{k=1}^{\infty}A_k\right)
+ =\sum_{k=1}^{\infty}\Prob(A_k)
+ \quad\text{（当 }A_i\cap A_j=\varnothing,\ i\ne j\text{）}.
+\]
+由公理还能推出 $\Prob(\varnothing)=0$ 和有限可加性等性质。
+
+\item \textbf{证明条件概率仍满足概率公理。}
+给定 $B\in\mathcal F$ 且 $\Prob(B)>0$，
+定义 $\Prob_B(A)=\Prob(A\mid B)=\Prob(A\cap B)/\Prob(B)$。
+需验证定义域、非负性、规范性及可列可加性：
+
+首先，任意 $A\in\mathcal F$ 都有 $A\cap B\in\mathcal F$，
+故 $\Prob_B(A)$ 有定义。并且
+\[
+ 0\le\Prob_B(A)=\frac{\Prob(A\cap B)}{\Prob(B)}\le1.
+\]
+其次，$\Omega\cap B=B$，因此
+\[
+ \Prob_B(\Omega)
+ =\frac{\Prob(B)}{\Prob(B)}=1.
+\]
+最后，若 $A_1,A_2,\ldots$ 两两不交，则
+$A_1\cap B,A_2\cap B,\ldots$ 亦两两不交，
+且由集合运算律
+\[
+ \begin{aligned}
+ \Prob_B\left(\bigcup_{k=1}^{\infty}A_k\right)
+ &=\frac{\Prob((\bigcup_k A_k)\cap B)}{\Prob(B)}\\
+ &=\frac{\Prob(\bigcup_k(A_k\cap B))}{\Prob(B)}\\
+ &=\frac{\sum_k\Prob(A_k\cap B)}{\Prob(B)}
+ =\sum_k\Prob_B(A_k).
+ \end{aligned}
+\]
+因此 $(\Omega,\mathcal F,\Prob_B)$ 也是概率空间，
+即 $\Prob(\cdot\mid B)$ 是同一事件域上的概率测度。
+
+\item \textbf{下连续性（从下递增）。}
+若 $A_1\subseteq A_2\subseteq\cdots$，设
+$C_1=A_1$，对 $k\ge2$ 令 $C_k=A_k\setminus A_{k-1}$。
+则 $C_k$ 两两不交，
+\[
+ A_m=\biguplus_{k=1}^mC_k,\qquad
+ \bigcup_{m=1}^\infty A_m=\biguplus_{k=1}^\infty C_k.
+\]
+由可列可加性，
+\[
+ \Prob\left(\bigcup_{m=1}^\infty A_m\right)
+ =\sum_{k=1}^\infty\Prob(C_k)
+ =\lim_{m\to\infty}\sum_{k=1}^m\Prob(C_k)
+ =\lim_{m\to\infty}\Prob(A_m).
+\]
+
+\textbf{上连续性（从上递减）。}
+若 $B_1\supseteq B_2\supseteq\cdots$，
+则补集 $B_1^{\mathrm c}\subseteq B_2^{\mathrm c}\subseteq\cdots$。
+由刚证明的下连续性及德摩根律，
+\[
+ \begin{aligned}
+ 1-\Prob\left(\bigcap_{m=1}^\infty B_m\right)
+ &=\Prob\left(\bigcup_{m=1}^\infty B_m^{\mathrm c}\right)\\
+ &=\lim_{m\to\infty}\Prob(B_m^{\mathrm c})
+ =1-\lim_{m\to\infty}\Prob(B_m).
+ \end{aligned}
+\]
+故
+\[
+ \Prob\left(\bigcap_{m=1}^\infty B_m\right)
+ =\lim_{m\to\infty}\Prob(B_m).
+\]
+概率测度总满足 $\Prob(B_1)\le1<\infty$，
+所以证明中无需附加有限测度条件。
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{170mm}
+\ExamPageFill\ExamPageBreak
+
+% 原卷A3第2页右半：A4逻辑第4页
+\begin{examquestion}{六}{25}
+一家保险公司将人分成两类——事故敏感型与非事故敏感型，
+前者占百分之30而后者占百分之70。统计发现一个事故敏感型人
+1年内发生一次事故的概率为 $0.4$，
+而非事故敏感型人1年内发生一次事故的概率为 $0.2$。
+\begin{enumerate}[label=(\arabic*)]
+\item 求一个新顾客1年内发生一次事故的概率。（10分）
+\item 如果已知一个新顾客在第1年内发生了一次事故，
+问该顾客在第2年再发生一次事故的概率是多少？（15分）
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+记 $S$ 为“顾客属于事故敏感型”，
+$S^{\mathrm c}$ 为“属于非事故敏感型”，
+$A_i$ 为“第 $i$ 年发生一次事故”。
+则题设给出
+\[
+ \Prob(S)=0.3,\quad\Prob(S^{\mathrm c})=0.7,
+ \quad\Prob(A_i\mid S)=0.4,\quad
+ \Prob(A_i\mid S^{\mathrm c})=0.2
+\]
+这里采用分层独立模型：顾客的事故倾向类型保持不变，给定类型后，各年度事故相互独立，且同一类型的年度事故概率相同。
+
+\begin{enumerate}[label=(\arabic*)]
+\item 由全概率公式，
+\[
+ \begin{aligned}
+ \Prob(A_1)
+ &=\Prob(A_1\mid S)\Prob(S)
+  +\Prob(A_1\mid S^{\mathrm c})\Prob(S^{\mathrm c})\\
+ &=0.4\times0.3+0.2\times0.7
+ =0.12+0.14
+ =\frac{13}{50}=0.26.
+ \end{aligned}
+\]
+因此一个新顾客在一年内发生事故的概率为 $0.26$。
+
+\item 首先利用第1年已经发生事故的信息，
+更新该顾客属于事故敏感型的后验概率：
+\[
+ \Prob(S\mid A_1)
+ =\frac{\Prob(A_1\mid S)\Prob(S)}{\Prob(A_1)}
+ =\frac{0.4\times0.3}{0.26}
+ =\frac6{13},
+\]
+\[
+ \Prob(S^{\mathrm c}\mid A_1)=1-\frac6{13}=\frac7{13}.
+\]
+按上述分层独立模型，利用条件全概率公式，有
+\[
+ \begin{aligned}
+ \Prob(A_2\mid A_1)
+ &=\Prob(A_2\mid S,A_1)\Prob(S\mid A_1)\\
+ &\quad+\Prob(A_2\mid S^{\mathrm c},A_1)
+             \Prob(S^{\mathrm c}\mid A_1)\\
+ &=0.4\cdot\frac6{13}
+   +0.2\cdot\frac7{13}
+ =\frac{19}{65}\approx0.29231.
+ \end{aligned}
+\]
+也可以直接写为
+\[
+ \Prob(A_2\mid A_1)
+ =\frac{0.3(0.4)^2+0.7(0.2)^2}
+       {0.3(0.4)+0.7(0.2)}
+ =\frac{19}{65}.
+\]
+这个概率高于未经观察时的 $0.26$，因为首次事故
+提高了该顾客是事故敏感型的后验概率。
+
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{175mm}
+\ExamPageFill\ExamPageBreak
+
+% 原卷A3第3页左半：A4逻辑第5页（右半为空）
+\begin{examquestion}{七}{10}
+假设有一个无穷大的缸和无穷多个放在缸外的球
+$b_1,b_2,b_3,\ldots$。
+若在时间 12 a.m. 之前的1分钟时刻将球
+$b_1\sim b_{10}$ 放入缸中并随机地从缸中抽出一球扔掉
+（该抽球不占时间）；
+接着，在时间 12 a.m. 之前的 $\frac12$ 分钟时刻
+将球 $b_{11}\sim b_{20}$ 放入缸中并随机地从缸中抽出一球扔掉；
+然后，在时间 12 a.m. 之前的 $\frac14$ 分钟时刻
+将球 $b_{21}\sim b_{30}$ 放入缸中并随机地从缸中抽出一球扔掉；
+在时间 12 a.m. 之前的 $\frac18$ 分钟时刻
+将球 $b_{31}\sim b_{40}$ 放入缸中并随机地从缸中抽出一球扔掉；
+如此重复下去。问：在 12 a.m. 时刻缸中有 $0$ 个球的概率多少？
+\end{examquestion}
+\begin{examanswer}
+这是经典的\textbf{无穷次抽放极限}问题。
+每一步先放入10个新球，再从缸中已有的球里\textbf{等可能}
+抽出1个球扔掉，所有步骤都在午夜之前完成。
+虽第 $r$ 步结束后缸内有 $9r$ 个球，
+但“缸内球数趋于无穷大”并不能直接推出
+在极限时刻缸内还存在某个具体的球。
+
+固定一个编号为 $b_k$ 的球。
+设它在第 $j=\lceil k/10\rceil$ 步被放入缸中。
+第 $r$ 步放球后、扔球前缸中共有 $9r+1$ 个球，
+故在它尚未被扔掉的条件下，
+该球于这一步存活的条件概率为
+\[
+ 1-\frac1{9r+1}=\frac{9r}{9r+1}.
+\]
+因此对于 $N\ge j$，
+\[
+ \Prob(b_k\text{ 在第 }N\text{ 步之后仍留在缸内})
+ =\prod_{r=j}^{N}\frac{9r}{9r+1}.
+\]
+对数估计得到
+\[
+ \begin{aligned}
+ \log\prod_{r=j}^{N}\frac{9r}{9r+1}
+ &=\sum_{r=j}^N
+   \log\left(1-\frac1{9r+1}\right)\\
+ &\le-\sum_{r=j}^{N}\frac1{9r+1}
+ \xrightarrow[N\to\infty]{}-\infty,
+ \end{aligned}
+\]
+其中最后一个级数与调和级数同阶，故发散。
+所以
+\[
+ \Prob(b_k\text{ 永远留在缸中})
+ =\lim_{N\to\infty}
+ \prod_{r=j}^N\frac{9r}{9r+1}=0.
+\]
+
+设 $E_k$ 为“球 $b_k$ 在 12 a.m. 时刻仍在缸中”。
+利用可列次可加性（并集界），
+\[
+ \Prob(\text{午夜时缸内至少有一个球})
+ =\Prob\left(\bigcup_{k=1}^{\infty}E_k\right)
+ \le\sum_{k=1}^{\infty}\Prob(E_k)
+ =0.
+\]
+从而
+\[
+ \Prob(\text{12 a.m. 时刻缸中有 }0\text{ 个球})=1.
+\]
+这里关键是区分“\emph{有限步后}缸内共有 $9N$ 个球”
+与“\emph{无限次操作完成之后}仍有某个固定球留存”。
+两者涉及不同的极限，不能互换。
+\end{examanswer}
+\AnswerSpace{170mm}
+\ExamPageFill
+\end{document}

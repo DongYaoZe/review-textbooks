@@ -1,0 +1,326 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% SOURCE: 09101.pdf, 09102.pdf, 09103.pdf, 09104.pdf
+% 印刷题干为准；扫描件的手写解题和涂改不作为原始题目的一部分。
+% 四页扫描卷拼为一份试卷，考试日期、教师、院系及考试方式均未注明。
+\ExamSetup{
+ title={《概率论》期末试卷（A 卷）},
+ year={2009/2010},semester={第二学期},kind={期末},
+ date={未注明},teachers={未注明},department={未注明},
+ mode={未注明},course={概率论},
+ originalyear={2009/2010},source={09101.pdf--09104.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.06}\fi
+
+\begin{document}
+% 仿原卷：首页标题居中，学年／班级／学号／姓名／考试成绩。
+\begin{center}
+{\heiti\fontsize{16}{21}\selectfont 《概率论》期末试卷（A 卷）\par}
+\vspace{2mm}
+{\small 2009/2010\quad 学年第二学期
+\qquad 班级\ \underline{\makebox[27mm]{}}\par}
+\vspace{1mm}
+{\small 学号\ \underline{\makebox[34mm]{}}
+\quad 姓名\ \underline{\makebox[30mm]{}}
+\quad 考试成绩\ \underline{\makebox[19mm]{}}\par}
+\end{center}
+\vspace{2mm}
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+\begin{examquestion}{一}{10}
+已知 $\Prob(\overline A)=0.3$，$\Prob(B)=0.4$，
+$\Prob(A\overline B)=0.5$，
+求 $\Prob(B\mid A\cup\overline B)$。
+\end{examquestion}
+\begin{examanswer}
+由 $\Prob(\overline A)=0.3$ 得 $\Prob(A)=0.7$，
+故
+\[
+ \Prob(A\cap B)=\Prob(A)-\Prob(A\cap\overline B)
+               =0.7-0.5=0.2.
+\]
+又 $\Prob(\overline A\cap B)
+=\Prob(B)-\Prob(A\cap B)=0.4-0.2=0.2$。
+注意
+\[
+ (A\cup\overline B)^{\mathrm c}=\overline A\cap B,
+ \qquad \Prob(A\cup\overline B)=1-0.2=0.8.
+\]
+并且 $B\cap(A\cup\overline B)=A\cap B$，所以
+\[
+ \Prob(B\mid A\cup\overline B)
+ =\frac{\Prob(A\cap B)}{\Prob(A\cup\overline B)}
+ =\frac{0.2}{0.8}=\frac14.
+\]
+\end{examanswer}
+\AnswerSpace{22mm}
+
+\begin{examquestion}{二}{15}
+设 $\xi\sim U(-2,3)$，
+\[
+ \eta=
+ \begin{cases}
+  -1,&\xi\le -1,\\
+  \xi,&-1<\xi<1,\\
+  1,&\xi\ge1.
+ \end{cases}
+\]
+求 $\eta$ 的分布函数。
+\end{examquestion}
+\begin{examanswer}
+$\xi$ 在 $(-2,3)$ 上均匀分布，密度为 $1/5$。
+变换将 $(-2,-1]$ 压缩为点 $-1$，将 $[1,3)$
+压缩为点 $1$，因此
+\[
+ \Prob(\eta=-1)=\Prob(\xi\le-1)=\frac15,\qquad
+ \Prob(\eta=1)=\Prob(\xi\ge1)=\frac25.
+\]
+而在 $-1<x<1$ 时，
+$\{\eta\le x\}=\{\xi\le x\}$，所以
+\[
+ F_\eta(x)=\Prob(\eta\le x)
+ =\Prob(\xi\le x)=\frac{x+2}{5}.
+\]
+综上，
+\[
+ F_\eta(x)=
+ \begin{cases}
+ 0,&x<-1,\\[1mm]
+ \dfrac{x+2}{5},&-1\le x<1,\\[2mm]
+ 1,&x\ge1.
+ \end{cases}
+\]
+这里 $F_\eta(-1)=1/5$，而
+$\lim_{x\uparrow1}F_\eta(x)=3/5$、$F_\eta(1)=1$，
+明确体现了两个跳跃点。该分布是离散与连续成分的混合。
+\end{examanswer}
+\AnswerSpace{29mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{三}{15}
+设随机变量 $\xi$ 具有密度函数
+\[
+ p(x)=
+ \begin{cases}
+ 2(x-1),&1<x<2,\\
+ 0,&\text{其他}.
+ \end{cases}
+\]
+求 $\xi$ 的期望与方差。
+\end{examquestion}
+\begin{examanswer}
+先核查密度归一性：
+$\int_1^2 2(x-1)\,\dd x
+=[(x-1)^2]_1^2=1$。
+按连续型随机变量期望定义，
+\begin{align*}
+ \E\xi
+ &=\int_{1}^{2}x\,2(x-1)\,\dd x\\
+ &=\left[\frac{2x^3}{3}-x^2\right]_{1}^{2}
+ =\frac{5}{3}.
+\end{align*}
+其次，
+\begin{align*}
+ \E\xi^2
+ &=\int_1^2x^2\,2(x-1)\,\dd x\\
+ &=\left[\frac{x^4}{2}-\frac{2x^3}{3}\right]_1^2
+ =\frac{17}{6}.
+\end{align*}
+故
+\[
+ \Var(\xi)=\E\xi^2-(\E\xi)^2
+ =\frac{17}{6}-\frac{25}{9}
+ =\frac{1}{18}.
+\]
+所以期望为 $5/3$、方差为 $1/18$。
+\end{examanswer}
+\AnswerSpace{16mm}
+
+\begin{examquestion}{四}{15}
+设 $\xi$ 的分布函数为 $F(x)$，且其数学期望存在。
+求证
+\[
+ \E\xi
+ =\int_0^{+\infty}\bigl(1-F(x)\bigr)\,\dd x
+ -\int_{-\infty}^{0}F(x)\,\dd x.
+\]
+\end{examquestion}
+\begin{examanswer}
+把 $\xi$ 分解为正部与负部：
+$\xi_+=\max(\xi,0)$，
+$\xi_-=\max(-\xi,0)$，因 $\E|\xi|<\infty$，
+有 $\E\xi=\E\xi_+-\E\xi_-$，两项均有限。
+
+对任意非负随机变量 $Z$，逐点有
+$Z=\int_0^\infty\mathbf1_{\{Z>t\}}\,\dd t$。
+由 Tonelli 定理可交换积分次序：
+\[
+ \E Z
+ =\int_0^\infty\Prob(Z>t)\,\dd t.
+\]
+将 $Z=\xi_+$ 代入，得到
+\[
+ \E\xi_+
+ =\int_0^\infty\Prob(\xi>t)\,\dd t
+ =\int_0^\infty(1-F(t))\,\dd t.
+\]
+将 $Z=\xi_-$ 代入，得到
+\[
+ \E\xi_-
+ =\int_0^\infty\Prob(\xi<-t)\,\dd t
+ =\int_{-\infty}^0\Prob(\xi<x)\,\dd x.
+\]
+分布函数 $F$ 单调，至多只有可数个间断点，
+而 $\Prob(\xi<x)=F(x-)$ 与 $F(x)$ 只在这些点
+可能不同，Lebesgue 积分相等。因此
+\[
+ \E\xi_-=\int_{-\infty}^0F(x)\,\dd x.
+\]
+合并正、负部即得所证等式。
+\end{examanswer}
+\AnswerSpace{18mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{五}{15}
+试证 $f(t)=\cos^n t$ 是特征函数，$n\in\mathbb N$。
+\end{examquestion}
+\begin{examanswer}
+取独立同分布的随机变量 $X_1,\ldots,X_n$，
+其中每个 $X_j$ 都是对称的两点分布：
+\[
+ \Prob(X_j=1)=\Prob(X_j=-1)=\frac12.
+\]
+则每个 $X_j$ 的特征函数均为
+\[
+ \varphi_{X_j}(t)
+ =\E\ee^{\ii tX_j}
+ =\frac12\ee^{\ii t}+\frac12\ee^{-\ii t}
+ =\cos t.
+\]
+令 $S_n=X_1+\cdots+X_n$。
+由独立性以及特征函数关于独立和的乘法公式，
+\[
+ \varphi_{S_n}(t)
+ =\prod_{j=1}^n\varphi_{X_j}(t)
+ =(\cos t)^n.
+\]
+所以 $f(t)=\cos^n t$ 确为随机变量 $S_n$ 的
+特征函数，结论对所有正整数 $n$ 成立；
+若 $\mathbb N$ 含 $0$，则 $n=0$ 时
+$f(t)\equiv1$ 是退化随机变量 $S_0=0$
+的特征函数。
+\end{examanswer}
+\AnswerSpace{55mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{六}{15}
+试叙述 Borel--Cantelli 引理。
+\end{examquestion}
+\begin{examanswer}
+设 $A_1,A_2,\ldots$ 为同一概率空间上的事件，
+记
+\[
+ \limsup_{n\to\infty}A_n
+ =\bigcap_{m=1}^\infty\bigcup_{n=m}^\infty A_n
+ =\{A_n\text{ 发生无穷多次}\}.
+\]
+\textbf{第一 Borel--Cantelli 引理：}
+若 $\sum_{n=1}^\infty\Prob(A_n)<\infty$，
+则
+\[
+ \Prob(\limsup_{n\to\infty}A_n)=0.
+\]
+这部分\emph{不要求独立}。由并集上界，
+\[
+ \Prob\!\left(\bigcup_{n=m}^\infty A_n\right)
+ \le\sum_{n=m}^\infty\Prob(A_n)\longrightarrow0.
+\]
+因为 $\limsup A_n$ 是每个并集的子事件，
+故结论成立。
+
+\textbf{第二 Borel--Cantelli 引理：}
+如果 $A_n$ \emph{相互独立}，且
+$\sum_{n=1}^\infty\Prob(A_n)=\infty$，
+则
+\[
+ \Prob(\limsup_{n\to\infty}A_n)=1.
+\]
+事实上，对任意 $m\le N$，独立性与
+$1-x\le\ee^{-x}$ 给出
+\[
+ \Prob\!\left(\bigcap_{n=m}^{N} A_n^{\mathrm c}\right)
+ =\prod_{n=m}^{N}(1-\Prob(A_n))
+ \le\exp\!\left(-\sum_{n=m}^{N}\Prob(A_n)\right)
+ \longrightarrow0.
+\]
+令 $N\to\infty$ 得
+$\Prob(\bigcap_{n=m}^\infty A_n^{\mathrm c})=0$，
+从而 $\Prob(\bigcup_{n=m}^\infty A_n)=1$。
+再令 $m\to\infty$，由概率的连续性即得结论。
+\end{examanswer}
+\AnswerSpace{28mm}
+
+\begin{examquestion}{七}{15}
+设 $\{\xi_n\}$ 为独立随机变量序列，
+$\Prob(\xi_n=0)=\dfrac12=\Prob(\xi_n=1)$，
+令
+\[
+ \eta_n=\sum_{i=1}^{n}\frac{\xi_i}{2^i}.
+\]
+求证 $\eta_n$ 依分布收敛于 $(0,1)$ 上的均匀分布。
+\end{examquestion}
+\begin{examanswer}
+利用独立的二进制随机位直接求分布。
+设
+\[
+ K_n=2^n\eta_n
+ =\sum_{i=1}^{n}2^{n-i}\xi_i.
+\]
+由于 $n$ 个二进制位彼此独立，且取 $0,1$ 的概率
+均为 $1/2$，每组位串的概率都为 $2^{-n}$。
+不同位串对应唯一整数 $k=0,1,\ldots,2^n-1$，
+因此
+\[
+ \Prob\left(\eta_n=\frac{k}{2^n}\right)
+ =\frac1{2^n},\qquad k=0,\ldots,2^n-1.
+\]
+其分布函数为
+\[
+ F_n(x)=
+ \begin{cases}
+ 0,&x<0,\\[1mm]
+ \dfrac{\lfloor2^nx\rfloor+1}{2^n},&0\le x<1,\\[2mm]
+ 1,&x\ge1.
+ \end{cases}
+\]
+对于每个 $0\le x<1$，由
+$2^nx<\lfloor2^nx\rfloor+1\le2^nx+1$
+可知
+\[
+ x<F_n(x)\le x+2^{-n},
+ \qquad\text{所以}\quad F_n(x)\longrightarrow x.
+\]
+当 $x<0$ 或 $x\ge1$ 时，也有
+$F_n(x)\to F(x)$，其中
+\[
+ F(x)=
+ \begin{cases}
+ 0,&x\le0,\\
+ x,&0<x<1,\\
+ 1,&x\ge1.
+ \end{cases}
+\]
+$F$ 在全体实数上连续，并且正是
+$U(0,1)$ 的分布函数。由依分布收敛的分布函数
+判别准则，
+\[
+ \eta_n\xrightarrow{\mathrm d}U(0,1).
+\]
+\end{examanswer}
+\AnswerSpace{35mm}
+\ExamPageFill
+
+\end{document}

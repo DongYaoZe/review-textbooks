@@ -1,0 +1,421 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 源文件：23秋-概率论与数理统计期末考试解答.pdf（5 页，原 PDF 为 US Letter 竖版）。
+% 逐页核对 PDF 渲染图后录入。原卷题目未标分值；不得补造分值或考试方式。
+% 第一部分共 1--6 小题；随后为“二”至“七”六道大题。
+% 原卷未注明正式学年、学期、教师、院系或考试方式；文件名“23秋”仅是来源标签。
+\ExamSetup{
+ title={概率论与数理统计},
+ year={未注明},semester={未注明},kind={期末},
+ date={2024 年 1 月 7 日},teachers={未注明},department={未注明},
+ mode={未注明},course={概率论与数理统计},
+ originalyear={未注明},source={23秋-概率论与数理统计期末考试解答.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions
+  \ExamSetup{title={概率论与数理统计\\期末考试解答}}
+\else
+  \ExamSetup{title={概率论与数理统计\\期末考试（题面）}}
+\fi
+\fancyfoot[C]{\footnotesize 第\zhnumber{\thepage}页（共\zhnumber{\getpagerefnumber{LastPage}}页）}
+\newcommand{\SmallQuestion}[1]{\par\medskip\ifexamsolutions\else\Needspace{8\baselineskip}\fi\noindent\textbf{#1.}\enspace}
+\newcommand{\LargeQuestion}[1]{\par\bigskip\ifexamsolutions\else\Needspace{14\baselineskip}\fi\noindent\textbf{#1、}\enspace}
+\newcommand{\StdPhi}{\Phi}
+\begin{document}
+\ExamMakeTitleMinimal
+\noindent\begin{minipage}{\linewidth}
+\small
+\textbf{附表数据：}
+\begin{align*}
+&\Phi(1)=0.8413,\quad\Phi(1.28)=0.90,\quad\Phi(1.5)=0.9332,\quad
+\Phi(1.645)=0.95,\quad\Phi(1.96)=0.975,\\
+&\Phi(2)=0.9772,\quad\Phi(2.33)=0.99,\quad
+t_{0.025}(25)=2.0595,\quad t_{0.05}(25)=1.7081,\\
+&t_{0.025}(24)=2.0639,\quad t_{0.05}(24)=1.7109,\quad
+\chi^2_{0.05}(25)=37.652,\quad\chi^2_{0.025}(25)=40.646,\\
+&\chi^2_{0.05}(24)=36.415,\quad
+\chi^2_{0.025}(24)=39.364,\quad\chi^2_{0.1}(23)=32.
+\end{align*}
+\end{minipage}
+\par\medskip
+
+% 原卷首部分未单独印“一、”标题，只有连续的阿拉伯数字 1--6。
+\SmallQuestion{1}
+设每个人的血清中含肝炎病毒的概率为 $0.4\%$，求来自不同地区的 $100$ 人的血清混合液中含有肝炎病毒的概率。
+\begin{examanswer}
+令 $A_i$ 表示第 $i$ 个人的血清含肝炎病毒，$A$ 表示混合液含病毒。
+若这 $100$ 人的感染事件相互独立，则
+$A=\bigcup_{i=1}^{100}A_i$，故由对立事件与独立性，
+\[
+\begin{aligned}
+\Prob(A)&=1-\Prob\Bigl(\bigcap_{i=1}^{100}A_i^{\mathrm c}\Bigr)
+=1-\prod_{i=1}^{100}\bigl(1-\Prob(A_i)\bigr)\\
+&=1-(1-0.004)^{100}.
+\end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{26mm}
+
+
+\SmallQuestion{2}
+某加油站的油库每周需油量 $X$（kg）服从 $N(500,50^2)$，为使该加油站无油可售的概率小于 $0.01$，这个加油站的油库容量起码应多大？
+\begin{examanswer}
+设油库容量为 $h$ kg，则需满足 $\Prob(X>h)<0.01$，即
+\[
+\Prob(X\le h)=\Phi\left(\frac{h-500}{50}\right)>0.99.
+\]
+令 $z_{0.99}=\Phi^{-1}(0.99)\approx2.32635$，则
+\[
+h>500+50z_{0.99}\approx616.32\ \mathrm{kg}.
+\]
+故油库容量应超过约 $616.32$ kg；若按整千克计，最小容量为
+$617$ kg。按题给正态分布表近似计算，$616.5$ kg 亦能满足要求。
+\end{examanswer}
+\AnswerSpace{28mm}
+
+
+\SmallQuestion{3}
+甲乙两人进行乒乓球对抗赛，每局比赛中甲获胜的概率为 $\frac23$，
+乙获胜的概率为 $\frac13$，采取 $5$ 局 $3$ 胜制
+（即 $5$ 局内谁先赢 $3$ 局就算胜出并停止比赛），求甲最终获胜的概率。
+\begin{examanswer}
+设 $A_3,A_4,A_5$ 分别表示甲恰在第 $3,4,5$ 局赢得三胜，
+这些事件两两不交。在各局胜负相互独立的条件下，
+\[
+\begin{aligned}
+\Prob(A_3)&=\left(\frac23\right)^3=\frac8{27},\\
+\Prob(A_4)&=\binom32\left(\frac23\right)^2\frac13\frac23=\frac8{27},\\
+\Prob(A_5)&=\binom42\left(\frac23\right)^2
+                   \left(\frac13\right)^2\frac23=\frac{16}{81}.
+\end{aligned}
+\]
+第 $4$、$5$ 局都必须由甲赢得终局，之前胜负的排列分别有
+$\binom32,\binom42$ 种。故
+\[
+\Prob(\text{甲最终获胜})=\frac8{27}+\frac8{27}+\frac{16}{81}
+=\frac{64}{81}.
+\]
+\end{examanswer}
+\AnswerSpace{40mm}
+
+
+\SmallQuestion{4}
+已知随机变量 $X$ 在区间 $[2,5]$ 上均匀取值，现对 $X$ 进行三次独立观测，
+试求至少有两次观察值大于 $3$ 的概率。
+\begin{examanswer}
+单次观测超过 $3$ 的概率为
+\[
+p=\Prob(X>3)=\int_3^5\frac13\,\dd x=\frac23.
+\]
+令 $Y$ 为三次观测中超过 $3$ 的次数，则
+$Y\sim\mathrm{Bin}(3,\frac23)$。由二项分布，
+\[
+\begin{aligned}
+\Prob(Y\ge2)
+&=\Prob(Y=2)+\Prob(Y=3)\\
+&=\binom32\left(\frac23\right)^2\frac13+
+  \binom33\left(\frac23\right)^3=\frac{20}{27}.
+\end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{28mm}
+
+
+\SmallQuestion{5}
+设随机变量 $X\sim N(0,1)$，$Y\sim U(0,1)$，
+$Z\sim b(5,0.5)$，且 $X,Y,Z$ 相互独立，
+求随机变量 $W=(2X+3Y)(4Z-1)$ 的数学期望。
+\begin{examanswer}
+$E(X)=0$，$E(Y)=\frac12$，$E(Z)=5\times0.5=\frac52$。
+由于 $(X,Y)$ 与 $Z$ 独立，可将乘积的期望分解：
+\[
+\begin{aligned}
+E(W)
+&=E(2X+3Y)\,E(4Z-1)\\
+&=[2E(X)+3E(Y)]\,[4E(Z)-1]\\
+&=\left(0+\frac32\right)(10-1)=\frac{27}{2}.
+\end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{24mm}
+
+
+\SmallQuestion{6}
+设总体 $X\sim N(\mu,\sigma^2)$，已知样本容量 $n=24$，
+样本方差 $s^2=12.5227$，求 $\Prob\{\sigma^2>9\}$。
+\begin{examanswer}
+对于正态总体，样本方差满足抽样分布
+\[
+Q=\frac{(n-1)S^2}{\sigma^2}\sim\chi^2(23).
+\]
+由附表 $\chi^2_{0.1}(23)\approx32$，得到
+\[
+\Prob_{\sigma^2}\left(Q<32\right)\approx0.9,
+\quad\text{即}\quad
+\Prob_{\sigma^2}\left(\sigma^2>\frac{23S^2}{32}\right)\approx0.9.
+\]
+样本给出的单侧置信下限为
+\[
+\frac{23s^2}{32}
+=\frac{23\times12.5227}{32}\approx9.0007.
+\]
+因此，可在约 $90\%$ 的置信水平下断言 $\sigma^2>9$。
+这里的 $0.9$ 是单侧置信区间的覆盖概率；
+在经典频率学框架中，$\sigma^2$ 是固定的未知参数。
+\end{examanswer}
+\AnswerSpace{40mm}
+
+
+\LargeQuestion{二}
+高射炮向敌机发射三发炮弹，每弹击中与否相互独立，且每发炮弹击中的概率均为 $0.3$，
+又知敌机若中一弹，坠毁的概率为 $0.2$，若中两弹，坠毁的概率为 $0.6$，
+若中三弹，敌机必坠毁。
+(1) 求敌机坠毁的概率；(2) 若敌机坠毁，求它被击中两弹的概率。
+\begin{examanswer}
+设 $A_k$ 表示敌机恰中 $k$ 发炮弹（$k=1,2,3$），
+$B$ 表示敌机坠毁。命中次数服从 $\mathrm{Bin}(3,0.3)$，所以
+\[
+\begin{aligned}
+\Prob(A_1)&=\binom31(0.3)(0.7)^2=0.441,\\
+\Prob(A_2)&=\binom32(0.3)^2(0.7)=0.189,\\
+\Prob(A_3)&=(0.3)^3=0.027.
+\end{aligned}
+\]
+\noindent (1) 设未被炮弹击中时敌机不坠毁。由全概率公式，
+\[
+\begin{aligned}
+\Prob(B)
+&=\sum_{k=1}^3\Prob(A_k)\Prob(B\mid A_k)\\
+&=0.441\times0.2+0.189\times0.6+0.027\times1\\
+&=0.2286.
+\end{aligned}
+\]
+\noindent (2) 由贝叶斯公式，
+\[
+\Prob(A_2\mid B)=
+\frac{\Prob(B\mid A_2)\Prob(A_2)}{\Prob(B)}
+=\frac{0.6\times0.189}{0.2286}\approx0.4961.
+\]
+\end{examanswer}
+\AnswerSpace{65mm}
+
+
+\LargeQuestion{三}
+设随机变量 $X$ 的概率密度为
+$f(x)=c\ee^{-|x|}$，$-\infty<x<+\infty$，其中常数 $c>0$，求：
+(1) 常数 $c$；(2) $X$ 的分布函数；
+(3) $X$ 的数学期望与方差；(4) $X$ 与 $Y=|X|$ 的协方差。
+\begin{examanswer}
+\noindent (1) 密度的归一性给出
+\[
+1=\int_{-\infty}^{\infty}c\ee^{-|x|}\,\dd x
+=2c\int_0^\infty\ee^{-x}\,\dd x=2c,
+\qquad c=\frac12.
+\]
+\noindent (2) 分别对 $x<0$ 和 $x\ge0$ 积分：
+\[
+\begin{aligned}
+F_X(x)
+&=\int_{-\infty}^{x}\frac12\ee^{-|t|}\,\dd t\\
+&=
+\begin{cases}
+\frac12\ee^x,&x<0,\\[2pt]
+1-\frac12\ee^{-x},&x\ge0.
+\end{cases}
+\end{aligned}
+\]
+\noindent (3) 密度关于 $0$ 对称，故 $E(X)=0$；又
+\[
+E(X^2)=\frac12\int_{-\infty}^{\infty}x^2\ee^{-|x|}\,\dd x
+=\int_0^\infty x^2\ee^{-x}\,\dd x=2,
+\]
+于是 $\Var(X)=E(X^2)-[E(X)]^2=2$。
+
+\noindent (4) 利用 $E(X)=0$ 与 $X|X|$ 为奇函数，
+\[
+\Cov(X,|X|)
+=E(X|X|)-E(X)E(|X|)
+=\frac12\int_{-\infty}^{\infty}x|x|\ee^{-|x|}\,\dd x=0.
+\]
+\end{examanswer}
+\AnswerSpace{80mm}
+
+
+\LargeQuestion{四}
+设二维随机变量 $(X,Y)$ 的分布函数是
+\[
+F(x,y)=A\left(B+\arctan\frac{x}{2}\right)
+          \left(C+\arctan\frac{y}{3}\right),
+\qquad (x,y)\in\mathbb R^2,
+\]
+试求：(1) 常数 $A,B,C$；(2) $\Prob(0<X\le2,\ 0<Y\le3)$；
+(3) $X$ 和 $Y$ 的边缘分布函数；(4) $X$ 和 $Y$ 是否相互独立？
+\begin{examanswer}
+\noindent (1) 由二维分布函数在无穷远处的极限，
+\[
+\begin{aligned}
+1=F(+\infty,+\infty)&=A(B+\pi/2)(C+\pi/2),\\
+0=F(x,-\infty)&=A(B+\arctan(x/2))(C-\pi/2),\\
+0=F(-\infty,y)&=A(B-\pi/2)(C+\arctan(y/3)).
+\end{aligned}
+\]
+由于 $F$ 为非平凡分布函数，可得 $B=C=\pi/2$，
+再由第一式得 $A=1/\pi^2$。
+\par\noindent (2) 用二维分布函数的矩形增量公式，
+\[
+\begin{aligned}
+&\Prob(0<X\le2,\,0<Y\le3)\\
+&\quad=F(2,3)-F(0,3)-F(2,0)+F(0,0).
+\end{aligned}
+\]
+这里 $\arctan(1)=\pi/4$，故
+\[
+F(2,3)=\frac9{16},\quad F(0,3)=F(2,0)=\frac38,
+\quad F(0,0)=\frac14,
+\]
+所求概率为 $\frac9{16}-\frac38-\frac38+\frac14=\frac1{16}$。
+
+\noindent (3) 令另一个坐标趋于 $+\infty$：
+\[
+F_X(x)=\frac1\pi\left(\frac\pi2+\arctan\frac x2\right),
+\quad
+F_Y(y)=\frac1\pi\left(\frac\pi2+\arctan\frac y3\right).
+\]
+\noindent (4) 对任意 $x,y$，$F(x,y)=F_X(x)F_Y(y)$，
+故 $X,Y$ 相互独立。
+\end{examanswer}
+\AnswerSpace{80mm}
+
+
+\LargeQuestion{五}
+假设生产线组装每件成品的时间 $X$ 服从指数分布，
+统计资料表明该生产线每件成品的组装时间平均为 $10$ 分钟，
+各件产品的组装时间相互独立。
+(1) 求组装一件产品至少需要 $5$ 分钟的概率；
+(2) 求组装 $100$ 件成品需要 $15$ 到 $20$ 小时的概率。
+\begin{examanswer}
+\noindent (1) 指数分布的均值为 $1/\lambda=10$，所以率参数
+$\lambda=0.1\ \mathrm{min}^{-1}$，密度为
+\[
+f_X(x)=
+\begin{cases}
+0.1\ee^{-0.1x},&x>0,\\
+0,&x\le0.
+\end{cases}
+\]
+因此
+\[
+\Prob(X\ge5)=\int_5^{+\infty}0.1\ee^{-0.1x}\,\dd x
+=\ee^{-0.5}.
+\]
+\noindent (2) 设 $X_i$ 是第 $i$ 件的组装时间（分钟），
+则 $E(X_i)=10$，$\Var(X_i)=100$。令
+$T=\sum_{i=1}^{100}X_i$，则 $E(T)=1000$、
+$\Var(T)=10000$。题设的 $15$--$20$ 小时对应 $900$--$1200$ 分钟。
+由中心极限定理进行正态近似，
+\[
+\begin{aligned}
+\Prob(900<T<1200)
+&\approx\Prob\left(-1<\frac{T-1000}{100}<2\right)\\
+&\approx\Phi(2)-\Phi(-1)
+=\Phi(2)+\Phi(1)-1\\
+&=0.9772+0.8413-1=0.8185.
+\end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{65mm}
+
+
+\LargeQuestion{六}
+设总体 $X$ 的概率密度为
+\[
+f(x)=
+\begin{cases}
+\dfrac{3x^2}{\theta^3},&0<x<\theta,\\[3pt]
+0,&\text{其他},
+\end{cases}
+\]
+$X_1,\ldots,X_n$ 为取自总体的样本。
+(1) 求 $\theta$ 的矩估计量 $\widehat\theta_M$；
+(2) 判断 $\widehat\theta_M$ 的无偏性；
+(3) 求 $\theta$ 的极大似然估计量。
+\begin{examanswer}
+\noindent (1) 根据密度函数，
+\[
+E(X)=\int_0^\theta x\frac{3x^2}{\theta^3}\,\dd x
+=\frac{3\theta}{4}.
+\]
+令 $E(X)=\overline X$，矩估计量为
+$\widehat\theta_M=\frac43\overline X$。
+
+\noindent (2) 因为 $E(\overline X)=E(X)=3\theta/4$，
+\[
+E(\widehat\theta_M)=\frac43E(\overline X)=\theta,
+\]
+所以矩估计量无偏。
+
+\noindent (3) 令 $x_{(n)}=\max\{x_1,\ldots,x_n\}$。
+当 $0<x_i<\theta$ 对所有 $i$ 成立时，
+\[
+L(\theta;x_1,\ldots,x_n)
+=\prod_{i=1}^n\frac{3x_i^2}{\theta^3}
+=\frac{3^n}{\theta^{3n}}\prod_{i=1}^nx_i^2.
+\]
+在 $\theta>x_{(n)}$ 上，
+\[
+\ell(\theta)=n\ln3-3n\ln\theta+\sum_{i=1}^n\ln x_i^2,
+\qquad \ell'(\theta)=-\frac{3n}{\theta}<0.
+\]
+所以似然函数在 $\theta>x_{(n)}$ 上严格递减，
+其上确界在 $\theta\downarrow x_{(n)}$ 时取得极限。
+按连续型分布的通常端点约定，极大似然估计量取
+\[
+\widehat\theta_{\mathrm{MLE}}=X_{(n)}
+=\max(X_1,\ldots,X_n).
+\]
+\end{examanswer}
+\AnswerSpace{70mm}
+
+
+\LargeQuestion{七}
+一台机床加工轴的椭圆度 $X$（单位：mm）服从正态分布
+$N(0.095,0.02^2)$。机床经调整后随机取 $25$ 根测量其椭圆度，
+算得 $\overline x=0.088$。已知总体方差不变，
+(1) 问调整后机床加工轴的椭圆度的均值有无显著降低
+（$\alpha=0.05$）？
+(2) 问 $n$ 取多少才能使由样本 $X_1,X_2,\ldots,X_n$
+构成的参数 $\mu$ 的 $95\%$ 置信区间的长度小于 $0.01$？
+\begin{examanswer}
+\noindent (1) 进行方差已知的正态总体均值单侧 $Z$ 检验，
+提出假设
+\[
+H_0:\mu\ge\mu_0=0.095,\qquad H_1:\mu<\mu_0=0.095.
+\]
+在 $H_0$ 的边界 $\mu=\mu_0$ 上，
+\[
+U=\frac{\overline X-\mu_0}{\sigma/\sqrt n}\sim N(0,1).
+\]
+显著性水平为 $0.05$ 时左侧拒绝域为 $U<-1.645$。
+样本计算得到
+\[
+u=\frac{0.088-0.095}{0.02/\sqrt{25}}
+=\frac{-0.007}{0.004}=-1.75<-1.645.
+\]
+故拒绝 $H_0$，认为调整后椭圆度的总体均值显著降低。
+
+\noindent (2) $\sigma=0.02$ 已知时，$\mu$ 的双侧 $95\%$ 置信区间为
+\[
+\left(\overline X-\frac{1.96\sigma}{\sqrt n},
+\ \overline X+\frac{1.96\sigma}{\sqrt n}\right).
+\]
+其长度为 $L=2\times1.96\times0.02/\sqrt n$。
+要求 $L<0.01$ 等价于
+\[
+n>\left(\frac{2\times1.96\times0.02}{0.01}\right)^2
+=61.4656.
+\]
+因此所需最小正整数样本量为 $n=62$。
+\end{examanswer}
+\ExamPageFill
+
+\end{document}

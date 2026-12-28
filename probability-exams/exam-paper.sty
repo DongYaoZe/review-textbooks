@@ -1,0 +1,87 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{exam-paper}[2026/11/06 NJU probability exam A4 style v1.0]
+\RequirePackage[a4paper,left=19mm,right=19mm,top=16mm,bottom=19mm,footskip=11mm]{geometry}
+\RequirePackage{amsmath,amssymb,mathtools}
+\RequirePackage{tabularx,array,enumitem,xparse,needspace,fancyhdr,lastpage,refcount,xkeyval,graphicx}
+\makeatletter
+\def\ex@title{概率论与数理统计试卷}
+\def\ex@year{未注明}
+\def\ex@semester{未注明}
+\def\ex@mode{未注明}
+\def\ex@course{概率论与数理统计}
+\def\ex@date{未注明}
+\def\ex@teachers{未注明}
+\def\ex@department{未注明}
+\def\ex@kind{未注明}
+\def\ex@originalyear{未注明}
+\def\ex@source{未注明}
+\define@key{exam}{title}{\def\ex@title{#1}}
+\define@key{exam}{year}{\def\ex@year{#1}}
+\define@key{exam}{semester}{\def\ex@semester{#1}}
+\define@key{exam}{mode}{\def\ex@mode{#1}}
+\define@key{exam}{course}{\def\ex@course{#1}}
+\define@key{exam}{date}{\def\ex@date{#1}}
+\define@key{exam}{teachers}{\def\ex@teachers{#1}}
+\define@key{exam}{department}{\def\ex@department{#1}}
+\define@key{exam}{kind}{\def\ex@kind{#1}}
+\define@key{exam}{originalyear}{\def\ex@originalyear{#1}}
+\define@key{exam}{source}{\def\ex@source{#1}}
+\newcommand{\ExamSetup}[1]{\setkeys{exam}{#1}}
+\makeatother
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\ii}{\mathrm{i}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\E}{E}
+\DeclareMathOperator{\Prob}{P}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\linespread{1.12}
+\setlist[enumerate,1]{topsep=3pt,itemsep=2pt,parsep=0pt,leftmargin=2.4em}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[C]{\footnotesize 第\zhnumber{\thepage}页（共\zhnumber{\getpagerefnumber{LastPage}}页）}
+\makeatletter
+\newcommand{\ExamMakeTitle}{%
+\begin{center}{\heiti\fontsize{16}{22}\selectfont\ex@title\par}\end{center}\vspace{-3mm}%
+{\small\noindent\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lll@{}}
+\underline{\makebox[22mm][c]{\ex@year}}\ 学年\ex@semester &
+考试形式\ \underline{\makebox[16mm][c]{\ex@mode}} &
+课程名称\ \underline{\makebox[28mm][c]{\ex@course}}\\
+\end{tabular*}\par
+\noindent 院系\ \underline{\makebox[25mm]{}}\quad 班级\ \underline{\makebox[25mm]{}}\quad
+学号\ \underline{\makebox[36mm]{}}\quad 姓名\ \underline{\makebox[25mm]{}}\par
+\begin{center}考试时间\ \underline{\makebox[31mm][c]{\ex@date}}\quad
+任课教师\ \underline{\makebox[53mm][c]{\ex@teachers}}\end{center}}
+\vspace{-3mm}}
+\newcommand{\ExamMakeTitleMinimal}{%
+\begin{center}{\heiti\fontsize{16}{22}\selectfont\ex@title\par}\smallskip
+{\small \ex@year\ 学年\ex@semester\qquad\ex@kind\qquad 考试时间：\ex@date\par}
+{\small 课程：\ex@course\qquad 任课教师：\ex@teachers\par}\end{center}\medskip}
+\makeatother
+\newcommand{\ExamScoreTableTen}{%
+\begingroup\small\renewcommand{\arraystretch}{1.35}\noindent
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{10mm}|*{11}{>{\centering\arraybackslash}X|}}
+\hline 题号 & 一 & 二 & 三 & 四 & 五 & 六 & 七 & 八 & 九 & 十 & 总分\\\hline
+得分 & & & & & & & & & & & \\\hline
+\end{tabularx}\endgroup\par\medskip}
+% 不同题数时用自定义表格：列格式、表头、得分行。
+\newcommand{\ExamScoreTableCustom}[3]{%
+\begingroup\small\renewcommand{\arraystretch}{1.35}\noindent
+\begin{tabular}{#1}\hline #2\\\hline #3\\\hline\end{tabular}\endgroup\par\medskip}
+\newif\ifexamsolutions
+\examsolutionsfalse
+\newcommand{\SolutionsOn}{\examsolutionstrue}
+\newcommand{\SolutionsOff}{\examsolutionsfalse}
+\NewDocumentEnvironment{examquestion}{m m}
+{\par\medskip\Needspace{4\baselineskip}\noindent{\bfseries #1.}（#2分）\ignorespaces}
+{\par\medskip}
+\NewDocumentEnvironment{examanswer}{+b}
+{\ifexamsolutions\par\smallskip\noindent{\bfseries 解：}\par\nobreak #1\par\smallskip\fi}{}
+\newcommand{\AnswerSpace}[1]{\ifexamsolutions\else\par\vspace*{#1}\fi}
+\newcommand{\ExamPageFill}{\ifexamsolutions\else\vfill\fi}
+\newcommand{\ExamPageBreak}{\ifexamsolutions\else\newpage\fi}
+\newcommand{\ExamFigure}[2][0.8\linewidth]{\par\begin{center}\includegraphics[width=#1,keepaspectratio]{#2}\end{center}\par}

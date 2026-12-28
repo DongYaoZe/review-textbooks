@@ -1,0 +1,385 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 《概率论》2013/2014 学年第二学期期末试卷（A），附正态分布表。
+\ExamSetup{
+ title={南京大学数学系概率论期末试卷(A)},
+ year={2013/2014},semester={第二学期},kind={期末},
+ date={2014/07/05},teachers={代雄平、刘荣丽},
+ department={数学系},mode={闭卷},course={概率论},
+ originalyear={未注明},source={14A.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions
+  \linespread{1.05}
+  \setlength{\abovedisplayskip}{7pt}
+  \setlength{\belowdisplayskip}{7pt}
+\fi
+\begin{document}
+\ExamMakeTitle
+\ExamScoreTableCustom{|c|*{9}{>{\centering\arraybackslash}p{12mm}|}}
+  {题号 & 一 & 二 & 三 & 四 & 五 & 六 & 七 & 八 & 总分}
+  {得分 & & & & & & & & &}
+\ifexamsolutions
+ \begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+% ===== 原版第一逻辑A4（PDF第1张A3左半） =====
+\begin{examquestion}{一}{10}
+已知随机变量$X,Y$有联合分布：
+\[
+\begin{array}{|c|c|c|c|c|}
+\hline
+(X,Y) &(1,1)&(1,2)&(2,1)&(2,2)\\ \hline
+p_{X,Y}&0.5&0.1&0.1&0.3\\ \hline
+\end{array}
+\]
+求在已知$Y=1$的条件下，$X$的分布$p_{X|Y}(\cdot\mid Y=1)$。
+\end{examquestion}
+\begin{examanswer}
+首先按 $X$ 求和得到
+\[
+\Prob(Y=1)=\Prob(X=1,Y=1)+\Prob(X=2,Y=1)
+=0.5+0.1=0.6.
+\]
+因此，依离散型条件分布的定义，
+\[
+\begin{aligned}
+\Prob(X=1\mid Y=1)&=\frac{0.5}{0.6}=\frac56,\\
+\Prob(X=2\mid Y=1)&=\frac{0.1}{0.6}=\frac16.
+\end{aligned}
+\]
+故所求条件概率质量函数为
+\[
+p_{X|Y}(x\mid Y=1)=
+\begin{cases}
+5/6,&x=1,\\
+1/6,&x=2,\\
+0,&\text{其它}.
+\end{cases}
+\]
+核验两项之和为 $1$。
+\end{examanswer}
+\AnswerSpace{69mm}
+
+\begin{examquestion}{二}{10}
+数学家Banach的左右口袋中各有一盒火柴。他每次抽烟时等可能地
+从左或右口袋中掏火柴点燃香烟。已知每盒火柴有50根。
+求遇到左边一盒空而右边恰好余10根火柴的概率。
+\end{examquestion}
+\begin{examanswer}
+当某次选择左口袋却发现其中火柴已经用尽时，右口袋恰余 $10$ 根。
+因此此前恰好从左盒取走 $50$ 根、从右盒取走 $40$ 根，
+共成功取火柴 $90$ 次；第 $91$ 次选择左盒。
+
+前 $90$ 次从左盒取 $50$ 次、右盒取 $40$ 次的排列数为
+$\binom{90}{50}$。每一条符合要求的选择序列（包括第 $91$ 次）
+的概率均为 $(1/2)^{91}$，故
+\[
+\Prob(\text{左盒首次被发现空，右盒余10根})
+  =\binom{90}{50}\left(\frac12\right)^{91}
+  \approx0.02418167.
+\]
+
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+% ===== 原版第二逻辑A4（PDF第1张A3右半） =====
+\begin{examquestion}{三}{10}
+已知随机变量$X$和$Y$有联合密度
+\[
+f(x,y)=
+\begin{cases}
+4y(x-y)\ee^{-(x+y)},&
+    \text{if }0<x<\infty,\ 0\le y\le x,\\
+0,&\text{otherwise}.
+\end{cases}
+\]
+计算条件密度$f_{X|Y}(x\mid y)$。
+\end{examquestion}
+\begin{examanswer}
+固定 $y>0$，由联合密度的支持集可知积分范围为
+$x\in[y,\infty)$。计算 $Y$ 的边缘密度：
+\[
+\begin{aligned}
+f_Y(y)
+&=\int_y^\infty4y(x-y)\ee^{-(x+y)}\,\dd x\\
+&=4y\ee^{-2y}\int_0^\infty u\ee^{-u}\,\dd u
+=4y\ee^{-2y},\qquad y>0.
+\end{aligned}
+\]
+其中使用变换 $u=x-y$，并且
+$\int_0^\infty u\ee^{-u}\,\dd u=1$。
+故对 $y>0$，
+\[
+\begin{aligned}
+f_{X|Y}(x\mid y)
+ &=\frac{f(x,y)}{f_Y(y)}\\
+ &=\frac{4y(x-y)\ee^{-(x+y)}}{4y\ee^{-2y}}
+  =(x-y)\ee^{-(x-y)},\quad x\ge y.
+\end{aligned}
+\]
+写成完整的分段形式：
+\[
+f_{X|Y}(x\mid y)=
+\begin{cases}
+(x-y)\ee^{-(x-y)},&x\ge y,\ y>0,\\
+0,&x<y,\ y>0.
+\end{cases}
+\]
+作为验证，对每个 $y>0$，
+$\int_y^\infty (x-y)\ee^{-(x-y)}\,\dd x=1$。
+$Y=0$ 是概率为零的条件事件，不能由密度比公式唯一指定。
+\end{examanswer}
+\AnswerSpace{78mm}
+
+\begin{examquestion}{四}{10}
+设南京市某小区对西瓜的需求量（单位：公斤）$X$服从均匀分布
+$U[2000,4000]$。已知每售出一公斤可获利2元，
+但若销售不出则每公斤亏损1元。问题：怎么组织货源才能收益最佳？
+\end{examquestion}
+\begin{examanswer}
+设进货量为 $q\ge0$ 公斤，实际需求量为 $x$。
+销售出去的数量是 $\min(x,q)$，未售出数量是 $(q-x)_+$，
+故利润函数为
+\[
+G(q,x)=2\min(x,q)-(q-x)_+,\qquad (z)_+=\max(z,0).
+\]
+记 $R(q)=\E[G(q,X)]$。当 $2000\le q\le4000$，
+增加一小单位进货量：若 $X>q$，增加获利 $2$；
+若 $X<q$，增加亏损 $1$。
+因此
+\[
+\begin{aligned}
+R'(q)&=2\Prob(X>q)-\Prob(X<q)\\
+&=2[1-F_X(q)]-F_X(q)=2-3F_X(q).
+\end{aligned}
+\]
+$X\sim U[2000,4000]$，故
+$F_X(q)=(q-2000)/2000$（$2000\le q\le4000$）。
+令导数为零，得到
+\[
+F_X(q^\ast)=\frac23,\qquad
+q^\ast=2000+\frac23\cdot2000
+=\frac{10000}{3}\approx3333.33\ \text{公斤}.
+\]
+由于 $R''(q)=-3f_X(q)=-3/2000<0$，
+且在 $q<2000$ 时增购总是增利、$q>4000$ 时增购总是增亏，
+故这是全局最优进货量。实际采购应取接近 $3333$ 公斤。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+% ===== 原版第三逻辑A4（PDF第2张A3左半） =====
+\begin{examquestion}{五}{30}
+设随机变量$X$的矩生成函数 (moment generating function)
+在$t=0$的某个邻域内存在，记为
+\[
+\phi(t)=\E\bigl[\ee^{tX}\bigr].
+\]
+请仿特征函数理论，解决下述问题：
+\begin{enumerate}[label=(\arabic*)]
+\item 利用$X$的矩生成函数$\phi(t)$确定$X$的$n$-阶矩
+$\E[X^n]$，$n=1,2,\ldots$；
+\item 设随机变量$X,Y$是独立的，证明
+$\phi_{X+Y}(t)=\phi_X(t)\cdot\phi_Y(t)$；
+\item 若随机变量$X$服从二项分布$B(n,p)$，请求$X$的矩生成函数$\phi(t)$。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+由题设，$\phi_X(t)$在$t=0$的某个开邻域内有限，
+因此$X$的各阶绝对矩均有限，可以在零点附近逐次求导。
+\begin{enumerate}[label=(\arabic*)]
+\item 由于在 $0$ 附近有指数矩条件，可逐次对期望求导：
+\[
+\phi_X^{(n)}(t)
+  =\frac{\dd^n}{\dd t^n}\E[\ee^{tX}]
+  =\E[X^n\ee^{tX}].
+\]
+令 $t=0$，即得到
+\[
+\E[X^n]=\phi_X^{(n)}(0),\qquad n=1,2,\ldots.
+\]
+也可由 $\,\ee^{tX}=\sum_{n\ge0}(tX)^n/n!\,$
+得到零点附近的泰勒展开
+$\phi_X(t)=\sum_{n\ge0}\E[X^n]t^n/n!$。
+
+
+\item 利用指数函数的乘法性质与独立随机变量函数期望的乘积性，
+当相应期望有限时，
+\[
+\begin{aligned}
+\phi_{X+Y}(t)
+ &=\E\!\left[\ee^{t(X+Y)}\right]
+ =\E\!\left[\ee^{tX}\ee^{tY}\right]\\
+ &=\E[\ee^{tX}]\,\E[\ee^{tY}]
+ =\phi_X(t)\phi_Y(t).
+\end{aligned}
+\]
+故命题成立，特别在两个矩生成函数的共同存在邻域内成立。
+
+\item 对 $X\sim B(n,p)$，概率质量函数为
+$\Prob(X=k)=\binom nk p^k(1-p)^{n-k}$，$k=0,\ldots,n$。
+所以
+\[
+\begin{aligned}
+\phi_X(t)
+ &=\sum_{k=0}^n \ee^{tk}\binom nk p^k(1-p)^{n-k}\\
+ &=\sum_{k=0}^n \binom nk (p\ee^t)^k(1-p)^{n-k}\\
+ &=(1-p+p\ee^t)^n,\qquad t\in\mathbb R.
+\end{aligned}
+\]
+由于二项随机变量有界，该函数对每个实数 $t$ 都有限。
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+% ===== 原版第四逻辑A4（PDF第2张A3右半） =====
+\ifexamsolutions\else\vspace*{36mm}\fi
+\begin{examquestion}{六}{10}
+证明Lindeberg-Lévy中心极限定理：设$X_1,X_2,\ldots$
+是一列$i.i.d.$随机变量而且满足条件：
+$\E[X_1]=0$，$\sigma^2=\Var(X_1)=1$。则有
+\[
+\lim_{n\to\infty}\Prob\left(
+\frac{X_1+\cdots+X_n}{\sqrt n}\le x\right)
+=\frac{1}{\sqrt{2\pi}}\int_{-\infty}^{x}\ee^{-t^2/2}\,\dd t,
+\quad\forall x\in\mathbb R.
+\]
+\end{examquestion}
+\begin{examanswer}
+使用特征函数法。令
+$\psi(u)=\E[\ee^{\ii uX_1}]$。
+因为 $\E[X_1]=0$、$\E[X_1^2]=1<\infty$，
+有二阶渐近展开
+\[
+\psi(u)=1+\ii u\E[X_1]-\frac{u^2}{2}\E[X_1^2]+o(u^2)
+       =1-\frac{u^2}{2}+o(u^2)\qquad(u\to0).
+\]
+为说明展开的合法性，利用
+$\left|\ee^{\ii v}-1-\ii v\right|\le v^2/2$
+及逐点极限
+$\lim_{u\to0}(\ee^{\ii uX_1}-1-\ii uX_1)/u^2=-X_1^2/2$，
+被积函数可由 $X_1^2/2$ 控制；因此由控制收敛定理，
+取期望后即得上述二阶展开。
+
+记 $S_n=X_1+\cdots+X_n$，
+由同分布与独立性，$S_n/\sqrt n$ 的特征函数为
+\[
+\begin{aligned}
+\psi_{S_n/\sqrt n}(t)
+ &=\prod_{j=1}^n\psi_{X_j}(t/\sqrt n)\\
+ &=\left(1-\frac{t^2}{2n}+o(n^{-1})\right)^n
+ \longrightarrow \ee^{-t^2/2},
+\qquad n\to\infty.
+\end{aligned}
+\]
+此极限是标准正态分布 $N(0,1)$ 的特征函数，
+且在 $t=0$ 处连续。
+由 Lévy 连续性定理，
+\[
+\frac{S_n}{\sqrt n}\xrightarrow{\ d\ }N(0,1).
+\]
+标准正态分布函数处处连续，所以对每个 $x\in\mathbb R$，
+\[
+\lim_{n\to\infty}\Prob(S_n/\sqrt n\le x)
+ =\Phi(x)=\frac1{\sqrt{2\pi}}
+  \int_{-\infty}^{x}\ee^{-t^2/2}\,\dd t,
+\]
+即得所证。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+% ===== 原版第五逻辑A4（PDF第3张A3左半） =====
+\ifexamsolutions\else\vspace*{58mm}\fi
+\begin{examquestion}{七}{10}
+对掷十次均匀骰子的实验，用中心极限定理近似计算
+获得总点数$X$满足
+$35\le X\le35+\sqrt{\dfrac{175}{6}}$的概率。
+\end{examquestion}
+\begin{examanswer}
+设第 $j$ 次骰子点数为 $D_j$，
+则 $D_1,\ldots,D_{10}$ 独立同分布且均匀取
+$1,2,3,4,5,6$，$X=\sum_{j=1}^{10}D_j$。
+单次点数的均值与方差分别为
+\[
+\E D_j=\frac{1+\cdots+6}{6}=\frac72,\qquad
+\Var(D_j)
+=\frac{1^2+\cdots+6^2}{6}-\left(\frac72\right)^2
+=\frac{35}{12}.
+\]
+因此
+\[
+\E X=10\cdot\frac72=35,\qquad
+\Var(X)=10\cdot\frac{35}{12}=\frac{175}{6}.
+\]
+记 $Z=(X-35)/\sqrt{175/6}$。
+由中心极限定理近似 $Z\sim N(0,1)$，
+从而
+\[
+\begin{aligned}
+\Prob\left(35\le X\le35+\sqrt{\tfrac{175}{6}}\right)
+ &=\Prob(0\le Z\le1)\\
+ &\approx\Phi(1)-\Phi(0)
+ =0.8413-0.5000=0.3413.
+\end{aligned}
+\]
+考虑到$X$取整数，使用连续性修正也可得到更精细的近似：
+\[
+\Prob(35\le X\le40)
+\approx\Phi\left(\frac{40.5-35}{\sqrt{175/6}}\right)
+ -\Phi\left(\frac{34.5-35}{\sqrt{175/6}}\right)
+\approx0.3826.
+\]
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+% ===== 原版第六逻辑A4（PDF第3张A3右半） =====
+\ifexamsolutions\else\vspace*{28mm}\fi
+\begin{examquestion}{八}{10}
+Kolmogorov不等式：若$X_1,X_2,\ldots,X_n$是$n$个独立的随机变量而且满足条件：
+$\E[X_i]=0$和$\sigma_i^2=\Var(X_i)<\infty$；
+则有：
+\[
+\Prob\left(\max_{1\le i\le n}|X_1+\cdots+X_i|>a\right)
+\le \frac{\sigma_1^2+\cdots+\sigma_n^2}{a^2},
+\qquad\forall a>0.
+\]
+用这个不等式解决问题：设随机变量$X_n,Y_n$满足
+$Y_n=Y_{n-1}+X_n$且$X_1,X_2,\ldots$是$i.i.d.$具有性质
+$\E[X_1]=0,\ \sigma^2=\Var(X_1)=1$。
+若$Y_0=100\ \mathrm{a.e.}$，
+估计$Y_1,\ldots,Y_{10}$同时取值于区间$[95,105]$的概率。
+\end{examquestion}
+\begin{examanswer}
+递推得
+\[
+Y_k=Y_0+\sum_{j=1}^kX_j
+  =100+S_k,\qquad S_k=\sum_{j=1}^kX_j,\quad 1\le k\le10.
+\]
+因此，$Y_1,\ldots,Y_{10}$ 同时属于 $[95,105]$，
+当且仅当
+\[
+\max_{1\le k\le10}|S_k|\le5.
+\]
+由各个 $X_j$ 独立、期望为零、方差为 $1$，
+对 $n=10$、$a=5$ 应用 Kolmogorov 最大不等式，
+\[
+\Prob\left(\max_{1\le k\le10}|S_k|>5\right)
+\le \frac{\sum_{j=1}^{10}\Var(X_j)}{5^2}
+=\frac{10}{25}=\frac25.
+\]
+取补事件，
+\[
+\begin{aligned}
+&\Prob(95\le Y_k\le105,\  k=1,\ldots,10)\\
+&\hspace{12mm}=1-\Prob\left(\max_{1\le k\le10}|S_k|>5\right)
+\ge1-\frac25=\frac35=0.6.
+\end{aligned}
+\]
+故所求概率不小于$0.6$。
+\end{examanswer}
+\ExamPageFill
+
+% ===== PDF第4页：拍摄的《附录D 正态分布表》两页，逐值重排为2个A4附页 =====
+\clearpage
+\input{assets/2014-07-05_probability_final_A/normal_table.tex}
+\end{document}

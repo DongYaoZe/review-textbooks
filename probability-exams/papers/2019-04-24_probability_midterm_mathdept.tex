@@ -1,0 +1,329 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\usepackage{mathrsfs}
+\fancyfoot[C]{\footnotesize 第\thepage 页（共\pageref{LastPage}页）}
+\ExamSetup{
+ title={南京大学数学系概率论期中试卷(2018/2019)},
+ year={2018/2019},semester={第二学期},kind={期中},
+ date={2019/04/24},teachers={代雄平\ 赵玉林},department={数学系},
+ mode={闭卷},course={概率论},originalyear={2018/2019},
+ source={19期中.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.04}\fi
+\begin{document}
+\ExamMakeTitle
+\ExamScoreTableCustom{|c|*{11}{c|}}%
+{题号 & 一 & 二 & 三 & 四 & 五 & 六 & 七 & 八 & 九 & 十 & 总分}%
+{得分 & & & & & & & & & & $\checkmark$ &}
+\ifexamsolutions
+\begin{center}\small\heiti 独立整理的参考解答（原试卷未提供参考答案）\end{center}
+\fi
+
+\begin{examquestion}{一}{20}
+\begin{enumerate}[label=\arabic*.]
+\item 陈述概率空间 $(\Omega,\mathscr F,P)$ 的定义。
+\item 若 $B\in\mathscr F$ 满足 $P(B)>0$，证明条件概率 $P(\cdot\mid B)$ 是
+$(\Omega,\mathscr F)$ 上的一个概率。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=\arabic*.]
+\item 概率空间是三元组 $(\Omega,\mathscr F,P)$，其中：
+$\Omega$ 是非空样本空间；$\mathscr F$ 是 $\Omega$ 上的 $\sigma$-代数，
+即 $\Omega\in\mathscr F$，对取补与可列并封闭；$P:\mathscr F\to[0,1]$
+满足 $P(\Omega)=1$，且对任意两两不交的 $A_1,A_2,\ldots\in\mathscr F$，
+\[
+ P\!\left(\bigcup_{n=1}^{\infty}A_n\right)
+ =\sum_{n=1}^{\infty}P(A_n).
+\]
+其中还可推出 $P(\varnothing)=0$、非负性等基本性质。
+\item 固定满足 $P(B)>0$ 的 $B\in\mathscr F$，定义
+\[
+ Q(A)=P(A\mid B)=\frac{P(A\cap B)}{P(B)},
+ \qquad A\in\mathscr F.
+\]
+因 $\mathscr F$ 对有限交封闭，$A\cap B\in\mathscr F$，
+故 $Q$ 在 $\mathscr F$ 上良好定义且 $Q(A)\ge0$；
+同时 $Q(\Omega)=P(B)/P(B)=1$。
+若 $A_n$ 两两不交，则 $A_n\cap B$ 也两两不交，并由
+$\bigl(\bigcup_n A_n\bigr)\cap B=\bigcup_n(A_n\cap B)$
+及 $P$ 的可列可加性，
+\begin{align*}
+ Q\!\left(\bigcup_{n=1}^\infty A_n\right)
+ &=\frac{P\!\left(\bigcup_{n=1}^\infty(A_n\cap B)\right)}{P(B)}
+ =\frac{\sum_{n=1}^\infty P(A_n\cap B)}{P(B)}\\
+ &=\sum_{n=1}^\infty Q(A_n).
+\end{align*}
+所以 $Q=P(\cdot\mid B)$ 是 $(\Omega,\mathscr F)$ 上的概率测度。
+\end{enumerate}
+\end{examanswer}
+
+\begin{examquestion}{二}{10}
+设 $(\Omega,\mathscr F)$ 是一可测空间，集合函数
+$P:\mathscr F\rightarrow\mathbb R$ 满足：
+\begin{enumerate}[label=（\arabic*）,leftmargin=3em]
+\item $P(A)\ge0$，对所有 $A\in\mathscr F$ 成立；
+\item $P(\Omega)=1$；
+\item 有限可加性：若 $A_1,\ldots,A_n\in\mathscr F$ 两两不交，则
+$P\left(\bigcup_{i=1}^{n}A_i\right)=\sum_{i=1}^{n}P(A_i)$；
+\item 从上连续性：若 $A_n\downarrow\varnothing$，则
+$\lim_{n\to\infty}P(A_n)=0$。
+\end{enumerate}
+证明 $(\Omega,\mathscr F,P)$ 是一个概率空间。
+\end{examquestion}
+\begin{examanswer}
+已有非负性与归一性，故只须证明 $P$ 的可列可加性。
+首先利用有限可加性，
+$P(\Omega)=P(\Omega)+P(\varnothing)$，所以 $P(\varnothing)=0$。
+
+任取两两不交的 $A_1,A_2,\ldots\in\mathscr F$，令
+$A=\bigcup_{i=1}^\infty A_i$ 及
+$B_n=\bigcup_{i=n+1}^\infty A_i$。
+显然 $A_1,\ldots,A_n,B_n$ 两两不交且均在 $\mathscr F$ 中，
+所以由有限可加性，
+\[
+ P(A)=\sum_{i=1}^{n}P(A_i)+P(B_n).
+\]
+又 $B_n\downarrow\varnothing$，由从上连续性得
+$P(B_n)\to0$。令 $n\to\infty$，即得
+\[
+ P\left(\bigcup_{i=1}^{\infty}A_i\right)
+ =\sum_{i=1}^{\infty}P(A_i).
+\]
+故 $P$ 可列可加，满足概率测度全部公理，
+因此 $(\Omega,\mathscr F,P)$ 是概率空间。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{三}{10}
+证明“抽签与顺序无关”。
+\end{examquestion}
+\begin{examanswer}
+说明标准的抽签模型：有 $N$ 张外观相同的签，其中 $M$ 张中签；
+$N$ 人依次不放回地随机抽一张，且每张尚未抽出的签等可能被取到。
+要证明第 $j$ 个抽签的人中签概率不依赖于 $j$。
+
+可以先把全部 $N$ 张签作等可能的随机排列，再依次从首位取签。
+全部 $N!$ 种排列等可能，固定某个位置 $j$，有利排列数为
+$M(N-1)!$（先在该位置选一张中签，余签任意排列），于是
+\[
+ P(\text{第 }j\text{ 人中签})
+ =\frac{M(N-1)!}{N!}=\frac MN,\qquad j=1,\ldots,N.
+\]
+也可以用指标变量：把全部签的次序随机置换，任何一个位置边缘上
+取到每张签的机会都是 $1/N$，故概率为 $M/N$。
+这就证明在\emph{公平、无放回}的抽签制度下，抽签顺序不影响每个人的中签概率；
+先前已经知道别人抽到什么签以后，条件概率可以改变，但这不影响事前公平性。
+\end{examanswer}
+
+\begin{examquestion}{四}{10}
+设甲乙两人进行围棋比赛。约定先赢 $10$ 局者获得全部奖金 $1000$ 元。
+但是，比赛进行到甲获胜 $8$ 局，乙获胜 $2$ 局时，
+因故终止比赛。问应该如何分配这 $1000$ 元奖金？
+（已知甲乙二人棋力相当）
+\end{examquestion}
+\begin{examanswer}
+按棋力相当且各局结果独立的通常模型，后续每局两人获胜概率均为
+$1/2$。甲还需赢 $2$ 局，乙还需赢 $8$ 局。
+按若干局比赛的\emph{最终胜出概率}按比例分配奖金。
+
+若继续比赛，设再进行至多 $9$ 局。无论如何，其中一人必先达到
+所需胜局数；乙最终获胜当且仅当这 $9$ 局中乙至少赢 $8$ 局，
+否则甲至迟在第 $9$ 局取得所需的两胜。于是
+\[
+ P(\text{乙最终胜出})
+ =\frac{\binom98+\binom99}{2^9}
+ =\frac{10}{512}=\frac5{256},
+ \qquad
+ P(\text{甲最终胜出})=1-\frac5{256}=\frac{251}{256}.
+\]
+故公平分配为
+\[
+ \text{甲：}\quad 1000\cdot\frac{251}{256}
+ =980.46875\text{ 元};
+ \qquad
+ \text{乙：}\quad 1000\cdot\frac5{256}
+ =19.53125\text{ 元}.
+\]
+按人民币分可分别取 $980.47$ 元和 $19.53$ 元，两者合计为
+$1000$ 元。这里利用的不是已赢的局数比例，而是剩余比赛获胜概率。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{五}{10}
+坛中有 $b$ 只黑球和 $r$ 只红球。随机取出一只，放回原球并且加进同色球一只。
+按此方式摸 $2n$ 次球。问：第 $1,3,5,\ldots,2n-1$ 次摸到黑球
+而第 $2,4,\ldots,2n$ 次摸到红球的概率是多少？
+\end{examquestion}
+\begin{examanswer}
+假设 $b,r$ 为正整数，且每次从坛中现有球里等可能抽取。
+所求事件的颜色顺序固定为
+\[
+ \mathrm B,\mathrm R,\mathrm B,\mathrm R,\ldots,\mathrm B,\mathrm R.
+\]
+其中黑、红球各摸到 $n$ 次，每次均放回并加入一只同色球。
+
+在第 $2j+1$ 次抽取前（$j=0,\ldots,n-1$），前面已出现
+$j$ 次黑球、$j$ 次红球，总数为 $b+r+2j$，
+黑球数为 $b+j$，故黑球概率为
+$(b+j)/(b+r+2j)$。紧随其后的第 $2j+2$ 次抽取前，
+黑球刚增加一只，总数变为 $b+r+2j+1$，红球数仍为 $r+j$，
+故红球概率为 $(r+j)/(b+r+2j+1)$。
+
+按乘法公式逐次相乘，得
+\[
+ \displaystyle
+ P=\prod_{j=0}^{n-1}
+  \frac{(b+j)(r+j)}
+  {(b+r+2j)(b+r+2j+1)}
+ =\frac{b(b+1)\cdots(b+n-1)\,
+        r(r+1)\cdots(r+n-1)}
+        {(b+r)(b+r+1)\cdots(b+r+2n-1)}.
+\]
+特别地，$n=1$ 时公式化为
+$\dfrac{b}{b+r}\dfrac{r}{b+r+1}$，与两次抽取的直接计算相同。
+\end{examanswer}
+
+\begin{examquestion}{六}{10}
+在平面上画满一族间距为 $1$ 米的平行线。
+将长度为 $0.5$ 米的细针随机地投到平面上，
+针的方向均匀随机，且针的中心在平行线之间的位置均匀随机。
+求针与线相交的概率。
+\end{examquestion}
+\begin{examanswer}
+这是 Buffon 投针问题。按标准“随机投针”模型，
+针的方向与平行线无偏好；针的中心在相邻平行线之间
+的位置均匀分布，方向与位置相互独立。
+设直线间距为 $d=1$，针长 $\ell=0.5$。
+令 $\Theta\in[0,\pi/2]$ 是针与平行线的锐角，
+在该区间均匀分布，密度为 $2/\pi$；
+令 $U$ 为针的中心距最近一条平行线的距离，
+则 $U\sim U[0,d/2]$，其密度为 $2/d$。
+
+针与至少一条线相交，当且仅当
+$U\le \frac\ell2\sin\Theta$。
+由于 $\ell\le d$，该上界始终不超过 $d/2$，故
+\begin{align*}
+ P(\text{相交})
+ &=\int_0^{\pi/2}\!
+   \left(\int_0^{(\ell/2)\sin\theta}\frac2d\,\dd u\right)
+   \frac2\pi\,\dd\theta\\
+ &=\frac{2\ell}{\pi d}\int_0^{\pi/2}\sin\theta\,\dd\theta
+ =\frac{2\ell}{\pi d}
+ =\frac1\pi.
+\end{align*}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{七}{10}
+已知某一份文件等可能地藏在 $3$ 个文件袋中。
+设快速翻寻第 $i$ 个文件袋（如果文件确实在该袋中）
+而发现该文件的概率为 $\alpha_i$，$i=1,2,3$。
+假设翻寻了第一个文件袋但没找到文件。
+问：文件在第一个文件袋中概率是多少？
+\end{examquestion}
+\begin{examanswer}
+记 $A_i$ 为“文件在第 $i$ 个袋中”，$N$ 为
+“翻寻第一个袋但没有找到文件”。
+由题目“等可能地藏在三个袋中”有
+$P(A_i)=1/3$。若文件就在第一个袋里，
+未发现概率为 $P(N\mid A_1)=1-\alpha_1$；
+若文件在第二或第三个袋中，则必然找不到，
+$P(N\mid A_2)=P(N\mid A_3)=1$。
+
+由全概率公式，
+\[
+ P(N)=\sum_{i=1}^{3}P(N\mid A_i)P(A_i)
+ =\frac{1-\alpha_1}{3}+\frac13+\frac13
+ =\frac{3-\alpha_1}{3}.
+\]
+用贝叶斯公式，
+\[
+ \displaystyle
+ P(A_1\mid N)
+ =\frac{P(N\mid A_1)P(A_1)}{P(N)}
+ =\frac{1-\alpha_1}{3-\alpha_1}.
+\]
+由于 $0\le\alpha_1\le1$，分母为正。
+$\alpha_1=1$ 时找不到就说明一定不在第一袋，所得概率为零；
+$\alpha_1=0$ 时这次翻寻毫无辨别力，概率仍为 $1/3$。
+\end{examanswer}
+
+\begin{examquestion}{八}{10}
+一质点从平面上某格点出发，等可能地上下左右跳动；
+每次跳动一个格点。求经 $2n$ 跳动后回到出发点的概率。
+\end{examquestion}
+\begin{examanswer}
+假设每一步独立地按上、下、左、右四方向各以概率 $1/4$ 移动。
+将每一步二维位移 $(\Delta X,\Delta Y)$ 映为
+\[
+ (U,V)=(\Delta X+\Delta Y,\,\Delta X-\Delta Y).
+\]
+四个等可能方向与四组符号
+$(1,1),(-1,-1),(1,-1),(-1,1)$ 一一对应，
+因此每一步中 $U,V$ 均为独立的取 $\pm1$ 的
+等概率变量；不同步之间也独立。
+所以在 $2n$ 步后，$U$ 与 $V$ 分别是
+$2n$ 个独立 $\pm1$ 的和，两者相互独立。
+
+由于变换可逆，
+原位置回到起点当且仅当
+$\sum_{j=1}^{2n}U_j=0$ 且
+$\sum_{j=1}^{2n}V_j=0$。
+单个一维随机游走在 $2n$ 步后回到原点须有
+$n$ 次 $+1$ 和 $n$ 次 $-1$，概率为
+$\binom{2n}{n}/2^{2n}$。因此
+\[
+ \displaystyle
+ P(\text{经 }2n\text{ 步返回起点})
+ =\left(\frac{\binom{2n}{n}}{2^{2n}}\right)^2
+ =\frac{\binom{2n}{n}^{\,2}}{4^{2n}}.
+\]
+例如 $n=1$ 时，两步返回的路径有四条（第一步任意、
+第二步必须反向），概率 $4/4^2=1/4$，与公式一致。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{九}{10}
+在 $n$-重 Bernoulli 试验中，以 $p_n$ 代表事件 $A$ 发生的概率，
+满足 $\lim_{n\to\infty}np_n=\lambda>0$。证明：
+\[
+ b(k;n,p_n)\longrightarrow
+ \frac{\lambda^k}{k!}\ee^{-\lambda},
+ \qquad n\to\infty
+\]
+其中 $k$ 是固定的非负整数。
+\end{examquestion}
+\begin{examanswer}
+二项分布的概率为
+\[
+ b(k;n,p_n)=\binom nk p_n^k(1-p_n)^{n-k}
+ =\frac{(np_n)^k}{k!}
+   \prod_{j=0}^{k-1}\left(1-\frac jn\right)
+   (1-p_n)^{n-k}.
+\]
+因为 $np_n\to\lambda>0$，所以 $p_n\to0$，
+对固定的 $k$，有
+\[
+ \frac{(np_n)^k}{k!}\longrightarrow\frac{\lambda^k}{k!},
+ \qquad
+ \prod_{j=0}^{k-1}\left(1-\frac jn\right)\longrightarrow1.
+\]
+另一方面，$\ln(1-x)=-x+O(x^2)$（$x\to0$），
+且 $np_n^2=(np_n)p_n\to0$，因此
+\[
+ n\ln(1-p_n)=-np_n+O(np_n^2)\longrightarrow-\lambda.
+\]
+这说明 $(1-p_n)^n\to\ee^{-\lambda}$。
+再由 $(1-p_n)^{-k}\to1$ 得
+$(1-p_n)^{n-k}\to\ee^{-\lambda}$。
+于是
+\[
+ \lim_{n\to\infty}b(k;n,p_n)
+ =\frac{\lambda^k}{k!}\ee^{-\lambda},
+\]
+证毕。
+\end{examanswer}
+\ExamPageFill
+\end{document}

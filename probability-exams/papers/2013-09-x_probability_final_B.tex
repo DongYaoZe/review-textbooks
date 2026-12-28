@@ -1,0 +1,276 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\ExamSetup{
+ title={南京大学数学系概率论期末试卷(2013-B)},
+ year={2012/2013},semester={第二学期},kind={期末},
+ date={2013/09/x},teachers={代雄平\ 赵进},department={数学系},
+ mode={闭卷},course={概率论},originalyear={2013-B},source={13B.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.04}\fi
+\begin{document}
+\ExamMakeTitle
+\ExamScoreTableTen
+\ifexamsolutions
+\begin{center}\small\heiti 参考答案\end{center}
+\fi
+
+\begin{examquestion}{一}{10}
+叙述第一Borel-Cantelli引理并证明之。
+\end{examquestion}
+\begin{examanswer}
+\textbf{第一 Borel--Cantelli 引理：}
+设 $(\Omega,\mathcal F,\Prob)$ 为概率空间，
+$A_1,A_2,\ldots$ 为一列事件。若 $\sum_{n=1}^\infty\Prob(A_n)<\infty$，
+则
+\[
+ \Prob(A_n\ \text{无穷多次发生})
+ =\Prob\!\left(\limsup_{n\to\infty}A_n\right)=0,
+\quad
+ \limsup_{n\to\infty}A_n=\bigcap_{m=1}^\infty\bigcup_{n=m}^\infty A_n.
+\]
+\textbf{证明：}
+令 $B_m=\bigcup_{n=m}^\infty A_n$。由可列次可加性，
+\[
+ 0\le\Prob\!\left(\limsup_{n\to\infty}A_n\right)
+ \le\Prob(B_m)\le\sum_{n=m}^\infty\Prob(A_n).
+\]
+因 $\sum_n\Prob(A_n)$ 收敛，其尾和趋于零。
+令 $m\to\infty$ 即得结论。本引理不要求 $A_n$ 之间独立。
+\end{examanswer}
+\AnswerSpace{63mm}
+
+\begin{examquestion}{二}{10}
+求参加某次集会的50名同学中至少有两个人同生日的概率（一年=365天）。
+\end{examquestion}
+\begin{examanswer}
+按生日相互独立且在一年365天中等可能分布的模型，
+先求50人的生日各不相同的概率：
+\[
+ \Prob(\text{生日各不相同})
+ =\frac{365\cdot364\cdots316}{365^{50}}
+ =\prod_{j=0}^{49}\left(1-\frac{j}{365}\right).
+\]
+故
+\[
+ \Prob(\text{至少两人同生日})
+ =1-\prod_{j=0}^{49}\left(1-\frac{j}{365}\right)
+ \approx0.970374.
+\]
+\end{examanswer}
+\AnswerSpace{56mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{三}{10}
+设随机变量 $\xi$ 与 $\eta$ 相互独立且均服从标准正态分布。
+定义另一随机变量
+\[
+ \theta=\begin{cases}
+ -\eta,&\text{if }\xi\ge0,\\
+ \eta,&\text{if }\xi<0.
+ \end{cases}
+\]
+(1) 求 $\theta$ 的密度函数；(2) 判别 $\theta$ 是否服从标准正态分布。
+\end{examquestion}
+\begin{examanswer}
+以 $\Phi$ 表示标准正态分布函数。
+由 $\xi,\eta$ 相互独立和 $\Prob(\xi\ge0)=\Prob(\xi<0)=1/2$，
+对任意 $t\in\mathbb R$，
+\[
+\begin{aligned}
+ F_\theta(t)
+ &=\Prob(\xi\ge0,-\eta\le t)+\Prob(\xi<0,\eta\le t)\\
+ &=\tfrac12\Prob(-\eta\le t)+\tfrac12\Prob(\eta\le t)\\
+ &=\tfrac12\Phi(t)+\tfrac12\Phi(t)=\Phi(t),
+\end{aligned}
+\]
+其中 $-\eta\sim N(0,1)$。
+因此 (1) $\theta$ 的密度为
+\[
+ f_\theta(t)=\frac1{\sqrt{2\pi}}\ee^{-t^2/2},
+ \qquad-\infty<t<\infty;
+\]
+(2) $\theta\sim N(0,1)$，确实服从标准正态分布。
+\end{examanswer}
+\AnswerSpace{53mm}
+
+\begin{examquestion}{四}{10}
+设随机变量 $\xi,\eta,\zeta$ 和 $\theta$ 独立且均服从标准正态分布。
+求 $\xi^2+\eta^2+\zeta^2+\theta^2$ 的密度函数。
+\end{examquestion}
+\begin{examanswer}
+令 $S=\xi^2+\eta^2+\zeta^2+\theta^2$。
+依卡方分布的定义，$S\sim\chi^2(4)$。
+自由度为 $k$ 的卡方分布密度是
+\[
+ f(s)=\frac{s^{k/2-1}\ee^{-s/2}}
+ {2^{k/2}\Gamma(k/2)},\qquad s>0.
+\]
+取 $k=4$ 且 $\Gamma(2)=1$，得到
+\[
+ f_S(s)=
+ \begin{cases}
+ \dfrac s4\ee^{-s/2},&s>0,\\
+ 0,&s\le0.
+ \end{cases}
+\]
+可验证 $\int_0^\infty\frac s4\ee^{-s/2}\,\dd s=1$。
+\end{examanswer}
+\AnswerSpace{57mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{五}{10}
+已知随机变量 $X\sim N(1,16)$。求 $\Prob\{|X-1|>6\}$。
+\end{examquestion}
+\begin{examanswer}
+该正态分布的均值为1、标准差为4。
+令 $Z=(X-1)/4\sim N(0,1)$，则
+\[
+\begin{aligned}
+ \Prob(|X-1|>6)
+ &=\Prob\left(|Z|>\frac64\right)\\
+ &=\Prob(Z>1.5)+\Prob(Z<-1.5)\\
+ &=2[1-\Phi(1.5)]\approx0.133614.
+\end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{64mm}
+
+\begin{examquestion}{六}{10}
+已知随机变量 $\xi_1\sim\mathrm P(1)$，$\xi_2\sim\mathrm P(2)$ 和
+$\xi_3\sim\mathrm P(3)$ 且 $\xi_1,\xi_2,\xi_3$ 独立。
+求概率 $\Prob\{\xi_1+\xi_2+\xi_3=4\}$（这里 $\mathrm P(\lambda)$ 表示Poisson分布）。
+\end{examquestion}
+\begin{examanswer}
+由独立 Poisson 变量的可加性，
+$T=\xi_1+\xi_2+\xi_3\sim\mathrm{Poisson}(1+2+3)
+=\mathrm{Poisson}(6)$。
+例如其概率母函数为
+$G_T(z)=\prod_{j=1}^3\ee^{\lambda_j(z-1)}=\ee^{6(z-1)}$。
+因此
+\[
+ \Prob(T=4)=\frac{6^4}{4!}\ee^{-6}
+ =54\ee^{-6}\approx0.133853.
+\]
+\end{examanswer}
+\AnswerSpace{61mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{七}{10}
+设随机变量 $X$ 满足 $DX=0$ 且 $EX^2<\infty$。
+证明 $\Prob\{X=EX\}=1$。
+\end{examquestion}
+\begin{examanswer}
+令 $\mu=EX$。由题设，$E(X-\mu)^2=DX=0$ 且平方非负。
+任取 $\varepsilon>0$，应用 Markov 不等式得
+\[
+ \Prob(|X-\mu|\ge\varepsilon)
+ \le\frac{E(X-\mu)^2}{\varepsilon^2}=0.
+\]
+又
+$\{X\ne\mu\}=\bigcup_{m=1}^\infty
+\{|X-\mu|\ge1/m\}$，
+由可列次可加性，$\Prob(X\ne\mu)=0$。
+故 $\Prob(X=EX)=1$，证毕。
+\end{examanswer}
+\AnswerSpace{62mm}
+
+\begin{examquestion}{八}{10}
+$\xi$ 表示独立地抛掷20（公平）骰子所得总点数。
+用中心极限定理近似计算 $\Prob\{30\le\xi\le40\}$。
+\end{examquestion}
+\begin{examanswer}
+设每次的点数为独立同分布的 $U_i$，
+$\Prob(U_i=j)=1/6$，$j=1,\ldots,6$。
+于是
+\[
+ EU_i=\frac72,\qquad
+ DU_i=\frac{1^2+\cdots+6^2}6-\left(\frac72\right)^2
+ =\frac{35}{12}.
+\]
+$\xi=\sum_{i=1}^{20}U_i$，故
+$E\xi=70$，$D\xi=20\times35/12=175/3$。
+由中心极限定理，$\xi$ 近似服从 $N(70,175/3)$。
+作连续性校正后，
+\[
+\begin{aligned}
+ \Prob(30\le\xi\le40)
+ &\approx\Phi\left(\frac{40.5-70}{\sqrt{175/3}}\right)
+ -\Phi\left(\frac{29.5-70}{\sqrt{175/3}}\right)\\
+ &\approx5.61\times10^{-5}.
+\end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{58mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{九}{10}
+$Y_n$ 表示某种股票在第 $n$ 日的价格，满足：
+$Y_n=Y_{n-1}+X_n$，$n=1,2,\ldots$，
+其中 $X_1,X_2,\ldots$ 是一列 i.i.d. 随机变量且满足
+$0=EX_n$，$2=DX_n$。
+若今日的股票价格为100元，
+估计在未来10日内，该股票价格保持在90元$\sim$110元的概率。
+\end{examquestion}
+\begin{examanswer}
+设 $Y_0=100$，记 $S_k=\sum_{i=1}^kX_i$，
+则 $Y_k=100+S_k$。题意对应的事件是
+\[
+ A=\{90\le Y_k\le110,\ k=1,\ldots,10\}
+ =\left\{\max_{1\le k\le10}|S_k|\le10\right\}.
+\]
+各日涨跌量独立同分布、均值为零且方差为2。
+用方差率为2的布朗运动 $\sqrt2 B_t$ 近似累计涨跌过程，
+于是
+\[
+ \Prob(A)\approx
+ \Prob\!\left(\sup_{0\le t\le10}|\sqrt2 B_t|\le10\right).
+\]
+记 $\Phi$ 为标准正态分布函数。由布朗运动的双侧越界概率公式，
+令 $a=10/\sqrt{20}=\sqrt5$，有
+\[
+ \begin{aligned}
+ \Prob(A)
+ &\approx 1-4\sum_{j=0}^{\infty}(-1)^j
+       [1-\Phi((2j+1)a)]\\
+ &\approx 1-4[1-\Phi(\sqrt5)]
+ \approx0.9493.
+ \end{aligned}
+\]
+因此未来10日股价均在90元至110元之间的概率
+约为 $94.93\%$（扩散近似）。
+\end{examanswer}
+\AnswerSpace{57mm}
+
+\begin{examquestion}{十}{10}
+设 $X_n$，$n=1,2,\ldots$，是一列独立的随机变量，
+满足 $X_n\sim B(1;\frac1n)$。证明：
+\[
+ \lim_{n\to\infty}\Prob\left\{\left|
+ \frac{X_1+\cdots+X_n}{n}-
+ \frac{1+1/2+\cdots+1/n}{n}\right|\ge10\right\}=0.
+\]
+\end{examquestion}
+\begin{examanswer}
+令 $H_n=\sum_{k=1}^n 1/k$。
+由于 $X_k\sim B(1;1/k)$，有 $EX_k=1/k$，
+$DX_k=(1/k)(1-1/k)$。
+利用独立性，
+\[
+ E\left(\frac1n\sum_{k=1}^n X_k\right)=\frac{H_n}{n},
+ \quad
+ D\left(\frac1n\sum_{k=1}^n X_k\right)
+ =\frac1{n^2}\sum_{k=1}^n\frac1k
+ \left(1-\frac1k\right)\le\frac{H_n}{n^2}.
+\]
+由切比雪夫不等式，
+\[
+ 0\le\Prob\left(\left|\frac{\sum_{k=1}^nX_k}{n}
+ -\frac{H_n}{n}\right|\ge10\right)
+ \le\frac{H_n}{100n^2}\longrightarrow0,
+\]
+其中 $H_n\le1+\ln n$。故所求极限为零。
+\end{examanswer}
+\AnswerSpace{48mm}
+\ExamPageFill
+\end{document}

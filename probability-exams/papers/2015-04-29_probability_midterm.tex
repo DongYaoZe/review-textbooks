@@ -1,0 +1,279 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% A4 单页排版，九道试题，总分100分。
+
+\ExamSetup{
+ title={南京大学数学系概率论期中试题试卷(2015)},
+ year={2014/2015},semester={第二学期},kind={期中},
+ date={2015/04/29},teachers={代雄平\ 赵进},department={数学系},
+ mode={闭卷},course={概率论},originalyear={2015},source={15期中.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.04}\fi
+\begin{document}
+\ExamMakeTitle
+{\setlength{\tabcolsep}{5pt}\ExamScoreTableCustom{|c|*{10}{c|}}%
+ {题号 & 一 & 二 & 三 & 四 & 五 & 六 & 七 & 八 & 九 & 总分}%
+ {得分 & & & & & & & & & &}}
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+\begin{examquestion}{一}{20}
+三个人将自己的身份证扔进一个盒子中，再随机地从盒子里取走一张身份证。
+求：（1）没人取对自己身份证的概率；（2）取对身份证的期望人数。
+\end{examquestion}
+\begin{examanswer}
+假定三个人依次随机抽取且每张身份证仅被取一次，则所有
+$3!$ 种身份分配排列等可能。
+\begin{enumerate}[label=（\arabic*）,leftmargin=3em]
+\item 没有人取对身份证，对应 $3$ 个元素的错排。
+错排数为 $D_3=3!-3\cdot2!+3\cdot1!-1=2$，
+故
+\[
+ \Prob(\text{无人取对})=\frac{D_3}{3!}=\frac{2}{6}=\frac13.
+\]
+\item 令 $I_i=\boldsymbol1_{\{\text{第 }i\text{ 人取对}\}}$，
+$N=I_1+I_2+I_3$。对每个人，随机取得自己的身份证的概率为 $1/3$。
+利用期望的线性性（无需指标变量独立），
+\[
+ \E N=\sum_{i=1}^{3}\E I_i
+      =3\times\frac13=1.
+\]
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{72mm}
+
+\begin{examquestion}{二}{10}
+[Banach香烟问题] 数学家Banach口袋中共有3盒不同品牌的香烟
+（20支/盒）。每次抽烟时随机地从这3盒中摸出1支。
+求：发现一盒是空的，而另2盒各有10支的概率。
+\end{examquestion}
+\begin{examanswer}
+依 Banach 盒空\emph{被发现}的约定，指某次选中已空的盒子而未取到香烟。
+记 $A_i$ 为第 $i$ 盒被发现为空而另两盒各余10支。
+在这一时刻之前恰好成功取烟 $40$ 次，其中从第 $i$ 盒取20支，
+从另外两盒各取10支；第41次须再次选择第 $i$ 盒。
+\[
+ \Prob(A_i)=\binom{40}{20,10,10}
+          \left(\frac13\right)^{40}\frac13,
+ \qquad
+ \binom{40}{20,10,10}=\frac{40!}{20!\,10!\,10!}.
+\]
+由于恰有一盒被发现为空，事件 $A_1,A_2,A_3$ 两两不交，
+故
+\[
+ \begin{aligned}
+ \Prob\left(\text{发现一盒空，其余各10支}\right)
+ &=\sum_{i=1}^3\Prob(A_i)\\
+ &=3\,\frac{40!}{20!\,(10!)^2}\left(\frac13\right)^{41}\\
+ &=\frac{40!}{20!\,(10!)^2\,3^{40}}
+ \approx 0.00209481.
+ \end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{40mm}
+\ExamPageFill\ExamPageBreak
+
+\ifexamsolutions\Needspace{20\baselineskip}\fi
+\begin{examquestion}{三}{10}
+某房间有三人，各人的性别相互独立且男女等可能。
+已知其中至少有一人是女性，求三人全是女性的概率。
+\end{examquestion}
+\begin{examanswer}
+三人的性别独立且各以概率 $\tfrac12$ 为女。
+记 $A=\{\text{三人全为女}\}$，
+$B=\{\text{三人中至少一人是女}\}$，
+则 $A\subset B$，
+\[
+ \Prob(A)=\left(\frac12\right)^3=\frac18,\qquad
+ \Prob(B)=1-\left(\frac12\right)^3=\frac78.
+\]
+所以
+\[
+ \Prob(A\mid B)=\frac{\Prob(A)}{\Prob(B)}=\frac{1/8}{7/8}=\frac17.
+\]
+\end{examanswer}
+\AnswerSpace{64mm}
+
+\begin{examquestion}{四}{10}
+将一个排球场均匀分成50个格子。现随机地向该排球场抛10个排球，
+求至少有三个球击中同一格子的概率。
+\end{examquestion}
+\begin{examanswer}
+假设每个球独立地、等概率地击中50格之一，
+全部有标号的落格结果数为 $50^{10}$。
+求补事件 $B$：“每个格子中至多有2个球”。
+
+设恰有 $j$ 格各中2球（$j=0,1,\ldots,5$），则另有
+$10-2j$ 格各中1球。先选出这些格子，
+有 $\binom{50}{j}\binom{50-j}{10-2j}$ 种选法。
+再把10个有区别的球安置到这些指定格子，
+排列数是 $10!/(2!)^j$。所以
+\[
+ \Prob(B)=\frac{1}{50^{10}}
+ \sum_{j=0}^{5}
+ \binom{50}{j}\binom{50-j}{10-2j}\frac{10!}{2^j}.
+\]
+因此所求概率为
+\[
+ \displaystyle
+ 1-\frac{10!}{50^{10}}
+ \sum_{j=0}^{5}
+ \frac1{2^j}\binom{50}{j}\binom{50-j}{10-2j}
+ \ \approx 0.04290391.
+\]
+\end{examanswer}
+\AnswerSpace{48mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{五}{10}
+在做一道5选1的多重选择题时，已知甲同学知道答案的概率是$\frac12$，
+知道答案时必能选对；不知道答案时从五个选项中等可能地随机选择。
+在甲同学选对答案的情况下，求甲同学确实知道答案的概率。
+\end{examquestion}
+\begin{examanswer}
+设 $K=\{\text{甲知道答案}\}$、$C=\{\text{甲选择正确}\}$。
+已知 $\Prob(K)=\tfrac12$，按题意
+\[
+ \Prob(C\mid K)=1,\qquad
+ \Prob(C\mid K^{\mathrm c})=\frac15.
+\]
+全概率公式给出
+\[
+ \Prob(C)=\frac12\cdot1+\frac12\cdot\frac15=\frac35.
+\]
+于是贝叶斯公式得到
+\[
+ \Prob(K\mid C)=\frac{\Prob(C\mid K)\Prob(K)}{\Prob(C)}
+ =\frac{\frac12}{\frac35}=\frac56.
+\]
+\end{examanswer}
+\AnswerSpace{56mm}
+
+\ifexamsolutions\Needspace{29\baselineskip}\fi
+\begin{examquestion}{六}{15}
+计算期望：
+\begin{enumerate}[label=（\arabic*）,leftmargin=3em,itemsep=4pt]
+\item 若 $X$ 服从二项分布 $B(10,0.1)$，求 $\E[X]$；
+\item 若 $Y$ 服从几何分布 $G(0.1)$（以首次成功所需的试验次数计数），求 $\E[Y]$；
+\item 若 $Z$ 服从Poisson分布 $P(\lambda)$，求 $\E[Z]$。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=（\arabic*）,leftmargin=3em,itemsep=5pt]
+\item 二项分布的数学期望为 $np$，所以
+$\E[X]=10\times0.1=1$。
+也可把 $X$ 写为10个独立Bernoulli变量之和，逐项取期望。
+\item 几何分布 $G(p)$ 表示首次成功所需的独立试验次数，故
+\[
+ \Prob(Y=k)=(1-p)^{k-1}p,\quad k=1,2,\ldots
+\]
+且利用 $\sum_{k=1}^\infty kr^{k-1}=(1-r)^{-2}$，
+\[
+ \E[Y]=p\sum_{k=1}^\infty k(1-p)^{k-1}=\frac1p=10.
+\]
+\item 若 $Z\sim P(\lambda)$，则
+\[
+ \begin{aligned}
+ \E[Z]
+ &=\sum_{k=0}^\infty k\,\ee^{-\lambda}\frac{\lambda^k}{k!}
+ =\ee^{-\lambda}\lambda
+   \sum_{k=1}^\infty\frac{\lambda^{k-1}}{(k-1)!}
+ =\lambda.
+ \end{aligned}
+\]
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{51mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{七}{5}
+计算期望：若 $Y$ 服从正态分布 $N(10,4)$，求 $\E[Y]$。
+\end{examquestion}
+\begin{examanswer}
+正态分布 $N(\mu,\sigma^2)$ 的均值为 $\mu$。
+这里 $\mu=10$，故
+\[
+ \E[Y]=10.
+\]
+\end{examanswer}
+\AnswerSpace{65mm}
+
+\ifexamsolutions\Needspace{23\baselineskip}\fi
+\begin{examquestion}{八}{15}
+设二维随机向量 $(X,Y)$ 有联合密度函数
+\[
+ f(x,y)=
+ \begin{cases}
+ \dfrac{\ee^{-x/y}\ee^{-y}}{y},
+ &\text{if }0<x<\infty,\;0<y<\infty,\\[4pt]
+ 0,&\text{if otherwise.}
+ \end{cases}
+\]
+计算：$\E[X]$，$\E[Y]$ 和 $\E[XY]$。
+\end{examquestion}
+\begin{examanswer}
+先对 $x$ 积分，得
+\[
+ f_Y(y)=\int_0^\infty\frac1y\ee^{-x/y}\ee^{-y}\,\dd x
+ =\ee^{-y},\quad y>0.
+\]
+故 $Y\sim \mathrm E(1)$，从而
+\[
+ \E[Y]=\int_0^\infty y\ee^{-y}\,\dd y=1,\qquad
+ \E[Y^2]=\int_0^\infty y^2\ee^{-y}\,\dd y=2.
+\]
+对固定 $y>0$，条件密度为
+\[
+ f_{X\mid Y}(x\mid y)
+ =\frac{f(x,y)}{f_Y(y)}
+ =\frac1y\ee^{-x/y},\quad x>0,
+\]
+即 $X\mid Y=y$ 服从均值为 $y$ 的指数分布。
+直接积分核实：
+\[
+ \E[X\mid Y=y]=\int_0^\infty x\frac{\ee^{-x/y}}y\,\dd x=y.
+\]
+利用条件期望的塔式法则，
+\[
+ \E[X]=\E\bigl(\E[X\mid Y]\bigr)=\E[Y]=1.
+\]
+最后，
+\[
+ \E[XY]
+ =\E\bigl(Y\,\E[X\mid Y]\bigr)
+ =\E[Y^2]=2.
+\]
+所以 $\E[X]=1$，$\E[Y]=1$，$\E[XY]=2$。
+\end{examanswer}
+\AnswerSpace{39mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{九}{5}
+若 $X$ 和 $Y$ 都是连续型的随机变量，问：$(X,Y)$
+是否一定是连续型的随机向量？（若是，请证明；否则，请举出反例。）
+\end{examquestion}
+\begin{examanswer}
+\textbf{不一定。}举例：令 $U\sim U(0,1)$，取
+$X=U$、$Y=U$。则 $X$ 和 $Y$ 都是连续型随机变量，
+且均服从 $(0,1)$ 上的均匀分布；但联合分布集中在
+$\{(x,y)\in\mathbb R^2:y=x\}$ 这条对角线上，
+因为
+\[
+ \Prob(X=Y)=1.
+\]
+反设 $(X,Y)$ 是二维连续型随机向量，
+存在二维Lebesgue密度 $f_{X,Y}$，
+则对面积为零的集合
+$D=\{(x,y):y=x\}$，必须有
+\[
+ \Prob\bigl((X,Y)\in D\bigr)
+ =\iint_{D}f_{X,Y}(x,y)\,\dd x\,\dd y=0,
+\]
+这与 $\Prob(X=Y)=1$ 矛盾。
+因此，\emph{两个边缘分布连续并不能保证联合分布具有二维密度}。
+\end{examanswer}
+\AnswerSpace{60mm}
+\ExamPageFill
+\end{document}

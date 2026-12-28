@@ -1,0 +1,347 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 来源：18商院概率期中试卷.pdf；原文件为三页横向双拼，共六页逻辑单页。
+% 原卷未附答案；下列 examanswer 为独立计算的整理版答案。
+% 实际考试日期、任课教师、院系、考试方式均未注明，不根据文件名推测。
+\ExamSetup{
+ title={南京大学2019-2020学年第一学期期中试卷},
+ year={2019-2020},semester={第一学期},kind={期中},
+ date={未注明},teachers={未注明},department={未注明},
+ mode={未注明},course={概率论与数理统计},
+ originalyear={未注明},source={18商院概率期中试卷.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\begin{document}
+\ExamMakeTitle
+\ExamScoreTableCustom{|c|*{10}{c|}}
+  {题号 & 一 & 二 & 三 & 四 & 五 & 六 & 七 & 八 & 九 & 总分}
+  {得分 & & & & & & & & & &}
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答（独立整理；原试卷未附答案）\end{center}
+\fi
+
+\begin{examquestion}{一}{10}
+甲袋有10球（4白6红），乙袋有10球（5白5红）。
+现从甲袋任取2球，从乙袋任取1球一起放入丙袋。
+再从丙袋中取出1球，求取到白球的概率。
+\end{examquestion}
+\begin{examanswer}
+记从甲袋取出的两球中白球数为 $W_A$，从乙袋取出的
+一球中白球数为 $W_B$。由超几何分布的期望或逐个球的
+指示变量线性性可知
+\[
+ \E W_A=2\cdot\frac4{10}=\frac45,\qquad
+ \E W_B=1\cdot\frac5{10}=\frac12.
+\]
+丙袋共放入3球。对已取出的球组成的丙袋条件化，从中等概率
+任取一球为白球的条件概率为 $(W_A+W_B)/3$。
+由全期望公式，
+\[
+ \Prob(\text{丙袋抽到白球})
+ =\E\left[\frac{W_A+W_B}{3}\right]
+ =\frac13\left(\frac45+\frac12\right)
+ =\frac{13}{30}.
+\]
+这里不需要假定两次从甲袋取球相互独立。
+\end{examanswer}
+\AnswerSpace{77mm}
+
+\begin{examquestion}{二}{10}
+设 $X$ 和 $Y$ 独立同标准正态分布，
+求 $Z=\sqrt{X^2+Y^2}$ 的密度函数 $p_Z(z)$。
+\end{examquestion}
+\begin{examanswer}
+由 $X,Y$ 独立且均服从 $N(0,1)$，
+联合密度为
+\[
+ p_{X,Y}(x,y)=\frac1{2\pi}
+ \exp\left(-\frac{x^2+y^2}{2}\right),\qquad(x,y)\in\mathbb R^2.
+\]
+对 $z\le0$，有 $\Prob(Z\le z)=0$。
+当 $z>0$ 时，使用极坐标 $x=r\cos\theta$，
+$y=r\sin\theta$，雅可比绝对值为 $r$，得到
+\[
+ \begin{aligned}
+ F_Z(z)
+ &=\iint_{x^2+y^2\le z^2}p_{X,Y}(x,y)\,\dd x\,\dd y\\
+ &=\int_0^{2\pi}\int_0^z
+   \frac{1}{2\pi}\ee^{-r^2/2}r\,\dd r\,\dd\theta\\
+ &=1-\ee^{-z^2/2}.
+ \end{aligned}
+\]
+于是对分布函数逐段求导，
+\[
+ p_Z(z)=
+ \begin{cases}
+  z\ee^{-z^2/2},&z>0,\\
+  0,&z\le0.
+ \end{cases}
+\]
+这是参数为1的瑞利分布密度。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{三}{10}
+设随机变量 $X$ 服从参数为2的指数分布，
+证明 $Y=1-\ee^{-2X}$ 服从区间 $(0,1)$ 上的均匀分布。
+\end{examquestion}
+\begin{examanswer}
+按参数为率参数的指数分布定义，
+\[
+ F_X(x)=
+ \begin{cases}
+ 0,&x\le0,\\
+ 1-\ee^{-2x},&x>0.
+ \end{cases}
+\]
+由于 $X>0$ 几乎必然成立，故 $0<Y<1$ 几乎必然成立。
+当 $0<y<1$ 时，因 $x\mapsto1-\ee^{-2x}$ 严格递增，
+\[
+ \begin{aligned}
+ F_Y(y)
+ &=\Prob(1-\ee^{-2X}\le y)\\
+ &=\Prob\left(X\le-\frac12\ln(1-y)\right)\\
+ &=1-\exp\left(-2\left[-\frac12\ln(1-y)\right]\right)
+ =y.
+ \end{aligned}
+\]
+合并端点两侧的情形，
+\[
+ F_Y(y)=
+ \begin{cases}
+ 0,&y\le0,\\
+ y,&0<y<1,\\
+ 1,&y\ge1.
+ \end{cases}
+\]
+这恰为 $U(0,1)$ 的分布函数，因而 $Y\sim U(0,1)$。
+\end{examanswer}
+\AnswerSpace{72mm}
+
+\begin{examquestion}{四}{10}
+设随机变量 $(X,Y)$ 的概率密度函数为
+\[
+ p(x,y)=
+ \begin{cases}
+ a\ee^{-(x+y)},&x\in(0,1),\ y\in(0,+\infty),\\
+ 0,&\text{其他}.
+ \end{cases}
+\]
+求 $U=\max\{X,Y\}$ 的分布函数。
+\end{examquestion}
+\begin{examanswer}
+由联合密度的归一化条件，
+\[
+ 1=\int_0^1\!\int_0^\infty a\ee^{-(x+y)}
+ \,\dd y\,\dd x=a(1-\ee^{-1}),\qquad
+ a=\frac{1}{1-\ee^{-1}}.
+\]
+由 $p(x,y)$ 的乘积形式，$X,Y$ 独立，其分布函数分别为
+\[
+ F_X(u)=
+ \begin{cases}
+ 0,&u\le0,\\
+ \dfrac{1-\ee^{-u}}{1-\ee^{-1}},&0<u<1,\\
+ 1,&u\ge1,
+ \end{cases}
+ \qquad
+ F_Y(u)=
+ \begin{cases}
+ 0,&u\le0,\\
+ 1-\ee^{-u},&u>0.
+ \end{cases}
+\]
+因 $\{U\le u\}=\{X\le u,Y\le u\}$，独立性给出
+$F_U(u)=F_X(u)F_Y(u)$，所以
+\[
+ F_U(u)=
+ \begin{cases}
+ 0,&u\le0,\\[2pt]
+ \dfrac{(1-\ee^{-u})^2}{1-\ee^{-1}},&0<u<1,\\[6pt]
+ 1-\ee^{-u},&u\ge1.
+ \end{cases}
+\]
+在 $u=1$ 左右两段均为 $1-\ee^{-1}$，连续性一致。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{五}{10}
+设 $X$ 和 $Y$ 的期望分别是 $-2$ 和 $2$，
+方差分别是 $1$ 和 $4$，且
+\[
+ \E\bigl((X+2)(Y-2)\bigr)=-1.
+\]
+试给出 $\Prob(|X+Y|\ge6)$ 的一个非平凡的上界。
+\end{examquestion}
+\begin{examanswer}
+首先注意
+\[
+ \E(X+Y)=\E X+\E Y=-2+2=0.
+\]
+题设已直接给出中心化乘积的期望，因此
+\[
+ \Cov(X,Y)=\E[(X-\E X)(Y-\E Y)]
+ =\E[(X+2)(Y-2)]=-1.
+\]
+于是
+\[
+ \begin{aligned}
+ \Var(X+Y)
+ &=\Var(X)+\Var(Y)+2\Cov(X,Y)\\
+ &=1+4+2(-1)=3.
+ \end{aligned}
+\]
+对随机变量 $X+Y$ 使用切比雪夫不等式，
+\[
+ \begin{aligned}
+ \Prob(|X+Y|\ge6)
+ &=\Prob\bigl(|(X+Y)-\E(X+Y)|\ge6\bigr)\\
+ &\le\frac{\Var(X+Y)}{6^2}
+ =\frac1{12}<1.
+ \end{aligned}
+\]
+该上界严格小于平凡上界 $1$，满足题目要求。
+\end{examanswer}
+\AnswerSpace{125mm}
+
+\begin{examquestion}{六}{10}
+已知 $X$ 和 $Y$ 的期望分别为 $0$ 和 $1$，
+方差分别为 $4$ 和 $1$，相关系数为 $0.5$，
+求 $\E\bigl[(3X+2Y)^2\bigr]$。
+\end{examquestion}
+\begin{examanswer}
+因 $\sigma_X=\sqrt4=2$、$\sigma_Y=\sqrt1=1$，
+由相关系数定义，
+\[
+ \Cov(X,Y)=\rho_{XY}\sigma_X\sigma_Y
+ =0.5\cdot2\cdot1=1.
+\]
+令 $T=3X+2Y$，则
+\[
+ \E T=3\E X+2\E Y=2,
+\]
+\[
+ \begin{aligned}
+ \Var(T)
+ &=9\Var(X)+4\Var(Y)+12\Cov(X,Y)\\
+ &=9\cdot4+4\cdot1+12\cdot1=52.
+ \end{aligned}
+\]
+由 $\E(T^2)=\Var(T)+(\E T)^2$，
+\[
+ \E[(3X+2Y)^2]=52+2^2=56.
+\]
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{七}{15}
+在长为 $a$ 的线段上任取两点 $X$ 和 $Y$，
+求此两点间的平均长度。
+\end{examquestion}
+\begin{examanswer}
+设线段对应区间为 $[0,a]$（$a>0$），
+“任取两点”按相互独立且均匀选取解释。
+设其坐标仍记为 $X,Y$，则
+$X,Y\overset{\mathrm{i.i.d.}}{\sim}U(0,a)$，两点距离为
+$D=|X-Y|$。联合密度在正方形 $[0,a]^2$ 上为 $1/a^2$。
+利用关于直线 $x=y$ 的对称性，
+\[
+ \begin{aligned}
+ \E D
+ &=\frac1{a^2}\int_0^a\!\int_0^a|x-y|
+ \,\dd y\,\dd x\\
+ &=\frac2{a^2}\int_0^a\!\int_0^x(x-y)
+ \,\dd y\,\dd x\\
+ &=\frac2{a^2}\int_0^a
+ \left[xy-\frac{y^2}{2}\right]_{y=0}^{y=x}\dd x\\
+ &=\frac1{a^2}\int_0^a x^2\,\dd x
+ =\frac a3.
+ \end{aligned}
+\]
+因此两随机点间的平均距离是线段长度的三分之一。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{八}{10}
+设 $X\sim\mathrm P(\lambda_1)$，
+$Y\sim\mathrm P(\lambda_2)$，其中
+$\lambda_1,\lambda_2\in(0,+\infty)$。
+若 $X$ 和 $Y$ 相互独立，
+求 $X+Y$ 的分布列。
+\end{examquestion}
+\begin{examanswer}
+设 $S=X+Y$。由于 $X,Y$ 均为取非负整数值的
+泊松随机变量，故对 $k=0,1,2,\ldots$，
+事件 $\{S=k\}$ 可按互不相交的
+$\{X=j,Y=k-j\}$（$j=0,\ldots,k$）分解。
+独立性和卷积公式给出
+\[
+ \begin{aligned}
+ \Prob(S=k)
+ &=\sum_{j=0}^{k}\Prob(X=j)\Prob(Y=k-j)\\
+ &=\sum_{j=0}^{k}
+ \frac{\lambda_1^j}{j!}\ee^{-\lambda_1}
+ \frac{\lambda_2^{k-j}}{(k-j)!}\ee^{-\lambda_2}\\
+ &=\frac{\ee^{-(\lambda_1+\lambda_2)}}{k!}
+ \sum_{j=0}^{k}\binom kj
+ \lambda_1^j\lambda_2^{k-j}\\
+ &=\frac{(\lambda_1+\lambda_2)^k}{k!}
+ \ee^{-(\lambda_1+\lambda_2)}.
+ \end{aligned}
+\]
+对 $k\notin\{0,1,2,\ldots\}$，概率为0。
+因此 $X+Y\sim\mathrm P(\lambda_1+\lambda_2)$。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{九}{15}
+袋中有 $N$ 张卡片，各记以数字 $a_1,a_2,\cdots,a_N$，
+不放回地从中抽出 $n$ 张，
+求这 $n$ 张卡片上数字和的期望和方差。
+\end{examquestion}
+\begin{examanswer}
+设抽得的第 $j$ 张卡片上的数字为 $Z_j$，
+总和为 $S_n=\sum_{j=1}^{n}Z_j$，其中
+$0\le n\le N$。
+记总体平均数及采用分母 $N$ 的总体方差为
+\[
+ \mu=\frac1N\sum_{i=1}^{N}a_i,\qquad
+ \sigma^2=\frac1N\sum_{i=1}^{N}(a_i-\mu)^2.
+\]
+不放回的对称随机抽样使每一抽的边缘分布均为
+$\Prob(Z_j=a_i)=1/N$（重复数字可按卡片编号区分），所以
+$\E Z_j=\mu$，$\Var(Z_j)=\sigma^2$。由期望的线性性，
+\[
+ \E S_n=n\mu=\frac nN\sum_{i=1}^{N}a_i.
+\]
+
+再计算不同抽次的协方差。若 $j\ne k$ 且 $N\ge2$，
+每个有序不同卡片对 $(i,\ell)$ 被依次抽到的概率为
+$1/[N(N-1)]$，故
+\[
+ \begin{aligned}
+ \E(Z_jZ_k)
+ &=\frac{\sum_{i\ne\ell}a_ia_\ell}{N(N-1)}\\
+ &=\frac{(\sum_i a_i)^2-\sum_i a_i^2}{N(N-1)},\\
+ \Cov(Z_j,Z_k)
+ &=\E(Z_jZ_k)-\mu^2\\
+ &=-\frac{\sigma^2}{N-1}.
+ \end{aligned}
+\]
+因此
+\[
+ \begin{aligned}
+ \Var(S_n)
+ &=\sum_{j=1}^{n}\Var(Z_j)
+   +2\sum_{1\le j<k\le n}\Cov(Z_j,Z_k)\\
+ &=n\sigma^2-\frac{n(n-1)}{N-1}\sigma^2\\
+ &=\frac{n(N-n)}{N-1}\sigma^2\\
+ &=\frac{n(N-n)}{N(N-1)}
+ \sum_{i=1}^{N}(a_i-\mu)^2,\qquad N\ge2.
+ \end{aligned}
+\]
+当 $n=N$ 时所有卡片都被取出，方差为0，公式与此一致。
+若 $N=1$，$n=0$ 或 $1$ 时总和确定，方差为0。
+\end{examanswer}
+\ExamPageFill
+\end{document}

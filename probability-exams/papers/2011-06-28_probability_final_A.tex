@@ -1,0 +1,387 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 原件 10111.pdf--10115.pdf，各文件1页，合计5张扫描页。
+% 仅此试卷私有文件；不修改公用 sty、模板或其他试卷。
+\ExamSetup{
+ title={南京大学数学系概率论期末试卷(A)},
+ year={2010/2011},semester={第二学期},kind={期末},
+ date={2011/6/28},teachers={代雄平、赵进},department={数学系},
+ mode={闭卷},course={概率论},originalyear={未注明},
+ source={10111.pdf--10115.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\begin{document}
+\ExamMakeTitle
+\begingroup\small\renewcommand{\arraystretch}{1.45}\noindent
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{11mm}|*{10}{>{\centering\arraybackslash}X|}}
+\hline
+题号&一&二&三&四&五&六&七&八&九&总分\\\hline
+得分&&&&&&&&&&\\\hline
+\end{tabularx}
+\endgroup\medskip
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+% ========= 原扫描第1页（10111.pdf） =========
+\begin{examquestion}{一}{10}
+说明抽签的公平性：设口袋中有 $1$ 只黑球和 $9$ 只白球，
+依次不放回地随机摸球，求第 $k$ 次摸出黑球的概率（$1\le k\le10$）。
+\end{examquestion}
+\begin{examanswer}
+每次从剩余球中等可能地摸取，令 $A_k$ 为第 $k$ 次摸出唯一黑球。为使黑球恰在第 $k$ 次出现，
+前 $k-1$ 次均应摸出白球，第 $k$ 次摸出黑球。因此
+\[
+\begin{aligned}
+\Prob(A_k)
+&=\frac9{10}\cdot\frac8{9}\cdots
+  \frac{11-k}{12-k}\cdot\frac1{11-k}\\
+&=\frac1{10},\qquad 1\le k\le10 .
+\end{aligned}
+\]
+其中 $k=1$ 时乘积前段为空，直接有 $\Prob(A_1)=1/10$。
+也可将十个位置随机排列；黑球占据任一固定位置的机会均为
+$1/10$。故先后抽签的中奖概率相同，抽签公平。
+\end{examanswer}
+\AnswerSpace{40mm}
+
+\begin{examquestion}{二}{10}
+罐中有 $3$ 只黑球和 $2$ 只红球，现随机取出 $1$ 只又放回，
+并加进 $1$ 只与取出球同色的球，再摸第二次，
+这样重复下去共摸 $5$ 次。
+问前面 $3$ 次摸出黑球而且后面 $2$ 次摸出红球的概率是多少？
+\end{examquestion}
+\begin{examanswer}
+设 $A_j$ 表示第 $j$ 次摸出黑球，$R_j$ 表示第 $j$ 次摸出红球。
+摸取后将原球放回并添加一个同色球，因此每次摸取后
+球总数增加 $1$。按照所给次序逐次计算条件概率：
+\[
+\begin{array}{c|ccccc}
+\text{次序}&1&2&3&4&5\\\hline
+\text{所需颜色}&\text{黑}&\text{黑}&\text{黑}&\text{红}&\text{红}\\
+\text{条件概率}&\frac35&\frac46&\frac57&\frac28&\frac39
+\end{array}
+\]
+例如在前三次均为黑球之后，罐中有 $6$ 只黑球和
+$2$ 只红球，故第四次摸红的条件概率为 $2/8$。
+第四次摸红后变为 $6$ 黑 $3$ 红，因此第五次摸红的概率是 $3/9$。
+由乘法公式
+\[
+\begin{aligned}
+&\Prob(A_1\cap A_2\cap A_3\cap R_4\cap R_5)\\
+&\quad=\frac35\cdot\frac46\cdot\frac57
+        \cdot\frac28\cdot\frac39
+=\boxed{\frac1{42}}.
+\end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{48mm}
+\ExamPageFill\ExamPageBreak
+
+% ========= 原扫描第2页（10112.pdf） =========
+\begin{examquestion}{三}{10}
+设 $\xi,\xi_n$，$n=1,2,\ldots$ 是定义在概率空间
+$(\Omega,\mathcal F,P)$ 上的随机变量。
+$\xi$ 服从泊松分布 $P(\lambda)$，而 $\xi_n$ 服从
+$n$-重伯努利分布 $B(n,p_n)$。
+证明：若 $\displaystyle\lim_{n\to\infty}\E\xi_n=\lambda$，
+则 $\xi_n\xrightarrow{\mathcal L}\xi$（依分布收敛）。
+\end{examquestion}
+\begin{examanswer}
+由于 $\xi_n\sim B(n,p_n)$，所以
+$\E\xi_n=np_n\longrightarrow\lambda$，其中 $\lambda\ge0$。
+特别地，$p_n=(np_n)/n\longrightarrow0$。
+用特征函数证明：对每个固定 $t\in\mathbb R$，
+二项分布的特征函数为
+\[
+\varphi_n(t)=\E\ee^{\ii t\xi_n}
+=\bigl(1-p_n+p_n\ee^{\ii t}\bigr)^n
+=\bigl[1+p_n(\ee^{\ii t}-1)\bigr]^n.
+\]
+令 $z_t=\ee^{\ii t}-1$。因为 $p_n\to0$，
+复对数在 $1$ 的邻域有展开
+$\log(1+p_n z_t)=p_n z_t+O(p_n^2)$，从而
+\[
+n\log(1+p_n z_t)
+=np_nz_t+O(np_n^2)
+\longrightarrow\lambda z_t.
+\]
+这里 $np_n^2=(np_n)p_n\to0$。所以
+\[
+\lim_{n\to\infty}\varphi_n(t)
+=\exp\!\bigl(\lambda(\ee^{\ii t}-1)\bigr).
+\]
+另一方面，对 $\xi\sim P(\lambda)$，
+\[
+\begin{aligned}
+\varphi_\xi(t)
+&=\sum_{k=0}^{\infty}\ee^{\ii tk}
+ \frac{\ee^{-\lambda}\lambda^k}{k!}\\
+&=\ee^{-\lambda}\exp(\lambda\ee^{\ii t})
+=\exp\!\bigl(\lambda(\ee^{\ii t}-1)\bigr).
+\end{aligned}
+\]
+极限特征函数在 $t=0$ 连续，因此由特征函数连续性定理，
+$\boxed{\xi_n\xrightarrow{\mathcal L}\xi}$。
+此论证包含 $\lambda=0$ 的情形。
+\end{examanswer}
+\AnswerSpace{55mm}
+
+\begin{examquestion}{四}{10}
+设随机变量 $\xi$ 具有连续的分布函数 $F(x)$。
+证明：$\theta=F(\xi)$ 服从均匀分布 $U[0,1]$。
+\end{examquestion}
+\begin{examanswer}
+首先 $F$ 非减、连续，且满足
+$F(-\infty)=0$、$F(+\infty)=1$，
+因此 $\theta=F(\xi)$ 的值属于 $[0,1]$。
+
+对任意 $0<u<1$，定义
+\[
+a_u=\sup\{x\in\mathbb R:F(x)\le u\}.
+\]
+由分布函数两端极限及连续性可知 $a_u$ 为有限实数，
+且 $F(a_u)=u$；再由单调性和连续性，
+$\{x:F(x)\le u\}=(-\infty,a_u]$。
+因此
+\[
+\begin{aligned}
+\Prob(\theta\le u)
+&=\Prob(F(\xi)\le u)\\
+&=\Prob(\xi\le a_u)
+=F(a_u)=u.
+\end{aligned}
+\]
+对 $u\le0$ 和 $u\ge1$，相应分布函数分别为
+$0$ 和 $1$（在 $u=0$ 时用连续性取极限）。
+故
+\[
+F_\theta(u)=
+\begin{cases}
+0,&u<0,\\
+u,&0\le u<1,\\
+1,&u\ge1,
+\end{cases}
+\qquad \boxed{\theta\sim U[0,1]}.
+\]
+\end{examanswer}
+\AnswerSpace{52mm}
+\ExamPageFill\ExamPageBreak
+
+% ========= 原扫描第3页（10113.pdf） =========
+\begin{examquestion}{五}{10}
+设有一批产品共 $1000$ 件，其中次品有 $10$ 件。
+现从这批产品中不放回地随机抽取 $20$ 件，
+问：抽到次品的期望是多少？
+\end{examquestion}
+\begin{examanswer}
+设 $X$ 为抽到的次品件数。
+从 $1000$ 件产品中不放回等可能抽取 $20$ 件，
+则 $X$ 服从超几何分布，参数为
+$N=1000,K=10,n=20$。设
+$I_j$ 是第 $j$ 次抽样是否为次品的示性变量，
+则 $X=\sum_{j=1}^{20}I_j$。
+对任一固定位置 $j$，由抽取顺序的对称性，
+\[
+ \Prob(I_j=1)=\frac{10}{1000}=\frac1{100}.
+\]
+虽然各次抽样不独立，但期望具有线性性，故
+\[
+ \E X=\sum_{j=1}^{20}\E I_j
+ =20\cdot\frac{10}{1000}
+ =\boxed{\frac15=0.2\text{ 件}}.
+\]
+这也等于超几何分布的期望 $nK/N$。
+\end{examanswer}
+\AnswerSpace{60mm}
+
+\begin{examquestion}{六}{10}
+已知市场对某种商品的需求量是 $\xi$ 吨，服从均匀分布
+$U[1000,2000]$。出售 $1$ 吨该商品可获利 $1$ 万元，
+而积压 $1$ 吨商品则亏损 $1$ 万元。
+问：应组织多少吨货源，才能获得最大收益？
+\end{examquestion}
+\begin{examanswer}
+设组织货源为 $y$ 吨（$y\ge0$），需求量为 $\xi$ 吨。
+销售不超过备货量，库存积压为 $(y-\xi)_+$。
+收益（单位：万元）为
+\[
+ G_y(\xi)=
+ \begin{cases}
+ y,&\xi\ge y,\\
+ \xi-(y-\xi)=2\xi-y,&\xi<y.
+ \end{cases}
+\]
+亦可写为 $G_y(\xi)=y-2(y-\xi)_+$。
+当 $1000\le y\le2000$ 时，
+$\xi$ 的密度为区间内 $1/1000$，故
+\[
+\begin{aligned}
+ \E G_y
+ &=y-\frac{2}{1000}\int_{1000}^{y}(y-x)\,\dd x\\
+ &=y-\frac{(y-1000)^2}{1000}.
+\end{aligned}
+\]
+求导得
+\[
+ \frac{\dd}{\dd y}\E G_y
+ =1-\frac{2(y-1000)}{1000},\qquad
+ \frac{\dd^2}{\dd y^2}\E G_y=-\frac2{1000}<0.
+\]
+唯一驻点 $y=1500$ 为区间内最大点。
+若 $y\le1000$，所有货物都能售出，
+$\E G_y=y\le1000$；若 $y\ge2000$，
+$\E G_y=2\E\xi-y=3000-y\le1000$。
+而 $y=1500$ 时
+\[
+\E G_{1500}=1500-\frac{500^2}{1000}
+=1250\quad(\text{万元}).
+\]
+故全局最优备货量为 $\boxed{1500\text{ 吨}}$。
+\end{examanswer}
+\AnswerSpace{66mm}
+\ExamPageFill\ExamPageBreak
+
+% ========= 原扫描第4页（10114.pdf） =========
+\begin{examquestion}{七}{15}
+设 $\xi\sim N(2,4)$，$\eta\sim N(5,16)$，且
+$\xi$ 与 $\eta$ 相互独立。
+求 $\xi+\eta$ 的期望、方差和特征函数。
+\end{examquestion}
+\begin{examanswer}
+令 $S=\xi+\eta$。正态分布的第二参数为方差，
+因此由期望线性性
+\[
+\E S=\E\xi+\E\eta=2+5=\boxed7.
+\]
+由于 $\xi,\eta$ 相互独立，$\Cov(\xi,\eta)=0$，
+\[
+\begin{aligned}
+\mathrm{D}S
+&=\mathrm{D}\xi+\mathrm{D}\eta+2\Cov(\xi,\eta)\\
+&=4+16=\boxed{20}.
+\end{aligned}
+\]
+对 $Z\sim N(\mu,\sigma^2)$，
+特征函数为 $\varphi_Z(t)=
+\exp(\ii\mu t-\sigma^2t^2/2)$。
+独立随机变量之和的特征函数等于各自特征函数之积，
+故
+\[
+\begin{aligned}
+\varphi_S(t)
+&=\varphi_\xi(t)\varphi_\eta(t)\\
+&=\exp(2\ii t-2t^2)\exp(5\ii t-8t^2)\\
+&=\boxed{\exp(7\ii t-10t^2)}.
+\end{aligned}
+\]
+因此还可写出 $\xi+\eta\sim N(7,20)$。
+\end{examanswer}
+\AnswerSpace{65mm}
+
+\begin{examquestion}{八}{10}
+证明“马尔可夫不等式”：设 $\eta$ 是随机变量，
+$r$ 是正整数，则
+\[
+ \Prob\{|\eta|\ge\varepsilon\}
+ \le \frac{\E|\eta|^r}{\varepsilon^r},
+ \qquad \forall\varepsilon>0.
+\]
+\end{examquestion}
+\begin{examanswer}
+令 $W=|\eta|^r\ge0$。对任意 $\varepsilon>0$，
+当 $|\eta|\ge\varepsilon$ 时，有
+$|\eta|^r\ge\varepsilon^r$；
+而当 $|\eta|<\varepsilon$ 时，右侧示性函数为 $0$。
+因此逐点恒成立
+\[
+ |\eta|^r
+ \ge\varepsilon^r\,\mathbf1_{\{|\eta|\ge\varepsilon\}}.
+\]
+两侧取期望，由期望的单调性得
+\[
+ \E|\eta|^r
+ \ge\varepsilon^r
+ \E\mathbf1_{\{|\eta|\ge\varepsilon\}}
+ =\varepsilon^r\Prob(|\eta|\ge\varepsilon).
+\]
+再除以 $\varepsilon^r>0$，即可得到
+\[
+ \boxed{\Prob(|\eta|\ge\varepsilon)
+ \le\frac{\E|\eta|^r}{\varepsilon^r}}.
+\]
+若 $\E|\eta|^r=+\infty$，右端为无穷大，
+不等式仍然成立。此证明不要求 $\eta$ 存在密度函数。
+\end{examanswer}
+\AnswerSpace{65mm}
+\ExamPageFill\ExamPageBreak
+
+% ========= 原扫描第5页（10115.pdf） =========
+\begin{examquestion}{九}{15}
+设 $\xi_1,\xi_2,\ldots$ 是一列相互独立同分布的随机变量序列，
+且 $\E\xi_1=0$，$\mathrm{D}\xi_1=1$。
+证明“林德贝格--莱维中心极限定理”：
+\[
+ \lim_{n\to\infty}
+ \Prob\left\{\frac{\xi_1+\cdots+\xi_n}{\sqrt n}<x\right\}
+ =\frac1{\sqrt{2\pi}}\int_{-\infty}^x
+    \ee^{-t^2/2}\,\dd t.
+\]
+\end{examquestion}
+\begin{examanswer}
+令
+\[
+ S_n=\frac{\xi_1+\cdots+\xi_n}{\sqrt n},\qquad
+ \varphi(t)=\E\ee^{\ii t\xi_1}.
+\]
+由 $\E\xi_1=0$ 和 $\mathrm{D}\xi_1=1$ 可知
+$\E\xi_1^2=1$。二阶矩有限保证特征函数在原点二阶可导，
+且
+\[
+ \varphi(0)=1,\qquad
+ \varphi'(0)=\ii\E\xi_1=0,\qquad
+ \varphi''(0)=-\E\xi_1^2=-1.
+\]
+由在 $0$ 处的二阶泰勒展开，
+\[
+ \varphi(u)=1-\frac{u^2}{2}+o(u^2),
+ \qquad u\longrightarrow0.
+\]
+对任意固定的 $t\in\mathbb R$，
+由于 $\xi_k$ 相互独立且同分布，
+\[
+ \begin{aligned}
+ \varphi_{S_n}(t)
+ &=\E\exp\left(\ii t\frac{\xi_1+\cdots+\xi_n}{\sqrt n}\right)\\
+ &=\prod_{k=1}^n\E\ee^{\ii(t/\sqrt n)\xi_k}
+ =\left[\varphi\left(\frac{t}{\sqrt n}\right)\right]^n.
+ \end{aligned}
+\]
+使用上述二阶展开得
+\[
+ \begin{aligned}
+ \varphi_{S_n}(t)
+ &=\left[1-\frac{t^2}{2n}
+       +o\left(\frac1n\right)\right]^n\\
+ &\longrightarrow\exp\left(-\frac{t^2}{2}\right).
+ \end{aligned}
+\]
+右端是标准正态分布 $N(0,1)$ 的特征函数，
+且在 $t=0$ 连续。因此由特征函数连续性定理，
+\[
+ S_n\xrightarrow{\mathcal L} Z,\qquad Z\sim N(0,1).
+\]
+标准正态分布的分布函数处处连续，于是对每个实数 $x$，
+\[
+ \lim_{n\to\infty}\Prob(S_n<x)
+ =\Prob(Z<x)
+ =\frac1{\sqrt{2\pi}}\int_{-\infty}^x\ee^{-t^2/2}\,\dd t.
+\]
+对于每个 $\delta>0$，
+$\Prob(S_n\le x-\delta)\le\Prob(S_n<x)
+\le\Prob(S_n\le x)$，取极限后令 $\delta\downarrow0$
+即得到同一结果。证毕。
+\end{examanswer}
+\AnswerSpace{105mm}
+\ExamPageFill
+\end{document}

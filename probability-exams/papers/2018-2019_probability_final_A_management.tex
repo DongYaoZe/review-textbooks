@@ -1,0 +1,317 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 来源：概率论A试题 201812.pdf；五页扫描，原卷有手写答案。
+% 仅编辑本 paper 及同 ID metadata，严禁更改共享样式。
+\ExamSetup{
+ title={南京大学工程管理学院《概率论》期末试卷A},
+ year={2018—2019},semester={第一学期},kind={期末},
+ date={未注明},teachers={未注明},department={工程管理学院},
+ mode={闭卷},course={概率论},originalyear={未注明},
+ source={概率论A试题 201812.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.04}\fi
+\begin{document}
+\ExamMakeTitle
+\noindent\small 南京大学工程管理学院\quad 年级：\underline{\hspace{13mm}}\quad
+专业：\underline{\hspace{22mm}}\quad 得分：\underline{\hspace{16mm}}\par
+\medskip
+\noindent 以下每题10分，共100分。\par
+\ifexamsolutions\medskip\noindent{\small\heiti 参考解答}\par\fi
+
+\begin{examquestion}{1}{10}
+从$n$双不同的鞋子中任取$2r$（$2r<n$）只，求下列事件发生的概率：
+（1）没有成对的鞋子；（2）恰有两对鞋子；（3）有$r$对鞋子。
+\end{examquestion}
+\begin{examanswer}
+所有取法等可能，总数为$\binom{2n}{2r}$。
+\begin{enumerate}[label=（\arabic*）]
+\item 没有成对：先从$n$双中选$2r$双，再从每双中取左鞋或右鞋，共
+$\binom{n}{2r}2^{2r}$种。因此
+\[
+ \Prob_1=\frac{\binom{n}{2r}2^{2r}}{\binom{2n}{2r}}.
+\]
+\item 恰有两对：先选两双，两双各取左右两只；余下$2r-4$只来自互不相同且
+不属于已选两双的鞋子，故（当$r\ge2$）
+\[
+ \Prob_2=\frac{\binom n2\binom{n-2}{2r-4}2^{2r-4}}
+ {\binom{2n}{2r}}.
+\]
+若$r<2$，此事件不可能，概率为$0$。
+\item 有$r$对：取出的$2r$只必须正好组成$r$个完整的鞋对，只需选择$r$双，
+\[
+ \Prob_3=\frac{\binom nr}{\binom{2n}{2r}}.
+\]
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{50mm}
+
+\begin{examquestion}{2}{10}
+将$A,B,C$三个字母之一输入信道，输出为原字母的概率为$\alpha$，
+而输出为其他一字母的概率都是$\dfrac{1-\alpha}{2}$。
+今将字母串$AAAA,BBBB,CCCC$之一输入信道，输入它们的概率分别为
+$p_1,p_2,p_3$（$p_1+p_2+p_3=1$），已知输出为$ABCA$，
+问输入的是$AAAA$的概率是多少？
+（设信道传输各个字母的工作是相互独立的。）
+\end{examquestion}
+\begin{examanswer}
+设$\beta=(1-\alpha)/2$，令$H_A,H_B,H_C$分别表示输入为
+$AAAA,BBBB,CCCC$，$D$表示输出$ABCA$。
+由逐个字母独立传输，
+\[
+ \Prob(D\mid H_A)=\alpha^2\beta^2,\qquad
+ \Prob(D\mid H_B)=\Prob(D\mid H_C)=\alpha\beta^3.
+\]
+若$\Prob(D)>0$，贝叶斯公式给出
+\begin{align*}
+ \Prob(H_A\mid D)
+ &=\frac{p_1\alpha^2\beta^2}
+ {p_1\alpha^2\beta^2+(p_2+p_3)\alpha\beta^3}\\
+ &=\frac{p_1\alpha}{p_1\alpha+(1-p_1)\beta}
+ =\frac{2\alpha p_1}{(3\alpha-1)p_1+1-\alpha}.
+\end{align*}
+当$\alpha=0$等使输出事件不可能时，上式的条件概率没有定义。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{3}{10}
+随机变量$X$服从泊松分布，分布律为
+\[
+ \Prob(X=k)=\frac{\lambda^k\ee^{-\lambda}}{k!},
+ \qquad \lambda>0,\quad k=0,1,2,\ldots.
+\]
+问$k$为何值时$\Prob(X=k)$达到最大。
+\end{examquestion}
+\begin{examanswer}
+记$p_k=\Prob(X=k)$。当$k\ge0$时
+\[
+ \frac{p_{k+1}}{p_k}=\frac{\lambda}{k+1}.
+\]
+所以$k+1<\lambda$时$p_{k+1}>p_k$，
+$k+1>\lambda$时$p_{k+1}<p_k$，
+$k+1=\lambda$时$p_{k+1}=p_k$。因此：
+若$\lambda$不是整数，最大值唯一地在$k=\lfloor\lambda\rfloor$取得；
+若$\lambda=m$是正整数，最大值在$k=m-1$和$k=m$两处同时取得。
+
+\end{examanswer}
+\AnswerSpace{50mm}
+
+\begin{examquestion}{4}{10}
+设随机变量$(X,Y)$的概率密度为
+\[
+ f(x,y)=\begin{cases}
+ \dfrac12(x+y)\ee^{-(x+y)},&x>0,\ y>0,\\
+ 0,&\text{其他}.
+ \end{cases}
+\]
+（1）$X$和$Y$是否相互独立？（2）求$Z=X+Y$的概率密度。
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=（\arabic*）]
+\item 对$x>0$，
+\begin{align*}
+ f_X(x)&=\int_0^\infty\tfrac12(x+y)\ee^{-(x+y)}\,\dd y
+ =\frac{x+1}{2}\ee^{-x},\\
+ f_Y(y)&=\frac{y+1}{2}\ee^{-y}\qquad(y>0).
+\end{align*}
+但
+$f_X(x)f_Y(y)=\frac14(x+1)(y+1)\ee^{-(x+y)}$
+一般不等于$f(x,y)=\frac12(x+y)\ee^{-(x+y)}$，
+所以$X,Y$不独立。
+\item 因为$X,Y>0$，故$Z>0$；对$z>0$由变换$(x,y)\mapsto(z=x+y,y)$
+（雅可比绝对值为$1$），
+\[
+ f_Z(z)=\int_0^z f(z-y,y)\,\dd y
+ =\int_0^z \frac{z}{2}\ee^{-z}\,\dd y
+ =\frac{z^2}{2}\ee^{-z}.
+\]
+因此$f_Z(z)=\frac12z^2\ee^{-z}$（$z>0$），否则为$0$。
+并可核对$\int_0^\infty \frac12z^2\ee^{-z}\,\dd z=1$。
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{5}{10}
+设随机变量$X_1,\ldots,X_{n+m}$（$n>m$）相互独立、同分布且均值为零，
+方差有限非零，记
+\[
+ S=X_1+\cdots+X_n,\qquad
+ T=X_{m+1}+\cdots+X_{m+n},
+\]
+求$S$和$T$的相关系数$\rho_{ST}$。
+\end{examquestion}
+\begin{examanswer}
+设$\Var(X_i)=\sigma^2\in(0,\infty)$。独立性给出
+\[
+ \Var(S)=n\sigma^2,\qquad \Var(T)=n\sigma^2.
+\]
+两组和式的共同项恰为$X_{m+1},\ldots,X_n$，共$n-m$项；
+其他不同下标项的协方差均为零，故
+\begin{align*}
+ \Cov(S,T)
+ &=\sum_{i=1}^n\sum_{j=m+1}^{m+n}\Cov(X_i,X_j)
+ =\sum_{i=m+1}^n\Var(X_i)
+ =(n-m)\sigma^2.
+\end{align*}
+因此
+\[
+ \rho_{ST}=\frac{\Cov(S,T)}{\sqrt{\Var(S)\Var(T)}}
+ =\frac{(n-m)\sigma^2}{n\sigma^2}=\frac{n-m}{n}.
+\]
+\end{examanswer}
+\AnswerSpace{52mm}
+
+\begin{examquestion}{6}{10}
+从一副52张牌（不含大小王）内抽取3张牌（无放回），记$X$表示选中$A$的张数，
+求$\E[X\mid\text{黑桃}A\text{未抽中}]$。
+\end{examquestion}
+\begin{examanswer}
+记$B$为黑桃$A$未抽中。在$B$发生的条件下，
+三张牌等可能地从剩余51张牌中抽取，其中还有3张$A$。
+故$X\mid B$服从超几何分布，
+\[
+ \Prob(X=k\mid B)=\frac{\binom3k\binom{48}{3-k}}{\binom{51}3},
+ \quad k=0,1,2,3.
+\]
+由超几何分布均值公式，
+\[
+ \E[X\mid B]=3\cdot\frac3{51}=\frac3{17}.
+\]
+也可令$I_j$为第$j$张抽到$A$的指示变量，
+由于$\Prob(I_j=1\mid B)=3/51$，
+利用期望的线性性同样得到
+$\E[X\mid B]=\sum_{j=1}^3\E[I_j\mid B]=3/17$。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{7}{10}
+设某箱子中有两种灯泡，第$i$种灯泡的寿命均值为$\mu_i$，
+标准差为$\sigma_i$，$i=1,2$。
+现从箱中随机抽取一灯泡，抽到第一种的概率为$p$，
+抽到第二种的概率为$1-p$，记抽出的灯泡寿命为$X$，
+求（1）$\E[X]$，（2）$\Var[X]$。
+\end{examquestion}
+\begin{examanswer}
+设$J\in\{1,2\}$指灯泡种类，则
+$\Prob(J=1)=p,\Prob(J=2)=1-p$，
+$\E[X\mid J=i]=\mu_i$、$\Var(X\mid J=i)=\sigma_i^2$。
+\begin{enumerate}[label=（\arabic*）]
+\item 由全期望公式，
+\[
+ \E[X]=\E[\E(X\mid J)]=p\mu_1+(1-p)\mu_2.
+\]
+\item 由全方差公式，
+\[
+ \Var(X)=\E[\Var(X\mid J)]+\Var(\E[X\mid J]).
+\]
+其中
+\begin{align*}
+ \E[\Var(X\mid J)]&=p\sigma_1^2+(1-p)\sigma_2^2,\\
+ \Var(\E[X\mid J])
+ &=p\mu_1^2+(1-p)\mu_2^2-
+   [p\mu_1+(1-p)\mu_2]^2\\
+ &=p(1-p)(\mu_1-\mu_2)^2.
+\end{align*}
+综上，
+\[
+ \Var(X)=p\sigma_1^2+(1-p)\sigma_2^2
+ +p(1-p)(\mu_1-\mu_2)^2.
+\]
+
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{55mm}
+
+\begin{examquestion}{8}{10}
+设$X_1,X_2,\ldots,X_n$相互独立，服从相同的分布$N(0,\sigma^2)$，
+求$\displaystyle\bar X=\frac1n\sum_{k=1}^nX_k$的特征函数。
+\end{examquestion}
+\begin{examanswer}
+对$X_k\sim N(0,\sigma^2)$，定义特征函数
+$\varphi_{X_k}(t)=\E[\ee^{\ii tX_k}]$，其值为
+\[
+ \varphi_{X_k}(t)=\exp\left(-\frac{\sigma^2t^2}{2}\right).
+\]
+利用独立性及特征函数的缩放性质，
+\begin{align*}
+ \varphi_{\bar X}(t)
+ &=\E\left[\exp\left(\ii t\frac1n\sum_{k=1}^nX_k\right)\right]\\
+ &=\prod_{k=1}^n\E\left[\exp\left(\ii\frac{t}{n}X_k\right)\right]
+ =\prod_{k=1}^n\varphi_{X_k}(t/n)\\
+ &=\left[\exp\left(-\frac{\sigma^2t^2}{2n^2}\right)\right]^n
+ =\exp\left(-\frac{\sigma^2t^2}{2n}\right).
+\end{align*}
+与$\bar X\sim N(0,\sigma^2/n)$一致。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{9}{10}
+设随机变量$X$服从参数为$\lambda>0$的指数分布，
+其密度为
+\[
+ f_X(x)=\begin{cases}\lambda\ee^{-\lambda x},&x>0,\\0,&x\le0.\end{cases}
+\]
+求$X$的特征函数、数学期望和二阶原点矩。
+\end{examquestion}
+\begin{examanswer}
+对实数$t$，按特征函数的定义，
+\begin{align*}
+ \varphi_X(t)
+ &=\E[\ee^{\ii tX}]
+ =\int_0^\infty\ee^{\ii tx}\lambda\ee^{-\lambda x}\,\dd x\\
+ &=\lambda\int_0^\infty\ee^{-(\lambda-\ii t)x}\,\dd x
+ =\frac{\lambda}{\lambda-\ii t}.
+\end{align*}
+这里$\lambda>0$保证积分在无穷远处收敛。
+由$\varphi_X'(0)=\ii\E X$、$\varphi_X''(0)=-\E X^2$，
+以及
+\[
+ \varphi_X'(t)=\frac{\ii\lambda}{(\lambda-\ii t)^2},\qquad
+ \varphi_X''(t)=\frac{-2\lambda}{(\lambda-\ii t)^3},
+\]
+可得
+\[
+ \E X=\frac1\lambda,\qquad
+ \E X^2=\frac2{\lambda^2},\qquad
+ \Var(X)=\E X^2-(\E X)^2=\frac1{\lambda^2}.
+\]
+\end{examanswer}
+\AnswerSpace{65mm}
+
+\begin{examquestion}{10}{10}
+设随机变量$X_1,\ldots,X_{52}$独立同分布，
+且$\E X_i=2.2$、$\Var(X_i)=1.4^2$。
+记$\bar X=\frac1{52}\sum_{i=1}^{52}X_i$。
+用中心极限定理近似求
+（1）$\Prob(\bar X<2)$；
+（2）$\Prob\bigl(\sum_{i=1}^{52}X_i<100\bigr)$。
+\end{examquestion}
+\begin{examanswer}
+记$S=\sum_{i=1}^{52}X_i$，则
+\[
+ \E S=52\times2.2=114.4,\qquad
+ \Var(S)=52\times1.4^2.
+\]
+由中心极限定理作正态近似，
+\[
+ Z=\frac{S-114.4}{1.4\sqrt{52}}\approx N(0,1).
+\]
+设$\Phi$为标准正态分布函数。
+\begin{enumerate}[label=（\arabic*）]
+\item 因为$\bar X=S/52$，所以
+\begin{align*}
+ \Prob(\bar X<2)&=\Prob(S<104)\\
+ &\approx\Phi\left(\frac{104-114.4}{1.4\sqrt{52}}\right)
+ =\Phi(-1.0302)\approx0.1515.
+\end{align*}
+\item 同理，
+\begin{align*}
+ \Prob(S<100)
+ &\approx\Phi\left(\frac{100-114.4}{1.4\sqrt{52}}\right)\\
+ &=\Phi(-1.4264)\approx0.0769.
+\end{align*}
+\end{enumerate}
+题设只给出了均值、方差，因此这里得到的是正态近似值。
+\end{examanswer}
+\AnswerSpace{55mm}
+\end{document}

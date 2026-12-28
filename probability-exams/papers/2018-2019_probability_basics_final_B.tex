@@ -1,0 +1,390 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\ExamSetup{
+ title={《概率论基础》期末试卷 B},
+ year={2018--2019},semester={第二学期},kind={期末},
+ date={未注明},teachers={未注明},department={未注明},
+ mode={未注明},course={概率论基础},
+ originalyear={未注明},source={19B.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.07}\fi
+\begin{document}
+\begin{center}{\large 南京大学}\end{center}
+\vspace{-6mm}
+\ExamMakeTitleMinimal
+\begin{center}\small 本试卷共 5 页；考试时间 120 分钟；\end{center}
+\smallskip
+\noindent 院系\underline{\hspace{27mm}}\quad 班级\underline{\hspace{21mm}}\quad
+学号\underline{\hspace{29mm}}\quad 姓名\underline{\hspace{21mm}}\par\medskip
+\begingroup\small\renewcommand{\arraystretch}{1.35}
+\noindent\begin{tabularx}{\textwidth}{|c|*{9}{>{\centering\arraybackslash}X|}}
+\hline 题号 & 一 & 二 & 三 & 四 & 五 & 六 & 七 & 八 & 总分\\\hline
+得分 & & & & & & & & & \\\hline
+\end{tabularx}\endgroup\par\smallskip
+{\footnotesize\noindent 自觉遵守考试规则，诚信考试，绝不作弊；装订线内不要答题。\par}
+\bigskip
+
+\begin{examquestion}{一}{20}
+简答题：
+\begin{enumerate}[label=（\arabic*）,leftmargin=3.3em]
+\item 叙述随机变量序列依分布收敛，依概率收敛，几乎必然收敛的概念，
+并说明他们之间的强弱关系。
+\item 叙述独立同分布情形的大数定律。
+\item 叙述林德伯格--莱维中心极限定理。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=（\arabic*）]
+\item 设 $X_1,X_2,\ldots$ 和 $X$ 是随机变量，其分布函数分别为
+$F_{X_n},F_X$。
+\textbf{依分布收敛} $X_n\xrightarrow{\mathrm d}X$ 指对 $F_X$
+的所有连续点 $x$，成立
+\[
+\lim_{n\to\infty}F_{X_n}(x)=F_X(x).
+\]
+\textbf{依概率收敛} $X_n\xrightarrow{\Prob}X$ 指任意
+$\varepsilon>0$，均有
+\[
+\lim_{n\to\infty}\Prob(|X_n-X|>\varepsilon)=0.
+\]
+\textbf{几乎必然收敛} $X_n\xrightarrow{\mathrm{a.s.}}X$ 指
+\[
+\Prob\bigl(\{\omega:\lim_{n\to\infty}X_n(\omega)=X(\omega)\}\bigr)=1.
+\]
+三者满足
+\[
+X_n\xrightarrow{\mathrm{a.s.}}X
+\ \Longrightarrow\
+X_n\xrightarrow{\Prob}X
+\ \Longrightarrow\
+X_n\xrightarrow{\mathrm d}X.
+\]
+一般不能逆推。
+例如取相互独立的 $A_n$ 且 $\Prob(A_n)=1/n$，
+令 $X_n=\mathbf1_{A_n}$，则 $X_n\xrightarrow{\Prob}0$，
+但由第二 Borel--Cantelli 引理 $A_n$ 无穷多次发生，
+故并不几乎必然收敛到 $0$。
+又令 $Z\sim N(0,1)$，$X_n=Z$，$X=-Z$，
+则 $X_n$ 与 $X$ 同分布，但
+$\Prob(|X_n-X|>\varepsilon)=\Prob(2|Z|>\varepsilon)>0$。
+当极限为常数 $c$ 时，
+$X_n\xrightarrow{\mathrm d}c$ 与
+$X_n\xrightarrow{\Prob}c$ 等价，这是一个特殊情形。
+\item \textbf{独立同分布情形的大数定律：}
+设 $X_1,X_2,\ldots$ 独立同分布，且
+$\E|X_1|<\infty$，记 $\mu=\E X_1$，
+$\overline X_n=n^{-1}\sum_{i=1}^nX_i$，
+则强大数定律断言
+\[
+\overline X_n\xrightarrow{\mathrm{a.s.}}\mu,
+\]
+因而也满足弱大数定律
+$\overline X_n\xrightarrow{\Prob}\mu$。
+若再有 $\Var X_1=\sigma^2<\infty$，则可由
+\[
+\Var(\overline X_n)=\frac{\sigma^2}{n},\qquad
+\Prob(|\overline X_n-\mu|>\varepsilon)
+\le\frac{\sigma^2}{n\varepsilon^2}\to0
+\]
+直接证明弱大数定律。
+\item \textbf{林德伯格--莱维中心极限定理：}
+若 $X_1,X_2,\ldots$ 独立同分布，
+$\E X_i=\mu$，
+$0<\Var X_i=\sigma^2<\infty$，则
+\[
+\frac{\sum_{i=1}^nX_i-n\mu}{\sigma\sqrt n}
+=\frac{\sqrt n\,(\overline X_n-\mu)}{\sigma}
+\xrightarrow{\mathrm d}N(0,1),
+\]
+即对任意 $x\in\mathbb R$，
+\[
+\lim_{n\to\infty}
+\Prob\!\left(\frac{\sqrt n\,(\overline X_n-\mu)}
+{\sigma}\le x\right)=\Phi(x).
+\]
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{二}{10}
+设随机向量 $(X,Y)$ 的联合密度函数为
+\[
+p(x,y)=
+\begin{cases}
+2-x-y,&0<x<1,\ 0<y<1,\\
+0,&\text{其他}.
+\end{cases}
+\]
+求 $\mathbb P(X>2Y)$。
+\end{examquestion}
+\begin{examanswer}
+在单位正方形 $(0,1)^2$ 中，事件 $X>2Y$
+对应三角形
+$0<x<1,\ 0<y<x/2$。故由联合密度积分得
+\begin{align*}
+\Prob(X>2Y)
+&=\int_0^1\int_0^{x/2}(2-x-y)\,\dd y\,\dd x\\
+&=\int_0^1\left[(2-x)y-\frac{y^2}{2}
+   \right]_{y=0}^{x/2}\dd x\\
+&=\int_0^1\left(x-\frac{5x^2}{8}\right)\dd x
+=\left[\frac{x^2}{2}-\frac{5x^3}{24}\right]_0^1\\
+&=\frac12-\frac5{24}=\boxed{\frac7{24}}.
+\end{align*}
+联合密度确为合法密度：
+$\int_0^1\!\int_0^1(2-x-y)\,\dd y\,\dd x=1$。
+\end{examanswer}
+\ExamPageFill
+\begin{examquestion}{三}{10}
+设 $\{X_n\}$ 是一列独立同分布的随机变量且
+$X_1\sim U(0,1)$。令
+\[
+Z_n=\left(\prod_{i=1}^{n}X_i\right)^{\frac1n}.
+\]
+证明存在常数 $C$，使得
+$Z_n\xrightarrow{\mathrm P}C$。
+\end{examquestion}
+\begin{examanswer}
+由于 $X_i\sim U(0,1)$，可知 $0<X_i<1$ 几乎处处，
+所以 $Y_i=\log X_i$ 有定义且独立同分布。计算其期望：
+\[
+\E Y_i=\int_0^1\log x\,\dd x
+=\bigl[x\log x-x\bigr]_{0}^{1}=-1,
+\]
+且
+$\E|Y_i|=\int_0^1(-\log x)\,\dd x=1<\infty$。
+由独立同分布强大数定律，
+\[
+\frac1n\sum_{i=1}^n\log X_i
+\xrightarrow{\mathrm{a.s.}}-1.
+\]
+注意到
+\[
+Z_n
+=\exp\left(\frac1n\sum_{i=1}^n\log X_i\right).
+\]
+由于指数函数连续，连续映射定理给出
+$Z_n\xrightarrow{\mathrm{a.s.}}\ee^{-1}$，
+因而也依概率收敛。故取
+\[
+\boxed{C=\ee^{-1}}.
+\]
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{四}{10}
+设 $X$ 和 $Y$ 独立，其中 $X$ 的分布列为
+\[
+\mathbb P(X=1)=1-\mathbb P(X=2)=0.3,
+\]
+$Y$ 的密度函数为 $p(x)$，求随机变量
+$U=X+Y$ 的概率密度函数 $g(x)$。
+\end{examquestion}
+\begin{examanswer}
+由题意
+$\Prob(X=1)=0.3$，$\Prob(X=2)=0.7$。
+对任意实数 $u$，按 $X$ 的取值分类，并利用 $X$ 与 $Y$
+独立，
+\begin{align*}
+F_U(u)
+&=\Prob(X+Y\le u)\\
+&=\sum_{k=1}^{2}\Prob(X=k)\Prob(Y\le u-k)\\
+&=0.3F_Y(u-1)+0.7F_Y(u-2).
+\end{align*}
+由于 $Y$ 有密度 $p$，故在几乎处处对 $u$ 求导，
+得到
+\[
+\boxed{g(u)=0.3\,p(u-1)+0.7\,p(u-2).}
+\]
+验证其积分为一：
+\[
+\int_{\mathbb R}g(u)\,\dd u
+=0.3\int_{\mathbb R}p(t)\,\dd t+
+0.7\int_{\mathbb R}p(t)\,\dd t=1.
+\]
+这与离散变量分布对连续变量密度的加权平移卷积一致。
+\end{examanswer}
+\ExamPageFill
+
+\begin{examquestion}{五}{10}
+设 $\xi$ 为一非负随机变量，$p>0$，证明：
+\[
+\mathbb E\xi^{p}
+=p\int_0^\infty y^{p-1}\mathbb P(\xi>y)\,\mathrm dy.
+\]
+\end{examquestion}
+\begin{examanswer}
+由 $\xi\ge0$、$p>0$，
+\[
+\xi^p=\int_0^\xi p\,y^{p-1}\,\dd y
+=\int_0^\infty p\,y^{p-1}
+\mathbf1_{\{\xi>y\}}\,\dd y.
+\]
+对两端取期望。因为被积函数非负，可以使用 Tonelli 定理交换
+期望与积分，因此
+\begin{align*}
+\E\xi^p
+&=\E\left[\int_0^\infty
+p\,y^{p-1}\mathbf1_{\{\xi>y\}}\,\dd y\right]\\
+&=\int_0^\infty
+p\,y^{p-1}\E\mathbf1_{\{\xi>y\}}\,\dd y\\
+&=p\int_0^\infty y^{p-1}\Prob(\xi>y)\,\dd y.
+\end{align*}
+其中 $\E\mathbf1_{\{\xi>y\}}=\Prob(\xi>y)$。
+上述推导对 $\E\xi^p=+\infty$ 的情形同样成立。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{六}{10}
+假定 $X\sim P(\lambda_1)$，$Y\sim P(\lambda_2)$，
+且 $X$ 与 $Y$ 相互独立。证明
+\[
+X+Y\sim P(\lambda_1+\lambda_2).
+\]
+\end{examquestion}
+\begin{examanswer}
+此处 $P(\lambda)$ 表示参数为 $\lambda$ 的 Poisson 分布。
+由独立性，对于任意非负整数 $k$，
+\begin{align*}
+\Prob(X+Y=k)
+&=\sum_{j=0}^{k}\Prob(X=j)\Prob(Y=k-j)\\
+&=\sum_{j=0}^{k}
+ \frac{\ee^{-\lambda_1}\lambda_1^{j}}{j!}
+ \frac{\ee^{-\lambda_2}\lambda_2^{k-j}}{(k-j)!}\\
+&=\frac{\ee^{-(\lambda_1+\lambda_2)}}{k!}
+ \sum_{j=0}^{k}\binom{k}{j}\lambda_1^j\lambda_2^{k-j}\\
+&=\frac{\ee^{-(\lambda_1+\lambda_2)}}{k!}
+ (\lambda_1+\lambda_2)^k.
+\end{align*}
+这是参数为 $\lambda_1+\lambda_2$ 的 Poisson 分布概率质量函数，
+因此
+\[
+\boxed{X+Y\sim P(\lambda_1+\lambda_2).}
+\]
+\end{examanswer}
+\ExamPageFill
+\begin{examquestion}{七}{15}
+某车间有同型号的机床 $200$ 台，在 $1$ 小时内每台机床
+约有 $70\%$ 的时间是工作的。假定个机床工作是相互独立的，
+工作时每台机床需要供电功率 $15$ 千瓦。问至少需要多大的供电功率才可以
+有 $95\%$ 的可能性保证此车间正常生产？
+（$\Phi(1.645)=0.95$）
+\end{examquestion}
+\begin{examanswer}
+按题意将某时刻每台机床的运行状态视为独立的 Bernoulli
+随机变量，运行概率 $p=0.7$。设同时工作的机床台数为
+$N$，则
+\[
+N\sim\mathrm{Bin}(200,0.7),\quad
+\E N=200\times0.7=140,\quad
+\Var N=200\times0.7\times0.3=42.
+\]
+若可用功率能支持至多 $m$ 台同时工作，
+正常生产的保障概率为 $\Prob(N\le m)$。
+所以应选满足
+\[
+\Prob(N\le m)=
+\sum_{k=0}^{m}\binom{200}{k}
+0.7^k0.3^{200-k}\ge0.95
+\]
+的最小整数 $m$。
+用二项分布精确计算，
+\[
+\Prob(N\le150)\approx0.949408<0.95,\qquad
+\Prob(N\le151)\approx0.964052>0.95.
+\]
+故最少应按 $m=151$ 台机床同时运行配置，
+所需电功率为
+\[
+\boxed{151\times15=2265\ \mathrm{kW}.}
+\]
+用正态分位数校验：
+\[
+m\approx140+1.645\sqrt{42}\approx150.66,
+\]
+取整得到 $m=151$，与精确二项计算一致。
+
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+
+\begin{examquestion}{八}{15}
+假定 $\{X_n\}$ 为两两不相关的随机变量序列，且满足
+\[
+\sum_{n=1}^\infty nD(X_n)<\infty.
+\]
+证明
+\[
+S_n=\sum_{i=1}^{n}(X_i-\mathbb EX_i)
+\]
+几乎必然收敛。
+\end{examquestion}
+\begin{examanswer}
+记 $Y_i=X_i-\E X_i$、$v_i=D(X_i)$，则
+$\E Y_i=0$，$\E Y_i^2=v_i$。由两两不相关性，
+$\E(Y_iY_j)=0$（$i\ne j$），从而
+\[
+\E\left|\sum_{i=a}^{b}Y_i\right|^2
+=\sum_{i=a}^{b}v_i.
+\]
+因 $\sum_{i=1}^\infty iv_i<\infty$，
+可得 $\sum_i v_i<\infty$。因此
+$S_n=\sum_{i=1}^nY_i$ 在 $L^2$ 中构成 Cauchy 列，
+故存在 $S\in L^2$ 使 $S_n\to S$ 于 $L^2$，
+而且
+\[
+\E|S-S_n|^2=\sum_{i>n}v_i.
+\]
+
+\textbf{（一）证明子列 $S_{2^m}$ 几乎必然收敛。}
+由 Tonelli 定理，
+\begin{align*}
+\sum_{m=0}^\infty\E|S-S_{2^m}|^2
+&=\sum_{m=0}^\infty\sum_{i>2^m}v_i\\
+&=\sum_{i=2}^\infty
+\#\{m\ge0:2^m<i\}\,v_i\\
+&\le\sum_{i=2}^\infty(1+\log_2 i)v_i<\infty.
+\end{align*}
+所以 $\sum_m|S-S_{2^m}|^2<\infty$ 几乎必然，
+从而 $S_{2^m}\to S$ 几乎必然。
+
+\textbf{（二）控制二进制区间中的部分和。}
+对 $m\ge0$，定义
+\[
+M_m=\max_{2^m<k\le2^{m+1}}
+\left|\sum_{i=2^m+1}^{k}Y_i\right|.
+\]
+将每个前缀区间分解为至多 $m+1$ 个不交的二进制区间。
+由 Cauchy--Schwarz 不等式和不同 $Y_i$ 的正交性，
+得到正交随机变量的最大值估计
+\[
+\E M_m^2\le (m+1)^2
+\sum_{i=2^m+1}^{2^{m+1}}v_i.
+\]
+具体地，每个层级的区间组成一个不交分割，其方差之和
+不超过本块 $\sum v_i$；对最多 $m+1$ 个层级应用
+Cauchy--Schwarz，再对所有层级求和即得到该界。
+由于 $(m+1)^2\le C2^m$（取某常数 $C>0$），
+\[
+\sum_{m=0}^\infty\E M_m^2
+\le C\sum_{m=0}^\infty
+2^m\sum_{i=2^m+1}^{2^{m+1}}v_i
+\le C\sum_{i=2}^\infty iv_i<\infty.
+\]
+故由 Tonelli 定理，$\sum_m M_m^2<\infty$
+几乎必然，特别地 $M_m\to0$ 几乎必然。
+
+对任意 $2^m<n\le2^{m+1}$，
+\[
+|S_n-S|\le |S_{2^m}-S|+M_m
+\xrightarrow[m\to\infty]{}0
+\quad\text{几乎必然}.
+\]
+因此
+\[
+\boxed{S_n=\sum_{i=1}^n(X_i-\E X_i)
+\xrightarrow{\mathrm{a.s.}}S.}
+\]
+\end{examanswer}
+\ExamPageFill
+\end{document}

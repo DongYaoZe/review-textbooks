@@ -1,0 +1,262 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 来源：20A宋.pdf。
+\ExamSetup{
+ title={《概率论基础》期末试卷},year={2019/2020},semester={第二学期},
+ kind={期末},date={未注明},teachers={未注明},department={未注明},
+ mode={未注明},course={概率论基础},originalyear={未注明},source={20A宋.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.06}\fi
+\begin{document}
+\begin{center}
+{\heiti\large 南京大学 2019--2020 学年第二学期\par}
+\vspace{2mm}
+{\heiti\fontsize{16}{23}\selectfont 《概率论基础》期末试卷\par}
+\vspace{1mm}{\small \ifexamsolutions 考试时间 120 分钟\else 本试卷共 6 页；考试时间 120 分钟\fi\par}
+\end{center}
+\hrule\vspace{2mm}
+\noindent\small 院系\ \underline{\makebox[21mm]{}}\quad
+班级\ \underline{\makebox[21mm]{}}\quad
+学号\ \underline{\makebox[33mm]{}}\quad
+姓名\ \underline{\makebox[26mm]{}}\normalsize\par
+\vspace{3mm}
+\noindent\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{12mm}|*{9}{>{\centering\arraybackslash}X|}}
+\hline 题号 & 一 & 二 & 三 & 四 & 五 & 六 & 七 & 八 & 总分 \\\hline
+得分 & & & & & & & & & \\\hline
+\end{tabularx}\vspace{2mm}
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+\begin{examquestion}{一}{20}
+简答题：
+\begin{enumerate}[label=（\arabic*）]
+\item 叙述随机变量序列依分布收敛、依概率收敛、几乎必然收敛的概念，并说明它们之间的强弱关系。
+\item 叙述林德伯格--勒维中心极限定理。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\textbf{（1）} 设 $X_n$ 与 $X$ 的分布函数分别为 $F_n$ 和 $F$；对于依概率收敛及几乎必然收敛，随机变量定义在同一概率空间上。
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{依分布收敛} $X_n\xrightarrow{d}X$：对 $F$ 的每一个连续点 $x$，
+$F_n(x)\to F(x)$。
+\item \textbf{依概率收敛} $X_n\xrightarrow{P}X$：对每个 $\varepsilon>0$，
+$P(|X_n-X|>\varepsilon)\to0$。
+\item \textbf{几乎必然收敛} $X_n\xrightarrow{\mathrm{a.s.}}X$：
+$P(\{\omega:X_n(\omega)\to X(\omega)\})=1$。
+\end{enumerate}
+三者强弱关系为
+\[
+ X_n\xrightarrow{\mathrm{a.s.}}X
+ \quad\Longrightarrow\quad X_n\xrightarrow{P}X
+ \quad\Longrightarrow\quad X_n\xrightarrow{d}X.
+\]
+一般而言反向不成立；如果分布收敛的极限是常数，则依分布收敛等价于依概率收敛到该常数。
+
+\textbf{（2）} \textbf{Lindeberg--Lévy 中心极限定理：}
+若 $X_1,X_2,\ldots$ 独立同分布，$EX_1=\mu$、
+$\operatorname{Var}(X_1)=\sigma^2\in(0,\infty)$，则
+\[
+ \frac{\sum_{i=1}^n X_i-n\mu}{\sigma\sqrt n}
+ \xrightarrow{d} N(0,1),
+\]
+即对任意 $x\in\mathbb R$，
+$P\!\left((\sum_{i=1}^nX_i-n\mu)/(\sigma\sqrt n)\le x\right)\to\Phi(x)$。
+\end{examanswer}
+\AnswerSpace{30mm}
+\begin{examquestion}{二}{10}
+设 $X\sim N(0,1)$，$Y\sim P(\lambda)$，$\lambda>0$，且 $X$ 与 $Y$ 独立。
+求 $Z=X+Y$ 的密度。
+\end{examquestion}
+\begin{examanswer}
+条件于 $Y=k$ 时，$Z=k+X\sim N(k,1)$，条件密度为
+$f_{Z\mid Y=k}(z)=(2\pi)^{-1/2}\exp[-(z-k)^2/2]$。
+又 $P(Y=k)=\ee^{-\lambda}\lambda^k/k!$，故由全概率公式
+\[
+ f_Z(z)=\sum_{k=0}^{\infty}P(Y=k)f_{Z\mid Y=k}(z)
+ =\frac{\ee^{-\lambda}}{\sqrt{2\pi}}
+   \sum_{k=0}^{\infty}\frac{\lambda^k}{k!}
+      \exp\!\left(-\frac{(z-k)^2}{2}\right),
+ \quad z\in\mathbb R.
+\]
+这是一个以 Poisson 概率为权重的正态混合密度，其非负性和积分为 $1$ 由权重和为 $1$ 保证。
+\end{examanswer}
+\AnswerSpace{25mm}\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{三}{10}
+一只口袋中有 $N-1$ 只黑球和 $1$ 只白球，每次从袋中随机摸出 $1$ 球
+（不放回），同时再将 $1$ 黑球放入袋中。
+求第 $k$ 次摸到黑球的概率。
+\end{examquestion}
+\begin{examanswer}
+此过程每轮结束后袋中始终有 $N$ 只球。
+在白球尚未被摸出时，每轮摸到白球的条件概率为 $1/N$，
+摸到黑球的条件概率为 $(N-1)/N$；
+一旦白球被摸出，它不会再放回，之后每次都摸到黑球。
+故第 $k$ 次摸到\textbf{白球}必须前 $k-1$ 次均未摸到白球，再在第 $k$ 次摸到白球：
+\[
+ P(\text{第 }k\text{ 次摸到白球})
+  =\left(\frac{N-1}{N}\right)^{k-1}\frac1N.
+\]
+取补事件得到
+\[
+ P(\text{第 }k\text{ 次摸到黑球})
+ =1-\frac1N\left(1-\frac1N\right)^{k-1},\qquad k=1,2,\ldots.
+\]
+在 $k=1$ 时退化为 $(N-1)/N$，与初始构成一致。
+\end{examanswer}
+\AnswerSpace{45mm}\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{四}{10}
+已知随机向量 $(X,Y)$ 的联合密度为
+\[
+ p(x,y)=\begin{cases}
+ \ee^{-(x+y)},&x,y>0,\\
+ 0,&\text{其它}.
+ \end{cases}
+\]
+求 $X/Y$ 的密度函数。
+\end{examquestion}
+\begin{examanswer}
+令 $U=X/Y$、$V=Y$。由于原密度仅在 $x,y>0$ 非零，
+变换的定义域为 $u,v>0$，反变换为
+$x=uv$、$y=v$，Jacobian 行列式的绝对值为 $v$。
+于是
+\[
+ f_{U,V}(u,v)=v\ee^{-v(1+u)},\qquad u,v>0.
+\]
+积分消去 $v$，得
+\[
+ f_U(u)=\int_0^\infty v\ee^{-(1+u)v}\,\dd v
+ =\frac1{(1+u)^2},\qquad u>0,
+\]
+其中用到 $\int_0^\infty v\ee^{-av}\,\dd v=1/a^2$（$a>0$）。
+所以
+\[
+ f_{X/Y}(u)=\begin{cases}(1+u)^{-2},&u>0,\\0,&u\le0.\end{cases}
+\]
+\end{examanswer}
+\AnswerSpace{35mm}
+\begin{examquestion}{五}{10}
+保险公司认为人可以分为两类，一类容易出事故，另一类不容易出事故。
+统计表明，一个易出事故者一年内发生事故的概率为 $0.4$，
+而对一个不易出事故的人来说，这个概率为 $0.2$。
+若假定易出事故者占总人口的比例为 $30\%$，现有一人来投保，求：
+\begin{enumerate}[label=（\arabic*）]
+\item 他购买保单后一年内将出事故的概率；
+\item 若他在购买保单一年内出了事故，求他是易出事故者的概率。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+设 $H$ 表示“易出事故者”，$A$ 表示“一年内发生事故”，
+则 $P(H)=0.3$、$P(A\mid H)=0.4$、$P(A\mid H^c)=0.2$。
+\begin{enumerate}[label=（\arabic*）]
+\item 由全概率公式
+\[
+ P(A)=0.4\times0.3+0.2\times0.7=0.26.
+\]
+\item 由 Bayes 公式
+\[
+ P(H\mid A)=\frac{P(A\mid H)P(H)}{P(A)}
+ =\frac{0.4\times0.3}{0.26}=\frac6{13}\approx0.461538.
+\]
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{30mm}\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{六}{15}
+设 $(\xi,\eta)$ 服从单位圆盘上的均匀分布，讨论 $\xi$ 与 $\eta$ 的
+线性相关性和独立性。
+\end{examquestion}
+\begin{examanswer}
+联合密度为
+\[
+ f_{\xi,\eta}(x,y)=\begin{cases}
+ 1/\pi,&x^2+y^2\le1,\\0,&\text{其它}.
+ \end{cases}
+\]
+由关于 $x$ 轴、$y$ 轴的对称性，
+$E\xi=E\eta=0$，$E(\xi\eta)=0$，所以
+\[
+ \operatorname{Cov}(\xi,\eta)=E(\xi\eta)-E\xi E\eta=0.
+\]
+又 $\operatorname{Var}(\xi)=\operatorname{Var}(\eta)=1/4>0$
+（例如极坐标积分 $E(\xi^2)=\pi^{-1}\int_0^{2\pi}\cos^2\theta\,\dd\theta
+\int_0^1r^3\,\dd r=1/4$）。因此相关系数
+$\rho_{\xi,\eta}=0$，二者\textbf{线性不相关}。
+
+但它们\textbf{并不独立}。确实，取 $a=0.8$，
+由于 $0.8^2+0.8^2>1$，有
+$P(\xi>a,\eta>a)=0$；另一方面单位圆盘与
+$\{x>a\}$、$\{y>a\}$ 的交集都有正面积，
+故 $P(\xi>a)>0$ 与 $P(\eta>a)>0$。
+这与独立性所要求的
+$P(\xi>a,\eta>a)=P(\xi>a)P(\eta>a)>0$ 矛盾。
+\end{examanswer}
+\AnswerSpace{80mm}\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{七}{10}
+一个复杂系统由 $100$ 个相互独立工作的部件组成，每个部件正常工作的概率为 $0.9$。
+已知整个系统中至少有 $85$ 个部件正常工作时系统才正常工作。
+试求系统正常工作的概率。
+
+（$\Phi(1.83)=0.9656$，$\Phi(1.67)=0.9525$）
+\end{examquestion}
+\begin{examanswer}
+设 $S$ 是正常工作的部件数，则
+$S\sim B(100,0.9)$，其均值为 $90$，方差为 $100\times0.9\times0.1=9$，
+标准差为 $3$。所求精确概率为
+\[
+ P(S\ge85)=\sum_{k=85}^{100}\binom{100}{k}(0.9)^k(0.1)^{100-k}
+ \approx0.9601095.
+\]
+使用正态近似，并作连续性校正：
+\[
+ P(S\ge85)\approx P\!\left(N(90,9)>84.5\right)
+ =\Phi\!\left(\frac{90-84.5}{3}\right)
+ \approx\Phi(1.83)=0.9656.
+\]
+
+\end{examanswer}
+\AnswerSpace{85mm}\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{八}{15}
+袋中有 $N$ 卡片，各记以数字 $Y_1,Y_2,\ldots,Y_N$，
+不放回地从中抽出 $n$ 张，求其和的数学期望和方差。
+\end{examquestion}
+\begin{examanswer}
+令 $I_i$ 是第 $i$ 张卡片被抽中的指示变量，
+$S=\sum_{i=1}^N Y_i I_i$ 为抽到的 $n$ 张卡片数字之和。
+若 $1\le n\le N$，由等可能不放回抽样，
+\[
+ EI_i=\frac nN,\quad
+ \operatorname{Var}(I_i)=\frac{n(N-n)}{N^2},\quad
+ E(I_iI_j)=\frac{n(n-1)}{N(N-1)}\ (i\ne j).
+\]
+因此对 $i\ne j$，
+\[
+ \operatorname{Cov}(I_i,I_j)
+ =\frac{n(n-1)}{N(N-1)}-\frac{n^2}{N^2}
+ =-\frac{n(N-n)}{N^2(N-1)}.
+\]
+由线性性，设总体均值
+$\overline Y=N^{-1}\sum_{i=1}^N Y_i$，有
+\[
+ ES=\sum_{i=1}^NY_i\,EI_i=n\overline Y
+ =\frac nN\sum_{i=1}^N Y_i.
+\]
+用方差的双重求和公式，
+\begin{align*}
+ \operatorname{Var}(S)
+ &=\sum_iY_i^2\operatorname{Var}(I_i)
+ +2\sum_{i<j}Y_iY_j\operatorname{Cov}(I_i,I_j)\\
+ &=\frac{n(N-n)}{N(N-1)}\left(
+ \sum_{i=1}^N Y_i^2-\frac1N\Bigl(\sum_{i=1}^NY_i\Bigr)^2\right)\\
+ &=\frac{n(N-n)}{N(N-1)}\sum_{i=1}^N(Y_i-\overline Y)^2.
+\end{align*}
+若用总体方差 $\sigma_N^2=N^{-1}\sum_i(Y_i-\overline Y)^2$，
+则 $\operatorname{Var}(S)=\frac{n(N-n)}{N-1}\sigma_N^2$。
+上式假设 $N\ge2$；当 $N=1$ 时，$S=Y_1$ 恒定，方差为 $0$。
+\end{examanswer}
+\AnswerSpace{95mm}\ExamPageFill
+\end{document}

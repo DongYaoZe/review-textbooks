@@ -1,0 +1,334 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\ExamSetup{
+ title={《概率论与数理统计》期中试卷},
+ year={2025/2026},semester={第一学期},kind={期中},
+ date={未注明},teachers={未注明},department={未注明},
+ mode={未注明},course={概率论与数理统计},
+ originalyear={未注明},source={25-26概率论与数理统计期中考试.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.05}\fi
+
+\makeatletter
+\newcommand{\ExamOriginalHeading}{%
+ \begin{center}
+  {\heiti\fontsize{16}{23}\selectfont\ex@title\par}
+ \end{center}
+ \vspace{-1mm}
+ {\small
+ \noindent\ex@year\quad 学年\ex@semester
+ \hfill 院系\underline{\makebox[25mm]{}}
+ \hfill 任课老师\underline{\makebox[23mm]{}}\par
+ \noindent 学号\underline{\makebox[42mm]{}}
+ \hfill 姓名\underline{\makebox[31mm]{}}
+ \hfill 考试成绩\underline{\makebox[27mm]{}}\par}
+ \vspace{2mm}
+}
+\makeatother
+\begin{document}
+\ifexamsolutions\else\vspace*{18mm}\fi
+\ExamOriginalHeading
+\ExamScoreTableCustom{|c|*{6}{c|}}%
+ {题号 & 一40分 & 二15分 & 三15分 & 四20分 & 五10分 & 总分}%
+ {得分 & & & & & &}
+\ifexamsolutions
+ \begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+\begin{examquestion}{一}{40}
+简答题（$8\times5$分）。
+\begin{enumerate}[label=\arabic*.,leftmargin=2em,itemsep=2pt]
+\item 一幢10层的楼房中的一架电梯，在一层登上7位乘客。
+电梯在每一层都停，乘客在第二层起离开电梯。
+假设每位乘客在哪一层离开是等可能的，求没有2位及2位以上
+乘客在同一层离开的概率。
+\begin{examanswer}
+可离开的楼层为第2层至第10层，共9层。
+按题意，7位乘客的离开楼层分别独立、等可能地取自这9层。
+所有有序安排共有 $9^7$ 种。
+事件“没有2位及2位以上乘客在同一层离开”意味着7人离开楼层互异，
+逐人选择时分别有 $9,8,7,6,5,4,3$ 种可能，因而
+\[
+ \Prob(\text{7人下梯楼层互不相同})
+ =\frac{9\cdot8\cdot7\cdot6\cdot5\cdot4\cdot3}{9^7}
+ =\frac{9!}{2!\,9^7}.
+\]
+\end{examanswer}
+\AnswerSpace{27mm}
+
+\item 某工厂有三条流水线生产同一种产品，这三条流水线的产量
+分别占总产量的20\%、30\%和50\%，又这三条流水线的不合格品率
+依次为0.05、0.02、0.04。现从出厂产品中任取一件，求恰好
+抽到不合格品的概率。
+\begin{examanswer}
+令 $A_i$ 表示产品出自第 $i$ 条流水线，$B$ 表示抽到不合格品。
+$\{A_1,A_2,A_3\}$ 构成完备事件组，
+\[
+ \begin{gathered}
+ \Prob(A_1)=0.20,\quad\Prob(A_2)=0.30,\quad
+ \Prob(A_3)=0.50,\\
+ \Prob(B\mid A_1)=0.05,\quad
+ \Prob(B\mid A_2)=0.02,\quad
+ \Prob(B\mid A_3)=0.04.
+ \end{gathered}
+\]
+由全概率公式，
+\[
+ \Prob(B)=\sum_{i=1}^3\Prob(A_i)\Prob(B\mid A_i)
+ =0.20\times0.05+0.30\times0.02+0.50\times0.04
+ =0.036.
+\]
+\end{examanswer}
+\AnswerSpace{31mm}
+
+\item 设 $X\sim U(0,1)$，求 $Y=X^2$ 的概率密度函数。
+\begin{examanswer}
+$X\in(0,1)$ 时，函数 $x\mapsto x^2$ 单调递增。
+对 $0<y<1$，
+\[
+ F_Y(y)=\Prob(X^2\le y)
+       =\Prob(0<X\le\sqrt y)=\sqrt y.
+\]
+在 $y\le0$ 时 $F_Y(y)=0$，在 $y\ge1$ 时 $F_Y(y)=1$。
+因此对分布函数逐段求导得
+\[
+ f_Y(y)=
+ \begin{cases}
+ \dfrac{1}{2\sqrt y},&0<y<1,\\[2mm]
+ 0,&\text{其它}.
+ \end{cases}
+\]
+\end{examanswer}
+\AnswerSpace{18mm}
+\end{enumerate}
+\ExamPageFill\ExamPageBreak
+
+\ifexamsolutions\else\vspace*{26mm}\fi
+\begin{enumerate}[label=\arabic*.,start=4,leftmargin=2em,itemsep=2pt]
+\item 某地区18岁的女青年的血压（收缩压，以mm--Hg计）服从
+$N(110,12^2)$。在该地区任选一18岁的女青年，测量她的血压$X$。
+试确定最小的$x$，使 $\Prob(X\ge x)\le0.05$。
+$\Phi(1.645)=0.95$。
+\begin{examanswer}
+由 $X\sim N(110,12^2)$，标准化可得
+$Z=(X-110)/12\sim N(0,1)$。于是
+\[
+ \Prob(X\ge x)=
+ 1-\Phi\!\left(\frac{x-110}{12}\right)\le0.05
+ \quad\Longleftrightarrow\quad
+ \Phi\!\left(\frac{x-110}{12}\right)\ge0.95.
+\]
+$\Phi$ 严格递增，利用题给 $\Phi(1.645)=0.95$，得
+$(x-110)/12\ge1.645$，故最小值
+\[
+ x_{\min}=110+12\times1.645=129.74\ \mathrm{mmHg}.
+\]
+\end{examanswer}
+\AnswerSpace{42mm}
+
+\item 设随机变量 $X\sim U[-1,2]$，随机变量 $Y$ 为
+\[
+ Y=
+ \begin{cases}
+  -1,&x<0;\\
+   0,&x=0;\\
+   1,&x>0.
+ \end{cases}
+\]
+求 $Y$ 的期望与方差。
+\begin{examanswer}
+这里分段式中的 $x$ 表示 $X$ 的取值。由于 $X$ 在 $[-1,2]$
+上均匀分布，且连续型变量满足 $\Prob(X=0)=0$，
+\[
+ \Prob(Y=-1)=\Prob(X<0)=\frac13,\qquad
+ \Prob(Y=0)=0,\qquad
+ \Prob(Y=1)=\Prob(X>0)=\frac23.
+\]
+于是
+\[
+ \E Y=(-1)\frac13+0+1\frac23=\frac13,
+ \qquad
+ \E(Y^2)=(-1)^2\frac13+1^2\frac23=1.
+\]
+所以
+\[
+ \Var(Y)=\E(Y^2)-(\E Y)^2
+ =1-\frac19=\frac89.
+\]
+\end{examanswer}
+\AnswerSpace{41mm}
+\end{enumerate}
+\end{examquestion}
+
+\begin{examquestion}{二}{15}
+设 $(X,Y)$ 相互独立，均服从 $(-1,1)$ 上的均匀分布，
+求 $|X-Y|$ 的概率密度函数。
+\begin{examanswer}
+令 $D=X-Y$。独立性给出
+$f_X(t)=f_Y(t)=\tfrac12$（$-1<t<1$），
+由卷积公式
+\[
+ f_D(d)=\int_{-\infty}^{\infty}f_X(t)f_Y(t-d)\,\dd t.
+\]
+被积函数非零当且仅当 $t\in(-1,1)\cap(d-1,d+1)$。
+这个交集的长度为 $2-|d|$（$|d|<2$），因此
+\[
+ f_D(d)=
+ \begin{cases}
+ \dfrac{2-|d|}{4},&|d|<2,\\
+ 0,&\text{其它}.
+ \end{cases}
+\]
+设 $Z=|D|$。对 $z>0$，密度变换得
+$f_Z(z)=f_D(z)+f_D(-z)$，故
+\[
+ f_{|X-Y|}(z)=
+ \begin{cases}
+ 1-\dfrac z2,&0<z<2,\\
+ 0,&\text{其它}.
+ \end{cases}
+\]
+检验：$\int_0^2(1-z/2)\,\dd z=1$。
+\end{examanswer}
+\AnswerSpace{35mm}
+\end{examquestion}
+\ExamPageFill\ExamPageBreak
+
+\ifexamsolutions\else\vspace*{26mm}\fi
+\begin{examquestion}{三}{15}
+设二维随机变量 $(X,Y)$ 的概率密度为
+\[
+ p(x,y)=
+ \begin{cases}
+  ky(2-x),&0\le x<1,\;0\le y<x,\\
+  0,&\text{其它}.
+ \end{cases}
+\]
+试求：1). $k$；2). $X,Y$ 的边缘密度函数；
+3). $X$ 与 $Y$ 是否独立？
+\begin{examanswer}
+\begin{enumerate}[label=\arabic*).,leftmargin=2.5em]
+\item 由联合密度的归一化条件，
+\[
+ 1=\int_0^1\int_0^x ky(2-x)\,\dd y\,\dd x
+ =\frac{k}{2}\int_0^1(2x^2-x^3)\,\dd x
+ =\frac{k}{2}\left(\frac23-\frac14\right)
+ =\frac{5k}{24},
+\]
+因此 $\displaystyle k=\frac{24}{5}$。
+\item 对 $0<x<1$，积分区域为 $0<y<x$，所以
+\[
+ f_X(x)=\int_0^x\frac{24}{5}y(2-x)\,\dd y
+       =\frac{12}{5}x^2(2-x).
+\]
+对 $0<y<1$，积分区域为 $y<x<1$，所以
+\begin{align*}
+ f_Y(y)&=\int_y^1\frac{24}{5}y(2-x)\,\dd x\\
+ &=\frac{24}{5}y
+   \left[2x-\frac{x^2}{2}\right]_{x=y}^{x=1}\\
+ &=\frac{12}{5}y(3-4y+y^2)
+  =\frac{12}{5}y(1-y)(3-y).
+\end{align*}
+综上，
+\[
+ f_X(x)=
+ \begin{cases}\frac{12}{5}x^2(2-x),&0<x<1,\\0,&\text{其它},\end{cases}
+ \qquad
+ f_Y(y)=
+ \begin{cases}\frac{12}{5}y(1-y)(3-y),&0<y<1,\\0,&\text{其它}.\end{cases}
+\]
+\item $X,Y$ 不独立。实际上联合密度只在 $0<y<x<1$
+的三角区域内非零，因而 $\Prob(Y>X)=0$；
+而 $f_X(x)$ 和 $f_Y(y)$ 在 $(0,1)$ 上均为正，
+若独立则
+\[
+ \Prob(Y>X)=\int_0^1\int_x^1 f_X(x)f_Y(y)\,\dd y\,\dd x>0,
+\]
+与前述事实矛盾。
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{90mm}
+\end{examquestion}
+\ExamPageFill\ExamPageBreak
+
+\ifexamsolutions\else\vspace*{26mm}\fi
+\begin{examquestion}{四}{20}
+设随机变量 $X$ 的密度函数为
+\[
+ p(x)=
+ \begin{cases}
+  ax+b,&0<x<1;\\
+  0,&\text{其它}.
+ \end{cases}
+\]
+且 $DX=\dfrac{1}{18}$，求 $a,b$。
+\begin{examanswer}
+首先由归一化条件
+\[
+ \int_0^1(ax+b)\,\dd x=\frac a2+b=1,
+ \qquad b=1-\frac a2.
+\]
+据此计算
+\[
+ \E X=\int_0^1x(ax+b)\,\dd x
+ =\frac a3+\frac b2=\frac12+\frac a{12},
+\]
+及
+\[
+ \E(X^2)=\int_0^1x^2(ax+b)\,\dd x
+ =\frac a4+\frac b3=\frac13+\frac a{12}.
+\]
+因此
+\begin{align*}
+ DX&=\E(X^2)-(\E X)^2\\
+   &=\left(\frac13+\frac a{12}\right)
+   -\left(\frac12+\frac a{12}\right)^2
+   =\frac1{12}-\frac{a^2}{144}.
+\end{align*}
+由题给 $DX=\tfrac1{18}$ 得
+\[
+ \frac1{12}-\frac{a^2}{144}=\frac1{18}
+ \quad\Longrightarrow\quad a^2=4,
+\]
+所以
+\[
+ (a,b)=(2,0)\qquad\text{或}\qquad(a,b)=(-2,2).
+\]
+两组参数对应的密度分别为 $2x$、$2(1-x)$，
+在 $0<x<1$ 上均非负，且积分为 $1$，故均符合要求。
+\end{examanswer}
+\AnswerSpace{54mm}
+\end{examquestion}
+
+\begin{examquestion}{五}{10}
+设随机变量 $X\sim E(1)$，$Y=\min(X,3)$，
+试求：随机变量 $Y$ 的分配函数 $F$；
+\begin{examanswer}
+这里 $E(1)$ 表示参数为 $1$ 的指数分布，
+故 $X\ge0$ 且 $\Prob(X\le x)=1-\ee^{-x}$（$x\ge0$）。
+设 $F_Y(y)=\Prob(Y\le y)$。
+\begin{enumerate}[label=(\arabic*),leftmargin=2.5em]
+\item 若 $y<0$，则 $Y\ge0$，因此 $F_Y(y)=0$。
+\item 若 $0\le y<3$，有
+$\{\min(X,3)\le y\}=\{X\le y\}$，
+所以 $F_Y(y)=1-\ee^{-y}$。
+\item 若 $y\ge3$，因 $Y\le3$ 恒成立，故 $F_Y(y)=1$。
+\end{enumerate}
+综上，
+\[
+ F_Y(y)=
+ \begin{cases}
+  0,&y<0,\\
+  1-\ee^{-y},&0\le y<3,\\
+  1,&y\ge3.
+ \end{cases}
+\]
+特别注意 $Y$ 在 $3$ 处有离散概率质量
+$\Prob(Y=3)=\Prob(X\ge3)=\ee^{-3}$，
+因此 $F_Y$ 在 $y=3$ 处存在大小为 $\ee^{-3}$ 的跳跃。
+\end{examanswer}
+\AnswerSpace{35mm}
+\end{examquestion}
+\ExamPageFill
+\end{document}

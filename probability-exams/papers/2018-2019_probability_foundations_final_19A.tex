@@ -1,0 +1,378 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 来源：19A.pdf，南京大学《概率论基础》2018--2019学年第二学期期末卷。
+% 原卷6页、9道大题，共100分，无参考答案；题面逐页图像核对。
+% 并行隔离：仅编辑本ID的papers、metadata、assets，不改公共样式。
+\ExamSetup{
+  title={南京大学《概率论基础》期末试卷},
+  year={2018--2019},semester={第二学期},kind={期末},
+  date={未注明},teachers={未注明},department={未注明},
+  mode={未注明},course={概率论基础},originalyear={未注明},source={19A.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.05}\fi
+\begin{document}
+\ExamMakeTitle
+\noindent\small 本试卷共6页；考试时间120分钟。\par\smallskip
+\begingroup\small
+\renewcommand{\arraystretch}{1.4}
+\noindent\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{13mm}|*{10}{>{\centering\arraybackslash}X|}}
+\hline
+题号&一&二&三&四&五&六&七&八&九&总分\\\hline
+得分&&&&&&&&&&\\\hline
+\end{tabularx}
+\endgroup
+\par\smallskip
+\noindent{\footnotesize 考场提示：自觉遵守考试规则，诚信考试，绝不作弊；装订线内不要答题。}\par
+\ifexamsolutions
+\medskip\noindent{\small\heiti 参考解答（根据无答案原卷独立撰写与核验）}\par
+\fi
+
+\begin{examquestion}{一}{24}
+\begin{enumerate}[label=（\arabic*）]
+\item 叙述随机变量序列依分布收敛、依概率收敛、几乎必然（以概率1）收敛的概念，
+并说明它们之间的强弱关系。
+\item 假定随机变量序列$\{X_n\}_{n\ge1}$独立同分布，
+且$X_1\sim P(\lambda)$。若
+\[
+ \lim_{n\to\infty}\Prob\left(\sum_{i=1}^n X_i\le n\right)=\frac12,
+\]
+试确定$\lambda$的值并给出理由。
+\item 假定随机变量序列$\{X_n\}_{n\ge1}$独立同分布，
+且$\E X_1=0,\ \mathrm D X_1=\sigma^2$。
+确定序列
+$\bigl\{\frac1n\sum_{i=1}^nX_i^2\bigr\}$
+依概率收敛的极限并给出判断依据。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=（\arabic*）]
+\item 设$X_n$和$X$是定义在同一概率空间上的随机变量。
+\textbf{依分布收敛}记为$X_n\xrightarrow{\mathrm d}X$，
+指对$X$的分布函数$F_X$的一切连续点$x$有
+$F_{X_n}(x)\to F_X(x)$。
+\textbf{依概率收敛}记为$X_n\xrightarrow{\mathrm P}X$，
+指对任意$\varepsilon>0$，
+$\Prob(|X_n-X|>\varepsilon)\to0$。
+\textbf{几乎必然收敛}记为$X_n\xrightarrow{\mathrm{a.s.}}X$，
+指
+\[
+ \Prob\{\omega:\lim_{n\to\infty}X_n(\omega)=X(\omega)\}=1.
+\]
+三种收敛的蕴含关系是
+\[
+ X_n\xrightarrow{\mathrm{a.s.}}X
+ \Longrightarrow X_n\xrightarrow{\mathrm P}X
+ \Longrightarrow X_n\xrightarrow{\mathrm d}X,
+\]
+一般不能逆推。第一蕴含由指示函数
+$\mathbf1_{\{|X_n-X|>\varepsilon\}}\to0$几乎必然及有界收敛定理得出。
+第二蕴含可利用分布函数不等式：对$\varepsilon>0$，
+\[
+ F_X(x-\varepsilon)-\Prob(|X_n-X|>\varepsilon)
+ \le F_{X_n}(x)
+ \le F_X(x+\varepsilon)+\Prob(|X_n-X|>\varepsilon).
+\]
+在$F_X$的连续点令$n\to\infty$，再令$\varepsilon\downarrow0$即可。
+例如独立的$X_n\sim\mathrm{Bernoulli}(1/n)$（$n\ge2$）依概率收敛于$0$，
+但由第二Borel--Cantelli引理，其取值为$1$的事件无穷多次发生，
+故不几乎必然收敛到$0$。
+而若$X_n$与$X$相互独立、都服从$\mathrm{Bernoulli}(1/2)$，
+则$X_n$与$X$同分布，从而$X_n\xrightarrow{\mathrm d}X$，
+但$\Prob(|X_n-X|>1/2)=1/2$，不依概率收敛。
+
+\item 泊松分布参数满足$\lambda>0$，
+$\E X_i=\Var(X_i)=\lambda$。由大数定律，
+\[
+ \frac1n\sum_{i=1}^nX_i\xrightarrow{\mathrm P}\lambda.
+\]
+当$\lambda<1$时，左边不超过$1$的概率趋于$1$；
+当$\lambda>1$时，该概率趋于$0$。
+题设极限为$1/2$，因此只能有$\lambda=1$。
+再核验$\lambda=1$确实满足题设：
+中心极限定理给出
+\[
+ \frac{\sum_{i=1}^nX_i-n}{\sqrt n}\xrightarrow{\mathrm d}N(0,1),
+ \qquad
+ \lim_{n\to\infty}\Prob\left(
+ \frac{\sum_{i=1}^nX_i-n}{\sqrt n}\le0\right)=\Phi(0)=\frac12.
+\]
+故$\lambda=1$。
+
+\item 因为$\E X_1=0$，$\Var(X_1)=\sigma^2<\infty$，
+\[
+ \E(X_1^2)=\Var(X_1)+(\E X_1)^2=\sigma^2.
+\]
+随机变量$X_i^2$独立同分布且一阶矩有限。
+对它们使用弱大数定律，即得
+\[
+ \frac1n\sum_{i=1}^nX_i^2
+ \xrightarrow{\mathrm P}\E(X_1^2)=\sigma^2.
+\]
+注意仅需$\E X_1^2<\infty$，无须另外假设四阶矩存在。
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{二}{10}
+设$X\sim N(0,1),\ Y\sim N(0,1)$，且$X$与$Y$独立。
+求$Z=\sqrt{X^2+Y^2}$的密度。
+\end{examquestion}
+\begin{examanswer}
+由独立性，$(X,Y)$的联合密度为
+\[
+ f_{X,Y}(x,y)=\frac1{2\pi}\exp\left(-\frac{x^2+y^2}{2}\right).
+\]
+令$x=r\cos\theta,\ y=r\sin\theta$，
+其中$r>0$、$0\le\theta<2\pi$。
+极坐标变换的Jacobi行列式绝对值为$r$，所以
+\[
+ f_{R,\Theta}(r,\theta)
+ =\frac{r}{2\pi}\exp\left(-\frac{r^2}{2}\right),
+ \qquad r>0,\ 0\le\theta<2\pi.
+\]
+由于$Z=R$，对角度积分得到
+\[
+ f_Z(z)=\int_0^{2\pi}f_{R,\Theta}(z,\theta)\,\dd\theta
+ =\begin{cases}
+  z\,\ee^{-z^2/2},&z>0,\\
+ 0,&z\le0.
+ \end{cases}
+\]
+这是参数为$1$的Rayleigh分布。积分检验：
+$\int_0^\infty z\ee^{-z^2/2}\,\dd z=1$。
+\end{examanswer}
+\AnswerSpace{63mm}
+
+\begin{examquestion}{三}{10}
+袋中有$N$张卡片，各记以数字$Y_1,Y_2,\ldots,Y_N$，
+不放回地从中抽出$n$张，求其和的数学期望和方差。
+\end{examquestion}
+\begin{examanswer}
+设抽出次序依次对应随机变量$U_1,\ldots,U_n$，
+其和记为$T=\sum_{j=1}^nU_j$。
+令总体均值和以$N$为分母的总体方差分别为
+\[
+ \bar Y=\frac1N\sum_{i=1}^NY_i,\qquad
+ v=\frac1N\sum_{i=1}^N(Y_i-\bar Y)^2.
+\]
+不放回等概率抽样使每个$U_j$在$Y_1,\ldots,Y_N$上均匀取值，
+故$\E U_j=\bar Y$且$\Var(U_j)=v$。
+任取$j\ne k$，由两次抽取对应不同卡片，
+\begin{align*}
+ \E[(U_j-\bar Y)(U_k-\bar Y)]
+ &=\frac1{N(N-1)}
+ \sum_{a\ne b}(Y_a-\bar Y)(Y_b-\bar Y)\\
+ &=\frac{(\sum_a(Y_a-\bar Y))^2-\sum_a(Y_a-\bar Y)^2}
+ {N(N-1)}=-\frac{v}{N-1}.
+\end{align*}
+因此，当$1\le n\le N$、$N>1$时
+\[
+ \E T=n\bar Y=\frac nN\sum_{i=1}^NY_i,
+\]
+\begin{align*}
+ \Var(T)&=\sum_{j=1}^n\Var(U_j)
+ +2\sum_{j<k}\Cov(U_j,U_k)\\
+ &=nv-\frac{n(n-1)}{N-1}v
+ =\frac{n(N-n)}{N-1}\,v\\
+ &=\frac{n(N-n)}{N(N-1)}
+ \sum_{i=1}^N(Y_i-\bar Y)^2.
+\end{align*}
+若$N=1$（只能$n=1$），$T=Y_1$为常数，方差为$0$。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{四}{10}
+假定随机向量$(\xi_1,\xi_2)$的联合密度函数为$p(x_1,x_2)$。
+令
+\[
+ \eta_1=a\xi_1+b\xi_2,\qquad \eta_2=c\xi_1+d\xi_2,
+\]
+其中$ad-bc\ne0$。求$(\eta_1,\eta_2)$的密度函数$q(y_1,y_2)$。
+\end{examquestion}
+\begin{examanswer}
+写成矩阵形式
+$\binom{\eta_1}{\eta_2}=A\binom{\xi_1}{\xi_2}$，
+其中
+$A=\begin{pmatrix}a&b\\c&d\end{pmatrix}$，
+$\det A=ad-bc\ne0$，所以线性映射可逆。
+逆变换为
+\[
+ x_1=\frac{dy_1-by_2}{ad-bc},
+ \qquad x_2=\frac{-cy_1+ay_2}{ad-bc}.
+\]
+它的Jacobi矩阵是$A^{-1}$，且
+\[
+ \left|\frac{\partial(x_1,x_2)}{\partial(y_1,y_2)}\right|
+ =|\det(A^{-1})|=\frac1{|ad-bc|}.
+\]
+由多元连续随机变量的密度变换公式，对所有$(y_1,y_2)\in\mathbb R^2$，
+\[
+ q(y_1,y_2)=\frac1{|ad-bc|}
+ p\!\left(
+ \frac{dy_1-by_2}{ad-bc},
+ \frac{-cy_1+ay_2}{ad-bc}\right).
+\]
+当逆像超出$p$的支撑集时，上式自动为零。
+\end{examanswer}
+\AnswerSpace{63mm}
+
+\begin{examquestion}{五}{10}
+设$\xi$为一随机变量，证明：
+\[
+ \E\xi^2=2\int_0^\infty y\Prob(|\xi|>y)\,\dd y.
+\]
+\end{examquestion}
+\begin{examanswer}
+对任意$t\ge0$，有
+$t^2=\int_0^t2y\,\dd y
+=\int_0^\infty2y\,\mathbf1_{\{t>y\}}\,\dd y$。
+取$t=|\xi(\omega)|$，得到逐点恒等式
+\[
+ \xi(\omega)^2
+ =\int_0^\infty 2y\,\mathbf1_{\{|\xi(\omega)|>y\}}\,\dd y.
+\]
+被积函数非负，可以直接用Tonelli定理交换期望与积分：
+\begin{align*}
+ \E\xi^2
+ &=\E\left[\int_0^\infty
+ 2y\,\mathbf1_{\{|\xi|>y\}}\,\dd y\right]\\
+ &=\int_0^\infty
+ 2y\,\E[\mathbf1_{\{|\xi|>y\}}]\,\dd y
+ =2\int_0^\infty y\Prob(|\xi|>y)\,\dd y.
+\end{align*}
+即证。即使$\E\xi^2=+\infty$，等式仍按非负扩展实数成立。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{六}{10}
+假定$\{X_n\}_{n\ge1}$为独立随机变量序列。证明
+\[
+ \Prob\left(\lim_{n\to\infty}X_n=0\right)=1
+ \iff
+ \sum_{n=1}^{\infty}\Prob(|X_n|\ge\varepsilon)<\infty,
+ \quad \forall\varepsilon>0.
+\]
+\end{examquestion}
+\begin{examanswer}
+记$A_n(\varepsilon)=\{|X_n|\ge\varepsilon\}$。
+\textbf{必要性：}
+若$X_n\to0$几乎必然，则对固定$\varepsilon>0$，
+$A_n(\varepsilon)$至多发生有限次，故
+$\Prob(A_n(\varepsilon)\text{ i.o.})=0$。
+由于$X_n$独立，事件$A_n(\varepsilon)$亦独立。
+若$\sum_n\Prob(A_n(\varepsilon))=\infty$，
+第二Borel--Cantelli引理却给出
+$\Prob(A_n(\varepsilon)\text{ i.o.})=1$，矛盾；
+因而该概率级数必须收敛。
+
+\textbf{充分性：}
+若对所有$\varepsilon>0$级数都收敛，
+则第一Borel--Cantelli引理表明
+$\Prob(A_n(\varepsilon)\text{ i.o.})=0$。
+特别地，对每个整数$m\ge1$取$\varepsilon=1/m$，
+有$\Prob(A_n(1/m)\text{ i.o.})=0$。
+由于这些$m$只有可数多个，可得
+\[
+ \Prob\left(\bigcap_{m=1}^\infty
+ \{A_n(1/m)\text{只发生有限次}\}\right)=1.
+\]
+在该概率为$1$的事件上，对任意$\delta>0$取$m$使得
+$1/m<\delta$，存在$N_m(\omega)$使$n\ge N_m(\omega)$时
+$|X_n(\omega)|<1/m<\delta$。故$X_n(\omega)\to0$，
+即$\Prob(\lim_nX_n=0)=1$。
+\end{examanswer}
+\AnswerSpace{58mm}
+
+\begin{examquestion}{七}{6}
+设$X$和$Y$为相互独立的随机变量，且$\E X=0$，证明
+\[
+ \E|X+Y|\ge\E|Y|.
+\]
+\end{examquestion}
+\begin{examanswer}
+由$\E X=0$知$X$可积。若$\E|Y|<\infty$，
+利用绝对值函数的凸性、条件Jensen不等式和$X,Y$独立，
+\[
+ \E\bigl[|X+Y|\mid Y\bigr]
+ \ge \bigl|\E[X+Y\mid Y]\bigr|
+ =|\E[X\mid Y]+Y|=|Y|.
+\]
+两边取期望即得$\E|X+Y|\ge\E|Y|$。
+若$\E|Y|=\infty$，由三角不等式
+$|Y|\le|X+Y|+|X|$知
+$\E|X+Y|=\infty$，结论仍在扩展实数意义下成立。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{八}{10}
+一个复杂系统由$100$个相互独立工作的部件组成，每个部件正常工作的概率为$0.9$。
+已知整个系统中至少有$85$个部件正常工作时系统才正常工作。
+试求系统正常工作的概率。
+（$\Phi(1.83)=0.9656,\ \Phi(1.67)=0.9525$）
+\end{examquestion}
+\begin{examanswer}
+设$S$为正常工作的部件数。因为部件之间独立，
+\[
+ S\sim\mathrm{Binomial}(100,0.9),\quad
+ \E S=100(0.9)=90,\quad
+ \Var S=100(0.9)(0.1)=9.
+\]
+故系统正常运行的\textbf{精确概率}为
+\[
+ \Prob(S\ge85)
+ =\sum_{k=85}^{100}\binom{100}{k}(0.9)^k(0.1)^{100-k}
+ \approx0.96010947.
+\]
+若按题目给出的正态分布表采用正态近似，
+标准差为$3$。考虑连续性修正，
+$\{S\ge85\}$的对应正态事件为$\{S_{\rm cont}>84.5\}$，因此
+\begin{align*}
+ \Prob(S\ge85)
+ &\approx\Prob\left(
+ \frac{S_{\rm cont}-90}{3}>
+ \frac{84.5-90}{3}\right)\\
+ &=\Prob(Z>-1.8333\ldots)
+ =\Phi(1.8333\ldots)
+ \approx\Phi(1.83)=0.9656.
+\end{align*}
+若不做连续性修正，则
+$\Prob(S\ge85)\approx\Phi((90-85)/3)=\Phi(1.67)=0.9525$。
+题面同时给出了这两个标准正态数值，故将两种近似与精确结果区分列出。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{九}{10}
+设函数$f:[0,\infty)\to[0,\infty)$单调不降，
+$f(0)=0$，且$f(t)>0$（$t>0$）。
+若随机变量序列$\{X_n,X\}_{n\ge1}$满足
+\[
+ \sum_{n=1}^\infty \E f(|X_n-X|)<\infty,
+\]
+证明$\{X_n\}_{n\ge1}$几乎必然（以概率$1$）收敛到$X$。
+\end{examquestion}
+\begin{examanswer}
+对任意$\varepsilon>0$，由$f$的单调性与$f(\varepsilon)>0$，
+在事件$\{|X_n-X|\ge\varepsilon\}$上有
+$f(|X_n-X|)\ge f(\varepsilon)$。
+因此由Markov不等式，
+\[
+ \Prob(|X_n-X|\ge\varepsilon)
+ \le \frac{\E f(|X_n-X|)}{f(\varepsilon)}.
+\]
+逐项求和得到
+\[
+ \sum_{n=1}^\infty\Prob(|X_n-X|\ge\varepsilon)
+ \le\frac1{f(\varepsilon)}
+ \sum_{n=1}^\infty\E f(|X_n-X|)<\infty.
+\]
+由第一Borel--Cantelli引理，对每个整数$m\ge1$，
+事件$\{|X_n-X|\ge1/m\}$只有有限次发生，且此结论的概率为$1$。
+对可数个$m$取交，仍得到概率为$1$的事件。
+在此事件上，给定任意$\delta>0$，取$m$使$1/m<\delta$，
+则存在$N$使得$n\ge N$时
+$|X_n-X|<1/m<\delta$。
+故$X_n\to X$几乎必然。
+\end{examanswer}
+\ExamPageFill
+\end{document}

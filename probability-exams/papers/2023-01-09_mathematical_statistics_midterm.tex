@@ -1,0 +1,379 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\ExamSetup{
+ title={南京大学数理统计期中考试},
+ year={未注明},semester={未注明},kind={期中},
+ date={2023年1月9日},teachers={未注明},department={未注明},
+ mode={未注明},course={数理统计},originalyear={未注明},
+ source={2022\_Mathematical\_Statistics\_Mid\_Test.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.045}\fi
+\fancyfoot[C]{\footnotesize 第\zhnumber{\thepage}页（共\zhnumber{\getpagerefnumber{LastPage}}页）}
+\begin{document}
+\ExamMakeTitleMinimal
+\begin{center}\small 天影\qquad 陈相相\end{center}
+\ifexamsolutions
+{\footnotesize
+\noindent\textbf{评语：}这张试卷是王立洪老师出的，主要考察内容为《应用数理统计》的一至二章。
+整张试卷没有绝对的难题，在考前认真记住书上的知识点、弄懂作业题和课堂练习题就足够了。
+此外，不知道为什么王老师今年特别执着于对置信区间的考察，这对我们来说是一个提醒。
+感谢陈韵雯同学对试卷排版的帮助。\par}
+\medskip
+\fi
+
+\begin{examquestion}{一}{30}
+设总体 $X\sim N(\mu,\sigma^2)$，$X_1,X_2,\cdots,X_n$ 为 $X$ 的样本。
+\begin{enumerate}[label=(\arabic*)]
+\item 设 $Y=(X_1,X_2,\cdots,X_n)'$，$v=(\mu,\mu,\cdots,\mu)'$，
+求 $U=(Y-v)'(Y-v)$ 的分布。
+\item 已知 $F_{0.95}(1,1)=161$，求 $c$，满足
+\[
+ P\left\{\frac{n(X_1-X_2)^2}
+ {2(X_1+\cdots+X_n-n\mu)^2}\le c\right\}=0.05.
+\]
+\item 求经验分布函数 $F_n(x)$ 的期望、方差和渐近分布。若
+$1,1,1,1,2,0,0,1,3,1,0,0,2,4,0,3,1,4,0,2$
+为 $X$ 的观察值，求 $F_n(x)$。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item 由标准化及样本独立性，
+\[
+ Z_i=\frac{X_i-\mu}{\sigma}\stackrel{\mathrm{i.i.d.}}{\sim}N(0,1),
+ \qquad \sum_{i=1}^n Z_i^2\sim\chi^2(n).
+\]
+所以
+\[
+ U=\sum_{i=1}^n(X_i-\mu)^2
+ =\sigma^2\sum_{i=1}^n Z_i^2
+ \sim\sigma^2\chi^2(n)
+ =\Gamma\left(\frac n2,\frac1{2\sigma^2}\right).
+\]
+这里 $\Gamma$ 采用\textbf{形状--率}参数化，
+即 $f(x)=\beta^\alpha x^{\alpha-1}\ee^{-\beta x}/\Gamma(\alpha)$（$x>0$）。
+
+\item 令 $S=\sum_{i=1}^n(X_i-\mu)$，$D=X_1-X_2$。
+则 $S\sim N(0,n\sigma^2)$，$D\sim N(0,2\sigma^2)$，
+而
+\[
+ \Cov(D,S)=\Cov(X_1-X_2,X_1+\cdots+X_n)=\sigma^2-\sigma^2=0.
+\]
+由于 $S,D$ 联合正态，零协方差即独立。故
+\[
+ \frac{D^2}{2\sigma^2}\sim\chi^2(1),\qquad
+ \frac{S^2}{n\sigma^2}\sim\chi^2(1)
+\]
+相互独立，从而
+\[
+ F=\frac{nD^2}{2S^2}\sim F(1,1).
+\]
+当分子、分母自由度同为 $1$ 时，$F^{-1}\sim F(1,1)$。
+由给定的上侧分位数 $F_{0.95}(1,1)=161$，
+\[
+ P(F\le c)=0.05
+ \iff P(F^{-1}\ge c^{-1})=0.05
+ \iff c^{-1}=161.
+\]
+因此 $c=1/161$。
+
+\item 记总体分布函数为 $F(x)=P(X\le x)$，经验分布函数定义为
+\[
+ F_n(x)=\frac1n\sum_{i=1}^n{\bf1}_{\{X_i\le x\}}.
+\]
+对固定 $x$，指标变量独立且为参数 $F(x)$ 的 Bernoulli 分布，
+故 $nF_n(x)\sim B(n,F(x))$，于是
+\[
+ E[F_n(x)]=F(x),\qquad
+ \Var(F_n(x))=\frac{F(x)[1-F(x)]}{n}.
+\]
+当 $0<F(x)<1$ 时，由中心极限定理
+\[
+ \frac{\sqrt n\,[F_n(x)-F(x)]}
+ {\sqrt{F(x)[1-F(x)]}}\ \xrightarrow{\mathcal D}\ N(0,1).
+\]
+因此大样本近似为
+\[
+ F_n(x)\ \dot\sim\
+ N\left(F(x),\,\frac{F(x)[1-F(x)]}{n}\right).
+\]
+若 $F(x)=0$ 或 $1$，则 $F_n(x)$ 在该点退化为常数。
+给定 $20$ 个观测中，$0,1,2,3,4$ 分别出现 $6,7,3,2,2$ 次；
+累积频数为 $6,13,16,18,20$。故
+\[
+ F_{20}(x)=
+ \begin{cases}
+ 0,&x<0,\\
+ \dfrac3{10},&0\le x<1,\\
+ \dfrac{13}{20},&1\le x<2,\\
+ \dfrac45,&2\le x<3,\\
+ \dfrac9{10},&3\le x<4,\\
+ 1,&x\ge4.
+ \end{cases}
+\]
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{95mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{二}{25}
+\begin{enumerate}[label=(\arabic*)]
+\item 设 $\xi$ 服从对数正态分布
+\[
+ f(x,\mu,\sigma)
+ =\frac1{x\sigma\sqrt{2\pi}}
+ \exp\left(-\frac1{2\sigma^2}(\ln x-\mu)^2\right),
+ \qquad x>0.
+\]
+求 $\mu,\sigma^2$ 的极大似然估计。
+\item 设 $\xi\sim U(0,\theta)$。
+\begin{enumerate}[label=(\roman*)]
+\item 求 $\theta$ 的矩估计、极大似然估计及 $1-\alpha$ 置信区间。
+\item 验证 $T=\left(\prod_{i=1}^n\xi_i\right)^{1/n}$
+是 $g(\theta)=\theta\ee^{-1}$ 的相合估计。
+\end{enumerate}
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item 设观察到 $\xi_1,\ldots,\xi_n>0$，记 $y_i=\ln\xi_i$。
+对数似然为
+\[
+ \ell(\mu,\sigma)
+ =-\sum_{i=1}^n\ln\xi_i-n\ln\sigma-\frac n2\ln(2\pi)
+ -\frac1{2\sigma^2}\sum_{i=1}^n(y_i-\mu)^2.
+\]
+其偏导满足
+\[
+ \frac{\partial\ell}{\partial\mu}
+ =\frac1{\sigma^2}\sum_{i=1}^n(y_i-\mu),\qquad
+ \frac{\partial\ell}{\partial\sigma}
+ =-\frac n\sigma+\frac1{\sigma^3}\sum_{i=1}^n(y_i-\mu)^2.
+\]
+令它们为零，并注意对任意固定 $\sigma$，
+平方和在 $\mu=\bar y$ 处取最小，进而极大化关于 $\sigma$ 的似然，可得
+\[
+ \widehat\mu_{\rm MLE}=\frac1n\sum_{i=1}^n\ln\xi_i,
+ \qquad
+ \widehat{\sigma^2}_{\rm MLE}
+ =\frac1n\sum_{i=1}^n
+ \left(\ln\xi_i-\frac1n\sum_{j=1}^n\ln\xi_j\right)^2.
+\]
+这里分母为 $n$ 而非 $n-1$。若所有观察值恰好相等，
+似然在 $\sigma\downarrow0$ 时无有限内部极大值；
+连续模型下这一退化样本事件的概率为零。
+
+\item
+\begin{enumerate}[label=(\roman*)]
+\item 由于 $E_\theta\xi=\theta/2$，矩估计为
+\[
+ \widehat\theta_{\rm MOM}=2\bar\xi.
+\]
+令 $\xi_{(n)}=\max_i\xi_i$。在 $\theta>0$ 下，
+\[
+ L(\theta)=\theta^{-n}{\bf1}_{\{\theta\ge\xi_{(n)}\}},
+\]
+因此（通常采用闭区间支持）极大似然估计为
+$\widehat\theta_{\rm MLE}=\xi_{(n)}$。
+其分布满足，对 $0\le t\le1$，
+\[
+ P_\theta\left(\frac{\xi_{(n)}}{\theta}\le t\right)=t^n.
+\]
+取 $a=(\alpha/2)^{1/n}$ 与 $b=(1-\alpha/2)^{1/n}$，
+则 $P\{a<\xi_{(n)}/\theta<b\}=b^n-a^n=1-\alpha$。
+所以 $\theta$ 的一个等尾 $1-\alpha$ 置信区间为
+\[
+ \left(
+ \frac{\xi_{(n)}}{(1-\alpha/2)^{1/n}},\
+ \frac{\xi_{(n)}}{(\alpha/2)^{1/n}}\right).
+\]
+这一置信区间并非唯一。
+\item 因 $\xi_i/\theta\sim U(0,1)$，记
+$Z_i=\ln(\xi_i/\theta)$，则
+\[
+ E Z_i=\int_0^1\ln u\,\dd u=-1,\qquad
+ \Var(Z_i)=\int_0^1(\ln u)^2\,\dd u-1=1.
+\]
+由大数定律，$n^{-1}\sum Z_i\xrightarrow P-1$，
+且
+\[
+ \ln T
+ =\frac1n\sum_{i=1}^n\ln\xi_i
+ =\ln\theta+\frac1n\sum_{i=1}^nZ_i
+ \xrightarrow P\ln\theta-1.
+\]
+指数函数连续，故
+\[
+ T\xrightarrow P\theta\ee^{-1}=g(\theta).
+\]
+实际上由强大数定律还能得到几乎处处收敛。
+\end{enumerate}
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{105mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{三}{15}
+设 $\xi_1,\xi_2,\cdots,\xi_{10}$ 是总体
+$\xi\sim N(a,\sigma^2)$ 的样本，且
+$\sum_{i=1}^{10}\xi_i=10$，$\sum_{i=1}^{10}\xi_i^2=100$。
+求 $a,\sigma^2$ 的 $0.95$ 置信区间。
+\[
+ \bigl(t_{0.975}(9)=2.26,\ \chi^2_{0.975}(9)=19.02,\
+ \chi^2_{0.025}(9)=2.7.\bigr)
+\]
+\end{examquestion}
+\begin{examanswer}
+由题得 $n=10$，样本均值及离差平方和分别为
+\[
+ \bar\xi=\frac1{10}\sum_{i=1}^{10}\xi_i=1,\qquad
+ \sum_{i=1}^{10}(\xi_i-\bar\xi)^2
+ =100-10\cdot1^2=90.
+\]
+无偏样本方差为 $s^2=90/(n-1)=10$。
+因为总体正态且 $\sigma^2$ 未知，
+\[
+ \frac{\bar\xi-a}{s/\sqrt n}\sim t(n-1).
+\]
+于是
+\[
+ P\left(-t_{0.975}(9)<
+ \frac{\bar\xi-a}{s/\sqrt{10}}<
+ t_{0.975}(9)\right)=0.95,
+\]
+解得 $a$ 的置信区间
+\[
+ \left(\bar\xi-t_{0.975}(9)\frac{s}{\sqrt{10}},\
+       \bar\xi+t_{0.975}(9)\frac{s}{\sqrt{10}}\right).
+\]
+由 $s=\sqrt{10}$，代入数值得
+\[
+ I_a=(1-2.26,\ 1+2.26)=(-1.26,\ 3.26).
+\]
+另外，正态样本有枢轴量
+\[
+ \frac{(n-1)s^2}{\sigma^2}\sim\chi^2(n-1).
+\]
+因此
+\[
+ P\left(\chi^2_{0.025}(9)<
+ \frac{90}{\sigma^2}<\chi^2_{0.975}(9)\right)=0.95,
+\]
+移项（注意 $\sigma^2>0$，不等号反向）得
+\[
+ I_{\sigma^2}
+ =\left(\frac{90}{19.02},\frac{90}{2.7}\right)
+ \approx(4.7319,\ 33.3333).
+\]
+两区间均按题给近似分位数计算。
+\end{examanswer}
+\AnswerSpace{100mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{四}{30}
+设 $\xi\sim\Gamma(k,\lambda)$，$k$ 已知，$k\in\mathbb Z_+$。
+\begin{enumerate}[label=(\arabic*)]
+\item 求 $\lambda^{-1}$ 的有效估计量，该估计量是否是
+$\lambda^{-1}$ 的一致最小方差无偏估计量和相合估计量？
+\item 求 $\lambda^{-1}$ 的 $1-\alpha$ 置信区间。
+\item 设 $\lambda^{-1}$ 的先验分布
+$\mathrm{I}\Gamma(1,\alpha_0)$，$\alpha_0$ 已知。
+在平方损失下求 $\lambda$ 的贝叶斯估计量与 $\lambda$ 的
+$1-\alpha$ 贝叶斯置信区间。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+Gamma 分布采用\textbf{形状--率}约定：
+\[
+ f(x;k,\lambda)=\frac{\lambda^k}{\Gamma(k)}
+ x^{k-1}\ee^{-\lambda x},\quad x>0.
+\]
+故 $E\xi=k/\lambda$，$\Var(\xi)=k/\lambda^2$。
+\begin{enumerate}[label=(\arabic*)]
+\item 对独立样本 $\xi_1,\ldots,\xi_n$，对数似然为
+\[
+ \ell(\lambda)
+ =nk\ln\lambda-n\ln\Gamma(k)
+ +(k-1)\sum_{i=1}^n\ln\xi_i-\lambda\sum_{i=1}^n\xi_i.
+\]
+得分及 Fisher 信息为
+\[
+ \ell'(\lambda)=\frac{nk}{\lambda}-n\bar\xi,\qquad
+ I_n(\lambda)=-E\ell''(\lambda)=\frac{nk}{\lambda^2}.
+\]
+令待估函数 $\tau(\lambda)=\lambda^{-1}$，则
+$\tau'(\lambda)=-\lambda^{-2}$。Cramér--Rao 下界为
+\[
+ \frac{[\tau'(\lambda)]^2}{I_n(\lambda)}
+ =\frac1{nk\lambda^2}.
+\]
+而
+\[
+ E\left(\frac{\bar\xi}{k}\right)=\frac1\lambda,\quad
+ \Var\left(\frac{\bar\xi}{k}\right)
+ =\frac1{k^2}\frac{k}{n\lambda^2}
+ =\frac1{nk\lambda^2}.
+\]
+故 $\widehat{\lambda^{-1}}=\bar\xi/k$
+无偏且达到 Cramér--Rao 下界，是\textbf{有效估计量}。
+它在所有无偏估计量中达到最小方差，因而是
+\textbf{一致最小方差无偏估计量（UMVUE）}；
+且由大数定律
+$\bar\xi\xrightarrow P k/\lambda$，故
+$\bar\xi/k\xrightarrow P\lambda^{-1}$，是\textbf{相合估计量}。
+
+\item 利用 Gamma 分布可加性，
+$W=\sum_{i=1}^n\xi_i\sim\Gamma(nk,\lambda)$，
+于是 $2\lambda W\sim\chi^2(2nk)$。
+设 $\theta=\lambda^{-1}$，有
+\[
+ P\left(\chi^2_{\alpha/2}(2nk)
+ <\frac{2W}{\theta}<
+ \chi^2_{1-\alpha/2}(2nk)\right)=1-\alpha.
+\]
+两端求倒数并解出 $\theta$，得到
+\[
+ I_{\lambda^{-1}}=
+ \left(\frac{2n\bar\xi}{\chi^2_{1-\alpha/2}(2nk)},\
+       \frac{2n\bar\xi}{\chi^2_{\alpha/2}(2nk)}\right).
+\]
+
+\item $\lambda^{-1}\sim\mathrm{I}\Gamma(1,\alpha_0)$
+采用\textbf{逆 Gamma 形状--尺度}定义；
+等价地 $\lambda\sim\Gamma(1,\alpha_0)$，其中
+$\alpha_0>0$ 为\textbf{率参数}。
+由于先验密度 $\pi(\lambda)\propto\ee^{-\alpha_0\lambda}$
+且样本似然核为
+$L(\lambda)\propto\lambda^{nk}\ee^{-\lambda W}$，
+\[
+ \pi(\lambda\mid\boldsymbol\xi)
+ \propto \lambda^{nk}\ee^{-(\alpha_0+W)\lambda},
+ \qquad
+ \lambda\mid\boldsymbol\xi
+ \sim\Gamma(nk+1,\alpha_0+W).
+\]
+平方损失下后验均值为最优贝叶斯估计，故
+\[
+ \widetilde\lambda_{\rm Bayes}
+ =E(\lambda\mid\boldsymbol\xi)
+ =\frac{nk+1}{\alpha_0+n\bar\xi}.
+\]
+又由后验分布，
+$2(\alpha_0+W)\lambda\mid\boldsymbol\xi
+ \sim\chi^2(2nk+2)$。
+取后验等尾概率 $1-\alpha$，得贝叶斯置信区间
+\[
+ I_{\lambda\mid\boldsymbol\xi}=
+ \left(
+ \frac{\chi^2_{\alpha/2}(2nk+2)}{2(\alpha_0+n\bar\xi)},\
+ \frac{\chi^2_{1-\alpha/2}(2nk+2)}{2(\alpha_0+n\bar\xi)}
+ \right).
+\]
+这给出的是给定观察数据后的\textbf{后验概率}为
+$1-\alpha$ 的区间，不应将其覆盖率解释为频率学派的置信水平。
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{120mm}
+\ExamPageFill
+\end{document}

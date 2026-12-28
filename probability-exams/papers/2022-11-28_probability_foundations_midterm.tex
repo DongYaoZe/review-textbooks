@@ -1,0 +1,377 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 原始材料：2022 Probability Theory Mid Test.pdf，共5个单页，原页幅为US Letter。
+% 已按渲染图逐页核对；源资料是附分析、解答的讲义，并非空白正式试卷扫描件。
+% 严格隔离：本文件仅对应 2022-11-28_probability_foundations_midterm。
+% 原卷未注明学年、学期、院系、考试方式及任课教师。
+% 资料评语称代雄平、宋玉林老师共同出题，不等同于确定的任课教师。
+\ExamSetup{
+ title={南京大学概率论基础期中考试},
+ year={未注明},semester={未注明},kind={期中},
+ date={2022年11月28日},teachers={未注明},department={未注明},
+ mode={未注明},course={概率论基础},
+ originalyear={未注明},source={2022 Probability Theory Mid Test.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.04}\fi
+\begin{document}
+% 仅本卷局部覆盖页脚：共享样式的 \zhnumber{\value{page}} 在页眉构建时
+% 被过早展开为“零”，因此改用延迟展开的 \thepage。
+\fancyfoot[C]{\footnotesize 第\thepage 页（共\pageref{LastPage}页）}
+\ExamMakeTitle
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+\begin{examquestion}{一}{20}
+\begin{enumerate}[label=\arabic*.]
+\item 陈述事件域和概率的定义。
+\item 设 $(\Omega,\mathcal F,P)$ 是一个概率空间，$B\in\mathcal F$ 满足 $P(B)>0$，证明：条件概率 $P(\,\cdot\mid B):\mathcal F\longrightarrow\mathbb R$ 是一个概率。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{事件域的定义。}
+设 $\Omega$ 是样本空间。$\Omega$ 上的事件域
+（亦称 $\sigma$-代数）是某个集族 $\mathcal F\subseteq 2^\Omega$，
+满足：
+\begin{enumerate}[label=(\arabic*)]
+\item $\Omega\in\mathcal F$；
+\item 若 $A\in\mathcal F$，则补集 $A^{\mathrm c}\in\mathcal F$；
+\item 若 $A_n\in\mathcal F$（$n=1,2,\ldots$），则
+$\bigcup_{n=1}^{\infty}A_n\in\mathcal F$。
+\end{enumerate}
+特别地，$\varnothing=\Omega^{\mathrm c}\in\mathcal F$，
+且 $\mathcal F$ 对可列交也封闭。
+
+\textbf{概率的定义。}
+概率是集合函数 $P:\mathcal F\to\mathbb R$，
+满足：非负性 $P(A)\ge0$（$A\in\mathcal F$）；
+规范性 $P(\Omega)=1$；以及可列可加性：
+若 $A_1,A_2,\ldots\in\mathcal F$ 两两不交，则
+\[
+P\left(\bigcup_{n=1}^{\infty}A_n\right)
+=\sum_{n=1}^{\infty}P(A_n).
+\]
+由此推出 $P(\varnothing)=0$ 和 $0\le P(A)\le1$。
+
+\item 因 $B\in\mathcal F$ 且 $P(B)>0$，对于每个 $A\in\mathcal F$，
+定义 $Q(A)=P(A\mid B)=P(A\cap B)/P(B)$；
+由于 $\mathcal F$ 对交集封闭，该定义良好。
+依概率的三条公理验证：
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{非负性：}
+$P(A\cap B)\ge0$，且 $P(B)>0$，故 $Q(A)\ge0$。
+\item \emph{规范性：}
+$Q(\Omega)=P(\Omega\cap B)/P(B)=P(B)/P(B)=1$。
+\item \emph{可列可加性：}
+若 $\{A_n\}_{n\ge1}$ 两两不交，
+则 $\{A_n\cap B\}_{n\ge1}$ 亦两两不交，且
+$(\bigcup_n A_n)\cap B=\bigcup_n(A_n\cap B)$。
+因此
+\[
+\begin{aligned}
+Q\left(\bigcup_{n=1}^{\infty}A_n\right)
+&=\frac{1}{P(B)}
+P\left(\bigcup_{n=1}^{\infty}(A_n\cap B)\right)\\
+&=\frac{1}{P(B)}\sum_{n=1}^{\infty}P(A_n\cap B)
+=\sum_{n=1}^{\infty}Q(A_n).
+\end{aligned}
+\]
+\end{enumerate}
+三条均成立，所以 $P(\,\cdot\mid B)$ 是 $\mathcal F$ 上的概率。
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{38mm}
+
+\begin{examquestion}{二}{30}
+设 $(\Omega,\mathcal F)$ 是一个可测空间。
+\begin{enumerate}[label=\arabic*.]
+\item 若 $P$ 是一个概率并且 $\{A_n\}$ 是一列单调增的事件，
+证明 $\lim_{n\to\infty}P(A_n)=P(\lim_{n\to\infty}A_n)$。
+\item 若 $\eta:\mathcal F\longrightarrow\mathbb R$ 是一个非负的函数满足：
+(a) $\eta(\Omega)=1$，(b) 有限可加性，(c) $\eta$ 是上半连续的。
+证明：$\eta$ 是一个概率。
+\item 若 $P$ 是一个概率，$\{A_n\}_{n=1}^{\infty}$ 是一列事件
+满足 $\sum_nP(A_n)\le100$。证明
+$P(\limsup_{n\to\infty}A_n)=0$。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=\arabic*.]
+\item 因 $A_1\subseteq A_2\subseteq\cdots$，令
+$B_1=A_1$，且 $B_n=A_n\setminus A_{n-1}$（$n\ge2$）。
+则 $\{B_n\}$ 两两不交，同时
+\[
+A_N=\biguplus_{n=1}^{N}B_n,\qquad
+\lim_{N\to\infty}A_N=\bigcup_{N=1}^{\infty}A_N
+=\biguplus_{n=1}^{\infty}B_n.
+\]
+利用概率可列可加性及非负级数部分和收敛，
+\[
+\begin{aligned}
+P\left(\lim_{N\to\infty}A_N\right)
+&=\sum_{n=1}^{\infty}P(B_n)
+=\lim_{N\to\infty}\sum_{n=1}^{N}P(B_n)\\
+&=\lim_{N\to\infty}P(A_N).
+\end{aligned}
+\]
+这就是概率对递增事件列的下连续性。
+
+\item 对于递减事件列 $C_n\downarrow C$，上半连续性给出
+$\eta(C_n)\to\eta(C)$。
+非负性与 $\eta(\Omega)=1$ 已给出，故只需证明可列可加性。
+由有限可加性，$\eta(\varnothing)=0$，且任意 $D\in\mathcal F$ 有
+\[
+\eta(D)+\eta(D^{\mathrm c})=\eta(\Omega)=1.
+\]
+任取两两不交的 $\{A_n\}_{n\ge1}$，设
+$E_N=\bigcup_{n=1}^{N}A_n$，$E=\bigcup_{n=1}^{\infty}A_n$。
+显然 $E_N^{\mathrm c}\downarrow E^{\mathrm c}$，
+所以从上连续性给出
+\[
+\lim_{N\to\infty}\eta(E_N^{\mathrm c})
+=\eta(E^{\mathrm c}).
+\]
+运用补集恒等式，
+\[
+\eta(E)
+=1-\eta(E^{\mathrm c})
+=\lim_{N\to\infty}[1-\eta(E_N^{\mathrm c})]
+=\lim_{N\to\infty}\eta(E_N).
+\]
+对每个有限的 $N$，由有限可加性，
+$\eta(E_N)=\sum_{n=1}^{N}\eta(A_n)$。
+于是
+\[
+\eta\left(\bigcup_{n=1}^{\infty}A_n\right)
+=\lim_{N\to\infty}\sum_{n=1}^{N}\eta(A_n)
+=\sum_{n=1}^{\infty}\eta(A_n).
+\]
+故 $\eta$ 满足概率的所有公理，是一个概率。
+
+\item 令 $E_N=\bigcup_{n=N}^{\infty}A_n$。根据上极限的定义，
+\[
+\limsup_{n\to\infty}A_n
+=\bigcap_{N=1}^{\infty}E_N,\qquad
+E_{N+1}\subseteq E_N.
+\]
+概率的单调性及可列次可加性给出
+\[
+0\le P\left(\limsup_{n\to\infty}A_n\right)
+\le P(E_N)\le\sum_{n=N}^{\infty}P(A_n).
+\]
+题设给出
+\[
+\sum_{n=1}^{\infty}P(A_n)\le100<\infty.
+\]
+非负级数的尾和趋于零。令 $N\to\infty$，
+由夹逼原理得到
+\[
+P(\limsup_{n\to\infty}A_n)=0.
+\]
+这里不需要事件之间相互独立。
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{58mm}
+
+\begin{examquestion}{三}{10}
+分赌问题：一个 $B(1,p)$-型 Bernoulli 试验独立重复做下去，
+问：在第 $m$ 次失败之前取得 $n$ 次成功的概率是多少？
+\end{examquestion}
+\begin{examanswer}
+设各次试验成功概率为 $p$，失败概率为 $q=1-p$，
+$m,n$ 为正整数。所求事件等价于
+“第 $n$ 次成功先于第 $m$ 次失败发生”。
+
+以第 $n$ 次成功出现前的失败次数 $j$ 分类。
+由于必须在第 $m$ 次失败前取得第 $n$ 次成功，
+故 $j=0,1,\ldots,m-1$。若恰有 $j$ 次失败，
+则在最后一次成功之前的 $n+j-1$ 次试验中
+恰有 $n-1$ 次成功和 $j$ 次失败，
+这些试验的排列数为 $\binom{n+j-1}{j}$。
+最后一次必为成功，因此该类事件的概率为
+\[
+\binom{n+j-1}{j}p^nq^j.
+\]
+不同的 $j$ 对应互斥事件。由全概率公式，
+\[
+P(\text{第 $n$ 次成功先于第 $m$ 次失败})
+=\sum_{j=0}^{m-1}\binom{n+j-1}{j}p^n(1-p)^j.
+\]
+也可观察到：在前 $n+m-1$ 次试验中，
+若成功至少 $n$ 次，则第 $n$ 次成功必先于第 $m$ 次失败，
+故等价地
+\[
+P=\sum_{k=n}^{n+m-1}\binom{n+m-1}{k}
+  p^k(1-p)^{n+m-1-k}.
+\]
+\end{examanswer}
+\AnswerSpace{28mm}
+
+\begin{examquestion}{四}{10}
+$10$ 对夫妻随机坐一圈，求至少有一对相邻而坐的概率是多少？
+\end{examquestion}
+\begin{examanswer}
+将 $20$ 个人视为不同个体；圆桌座次按旋转视为同一排列。
+所有可能座次共 $(20-1)!=19!$ 种。
+令 $E_i$ 表示第 $i$ 对夫妻相邻（$i=1,\ldots,10$）。
+要求 $P(\bigcup_{i=1}^{10}E_i)$。
+
+固定指定的 $k$ 对夫妻必须相邻，其他人不作限制。
+把这 $k$ 对夫妻分别捆成一个“块”，
+与其余 $20-2k$ 个人一共形成 $20-k$ 个对象，
+其圆排列有 $(20-k-1)!=(19-k)!$ 种；
+每对夫妻块内部有 $2$ 种次序，共 $2^k$ 种，
+所以指定 $k$ 对都相邻的概率为
+\[
+P(E_1\cap\cdots\cap E_k)
+=\frac{2^k(19-k)!}{19!}.
+\]
+由于任取 $k$ 对夫妻有 $\binom{10}{k}$ 种选法，
+由容斥原理，
+\[
+\begin{aligned}
+P\left(\bigcup_{i=1}^{10}E_i\right)
+&=\sum_{k=1}^{10}(-1)^{k-1}
+\sum_{\substack{I\subseteq\{1,\ldots,10\}\\|I|=k}}
+P\left(\bigcap_{i\in I}E_i\right)\\
+&=\sum_{k=1}^{10}(-1)^{k-1}\binom{10}{k}
+\frac{2^k(19-k)!}{19!}\\
+&=\frac{432424178}{654729075}
+\approx0.6604627693.
+\end{aligned}
+\]
+有限和式即为精确答案。
+\end{examanswer}
+\AnswerSpace{30mm}
+
+\begin{examquestion}{五}{10}
+证明：二项分布的 Poisson 逼近，即若
+$\lim_{n\to+\infty}np_n=\lambda\ge0$，
+则对任意非负整数 $k$，
+\[
+\lim_{n\to+\infty}b(k;n,p_n)=\frac{\lambda^k}{k!}\ee^{-\lambda}.
+\]
+\end{examquestion}
+\begin{examanswer}
+固定非负整数 $k$，记 $\lambda_n=np_n\to\lambda$。
+由于 $0\le p_n\le1$ 且 $\lambda_n$ 收敛，
+$p_n=\lambda_n/n\to0$。对充分大的 $n\ge k$，
+二项分布的概率质量函数为
+\[
+\begin{aligned}
+b(k;n,p_n)
+&=\binom nk p_n^k(1-p_n)^{n-k}\\
+&=\frac{\lambda_n^k}{k!}
+\left[\prod_{j=0}^{k-1}\left(1-\frac jn\right)\right]
+(1-p_n)^{n-k}.
+\end{aligned}
+\]
+（$k=0$ 时，乘积约定为 $1$。）
+其中，当 $n\to\infty$ 时，
+\[
+\lambda_n^k\to\lambda^k,\qquad
+\prod_{j=0}^{k-1}(1-j/n)\to1.
+\]
+再证明末因子极限。由 $p_n\to0$ 和
+$\log(1-t)=-t+O(t^2)$（$t\to0$），
+\[
+\begin{aligned}
+(n-k)\log(1-p_n)
+&=-(n-k)p_n+O(np_n^2)\\
+&=-np_n+kp_n+O((np_n)p_n)
+\longrightarrow-\lambda.
+\end{aligned}
+\]
+所以 $(1-p_n)^{n-k}\to\ee^{-\lambda}$，
+从而
+\[
+\lim_{n\to\infty}b(k;n,p_n)
+=\frac{\lambda^k}{k!}\ee^{-\lambda}.
+\]
+这个推导也包括 $\lambda=0$：
+$k=0$ 时采用 $\lambda^0=1$ 的常规约定，
+而 $k\ge1$ 时 $\lambda^k=0$。
+\end{examanswer}
+\AnswerSpace{30mm}
+
+\begin{examquestion}{六}{10}
+在一个袋子里有 $3$ 张形状相同的卡片，一张双面都是红色，
+一张双面都是黑色，而另外一张一面是红色，一面是黑色。
+现在随机抽取一张放在桌面上，且该卡片的所见面是红色，
+该卡片的另一面是黑色的概率是多少？
+\end{examquestion}
+\begin{examanswer}
+假定三张卡片等可能抽到，放置时两面朝上的可能性相同。
+记 $A_1,A_2,A_3$ 分别表示抽到红红、黑黑、红黑卡片，
+记 $B$ 为所见面是红色。则
+\[
+P(A_i)=\tfrac13\ (i=1,2,3),\qquad
+P(B\mid A_1)=1,\quad
+P(B\mid A_2)=0,\quad
+P(B\mid A_3)=\tfrac12.
+\]
+所求是 $P(A_3\mid B)$。全概率公式给出
+\[
+P(B)
+=1\cdot\tfrac13+0\cdot\tfrac13
+ +\tfrac12\cdot\tfrac13=\tfrac12.
+\]
+由 Bayes 公式，
+\[
+P(A_3\mid B)
+=\frac{P(B\mid A_3)P(A_3)}{P(B)}
+=\frac{\tfrac12\cdot\tfrac13}{\tfrac12}
+=\frac13.
+\]
+亦可直接观察：三张卡片共出现 $3$ 个红色面，
+其中只有红黑卡片的一个红色面背面为黑色，故概率为 $1/3$。
+
+\end{examanswer}
+\AnswerSpace{26mm}
+
+\begin{examquestion}{七}{10}
+坛中有 $b$ 只黑球和 $r$ 只红球，随机抽取一只，
+把原球放回并加入同色球一只，再按同样的方式继续下去，
+现在共进行了 $n$ 次。问：恰有 $n_1$ 次抽中黑球，
+而 $n_2=n-n_1$ 次抽中红球的概率是多少？
+\end{examquestion}
+\begin{examanswer}
+这是每次抽取后增加一只同色球的 Pólya 坛子模型。
+令 $n_1+n_2=n$，且 $n_1,n_2$ 为非负整数。
+考察任意一条指定的抽取颜色序列，其中恰有
+$n_1$ 次黑、$n_2$ 次红。
+第 $j$ 次抽取前，坛中总球数为 $b+r+j-1$。
+在所有黑球出现的位置中，黑球数依次是
+$b,b+1,\ldots,b+n_1-1$；
+在红球位置中，红球数依次是
+$r,r+1,\ldots,r+n_2-1$。
+故无论黑红顺序如何，该序列的概率恒为
+\[
+\frac{b(b+1)\cdots(b+n_1-1)\,
+      r(r+1)\cdots(r+n_2-1)}
+     {(b+r)(b+r+1)\cdots(b+r+n-1)}.
+\]
+这样包含 $n_1$ 个黑球和 $n_2$ 个红球的颜色序列
+共有 $\binom n{n_1}$ 种，互斥且等概率，故
+\[
+\displaystyle
+P(N_{\rm black}=n_1)
+=\binom n{n_1}
+\frac{b(b+1)\cdots(b+n_1-1)\,
+      r(r+1)\cdots(r+n_2-1)}
+     {(b+r)(b+r+1)\cdots(b+r+n-1)}.
+\]
+空乘积按 $1$ 计。在 $b,r$ 为正整数的通常条件下，
+还可化为：
+\[
+P(N_{\rm black}=n_1)
+=\frac{\binom{b+n_1-1}{n_1}
+        \binom{r+n_2-1}{n_2}}
+       {\binom{b+r+n-1}{n}}.
+\]
+两式相等可由阶乘恒等式直接验证。
+\end{examanswer}
+\AnswerSpace{32mm}
+\end{document}

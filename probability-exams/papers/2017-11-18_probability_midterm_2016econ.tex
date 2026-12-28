@@ -1,0 +1,299 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 局部修正共享样式中 \zhnumber{\value{page}} 对当前页输出“零”的问题；
+% 保持并行隔离，不改动 exam-paper.sty。
+\fancyfoot[C]{\footnotesize 第\thepage 页（共\pageref{LastPage}页）}
+% 原件：概率论往年题2015级 2016级.pdf，PDF第3--4页，2016级经济管理类卷。
+% 日期、年级以卷头为准；未注明学年、学期、教师、考试方式，不作推断。
+\ExamSetup{
+ title={2016级经济管理类“概率论与数理统计”期中考试试卷},
+ year={未注明},semester={未注明},kind={期中},
+ date={2017年11月18日},teachers={未注明},department={未注明},
+ mode={未注明},course={概率论与数理统计},
+ originalyear={2016级},source={概率论往年题2015级 2016级.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.04}\fi
+\begin{document}
+\ExamMakeTitle
+\ExamScoreTableCustom{|c|*{8}{c|}}
+ {题号 & 一36 & 二10 & 三10 & 四12 & 五10 & 六12 & 七10 & 合计}
+ {得分 & & & & & & & &}
+\ifexamsolutions
+\begin{center}\small\heiti 独立整理的参考解答（原卷未附答案）\end{center}
+\fi
+
+\begin{examquestion}{一}{36}
+（6分$\times$6=36分）
+\begin{enumerate}[label=(\arabic*)]
+\item 设事件 $A$ 与 $B$ 满足条件 $P(AB)=P(\overline A\,\overline B)$，
+且 $P(A)=p$，求 $P(B)$。
+\item 将 $10$ 本书任意地放到书架上，其中有两套书，一套书有 $3$ 本，
+另一套有 $4$ 本，求下列事件的概率：
+（1）$3$ 本一套的书放在一起；
+（2）两套书各自放在一起。
+\item 设随机变量 $X$ 的密度函数为
+\[
+ p(x)=\begin{cases}
+ \dfrac{2}{\pi(1+x^2)},&x>0,\\[2pt]
+ 0,&x\le0,
+ \end{cases}
+\]
+试求 $Y=\ln X$ 的密度函数。
+\item 设 $P(X\ge0,Y\ge0)=\dfrac37$，
+$P(X\ge0)=P(Y\ge0)=\dfrac47$，
+求 $P(\max\{X,Y\}\ge0)$。
+\item 设随机变量 $X,Y,Z$ 相互独立，且
+$X\sim U[0,8]$，$Y\sim P(2)$，$Z\sim N(0,1)$，
+求方差 $D[(3X-2Y)Z]$。
+\item 设袋中装有 $m$ 个颜色各不相同的球，有放回地摸取 $n$ 次，
+摸到了 $X$ 种颜色的球，求 $EX$。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item 由德摩根律、容斥公式，
+\[
+ P(\overline A\,\overline B)=1-P(A\cup B)
+  =1-P(A)-P(B)+P(AB).
+\]
+代入 $P(AB)=P(\overline A\,\overline B)$，两边消去
+$P(AB)$，可得 $0=1-p-P(B)$，
+故 $P(B)=1-p$。
+\item 假设十本书彼此不同，全部排列为 $10!$ 种。
+\begin{enumerate}[label=(\arabic*)]
+\item 把一套三本书视为一个整体，则共有 $8$ 个对象可排列，
+套内还可按 $3!$ 种方式排列。因此
+\[
+ P=\frac{8!\,3!}{10!}=\frac1{15}.
+\]
+\item 把两套书分别视为两个整体，其余三本书各为一个对象，
+总共 $5$ 个对象，套内分别有 $3!$、$4!$ 种排列，故
+\[
+ P=\frac{5!\,3!\,4!}{10!}=\frac1{210}.
+\]
+\end{enumerate}
+\item 因 $X>0$，$Y=\ln X$ 在 $\mathbb R$ 上取值。
+反函数 $x=\ee^y$，导数 $\dd x/\dd y=\ee^y$，所以
+\[
+ f_Y(y)=f_X(\ee^y)\,\ee^y
+   =\frac{2\ee^y}{\pi(1+\ee^{2y})},
+   \qquad -\infty<y<\infty.
+\]
+其积分为 $\frac2\pi[\arctan(\ee^y)]_{-\infty}^{\infty}=1$。
+\item 由集合恒等式
+$\{\max(X,Y)\ge0\}=\{X\ge0\}\cup\{Y\ge0\}$，
+\[
+ P(\max\{X,Y\}\ge0)=\frac47+\frac47-\frac37=\frac57.
+\]
+\item 记 $T=3X-2Y$。$X$ 为 $[0,8]$ 上的均匀分布，故
+$EX=4$，$DX=8^2/12=16/3$；
+$Y\sim P(2)$ 表示泊松参数 $2$，因此 $EY=DY=2$。
+因为 $X,Y$ 独立，
+\[
+ ET=3\cdot4-2\cdot2=8,\qquad
+ DT=9\cdot\frac{16}{3}+4\cdot2=56,
+\]
+从而 $E(T^2)=DT+(ET)^2=56+64=120$。
+又 $T$ 与 $Z$ 独立，$EZ=0$、$E(Z^2)=1$，所以
+\[
+ D(TZ)=E(T^2Z^2)-[E(TZ)]^2
+ =E(T^2)E(Z^2)-(ET\cdot EZ)^2=120.
+\]
+\item 对颜色 $i=1,\ldots,m$，定义指标变量
+$I_i=\mathbf1\{\text{颜色 }i\text{ 在 }n\text{ 次中至少出现一次}\}$。
+每次摸到颜色 $i$ 的概率为 $1/m$，独立有放回，
+故该颜色从未出现的概率为 $(1-1/m)^n$，于是
+\[
+ EI_i=P(I_i=1)=1-\left(1-\frac1m\right)^n.
+\]
+因为 $X=\sum_{i=1}^m I_i$，由期望线性性（无须各 $I_i$ 独立），
+\[
+ EX=m\left[1-\left(1-\frac1m\right)^n\right].
+\]
+\end{enumerate}
+\end{examanswer}
+
+\begin{examquestion}{二}{10}
+某厂有甲、乙、丙三个车间生产同种产品，已知其产量分别占全厂的
+$25\%$、$35\%$、$40\%$。设甲、乙、丙三个车间的次品率分别为
+$5\%$、$4\%$、$2\%$。现从全厂产品中任取一件，
+（1）求取得次品的概率；（2）已知取得次品，求该产品是甲车间生产的概率。
+\end{examquestion}
+\begin{examanswer}
+设 $A,B,C$ 分别表示产品来自甲、乙、丙车间，$D$ 表示次品。
+各车间产品构成完备划分，已知
+\[
+ P(A)=\frac14,\quad P(B)=\frac7{20},\quad P(C)=\frac25;
+ \qquad P(D\mid A)=\frac1{20},\
+ P(D\mid B)=\frac1{25},\
+ P(D\mid C)=\frac1{50}.
+\]
+\begin{enumerate}[label=(\arabic*)]
+\item 由全概率公式，
+\[
+ P(D)=\frac14\cdot\frac1{20}
+ +\frac7{20}\cdot\frac1{25}+\frac25\cdot\frac1{50}
+ =0.0125+0.014+0.008=0.0345=\frac{69}{2000}.
+\]
+\item 已知抽到次品，按贝叶斯公式，
+\[
+ P(A\mid D)=\frac{P(A)P(D\mid A)}{P(D)}
+ =\frac{0.25\times0.05}{0.0345}
+ =\frac{25}{69}.
+\]
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{三}{10}
+设袋中有 $m$ 个白球，$b$ 个黑球，逐一把球取出（不放回），
+直至留在袋中的球都是同一种颜色为止，
+求最后是白球留在袋中的概率。
+\end{examquestion}
+\begin{examanswer}
+设 $m,b$ 为正整数。将从袋中取出球的潜在完整次序看成
+$m+b$ 个球的一次等可能随机排列。
+实际操作在某一种颜色被取尽时停止。
+最终袋中只剩白球，当且仅当全部黑球先于最后一个白球被取出，
+也就是这次完整随机排列的\emph{最后一个球为白球}。
+因任一球等可能排在最后，而白球有 $m$ 个、总球数为 $m+b$，
+故
+\[
+ P(\text{最终袋中只留白球})=\frac{m}{m+b}.
+\]
+此结论也可通过对最后一个位置的颜色作对称性计算得到。
+\end{examanswer}
+
+\begin{examquestion}{四}{12}
+设商店在每日开门营业时，放在柜台上的某种商品的货物量为
+$Y$（公斤），当日销售量为 $X$（公斤），并且一天中不再往柜台上补充这种商品。
+根据以往资料知 $(X,Y)$ 的联合密度函数为
+\[
+ p(x,y)=\begin{cases}
+ \dfrac1{200},&0<x\le y,\quad 0<y\le20,\\[2pt]
+ 0,&\text{其它}.
+ \end{cases}
+\]
+（1）求给定 $Y=y$ 条件下 $X$ 的条件密度函数；
+（2）设商店某日开门时，$Y=10$（公斤），求这一天销售量
+$X\le5$（公斤）的概率；如果 $Y=20$（公斤），结果会怎样？
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item 对 $0<y\le20$，对 $x$ 积分得边缘密度
+\[
+ f_Y(y)=\int_0^y\frac1{200}\,\dd x=\frac{y}{200};
+ \qquad f_Y(y)=0\text{（区间外）}.
+\]
+故当 $f_Y(y)>0$，用条件密度定义可得
+\[
+ f_{X\mid Y}(x\mid y)=\frac{f_{X,Y}(x,y)}{f_Y(y)}
+ =\begin{cases}
+ \dfrac1y,&0<x\le y,\quad0<y\le20,\\
+ 0,&\text{其他 }x.
+ \end{cases}
+\]
+即给定 $Y=y$ 时 $X\mid Y=y$ 为 $(0,y)$ 上的均匀分布。
+\item 由条件密度积分，
+\[
+ P(X\le5\mid Y=10)=\int_0^5\frac1{10}\,\dd x=\frac12;
+ \qquad
+ P(X\le5\mid Y=20)=\int_0^5\frac1{20}\,\dd x=\frac14.
+\]
+这里 $Y=y$ 虽是零概率事件，但通过条件密度定义仍然有意义。
+\end{enumerate}
+\end{examanswer}
+
+\begin{examquestion}{五}{10}
+设随机变量 $X,Y$ 独立同分布，它们的密度函数为
+\[
+p(x)=\begin{cases}x\ee^{-x},&x>0,\\0,&x\le0,\end{cases}
+\]
+求 $Z=X+Y$ 的密度函数。
+\end{examquestion}
+\begin{examanswer}
+由独立性，$Z=X+Y$ 的密度由卷积给出。
+由于 $X,Y>0$，$z\le0$ 时 $f_Z(z)=0$；对 $z>0$，
+\begin{align*}
+ f_Z(z)&=\int_{-\infty}^{\infty}f_X(x)f_Y(z-x)\,\dd x\\
+ &=\int_0^z x\ee^{-x}(z-x)\ee^{-(z-x)}\,\dd x\\
+ &=\ee^{-z}\int_0^z(zx-x^2)\,\dd x
+ =\ee^{-z}\left(\frac{z^3}{2}-\frac{z^3}{3}\right)
+ =\frac{z^3}{6}\ee^{-z}.
+\end{align*}
+因此 $f_Z(z)=z^3\ee^{-z}/6$（$z>0$），其他处为 $0$，
+即 $Z\sim\mathrm{Gamma}(4,\text{率}=1)$。
+\end{examanswer}
+
+\begin{examquestion}{六}{12}
+设随机变量 $\theta$ 服从 $[-\pi,\pi]$ 上的均匀分布，
+令 $X=\sin\theta$，$Y=\cos\theta$。
+（1）试求 $X$ 与 $Y$ 的相关系数；并问 $X$ 与 $Y$ 是否相关？
+（2）讨论 $X$ 与 $Y$ 是否相互独立？为什么？
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item $\theta$ 的密度为 $1/(2\pi)$（$-\pi<\theta<\pi$）。
+通过对称性及三角恒等式，
+\[
+ EX=\frac1{2\pi}\int_{-\pi}^{\pi}\sin t\,\dd t=0,\quad
+ EY=\frac1{2\pi}\int_{-\pi}^{\pi}\cos t\,\dd t=0,
+\]
+\[
+ E(X^2)=E(Y^2)=\frac12,\qquad
+ E(XY)=\frac1{2\pi}\int_{-\pi}^{\pi}\frac{\sin2t}{2}\,\dd t=0.
+\]
+故 $DX=DY=1/2$，$\Cov(X,Y)=0$，
+\[
+ \rho_{XY}=\frac{\Cov(X,Y)}{\sqrt{DX\,DY}}=0.
+\]
+所以 $X,Y$ \textbf{不相关}。
+\item 然而 $X^2+Y^2=\sin^2\theta+\cos^2\theta=1$
+几乎必然成立，因此二者受到确定性约束。
+为严谨证明，注意
+$P(|X|<1/2)>0$ 且 $P(|Y|<1/2)>0$，
+但当这两个不等式同时成立时会有
+$X^2+Y^2<1/2$，与恒等式矛盾，因此
+\[
+ P(|X|<1/2,\ |Y|<1/2)=0
+ \ne P(|X|<1/2)P(|Y|<1/2)>0.
+\]
+故 $X,Y$ \textbf{不相互独立}。
+\end{enumerate}
+\end{examanswer}
+
+\begin{examquestion}{七}{10}
+在长为 $1$ 的线段上任取 $n$ 个点，
+试求最近的两点之间的距离的数学期望。
+\end{examquestion}
+\begin{examanswer}
+按 $n\ge2$ 个点相互独立且在该线段上均匀分布的模型，
+记排序后的点为
+$0<U_{(1)}<\cdots<U_{(n)}<1$（几乎必然无重合）。
+最近两点必为相邻次序统计量，故最近距离为
+\[
+ M=\min_{1\le i\le n-1}\bigl(U_{(i+1)}-U_{(i)}\bigr).
+\]
+当 $0\le t\le1/(n-1)$，事件 $M>t$ 表示所有 $n-1$
+个相邻间隔都超过 $t$。作平移
+$V_{(i)}=U_{(i)}-(i-1)t$，则
+\[
+ 0<V_{(1)}<\cdots<V_{(n)}<1-(n-1)t.
+\]
+独立均匀点的次序统计量联合密度为 $n!$，
+故以上区域的概率等于缩短区间上的有序单纯形体积乘以 $n!$，
+即
+\[
+ P(M>t)=\bigl[1-(n-1)t\bigr]^n.
+\]
+当 $t>1/(n-1)$ 时概率为 $0$。利用非负随机变量的尾积分公式，
+\begin{align*}
+ EM&=\int_0^\infty P(M>t)\,\dd t\\
+ &=\int_0^{1/(n-1)}[1-(n-1)t]^n\,\dd t\\
+ &=\frac{1}{(n-1)(n+1)}=\frac1{n^2-1}.
+\end{align*}
+检验：$n=2$ 时，$E|U_1-U_2|=1/3$，与公式相符。
+\end{examanswer}
+\ExamPageFill
+\end{document}

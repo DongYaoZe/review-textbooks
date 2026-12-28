@@ -1,0 +1,365 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\usepackage{tikz}
+% 原卷文件：11121.pdf、11122.pdf、11123.pdf、11124.pdf、11125.pdf，各1页。
+\ExamSetup{
+ title={南京大学数学系概率论期中试题试卷(2012)},
+ year={2011/2012},semester={第二学期},kind={期中},
+ date={2012/04/25},teachers={代雄平\ 赵进},
+ department={数学系},mode={闭卷},course={概率论},
+ originalyear={2012},source={11121.pdf--11125.pdf}
+}
+\DeclareRobustCommand{\ExamLocalFooter}{\footnotesize 第\thepage 页（共\getpagerefnumber{LastPage}页）}
+\fancyfoot[C]{\ExamLocalFooter}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.04}\fi
+\begin{document}
+\ExamMakeTitle
+\ExamScoreTableTen
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+% 原卷第一页
+\begin{examquestion}{一}{10}
+【蒲丰针问题】平面上画着一族平行的等距直线，直线之间的距离为 $D$。
+现向此平面随机地投出一长度为 $L$（$L<D$）的针，求此针与直线相交的概率。
+\begin{center}
+\begin{tikzpicture}[scale=.8]
+\draw[thick] (0,0)--(7,0); \draw[thick] (0,1.8)--(7,1.8);
+\draw[<->] (.55,.07)--(.55,1.73) node[midway,left] {$D$};
+\draw[very thick] (3.15,1.46)--(4.62,.76);
+\node[below right] at (4.62,.76) {$L$};
+\draw[dashed] (3.15,1.46)--(4.9,1.46);
+\draw (3.83,1.46) arc[start angle=0,end angle=-25,radius=.68];
+\node at (4.2,1.20) {$\theta$};
+\end{tikzpicture}
+\end{center}
+\end{examquestion}
+\begin{examanswer}
+设针的方向角 $\Theta\sim U(0,\pi)$，
+针的中点到最近直线的距离 $X\sim U(0,D/2)$。
+经典随机投针模型中二者相互独立。
+当方向角为 $\theta$ 时，针在两线垂直方向的半投影长是
+$(L/2)|\sin\theta|$。由 $L<D$，针最多与一条线相交，
+且相交当且仅当
+$X\le(L/2)|\sin\Theta|$。
+因此
+\[
+ P(\text{相交}\mid\Theta=\theta)
+ =\frac{(L/2)|\sin\theta|}{D/2}
+ =\frac LD|\sin\theta|.
+\]
+利用方向角的均匀分布，
+\[
+ \boxed{\displaystyle P(\text{相交})
+ =\frac1\pi\int_0^\pi\frac LD\sin\theta\,\dd\theta
+ =\frac{2L}{\pi D}.}
+\]
+\end{examanswer}
+\AnswerSpace{32mm}
+
+\begin{examquestion}{二}{10}
+【Banach香烟问题】数学家Banach口袋中共有3盒不同品牌的香烟
+（20支/盒）。每次抽烟时随机地从这3盒中摸出1支。
+求：发现一盒是空的，而另2盒各有10支的概率。
+\end{examquestion}
+\begin{examanswer}
+设每次抽烟独立地以概率 $1/3$ 选中3盒中的任一盒，
+“发现空盒”指本次\emph{试图}从已空的盒子取烟。
+发生此事件时，此前成功取烟40次，三盒各取出
+$20,10,10$ 支（次序不限）；第41次必须选择已空盒。
+
+选定空盒有3种；前40次按 $20,10,10$ 分配到3个品牌的排列数为
+$\binom{40}{20,10,10}=40!/(20!(10!)^2)$。
+每一条长度为41的指定品牌序列概率为 $3^{-41}$，故
+\[
+ \boxed{\displaystyle
+ P=\frac{3\cdot40!}{20!\,(10!)^2}\left(\frac13\right)^{41}
+ =\frac{40!}{20!\,(10!)^2\,3^{40}}.}
+\]
+\end{examanswer}
+\AnswerSpace{50mm}
+\ExamPageFill\ExamPageBreak
+
+% 原卷第二页
+\begin{examquestion}{三}{10}
+设 $(\Omega,\mathcal F,P)$ 是一概率空间，证明概率 $P$ 的连续性：
+若 $B_n\in\mathcal F$ 且 $B_n\subseteq B_{n+1}$，
+$n=1,2,\ldots$，则
+\[
+ P\left(\bigcup_{n=1}^\infty B_n\right)
+ =\lim_{n\to\infty}P(B_n).
+\]
+\end{examquestion}
+\begin{examanswer}
+令 $C_1=B_1$，$C_n=B_n\setminus B_{n-1}$（$n\ge2$）。
+由于 $B_n$ 单调递增，集合 $C_n$ 两两不交，且
+\[
+ B_m=\biguplus_{n=1}^m C_n,\qquad
+ \bigcup_{m=1}^\infty B_m=\biguplus_{n=1}^\infty C_n.
+\]
+由概率的可列可加性，
+\[
+ P\left(\bigcup_{n=1}^\infty B_n\right)
+ =\sum_{n=1}^\infty P(C_n)
+ =\lim_{m\to\infty}\sum_{n=1}^mP(C_n)
+ =\lim_{m\to\infty}P(B_m).
+\]
+证毕。
+\end{examanswer}
+\AnswerSpace{58mm}
+
+\begin{examquestion}{四}{10}
+设罐中有3只红球、4只白球和5只黑球。
+现随机地从罐中（不放回）摸出3只球，
+其中恰有红球 $R$ 只和白球 $W$ 只。
+求 $(R,W)$ 的联合分布和 $R$ 的边际分布。
+\end{examquestion}
+\begin{examanswer}
+共有 $3+4+5=12$ 只球，等可能地无放回抽3只，共有
+$\binom{12}3=220$ 种组合。
+给定 $R=r,W=w$，抽得的黑球数必须为 $3-r-w$，故
+\[
+ \boxed{\displaystyle
+ p_{R,W}(r,w)
+ =\frac{\binom3r\binom4w\binom5{3-r-w}}{220}},
+ \quad r,w\in\{0,1,2,3\},\quad r+w\le3,
+\]
+其他情况为0。表内数值均以 $1/220$ 为单位：
+\[
+\renewcommand{\arraystretch}{1.2}
+\begin{array}{c|rrrr|r}
+ R\backslash W&0&1&2&3&\text{行和}\\\hline
+ 0&10&40&30&4&84\\
+ 1&30&60&18&0&108\\
+ 2&15&12&0&0&27\\
+ 3&1&0&0&0&1\\\hline
+ \text{列和}&56&112&48&4&220
+\end{array}
+\]
+对 $w$ 求和得到 $R$ 的边际分布；也可直接把9只非红球合并：
+\[
+ \boxed{\displaystyle
+ P(R=r)=\frac{\binom3r\binom9{3-r}}{\binom{12}3},
+ \quad r=0,1,2,3.}
+\]
+其值依次为 $84/220,108/220,27/220,1/220$，
+四项之和为1。
+\end{examanswer}
+\AnswerSpace{80mm}
+\ExamPageFill\ExamPageBreak
+
+% 原卷第三页
+\begin{examquestion}{五}{10}
+【车间用电】某车间有250台车床，由于经常需要检修等原因，
+每台只有80\%的时间开动用电。
+若每台开动时耗电1千瓦。
+问：应供给这个车间多少电力才能保证正常生产
+（注：设计解决方案）。
+\end{examquestion}
+\begin{examanswer}
+设 $I_i$ 为第 $i$ 台车床是否开动的指示变量，
+则总功率 $S=\sum_{i=1}^{250}I_i$（千瓦）。
+由期望的线性性，
+\[
+ \E S=\sum_{i=1}^{250}\E I_i=250\times0.8=200
+ \quad\text{千瓦}.
+\]
+这是\emph{平均}负载，不代表必然足够。
+设计一种有量化保证的方案：若另加假设各车床独立工作，
+则 $S\sim\mathrm{Bin}(250,0.8)$。
+给定允许缺电概率 $\varepsilon$，
+应取满足下式的最小整数容量 $K_\varepsilon$：
+\[
+ \sum_{j=0}^{K_\varepsilon}
+ \binom{250}{j}(0.8)^j(0.2)^{250-j}
+ \ge 1-\varepsilon.
+\]
+例如取 $1-\varepsilon=99\%$ 时，最小值是
+$K_{0.01}=214$ 千瓦，
+$P(S\le214)\approx0.99116$；
+取 $1-\varepsilon=99.9\%$ 时，
+$K_{0.001}=219$ 千瓦，
+$P(S\le219)\approx0.99943$。
+若“保证”指任何可能的开机组合下都不缺电，则须按
+所有250台同时工作配置250千瓦（暂不计损耗和启动冲击）。
+
+因此，供电容量应依可靠度目标设计，200千瓦是平均功率。
+\end{examanswer}
+\AnswerSpace{74mm}
+
+\begin{examquestion}{六}{10}
+设 $\xi$ 和 $\eta$ 是独立的随机变量且都服从分布 $N(0,1)$。
+证明随机变量
+\[
+ \rho=\sqrt[3]{\xi^2+\eta^2}\ge0
+ \quad\text{和}\quad
+ \varphi=\arctan(\eta/\xi)\in[-\pi/2,\pi/2]
+\]
+是独立的。
+\end{examquestion}
+\begin{examanswer}
+由独立标准正态假设，
+\[
+ f_{\xi,\eta}(x,y)
+ =\frac1{2\pi}\exp\left(-\frac{x^2+y^2}{2}\right).
+\]
+$\xi=0$ 是零概率事件；在其外取反正切的主值。
+对 $\rho>0$、$-\pi/2<\varphi<\pi/2$，
+每组 $(\rho,\varphi)$ 在原平面上对应两个点：
+\[
+ (x,y)=\pm(\rho^{3/2}\cos\varphi,\,
+              \rho^{3/2}\sin\varphi).
+\]
+每一支的雅可比绝对值均为
+\[
+ \left|\frac{\partial(x,y)}
+                  {\partial(\rho,\varphi)}\right|
+ =\rho^{3/2}\frac{\dd(\rho^{3/2})}{\dd\rho}
+ =\frac32\rho^2.
+\]
+将两支的联合密度相加，得
+\[
+ \begin{aligned}
+ f_{\rho,\varphi}(r,\theta)
+ &=2\cdot\frac1{2\pi}\ee^{-r^3/2}\cdot\frac32r^2\\
+ &=\underbrace{\frac32r^2\ee^{-r^3/2}}_{f_\rho(r)}
+   \underbrace{\frac1\pi}_{f_\varphi(\theta)},
+ \quad r>0,\quad-\frac\pi2<\theta<\frac\pi2.
+ \end{aligned}
+\]
+其中 $f_\rho$ 经 $t=r^3/2$ 换元在 $(0,\infty)$ 上积分为1，
+$f_\varphi$ 在长度为 $\pi$ 的区间上积分为1。
+故联合密度分解为边缘密度之积，
+$\boxed{\rho\text{ 与 }\varphi\text{ 独立}}$。
+\end{examanswer}
+\AnswerSpace{70mm}
+\ExamPageFill\ExamPageBreak
+
+% 原卷第四页
+\begin{examquestion}{七}{10}
+设 $\xi_1,\xi_2,\xi_3$ 是相互独立的且服从 $N(0,1)$ 的随机变量，
+且令 $\eta=\max\{\xi_1,\xi_2,\xi_3\}$。
+求 $\eta$ 的分布的密度函数 $p_\eta(x)$。
+\end{examquestion}
+\begin{examanswer}
+记标准正态分布函数
+$\Phi(x)=\int_{-\infty}^x(1/\sqrt{2\pi})\ee^{-t^2/2}\,\dd t$，
+标准正态密度 $\phi(x)=\Phi'(x)=\ee^{-x^2/2}/\sqrt{2\pi}$。
+由三变量独立性，
+\[
+ \begin{aligned}
+ F_\eta(x)
+ &=P(\eta\le x)
+ =P(\xi_1\le x,\xi_2\le x,\xi_3\le x)\\
+ &=\prod_{i=1}^{3}P(\xi_i\le x)=\Phi(x)^3.
+ \end{aligned}
+\]
+对 $x$ 求导得
+\[
+ \boxed{\displaystyle
+ p_\eta(x)=3\Phi(x)^2\phi(x)
+ =\frac3{\sqrt{2\pi}}\ee^{-x^2/2}\Phi(x)^2,\quad x\in\mathbb R.}
+\]
+并有
+$\int_{\mathbb R}p_\eta(x)\,\dd x
+ =[\Phi(x)^3]_{-\infty}^{\infty}=1$。
+\end{examanswer}
+\AnswerSpace{68mm}
+
+\begin{examquestion}{八}{10}
+设二维随机向量 $(X,Y)$ 有联合密度函数
+\[
+ p(x,y)=
+ \begin{cases}
+ \dfrac{\ee^{-x/y}\ee^{-y}}{y},
+ &\text{if }0<x<\infty,\ 0<y<\infty,\\[3pt]
+ 0,&\text{if otherwise}.
+ \end{cases}
+\]
+计算条件概率 $P(X>1\mid Y=y)$。
+\end{examquestion}
+\begin{examanswer}
+在 $y>0$ 时，对 $x$ 积分得
+\[
+ p_Y(y)=\int_0^\infty\frac{\ee^{-x/y}\ee^{-y}}{y}\,\dd x
+ =\ee^{-y}\left[-\ee^{-x/y}\right]_0^\infty
+ =\ee^{-y}.
+\]
+所以条件密度为
+\[
+ p_{X\mid Y}(x\mid y)
+ =\frac{p(x,y)}{p_Y(y)}
+ =\frac1y\ee^{-x/y},\qquad x>0,\ y>0.
+\]
+于是
+\[
+ \boxed{\displaystyle
+ P(X>1\mid Y=y)
+ =\int_1^\infty\frac1y\ee^{-x/y}\,\dd x
+ =\ee^{-1/y},\qquad y>0.}
+\]
+对于 $y\le0$，边缘密度为0，以上条件密度比式不适用。
+\end{examanswer}
+\AnswerSpace{76mm}
+\ExamPageFill\ExamPageBreak
+
+% 原卷第五页
+\begin{examquestion}{九}{10}
+设 $F(x)$ 是一右连续的单调不减函数，满足
+$F(-\infty)=0$ 且 $F(+\infty)=1$。
+证明存在一概率空间 $(\Omega,\mathcal F,P)$ 及其上的
+随机变量 $\xi$，使 $\xi$ 的分布函数恰为 $F(x)$。
+\end{examquestion}
+\begin{examanswer}
+取 $\Omega=(0,1)$，$\mathcal F$ 为其 Lebesgue 可测集族，
+$P$ 为限制在 $(0,1)$ 上的 Lebesgue 测度。
+定义广义反函数
+\[
+ \xi(u)=\inf\{x\in\mathbb R:F(x)\ge u\},\qquad 0<u<1.
+\]
+由单调性及两端极限，下确界为有限实数。
+若 $u\le F(x)$，则 $\xi(u)\le x$；
+反之，若 $\xi(u)\le x$，利用 $F$ 的右连续性可得
+$F(\xi(u))\ge u$，再由单调性推出 $F(x)\ge u$。
+因此
+\[
+ \{\xi\le x\}=\{u\in(0,1):u\le F(x)\},
+\]
+且右侧是可测集。于是 $\xi$ 是随机变量，
+\[
+ P(\xi\le x)
+ =P(\{u:0<u\le F(x)\})=F(x).
+\]
+故右连续条件下所求存在。
+
+\end{examanswer}
+\AnswerSpace{65mm}
+
+\begin{examquestion}{十}{10}
+设随机变量 $\xi:\Omega\to\mathbb N^+$ 取正整数值，
+对 $k=0,1,2,\ldots$ 满足条件概率
+$P(\xi=k+1\mid\xi>k)=p$，其中 $0<p<1$ 与 $k$ 无关。
+证明随机变量 $\xi$ 服从几何分布。
+\end{examquestion}
+\begin{examanswer}
+记 $S_k=P(\xi>k)$，于是 $S_0=1$。利用条件概率，
+\[
+ p=P(\xi=k+1\mid\xi>k)
+ =\frac{P(\xi=k+1)}{P(\xi>k)}
+ =\frac{S_k-S_{k+1}}{S_k}.
+\]
+在分母不为零时，得
+$S_{k+1}=(1-p)S_k$。
+归纳可得 $S_k=(1-p)^k$，从而对任意 $n\ge1$，
+\[
+ \boxed{\displaystyle
+ P(\xi=n)=S_{n-1}-S_n
+ =p(1-p)^{n-1},\qquad n=1,2,\ldots.}
+\]
+这正是参数为 $p$ 的几何分布的概率质量函数。
+\end{examanswer}
+\AnswerSpace{70mm}
+\ExamPageFill
+\end{document}

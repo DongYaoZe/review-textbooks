@@ -1,0 +1,428 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 来源：2022_Mathematical_Statistics_Final_Test.pdf；原件九页。
+\ExamSetup{
+title={南京大学\\数理统计期末考试},
+year={未注明},semester={未注明},kind={期末},
+date={未注明},teachers={未注明},department={未注明},
+mode={未注明},course={数理统计},
+originalyear={未注明},source={2022\_Mathematical\_Statistics\_Final\_Test.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.03}\fi
+\begin{document}
+\ExamMakeTitleMinimal
+{\centering\small 整理稿署期：2023年3月20日；整理者：天影、陈相相。\par}
+\ifexamsolutions\begin{center}\small\heiti 参考解答\end{center}\fi
+
+\begin{examquestion}{一}{20}
+设总体 $X$ 的密度函数为
+\[
+ f(x)=\frac1\sigma\ee^{-\frac{x-\mu}{\sigma}},\qquad
+ x\ge\mu,\quad\sigma>0,
+\]
+$X_1,X_2,\ldots,X_n$ 为样本，求 $\mu$ 和 $\sigma$ 的矩估计和极大似然估计；
+如果已知 $\mu=0$，求 $\sigma$ 的置信度为 $1-\alpha$ 的置信区间。
+\end{examquestion}
+\begin{examanswer}
+令 $Z=X-\mu$，则 $Z$ 服从尺度为 $\sigma$ 的指数分布。
+作换元 $t=(x-\mu)/\sigma$，
+\[
+ \E X=\int_0^\infty(\mu+\sigma t)\ee^{-t}\dd t=\mu+\sigma,
+\quad
+ \E X^2=\int_0^\infty(\mu+\sigma t)^2\ee^{-t}\dd t
+ =\mu^2+2\mu\sigma+2\sigma^2.
+\]
+因此 $\Var(X)=\sigma^2$。
+记
+$\bar X=n^{-1}\sum_iX_i$，
+$S_n^2=n^{-1}\sum_i(X_i-\bar X)^2$。
+用前两阶原点矩匹配，得到
+$\bar X=\mu+\sigma$ 和 $S_n^2=\sigma^2$，解得矩估计
+\[
+ {\hat\mu_{\mathrm{MM}}=\bar X-S_n,\qquad
+ \hat\sigma_{\mathrm{MM}}=S_n.}
+\]
+注意此处经验方差的分母为 $n$。
+
+记 $X_{(1)}=\min_iX_i$，似然函数及其对数为
+\[
+ L(\mu,\sigma)=\sigma^{-n}
+ \exp\left(-\frac{n(\bar X-\mu)}{\sigma}\right)
+ \mathbf 1_{\{\mu\le X_{(1)}\}},\qquad
+ \ell=-n\log\sigma-\frac{n(\bar X-\mu)}{\sigma}.
+\]
+固定 $\sigma$，在可行区域内
+$\partial\ell/\partial\mu=n/\sigma>0$，故取
+$\hat\mu=X_{(1)}$；再令
+\[
+ \frac{\partial\ell}{\partial\sigma}
+ =-\frac n\sigma+\frac{n(\bar X-X_{(1)})}{\sigma^2}=0,
+\]
+得到
+\[
+ {\hat\mu_{\mathrm{MLE}}=X_{(1)},\qquad
+ \hat\sigma_{\mathrm{MLE}}=\bar X-X_{(1)}.}
+\]
+这要求 $\bar X>X_{(1)}$；对于 $n=1$ 或样本全部相等的
+退化数据，$\sigma\downarrow0$ 时似然无界。
+在连续总体且 $n\ge2$ 的模型下退化事件概率为零。
+
+当 $\mu=0$，由于 $X_i/\sigma\sim\mathrm{Exp}(1)$ 且相互独立，
+\[
+ T=\frac{2\sum_iX_i}{\sigma}=\frac{2n\bar X}{\sigma}
+ \sim\chi^2(2n).
+\]
+令 $q_p(\nu)$ 为 $\chi^2(\nu)$ 分布的下侧 $p$ 分位数，则
+\[
+ \Prob\left\{q_{\alpha/2}(2n)\le
+ \frac{2n\bar X}{\sigma}\le q_{1-\alpha/2}(2n)\right\}=1-\alpha.
+\]
+反解得置信区间
+\[
+ {\left[
+ \frac{2n\bar X}{q_{1-\alpha/2}(2n)},
+ \frac{2n\bar X}{q_{\alpha/2}(2n)}
+ \right].}
+\]
+\end{examanswer}
+\AnswerSpace{65mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{二}{30}
+\begin{enumerate}[label=(\arabic*)]
+\item 设 $X\sim U(0,\theta)$，在广义贝叶斯假设下，求 $\theta$ 的 Bayes 估计和
+$1-\alpha$ 置信区间。
+\item 设 $X\sim U(0,\theta)$，对于假设
+\[
+ H_0:\theta=1\longleftrightarrow H_1:\theta>1,
+\]
+求检验统计量和拒绝域。
+\item 设一块土地分为 $2n$ 块，$n$ 块施肥，另外 $n$ 块不施肥。
+设施肥的土地和未施肥的土地亩产量分别为
+$X_1,X_2,\ldots,X_n$ 和 $Y_1,Y_2,\ldots,Y_n$，
+假设亩产量服从正态分布，问如何判断施肥可使亩产量提高一倍？
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item \textbf{广义贝叶斯估计。}
+设 $X_1,\ldots,X_n$ 是来自 $U(0,\theta)$ 的独立同分布样本。
+取广义均匀先验 $\pi(\theta)\propto1$（$\theta>0$），
+记 $M=X_{(n)}=\max_iX_i$。由
+\[
+ L(\theta;\boldsymbol x)=\theta^{-n}\mathbf1_{\{\theta\ge M\}},
+\quad
+ \int_M^\infty\theta^{-n}\dd\theta=\frac{M^{1-n}}{n-1}
+ \quad(n>1),
+\]
+得到后验密度
+\[
+ \pi(\theta\mid\boldsymbol x)
+ =(n-1)M^{n-1}\theta^{-n}\mathbf1_{\{\theta\ge M\}}.
+\]
+按平方损失，Bayes 估计为后验均值。$n>2$ 时
+\[
+ \hat\theta_B
+ =(n-1)M^{n-1}\int_M^\infty\theta^{1-n}\dd\theta
+ ={\frac{n-1}{n-2}M}.
+\]
+$n=2$ 时后验均值发散；$n\le1$ 时后验不适定，
+不能机械套用公式。
+
+又对于 $b\ge M$，
+\[
+ \Prob(\theta\le b\mid\boldsymbol X)
+ =1-\left(\frac Mb\right)^{n-1}.
+\]
+取后验概率为 $1-\alpha$ 的单侧区间可得
+\[
+ {[M,\ M\alpha^{-1/(n-1)}]}
+ \qquad\text{（后验可信区间，$n>1$）}.
+\]
+若在频率学派意义下要求 $1-\alpha$ 置信区间，
+由 $\Prob_\theta(M/\theta\le t)=t^n$，可得到
+\[
+ {[M,\ M\alpha^{-1/n}]}
+ \qquad\text{（频率学派置信区间）}.
+\]
+
+\item \textbf{单侧检验。}
+设 $X_1,\ldots,X_n$ 为独立同分布样本，
+$M=X_{(n)}$ 的分布函数满足
+\[
+ \Prob_\theta(M\le m)=(m/\theta)^n,\quad 0<m<\theta,
+\]
+故 $M/\theta$ 的密度为 $nt^{n-1}$（$0<t<1$）。
+在 $H_0$ 下，$\Prob_1(M>c)=1-c^n$。
+令检验水平 $\alpha=1-c^n$，得到
+\[
+ {T=M,\qquad W=\{M>(1-\alpha)^{1/n}\}.}
+\]
+若 $M>1$，当然也应拒绝原假设。
+在 $\theta>1$ 时该检验功效为
+$1-(1-\alpha)/\theta^n$。
+
+\item \textbf{施肥后的均值是否达到两倍。}
+设 $\mu_X=\E X_i$、$\mu_Y=\E Y_i$，
+两组样本分别独立正态且各地块的观测相互独立。
+将两组样本按任意固定方式配成 $n$ 对，
+令 $Z_i=X_i-2Y_i$，则
+\[
+ Z_i\overset{\mathrm{iid}}{\sim}
+ N(\delta,\sigma_X^2+4\sigma_Y^2),
+ \quad\delta=\mu_X-2\mu_Y.
+\]
+定义
+\[
+ \bar Z=\bar X-2\bar Y,\qquad
+ s_Z^2=\frac1{n-1}\sum_{i=1}^n(Z_i-\bar Z)^2,
+ \qquad T=\frac{\sqrt n\,\bar Z}{s_Z}.
+\]
+在 $\delta=0$ 时 $T\sim t(n-1)$。
+若要为施肥使平均产量\textbf{达到或超过两倍}提供证据，
+考察 $H_0:\delta\le0$ 对 $H_1:\delta>0$，
+拒绝域为
+\[
+ {W_+=\{T>t_{1-\alpha}(n-1)\}.}
+\]
+如果希望检验\textbf{施肥不足以达到两倍}，
+则用 $H_0:\delta\ge0$ 对 $H_1:\delta<0$，
+拒绝域为
+\[
+ {W_-=\{T<t_{\alpha}(n-1)\}.}
+\]
+若使用分母为 $n$ 的经验方差记号
+$S_Z^2=n^{-1}\sum(Z_i-\bar Z)^2$，则其统计量
+\[
+ T=\frac{\sqrt{n-1}(\bar X-2\bar Y)}{\sqrt{S_Z^2}},
+ \qquad
+ S_Z^2=S_X^2+4S_Y^2-4S_{XY},
+\]
+其中 $S_{XY}=n^{-1}\sum(X_i-\bar X)(Y_i-\bar Y)$，
+与上述 $T$ 等价。两个单侧检验的备择假设相反，应依据希望检验的研究命题选择。
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{85mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{三}{30}
+\begin{enumerate}[label=(\arabic*)]
+\item 某手机厂家调查得到黑、红、蓝、白、灰、金色的手机销售量分别为
+$n_1,n_2,\ldots,n_6$，问用什么统计方法判断买家对手机颜色是否有偏好？
+（检验水平为 $\alpha$）
+\item 实验观察得两组样本如下：
+\[
+\begin{aligned}
+\mathrm{I}:&\quad 8.6,\ 9.1,\ 10,\ 9.8,\ 8.8,\ 9.1;\\
+\mathrm{II}:&\quad 8.7,\ 8.3,\ 9.2,\ 8.9,\ 7.4,\ 8,\ 7.3,\ 8.1,\ 6.8.
+\end{aligned}
+\]
+请用秩和检验法和游程检验法检验这两组样本是否来自同一总体。
+（$\alpha=0.05$，秩和检验临界值 $T_1=31,T_2=65$，
+游程检验临界值 $R_{1,\alpha}=4$）
+\item 抽查某地区五所小学六年级女生的身高，获得的数据分别为
+$X_{i1},X_{i2},\ldots,X_{in_i}$，$i=1,2,\ldots,5$。
+设五所小学六年级女生身高服从方差相等的正态分布。
+问如何判断这五所小学六年级女生的平均身高是否有显著差异？
+（检验水平 $\alpha$）
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item \textbf{Pearson 卡方拟合优度检验。}
+令 $N=\sum_{i=1}^6n_i$，$p_i$ 为买家选择第 $i$ 种颜色的概率。
+\[
+ H_0:p_1=\cdots=p_6=\tfrac16,\qquad
+ H_1:\text{六种概率不全相等}.
+\]
+在 $H_0$ 下各颜色的理论频数为 $N/6$，统计量
+\[
+ Q=\sum_{i=1}^6\frac{(n_i-N/6)^2}{N/6}
+ =\frac6N\sum_{i=1}^6n_i^2-N
+ \overset{H_0}{\approx}\chi^2(5).
+\]
+此近似要求各理论频数充分大（常用经验条件 $N/6\ge5$）。
+设 $q_p(\nu)$ 是 $\chi^2(\nu)$ 的下侧 $p$ 分位数，
+拒绝域为
+\[
+ {W=\{Q>q_{1-\alpha}(5)\}.}
+\]
+未拒绝仅代表没有发现统计显著偏好，不能证明六色等概率。
+
+\item \textbf{秩和与游程检验。}
+设 $H_0:F_{\mathrm I}=F_{\mathrm{II}}$，
+备择为分布不同。将两组合并排序：
+\[
+\begin{array}{c|rrrrrrrr}
+\text{值}&6.8&7.3&7.4&8&8.1&8.3&8.6&8.7\\
+\text{组}&\mathrm{II}&\mathrm{II}&\mathrm{II}&\mathrm{II}&
+\mathrm{II}&\mathrm{II}&\mathrm I&\mathrm{II}\\\hline
+\text{值}&8.8&8.9&9.1&9.1&9.2&9.8&10\\
+\text{组}&\mathrm I&\mathrm{II}&\mathrm I&\mathrm I&\mathrm{II}&\mathrm I&\mathrm I
+\end{array}
+\]
+两次 $9.1$ 并列第 $11,12$ 秩，其平均秩各为 $11.5$。
+于是第一组秩和为
+\[
+ R_{\mathrm I}=7+9+11.5+11.5+14+15={68}.
+\]
+题给拒绝域 $R_{\mathrm I}<31$ 或 $R_{\mathrm I}>65$；
+因为 $68>65$，故\textbf{秩和检验拒绝} $H_0$。
+临界值直接沿用题设；严格求精确分布时应考虑并列秩。
+
+再以 $\mathrm I=0,\ \mathrm{II}=1$ 编码排序后的样本，得到
+\[
+111111010100100
+=111111|0|1|0|1|00|1|00.
+\]
+所以游程数是 ${R=8}$。
+题设给出小游程数临界值 $R_{1,\alpha}=4$，故 $8$
+不在小游程数拒绝域中，\textbf{游程检验不拒绝} $H_0$。
+两个统计量检验的侧重点和功效不同，结论不必一致；
+不拒绝也不能等同于证明来自同一总体。
+
+\item \textbf{单因素方差分析。}
+设 $X_{ij}$ 相互独立，
+$X_{ij}\sim N(\mu_i,\sigma^2)$，
+总样本量 $N=\sum_{i=1}^{5}n_i>5$。
+检验
+\[
+ H_0:\mu_1=\cdots=\mu_5,\qquad
+ H_1:\text{至少有两校的均值不同}.
+\]
+记各校均值和总均值为
+\[
+ \bar X_i=\frac1{n_i}\sum_{j=1}^{n_i}X_{ij},
+ \qquad
+ \bar X=\frac1N\sum_{i=1}^5n_i\bar X_i.
+\]
+构造组间和组内平方和
+\[
+ Q_A=\sum_{i=1}^5n_i(\bar X_i-\bar X)^2,\quad
+ Q_E=\sum_{i=1}^5\sum_{j=1}^{n_i}(X_{ij}-\bar X_i)^2.
+\]
+在 $H_0$ 下，
+$Q_A/\sigma^2\sim\chi^2(4)$，
+$Q_E/\sigma^2\sim\chi^2(N-5)$ 且两者独立，
+所以
+\[
+ F=\frac{Q_A/4}{Q_E/(N-5)}\sim F(4,N-5).
+\]
+记 $F_p(d_1,d_2)$ 为下侧分位数，水平 $\alpha$ 的拒绝域
+\[
+ {W=\left\{
+ \frac{(N-5)Q_A}{4Q_E}>F_{1-\alpha}(4,N-5)
+ \right\}.}
+\]
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{100mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{四}{20}
+在一元线性回归模型
+\[
+ y=\beta x+\varepsilon,\qquad\varepsilon\sim N(0,\sigma^2)
+\]
+中，
+\begin{enumerate}[label=(\arabic*)]
+\item 求 $\beta$ 的最小二乘估计 $\hat\beta$ 和 $1-\alpha$ 置信区间。
+\item 检验 $y$ 与 $x$ 的线性关系是否显著。
+\item 给定 $x_0$，求预测值 $y_0$ 以及 $1-\alpha$ 置信区间。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+这是\textbf{无截距项}的一元回归。
+设观测为 $(x_i,y_i)$，误差独立同分布为
+$N(0,\sigma^2)$，且 $n>1$、
+$S_{xx}=\sum_i x_i^2>0$。另记
+$S_{xy}=\sum_i x_i y_i$，$S_{yy}=\sum_i y_i^2$。
+\begin{enumerate}[label=(\arabic*)]
+\item \textbf{最小二乘与区间估计。}
+\[
+ Q(\beta)=\sum_{i=1}^n(y_i-\beta x_i)^2,
+ \quad Q'(\beta)=-2\sum_i x_i(y_i-\beta x_i)=0.
+\]
+由于 $Q''(\beta)=2S_{xx}>0$，
+\[
+ {\hat\beta=\frac{S_{xy}}{S_{xx}}}.
+\]
+并且
+\[
+ \hat\beta=\beta+\frac{\sum_i x_i\varepsilon_i}{S_{xx}}
+ \sim N\left(\beta,\frac{\sigma^2}{S_{xx}}\right).
+\]
+在 $\sigma^2$ 未知时，使用残差方差估计：
+\[
+ \mathrm{SSE}=\sum_i(y_i-\hat\beta x_i)^2
+ =S_{yy}-\frac{S_{xy}^2}{S_{xx}},
+ \quad s^2=\frac{\mathrm{SSE}}{n-1}.
+\]
+由回归正态模型的正交分解，
+$\mathrm{SSE}/\sigma^2\sim\chi^2(n-1)$
+且与 $\hat\beta$ 独立，于是
+\[
+ \frac{\hat\beta-\beta}{s/\sqrt{S_{xx}}}\sim t(n-1).
+\]
+记 $t_p(\nu)$ 为 $t(\nu)$ 下侧 $p$ 分位数，故区间为
+\[
+ {\hat\beta\ \pm\
+ t_{1-\alpha/2}(n-1)\frac{s}{\sqrt{S_{xx}}}.}
+\]
+若另行给定已知 $\sigma$，
+则把上式中的 $s$ 换成 $\sigma$，
+$t$ 临界值换成标准正态 $z_{1-\alpha/2}$。
+
+\item \textbf{回归显著性。}
+检验 $H_0:\beta=0$ 对 $H_1:\beta\ne0$。
+在 $H_0$ 下，
+$T_0=\hat\beta/(s/\sqrt{S_{xx}})\sim t(n-1)$，
+故双侧拒绝域为 $|T_0|>t_{1-\alpha/2}(n-1)$。
+等价地，令
+\[
+ U=\sum_i\hat y_i^2=\hat\beta^2S_{xx}
+ =\frac{S_{xy}^2}{S_{xx}},
+\]
+则 $U/\sigma^2\sim\chi^2(1)$，并与
+$\mathrm{SSE}/\sigma^2\sim\chi^2(n-1)$ 独立。
+于是
+\[
+ F=\frac{U}{\mathrm{SSE}/(n-1)}
+ =\frac{(n-1)S_{xy}^2}{S_{xx}S_{yy}-S_{xy}^2}
+ =T_0^2\sim F(1,n-1),
+\]
+其拒绝域为
+\[
+ {W=\{F>F_{1-\alpha}(1,n-1)\}.}
+\]
+以上检验都针对无截距模型，不能直接套用有截距回归的平方和。
+\item \textbf{预测及区间。}
+在 $x_0$ 的估计值
+\[
+ {\hat y_0=x_0\hat\beta=x_0\frac{S_{xy}}{S_{xx}}}.
+\]
+若所求是\textbf{回归均值}
+$m(x_0)=\E(Y\mid x_0)=\beta x_0$ 的置信区间，
+由于 $\hat y_0-m(x_0)\sim
+ N(0,\sigma^2x_0^2/S_{xx})$，得到
+\[
+ {\hat y_0\ \pm\
+ t_{1-\alpha/2}(n-1)\,
+ s\,\frac{|x_0|}{\sqrt{S_{xx}}}.}
+\]
+若 $y_0$ 指在 $x_0$ 处\textbf{新的随机观测值}
+$Y_0=\beta x_0+\varepsilon_0$，且新误差独立，
+则必须再计入 $\Var(\varepsilon_0)=\sigma^2$。
+因此未来观测的 $1-\alpha$ \textbf{预测区间}是
+\[
+ {\hat y_0\ \pm\
+ t_{1-\alpha/2}(n-1)\,
+ s\,\sqrt{1+\frac{x_0^2}{S_{xx}}}.}
+\]
+均值置信区间和单个未来观测的预测区间分别使用上述两个公式。
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{80mm}
+\ExamPageFill
+\end{document}

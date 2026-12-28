@@ -1,0 +1,386 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\ExamSetup{
+ title={南京大学数学系概率论期末试卷(2017-2018B)},
+ year={2017/2018},semester={第二学期},kind={期末},
+ date={2018/09/16},teachers={代雄平\ 赵进},department={数学系},
+ mode={闭卷},course={概率论},originalyear={2017-2018B},source={18B.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.05}\fi
+\begin{document}
+\fancyfoot[C]{\footnotesize 第\thepage 页（共\pageref{LastPage}页）}
+\ExamMakeTitle
+\ExamScoreTableTen
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+\begin{examquestion}{一}{10}
+设 $P(A\mid B)=P(A)=0.6$，$P(\bar A\bar B)=0.3$，
+求 $P(\bar A\cup B)$。
+\end{examquestion}
+\begin{examanswer}
+由题意，$P(B)>0$，且
+\[
+P(A\cap B)=P(A\mid B)P(B)=P(A)P(B).
+\]
+于是事件 $A$ 与 $B$ 独立，所以 $\bar A$ 与 $\bar B$ 也独立。
+利用 $P(\bar A)=1-0.6=0.4$ 和 $P(\bar A\cap\bar B)=0.3$，
+\[
+0.3=P(\bar A)P(\bar B)=0.4P(\bar B),
+\quad\text{故}\quad P(\bar B)=\frac34.
+\]
+另一方面，由德摩根律，
+$(\bar A\cup B)^{\mathrm c}=A\cap\bar B$，因而
+\[
+\begin{aligned}
+P(\bar A\cup B)
+&=1-P(A\cap\bar B)\\
+&=1-P(A)P(\bar B)
+=1-0.6\times\frac34
+=\frac{11}{20}=0.55.
+\end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{70mm}
+
+\begin{examquestion}{二}{10}
+求参加某次集会的 $100$ 名同学中至少有两个人同生日的概率
+（一年 $=365$ 天）。
+\end{examquestion}
+\begin{examanswer}
+设各同学的生日彼此独立，
+且在一年 $365$ 天中均匀选取。
+记 $C$ 为“100 人的生日全部不同”。
+第一人生日不限；第二人与第一人不重合的概率为 $364/365$；
+依次类推，第 $100$ 人避开前 $99$ 个不同生日的概率为 $266/365$。
+因此
+\[
+P(C)=1\cdot\frac{364}{365}\cdot\frac{363}{365}
+ \cdots\frac{266}{365}
+=\frac{365!}{265!\,365^{100}}.
+\]
+所求事件是 $C$ 的补集，故
+\[
+\begin{aligned}
+P(\text{至少两人同生日})
+&=1-\frac{365!}{265!\,365^{100}}\\
+&\approx 0.99999969275.
+\end{aligned}
+\]
+这表明 100 人中出现至少一次生日重复的概率极高。
+\end{examanswer}
+\AnswerSpace{74mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{三}{10}
+在 $(0,1)$ 上任取两数 $x$ 和 $y$，
+求其和 $x+y$ 小于 $\dfrac65$ 的概率。
+\end{examquestion}
+\begin{examanswer}
+设 $x,y$ 独立且均匀地取自 $(0,1)$，则点 $(x,y)$ 在单位正方形
+$D=(0,1)^2$ 中均匀分布。所求区域为
+\[
+D_0=\{(x,y):0<x<1,\ 0<y<1,\ x+y<6/5\}.
+\]
+直线 $x+y=6/5$ 与正方形的上、右边分别交于
+$(1/5,1)$ 和 $(1,1/5)$。
+其上方被排除的部分是位于右上角的直角三角形，
+两条直角边长度都为 $1-1/5=4/5$。
+正方形面积为 $1$，排除的三角形面积为
+$\frac12(4/5)^2=8/25$，故
+\[
+P\left(x+y<\frac65\right)
+=\frac{\operatorname{area}(D_0)}{\operatorname{area}(D)}
+=1-\frac8{25}
+=\frac{17}{25}=0.68.
+\]
+由于联合分布连续，等号边界的概率为 $0$。
+\end{examanswer}
+\AnswerSpace{76mm}
+
+\begin{examquestion}{四}{10}
+设随机变量 $\xi,\eta$ 和 $\zeta$ 独立且均服从标准正态分布。
+求 $\xi^2+\eta^2+\zeta^2$ 的密度函数。
+\end{examquestion}
+\begin{examanswer}
+记 $T=\xi^2+\eta^2+\zeta^2$。
+由三个相互独立的标准正态随机变量平方和的定义，
+$T$ 服从自由度为 $3$ 的卡方分布：
+$T\sim\chi^2(3)$。
+
+卡方分布 $\chi^2(k)$ 的密度是
+\[
+f_k(t)=
+\begin{cases}
+\dfrac{t^{k/2-1}\ee^{-t/2}}
+{2^{k/2}\Gamma(k/2)},&t>0,\\
+0,&t\le0.
+\end{cases}
+\]
+令 $k=3$。因为
+$\Gamma(3/2)=\frac12\Gamma(1/2)=\frac{\sqrt{\pi}}2$，
+故
+\[
+2^{3/2}\Gamma(3/2)
+=2^{3/2}\frac{\sqrt\pi}2=\sqrt{2\pi}.
+\]
+于是所求密度为
+\[
+f_T(t)=
+\begin{cases}
+\dfrac{\sqrt t}{\sqrt{2\pi}}\ee^{-t/2},&t>0,\\[4pt]
+0,&t\le0.
+\end{cases}
+\]
+它非负且积分为 $1$，也可视为
+Gamma 分布 $\Gamma(3/2,2)$ 的密度（此处第二参数为尺度）。
+\end{examanswer}
+\AnswerSpace{70mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{五}{10}
+已知随机变量 $X\sim N(1,4)$。求 $P\{|X-1|>6\}$。
+\end{examquestion}
+\begin{examanswer}
+正态分布 $N(1,4)$ 的均值是 $1$，方差是 $4$，
+因此标准差为 $2$。令
+$Z=(X-1)/2$，则 $Z\sim N(0,1)$。
+于是
+\[
+\begin{aligned}
+P\{|X-1|>6\}
+&=P\left\{\left|\frac{X-1}{2}\right|>3\right\}\\
+&=P(Z>3)+P(Z<-3)\\
+&=2\bigl[1-\Phi(3)\bigr]
+\approx0.002699796,
+\end{aligned}
+\]
+其中 $\Phi$ 是标准正态分布函数，利用了正态分布的对称性。
+\end{examanswer}
+\AnswerSpace{73mm}
+
+\begin{examquestion}{六}{10}
+已知随机变量 $\xi_1\sim P(1)$、$\xi_2\sim P(2)$
+和 $\xi_3\sim P(3)$ 且 $\xi_1,\xi_2,\xi_3$ 独立。
+求概率
+$P\{\xi_1+\xi_2+\xi_3=3\}$
+（这里 $P(\lambda)$ 表示 Poisson 分布）。
+\end{examquestion}
+\begin{examanswer}
+相互独立的 Poisson 随机变量之和仍服从 Poisson 分布，
+参数为各参数之和。故
+\[
+S=\xi_1+\xi_2+\xi_3\sim P(1+2+3)=P(6).
+\]
+Poisson$(\lambda)$ 的概率质量函数为
+$P(S=k)=\ee^{-\lambda}\lambda^k/k!$（$k=0,1,\ldots$），
+所以
+\[
+P\{\xi_1+\xi_2+\xi_3=3\}
+=\frac{\ee^{-6}6^3}{3!}
+=36\ee^{-6}
+\approx0.0892351.
+\]
+\textbf{另一种验证：} 由独立性和指数生成函数，
+\[
+\begin{aligned}
+\operatorname E(t^S)
+&=\prod_{i=1}^3 \operatorname E(t^{\xi_i})\\
+&=\ee^{1(t-1)}\ee^{2(t-1)}\ee^{3(t-1)}
+=\ee^{6(t-1)},
+\end{aligned}
+\]
+正是参数为 $6$ 的 Poisson 概率生成函数。
+\end{examanswer}
+\AnswerSpace{73mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{七}{10}
+设随机变量 $X$ 满足 $DX=0$ 且 $EX^2<\infty$。
+证明 $P\{|X|<\infty\}=1$。
+\end{examquestion}
+\begin{examanswer}
+由 $EX^2<\infty$，通过 Cauchy--Schwarz 不等式，
+\[
+E|X|\le\sqrt{EX^2}<\infty,
+\]
+故 $\mu=EX$ 存在并为有限实数。
+又 $DX=E(X-\mu)^2=0$，且 $(X-\mu)^2\ge0$，
+非负随机变量期望为零意味着其几乎处处等于零。
+具体而言，对于每个 $\varepsilon>0$，由 Markov 不等式，
+\[
+P\{|X-\mu|\ge\varepsilon\}
+=P\{(X-\mu)^2\ge\varepsilon^2\}
+\le\frac{E(X-\mu)^2}{\varepsilon^2}=0.
+\]
+取 $\varepsilon=1/m$（$m=1,2,\ldots$），
+并利用可列并的次可加性，
+\[
+P\{X\ne\mu\}
+=P\left(\bigcup_{m=1}^\infty\{|X-\mu|\ge1/m\}\right)
+\le\sum_{m=1}^\infty0=0.
+\]
+因此 $P\{X=\mu\}=1$。
+因为 $\mu$ 是有限实数，
+$\{X=\mu\}\subseteq\{|X|<\infty\}$，
+所以
+\[
+P\{|X|<\infty\}=1.
+\]
+事实上，已证明更强的结论：$X=EX$ 几乎处处成立。
+\end{examanswer}
+\AnswerSpace{74mm}
+
+\begin{examquestion}{八}{10}
+$\xi$ 表示独立地抛掷 $10$（公平）骰子所得总点数。
+用中心极限定理近似计算 $P\{30\le\xi\le40\}$。
+\end{examquestion}
+\begin{examanswer}
+设第 $i$ 个骰子的点数为 $U_i$，则
+$U_1,\ldots,U_{10}$ 独立同分布且在
+$\{1,2,3,4,5,6\}$ 上等概率取值，
+$\xi=\sum_{i=1}^{10}U_i$。
+逐项计算：
+\[
+EU_i=\frac{1+2+3+4+5+6}{6}=\frac72,
+\quad
+EU_i^2=\frac{1^2+\cdots+6^2}{6}=\frac{91}{6},
+\]
+所以
+\[
+DU_i=\frac{91}{6}-\left(\frac72\right)^2
+=\frac{35}{12}.
+\]
+由独立性，
+\[
+E\xi=10\cdot\frac72=35,\qquad
+D\xi=10\cdot\frac{35}{12}=\frac{175}{6}.
+\]
+记 $\sigma=\sqrt{175/6}\approx5.4006$。
+中心极限定理给出
+\[
+\frac{\xi-35}{\sigma}\ \dot\sim\ N(0,1).
+\]
+因为 $\xi$ 为整数值，采用\emph{连续性校正}可得
+\[
+\begin{aligned}
+P(30\le\xi\le40)
+&\approx P(29.5<\xi<40.5)\\
+&\approx\Phi\left(\frac{40.5-35}{\sigma}\right)
+-\Phi\left(\frac{29.5-35}{\sigma}\right)\\
+&=2\Phi\left(\frac{5.5}{\sqrt{175/6}}\right)-1
+\approx0.6915.
+\end{aligned}
+\]
+连续性校正使正态近似与整数取值区间更加吻合。
+\end{examanswer}
+\AnswerSpace{78mm}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{九}{10}
+$Y_n$ 表示某种股票在第 $n$ 日的价格，满足：
+$Y_n=Y_{n-1}+X_n,\ n=1,2,\ldots$，
+其中 $X_1,X_2,\ldots$ 是一列 i.i.d.\ 随机变量且满足
+$0=EX_n,\ 1=DX_n$。
+若今日的股票价格为 $100$ 元，
+估计在未来 $10$ 日内，该股票价格保持在 $90$ 元～$110$ 元的概率。
+\end{examquestion}
+\begin{examanswer}
+记今日为第 $0$ 日，$Y_0=100$，设
+\[
+S_k=\sum_{i=1}^{k}X_i,\qquad Y_k=100+S_k.
+\]
+由 $EX_i=0$、$DX_i=1$ 和独立性，
+\[
+ES_k=0,\qquad DS_k=k\quad (k=1,\ldots,10).
+\]
+未来十日股价保持在 $90$ 元至 $110$ 元的事件为
+\[
+E=\bigcap_{k=1}^{10}\{90\le Y_k\le110\}
+ =\left\{\max_{1\le k\le10}|S_k|\le10\right\}.
+\]
+根据 Kolmogorov 最大不等式，
+\[
+P\left(\max_{1\le k\le10}|S_k|\ge10\right)
+\le\frac{DS_{10}}{10^2}
+=\frac{10}{100}=0.1.
+\]
+因此
+\[
+P(E)\ge1-
+P\left(\max_{1\le k\le10}|S_k|\ge10\right)
+\ge0.9.
+\]
+即未来十日股价始终处于指定区间内的概率至少为 $90\%$。
+
+这一估计只依赖于题设所给的均值、方差及独立性。
+例如，每次涨跌均以概率 $1/2$ 取 $1$ 元或 $-1$ 元时，
+$P(E)=1$；若各 $X_i$ 满足
+\[
+P(X_i=20)=P(X_i=-20)=\frac1{800},
+\quad P(X_i=0)=\frac{399}{400},
+\]
+则 $EX_i=0$、$DX_i=1$，且
+$P(E)=(399/400)^{10}$。所以仅凭给定矩条件，
+能够保证上述概率下界，而具体概率取决于增量分布。
+\end{examanswer}
+\AnswerSpace{64mm}
+\ifexamsolutions\Needspace{23\baselineskip}\fi
+\begin{examquestion}{十}{10}
+设 $X_n,\ n=1,2,\ldots$ 是一列独立的随机变量，
+满足 $X_n\sim B(1;\frac1n)$。证明：
+$\forall\varepsilon>0$，
+\[
+\lim_{n\to\infty}P\left\{
+\left|
+\frac{X_1+\cdots+X_n}{n}
+-\frac{1+1/2+\cdots+1/n}{n}
+\right|\ge\varepsilon
+\right\}=0.
+\]
+\end{examquestion}
+\begin{examanswer}
+每个 $X_k$ 均服从成功概率为 $1/k$ 的 Bernoulli 分布，
+所以
+\[
+EX_k=\frac1k,\qquad
+DX_k=\frac1k\left(1-\frac1k\right)\le\frac1k.
+\]
+记 $S_n=\sum_{k=1}^{n}X_k$，
+$H_n=\sum_{k=1}^{n}1/k$。
+由期望的线性性，$ES_n=H_n$；
+由 $X_k$ 相互独立，
+\[
+D S_n=\sum_{k=1}^{n}D X_k
+=\sum_{k=1}^{n}\frac1k\left(1-\frac1k\right)
+\le H_n.
+\]
+因而均值差
+$Z_n=S_n/n-H_n/n$ 的期望为零，方差满足
+\[
+D Z_n=\frac{DS_n}{n^2}
+\le\frac{H_n}{n^2}.
+\]
+又调和数 $H_n\le1+\log n$（$n\ge1$），
+于是 $H_n/n^2\to0$。
+由 Chebyshev 不等式，对任意 $\varepsilon>0$，
+\[
+\begin{aligned}
+P\left\{
+\left|\frac{S_n}{n}-\frac{H_n}{n}\right|
+\ge\varepsilon
+\right\}
+&=P\{|Z_n-EZ_n|\ge\varepsilon\}\\
+&\le\frac{DZ_n}{\varepsilon^2}
+\le\frac{H_n}{n^2\varepsilon^2}
+\longrightarrow0.
+\end{aligned}
+\]
+概率本身非负，故由夹逼原理即得所证极限为零。
+这表明样本均值与其期望之差依概率收敛到零。
+\end{examanswer}
+\AnswerSpace{62mm}
+\ExamPageFill
+\end{document}

@@ -1,0 +1,392 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\ExamSetup{
+ title={《概率论与数理统计》期末试卷A（闭卷）},
+ year={2016—2017},semester={第一学期},kind={期末},
+ date={未注明},teachers={未注明},department={南京大学工程管理学院},
+ mode={闭卷},course={概率论与数理统计},
+ originalyear={未注明},source={概率论与数理统计试卷A 2016(1).pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.06}\fi
+\begin{document}
+\begin{center}{\small 南京大学工程管理学院\quad
+\underline{\hspace{12mm}}级\quad\underline{\hspace{18mm}}专业}\end{center}
+\vspace{-5mm}
+\ExamMakeTitleMinimal
+\noindent 学号\underline{\hspace{30mm}}\quad 姓名\underline{\hspace{25mm}}\quad 得分\underline{\hspace{20mm}}\par
+\smallskip
+{\footnotesize\noindent
+注：$\Phi(1)=0.8413$，$\Phi(2.5)=0.9938$，
+$z_{0.005}=2.57$，$z_{0.01}=2.33$，
+$\chi^2_{0.99}(9)=2.088$，$\chi^2_{0.99}(10)=2.558$，
+$F_{0.05}(3,12)=3.49$，$F_{0.025}(3,12)=4.47$。\par}
+\noindent 下面每题10分，共10题。\par\medskip
+\noindent\fbox{\footnotesize 得分}
+\begin{examquestion}{1}{10}
+把一颗骰子掷三次，设 $H$ 是三次掷出的点数之和。
+问 $H=12$ 的可能性大，还是 $H=11$ 的可能性大？
+（需要详细计算过程）
+\end{examquestion}
+\begin{examanswer}
+设每次点数分别为 $D_1,D_2,D_3$。三次独立，全部
+$6^3=216$ 个有序结果等可能。两枚骰子和为 $s$ 的结果数为
+\[
+c_s=\begin{cases}s-1,&2\le s\le7,\\13-s,&7\le s\le12.\end{cases}
+\]
+固定第一次点数 $d$ 后，余下两次的和需为 $h-d$，所以
+$N_h=\sum_{d=1}^6c_{h-d}$。于是
+\[
+\begin{aligned}
+N_{11}&=c_{10}+c_9+c_8+c_7+c_6+c_5\\
+&=3+4+5+6+5+4=27,\\
+N_{12}&=c_{11}+c_{10}+c_9+c_8+c_7+c_6\\
+&=2+3+4+5+6+5=25.
+\end{aligned}
+\]
+\[
+\Prob(H=11)=\frac{27}{216}=\frac18,\qquad
+\Prob(H=12)=\frac{25}{216}.
+\]
+因此 $H=11$ 的可能性更大。
+\end{examanswer}
+\ExamPageFill
+\noindent\fbox{\footnotesize 得分}
+\begin{examquestion}{2}{10}
+设随机变量 $X$ 的概率密度函数为
+\[
+f(x)=\begin{cases}4x^3,&0<x<1,\\0,&\text{其余}.\end{cases}
+\]
+\begin{enumerate}[label=（\arabic*）]
+\item 求数 $a$，使 $\Prob\{X>a\}=\Prob\{X<a\}$；
+\item 求数 $b$，使 $\Prob\{X>b\}=0.05$。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+对 $0<x<1$，
+$F_X(x)=\int_0^x4t^3\,\dd t=x^4$；在区间外，
+$F_X(x)$ 分别为 $0$ 和 $1$。
+\begin{enumerate}[label=（\arabic*）]
+\item 由于 $X$ 连续，题设等价于 $1-a^4=a^4$，
+于是 $a=2^{-1/4}\approx0.84090$。
+\item $1-b^4=0.05$，所以
+$b=0.95^{1/4}\approx0.98726$。
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\noindent\fbox{\footnotesize 得分}
+\begin{examquestion}{3}{10}
+设 $X$ 和 $Y$ 是两个相互独立的随机变量，$X$ 在区间 $(0,1)$
+上服从均匀分布，$Y$ 的概率密度函数为
+\[
+f_Y(y)=\begin{cases}\ee^{-y/2}/2,&y>0,\\0,&y\le0.\end{cases}
+\]
+\begin{enumerate}[label=（\arabic*）]
+\item 求 $X$ 和 $Y$ 的联合概率密度；
+\item 设含有 $a$ 的二次方程为 $a^2+2Xa+Y=0$，
+试求 $a$ 有实根的概率。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=（\arabic*）]
+\item $X$ 的密度在 $(0,1)$ 为 $1$，由独立性，
+\[
+f_{X,Y}(x,y)=f_X(x)f_Y(y)=
+\begin{cases}\tfrac12\ee^{-y/2},&0<x<1,\ y>0,\\
+0,&\text{其余}.\end{cases}
+\]
+\item 关于 $a$ 的判别式为
+$\Delta=(2X)^2-4Y=4(X^2-Y)$；
+有实根当且仅当 $Y\le X^2$。因此
+\begin{align*}
+\Prob(\Delta\ge0)
+&=\int_0^1\int_0^{x^2}\tfrac12\ee^{-y/2}\,\dd y\,\dd x\\
+&=\int_0^1(1-\ee^{-x^2/2})\,\dd x\\
+&=1-\sqrt{2\pi}\,[\Phi(1)-\Phi(0)]\\
+&=1-\sqrt{2\pi}\,(\Phi(1)-0.5)\approx0.14438.
+\end{align*}
+这里 $\Phi$ 为标准正态分布函数。
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill
+\noindent\fbox{\footnotesize 得分}
+\begin{examquestion}{4}{10}
+设随机向量 $(X,Y)$ 在三角形区域
+$D=\{(x,y):0\le y\le x\le1\}$
+上服从均匀分布，求 $X$ 和 $Y$ 的相关系数 $\rho_{XY}$。
+\end{examquestion}
+\begin{examanswer}
+\begin{center}
+{\setlength{\unitlength}{6mm}
+\begin{picture}(4.4,3.0)
+\put(0.35,0.3){\vector(1,0){3.7}}
+\put(0.35,0.3){\vector(0,1){2.6}}
+\put(0.35,0.3){\line(1,1){2.1}}
+\put(2.45,0.3){\line(0,1){2.1}}
+\put(1.7,0.65){$D$}
+\put(2.45,0.05){$1$}
+\put(3.9,0.05){$x$}
+\put(0.05,2.75){$y$}
+\end{picture}}
+\end{center}
+$D$ 的面积为 $\frac12$，故联合密度在 $D$ 为 $2$，
+区外为 $0$。分别求边缘密度，得
+\[
+f_X(x)=\int_0^x2\,\dd y=2x,\qquad
+f_Y(y)=\int_y^12\,\dd x=2(1-y)
+\quad(0<x,y<1).
+\]
+计算一、二阶矩：
+\[
+\E X=\int_0^12x^2\dd x=\frac23,\quad
+\E Y=\int_0^12y(1-y)\dd y=\frac13,
+\]
+\[
+\E X^2=\int_0^12x^3\dd x=\frac12,\quad
+\E Y^2=\int_0^12y^2(1-y)\dd y=\frac16.
+\]
+因此
+$\Var X=\frac12-\frac49=\frac1{18}$，
+$\Var Y=\frac16-\frac19=\frac1{18}$。
+再算
+\[
+\E(XY)=\int_0^1\int_0^x2xy\,\dd y\,\dd x
+=\int_0^1x^3\,\dd x=\frac14,
+\quad
+\Cov(X,Y)=\frac14-\frac23\cdot\frac13=\frac1{36}.
+\]
+故
+\[
+\rho_{XY}=\frac{\Cov(X,Y)}{\sqrt{\Var X\Var Y}}
+=\frac{1/36}{1/18}=\frac12.
+\]
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\noindent\fbox{\footnotesize 得分}
+\begin{examquestion}{5}{10}
+有一批建筑房屋用的木柱，其中 $80\%$ 的长度不小于 $3$ 米，
+现从这批木柱中随机地取 $100$ 根，求其中至少有 $30$ 根短于
+$3$ 米的概率。
+\end{examquestion}
+\begin{examanswer}
+一根木柱短于 $3$ 米的概率为 $p=1-0.8=0.2$。
+记 $K$ 为 $100$ 根中短于 $3$ 米的根数，
+按题目的通常独立抽取模型，
+$K\sim\mathrm{Bin}(100,0.2)$。故准确表达式为
+\[
+\Prob(K\ge30)=
+\sum_{k=30}^{100}\binom{100}{k}(0.2)^k(0.8)^{100-k}
+\approx0.011249.
+\]
+作为近似核验，$\E K=20$，$\Var K=16$；
+连续性修正的正态近似为
+\[
+1-\Phi\left(\frac{29.5-20}{4}\right)
+=1-\Phi(2.375)\approx0.00877.
+\]
+尾部正态近似有误差，正式结果以前面的二项概率求和为准。
+\end{examanswer}
+\ExamPageFill
+\noindent\fbox{\footnotesize 得分}
+\begin{examquestion}{6}{10}
+设母体
+\[
+\boldsymbol X=(X_1,X_2)\sim
+N(\mu_1,\mu_2,\sigma_1^2,\sigma_2^2,\rho),
+\]
+$(\boldsymbol X_1,\boldsymbol X_2,\ldots,\boldsymbol X_n)$
+是取自此母体的一个子样，求子样均值
+\[
+\overline{\boldsymbol X}=(\overline X_1,\overline X_2)
+=\left(\frac1n\sum_{i=1}^nX_{1i},\,
+\frac1n\sum_{i=1}^nX_{2i}\right)
+\]
+的分布密度函数。
+\end{examquestion}
+\begin{examanswer}
+记 $\boldsymbol\mu=(\mu_1,\mu_2)^{\mathsf T}$，
+$\Sigma=\begin{pmatrix}
+\sigma_1^2&\rho\sigma_1\sigma_2\\
+\rho\sigma_1\sigma_2&\sigma_2^2
+\end{pmatrix}$。
+样本向量独立同分布且均为正态。由正态向量线性组合的封闭性，
+\[
+\E\overline{\boldsymbol X}=\boldsymbol\mu,\qquad
+\operatorname{Cov}(\overline{\boldsymbol X})
+=\frac1{n^2}\sum_{i=1}^n\Sigma=\frac{\Sigma}{n}.
+\]
+所以 $\overline{\boldsymbol X}\sim N_2(\boldsymbol\mu,\Sigma/n)$。
+当 $\sigma_1,\sigma_2>0$ 且 $|\rho|<1$ 时，
+$\det(\Sigma/n)=\sigma_1^2\sigma_2^2(1-\rho^2)/n^2$。
+将协方差阵及其逆代入二元正态密度公式得到
+\[
+\begin{aligned}
+f_{\overline X_1,\overline X_2}(u,v)
+&=\frac{n}{2\pi\sigma_1\sigma_2\sqrt{1-\rho^2}}\\
+&\quad\times\exp\Biggl\{-\frac{n}{2(1-\rho^2)}
+\Biggl[\frac{(u-\mu_1)^2}{\sigma_1^2}
+-\frac{2\rho(u-\mu_1)(v-\mu_2)}{\sigma_1\sigma_2}\\
+&\hspace{50mm}+\frac{(v-\mu_2)^2}{\sigma_2^2}
+\Biggr]\Biggr\},\qquad (u,v)\in\mathbb R^2.
+\end{aligned}
+\]
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\noindent\fbox{\footnotesize 得分}
+\begin{examquestion}{7}{10}
+设 $X_1,X_2$ 是取自正态母体 $N(\mu,1)$ 的一个容量为 $2$
+的子样。试证下列三个估计量都是 $\mu$ 的无偏估计量：
+\[
+\widehat\mu_1=\frac{2X_1}{3}+\frac{X_2}{3},\qquad
+\widehat\mu_2=\frac{X_1}{4}+\frac{3X_2}{4},\qquad
+\widehat\mu_3=\frac{X_1}{2}+\frac{X_2}{2}.
+\]
+并指出其中哪个方差最小。
+\end{examquestion}
+\begin{examanswer}
+样本满足 $\E X_1=\E X_2=\mu$、
+$\Var X_1=\Var X_2=1$、$\Cov(X_1,X_2)=0$。
+若 $a+b=1$，则
+\[
+\E(aX_1+bX_2)=(a+b)\mu=\mu,\quad
+\Var(aX_1+bX_2)=a^2+b^2.
+\]
+上述三个估计量各自系数之和均为 $1$，因而均无偏。
+又
+\[
+\Var(\widehat\mu_1)=\frac49+\frac19=\frac59,\quad
+\Var(\widehat\mu_2)=\frac1{16}+\frac9{16}=\frac58,\quad
+\Var(\widehat\mu_3)=\frac14+\frac14=\frac12.
+\]
+由于 $\frac12<\frac59<\frac58$，
+第三个估计量 $\widehat\mu_3=(X_1+X_2)/2$ 的方差最小。
+\end{examanswer}
+\ExamPageFill
+\noindent\fbox{\footnotesize 得分}
+\begin{examquestion}{8}{10}
+研究两种固体燃料火箭推进器的燃烧率。设两者都服从正态分布，
+并且已知燃烧率的标准差均近似地为
+$0.05\,\mathrm{cm/s}$，取样本容量为 $n_1=n_2=20$，
+得燃烧率的样本均值分别为
+$\overline x_1=18\,\mathrm{cm/s}$、$\overline x_2=24\,\mathrm{cm/s}$，
+设两样本独立。求两燃烧率总体均值差 $\mu_1-\mu_2$
+的置信水平为 $0.99$ 的置信区间。
+\end{examquestion}
+\begin{examanswer}
+由于两样本独立，且两个总体均值正态、标准差已知，
+\[
+\frac{(\overline X_1-\overline X_2)-(\mu_1-\mu_2)}
+{\sqrt{\sigma_1^2/n_1+\sigma_2^2/n_2}}\sim N(0,1).
+\]
+标准误为
+\[
+\mathrm{SE}=
+\sqrt{\frac{0.05^2}{20}+\frac{0.05^2}{20}}
+=\frac{0.05}{\sqrt{10}}\approx0.015811.
+\]
+由已知的双侧 $99\%$ 分位数 $z_{0.005}=2.57$，
+\[
+(\overline x_1-\overline x_2)\pm z_{0.005}\,\mathrm{SE}
+=(18-24)\pm2.57\frac{0.05}{\sqrt{10}}
+=-6\pm0.040635.
+\]
+所求 $99\%$ 置信区间为
+$(-6.0406,\,-5.9594)\,\mathrm{cm/s}$。
+\end{examanswer}
+\ExamPageFill
+\noindent\fbox{\footnotesize 得分}
+\begin{examquestion}{9}{10}
+一种混杂的小麦品种，株高的标准差为
+$\sigma_0=14\,\mathrm{cm}$，经提纯后随机抽取 $10$ 株，
+它们的株高（以 $\mathrm{cm}$ 计）为
+\[
+90,\ 105,\ 101,\ 95,\ 100,\ 100,\ 101,\ 105,\ 93,\ 97.
+\]
+考察提纯后群体是否比原群体整齐？
+$\alpha=0.01$，小麦株高服从 $N(\mu,\sigma^2)$。
+\end{examquestion}
+\begin{examanswer}
+“比原群体整齐”意味着方差变小，故检验
+\[
+H_0:\sigma^2=\sigma_0^2=196,\qquad H_1:\sigma^2<196.
+\]
+正态总体下，$H_0$ 成立时
+$T=(n-1)S^2/\sigma_0^2\sim\chi^2(9)$。
+样本统计量为
+\[
+\overline x=98.7,\quad
+\sum_{i=1}^{10}(x_i-\overline x)^2=218.1,\quad
+s^2=\frac{218.1}{9}=24.2333,
+\]
+\[
+T_{\rm obs}=\frac{9s^2}{196}
+=\frac{218.1}{196}\approx1.11276.
+\]
+给定的 $\chi^2_{0.99}(9)=2.088$ 采用上侧概率
+$0.99$ 的记法，即下侧 $0.01$ 分位数。
+由于 $1.11276<2.088$，落入左侧拒绝域
+（精确 $p\approx0.00087$）。在 $\alpha=0.01$ 下
+拒绝 $H_0$，有显著证据说明提纯后小麦株高更整齐。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\noindent\fbox{\footnotesize 得分}
+\begin{examquestion}{10}{10}
+一试验用来比较 $4$ 种不同药品解除外科手术后疼痛的延续时间
+（$\mathrm h$），结果如下：
+\[
+\begin{array}{ll}
+\mathrm A:\ 8,\ 6,\ 4,\ 2;&
+\mathrm B:\ 6,\ 6,\ 4,\ 4;\\
+\mathrm C:\ 8,\ 10,\ 10,\ 10,\ 12;&
+\mathrm D:\ 4,\ 4,\ 2.
+\end{array}
+\]
+试在显著性水平 $\alpha=0.05$ 下检验各种药品对解除疼痛的
+延续时间有无显著差异。
+\end{examquestion}
+\begin{examanswer}
+设各组均值为 $\mu_A,\mu_B,\mu_C,\mu_D$，单因素方差分析检验
+\[
+H_0:\mu_A=\mu_B=\mu_C=\mu_D,\quad
+H_1:\text{至少有两个总体均值不同}.
+\]
+采用经典方差分析的组间独立、正态、等方差模型。
+各组容量为 $4,4,5,3$，$N=16$，组均值分别为
+$5,5,10,\frac{10}{3}$，全部样本均值为
+$\overline x=\frac{100}{16}=6.25$。
+组间平方和
+\begin{align*}
+SS_B&=\sum_{j=A}^D n_j(\overline x_j-\overline x)^2\\
+&=4(5-6.25)^2+4(5-6.25)^2+5(10-6.25)^2\\
+&\quad+3(10/3-6.25)^2=\frac{325}{3}.
+\end{align*}
+组内四组的离均差平方和分别为
+\[
+SS_A=20,\quad SS_B^{(\text{组内})}=4,\quad
+SS_C=8,\quad SS_D=\frac83,
+\quad SS_W=\frac{104}{3}.
+\]
+方差分析表为
+\[
+\begin{array}{c|r|c|c|c}
+\text{来源}&SS&df&MS&F\\ \hline
+\text{组间}&325/3&3&325/9&12.50\\
+\text{组内}&104/3&12&26/9&\\
+\text{总计}&143&15&&
+\end{array}
+\]
+检验统计量为
+$F=(325/9)/(26/9)=12.5$。
+给定 $F_{0.05}(3,12)=3.49$，
+而 $12.5>3.49$，精确 $p\approx0.00053<0.05$。
+因此拒绝 $H_0$，有显著证据认为四种药品的平均
+解除疼痛延续时间并不完全相等。
+本检验不能直接判定具体哪两种药品存在差异；
+需另作多重比较。
+\end{examanswer}
+\ExamPageFill
+\end{document}

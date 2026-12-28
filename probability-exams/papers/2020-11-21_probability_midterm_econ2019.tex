@@ -1,0 +1,377 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 原卷：(19商院)概率统计期中试卷.pdf，共4页A4竖版。
+% 学年、学期、学校、具体院系、任课教师、考试方式均未注明。
+\ExamSetup{
+ title={2019级经济管理类“概率论与数理统计”期中考试试卷},
+ year={未注明},semester={未注明},kind={期中},
+ date={2020年11月21日},teachers={未注明},department={未注明},
+ mode={未注明},course={概率论与数理统计},
+ originalyear={未注明},source={(19商院)概率统计期中试卷.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+% 原卷抬头仅含日期、系别、学号、姓名，故保留其原样，不修改公用样式。
+\makeatletter
+\newcommand{\OriginalHeader}{%
+ \begin{center}{\heiti\fontsize{16}{22}\selectfont\ex@title\par}\end{center}
+ \vspace{-5mm}\begin{flushright}\small\bfseries\ex@date\end{flushright}
+ \vspace{2mm}\noindent
+ \textbf{系别}\ \underline{\makebox[30mm]{}}
+ \hfill\textbf{学号}\ \underline{\makebox[36mm]{}}
+ \hfill\textbf{姓名}\ \underline{\makebox[30mm]{}}\par\vspace{5mm}}
+\makeatother
+\newcommand{\PartOneQuestion}[1]{\par\noindent\hspace*{1.5em}\textbf{#1.}\enspace}
+\begin{document}
+\OriginalHeader
+{\small\renewcommand{\arraystretch}{1.6}\noindent
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{14mm}|*{8}{>{\centering\arraybackslash}X|}}
+\hline
+题号 & 一\,36 & 二\,12 & 三\,10 & 四\,12 & 五\,10 & 六\,10 & 七\,10 & 合计\\\hline
+得分 & & & & & & & &\\\hline
+\end{tabularx}}\par
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+% =============== 原卷第1页 ===============
+\begin{examquestion}{一}{6分$\times$6=36}
+\PartOneQuestion{1}
+从 $0,1,2,\ldots,9$ 十个数字中任取三个数字，试求下列事件的概率：
+
+\noindent\hspace*{2em}（a）三个数字中不含 $0$ 和 $5$；\quad
+（b）三个数字中含 $0$，但不含 $5$；（c）$0$、$5$ 中至少有一个未被取到。
+\begin{examanswer}
+从十个不同数字中不放回地等可能选出三个，样本数为 $\binom{10}3=120$。
+\begin{enumerate}[label=(\alph*)]
+\item 不含 $0$ 且不含 $5$，可选数字还有八个，所以
+\[
+ P_a=\frac{\binom83}{\binom{10}3}=\frac{56}{120}=\frac7{15}.
+\]
+\item 含 $0$ 而不含 $5$，固定 $0$，再从另外八个数字中选择两个，故
+\[
+ P_b=\frac{\binom82}{\binom{10}3}=\frac{28}{120}=\frac7{30}.
+\]
+\item $0$、$5$ 中至少一个未被选出的对立事件是二者都被选出，故
+\[
+ P_c=1-\frac{\binom81}{\binom{10}3}
+ =1-\frac8{120}=\frac{14}{15}.
+\]
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{25mm}
+\PartOneQuestion{2}
+设 $\Prob(A)=0.4$，$\Prob(A\cup B)=0.7$，
+（1）若事件 $A$ 与 $B$ 互不相容，计算 $\Prob(B)$；
+（2）若事件 $A$ 与 $B$ 独立，计算 $\Prob(B)$。
+\begin{examanswer}
+由 $\Prob(A\cup B)=\Prob(A)+\Prob(B)-\Prob(A\cap B)$：
+（1）互不相容时 $\Prob(A\cap B)=0$，于是
+$\Prob(B)=0.7-0.4=0.3$。
+（2）独立时 $\Prob(A\cap B)=0.4\Prob(B)$，从而
+\[
+ 0.7=0.4+\Prob(B)-0.4\Prob(B)
+ =0.4+0.6\Prob(B),\qquad \Prob(B)=0.5.
+\]
+\end{examanswer}
+\AnswerSpace{23mm}
+\PartOneQuestion{3}
+设随机变量 $X$ 的密度函数为
+$\displaystyle p(x)=\begin{cases}
+\ee^{-x},&x>0,\\0,&x\le0,
+\end{cases}$
+试求 $Y=\ee^X$ 的密度函数。
+\begin{examanswer}
+因为 $X>0$ 几乎处处成立，故 $Y>1$。当 $y>1$ 时
+\[
+ F_Y(y)=\Prob(\ee^X\le y)=\Prob(X\le\ln y)
+ =\int_0^{\ln y}\ee^{-x}\,\dd x=1-\frac1y.
+\]
+当 $y\le1$ 时 $F_Y(y)=0$。逐段求导得
+\[
+ p_Y(y)=\begin{cases}y^{-2},&y>1,\\0,&y\le1,\end{cases}
+ \qquad \int_1^\infty y^{-2}\,\dd y=1.
+\]
+\end{examanswer}
+\AnswerSpace{23mm}
+\PartOneQuestion{4}
+设随机变量 $X$ 与 $Y$ 相互独立，且均服从正态分布 $N(0,1)$，
+计算概率 $\Prob\{\min(X,Y)\ge0\}$。
+\begin{examanswer}
+$\{\min(X,Y)\ge0\}=\{X\ge0\}\cap\{Y\ge0\}$。
+由独立性及正态分布关于零的对称性，
+\[
+ \Prob\{\min(X,Y)\ge0\}
+ =\Prob(X\ge0)\Prob(Y\ge0)=\frac12\cdot\frac12=\frac14.
+\]
+\end{examanswer}
+\AnswerSpace{13mm}
+\end{examquestion}
+\ExamPageFill\ExamPageBreak
+
+% =============== 原卷第2页 ===============
+\PartOneQuestion{5}
+将 $n$ 个不同的球独立地放入 $M$ 个盒子中，设每个球落入各个盒子是等可能的，
+试计算有球的盒子数 $X$ 的数学期望。
+\begin{examanswer}
+以 $I_j$ 表示第 $j$ 个盒子是否有球的示性变量：
+$I_j=1$ 表示有球，$I_j=0$ 表示无球。于是
+$X=\sum_{j=1}^{M}I_j$。
+由各球独立等可能落入各盒，第 $j$ 个盒子在 $n$ 次投球后仍为空的概率为
+$(1-1/M)^n$，故
+\[
+ \E I_j=1-\left(1-\frac1M\right)^n.
+\]
+由期望线性性（无需 $I_j$ 间独立），
+\[
+ \E X=\sum_{j=1}^{M}\E I_j
+ =M\left[1-\left(1-\frac1M\right)^n\right].
+\]
+\end{examanswer}
+\AnswerSpace{35mm}
+\PartOneQuestion{6}
+设 $X$ 与 $Y$ 为两个随机变量，且
+$\E X=-2$，$\E Y=4$，$\mathrm{D}X=4$，$\mathrm{D}Y=9$，
+$\rho_{XY}=-0.5$，
+求 $Z=3X^2-2XY+Y^2-3$ 的数学期望。
+\begin{examanswer}
+\[
+ \E X^2=\mathrm{D}X+(\E X)^2=4+4=8,\quad
+ \E Y^2=\mathrm{D}Y+(\E Y)^2=9+16=25.
+\]
+由相关系数定义，
+\[
+ \Cov(X,Y)=\rho_{XY}\sqrt{\mathrm{D}X\,\mathrm{D}Y}
+ =(-0.5)\cdot2\cdot3=-3,
+\]
+故 $\E(XY)=\Cov(X,Y)+(\E X)(\E Y)=-3-8=-11$。
+由期望线性性，
+\[
+ \E Z=3\E X^2-2\E(XY)+\E Y^2-3
+ =3\cdot8-2(-11)+25-3=68.
+\]
+\end{examanswer}
+\AnswerSpace{42mm}
+\begin{examquestion}{二}{12}
+设每箱产品有 $10$ 件，其中次品数为 $0,1,2$ 件是等可能的，
+开箱检验时，从中任取一件，如果检验为次品，则认为该箱产品不合格而拒收。
+由于检验误差，一件正品被误判为次品的概率是 $2\%$，
+而一件次品被误判为正品的概率是 $10\%$，
+试求一箱产品能通过验收的概率。
+\end{examquestion}
+\begin{examanswer}
+设 $D$ 为箱中次品件数，$D=0,1,2$ 等可能，各概率为 $1/3$。
+设事件 $T$ 为被检验的一件被判定为正品（因此通过验收）。
+给定 $D=d$ 时，抽到正品概率为 $(10-d)/10$，次品为 $d/10$。
+利用误判概率：
+\[
+ \Prob(T\mid D=d)=\frac{10-d}{10}(1-0.02)+\frac d{10}(0.10)
+ =0.98-0.088d.
+\]
+所以由全概率公式
+\[
+ \begin{aligned}
+ \Prob(T)&=\frac13\sum_{d=0}^2(0.98-0.088d)\\
+ &=\frac{0.980+0.892+0.804}{3}=0.892=\frac{223}{250}.
+ \end{aligned}
+\]
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+% =============== 原卷第3页 ===============
+\begin{examquestion}{三}{10}
+某人各次投篮相互独立，且每次投中的概率相同。
+已知连续投篮 $4$ 次至少投中 $1$ 次的概率为
+$\dfrac{80}{81}$，若他连续投 $5$ 次，
+求他至多投中 $1$ 次的概率。
+\end{examquestion}
+\begin{examanswer}
+设每次投中概率为 $p$，令 $q=1-p$ 为不中概率。连续 $4$ 次至少中 $1$ 次的对立事件
+为全不中，因此
+\[
+ 1-q^4=\frac{80}{81}\quad\Longrightarrow\quad
+ q^4=\frac1{81},\quad q=\frac13,\quad p=\frac23.
+\]
+若 $K$ 是连续 $5$ 次命中次数，
+则 $K\sim\mathrm{Bin}(5,2/3)$，
+\[
+ \begin{aligned}
+ \Prob(K\le1)
+ &=\binom50\left(\frac13\right)^5
+ +\binom51\left(\frac23\right)\left(\frac13\right)^4\\
+ &=\frac1{243}+\frac{10}{243}=\frac{11}{243}.
+ \end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{32mm}
+
+\begin{examquestion}{四}{12}
+设随机变量 $X$ 的概率密度为
+\[
+ p(x)=\begin{cases}
+ \dfrac{A}{\sqrt{1-x^2}},&|x|<1,\\
+ 0,&|x|\ge1.
+ \end{cases}
+\]
+试求：（1）系数 $A$；\quad（2）$X$ 落在 $(-0.5,0.5)$ 内的概率；
+（3）$X$ 的分布函数 $F(x)$；
+（4）$Y=\arcsin X$ 的密度函数，并说明 $Y$ 服从什么分布。
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=（\arabic*）]
+\item 由密度积分为 $1$，
+\[
+ 1=A\int_{-1}^{1}\frac{\dd x}{\sqrt{1-x^2}}
+ =A[\arcsin x]_{-1}^{1}=A\pi,
+ \qquad A=\frac1\pi.
+\]
+\item
+\[
+ \Prob\left(-\frac12<X<\frac12\right)
+ =\frac1\pi\left[\arcsin x\right]_{-1/2}^{1/2}
+ =\frac1\pi\left(\frac\pi6+\frac\pi6\right)=\frac13.
+\]
+\item 在 $-1<x<1$ 上，
+$F(x)=\frac1\pi\int_{-1}^x(1-t^2)^{-1/2}\,\dd t
+=\frac12+\frac{\arcsin x}{\pi}$，因此
+\[
+ F(x)=\begin{cases}
+ 0,&x\le-1,\\
+ \frac12+\frac{\arcsin x}{\pi},&-1<x<1,\\
+ 1,&x\ge1.
+ \end{cases}
+\]
+\item 作单调变换 $y=\arcsin x$，逆变换 $x=\sin y$，
+其导数为 $\cos y>0$，故
+\[
+ p_Y(y)=p_X(\sin y)\cos y
+ =\frac{\cos y}{\pi\sqrt{1-\sin^2 y}}
+ =\frac1\pi,\quad -\frac\pi2<y<\frac\pi2.
+\]
+其余位置密度为 $0$，因此 $Y$ 在
+$[-\pi/2,\pi/2]$ 上服从均匀分布。
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{38mm}
+
+\begin{examquestion}{五}{10}
+设随机变量 $X$ 与 $Y$ 相互独立，其分布函数分别为
+\[
+ F_X(x)=\begin{cases}
+ 0,&x<0,\\
+ \frac14,&0\le x<1,\\
+ 1,&x\ge1,
+ \end{cases}
+ \qquad
+ F_Y(y)=\begin{cases}
+ 0,&y<0,\\
+ \frac{1+y}{2},&0\le y<1,\\
+ 1,&y\ge1.
+ \end{cases}
+\]
+求 $Z=X+Y$ 的分布函数 $F_Z(z)$。
+\end{examquestion}
+\begin{examanswer}
+由 $F_X$ 的跳跃知
+$\Prob(X=0)=1/4$，$\Prob(X=1)=3/4$。
+按 $X$ 的取值分类，利用独立性：
+\[
+ \begin{aligned}
+ F_Z(z)&=\Prob(X+Y\le z)\\
+ &=\frac14F_Y(z)+\frac34F_Y(z-1).
+ \end{aligned}
+\]
+代入 $F_Y$ 的分段表达式：
+\[
+ F_Z(z)=
+ \begin{cases}
+ 0,&z<0,\\[2pt]
+ \dfrac{1+z}{8},&0\le z<1,\\[4pt]
+ \dfrac{2+3z}{8},&1\le z<2,\\[4pt]
+ 1,&z\ge2.
+ \end{cases}
+\]
+注意 $z=0$ 和 $z=1$ 处分别有大小为 $1/8$ 和 $3/8$
+的跳跃；分布函数在此两点取右连续的分段值。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+% =============== 原卷第4页 ===============
+\begin{examquestion}{六}{10}
+设随机变量 $X,Y$ 都服从 $0$-$1$ 分布，
+\[
+ X\sim\begin{pmatrix}0&1\\\frac14&\frac34\end{pmatrix},
+ \qquad
+ Y\sim\begin{pmatrix}0&1\\\frac12&\frac12\end{pmatrix},
+\]
+且相关系数 $\rho_{XY}=\dfrac{\sqrt3}{3}$，
+求随机向量 $(X,Y)$ 的联合概率分布。
+\end{examquestion}
+\begin{examanswer}
+边缘分布给出
+$\E X=3/4$、$\E Y=1/2$。
+因 $X,Y$ 都只取 $0,1$，故
+\[
+ \mathrm{D}X=\frac34\left(1-\frac34\right)=\frac3{16},
+ \qquad
+ \mathrm{D}Y=\frac12\left(1-\frac12\right)=\frac14.
+\]
+由相关系数定义，
+\[
+ \Cov(X,Y)=\rho_{XY}\sqrt{\mathrm{D}X\,\mathrm{D}Y}
+ =\frac{\sqrt3}3\cdot\frac{\sqrt3}8=\frac18.
+\]
+由于 $XY=1$ 当且仅当 $X=Y=1$，得
+\[
+ p_{11}=\E(XY)=\Cov(X,Y)+\E X\E Y
+ =\frac18+\frac38=\frac12.
+\]
+利用边缘概率，
+\[
+ p_{10}=\frac34-\frac12=\frac14,\quad
+ p_{01}=\frac12-\frac12=0,\quad
+ p_{00}=1-\frac12-\frac14-0=\frac14.
+\]
+因此联合分布为
+\[
+ \begin{array}{c|cc|c}
+ &Y=0&Y=1&\Prob(X=x)\\\hline
+ X=0&\frac14&0&\frac14\\
+ X=1&\frac14&\frac12&\frac34\\\hline
+ \Prob(Y=y)&\frac12&\frac12&1
+ \end{array}
+\]
+各行列合计与原题边缘分布一致。
+\end{examanswer}
+\AnswerSpace{72mm}
+
+\begin{examquestion}{七}{10}
+设随机变量 $U$ 在 $[-2,2]$ 上服从均匀分布，令
+\[
+ X=\begin{cases}-1,&U\le-1,\\1,&U>-1,\end{cases}
+ \qquad
+ Y=\begin{cases}-1,&U\le1,\\1,&U>1.\end{cases}
+\]
+求 $X$ 与 $Y$ 的相关系数 $\rho_{XY}$。
+\end{examquestion}
+\begin{examanswer}
+将 $U$ 所在区间分为 $[-2,-1]$、$(-1,1]$、$(1,2]$，
+其概率分别为 $1/4,1/2,1/4$。
+对应 $(X,Y)$ 依次为 $(-1,-1),(1,-1),(1,1)$，从而
+\[
+ \begin{aligned}
+ \E X&=-\tfrac14+\tfrac12+\tfrac14=\tfrac12,\\
+ \E Y&=-\tfrac14-\tfrac12+\tfrac14=-\tfrac12,\\
+ \E(XY)&=\tfrac14-\tfrac12+\tfrac14=0.
+ \end{aligned}
+\]
+又 $X^2=Y^2=1$，
+$\mathrm{D}X=1-(1/2)^2=3/4$，
+$\mathrm{D}Y=1-(-1/2)^2=3/4$，故
+\[
+ \Cov(X,Y)=0-\left(\frac12\right)\left(-\frac12\right)=\frac14,
+ \qquad
+ \rho_{XY}=\frac{1/4}{\sqrt{3/4}\sqrt{3/4}}=\frac13.
+\]
+\end{examanswer}
+\ExamPageFill
+\end{document}

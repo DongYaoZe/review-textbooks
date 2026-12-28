@@ -1,0 +1,297 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\ExamSetup{
+ title={《概率论与数理统计》期中试卷},
+ year={2020/2021},semester={第一学期},kind={期中},
+ date={未注明},teachers={未注明},department={未注明},
+ mode={未注明},course={概率论与数理统计},
+ originalyear={2020/2021},source={20-21概率论与数理统计期中考试答案 (1).pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\begin{document}
+\ifexamsolutions\else\vspace*{14mm}\fi
+\ExamMakeTitle
+\ExamScoreTableCustom{|c|c|c|c|c|c|c|c|}
+{题号 & 一40分 & 二12分 & 三12分 & 四12分 & 五12分 & 六12分 & 总分}
+{得分 & & & & & & &}
+\ifexamsolutions
+\begin{center}\small\heiti 参考答案\end{center}
+\fi
+
+\begin{examquestion}{一}{40}
+\textbf{简答题（$8\times5$ 分）}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+\item 设某小镇有100辆出租车，车牌号从1001到1100。有一个外地人到该镇出差，共乘出租车30次。求所乘过的出租车最大牌号为1050的概率？
+\begin{examanswer}
+按通常的随机抽样模型，每次从100辆出租车中独立且等可能地选取一辆。
+记 $M$ 为30次所乘出租车车牌号的最大值。车牌不超过1050的共有50辆，
+不超过1049的共有49辆，因此
+\[
+ \begin{aligned}
+ \Prob(M\le1050)&=\left(\frac{50}{100}\right)^{30},\\
+ \Prob(M\le1049)&=\left(\frac{49}{100}\right)^{30}.
+ \end{aligned}
+\]
+两事件相减，得到
+\[
+ \Prob(M=1050)=\frac{50^{30}-49^{30}}{100^{30}}.
+\]
+\end{examanswer}
+\AnswerSpace{37mm}
+
+\item 有4个工人生产同一种产品，某天他们分别生产了这种产品的0.1、0.2、0.4、0.3。如果他们的产品的次品率分别为0.1、0.15、0.15、0.1，今从混在一起的这批产品中任取一件，若已知取出的是次品，求它是第三个工人生产的概率。
+\begin{examanswer}
+令 $A_i$ 表示产品出自第 $i$ 个工人，$D$ 表示取出的产品为次品。
+由题意，
+\[
+ (\Prob(A_1),\Prob(A_2),\Prob(A_3),\Prob(A_4))
+ =(0.1,0.2,0.4,0.3),
+\]
+\[
+ \bigl(\Prob(D\mid A_1),\ldots,\Prob(D\mid A_4)\bigr)
+ =(0.1,0.15,0.15,0.1).
+\]
+由全概率公式与贝叶斯公式，
+\[
+ \begin{aligned}
+ \Prob(A_3\mid D)
+ &=\frac{\Prob(A_3)\Prob(D\mid A_3)}
+ {\sum_{i=1}^4\Prob(A_i)\Prob(D\mid A_i)}\\
+ &=\frac{0.4\times0.15}
+ {0.1\times0.1+0.2\times0.15+0.4\times0.15+0.3\times0.1}\\
+ &=\frac{0.06}{0.13}=\frac6{13}.
+ \end{aligned}
+\]
+\end{examanswer}
+\AnswerSpace{35mm}
+
+\item 设 $\Prob(B)=0.4,\ \Prob(A\cup B)=0.75,\ \Prob(B-A)=1/3$，
+计算 $\Prob(B\mid A)$。
+\begin{examanswer}
+因 $B=(B-A)\,\dot\cup\,(A\cap B)$，
+\[
+ \Prob(A\cap B)=\Prob(B)-\Prob(B-A)
+ =\frac25-\frac13=\frac1{15}.
+\]
+又由 $A\cup B=A\,\dot\cup\,(B-A)$，
+\[
+ \Prob(A)=\Prob(A\cup B)-\Prob(B-A)
+ =\frac34-\frac13=\frac5{12}.
+\]
+所以
+\[
+ \Prob(B\mid A)=\frac{\Prob(A\cap B)}{\Prob(A)}
+ =\frac{1/15}{5/12}=\frac4{25}.
+\]
+\end{examanswer}
+\AnswerSpace{13mm}
+\ExamPageFill
+\ExamPageBreak
+\ifexamsolutions\else\vspace*{17mm}\fi
+
+\item 设随机变量 $X\sim N(5,\sigma^2)$，$\Prob(X<1)=0.1$，
+求 $\Prob(5<X<9)$。
+\begin{examanswer}
+正态分布关于均值5对称，且数1和9关于5对称，所以
+\[
+ \Prob(X>9)=\Prob(X<1)=0.1.
+\]
+又 $\Prob(X>5)=\frac12$，于是
+\[
+ \Prob(5<X<9)=\Prob(X>5)-\Prob(X\ge9)
+ =\frac12-0.1=0.4.
+\]
+连续型分布在端点处的概率为零，故不等号选取不影响结果。
+\end{examanswer}
+\AnswerSpace{48mm}
+
+\item 设随机变量 $X,Y,Z$ 相互独立，且
+$X\sim U[0,2]$，$Y\sim N(0,4)$，$Z\sim E(0.5)$，
+设 $W=X-Y+3Z$，求期望 $E(W)$。
+\begin{examanswer}
+均匀分布 $U[0,2]$ 的期望为1；正态分布 $N(0,4)$ 的期望为0；
+$Z\sim E(0.5)$ 的速率参数为 $0.5$，期望为 $1/0.5=2$。
+由期望的线性性（此处并不要求独立），
+\[
+ E(W)=E(X)-E(Y)+3E(Z)=1-0+3\times2=7.
+\]
+\end{examanswer}
+\AnswerSpace{40mm}
+\end{enumerate}
+\end{examquestion}
+
+\begin{examquestion}{二}{12}
+设随机变量 $X\sim E(\lambda)$，$\lambda>0$ 为常数。
+试求 $Y=1-\ee^{-\lambda X}$ 的分布函数。
+\end{examquestion}
+\begin{examanswer}
+按指数分布的速率参数定义，$X\ge0$ 几乎处处成立，
+且 $F_X(x)=1-\ee^{-\lambda x}$（$x\ge0$）。
+由 $Y=1-\ee^{-\lambda X}$ 可知 $0\le Y<1$。
+当 $0<y<1$ 时，
+\[
+ \begin{aligned}
+ F_Y(y)&=\Prob(1-\ee^{-\lambda X}\le y)\\
+ &=\Prob\!\left(X\le-\frac1\lambda\ln(1-y)\right)\\
+ &=1-\exp\!\left[-\lambda
+ \left(-\frac1\lambda\ln(1-y)\right)\right]=y.
+ \end{aligned}
+\]
+合并边界情形得
+\[
+ F_Y(y)=
+ \begin{cases}
+ 0,&y\le0,\\
+ y,&0<y<1,\\
+ 1,&y\ge1.
+ \end{cases}
+\]
+所以 $Y\sim U(0,1)$。
+\end{examanswer}
+\AnswerSpace{25mm}
+\ExamPageFill
+\ExamPageBreak
+
+\ifexamsolutions\else\vspace*{19mm}\fi
+\begin{examquestion}{三}{12}
+设二维随机变量 $(X,Y)$ 的概率密度为
+\[
+ p(x,y)=\begin{cases}
+ kx,&0<x<y<1,\\
+ 0,&\text{其它}.
+ \end{cases}
+\]
+试求：(1) $k$；(2) $\Prob(X+Y<1)$。
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*),leftmargin=2.4em]
+\item 利用密度归一化条件，
+\[
+ 1=\int_0^1\!\int_0^y kx\,\dd x\,\dd y
+ =k\int_0^1\frac{y^2}{2}\,\dd y=\frac{k}{6},
+\]
+故 $k=6$。
+\item 事件 $X+Y<1$ 与密度的支撑域 $0<x<y<1$
+联立，得到 $0<x<\frac12$ 和 $x<y<1-x$，故
+\[
+ \begin{aligned}
+ \Prob(X+Y<1)
+ &=\int_0^{1/2}\!\int_x^{1-x}6x\,\dd y\,\dd x\\
+ &=6\int_0^{1/2}x(1-2x)\,\dd x\\
+ &=6\left[\frac{x^2}{2}-\frac{2x^3}{3}\right]_0^{1/2}
+ =\frac14.
+ \end{aligned}
+\]
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{67mm}
+
+\begin{examquestion}{四}{12}
+设二维随机变量 $(X,Y)$ 的概率密度为
+\[
+ p(x,y)=\begin{cases}
+ 24xy,&x>0,\ y>0,\ x+y<1,\\
+ 0,&\text{其它}.
+ \end{cases}
+\]
+(1) 求 $X,Y$ 的边缘密度；(2) 求 $X,Y$ 的相关系数。
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*),leftmargin=2.4em]
+\item 当 $0<x<1$ 时，$0<y<1-x$，于是
+\[
+ p_X(x)=\int_0^{1-x}24xy\,\dd y=12x(1-x)^2.
+\]
+对称地，当 $0<y<1$ 时，
+\[
+ p_Y(y)=\int_0^{1-y}24xy\,\dd x=12y(1-y)^2.
+\]
+即
+\[
+ p_X(x)=\begin{cases}12x(1-x)^2,&0<x<1,\\0,&\text{其它},\end{cases}
+ \quad
+ p_Y(y)=\begin{cases}12y(1-y)^2,&0<y<1,\\0,&\text{其它}.\end{cases}
+\]
+\item 由对称性可知 $E(X)=E(Y)$，$\Var(X)=\Var(Y)$。
+利用边缘密度，计算
+\[
+ \begin{aligned}
+ E(X)&=12\int_0^1x^2(1-x)^2\,\dd x=\frac25,\\
+ E(X^2)&=12\int_0^1x^3(1-x)^2\,\dd x=\frac15.
+ \end{aligned}
+\]
+因此 $\Var(X)=\Var(Y)=\frac15-(\frac25)^2=\frac1{25}$。
+再由联合密度，
+\[
+ \begin{aligned}
+ E(XY)&=24\int_0^1\int_0^{1-x}x^2y^2\,\dd y\,\dd x\\
+ &=8\int_0^1x^2(1-x)^3\,\dd x=\frac2{15}.
+ \end{aligned}
+\]
+从而
+\[
+ \Cov(X,Y)=\frac2{15}-\frac25\frac25=-\frac2{75},\qquad
+ \rho_{X,Y}=\frac{-2/75}{\sqrt{(1/25)(1/25)}}=-\frac23.
+\]
+\end{enumerate}
+\end{examanswer}
+\AnswerSpace{28mm}
+\ExamPageFill
+\ExamPageBreak
+
+\ifexamsolutions\else\vspace*{19mm}\fi
+\begin{examquestion}{五}{12}
+设随机变量 $X,Y$ 相互独立，
+$\Prob(X=1)=\Prob(X=2)=\frac12$，
+$Y$ 服从指数分布 $E(1)$，求 $X+Y$ 的概率密度函数。
+\end{examquestion}
+\begin{examanswer}
+令 $Z=X+Y$。因 $X$ 只取1与2，且与 $Y$ 独立，可使用混合密度公式
+\[
+ f_Z(z)=\sum_{x\in\{1,2\}}\Prob(X=x)f_Y(z-x).
+\]
+对 $Y\sim E(1)$，有
+$f_Y(t)=\ee^{-t}\boldsymbol{1}_{\{t>0\}}$（端点取值任意），故
+\[
+ f_Z(z)=\frac12\ee^{1-z}\boldsymbol{1}_{\{z>1\}}
+       +\frac12\ee^{2-z}\boldsymbol{1}_{\{z>2\}}.
+\]
+即
+\[
+ f_Z(z)=\begin{cases}
+ 0,&z\le1,\\
+ \frac12\ee^{1-z},&1<z\le2,\\
+ \frac12\ee^{1-z}+\frac12\ee^{2-z},&z>2.
+ \end{cases}
+\]
+验证总积分为
+$\frac12\int_1^\infty\ee^{1-z}\,\dd z+
+ \frac12\int_2^\infty\ee^{2-z}\,\dd z=1$。
+\end{examanswer}
+\AnswerSpace{77mm}
+
+\begin{examquestion}{六}{12}
+三个人将自己的身份证放在一个盒子中，然后依次从盒中取出一个身份证。
+问取对身份证的人数的期望。
+\end{examquestion}
+\begin{examanswer}
+三人依次从盒中随机、等可能且不放回地各取一张身份证。
+设 $I_i$ 是第 $i$ 人取到自己身份证的指示变量，即
+\[
+ I_i=\begin{cases}
+ 1,&\text{第 }i\text{ 人取到自己的身份证},\\
+ 0,&\text{否则}.
+ \end{cases}
+\]
+由于所有 $3!$ 种发放次序等可能，给定人的身份证落在其手中的概率为
+$\Prob(I_i=1)=1/3$；于是 $E(I_i)=1/3$。
+记 $N=I_1+I_2+I_3$ 为取对身份证的人数，则
+\[
+ E(N)=E(I_1)+E(I_2)+E(I_3)
+ =\frac13+\frac13+\frac13=1.
+\]
+这里计算期望无需假设指示变量相互独立。
+\end{examanswer}
+\AnswerSpace{50mm}
+\ExamPageFill
+\end{document}

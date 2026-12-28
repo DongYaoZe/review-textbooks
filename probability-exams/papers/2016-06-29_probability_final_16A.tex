@@ -1,0 +1,412 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+\fancyfoot[C]{\footnotesize 第\thepage 页（共\pageref{LastPage} 页）}
+\ExamSetup{
+ title={南京大学数学系概率论期末试卷(2016)},
+ year={2015/2016},semester={第二学期},kind={期末},
+ date={2016/06/29},teachers={代雄平\ 赵进},
+ department={数学系},mode={闭卷},course={概率论},
+ originalyear={2016},source={16A.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+\ifexamsolutions\linespread{1.035}\fi
+\begin{document}
+\ExamMakeTitle
+\ExamScoreTableTen
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+\begin{examquestion}{一}{20}
+计算题：设$\xi$与$\eta$是独立的随机变量。
+\begin{enumerate}[leftmargin=2.6em,itemsep=9pt]
+\item[(a)] 若$\xi\sim B(5,0.5),\ \eta\sim B(10,0.5)$，求$\xi+\eta$的分布；
+\item[(b)] 若$\xi\sim P(\frac13),\ \eta\sim P(\frac23)$，求$\xi+\eta$的分布；
+\item[(c)] 若$\xi\sim N(3,4),\ \eta\sim N(7,9)$，求$\xi+\eta$的分布；
+\item[(d)] 若$\xi\sim\Gamma(2,10),\ \eta\sim\Gamma(8,10)$，求$\xi+\eta$的分布。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+设$S=\xi+\eta$，利用独立随机变量的卷积或特征函数。
+\begin{enumerate}[leftmargin=2.6em]
+\item[(a)] 对任意$k=0,\ldots,15$，由二项式卷积及Vandermonde恒等式，
+\begin{align*}
+\Prob(S=k)
+&=\sum_{j=\max(0,k-10)}^{\min(5,k)}
+ \binom5j\binom{10}{k-j}(0.5)^{15}\\
+&=\binom{15}{k}(0.5)^{15}.
+\end{align*}
+因此$S\sim B(15,0.5)$。
+\item[(b)] 由泊松分布概率质量函数，对$k=0,1,\ldots$，
+\begin{align*}
+\Prob(S=k)
+&=\sum_{j=0}^{k}
+ \frac{\ee^{-1/3}(1/3)^j}{j!}
+ \frac{\ee^{-2/3}(2/3)^{k-j}}{(k-j)!}\\
+&=\frac{\ee^{-1}}{k!}
+ \sum_{j=0}^k\binom kj(1/3)^j(2/3)^{k-j}
+ =\frac{\ee^{-1}}{k!}.
+\end{align*}
+故$S\sim P(1)$。
+\item[(c)] 令$M_X(t)=E(\ee^{tX})$。独立性给出
+\[
+M_S(t)=\exp(3t+2t^2)\exp(7t+\tfrac92t^2)
+      =\exp(10t+\tfrac{13}{2}t^2),
+\]
+故$S\sim N(10,13)$（正态分布第二参数为方差）。
+\item[(d)] 令$\tau$为两个Gamma分布共同的尺度参数，
+则其矩母函数分别是
+\[
+ M_{\xi}(t)=(1-\tau t)^{-2},\qquad
+ M_{\eta}(t)=(1-\tau t)^{-8}\quad(t<1/\tau).
+\]
+由独立性得$M_S(t)=(1-\tau t)^{-10}$，故
+$S\sim\Gamma(10,10)$。
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{二}{10}
+设随机变量$\eta$取值于正整数集$\mathbb N=\{1,2,\ldots\}$，满足：
+\[
+ \Prob(\eta=k+1\mid\eta>k)=\Prob(\eta=1)
+ \qquad\forall\,k\ge1.
+\]
+求$\eta$的分布。
+\end{examquestion}
+\begin{examanswer}
+令$p=\Prob(\eta=1)$，$q=1-p$。题中各条件概率有定义，故$0<p<1$。
+对$k\ge1$，由条件概率，
+\[
+ \Prob(\eta=k+1)=p\,\Prob(\eta>k).
+\]
+故
+\[
+ \Prob(\eta>k+1)=\Prob(\eta>k)-\Prob(\eta=k+1)
+ =q\,\Prob(\eta>k).
+\]
+由于$\Prob(\eta>1)=1-p=q$，归纳得
+\[
+ \Prob(\eta>k)=q^k\quad(k\ge1).
+\]
+于是$k=1$时$\Prob(\eta=1)=p$；对$k\ge2$，
+\[
+ \Prob(\eta=k)=\Prob(\eta>k-1)-\Prob(\eta>k)
+ =q^{k-1}(1-q)=p(1-p)^{k-1}.
+\]
+因此$\eta$服从参数为$p$的几何分布，其概率质量函数为
+\[
+ \Prob(\eta=k)=p(1-p)^{k-1},\qquad k=1,2,\ldots.
+\]
+\end{examanswer}
+\ifexamsolutions\else\vspace*{43mm}\fi
+
+\begin{examquestion}{三}{10}
+设$p(x,y)$是二元正态分布
+\[
+ N\left(
+ \begin{pmatrix}0\\0\end{pmatrix},
+ \begin{pmatrix}1&1\\1&4\end{pmatrix}
+ \right)
+\]
+的联合密度函数。求$x$-边际分布$p_1(x)$和条件分布$p(y\mid x)$。
+\end{examquestion}
+\begin{examanswer}
+由均值向量和协方差矩阵，$X\sim N(0,1)$、
+$Y\sim N(0,4)$，$\Cov(X,Y)=1$。所以$x$-边际密度为
+\[
+ p_1(x)=\frac1{\sqrt{2\pi}}\ee^{-x^2/2},
+ \qquad x\in\mathbb R.
+\]
+二元正态条件分布公式给出
+\[
+ E(Y\mid X=x)=0+\frac{\Cov(X,Y)}{\Var(X)}(x-0)=x,
+\]
+\[
+ \Var(Y\mid X=x)=4-\frac{\Cov(X,Y)^2}{\Var(X)}
+ =4-1=3.
+\]
+因而$Y\mid(X=x)\sim N(x,3)$，条件密度为
+\[
+ p(y\mid x)=\frac{1}{\sqrt{6\pi}}
+  \exp\!\left(-\frac{(y-x)^2}{6}\right),
+ \qquad x,y\in\mathbb R.
+\]
+为核对，还可从联合密度直接计算：
+$\det\Sigma=3$，$\Sigma^{-1}=\frac13
+\left(\begin{smallmatrix}4&-1\\-1&1\end{smallmatrix}\right)$，
+从而
+\[
+p(x,y)=\frac1{2\pi\sqrt3}
+\exp\!\left[-\frac{4x^2-2xy+y^2}{6}\right],
+\]
+再除以$p_1(x)$即得到同一条件密度。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{四}{5}
+设随机变量$\xi\ge0$。证明：
+\[
+ E(\xi^2)=2\int_0^{\infty}\Prob(\xi\ge t)t\,\dd t.
+\]
+\end{examquestion}
+\begin{examanswer}
+对于每个确定的$x\ge0$，
+\[
+ x^2=\int_0^x 2t\,\dd t
+ =\int_0^\infty 2t\,\mathbf 1_{\{x\ge t\}}\dd t.
+\]
+把$x$换成非负随机变量$\xi$并取期望，因被积函数非负，
+可不预先要求$E\xi^2$有限，直接由Tonelli定理交换积分次序：
+\begin{align*}
+ E(\xi^2)
+ &=E\!\left[\int_0^\infty2t\,\mathbf1_{\{\xi\ge t\}}\dd t\right]\\
+ &=\int_0^\infty2t\,E[\mathbf1_{\{\xi\ge t\}}]\dd t\\
+ &=2\int_0^\infty t\,\Prob(\xi\ge t)\dd t.
+\end{align*}
+这里若$E\xi^2=+\infty$，两端也同为$+\infty$，
+所以恒等式在扩展非负实数意义下仍成立。
+\end{examanswer}
+\ifexamsolutions\else\vspace*{44mm}\fi
+
+\begin{examquestion}{五}{15}
+设$(\xi,\eta)$是一个二维的随机向量。
+\begin{enumerate}[label=(\arabic*)]
+\item （10分）定义$(\xi,\eta)$的特征函数$f:\mathbb R^2\to\mathbb C$；
+\item （5分）证明$f$具有非负定性。
+\end{enumerate}
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item 对任意$(u,v)\in\mathbb R^2$，定义联合特征函数为
+\[
+ f(u,v)=E\bigl[\ee^{\ii(u\xi+v\eta)}\bigr]
+ =\int_{\mathbb R^2}\ee^{\ii(ux+vy)}\,\dd F_{\xi,\eta}(x,y).
+\]
+其中$F_{\xi,\eta}$是联合分布函数；若存在联合密度$p(x,y)$，
+亦可写成
+\[
+ f(u,v)=\int_{\mathbb R^2}\ee^{\ii(ux+vy)}p(x,y)
+ \,\dd x\,\dd y.
+\]
+因为$|\ee^{\ii(u\xi+v\eta)}|=1$，期望总存在。
+\item 任取$m\ge1$、$t_j=(u_j,v_j)\in\mathbb R^2$
+以及$c_1,\ldots,c_m\in\mathbb C$。欲证的非负定性为
+\[
+ \sum_{j,k=1}^m c_j\overline{c_k}\,f(t_j-t_k)\ge0.
+\]
+由期望的线性性和共轭关系，
+\begin{align*}
+ \sum_{j,k=1}^m c_j\overline{c_k}\,f(t_j-t_k)
+ &=E\sum_{j,k=1}^m
+ c_j\overline{c_k}
+ \ee^{\ii t_j\cdot(\xi,\eta)}
+ \ee^{-\ii t_k\cdot(\xi,\eta)}\\
+ &=E\left|\sum_{j=1}^m
+ c_j\ee^{\ii t_j\cdot(\xi,\eta)}\right|^2\ge0.
+\end{align*}
+故$f$为非负定函数。
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\ifexamsolutions\else\vspace*{30mm}\fi
+\begin{examquestion}{六}{10}
+设$\{\xi_n;n=1,2,\ldots\}$是一列两两不相关的随机变量，满足
+$\sum_{n=1}^\infty D\xi_n/n^2<\infty$。
+证明弱大数定律：
+\[
+ \lim_{n\to\infty}
+ \Prob\left(
+ \left|\frac{\xi_1+\cdots+\xi_n}{n}
+ -\frac{E\xi_1+\cdots+E\xi_n}{n}\right|<\varepsilon
+ \right)=1,\quad\forall\varepsilon>0.
+\]
+\end{examquestion}
+\begin{examanswer}
+令$Y_n=\xi_n-E\xi_n$。题设保证
+$EY_n=0$、$DY_n=D\xi_n<\infty$，且各$Y_n$两两不相关。
+因此
+\[
+ D\left(\frac1n\sum_{k=1}^nY_k\right)
+ =\frac1{n^2}\sum_{k=1}^nD\xi_k.
+\]
+下面证明右端趋于零。设$a_k=D\xi_k/k^2\ge0$，
+已知$\sum_{k=1}^\infty a_k<\infty$。
+任取$\delta>0$，选$N$使$\sum_{k>N}a_k<\delta$。
+当$n>N$时，
+\begin{align*}
+ \frac1{n^2}\sum_{k=1}^nD\xi_k
+ &=\frac1{n^2}\sum_{k=1}^ND\xi_k
+ +\sum_{k=N+1}^n\frac{k^2}{n^2}a_k\\
+ &\le\frac1{n^2}\sum_{k=1}^ND\xi_k+\delta.
+\end{align*}
+令$n\to\infty$后上极限不超过$\delta$；
+再令$\delta\downarrow0$，得
+\[
+ \frac1{n^2}\sum_{k=1}^nD\xi_k\longrightarrow0.
+\]
+对任意$\varepsilon>0$，切比雪夫不等式给出
+\[
+ \Prob\!\left(
+ \left|\frac1n\sum_{k=1}^nY_k\right|\ge\varepsilon
+ \right)
+ \le\frac{1}{n^2\varepsilon^2}\sum_{k=1}^nD\xi_k
+ \longrightarrow0.
+\]
+取补事件，即为所证。这里只需两两不相关，无需相互独立。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{七}{15}
+（1）设$\{X_n;n=1,2,\ldots\}$是一列i.i.d.\ 随机变量满足
+$\mu=EX_n<\infty$，$\sigma^2=DX_n>0$。
+陈述Lindeberg--L\'evy中心极限定理（10分）。
+
+（2）设$0<p<1$，$\mu_n$为$n$次独立Bernoulli试验中成功的次数，
+即$\mu_n\sim B(n,p)$。利用中心极限定理并证明下列局部极限关系。令
+\[
+ a\le x_{k,n}:=\frac{k-np}{\sqrt{np(1-p)}}<b.
+\]
+则有：
+\[
+ \lim_{n\to\infty}
+ \frac{\Prob(\mu_n=k)}
+ {\dfrac{1}{\sqrt{np(1-p)}}\cdot
+  \dfrac{\ee^{-\frac12x_{k,n}^{2}}}{\sqrt{2\pi}}}
+ =1.
+\]
+一致地对$a<b$成立（5分）。
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item \textbf{Lindeberg--L\'evy中心极限定理。}
+设$X_1,X_2,\ldots$独立同分布，且
+$EX_1=\mu\in\mathbb R$，
+$0<DX_1=\sigma^2<\infty$。
+则对任意$x\in\mathbb R$，
+\[
+ \lim_{n\to\infty}
+ \Prob\left(\frac{\sum_{j=1}^nX_j-n\mu}{\sigma\sqrt n}
+       \le x\right)
+ =\Phi(x)
+ =\frac{1}{\sqrt{2\pi}}\int_{-\infty}^x
+ \ee^{-t^2/2}\,\dd t.
+\]
+即$\sqrt n(\overline X_n-\mu)/\sigma
+ \xrightarrow{d}N(0,1)$。
+其主要条件是独立同分布和有限非零方差。
+
+\item 设$0<p<1$、$q=1-p$，并令
+$\sigma_n=\sqrt{npq}$，$x=x_{k,n}=(k-np)/\sigma_n$。
+由$\mu_n=\sum_{j=1}^nB_j$（$B_j$独立同分布，
+$\Prob(B_j=1)=p$），中心极限定理说明
+$(\mu_n-np)/\sigma_n\xrightarrow{d}N(0,1)$。
+为了确定每个整数点的概率，进一步利用Stirling公式。
+
+令$r=k/n$。在固定区间$a\le x<b$内，
+$k=np+O(\sqrt n)$，故$r=p+O(n^{-1/2})$；
+当$n$充分大时，$k,n-k\to\infty$且一致远离端点。
+由Stirling公式
+$m!=\sqrt{2\pi m}(m/\ee)^m(1+O(m^{-1}))$，
+\[
+ \Prob(\mu_n=k)
+ =\binom nk p^kq^{n-k}
+ =\frac{1+O(n^{-1})}
+ {\sqrt{2\pi nr(1-r)}}\,
+ \exp\{-nD(r\Vert p)\},
+\]
+这里
+\[
+ D(r\Vert p)=r\ln\frac rp+(1-r)\ln\frac{1-r}q.
+\]
+在$r=p$附近作Taylor展开，
+\[
+ D(r\Vert p)=\frac{(r-p)^2}{2pq}
+                 +O(|r-p|^3).
+\]
+于是对$a\le x<b$一致地，
+\[
+ nD(r\Vert p)=\frac{x^2}{2}+O(n^{-1/2}),\qquad
+ nr(1-r)=npq\,\{1+O(n^{-1/2})\}.
+\]
+合并上述估计，
+\[
+ \Prob(\mu_n=k)
+ =\frac{\ee^{-x_{k,n}^2/2}}{\sqrt{2\pi npq}}
+   \left(1+O(n^{-1/2})\right),
+\]
+其中误差对该固定区间中所有整数$k$一致。
+因此对于任意固定$a<b$，上述局部极限定理可写为
+\[
+ \sup_{\substack{k\in\{0,\ldots,n\}\\
+                  a\le x_{k,n}<b}}
+ \left|
+ \frac{\Prob(\mu_n=k)}
+ {\dfrac1{\sqrt{npq}}\cdot
+  \dfrac1{\sqrt{2\pi}}\ee^{-x_{k,n}^2/2}}
+ -1\right|\longrightarrow0.
+\]
+
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\begin{examquestion}{八}{15}
+证明Khinchine弱大数定律：设$\{X_n;n=1,2,\ldots\}$
+是一列i.i.d.\ 随机变量，且$E|X_n|<\infty$，$\mu=EX_n$。则
+\[
+ \lim_{n\to\infty}
+ \Prob\left(\left|\frac{X_1+\cdots+X_n}{n}-\mu\right|
+      \ge\varepsilon\right)=0
+ \quad\forall\varepsilon>0.
+\]
+\end{examquestion}
+\begin{examanswer}
+已知$E|X_1|<\infty$，故$\mu=EX_1$存在。
+以下用截断方法证明结论，无须假定方差有限。
+
+任给$M>0$，作截断
+\[
+ Y_j=X_j\mathbf1_{\{|X_j|\le M\}},\qquad
+ Z_j=X_j-Y_j.
+\]
+$Y_j$有界，故方差有限；它们独立同分布，所以
+\[
+ \Prob\left(\left|\frac1n\sum_{j=1}^n
+     (Y_j-EY_j)\right|\ge\frac\varepsilon2\right)
+ \le\frac{4\,\Var(Y_1)}{n\varepsilon^2}
+ \xrightarrow[n\to\infty]{}0.
+\]
+另一方面，利用三角不等式，
+\[
+ E\left|\frac1n\sum_{j=1}^n(Z_j-EZ_j)\right|
+ \le E|Z_1-EZ_1|\le2E|Z_1|.
+\]
+故由Markov不等式，
+\[
+ \Prob\left(\left|\frac1n\sum_{j=1}^n
+  (Z_j-EZ_j)\right|\ge\frac\varepsilon2\right)
+ \le\frac{4E|Z_1|}{\varepsilon}
+ =\frac{4E(|X_1|\mathbf1_{\{|X_1|>M\}})}{\varepsilon}.
+\]
+由于$E|X_1|<\infty$，由控制收敛定理可知当$M\to\infty$时，
+$E(|X_1|\mathbf1_{\{|X_1|>M\}})\to0$。
+再注意
+\[
+ \frac1n\sum_{j=1}^nX_j-\mu
+ =\frac1n\sum_{j=1}^n(Y_j-EY_j)
+ +\frac1n\sum_{j=1}^n(Z_j-EZ_j),
+\]
+由并集界得
+\begin{align*}
+ \limsup_{n\to\infty}
+ \Prob\left(\left|\frac1n\sum_{j=1}^nX_j-\mu\right|
+      \ge\varepsilon\right)
+ \le\frac{4E(|X_1|\mathbf1_{\{|X_1|>M\}})}{\varepsilon}.
+\end{align*}
+最后令$M\to\infty$，得到上极限为零；
+因为概率非负，所求极限必为零。证毕。
+\end{examanswer}
+\ExamPageFill
+\end{document}

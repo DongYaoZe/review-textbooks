@@ -1,0 +1,328 @@
+\documentclass[UTF8,11pt]{ctexart}
+\usepackage{exam-paper}
+% 原卷：23-24概率论与数理统计期中考试.pdf（4 张 A4 竖页）。
+% 以 PDF 四页渲染图像逐题转录；原卷无附加答案。
+% 原卷没有实际考试日期、考试方式或院系名称；绝不据 PDF 创建时间推测。
+\ExamSetup{
+ title={《概率论与数理统计》期中试卷},
+ year={2023/2024},semester={第一学期},kind={期中},
+ date={未注明},teachers={赵进},department={未注明},
+ mode={未注明},course={概率论与数理统计},
+ originalyear={未注明},source={23-24概率论与数理统计期中考试.pdf}
+}
+\ifdefined\SHOWSOLUTIONS\SolutionsOn\else\SolutionsOff\fi
+
+% 为忠实再现原卷的特有考生栏，在本卷内部设置标题；
+% 沿用公共 exam-paper.sty 的纸张、页脚、题目、答案和分页约定，不修改公用文件。
+\makeatletter
+\newcommand{\ExamOriginalHeading}{%
+ \begin{center}
+  {\heiti\fontsize{16}{22}\selectfont \ex@title\par}
+ \end{center}
+ \vspace{1mm}
+ \noindent\underline{\makebox[22mm][c]{\ex@year}}\
+ 学年\ex@semester\ （\ex@teachers 老师）
+ \hfill 院系\underline{\makebox[31mm]{}}
+ \par
+ \noindent 学号\underline{\makebox[35mm]{}}
+ \quad 姓名\underline{\makebox[31mm]{}}
+ \hfill 考试成绩\underline{\makebox[24mm]{}}
+ \par\medskip
+}
+\makeatother
+\newcommand{\OriginalPageLead}{\ifexamsolutions\else\vspace*{16mm}\fi}
+
+\begin{document}
+% Solutions-only compact formatting; unchanged question-page whitespace.
+\ifexamsolutions
+  \small
+  \linespread{1.05}\selectfont
+  \setlength{\abovedisplayskip}{5pt}
+  \setlength{\belowdisplayskip}{5pt}
+  \setlength{\abovedisplayshortskip}{3pt}
+  \setlength{\belowdisplayshortskip}{3pt}
+\fi
+\ifexamsolutions\else\vspace*{13mm}\fi
+\ExamOriginalHeading
+\ifexamsolutions
+\begin{center}\small\heiti 参考解答\end{center}
+\fi
+
+\begin{examquestion}{一}{15}
+掷一个均匀的骰子$n$次，问得到的最大点数为5的概率？
+\end{examquestion}
+\begin{examanswer}
+记第 $i$ 次所得点数为 $D_i$，令
+$M_n=\max\{D_1,\ldots,D_n\}$。
+每次独立投掷均匀六面骰子，任一次点数不超过
+$m$ 的概率为 $m/6$（$m=1,\ldots,6$）。
+由各次试验相互独立，
+\[
+ \Prob(M_n\le m)
+ =\Prob(D_1\le m,\ldots,D_n\le m)
+ =\left(\frac m6\right)^n.
+\]
+事件 $\{M_n=5\}$ 等于
+$\{M_n\le5\}\setminus\{M_n\le4\}$，
+两事件包含关系明确，故
+\[
+ \displaystyle
+ \Prob(M_n=5)=\left(\frac56\right)^n-
+              \left(\frac46\right)^n
+ =\frac{5^n-4^n}{6^n}.
+\]
+\end{examanswer}
+\AnswerSpace{60mm}
+
+\begin{examquestion}{二}{10}
+某工厂有三条流水线生产同一种产品，这三条流水线的产量分别占总产量的
+20\%、30\%和50\%，又这三条流水线的不合格品率依次为
+0.05、0.02、0.04。现从出厂产品中任取一件，求恰好抽到不合格品的概率。
+\end{examquestion}
+\begin{examanswer}
+设 $A_i$ 表示抽到的产品来自第 $i$ 条流水线，
+$B$ 表示产品不合格。已知
+\[
+(\Prob(A_1),\Prob(A_2),\Prob(A_3))=(0.2,0.3,0.5),
+\]
+\[
+(\Prob(B\mid A_1),\Prob(B\mid A_2),\Prob(B\mid A_3))
+=(0.05,0.02,0.04).
+\]
+$A_1,A_2,A_3$ 两两不交且构成完备事件组。
+由全概率公式，
+\[
+\begin{aligned}
+\Prob(B)
+ &=\sum_{i=1}^{3}\Prob(A_i)\Prob(B\mid A_i)\\
+ &=0.2(0.05)+0.3(0.02)+0.5(0.04)\\
+ &=0.010+0.006+0.020=0.036.
+\end{aligned}
+\]
+即抽到不合格品的概率为 $3.6\%$。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\OriginalPageLead
+\begin{examquestion}{三}{15}
+设$X\sim U(0,1)$，求$Y=X^2$的概率密度函数。
+\end{examquestion}
+\begin{examanswer}
+由于 $0<X<1$ 几乎处处成立，且 $x\mapsto x^2$
+在 $(0,1)$ 上严格递增，所以 $0<Y<1$ 几乎处处成立。
+先求其分布函数：
+\[
+F_Y(y)=\Prob(Y\le y)=
+\begin{cases}
+0,&y\le0,\\
+\Prob(X\le\sqrt y)=\sqrt y,&0<y<1,\\
+1,&y\ge1.
+\end{cases}
+\]
+在 $0<y<1$ 上求导，得到
+\[
+\displaystyle
+ f_Y(y)=
+ \begin{cases}
+ \dfrac{1}{2\sqrt y},&0<y<1,\\
+ 0,&\text{其它}.
+ \end{cases}
+\]
+其中 $\int_0^1(2\sqrt y)^{-1}\,\dd y=1$，
+确为概率密度。
+\end{examanswer}
+\AnswerSpace{65mm}
+
+\begin{examquestion}{四}{15}
+设$(X,Y)$相互独立，均服从$(-1,1)$上的均匀分布，
+求$|X-Y|$的概率密度函数。
+\end{examquestion}
+\begin{examanswer}
+记 $Z=X-Y$。由于 $X,Y$ 独立且均服从 $U(-1,1)$，
+其边缘密度满足
+$f_X(t)=f_Y(t)=\frac12\mathbf1_{(-1,1)}(t)$。
+\mbox{于是由卷积公式，}
+\[
+\begin{aligned}
+f_Z(z)&=\int_{-\infty}^{\infty}f_X(x)f_Y(x-z)\,\dd x\\
+ &=\frac14\,\operatorname{length}
+       \bigl((-1,1)\cap(z-1,z+1)\bigr)\\
+ &=\begin{cases}
+ \dfrac{2-|z|}{4},&|z|<2,\\
+ 0,&|z|\ge2.
+ \end{cases}
+\end{aligned}
+\]
+令 $W=|Z|=|X-Y|$。对 $0<w<2$，
+由绝对值变换公式及 $f_Z$ 的对称性，
+\[
+ f_W(w)=f_Z(w)+f_Z(-w)
+       =2\frac{2-w}{4}=1-\frac w2.
+\]
+所以
+\[
+\displaystyle
+ f_{|X-Y|}(w)=
+ \begin{cases}
+ 1-\dfrac w2,&0<w<2,\\
+ 0,&\text{其它}.
+ \end{cases}
+\]
+核验：$\int_0^2(1-w/2)\,\dd w=1$。
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\OriginalPageLead
+\begin{examquestion}{五}{15}
+设二维随机变量$(X,Y)$的概率密度为
+\[
+p(x,y)=
+\begin{cases}
+ky(2-x),&0\le x<1,\;0\le y<x,\\
+0,&\text{其它}.
+\end{cases}
+\]
+试求：（1）$k$；（2）$X,Y$的边缘密度函数；3）$X$与$Y$是否独立？
+\end{examquestion}
+\begin{examanswer}
+\begin{enumerate}[label=(\arabic*)]
+\item 由联合概率密度的归一化条件，
+\[
+\begin{aligned}
+1&=\int_0^1\int_0^x ky(2-x)\,\dd y\,\dd x\\
+ &=\frac k2\int_0^1 x^2(2-x)\,\dd x
+ =\frac k2\left(\frac23-\frac14\right)
+ =\frac{5k}{24}.
+\end{aligned}
+\]
+因此 $k=24/5$。
+
+\item 固定 $x$，当 $0<x<1$ 时有 $0<y<x$，故
+\[
+\begin{aligned}
+f_X(x)
+ &=\int_{-\infty}^{\infty}p(x,y)\,\dd y
+ =\int_0^x\frac{24}{5}y(2-x)\,\dd y\\
+ &=\frac{12}{5}x^2(2-x).
+\end{aligned}
+\]
+于是
+\[
+f_X(x)=
+\begin{cases}
+\dfrac{12}{5}x^2(2-x),&0<x<1,\\
+0,&\text{其它}.
+\end{cases}
+\]
+固定 $y$，当 $0<y<1$ 时有 $y<x<1$，故
+\[
+\begin{aligned}
+f_Y(y)
+ &=\int_y^1\frac{24}{5}y(2-x)\,\dd x\\
+ &=\frac{24y}{5}
+       \left[\left(2x-\frac{x^2}{2}\right)\right]_{x=y}^{1}\\
+ &=\frac{12}{5}y(3-4y+y^2).
+\end{aligned}
+\]
+因此
+\[
+f_Y(y)=
+\begin{cases}
+\dfrac{12}{5}y(3-4y+y^2),&0<y<1,\\
+0,&\text{其它}.
+\end{cases}
+\]
+可分别积分验算 $\int_{\mathbb R}f_X=1$、
+$\int_{\mathbb R}f_Y=1$。
+
+\item $X,Y$ \textbf{不独立}。
+联合密度只在三角区域 $0\le y<x<1$ 上非零，
+所以 $\Prob(Y>X)=0$。
+但是当 $0<x<y<1$ 时，以上两个边缘密度均正，
+因此 $f_X(x)f_Y(y)>0$，而 $p(x,y)=0$。
+联合密度不等于边缘密度之积，故不独立。
+\end{enumerate}
+\end{examanswer}
+\ExamPageFill\ExamPageBreak
+
+\OriginalPageLead
+\begin{examquestion}{六}{15}
+设随机变量$X$具有概率密度函数
+\[
+p(x)=
+\begin{cases}
+2(x-1),&1<x<2,\\
+0,&\text{其它}.
+\end{cases}
+\]
+求$X$的期望与方差。
+\end{examquestion}
+\begin{examanswer}
+先验算密度归一化：
+\[
+\int_1^2 2(x-1)\,\dd x
+ =\bigl[(x-1)^2\bigr]_1^2=1.
+\]
+由期望的定义，
+\[
+\begin{aligned}
+\E X&=\int_1^2 2x(x-1)\,\dd x\\
+ &=2\left[\frac{x^3}{3}-\frac{x^2}{2}\right]_1^2
+ =\frac53.
+\end{aligned}
+\]
+计算二阶原点矩：
+\[
+\begin{aligned}
+\E X^2&=\int_1^2 2x^2(x-1)\,\dd x\\
+ &=2\left[\frac{x^4}{4}-\frac{x^3}{3}\right]_1^2
+ =\frac{17}{6}.
+\end{aligned}
+\]
+因此
+\[
+\Var(X)=\E X^2-(\E X)^2
+ =\frac{17}{6}-\frac{25}{9}=\frac1{18}.
+\]
+\end{examanswer}
+\AnswerSpace{74mm}
+
+\begin{examquestion}{七}{15}
+设$X_1,\cdots,X_n$为相互独立的随机变量，均服从$U(0,1)$，
+求$\E\displaystyle\min_{1\le i\le n}X_i$。
+\end{examquestion}
+\begin{examanswer}
+记 $M=\min_{1\le i\le n}X_i$。由独立性，
+对于 $0\le t\le1$，
+\[
+\begin{aligned}
+\Prob(M>t)
+ &=\Prob(X_1>t,\ldots,X_n>t)\\
+ &=\prod_{i=1}^n\Prob(X_i>t)
+ =(1-t)^n.
+\end{aligned}
+\]
+于是
+\[
+F_M(t)=
+\begin{cases}
+0,&t<0,\\
+1-(1-t)^n,&0\le t\le1,\\
+1,&t>1.
+\end{cases}
+\]
+由于 $M\ge0$，利用非负随机变量的尾积分公式，
+\[
+\begin{aligned}
+\E M
+ &=\int_0^\infty\Prob(M>t)\,\dd t
+ =\int_0^1(1-t)^n\,\dd t\\
+ &=\left[-\frac{(1-t)^{n+1}}{n+1}\right]_0^1
+ =\frac1{n+1}.
+\end{aligned}
+\]
+也可用密度 $f_M(t)=n(1-t)^{n-1}$（$0<t<1$）
+直接积分检验。
+\end{examanswer}
+\ExamPageFill
+\end{document}

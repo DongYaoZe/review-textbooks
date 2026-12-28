@@ -2,13 +2,18 @@
 
 南京大学 · 2026 秋季学期
 
-这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 4 份 PDF。
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 6 份 PDF。
 
 | 编号 | 教材与源码 | 内容 | PDF 下载 |
 | --- | --- | --- | --- |
 | 01 | [离散数学](discrete-math/) | 第 1–17 组习题解答，另附第 9 组往年版 | [解答合集 · 179 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/01-discrete-math-solutions.pdf) |
 | 02 | [物理生物学导论](physical-biology/) | 13 讲、常规样卷和考前速查，另附挑战卷解析 | [常规版 · 313 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/02-physical-biology.pdf)<br>[挑战卷 · 17 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/02-physical-biology-challenge.pdf) |
 | 03 | [中国近现代史纲要](modern-chinese-history/) | 名词解释、简答题和四道材料题 | [复习手册 · 22 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/03-modern-chinese-history.pdf) |
+| 04 | [概率论与数理统计 · 历年卷](probability-exams/) | 33 套试卷，期中 13 套、期末 20 套 | [题面 · 153 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/04-probability-exams-questions.pdf)<br>[解答 · 147 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/04-probability-exams-solutions.pdf) |
+
+## 阅读建议
+
+- 做历年卷时，先打开题面册，再按相同的目录标题查解答。两册都按期中、期末分组，单独开设的数理统计课程的期中卷收在期末部分。
 
 ## 从源码构建
 
@@ -26,6 +31,7 @@ python build.py --all
 
 - 离散数学习题先分组编译，再装订成带书签的合订本。单独一组可以直接编译对应的 `set-*.tex`。
 - 物理生物学的 `main.tex` 对应常规版，`challenge.tex` 对应挑战卷。
+- 历年卷从同一份试卷源码分别编译题面和答案，再生成两册目录。只需运行 `python build.py probability-exams`，无需下载原卷扫描件。
 
 ## 版本与勘误
 
