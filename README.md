@@ -2,7 +2,7 @@
 
 南京大学 · 2026 秋季学期
 
-这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 10 份 PDF。
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 12 份 PDF。
 
 | 编号 | 教材与源码 | 内容 | PDF 下载 |
 | --- | --- | --- | --- |
@@ -14,11 +14,13 @@
 | 06 | [大学物理 II · 近代物理](modern-physics/) | 第 22–30 章，含中英对照真题与公式索引 | [标准版 · 296 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/06-modern-physics.pdf) |
 | 07 | [大学物理 II · 零基础版](modern-physics-intro/) | 从复数、微积分和相对论预备知识读起 | [通俗版 · 409 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/07-modern-physics-intro.pdf) |
 | 08 | [最优化方法导论](optimization/) | 12 章讲义、习题推导和复习索引 | [复习课本 · 278 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/08-optimization.pdf) |
+| 09 | [证券行业研究 · 第一版](securities-v1/) | 市场、估值、财报与模拟题 | [自学读本 · 78 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/09-securities-v1.pdf)<br>[考前四页 · 4 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/09-securities-v1-quick.pdf) |
 
 ## 阅读建议
 
 - 做历年卷时，先打开题面册，再按相同的目录标题查解答。两册都按期中、期末分组，单独开设的数理统计课程的期中卷收在期末部分。
 - 近代物理两版都覆盖第 22–30 章。第一次接触量子力学，可以先读零基础版的第 0 章，再按章号对照标准版。
+- 证券行业研究附 [第一版自测](securities-v1/quiz.html)。下载 HTML 和对应的主册 PDF，保留 PDF 文件名并放在同一目录，浏览器打开 HTML 即可答题。交卷后可以从解析跳回书中对应页。
 
 ## 从源码构建
 
@@ -38,6 +40,7 @@ python build.py --all
 - 物理生物学的 `main.tex` 对应常规版，`challenge.tex` 对应挑战卷。
 - 历年卷从同一份试卷源码分别编译题面和答案，再生成两册目录。只需运行 `python build.py probability-exams`，无需下载原卷扫描件。
 - 概统精讲教材优先使用霞鹜新致宋、新晰黑和文楷 GB Lite。缺少这些字体时使用 ctex 默认字体。不同字体和 TeX 版本可能改变分页。
+- 证券分册由各版的 `make_booklets.py` 从主册抽取。统一构建会同时生成分册并复制自测网页。
 
 ## 版本与勘误
 
