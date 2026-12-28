@@ -1,0 +1,197 @@
+% ============================================================================
+% 封面、编排说明与期末周复习路线图
+% ============================================================================
+
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % 背景深海蓝渐变主体
+  \shade[top color=ink, bottom color=ink!82!black]
+    (current page.north west) rectangle (current page.south east);
+
+  % 右上角柔和青绿几何光晕
+  \fill[tealaccent, opacity=0.22]
+    ($(current page.north east)+(-2cm,-1.5cm)$) circle (7.5cm);
+  \fill[inklight, opacity=0.25]
+    ($(current page.south west)+(2.5cm,3.5cm)$) circle (8.2cm);
+
+  % 左侧竖向装饰条
+  \fill[tealaccent]
+    (current page.north west) rectangle ($(current page.south west)+(1.1cm,0)$);
+  \fill[amber!85!white]
+    ($(current page.north west)+(1.1cm,0)$) rectangle ($(current page.south west)+(1.28cm,0)$);
+
+  % 装饰性科学矢量图：右侧原子轨道与对称网
+  \begin{scope}[shift={($(current page.center)+(4.6cm,3.2cm)$)}, opacity=0.22, white]
+    \draw[line width=1.1pt, rotate=25] (0,0) ellipse (3.9cm and 1.35cm);
+    \draw[line width=1.1pt, rotate=-35] (0,0) ellipse (3.9cm and 1.35cm);
+    \draw[line width=1.1pt, rotate=85] (0,0) ellipse (3.9cm and 1.35cm);
+    \fill (0,0) circle (5pt);
+    \fill[amber!90!white, opacity=1] (3.35, 1.55) circle (3.5pt);
+    \fill[tealaccent!50!white, opacity=1] (-2.9, 2.2) circle (3.2pt);
+    \fill[white, opacity=1] (0.5, -3.8) circle (3pt);
+  \end{scope}
+
+  % 底部量子波包与能级装饰曲线
+  \begin{scope}[shift={($(current page.south west)+(1.28cm,3.4cm)$)}]
+    \draw[white, opacity=0.14, line width=0.6pt] (0,0) -- (19.7cm,0);
+    \draw[tealaccent!45!white, opacity=0.55, line width=1.4pt, domain=0:19.5, samples=220, smooth]
+      plot (\x, {1.55*exp(-0.08*(\x-9.5)^2)*cos(deg(2.9*(\x-9.5)))});
+    \draw[amber!80!white, opacity=0.45, line width=1pt, dashed, domain=0:19.5, samples=140, smooth]
+      plot (\x, {1.55*exp(-0.08*(\x-9.5)^2)});
+    \draw[amber!80!white, opacity=0.45, line width=1pt, dashed, domain=0:19.5, samples=140, smooth]
+      plot (\x, {-1.55*exp(-0.08*(\x-9.5)^2)});
+  \end{scope}
+
+  % 顶部系列标识
+  \node[anchor=north west, text=tealaccent!35!white, font=\sffamily\bfseries\normalsize]
+    at ($(current page.north west)+(2.4cm,-2.3cm)$)
+    {NANJING UNIVERSITY \enspace\textbar\enspace UNIVERSITY PHYSICS II \enspace\textbar\enspace FALL 2026};
+
+  \draw[amber!85!white, line width=1.4pt]
+    ($(current page.north west)+(2.4cm,-3.15cm)$) -- ++(5.6cm,0);
+
+  % 中文主书名
+  \node[anchor=north west, text=white, font=\sffamily\bfseries\fontsize{36}{44}\selectfont, align=left]
+    at ($(current page.north west)+(2.4cm,-4.2cm)$)
+    {大学物理 II\\近代物理基础};
+
+  % 英文主副标题
+  \node[anchor=north west, text=white!85!bgice, font=\sffamily\Large\itshape, align=left]
+    at ($(current page.north west)+(2.4cm,-7.7cm)$)
+    {Fundamental Modern Physics: Lecture Notes,\\
+     Derivations, Homework \& Past Finals (Ch.\,22--30)};
+
+  % 核心卖点徽章框
+  \node[
+    anchor=north west,
+    fill=white,
+    fill opacity=0.10,
+    text opacity=1,
+    draw=white!35,
+    rounded corners=5pt,
+    inner sep=12pt,
+    text width=14.6cm,
+    text=white
+  ] at ($(current page.north west)+(2.4cm,-10.2cm)$) {%
+    {\sffamily\bfseries\color{amber!65!white}\large 本书定位与内容架构（以 2026 秋大物下为准）}\par\vspace{6pt}
+    {\normalsize
+      \faCheckCircle\enspace \textbf{知识体系完整融合}：以卢德馨《大学物理学（第二版）》为骨架，全面对齐 26 秋英文课件（含新增 \S\,24.6 量子力学形式理论），补全所有数学推导。\par\vspace{3pt}
+      \faCheckCircle\enspace \textbf{双语术语与重绘插图}：中文精讲配核心英文术语，全书手绘 40+ 幅矢量物理图像与精确函数曲线。\par\vspace{3pt}
+      \faCheckCircle\enspace \textbf{题知一体、直击期末}：随章编入全部课堂例题、26 秋布置作业精解（逐题核验）与 Final2（2003—2020）全部 55 道历年真题英中对照精讲。
+    }
+  };
+
+  % 中下侧章节条带
+  \node[anchor=north west, text=white!75!bgice, font=\sffamily\small, text width=15.0cm]
+    at ($(current page.north west)+(2.4cm,-16.8cm)$)
+    {\textbf{涵盖章节（期末考试全范围）：}\enspace
+     Ch.\,22 能量量子化 \textbullet\ Ch.\,23 物质波 \textbullet\ Ch.\,24 薛定谔方程 \textbullet\
+     Ch.\,25 原子 \textbullet\ Ch.\,26 分子和团簇 \textbullet\ Ch.\,27 费米与玻色统计 \textbullet\
+     Ch.\,28 凝聚态物质 \textbullet\ Ch.\,29 核物理 \textbullet\ Ch.\,30 轻子和夸克};
+
+  % 底部出版/来源栏
+  \fill[black, opacity=0.25]
+    ($(current page.south west)+(1.28cm,0)$) rectangle ($(current page.south east)+(0,2.2cm)$);
+  \node[anchor=west, text=white!88!bgice, font=\sffamily\small, align=left, text width=12.6cm]
+    at ($(current page.south west)+(2.4cm,1.15cm)$)
+    {\textbf{期末复习精编课本} \enspace\textbar\enspace 适用对象：具中学物理竞赛基础的期末高效预习与冲刺\\
+     {\footnotesize 参考底本：卢德馨《大学物理学（第二版）》\textbullet\ 26秋大物下PPT \textbullet\ university-physics-solutions \textbullet\ Final2 九套真题}};
+  \node[anchor=east, text=amber!75!white, font=\sffamily\bfseries\normalsize]
+    at ($(current page.south east)+(-1.1cm,1.15cm)$)
+    {2026 年秋季学期};
+\end{tikzpicture}
+\end{titlepage}
+
+% ============================================================================
+% 编排说明与期末周速通指南
+% ============================================================================
+\chapter*{前言：期末周高效复习与预习指南}
+\addcontentsline{toc}{chapter}{前言：期末周高效复习与预习指南}
+\markboth{前言：期末周高效复习与预习指南}{}
+
+本书专为南京大学《大学物理 II》期末考试（范围：第四部分 \textbf{近代物理基础，第 22—30 章}，期中前电磁学部分不考）打造，面向具有一定中学物理竞赛基础、希望在期末周实现\textbf{“概念透彻、推导顺滑、英文审题无障碍、真题稳拿高分”}的同学。
+
+\section*{一、为什么这样编排？}
+\begin{enumerate}
+  \item \textbf{以 2026 秋课件为准，融合教材与题解}：以 \texttt{26秋大物下ppt} 为权威纲领（例如第 24 章完整收录 26 秋课件新增的 \S\,24.6《量子力学的形式理论》；第 22—30 章精准覆盖全部课堂例题与推荐作业），同时吸收卢德馨《大学物理学（第二版）》的严谨脉络与 \texttt{university-physics-solutions} 仓库多轮校勘后的习题推导。
+  \item \textbf{中英衔接，专克英文考卷}：正文用流畅中文讲透物理图像与微积分推导，所有核心术语首次出现均标注英文（如\term{黑体辐射}{Blackbody Radiation}）；全部 55 道 \texttt{Final2} 历年期末真题（2003—2020 共九套）按所属章节原汁原味保留\textbf{英文原题 + 中文精译 + 英文核心思路 + 详细推导}，并在原参考答案存在笔误或舍入偏差处显式勘误。
+  \item \textbf{竞赛衔接，降维打击}：你已熟悉相对论能量-动量关系、波的干涉衍射、角动量与守恒律、微积分与量纲分析。本书刻意用\textbf{“物理图像与竞赛衔接”}框打通中学竞赛直觉与大学量子力学/量子统计/粒子物理的桥梁，跳过冗余铺垫，直奔本质。
+\end{enumerate}
+
+\section*{二、Final2 九套真题（55 题）考情统计与冲刺优先级}
+
+对 2003、2005、2008、2014、2016、2017、2018、2019、2020 九套期末试卷全部 55 道大题（含 2003 选做题）进行逐题归类后，各章考查频次如图~\ref{fig:exam-dist} 所示。南京大学大物 II 期末试卷通常为\textbf{“六题选五题，每题 20 分”}，且核心母题复现率极高。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  physplot,
+  ybar,
+  every axis plot/.style={line width=0.8pt},
+  width=0.90\linewidth,
+  height=5.4cm,
+  bar width=16pt,
+  ymin=0, ymax=16.5,
+  ylabel={Final2 真题数（题）},
+  symbolic x coords={Ch.22,Ch.23,Ch.24,Ch.25,Ch.26,Ch.27,Ch.28,Ch.29,Ch.30},
+  xtick=data,
+  x tick label style={font=\footnotesize\sffamily\bfseries, color=ink},
+  nodes near coords,
+  nodes near coords style={font=\footnotesize\sffamily\bfseries, color=ink, yshift=2pt},
+  enlarge x limits=0.08,
+]
+  \addplot[fill=ink!82, draw=ink] coordinates {
+    (Ch.22,7) (Ch.23,3) (Ch.24,12) (Ch.25,1) (Ch.26,0)
+    (Ch.27,9) (Ch.28,0) (Ch.29,9) (Ch.30,14)
+  };
+\end{axis}
+\end{tikzpicture}
+\caption{Final2（2003—2020 九套共 55 题）按章节主归属统计。其中 Ch.\,22、24、27、29、30 五章合计占 \textbf{51/55（92.7\%）}；Ch.\,28 自由电子模型亦在 2003 Q3(c) 与 2014 Q3(b) 中与 Ch.\,27 联考。}
+\label{fig:exam-dist}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{期末周 3—5 天分层复习优先级建议}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}c c c X@{}}
+\toprule
+\textbf{梯队} & \textbf{章节} & \textbf{真题占比} & \textbf{核心必拿分题型（建议优先刷透）} \\
+\midrule
+\rowcolor{bgpitfall!60}
+\textbf{T1 绝对主力} & Ch.\,24, 30 & 26 / 55 (47\%) &
+  一维势阱/圆环/势阶/谐振子/叠加态期望值；强子夸克组成、量子数与反应判据、$P$/$C$ 宇称与电荷共轭破缺（几乎每套 2—3 题！） \\
+\rowcolor{bgice}
+\textbf{T1 高频主力} & Ch.\,22, 27, 29 & 25 / 55 (45\%) &
+  康普顿散射/光电效应/类氢玻尔模型；费米/玻色填充、铜/中子星/相对论费米气、光子气热力学；放射性衰变积累、半经验结合能最稳定核、$\beta$/$\alpha$ 衰变 $Q$ 值与反冲 \\
+\rowcolor{bgmint!65}
+\textbf{T2 基础必会} & Ch.\,23, 25 & 4 / 55 (7\%) &
+  热中子/电子德布罗意波长、能级宽度 $\Delta E\sim\hbar/\tau$ 与反冲；氢原子基态径向概率分布 $w(r)=4\pi r^2|\psi|^2$、量子数与角动量/自旋 \\
+\textbf{T3 速览防冷} & Ch.\,26, 28 & 联考/概念 &
+  轨道杂化与分子轨道键级、离子键势能与振转光谱；晶体结构/分形维数/马德隆常数、金属自由电子模型与能带形成（完整掌握 26 秋作业即可） \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{三、全书栏目色块说明}
+\begin{itemize}
+  \item \textbf{\color{ink}\faAtom\enspace 核心定律与关键公式框（深海蓝）}：必须烂熟于心的物理定律、方程及适用条件。
+  \item \textbf{\color{tealaccent}\faPenNib\enspace 严格推导框（青绿边框）}：完整展开微积分、边界匹配与代数步骤，杜绝“显而易见”。
+  \item \textbf{\color{amber}\faLightbulb\enspace 物理图像与深化框（暖琥珀）}：量纲分析、极限检验、与经典物理及中学竞赛直觉的深层呼应。
+  \item \textbf{\color{crimson}\faExclamationTriangle\enspace 考场易错点提醒框（警示红）}：汇总历年扣分重灾区（如单位换算、对称势阱宇称、原子质量计算 $\beta^+$ 衰变须减 $2\me c^2$、奇异数强/弱判据等）。
+  \item \textbf{\color{tealaccent}\faChalkboardTeacher\enspace 课堂例题（青绿）}与\textbf{\color{inklight}\faBookOpen\enspace 26 秋作业精解（浅海蓝）}：全部源自 26 秋课件及《作业说明》。
+  \item \textbf{\color{examindigo}\faGraduationCap\enspace Final2 真题精讲（深靛蓝）}：按章随知识点呈现 2003—2020 全部 55 题，含英中对照、思路与勘误后的详尽解答。
+\end{itemize}
+
+\begin{pitfallbox}[26 秋课程作业与范围核对说明]
+依据 \texttt{26秋大物下ppt/作业说明.txt} 及各章 26 秋课件末尾的 \texttt{Assignment} 页面，本书完整收录并逐题精解以下全部 26 秋近代物理作业：
+\begin{itemize}[itemsep=1pt]
+  \item \textbf{Ch.\,22}：22.1, 22.4, 22.5, 22.9, 22.12 \quad\textbar\quad \textbf{Ch.\,23}：23.2, 23.6, 23.8 \quad\textbar\quad \textbf{Ch.\,24}：24.3, 24.4, 24.5, 24.6, 24.7
+  \item \textbf{Ch.\,25}：25.3, 25.5, 25.6, 25.7（另含 25-3 课件补充推荐 25.10, 25.11） \quad\textbar\quad \textbf{Ch.\,26}：26.1, 26.2, 26.9, 26.11
+  \item \textbf{Ch.\,27}：27.2, 27.4, 27.10 \quad\textbar\quad \textbf{Ch.\,28}：28.2, 28.3, 28.7（选做）
+  \item \textbf{Ch.\,29}：29.7, 29.12, 29.14, 29.23, 29.27, 29.30（选做）, 29.33（选做） \quad\textbar\quad \textbf{Ch.\,30}：30.4, 30.5, 30.9, 30.10
+\end{itemize}
+\end{pitfallbox}

@@ -1,0 +1,1623 @@
+\chapterbanner{核物理}{Nuclear Physics}{本章深入飞米尺度的原子核世界：从核半径、核物质密度与比结合能曲线出发，解析核力的短程饱和性、汤川介子交换理论、魏茨泽克半经验公式与核壳层幻数；系统建立放射性指数衰变与匀速产生平衡积累规律，严格推导 $\alpha$ 衰变反冲分配与伽莫夫量子隧穿、三类 $\beta$ 衰变的中性原子质量 $Q$ 值公式以及穆斯堡尔无反冲共振，并揭示重核裂变与恒星热核聚变的共同能量根源。}{29.7, 29.12, 29.14, 29.23, 29.27, 29.30（选做）, 29.33（选做）}{9 题（超高频主力章：放射性衰变与平衡积累、半经验结合能最稳定核、$\alpha/\beta$ 衰变 $Q$ 值与反冲）}
+\label{ch:29}
+
+在前面几章中，我们从原子尺度（$10^{-10}\,\mathrm{m}$）出发，认识了电子的量子行为、多电子原子结构与固体能带。如果把视野再缩小五个数量级，深入到 $10^{-15}\,\mathrm{m}$（\term{飞米}{femtometer / fermi}，$1\,\mathrm{fm} = 10^{-15}\,\mathrm{m}$）尺度，便进入了集中原子 $99.95\%$ 以上质量的\term{原子核}{atomic nucleus}领域。这里的典型能量尺度从原子的电子伏特（$\mathrm{eV}$）跃升至兆电子伏特（$\mathrm{MeV}$），主导动力学也不再是单纯的电磁作用，而是强相互作用、电磁相互作用与弱相互作用共同角力的舞台。
+
+% ============================================================================
+\section{原子核的基本性质}
+\label{sec:29-1}
+% ============================================================================
+
+\subsection{核的发现与核探针}
+
+1911 年，卢瑟福（E. Rutherford）通过著名的\term{卢瑟福散射}{Rutherford scattering}实验，首次揭示原子内部存在一个极小而致密的带正电核心。当动能为 $K_\alpha$ 的 $\alpha$ 粒子（电荷 $+2e$）与静止重核（电荷 $+Ze$）发生对心正碰时，全部入射动能转化为两者的库仑排斥势能，由此可给出核半径的上限估计——\term{最近接近距离}{distance of closest approach}：
+\begin{equation}
+  K_\alpha = \frac{1}{2} m_\alpha v^2 = \frac{1}{4\pi\varepsilon_0} \frac{(2e)(Ze)}{d_{\min}}
+  \implies d_{\min} = \frac{2Ze^2}{4\pi\varepsilon_0 K_\alpha}.
+  \label{eq:29-rutherford}
+\end{equation}
+在核物理计算中，极常使用电磁耦合常数组合
+\[
+  \frac{e^2}{4\pi\varepsilon_0} = \alpha_{\mathrm{fs}} \hbar c \approx \frac{197.327\,\mathrm{MeV\cdot fm}}{137.036} \approx 1.440\,\mathrm{MeV\cdot fm}.
+\]
+对金箔靶（$Z = 79$）与天然放射源发出的 $K_\alpha = 5.30\,\mathrm{MeV}$ $\alpha$ 粒子，代入式~\eqref{eq:29-rutherford} 立得
+\[
+  d_{\min} = \frac{2 \times 79 \times 1.440\,\mathrm{MeV\cdot fm}}{5.30\,\mathrm{MeV}} \approx 42.9\,\mathrm{fm}.
+\]
+由于在此距离下卢瑟福散射公式仍严格成立，说明金核的半径远小于 $42.9\,\mathrm{fm}$。
+
+要精细分辨飞米尺度的核电荷与核物质分布，必须使用德布罗意波长 $\lambda \lesssim R$ 的高能粒子作为\term{核探针}{nuclear probe}：
+\begin{itemize}
+  \item \textbf{高能电子衍射}：电子不参与强相互作用，是探测核电荷分布最“干净”的探针。对动能 $E \approx 200\,\mathrm{MeV}$ 的极端相对论电子（$E \gg \me c^2 = 0.511\,\mathrm{MeV}$），其德布罗意波长 $\lambda \approx \frac{hc}{E} \approx \frac{1240\,\mathrm{MeV\cdot fm}}{200\,\mathrm{MeV}} \approx 6.2\,\mathrm{fm}$（教材及课件亦估作 $6.4\,\mathrm{fm}$）；当电子能量提升至 $420\,\mathrm{MeV}$ 时，$\lambda \approx 3.0\,\mathrm{fm}$。类比光学中直径为 $d$ 的圆盘衍射第一极小条件 $\sin\theta \approx 1.22\,\lambda/d$（对比宽度为 $a$ 的单缝 $\sin\theta = \lambda/a$），霍夫施塔特（R. Hofstadter）通过测量高能电子散射角分布，精确绘出了核电荷径向分布曲线。
+  \item \textbf{高能质子与中子束}：参与强相互作用，用于探测核物质总分布与核力性质。
+  \item \textbf{$\mu$ 子原子}（\textit{muonic atom}）：$\mu^-$ 子与电子性质相同但质量约为电子的 $207$ 倍，故其玻尔半径 $a_\mu = (\me / m_\mu)\aB$ 缩小约 $200$ 倍。在重元素 $\mu$ 子原子中，$\mu^-$ 子的低能级轨道紧贴甚至穿入原子核内部，其发射的 $\mu$ 子 X 射线对核电荷与电流分布极为敏感。
+\end{itemize}
+
+\subsection{原子核的组成与核素分类}
+
+原子核由\term{核子}{nucleon}组成，核子包括带 $+e$ 电荷的\term{质子}{proton}（$\mathrm{p}$）与电中性的\term{中子}{neutron}（$\mathrm{n}$），二者均为自旋 $s = 1/2$ 的费米子。一个特定的原子核物种称为\term{核素}{nuclide}，记为
+\[
+  {}^{A}_{Z}\mathrm{X}_{N} \quad \text{或简记为}\quad {}^{A}_{Z}\mathrm{X},\; {}^{A}\mathrm{X},
+\]
+其中 $\mathrm{X}$ 为元素化学符号，$Z$ 为\term{原子序数}{atomic number}（质子数），$N$ 为\term{中子数}{neutron number}，$A = Z + N$ 为\term{质量数}{mass number}（总核子数）。由全同粒子统计规律，质量数 $A$ 为偶数的核是玻色子（总自旋为整数），$A$ 为奇数的核是费米子（总自旋为半整数）。依据 $Z, N, A$ 的关系，核素可分为三类：
+\begin{itemize}
+  \item \term{同位素}{isotopes}：$Z$ 相同而 $A$（或 $N$）不同，属于同一种化学元素。例如氢的三种同位素为氕（$\ce{^1H}$，核为质子）、氘（$\ce{^2H}$ 或 $\mathrm{D}$，核为氘核，自旋 $I=1$）和氚（$\ce{^3H}$ 或 $\mathrm{T}$，核为氚核，具放射性）；又如氙（$\ce{_{54}Xe}$）有 $26$ 种同位素（$N = 64\text{--}89$），其中 $9$ 种稳定、$17$ 种放射性。
+  \item \term{同中子素}{isotones}：$N$ 相同而 $Z$ 不同，例如 $\ce{^{14}_{6}C}$ 与 $\ce{^{15}_{7}N}$（均有 $N = 8$）。
+  \item \term{同量异位素}{isobars}：$A$ 相同而 $Z, N$ 不同，例如 $\ce{^{14}_{6}C}$ 与 $\ce{^{14}_{7}N}$。$\beta$ 衰变正是沿等 $A$ 线在同量异位素之间发生的跃迁。
+\end{itemize}
+
+\begin{intuitionbox}[为什么历史上摒弃了“核内质子--电子模型”？]
+  在 1932 年查德威克发现中子之前，物理学家曾设想核素 ${}^{A}_{Z}\mathrm{X}$ 由 $A$ 个质子和 $A - Z$ 个电子组成。该模型很快遭到四重致命打击：
+  \begin{enumerate}
+    \item \textbf{自旋与统计矛盾}：氘核 $\ce{^2_1H}$ 按质子--电子模型含 $2\mathrm{p}+1\mathrm{e}=3$ 个费米子，总自旋应为半整数（$1/2$ 或 $3/2$），但实验测得 $I=1$；同样 $\ce{^{14}_7N}$ 按该模型含 $21$ 个费米子，实验却表明 $I=1$ 为玻色子。中子--质子模型中 $\ce{^2H}$ 含 $1\mathrm{p}+1\mathrm{n}$、$\ce{^{14}N}$ 含 $7\mathrm{p}+7\mathrm{n}$，均为偶数个费米子，与实验完全相符。
+    \item \textbf{磁矩量级矛盾}：电子磁矩尺度为玻尔磁子 $\mu_{\mathrm{B}}$，比核磁子 $\mu_{\mathrm{N}}$ 大约 $1836$ 倍，但实测原子核磁矩全在 $\mu_{\mathrm{N}}$ 量级，核内不可能存在自由电子。
+    \item \textbf{不确定关系能量矛盾}：若电子被束缚在 $\Delta x \sim 5\,\mathrm{fm}$ 的核内，则动量不确定度 $\Delta p \gtrsim \hbar / \Delta x \approx 40\,\mathrm{MeV}/c$，对应极端相对论动能 $K \gtrsim 40\,\mathrm{MeV}$，既远超核的库仑束缚能力，也远高于实验测得的几 $\mathrm{MeV}$ 的 $\beta$ 电子能量。
+  \end{enumerate}
+\end{intuitionbox}
+
+\subsection{核半径与恒定核物质密度}
+
+高能电子散射实验给出了核电荷径向分布的两条核心实验事实：（1）在原子核内部大部分区域，核密度近似均匀，并不存在“中心更密”的凝聚；（2）中心核密度几乎不随质量数 $A$ 变化，只在表面约 $2.2\,\mathrm{fm}$ 厚的扩散层内迅速降为零。这表明单位体积内的核子数是常数：
+\[
+  \frac{A}{\frac{4}{3}\pi R^3} = \text{const}.
+\]
+
+\begin{lawbox}[核半径经验公式与核物质密度]
+  原子核的有效半径满足立方根标度律：
+  \begin{equation}
+    R = r_0 A^{1/3}, \qquad r_0 \approx 1.2\,\mathrm{fm} = 1.2 \times 10^{-15}\,\mathrm{m} \quad (\text{实验范围 } 1.12\text{--}1.2\,\mathrm{fm}).
+    \label{eq:29-radius}
+  \end{equation}
+  由此得出所有原子核共有的\term{核物质密度}{nuclear matter density}（不计核子颗粒性的平均密度）几乎为常数：
+  \begin{equation}
+    \rho_0 = \frac{A m_N}{\frac{4}{3}\pi r_0^3 A} = \frac{m_N}{\frac{4}{3}\pi r_0^3} \approx 2.3 \times 10^{17}\,\mathrm{kg/m^3}.
+    \label{eq:29-density}
+  \end{equation}
+\end{lawbox}
+
+作为具体尺度感，取 $r_0 = 1.2\,\mathrm{fm}$，碳、锗、铋的核半径分别为：
+\begin{gather*}
+  R(\ce{^{12}C}) = 1.2 \times 12^{1/3}\,\mathrm{fm} \approx 2.7\,\mathrm{fm}, \qquad
+  R(\ce{^{70}Ge}) = 1.2 \times 70^{1/3}\,\mathrm{fm} \approx 4.9\,\mathrm{fm}, \\
+  R(\ce{^{209}Bi}) = 1.2 \times 209^{1/3}\,\mathrm{fm} \approx 7.1\,\mathrm{fm}.
+\end{gather*}
+需要指出，教材式~(29.1.4) 取下限值 $R_0 = 1.12\,\mathrm{fm}$ 与 $m_N \approx 1.7\times 10^{-27}\,\mathrm{kg}$ 计算，得到 $\rho_0 \approx 3.1 \times 10^{17}\,\mathrm{kg/m^3}$；而习题通常取 $r_0 = 1.2\,\mathrm{fm}$ 与 $m_N = 1.67\times 10^{-27}\,\mathrm{kg}$，得到 $\rho_0 \approx 2.29 \times 10^{17}\,\mathrm{kg/m^3}$。二者处于同一数量级，均为液态水密度的 $10^{14}$ 倍——这也正是中子星内部的典型物质密度（如果将整个太阳压缩至核物质密度，其半径仅有约 $13\,\mathrm{km}$！）。
+
+\subsection{原子质量单位、质量亏损与核结合能}
+
+利用质谱仪可以极高精度地测定离子及中性原子质量。国际上定义\term{统一原子质量单位}{unified atomic mass unit} $\mathrm{u}$ 为中性 $\ce{^{12}C}$ 原子静止质量的 $1/12$：
+\begin{equation}
+  1\,\mathrm{u} \equiv \frac{m(\ce{^{12}C})}{12}
+  = 1.660\,539 \times 10^{-27}\,\mathrm{kg}
+  = 931.494\,\mathrm{MeV}/c^2.
+  \label{eq:29-amu}
+\end{equation}
+常用基本粒子与轻核的质量汇总于表~\ref{tab:29-masses}。在核数据表中，有时也用\term{质量过剩}{mass excess} $\Delta \equiv (M - A\,\mathrm{u})c^2$（以 $\mathrm{MeV}$ 或 $\mathrm{keV}$ 为单位）来表征核素质量。
+
+\begin{table}[htbp]
+  \centering
+  \caption{常用基本粒子与轻核的静止质量（含中性 $\ce{^1H}$ 原子）}
+  \label{tab:29-masses}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    粒子 / 原子 & 质量 ($\mathrm{kg}$) & 质量 ($\mathrm{u}$) & 静能 ($\mathrm{MeV}$) \\
+    \midrule
+    电子 $\mathrm{e}^-$ & $9.109\,38 \times 10^{-31}$ & $5.485\,80 \times 10^{-4}$ & $0.510\,999$ \\
+    质子 $\mathrm{p}$ & $1.672\,62 \times 10^{-27}$ & $1.007\,276$ & $938.272$ \\
+    中子 $\mathrm{n}$ & $1.674\,93 \times 10^{-27}$ & $1.008\,665$ & $939.565$ \\
+    氢原子 $\ce{^1H}$ & $1.673\,53 \times 10^{-27}$ & $1.007\,825$ & $938.783$ \\
+    氘核 $\mathrm{d}$ ($\ce{^2H^+}$) & $3.343\,58 \times 10^{-27}$ & $2.013\,553$ & $1875.613$ \\
+    $\alpha$ 粒子 ($\ce{^4He^{2+}}$) & $6.644\,66 \times 10^{-27}$ & $4.001\,506$ & $3727.379$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+把一个稳定原子核完全拆散为 $Z$ 个自由质子和 $N$ 个自由中子所需提供的最小能量，称为该核的\term{结合能}{binding energy} $B(Z, A)$。由爱因斯坦质能关系，结合能对应于自由核子总质量与原子核静质量之差，即\term{质量亏损}{mass defect} $\Delta m$。实际核素表给出的通常是\textbf{中性原子}的质量 $M({}^{A}_{Z}\mathrm{X})$，在计算结合能时只需在等式两边同时加上 $Z$ 个电子的质量（并忽略 $\mathrm{eV}$ 量级的原子电子结合能，相比 $\mathrm{MeV}$ 核能差六个数量级）：
+
+\begin{lawbox}[质量亏损、核结合能与比结合能]
+  用中性原子静质量计算核素 ${}^{A}_{Z}\mathrm{X}$ 的质量亏损与总结合能（$N = A - Z$）：
+  \begin{align}
+    \Delta m &= Z m(\ce{^1H}) + N \mn - M({}^{A}_{Z}\mathrm{X}), \label{eq:29-mass-defect} \\
+    B(Z, A) &= \Delta m\, c^2 = \left[ Z m(\ce{^1H}) + N \mn - M({}^{A}_{Z}\mathrm{X}) \right] c^2. \label{eq:29-binding}
+  \end{align}
+  若用质量过剩表示，因 $Z + N = A$，立得 $B(Z, A) = Z\Delta(\ce{^1H}) + N\Delta_{\mathrm{n}} - \Delta({}^{A}_{Z}\mathrm{X})$。衡量核子平均束缚紧密程度的核心物理量是\term{比结合能 / 平均结合能}{binding energy per nucleon}：
+  \begin{equation}
+    \bar{B} \equiv \frac{B(Z, A)}{A}.
+    \label{eq:29-ba}
+  \end{equation}
+\end{lawbox}
+
+例如，最简单的复合核氘核（$\ce{^2H}$，$Z=1, N=1$）的结合能为
+\begin{align*}
+  B(\ce{^2H}) &= \left[ m(\ce{^1H}) + \mn - M(\ce{^2H}) \right] c^2 \\
+  &= (1.007\,825 + 1.008\,665 - 2.014\,102) \times 931.494\,\mathrm{MeV}
+  \approx 2.224\,\mathrm{MeV},
+\end{align*}
+对比氢原子的电离结合能 $13.6\,\mathrm{eV}$，核结合能足足高出五个数量级以上！
+
+为了看清核能释放的普遍规律，设想一个母核 $(Z, A)$ 与两个较轻核 $(Z_1, A_1)$、$(Z_2, A_2)$ 之间的转变（满足 $Z = Z_1 + Z_2$ 与 $A = A_1 + A_2$）。以全部自由核子总静能为公共参考零点，有
+\[
+  M c^2 + A \left(\frac{B}{A}\right) = M_1 c^2 + A_1 \left(\frac{B_1}{A_1}\right) + M_2 c^2 + A_2 \left(\frac{B_2}{A_2}\right),
+\]
+整理即得教材式~(29.1.11)：
+\begin{equation}
+  \left[ M - (M_1 + M_2) \right] c^2
+  = A_1 \left(\frac{B_1}{A_1} - \frac{B}{A}\right) + A_2 \left(\frac{B_2}{A_2} - \frac{B}{A}\right)
+  = (B_1 + B_2) - B.
+  \label{eq:29-q-ba}
+\end{equation}
+该式蕴含着核物理最核心的能量法则：\textbf{凡是使系统总结合能增大（即核子平均比结合能 $B/A$ 升高）的核转变，都会使总静质量减小并对外释放能量。}
+
+图~\ref{fig:29-1} 精确绘出了自然界代表性核素的比结合能 $B/A$ 随质量数 $A$ 的变化曲线。读懂这张曲线，便掌握了整个核能物理的“能量地图”：
+\begin{enumerate}
+  \item \textbf{近乎恒定的高原区}：对绝大多数中等及重核（$A \gtrsim 20$），$B/A$ 维持在 $7.5\text{--}8.8\,\mathrm{MeV}$ 的狭长平台附近，说明总结合能近似正比于 $A$ 而非 $A^2$——这是核力短程饱和性的直接宏观铁证。
+  \item \textbf{轻核区的尖锐幻核峰}：$\ce{^4He}$（$7.07\,\mathrm{MeV}$）、$\ce{^{12}C}$（$7.68\,\mathrm{MeV}$）、$\ce{^{16}O}$（$7.98\,\mathrm{MeV}$）显著高出邻近核素。其中 $\ce{^4He}$ 是 $Z=2, N=2$ 的双幻核，异常牢固，这正是重核优先整块抛出 $\alpha$ 粒子而非单个质子或氘核的根本原因。
+  \item \textbf{铁族峰值（最稳定核区）}：在 $A \approx 60$ 附近，$B/A$ 达到全局极大值约 $8.8\,\mathrm{MeV}$。严格而言，$\ce{^{62}Ni}$（$8.795\,\mathrm{MeV}$）是比结合能最高的核素，紧随其后的是 $\ce{^{58}Fe}$（$8.792\,\mathrm{MeV}$）和丰度极高的 $\ce{^{56}Fe}$（$8.790\,\mathrm{MeV}$），因此常称“铁峰”。
+  \item \textbf{聚变与裂变的共同根源}：铁峰左侧的轻核合并为较重核（\term{核聚变}{nuclear fusion}），与铁峰右侧的重核（如 $\ce{^{238}U}$，$B/A \approx 7.57\,\mathrm{MeV}$）分裂为中等质量核（\term{核裂变}{nuclear fission}），二者都在沿 $B/A$ 曲线向铁峰攀升！而且轻核区曲线坡度远陡于重核区，因此单位质量的核聚变释能比核裂变更大近一个数量级。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      physplot,
+      width=0.86\linewidth,
+      height=6.7cm,
+      xmin=0, xmax=255,
+      ymin=0, ymax=10.3,
+      xlabel={质量数 $A$},
+      ylabel={比结合能 $B/A$ ($\mathrm{MeV}$)},
+      xtick={0,40,80,120,160,200,240},
+      ytick={0,2,4,6,8,10},
+      clip=false
+    ]
+      % 最大值参考线
+      \addplot[dashed, linegray, line width=0.8pt, domain=0:245, samples=2] {8.79};
+
+      % 精确核素数据曲线
+      \addplot[ink, line width=1.4pt, sharp plot, mark=*, mark size=1.8pt, mark options={fill=ink}] coordinates {
+        (2, 1.11)
+        (3, 2.57)
+        (4, 7.07)
+        (6, 5.33)
+        (9, 6.46)
+        (12, 7.68)
+        (16, 7.98)
+        (28, 8.45)
+        (40, 8.55)
+        (56, 8.79)
+        (90, 8.71)
+        (120, 8.50)
+        (160, 8.20)
+        (208, 7.87)
+        (238, 7.57)
+      };
+
+      % 突出标记关键核素
+      \addplot[only marks, mark=*, mark size=2.8pt, crimson] coordinates {(4, 7.07) (56, 8.79) (238, 7.57)};
+
+      % 核素标注（错开位置、零重叠）
+      \node[font=\footnotesize, color=slate, anchor=west] (nH2) at (axis cs: 15, 1.11) {$^{2}\mathrm{H}\;(1.11)$};
+      \draw[slate!65, thin] (axis cs: 3.5, 1.11) -- (nH2.west);
+
+      \node[font=\footnotesize, color=slate, anchor=west] (nLi6) at (axis cs: 22, 4.7) {$^{6}\mathrm{Li}\;(5.33)$};
+      \draw[slate!65, thin] (axis cs: 7.5, 5.25) -- (nLi6.west);
+
+      \node[font=\footnotesize\bfseries, text=crimson, anchor=west] (nHe4) at (axis cs: 6, 9.80) {$^{4}\mathrm{He}\;(7.07)$ 双幻峰};
+      \draw[crimson!75, thin] (axis cs: 4.2, 7.25) -- (axis cs: 7.5, 9.48);
+
+      \node[font=\footnotesize, text=slate, anchor=west] (nC12) at (axis cs: 27, 6.2) {$^{12}\mathrm{C}$};
+      \draw[slate!65, thin] (axis cs: 13.2, 7.58) -- (nC12.north west);
+
+      \node[font=\footnotesize, text=slate, anchor=west] (nO16) at (axis cs: 38, 7.15) {$^{16}\mathrm{O}$};
+      \draw[slate!65, thin] (axis cs: 17.5, 7.92) -- (nO16.west);
+
+      \node[font=\footnotesize\bfseries, text=crimson, anchor=south] (nFe56) at (axis cs: 108, 9.40) {$^{56}\mathrm{Fe}\;(8.79)$ 铁峰};
+      \draw[crimson!75, thin] (axis cs: 57.5, 8.85) -- (nFe56.south west);
+
+      \node[font=\footnotesize, color=slate, anchor=north] (nPb208) at (axis cs: 202, 6.65) {$^{208}\mathrm{Pb}\;(7.87)$};
+      \draw[slate!65, thin] (axis cs: 207.5, 7.75) -- (nPb208.north);
+
+      \node[font=\footnotesize\bfseries, color=crimson, anchor=south] (nU238) at (axis cs: 225, 8.85) {$^{238}\mathrm{U}\;(7.57)$};
+      \draw[crimson!75, thin] (axis cs: 237.5, 7.72) -- (nU238.south);
+
+      % 聚变与裂变方向箭头
+      \draw[-{Stealth[length=6pt]}, tealaccent, line width=1.4pt]
+        (axis cs: 18, 2.3) .. controls (axis cs: 36, 2.8) and (axis cs: 50, 4.4) .. (axis cs: 56, 6.2);
+      \node[font=\small\sffamily\bfseries, color=tealaccent, align=center, fill=white, fill opacity=0.85, text opacity=1, inner sep=2pt]
+        at (axis cs: 58, 3.2) {轻核聚变\\(Fusion)\\释放能量};
+
+      \draw[-{Stealth[length=6pt]}, amber!90!black, line width=1.4pt]
+        (axis cs: 230, 5.2) .. controls (axis cs: 185, 5.2) and (axis cs: 145, 5.8) .. (axis cs: 112, 7.1);
+      \node[font=\small\sffamily\bfseries, color=amber!90!black, align=center, fill=white, fill opacity=0.85, text opacity=1, inner sep=2pt]
+        at (axis cs: 170, 4.2) {重核裂变 (Fission)\\释放能量};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{代表性核素的比结合能 $B/A$ 随质量数 $A$ 变化曲线。铁峰附近结合最紧，轻核聚变与重核裂变均向铁峰爬升从而释放核能。}
+  \label{fig:29-1}
+\end{figure}
+
+\subsection{核自旋、核磁矩与核磁共振 (NMR/MRI)}
+
+原子核内部核子的轨道角动量与自旋角动量耦合形成总核角动量 $\vb{I}$，习称\term{核自旋}{nuclear spin}，其模长为 $\sqrt{I(I+1)}\hbar$。大量实验揭示了核基态自旋与核子数奇偶性的紧密联系：
+\begin{itemize}
+  \item \textbf{偶--偶核}（$Z$ 偶、$N$ 偶）：基态总自旋恒为 $I = 0$（核子强烈配对抵消角动量）；
+  \item \textbf{奇--$A$ 核}（偶--奇或奇--偶）：$I$ 为半整数（$1/2, 3/2, 5/2, \dots$）；
+  \item \textbf{奇--奇核}（$Z$ 奇、$N$ 奇）：$I$ 为整数（如 $\ce{^2H}$ 与 $\ce{^{14}N}$ 的 $I = 1$）。
+\end{itemize}
+
+原子核的磁偶极矩 $\vb{\mu}_I = g_I \mu_{\mathrm{N}} (\vb{I}/\hbar)$ 自然地以\term{核磁子}{nuclear magneton}度量：
+\begin{equation}
+  \mu_{\mathrm{N}} \equiv \frac{e\hbar}{2\mpart}
+  = 5.050\,78 \times 10^{-27}\,\mathrm{J/T}
+  = 3.152\,45 \times 10^{-8}\,\mathrm{eV/T}
+  \approx \frac{\mu_{\mathrm{B}}}{1836}.
+  \label{eq:29-mun}
+\end{equation}
+实验测得单个质子与中子的磁矩分别为（教材式~29.1.7）：
+\begin{equation}
+  \mu_{\mathrm{p}} = +2.793\,\mu_{\mathrm{N}}, \qquad \mu_{\mathrm{n}} = -1.913\,\mu_{\mathrm{N}}.
+  \label{eq:29-nucleon-mu}
+\end{equation}
+若是无内部结构的狄拉克点粒子，质子磁矩应严格等于 $1\,\mu_{\mathrm{N}}$，电中性中子磁矩应严格为零。实测的巨大\term{反常磁矩}{anomalous magnetic moment}直接证明：质子和中子并非基本点粒子，而是内部带有电荷与自旋分布的复合粒子（由夸克与胶子构成，详见第 30 章）。
+
+将非零自旋的原子核置于稳恒外磁场 $B_0$ 中，核磁矩发生塞曼分裂，能量为 $E_{m_I} = -g_I \mu_{\mathrm{N}} B_0 m_I$（$m_I = -I, -I+1, \dots, I$）。相邻能级间隔 $\Delta E = g_I \mu_{\mathrm{N}} B_0$。当垂直方向施加频率满足共振条件
+\begin{equation}
+  h\nu_{\mathrm{L}} = g_I \mu_{\mathrm{N}} B_0
+  \label{eq:29-nmr}
+\end{equation}
+的交变射频磁场时，原子核发生磁偶极共振吸收，这就是\term{核磁共振}{nuclear magnetic resonance, NMR}。对氢核（质子，$g_{\mathrm{p}} = 5.586$）在 $B_0 = 1.0\,\mathrm{T}$ 磁场中，$\nu_{\mathrm{L}} \approx 42.58\,\mathrm{MHz}$，位于无电离损伤的射频波段。分子中核外电子云对局部磁场产生的微小屏蔽会引起“化学位移”，使 NMR 成为解析分子结构的利器；进一步叠加空间梯度磁场使共振频率与空间位置一一对应，即成为现代医学不可或缺的\term{磁共振成像}{magnetic resonance imaging, MRI}技术。
+
+% ============================================================================
+\section{核力与核模型}
+\label{sec:29-2}
+% ============================================================================
+
+\subsection{核力的基本特征与汤川介子交换理论}
+
+在飞米尺度上，两个相邻质子间的静电库仑斥力高达 $F_C = \frac{e^2}{4\pi\varepsilon_0 r^2} \sim 10^2\,\mathrm{N}$。是什么力量克服了如此猛烈的斥力，将质子与中子牢牢束缚成稳定的原子核？综合核子散射与核谱学实验，\term{核力}{nuclear force}具有以下五大特征：
+
+\begin{lawbox}[核力的基本特征]
+  \begin{enumerate}
+    \item \textbf{强相互作用}：在有效作用范围内，核力比电磁力强约 $10^2$ 倍，是自然界已知最强的相互作用。
+    \item \textbf{短程性与硬心排斥}：有效力程极短（$R_0 \sim 1\text{--}2\,\mathrm{fm}$，当 $r \gtrsim 3\,\mathrm{fm}$ 时几乎为零）；而在极近距离（$r \lesssim 0.4\text{--}0.5\,\mathrm{fm}$）核力转为强烈的\term{硬心排斥}{repulsive core}，防止原子核塌缩成奇点。
+    \item \textbf{饱和性}（\textit{saturation}）：每个核子只能与紧邻的少数核子发生强作用。若核力像引力或库仑力一样无饱和性，总结合能将与核子对数 $A(A-1)/2 \propto A^2$ 成正比，即 $B/A \propto A$；而实验事实 $B/A \approx \text{const}$ 与核密度 $\rho_0 \approx \text{const}$ 直接印证了饱和性。
+    \item \textbf{电荷无关性与电荷对称性}：扣除库仑作用后，$\mathrm{p\text{-}p}$ 与 $\mathrm{n\text{-}n}$ 间核力相等（\term{电荷对称性}{charge symmetry}），且与 $\mathrm{n\text{-}p}$ 间核力相同（\term{电荷无关性}{charge independence}）。
+    \item \textbf{自旋相关性}：核力依赖核子自旋的相对取向（例如氘核仅存在自旋平行 $S=1$ 的束缚态，不存在 $S=0$ 的束缚态）。
+  \end{enumerate}
+\end{lawbox}
+
+1935 年，日本物理学家汤川秀树（H. Yukawa）类比量子电动力学中电荷通过交换无静质量的虚光子传递长程库仑力，提出\term{介子交换理论}{meson-exchange theory}：核子之间通过交换有静质量的虚场量子（后称\term{$\pi$ 介子}{pion}）传递短程核力，对应\term{汤川势}{Yukawa potential}：
+\begin{equation}
+  V_{\mathrm{Y}}(r) = -g^2 \frac{\ee^{-r/R_0}}{r}, \qquad R_0 = \frac{\hbar}{m_\pi c}.
+  \label{eq:29-yukawa}
+\end{equation}
+我们可以用海森堡能量--时间不确定关系优雅地反推这一虚介子的质量：核子凭空“借取”能量 $\Delta E \approx m_\pi c^2$ 发射一个虚 $\pi$ 介子，它在被另一核子吸收前最多只能存在时间 $\Delta t \sim \hbar / \Delta E = \hbar / (m_\pi c^2)$。即使它以接近光速 $c$ 飞行，所能跨越的最大作用距离（力程）也仅为 $R_0 \sim c \Delta t = \hbar / (m_\pi c)$。因此，
+\begin{equation}
+  m_\pi c^2 \sim \frac{\hbar c}{R_0} \approx \frac{197\,\mathrm{MeV\cdot fm}}{1.4\,\mathrm{fm}} \approx 140\,\mathrm{MeV}.
+  \label{eq:29-pion-mass}
+\end{equation}
+（若按教材式~29.2.2 取 $R_0 \approx 1\text{--}2\,\mathrm{fm}$ 并用 $h c / R_0$ 或 $\hbar c / R_0$ 粗估，量级在 $100\text{--}200\,\mathrm{MeV}$。）1947 年，鲍威尔（C. F. Powell）等人在高山宇宙线乳胶中果然发现了质量约 $140\,\mathrm{MeV}/c^2$（带电 $\pi^\pm$ 为 $139.6\,\mathrm{MeV}/c^2$，中性 $\pi^0$ 为 $135.0\,\mathrm{MeV}/c^2$）且参与强相互作用的 $\pi$ 介子，汤川理论大获全胜！
+
+从现代量子色动力学（QCD）的更深层次来看，基本强相互作用发生在夸克之间，媒介子是无质量的胶子；而质子、中子均为色中性复合粒子，它们之间通过交换 $\pi$ 介子体现出的核力，本质上是夸克间强力的\textbf{剩余相互作用}，这与电中性分子之间由库仑力剩余效应产生的范德瓦耳斯力如出一辙。
+
+\subsection{液滴模型与魏茨泽克半经验结合能公式 (SEMF)}
+
+原子核不可压缩（密度恒定）、短程饱和（类似分子间内聚力）以及表面核子结合不足（类似表面张力）等特性，启发伽莫夫（1928）和玻尔（1935）提出了\term{液滴模型}{liquid-drop model}。在核反应中，入射粒子与靶核先融合成寿命约 $10^{-16}\,\mathrm{s}$ 的激发态\term{复合核}{compound nucleus}（$\ce{a + X -> C^* -> Y + b}$），能量在核子间充分热化后再通过统计涨落蒸发出核子或发生裂变。
+
+基于液滴图像并融入量子效应，魏茨泽克（C. F. von Weizsäcker）于 1935 年给出了极为成功的\term{半经验结合能公式}{semi-empirical binding energy formula, SEMF}：
+
+\begin{lawbox}[魏茨泽克半经验结合能公式 (SEMF)]
+  质量数为 $A = Z + N$、质子数为 $Z$、中子数为 $N$ 的原子核，其总结合能近似为五项之和：
+  \begin{equation}
+    E_b(Z, A) = a_1 A - a_2 A^{2/3} - a_3 \frac{Z^2}{A^{1/3}} - a_4 \frac{(N - Z)^2}{A} + \delta(A, Z).
+    \label{eq:29-semf}
+  \end{equation}
+  本课程及期末真题（如 2003 Q5）采用的典型经验系数为：
+  \[
+    a_1 = 15.8\,\mathrm{MeV}, \qquad
+    a_2 = 17.8\,\mathrm{MeV}, \qquad
+    a_3 = 0.71\,\mathrm{MeV}, \qquad
+    a_4 = 23.7\,\mathrm{MeV}.
+  \]
+  （注：精确表述中库仑项常写作 $a_3 Z(Z-1)A^{-1/3}$，对中等及重核近似为 $a_3 Z^2 A^{-1/3}$。）
+\end{lawbox}
+
+理解 SEMF 绝不能死记硬背，每一项都对应着鲜明的物理机制：
+\begin{enumerate}
+  \item \textbf{体积项} $+a_1 A$：核力短程饱和，每个核子与固定数目的近邻结合，故主体结合能正比于核体积 $\propto A$。
+  \item \textbf{表面项} $-a_2 A^{2/3}$：位于核表面的核子外侧缺少近邻，束缚减弱（对应液滴表面张力能），核表面积 $4\pi R^2 \propto A^{2/3}$，故扣除正比于 $A^{2/3}$ 的表面能。
+  \item \textbf{库仑项} $-a_3 \frac{Z^2}{A^{1/3}}$：带电 $Ze$、半径 $R = r_0 A^{1/3}$ 的均匀带电球体的静电自能为
+    \[
+      U_C = \frac{3}{5} \frac{1}{4\pi\varepsilon_0} \frac{(Ze)^2}{R}
+      = \left( \frac{3 e^2}{20\pi\varepsilon_0 r_0} \right) \frac{Z^2}{A^{1/3}}.
+    \]
+    代入 $r_0 = 1.2\,\mathrm{fm}$ 与 $\frac{e^2}{4\pi\varepsilon_0} = 1.440\,\mathrm{MeV\cdot fm}$，立即算出理论系数 $\frac{3 \times 1.440}{5 \times 1.2} = 0.72\,\mathrm{MeV}$，与经验拟合值 $a_3 = 0.71\,\mathrm{MeV}$ 惊人吻合！
+  \item \textbf{不对称项} $-a_4 \frac{(N-Z)^2}{A}$：源于纯粹的量子力学与泡利不相容原理（另见第 27 章 2005 Q3 的费米气体严格推导！）。质子和中子分别占据两套独立的费米能级海；当 $N = Z = A/2$ 时，两套费米面齐平，核子总动能最小。若将 $\Delta = (N - Z)/2$ 个质子转为中子，需将其从质子费米面下搬运到中子费米面上方，每个核子平均抬高能量 $\propto \Delta \cdot (\EF / A)$，因此额外动能开销 $\propto \Delta^2 / A \propto (N - Z)^2 / A$，使结合能降低。
+  \item \textbf{配对项} $\delta(A, Z)$：同类核子具有强烈的自旋反平行配对倾向，因此
+    \[
+      \delta(A, Z) =
+      \begin{cases}
+        +a_5 A^{-1/2}, & \text{偶--偶核（$Z$ 偶、$N$ 偶，最稳定）}, \\
+        0,             & \text{奇--$A$ 核（$Z$、$N$ 一奇一偶）}, \\
+        -a_5 A^{-1/2}, & \text{奇--奇核（$Z$ 奇、$N$ 奇，最不稳定）},
+      \end{cases}
+    \]
+    其中 $a_5 \approx 11.2\text{--}12\,\mathrm{MeV}$。这解释了自然界存在超过 $150$ 种稳定偶--偶核，而稳定奇--奇核仅有 $\ce{^2H, ^6Li, ^{10}B, ^{14}N}$ 四种极轻核！
+\end{enumerate}
+
+利用 SEMF，我们可以从第一性原理推导出给定质量数 $A$ 时最稳定同量异位素的质子数（这也是 2003 Q5 期末真题的核心内容）：
+
+\begin{derivationbox}[固定质量数 $A$ 时最稳定同量异位素 $Z_*$ 的推导]
+  忽略配对项 $\delta(A, Z)$（或考虑奇--$A$ 核），将 $N = A - Z$ 代入式~\eqref{eq:29-semf}：
+  \[
+    E_b(Z, A) = a_1 A - a_2 A^{2/3} - a_3 Z^2 A^{-1/3} - a_4 \frac{(A - 2Z)^2}{A}.
+  \]
+  固定 $A$，寻找结合能最大的最稳定核（对应原子质量最小，不会发生 $\beta^\pm$ 或 EC 衰变），令一阶偏导数为零：
+  \[
+    \pdv{E_b}{Z} = -2 a_3 Z A^{-1/3} + 4 a_4 \frac{A - 2Z}{A} = 0.
+  \]
+  检验二阶偏导数：
+  \[
+    \frac{\partial^2 E_b}{\partial Z^2} = -2 a_3 A^{-1/3} - \frac{8 a_4}{A} < 0,
+  \]
+  故驻点确为严格极大值点。化简一阶条件：
+  \[
+    \left( 2 a_3 A^{-1/3} + \frac{8 a_4}{A} \right) Z_* = 4 a_4
+    \implies
+    Z_* = \frac{A}{2 + \dfrac{a_3}{2 a_4} A^{2/3}}.
+  \]
+  代入 $a_3 = 0.71\,\mathrm{MeV}$、$a_4 = 23.7\,\mathrm{MeV}$，有 $\frac{a_3}{2 a_4} = \frac{0.71}{47.4} \approx 0.014\,98 \approx 0.015$，于是得到著名的\term{$\beta$ 稳定线}{beta-stability line}公式：
+  \begin{equation}
+    Z_* \approx \frac{A}{2 + 0.015 A^{2/3}}.
+    \label{eq:29-zstar}
+  \end{equation}
+  实际核素的质子数取最接近 $Z_*$ 的整数。验算其惊人精度：
+  \begin{itemize}
+    \item 轻核（$A = 16$）：$Z_* = \frac{16}{2 + 0.015\times 6.35} \approx 7.64 \to Z = 8$（$\ce{^{16}_{8}O}$，$N = Z$）；
+    \item 重核（$A = 208$）：$Z_* = \frac{208}{2 + 0.015\times 35.12} \approx 82.3 \to Z = 82$（双幻稳定核 $\ce{^{208}_{82}Pb}$，$N/Z = 1.54$！）。
+  \end{itemize}
+\end{derivationbox}
+
+式~\eqref{eq:29-zstar} 完美解释了核素图上的\term{稳定谷}{valley of stability}（图~\ref{fig:29-2}）：在轻核区，库仑项微不足道，不对称能占据统治地位，稳定核紧贴 $N = Z$ 线；随着 $A$ 增大，质子间库仑排斥以 $Z^2 A^{-1/3}$ 迅速攀升，为了平衡静电排斥与泡利不对称能，稳定核必须掺入越来越多不带电的中子，导致稳定谷向 $N > Z$ 一侧明显上弯。偏离稳定谷的核素将通过放射性衰变向谷底滑落：富中子核（谷上方）经 $\beta^-$ 衰变向右下方移动（$\Delta Z = +1, \Delta N = -1$）；富质子核（谷下方）经 $\beta^+$ 衰变或电子俘获向左上方移动（$\Delta Z = -1, \Delta N = +1$）；而过重的核（$Z \ge 83$）则经 $\alpha$ 衰变向左下方缩短尺寸（$\Delta Z = -2, \Delta N = -2$）。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      physplot,
+      width=0.82\linewidth,
+      height=6.8cm,
+      xmin=0, xmax=102,
+      ymin=0, ymax=156,
+      xlabel={质子数 $Z$},
+      ylabel={中子数 $N$},
+      xtick={0,20,40,60,80,100},
+      ytick={0,20,40,60,80,100,120,140},
+      legend pos=north west,
+      clip=true
+    ]
+      % N = Z 虚线
+      \addplot[dashed, slate, line width=1.0pt, domain=0:100, samples=2] {x};
+      \addlegendentry{$N = Z$ 线}
+
+      % 稳定谷浅色带（底衬）
+      \addplot[tealaccent!22, line width=9pt, smooth, forget plot, variable=\A, domain=4:245, samples=60]
+        ({ \A / (2 + 0.015 * \A^(2/3)) }, { \A - \A / (2 + 0.015 * \A^(2/3)) });
+
+      % SEMF 稳定线中心曲线
+      \addplot[ink, line width=1.5pt, smooth, variable=\A, domain=4:245, samples=60]
+        ({ \A / (2 + 0.015 * \A^(2/3)) }, { \A - \A / (2 + 0.015 * \A^(2/3)) });
+      \addlegendentry{SEMF $\beta$ 稳定线 $Z_*(A)$}
+
+      % 标记典型核素
+      \addplot[only marks, mark=*, mark size=2.1pt, tealaccent, forget plot] coordinates {
+        (8, 8) (20, 20) (26, 30) (50, 70) (82, 126) (92, 146)
+      };
+
+      \node[font=\scriptsize, text=ink, anchor=south east] at (axis cs: 8.5, 11.5) {$^{16}\mathrm{O}$};
+      \node[font=\scriptsize, color=ink, anchor=north west] at (axis cs: 21, 20.5) {$^{40}\mathrm{Ca}$};
+      \node[font=\scriptsize, color=ink, anchor=south east] at (axis cs: 25, 31) {$^{56}\mathrm{Fe}$};
+      \node[font=\scriptsize, color=ink, anchor=south east] at (axis cs: 48, 72) {$^{120}\mathrm{Sn}$};
+      \node[font=\scriptsize\bfseries, color=ink, anchor=south east] at (axis cs: 80, 127) {$^{208}\mathrm{Pb}$};
+      \node[font=\scriptsize\bfseries, color=crimson, anchor=east] at (axis cs: 89, 146) {$^{238}\mathrm{U}$};
+
+      % N=Z 标签
+      \node[font=\footnotesize, color=slate, rotate=33] at (axis cs: 83, 77) {$N = Z$};
+
+      % beta- 衰变方向示意图
+      \draw[-{Stealth[length=6pt]}, crimson, line width=1.3pt]
+        (axis cs: 22, 92) -- (axis cs: 34, 80);
+      \node[font=\footnotesize\sffamily\bfseries, color=crimson, align=center, fill=white, fill opacity=0.85, text opacity=1]
+        at (axis cs: 23, 105) {富中子区\\$\beta^-$ 衰变\\$(\Delta Z=+1,\,\Delta N=-1)$};
+
+      % beta+ / EC 衰变方向示意图
+      \draw[-{Stealth[length=6pt]}, examindigo, line width=1.3pt]
+        (axis cs: 66, 46) -- (axis cs: 54, 58);
+      \node[font=\footnotesize\sffamily\bfseries, color=examindigo, align=center, fill=white, fill opacity=0.85, text opacity=1]
+        at (axis cs: 73, 31) {富质子区\\$\beta^+$ 衰变 / EC\\$(\Delta Z=-1,\,\Delta N=+1)$};
+
+      % alpha 衰变方向示意图
+      \draw[-{Stealth[length=6pt]}, amber!90!black, line width=1.3pt]
+        (axis cs: 96, 134) -- (axis cs: 84, 122);
+      \node[font=\footnotesize\sffamily\bfseries, color=amber!90!black, align=center, fill=white, fill opacity=0.85, text opacity=1]
+        at (axis cs: 88, 109) {重核 $\alpha$ 衰变\\$(\Delta Z=-2,\,\Delta N=-2)$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{核素稳定谷（$N\text{--}Z$ 图）。实线为半经验公式给出的 $\beta$ 稳定线，浅青带示意稳定核分布区域，三组箭头标示各类放射性衰变将不稳定核拉回稳定谷的方向。}
+  \label{fig:29-2}
+\end{figure}
+
+\subsection{核壳层模型、核幻数与集体模型}
+
+液滴模型虽能出色地描述结合能的平滑趋势，却无法解释为什么某些特定质子数或中子数的原子核格外稳定（例如 $\ce{^4He}, \ce{^{16}O}, \ce{^{40}Ca}, \ce{^{208}Pb}$ 具有异常高的结合能、丰富的同位素/同中子素种类以及极小的中子俘获截面）。这些特殊的数字被称为\term{核幻数}{nuclear magic numbers}：
+\begin{equation}
+  Z \text{ 或 } N = 2,\; 8,\; 20,\; 28,\; 50,\; 82,\; 126.
+  \label{eq:29-magic}
+\end{equation}
+$Z$ 与 $N$ 同时为幻数的核素称为\term{双幻核}{doubly magic nuclei}（如 $\ce{^4_2He}$、$\ce{^{16}_8O}$、$\ce{^{40}_{20}Ca}$、$\ce{^{48}_{20}Ca}$、$\ce{^{208}_{82}Pb}$），稳定性冠绝群核。这极似原子物理中稀有气体对应的电子闭壳幻数 $2, 10, 18, 36, 54, 86$。
+
+1949 年，梅耶（Maria Goeppert-Mayer）与延森（J. Hans D. Jensen）独立建立了\term{核壳层模型}{nuclear shell model}（又称独立粒子模型，荣获 1963 年诺贝尔物理学奖）。其核心假设是：
+\begin{itemize}
+  \item 每个核子都在由其余所有核子共同形成的平均中心势场中近似独立运动，因泡利不相容原理阻塞低能空态，核子间几乎不发生弹性碰撞；
+  \item 质子和中子各自独立填充由量子数 $(n, l, j, m_j)$ 标记的壳层能级，每条总角动量为 $j$ 的能级可容纳 $2j + 1$ 个同类核子；
+  \item \textbf{关键突破——强自旋--轨道耦合}：核内存在极强的自旋--轨道相互作用项 $V_{\mathrm{so}} = -f(r)\,\vb{L}\cdot\vb{S}$（注意符号与原子中电磁自旋--轨道耦合相反，$j = l + 1/2$ 的能级能量\textbf{更低}）。这一强烈劈裂把高轨道角动量子壳压入下一主壳层，恰好在 $28, 50, 82, 126$ 处撕开巨大的能隙，完美再现全部核幻数（表~\ref{tab:29-shells} 示出前四个幻数的壳层填充）。
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{核壳层模型前四主壳层的能级、容量与累计幻数（质子与中子各自独立填充）}
+  \label{tab:29-shells}
+  \small
+  \begin{tabular}{@{}ccccc@{}}
+    \toprule
+    壳层序号 & 子能级 ($n l_j$) & 简并度 $(2j+1)$ & 本壳容量 & 累计容量（幻数） \\
+    \midrule
+    第 1 壳 & $1s_{1/2}$ & $2$ & $2$ & $\mathbf{2}$ \\
+    第 2 壳 & $1p_{3/2},\; 1p_{1/2}$ & $4 + 2$ & $6$ & $\mathbf{8}$ \\
+    第 3 壳 & $1d_{5/2},\; 2s_{1/2},\; 1d_{3/2}$ & $6 + 2 + 4$ & $12$ & $\mathbf{20}$ \\
+    第 4 壳 & $1f_{7/2}$（由自旋--轨道耦合下压） & $8$ & $8$ & $\mathbf{28}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+液滴模型刻画了原子核的\textbf{集体运动}特征（形变、振动、裂变），壳层模型刻画了核子的\textbf{单粒子轨道}特征。1950 年代，爱·玻尔（Aage Bohr）、莫特尔森（B. Mottelson）和雷恩沃特（J. Rainwater）将二者统一为\term{集体模型}{collective model}（1975 年诺贝尔物理学奖）：幻数满壳构成类似液滴的核心，壳外价核子在核心势场中运动并可诱导核心发生非球对称形变，从而完美解释了重核的转动带谱与巨电四极矩。
+
+% ============================================================================
+\section{放射性衰变}
+\label{sec:29-3}
+% ============================================================================
+
+1896 年，贝可勒尔（H. Becquerel）在硫酸双氧铀钾（$\ce{K2UO2(SO4)2}$）中发现了天然放射性，正式开启了核物理学纪元。自然界中 $Z \ge 83$ 的元素均不存在绝对稳定的同位素；在已知的数千种核素中，绝大多数为放射性核（多由反应堆或加速器人工合成，例如超铀元素 $Z = 93\text{--}118$），其半衰期跨越从微秒到百亿年以上的惊人尺度。
+
+\subsection{指数衰变定律、活度、半衰期与平均寿命}
+
+核衰变是纯粹的量子随机过程，具有\textbf{无记忆性}：无论一个放射性核已经存在了多久，它在下一无穷小时间 $\dd t$ 内发生衰变的概率恒为 $\lambda \dd t$，且几乎不受温度、压强和化学键合状态影响。设 $t$ 时刻未衰变核数为 $N(t)$，则 $\dd t$ 时间内衰变的核数 $-\dd N$ 满足一阶微分方程：
+\begin{equation}
+  -\dd N = \lambda N \dd t \implies \dv{N}{t} = -\lambda N,
+  \label{eq:29-decay-ode}
+\end{equation}
+其中比例常数 $\lambda$ 称为\term{衰变常量}{decay constant}（量纲 $\mathrm{s^{-1}}$）。积分即得核心定律：
+
+\begin{lawbox}[放射性指数衰变定律]
+  \begin{enumerate}
+    \item \textbf{核数与活度演化}：设 $t = 0$ 时核数为 $N_0$，则
+      \begin{equation}
+        N(t) = N_0 \ee^{-\lambda t}, \qquad
+        R(t) \equiv -\dv{N}{t} = \lambda N(t) = R_0 \ee^{-\lambda t}, \quad (R_0 = \lambda N_0),
+        \label{eq:29-decay-law}
+      \end{equation}
+      其中 $R(t)$ 称为\term{活度 / 衰变率}{activity / decay rate}。SI 单位为\term{贝可勒尔}{becquerel}（$1\,\mathrm{Bq} = 1\,\mathrm{s^{-1}}$），传统常用单位为\term{居里}{curie}（$1\,\mathrm{Ci} = 3.7 \times 10^{10}\,\mathrm{Bq}$，近似等于 $1\,\mathrm{g}$ $\ce{^{226}Ra}$ 的活度）。
+    \item \textbf{半衰期}（\textit{half-life}）$T_{1/2}$（亦记作 $t_{1/2}$）：核数减为一半所需的时间，满足 $\ee^{-\lambda T_{1/2}} = 1/2$：
+      \begin{equation}
+        T_{1/2} = \frac{\ln 2}{\lambda} \approx \frac{0.6931}{\lambda}, \qquad
+        \frac{N(t)}{N_0} = \frac{R(t)}{R_0} = \left(\frac{1}{2}\right)^{t/T_{1/2}}.
+        \label{eq:29-halflife}
+      \end{equation}
+    \item \textbf{平均寿命}（\textit{mean lifetime}）$\tau$：所有核寿命的统计期望值：
+      \begin{equation}
+        \tau = \frac{1}{\lambda} = \frac{T_{1/2}}{\ln 2} \approx 1.443\, T_{1/2}, \qquad
+        N(t) = N_0 \ee^{-t/\tau}.
+        \label{eq:29-meanlife}
+      \end{equation}
+  \end{enumerate}
+\end{lawbox}
+
+\begin{derivationbox}[平均寿命 $\tau = 1/\lambda$ 的严格推导]
+  在时间区间 $[t, t+\dd t]$ 内恰好衰变的核数为 $-\dd N = \lambda N_0 \ee^{-\lambda t}\dd t$，因此单个核寿命的概率密度函数为 $p(t) = \lambda \ee^{-\lambda t}$（$t \ge 0$，易验证 $\int_0^\infty p(t)\dd t = 1$）。于是平均寿命为
+  \[
+    \tau = \frac{\int_0^\infty t (-\dd N)}{\int_0^\infty (-\dd N)}
+    = \int_0^\infty t \lambda \ee^{-\lambda t} \dd t.
+  \]
+  使用分部积分法（令 $u = t$，$\dd v = \lambda \ee^{-\lambda t}\dd t \implies v = -\ee^{-\lambda t}$）：
+  \[
+    \tau = \left[ -t \ee^{-\lambda t} \right]_0^\infty + \int_0^\infty \ee^{-\lambda t} \dd t
+    = 0 + \left[ -\frac{1}{\lambda}\ee^{-\lambda t} \right]_0^\infty
+    = \frac{1}{\lambda} = \frac{T_{1/2}}{\ln 2}.
+  \]
+  经过一个平均寿命 $t = \tau$ 后，剩余核数降至 $N_0 / \ee \approx 0.368\, N_0$，而非 $0.5\, N_0$。
+\end{derivationbox}
+
+\begin{pitfallbox}[时间单位换算与指数计算舍入警示]
+  \begin{enumerate}
+    \item \textbf{年与秒的换算}：天文学与核物理标准儒略年（符号 $\mathrm{a}$ 或 $\mathrm{yr}$）为 $1\,\mathrm{a} = 365.25 \times 86400\,\mathrm{s} = 3.155\,76 \times 10^7\,\mathrm{s}$；部分试卷和教材常近似取 $1\,\mathrm{yr} \approx \pi \times 10^7\,\mathrm{s} \approx 3.1416 \times 10^7\,\mathrm{s}$（如 2017 Q2 明确指定）。务必先看清题干约定！
+    \item \textbf{切忌过早舍入 $\lambda$}：计算 $\ee^{\lambda t}$ 时，若先将 $\lambda$ 四舍五入为两位有效数字，指数放大效应会造成显著偏差（见 2005 Q4 勘误：$88.2 N$ vs $86.4 N$）。最佳做法是直接写为 $2^{t/T_{1/2}}$ 或在指数内部保留至少四位有效数字！
+  \end{enumerate}
+\end{pitfallbox}
+
+\subsection{匀速产生伴随放射性衰变（期末高频母题）}
+
+在粒子加速器辐照靶核或核反应堆中子照射的实验中，放射性核一边以恒定速率 $R_p$ 源源不断地产生，一边又以衰变常量 $\lambda$ 不断衰变（直接对应 \textbf{2003 Q4、2008 Q4、2014 Q4} 三次期末真题！）。
+
+\begin{derivationbox}[加速器/反应堆中放射性核数的积累与饱和]
+  任意时刻 $t$，核数 $N(t)$ 的净变化率等于产生速率减去衰变速率：
+  \begin{equation}
+    \dv{N}{t} = R_p - \lambda N \implies \dv{N}{t} + \lambda N = R_p.
+    \label{eq:29-prod-ode}
+  \end{equation}
+  \textbf{积分因子法求解}：等式两边同乘积分因子 $\ee^{\lambda t}$，左侧恰好凑成全导数：
+  \[
+    \ee^{\lambda t}\dv{N}{t} + \lambda \ee^{\lambda t} N = \dv{}{t}\!\left( N \ee^{\lambda t} \right) = R_p \ee^{\lambda t}.
+  \]
+  设初始时刻 $N(0) = 0$，从 $0$ 到 $t$ 两边定积分：
+  \[
+    N(t) \ee^{\lambda t} - 0 = \int_0^t R_p \ee^{\lambda t'}\dd t' = \frac{R_p}{\lambda}\left(\ee^{\lambda t} - 1\right),
+  \]
+  整理得核数与活度随时间的完整演化规律：
+  \begin{equation}
+    N(t) = \frac{R_p}{\lambda}\left(1 - \ee^{-\lambda t}\right) = N_\infty \left(1 - \ee^{-\lambda t}\right), \qquad
+    R(t) = \lambda N(t) = R_p \left(1 - \ee^{-\lambda t}\right).
+    \label{eq:29-prod-sol}
+  \end{equation}
+  关键物理结论：
+  \begin{itemize}
+    \item \textbf{平衡（饱和）核数}：当 $t \to \infty$（或令 $\dv{N}{t} = 0$），衰变速率追平产生速率，体系趋于动态平衡：
+      \[
+        N_\infty = \frac{R_p}{\lambda} = R_p \tau = \frac{R_p T_{1/2}}{\ln 2}.
+      \]
+    \item \textbf{达到 $50\%$ 平衡值的时间}：令 $N(t) / N_\infty = 1 - \ee^{-\lambda t} = \frac{1}{2} \implies \ee^{-\lambda t} = \frac{1}{2}$，故所需时间恰好为一个半衰期 $t = \frac{\ln 2}{\lambda} = T_{1/2}$！
+    \item \textbf{达到 $1 - \ee^{-1} \approx 63.2\%$ 平衡值的时间}：恰好为一个平均寿命 $t = \tau = 1/\lambda$。
+  \end{itemize}
+\end{derivationbox}
+
+图~\ref{fig:29-3} 在同一坐标系下对比了纯放射性衰变与匀速产生积累两条互补曲线，直观展示了 $(1,\,0.5)$ 交点与平均寿命 $\tau \approx 1.443\,T_{1/2}$ 处的特征值。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      physplot,
+      width=0.84\linewidth,
+      height=6.2cm,
+      xmin=0, xmax=5.2,
+      ymin=0, ymax=1.16,
+      xlabel={无量纲时间 $t / T_{1/2}$},
+      ylabel={归一化核数},
+      xtick={0,1,2,3,4,5},
+      ytick={0,0.2,0.4,0.6,0.8,1.0},
+      legend style={at={(0.97,0.50)}, anchor=east},
+      clip=false
+    ]
+      % 渐近线 y = 1
+      \addplot[dashed, slate, line width=0.85pt, domain=0:5.15, samples=2, forget plot] {1};
+      \node[font=\footnotesize, color=slate, anchor=south east] at (axis cs: 5.15, 1.01) {平衡饱和值 $N_\infty = R_p/\lambda$};
+
+      % 曲线 1：指数衰变
+      \addplot[ink, line width=1.5pt, domain=0:5.1, samples=100] {exp(-ln(2)*x)};
+      \addlegendentry{纯衰变 $N(t)/N_0 = \ee^{-\lambda t}$}
+
+      % 曲线 2：匀速积累
+      \addplot[tealaccent, line width=1.5pt, domain=0:5.1, samples=100] {1 - exp(-ln(2)*x)};
+      \addlegendentry{匀速积累 $N(t)/N_\infty = 1 - \ee^{-\lambda t}$}
+
+      % 特征竖线：t = T_{1/2} 和 t = tau
+      \draw[dashed, crimson!75, line width=0.8pt] (axis cs: 1, 0) -- (axis cs: 1, 0.5);
+      \draw[dashed, crimson!75, line width=0.8pt] (axis cs: 0, 0.5) -- (axis cs: 1, 0.5);
+
+      \draw[dashed, amber!85!black, line width=0.8pt] (axis cs: 1.4427, 0) -- (axis cs: 1.4427, 0.6321);
+
+      % 关键点圆点
+      \addplot[only marks, mark=*, mark size=2.4pt, crimson, forget plot] coordinates {(1, 0.5)};
+      \addplot[only marks, mark=*, mark size=2.2pt, amber!90!black, forget plot] coordinates {(1.4427, 0.3679) (1.4427, 0.6321)};
+
+      % 标注（完全错开，无重叠）
+      \node[font=\footnotesize\bfseries, text=crimson, anchor=west] at (axis cs: 1.06, 0.50) {$(1,\;0.5)$};
+      \node[font=\footnotesize, text=amber!90!black, anchor=south west] (ptTauUp) at (axis cs: 1.50, 0.85) {$(\tau/T_{1/2},\;0.632)$};
+      \draw[amber!85!black, thin] (axis cs: 1.4427, 0.65) -- (ptTauUp.south west);
+
+      \node[font=\footnotesize, text=amber!90!black, anchor=north west] (ptTauDn) at (axis cs: 1.52, 0.19) {$(\tau/T_{1/2},\;0.368)$};
+      \draw[amber!85!black, thin] (axis cs: 1.4427, 0.35) -- (ptTauDn.north west);
+
+      \node[font=\scriptsize, color=amber!90!black, anchor=north] at (axis cs: 1.50, -0.02) {$\tau \approx 1.443 T_{1/2}$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{纯放射性指数衰变与恒定速率产生积累曲线的互补关系。经过一个半衰期 $T_{1/2}$，纯衰变剩余 $50\%$ 而积累达到饱和值的 $50\%$；经过一个平均寿命 $\tau = T_{1/2}/\ln 2$，二者分别位于 $1/\ee \approx 36.8\%$ 与 $1 - 1/\ee \approx 63.2\%$。}
+  \label{fig:29-3}
+\end{figure}
+
+\subsection{半衰期测定、放射性定年与 26 秋课堂例题}
+
+根据半衰期的长短，实验上采取截然不同的测定策略：
+\begin{itemize}
+  \item \textbf{短寿命核素}：直接在不同时刻 $t_1, t_2$ 测量活度 $R(t_1), R(t_2)$，由 $R(t_2) = R(t_1)\ee^{-\lambda(t_2-t_1)}$ 反解得
+    \[
+      T_{1/2} = \frac{\ln 2}{\ln\left[ R(t_1)/R(t_2) \right]} (t_2 - t_1).
+    \]
+  \item \textbf{长寿命核素}（$T_{1/2} \sim 10^9\,\mathrm{a}$）：活度在人类实验寿命内几乎不变，此时直接利用瞬时关系 $\lambda = R / N$，测出样品的核数 $N$ 与活度 $R$ 即可求得 $\lambda$ 与 $T_{1/2}$！
+\end{itemize}
+
+\begin{examplebox}[例 29.1（26秋 PPT）· 短寿命核素 $^{128}\mathrm{I}$ 半衰期测定]
+  放射性核 $^{128}\mathrm{I}$ 在第 $4\,\mathrm{min}$ 时的衰变率（活度）为 $392.2\,\mathrm{Bq}$，在第 $68\,\mathrm{min}$ 时降至 $65.5\,\mathrm{Bq}$。求其半衰期 $T_{1/2}$ 与衰变常量 $\lambda$。
+  \solhead
+  以 $t_1 = 4\,\mathrm{min}$ 为参考起点，经历时间间隔 $\Delta t = 68\,\mathrm{min} - 4\,\mathrm{min} = 64\,\mathrm{min}$。由活度指数衰减规律 $R(t_2) = R(t_1)\ee^{-\lambda \Delta t}$ 得
+  \[
+    T_{1/2} = \frac{\ln 2}{\ln\left[ R(4)/R(68) \right]} \Delta t
+    = \frac{\ln 2}{\ln(392.2 / 65.5)} \times 64\,\mathrm{min}
+    = \frac{0.6931}{1.7897} \times 64\,\mathrm{min}
+    \approx 24.8\,\mathrm{min}.
+  \]
+  相应的衰变常量为
+  \[
+    \lambda = \frac{\ln 2}{T_{1/2}} = \frac{0.6931}{24.8\,\mathrm{min}} \approx 0.0279\,\mathrm{min^{-1}}
+    \quad (\text{精确值 } 0.0280\,\mathrm{min^{-1}}).
+  \]
+\end{examplebox}
+
+\begin{examplebox}[例 29.2（26秋 PPT）· 长寿命核素 $^{40}\mathrm{K}$ 半衰期测定]
+  设样品中放射性钾 $^{40}\mathrm{K}$ 的原子数约为普通钾 $^{39}\mathrm{K}$ 的 $1.18\%$。现测得 $1.00\,\mathrm{g}$ 纯 $\mathrm{KCl}$ 样品的衰变率为 $1600\,\mathrm{Bq}$，求 $^{40}\mathrm{K}$ 的衰变常量与半衰期。（取 $\mathrm{KCl}$ 摩尔质量 $74.9\,\mathrm{g/mol}$，$1\,\mathrm{a} \approx \pi \times 10^7\,\mathrm{s}$。）
+  \solhead
+  先计算 $1.00\,\mathrm{g}$ $\mathrm{KCl}$ 中钾原子的总数：
+  \[
+    N_{\mathrm{K}} = \frac{1.00\,\mathrm{g}}{74.9\,\mathrm{g/mol}} \times 6.022 \times 10^{23}\,\mathrm{mol^{-1}} \approx 8.04 \times 10^{21}.
+  \]
+  其中 $^{40}\mathrm{K}$ 的核数为
+  \[
+    N = 1.18\% \times N_{\mathrm{K}} = 1.18 \times 10^{-2} \times 8.04 \times 10^{21} \approx 9.49 \times 10^{19}.
+  \]
+  由于 $^{40}\mathrm{K}$ 寿命极长，直接用长寿命公式 $\lambda = R / N$ 求衰变常量：
+  \[
+    \lambda = \frac{R}{N} = \frac{1600\,\mathrm{s^{-1}}}{9.49 \times 10^{19}} \approx 1.69 \times 10^{-17}\,\mathrm{s^{-1}}.
+  \]
+  于是半衰期为
+  \[
+    T_{1/2} = \frac{\ln 2}{\lambda}
+    = \frac{0.6931}{1.69 \times 10^{-17}\,\mathrm{s^{-1}}} \times \frac{1\,\mathrm{a}}{\pi \times 10^7\,\mathrm{s}}
+    \approx 1.30 \times 10^9\,\mathrm{a}.
+  \]
+  其相对活度演化可写为 $R(t)/R_0 = 2^{-t / (1.30 \times 10^9\,\mathrm{a})}$。
+
+  \smallskip\noindent\textit{物理注记}：自然界真实的 $^{40}\mathrm{K}$ 同位素丰度实际为 $0.0117\%$（$1\,\mathrm{g}$ $\mathrm{KCl}$ 的实际活度约 $16\,\mathrm{Bq}$），本题将丰度与活度同时放大了 $100$ 倍，因此算出的半衰期 $1.30\times 10^9\,\mathrm{a}$ 仍与真实值 $1.25\times 10^9\,\mathrm{a}$ 高度接近。
+\end{examplebox}
+
+已知某放射性核素的半衰期，即可将其作为天然时钟用于\term{放射性定年}{radioactive dating}：
+\begin{itemize}
+  \item \textbf{$^{14}\mathrm{C}$ 考古定年}：宇宙射线在高层大气中通过中子轰击氮核（$\ce{^{14}N + n -> ^{14}C + p}$）持续生成 $^{14}\mathrm{C}$（$T_{1/2} = 5730 \pm 40\,\mathrm{a}$），活体植物通过光合作用与大气维持恒定的 $^{14}\mathrm{C}/^{12}\mathrm{C}$ 平衡。植物枯死后碳交换停止，$^{14}\mathrm{C}$ 只减不增。例如，若一件古木器中 $^{14}\mathrm{C}$ 比活度为新伐木料的 $1/3$，则其年代为
+    \[
+      t = \frac{\ln(R_0 / R)}{\ln 2}\, T_{1/2} = \frac{\ln 3}{\ln 2} \times 5730\,\mathrm{a} \approx 9082\,\mathrm{a}.
+    \]
+  \item \textbf{铀--铅地质定年}：对于数亿至数十亿年的岩石与地球年龄，需使用长寿命核素如 $^{235}\mathrm{U}$（$T_{1/2} = 7.04\times 10^8\,\mathrm{a}$）或 $^{238}\mathrm{U}$（$T_{1/2} = 4.47\times 10^9\,\mathrm{a}$），详见后文 2005 Q4 与习题讨论。
+\end{itemize}
+
+\begin{examplebox}[例 29.3（26秋 PPT）· 质子衰变假想寿命与人体等待时间]
+  某些大统一理论预言质子可能是不稳定的。如果质子的半衰期为 $T_{1/2} = 10^{32}\,\mathrm{a}$，一个质量为 $70\,\mathrm{kg}$ 的人需要活多久，才能预期其体内有一个质子发生衰变？
+  \solhead
+  将人体近似看作纯水（$\ce{H2O}$ 的摩尔质量为 $18\,\mathrm{g/mol}$，每个水分子含 $2 + 8 = 10$ 个质子），则人体内的总质子数约为
+  \[
+    N_0 \approx \frac{70 \times 10^3\,\mathrm{g}}{18\,\mathrm{g/mol}} \times 6.022 \times 10^{23}\,\mathrm{mol^{-1}} \times 10
+    \approx 2.34 \times 10^{28}.
+  \]
+  要求恰好有 $1$ 个质子衰变，即 $N(t) = N_0 - 1$。代入指数衰变定律并利用 $N_0 \gg 1$ 时的泰勒展开 $\ln\frac{N_0}{N_0 - 1} = -\ln\!\left(1 - \frac{1}{N_0}\right) \approx \frac{1}{N_0}$：
+  \[
+    t = \frac{T_{1/2}}{\ln 2} \ln\!\left(\frac{N_0}{N_0 - 1}\right)
+    \approx \frac{T_{1/2}}{N_0 \ln 2}
+    = \frac{10^{32}\,\mathrm{a}}{2.34 \times 10^{28} \times 0.6931}
+    \approx 6.2 \times 10^3\,\mathrm{a}.
+  \]
+  \smallskip\noindent\textit{统计深化}：这一时间 $t = \frac{1}{N_0 \lambda} = \frac{\tau}{N_0}$ 严格来说是该庞大质子系综发生首次衰变的\textbf{平均等待时间}（等待这么久后至少有 $1$ 个质子衰变的概率为 $1 - \ee^{-1} \approx 63.2\%$）。这也揭示了日本超级神冈（Super-Kamiokande）等大型地下探测器的核心思想：既然等不到单个质子衰变，就用 $5$ 万吨超纯水聚集 $N_0 \sim 10^{34}$ 个核子，将观测寿命推至 $10^{34}\,\mathrm{a}$ 以上！
+\end{examplebox}
+
+\subsection{\texorpdfstring{$\alpha$}{alpha} 衰变：双体反冲动能分配与伽莫夫量子隧穿}
+
+许多重核（$Z \ge 83$）会自发发射一个 $\ce{^4_2He}$ 核（$\alpha$ 粒子），衰变方程为
+\begin{equation}
+  \ce{^{A}_{Z}P -> ^{A-4}_{Z-2}D + ^{4}_{2}He} + Q_\alpha.
+  \label{eq:29-alpha-eq}
+\end{equation}
+注意方程两边中性原子的核外电子数均为 $Z = (Z - 2) + 2$，电子静质量完全抵消，因此\term{衰变能}{disintegration energy / $Q$-value}可直接用中性原子静质量计算：
+\begin{equation}
+  Q_\alpha = \left[ M(\ce{^{A}_{Z}P}) - M(\ce{^{A-4}_{Z-2}D}) - M(\ce{^{4}_{2}He}) \right] c^2.
+  \label{eq:29-alpha-Q}
+\end{equation}
+自发衰变的必要条件是 $Q_\alpha > 0$。例如铀--238 衰变 $\ce{^{238}_{92}U -> ^{234}_{90}Th + ^{4}_{2}He}$ 释放 $Q_\alpha = 4.27\,\mathrm{MeV}$（半衰期 $4.47\times 10^9\,\mathrm{a}$）。
+
+\begin{derivationbox}[静止母核 $\alpha$ 衰变的双体反冲动能分配（直击 2020 Q2）]
+  由于 $\alpha$ 衰变能 $Q_\alpha \sim 4\text{--}9\,\mathrm{MeV}$ 远小于 $\alpha$ 粒子静能 $m_\alpha c^2 \approx 3727\,\mathrm{MeV}$，两个产物均以远低于光速的速率飞出，非相对论力学高度精确。母核初始静止，由动量守恒：
+  \[
+    \vb{p}_\alpha + \vb{p}_D = \vb{0} \implies p_\alpha = p_D \equiv p.
+  \]
+  于是子核反冲动能与 $\alpha$ 粒子动能之比严格反比于二者质量：
+  \[
+    \frac{K_D}{K_\alpha} = \frac{p^2 / (2M_D)}{p^2 / (2M_\alpha)} = \frac{M_\alpha}{M_D} \approx \frac{4}{A - 4}.
+  \]
+  联立能量守恒 $K_\alpha + K_D = Q_\alpha$，立即解得两者的精确与质量数近似分配公式：
+  \begin{equation}
+    K_\alpha = \frac{M_D}{M_D + M_\alpha} Q_\alpha \approx \frac{A - 4}{A} Q_\alpha, \qquad
+    K_D = \frac{M_\alpha}{M_D + M_\alpha} Q_\alpha \approx \frac{4}{A} Q_\alpha.
+    \label{eq:29-alpha-recoil}
+  \end{equation}
+  由此可见两个重要事实：（1）绝大部分衰变能由较轻的 $\alpha$ 粒子带走（如 $^{238}\mathrm{U}$ 中 $K_\alpha \approx \frac{234}{238}Q_\alpha = 98.3\%\,Q_\alpha$）；（2）$\alpha$ 衰变是二体过程，若子核跃迁至确定能级，则出射 $\alpha$ 粒子具有严格确定的单一动能（\textbf{分立线谱}）。
+\end{derivationbox}
+
+\textbf{伽莫夫量子隧穿理论（1928）}：$\alpha$ 衰变曾给经典物理制造了一道惊天悖论。以 $\ce{^{238}U -> ^{234}Th + \alpha}$ 为例，子核（$Z_D = Z - 2 = 90$）与 $\alpha$ 粒子（电荷 $+2e$）在核表面（取接触半径 $R \approx 8.6\text{--}9.0\,\mathrm{fm}$）处的库仑排斥势垒高度高达
+\[
+  U_B = \frac{1}{4\pi\varepsilon_0} \frac{2(Z - 2)e^2}{R}
+  \approx \frac{2 \times 90 \times 1.440\,\mathrm{MeV\cdot fm}}{8.6\,\mathrm{fm}} \approx 30\,\mathrm{MeV} \gg Q_\alpha = 4.27\,\mathrm{MeV}!
+\]
+按经典力学，动能区区 $4.27\,\mathrm{MeV}$ 的 $\alpha$ 粒子被死死锁在 $30\,\mathrm{MeV}$ 的高墙之内，永远不可能逃逸！1928 年，伽莫夫（G. Gamow）与格尼--康登（R. Gurney \& E. Condon）独立运用新生的量子力学完美破解了这一谜题（图~\ref{fig:29-4}）：
+\begin{enumerate}
+  \item \textbf{简化势阱--势垒模型}：设 $\alpha$ 粒子已在母核内预形成，它感受到的径向势能为
+    \begin{equation}
+      U(r) =
+      \begin{cases}
+        -U_0, & r < R \quad (\text{短程核力吸引势阱}), \\[4pt]
+        \dfrac{2(Z - 2)e^2}{4\pi\varepsilon_0 r}, & r > R \quad (\text{长程库仑排斥势垒}).
+      \end{cases}
+      \label{eq:29-gamow-pot}
+    \end{equation}
+    经典转折点 $b$ 由 $U(b) = Q_\alpha$ 决定，即 $b = \frac{2(Z-2)e^2}{4\pi\varepsilon_0 Q_\alpha}$（对 $^{238}\mathrm{U}$ 高达 $b \approx 61\,\mathrm{fm}$）。
+  \item \textbf{WKB 透射系数与衰变常量}：$\alpha$ 粒子以核内速率 $v_{\mathrm{in}}$ 在势阱中往复撞击势垒壁，单位时间碰撞次数 $f \approx \frac{v_{\mathrm{in}}}{2R} \sim 5 \times 10^{20}\,\mathrm{s^{-1}}$。每次撞击穿过禁阻区 $[R, b]$ 的 WKB 量子隧穿概率为
+    \begin{equation}
+      T \approx \exp\!\left\{ -\frac{2}{\hbar} \int_R^b \sqrt{2\mu \left[ U(r) - Q_\alpha \right]}\dd r \right\} \equiv \ee^{-G},
+      \label{eq:29-gamow-T}
+    \end{equation}
+    其中 $\mu = \frac{M_\alpha M_D}{M_\alpha + M_D}$ 为约化质量。于是衰变常量 $\lambda = f T$。
+  \item \textbf{指数敏感性与盖革--努塔尔定律}：在 $R \ll b$ 条件下完成积分~\eqref{eq:29-gamow-T}，主导项给出\term{伽莫夫因子}{Gamow factor}：
+    \begin{equation}
+      G \approx \frac{2\pi \cdot 2(Z-2)e^2}{4\pi\varepsilon_0 \hbar v_\alpha} - \frac{4}{\hbar}\sqrt{2\mu \frac{2(Z-2)e^2 R}{4\pi\varepsilon_0}}
+      \propto \frac{Z - 2}{\sqrt{Q_\alpha}}.
+      \label{eq:29-gamow-G}
+    \end{equation}
+    因为 $\sqrt{Q_\alpha}$ 位于指数的分母上，衰变能哪怕只增加一倍，透射率 $T = \ee^{-G}$ 就会暴涨二十余个数量级！以 $^{238}\mathrm{U}$ 为例，$Q_\alpha = 4.27\,\mathrm{MeV}$，$f \sim 5\times 10^{20}\,\mathrm{s^{-1}}$，$T \sim 10^{-38}$，算得 $\lambda \sim 5\times 10^{-18}\,\mathrm{s^{-1}}$，$T_{1/2} \sim 4.4\times 10^9\,\mathrm{a}$；而对能量仅高出约一倍的放射性核（如教材所举 $\ce{^{220}Rn}$ 的 $T_{1/2} = 56\,\mathrm{s}$，以及 $Q_\alpha \approx 8.95\,\mathrm{MeV}$ 的 $\ce{^{212}Po}$ 的 $T_{1/2} = 0.30\,\mu\mathrm{s}$），半衰期竟骤降 $15\text{--}24$ 个数量级！这正是实验早已总结的\term{盖革--努塔尔定律}{Geiger--Nuttall law}（$\ln\lambda$ 近似线性依赖于 $Q_\alpha^{-1/2}$）的微观量子起源。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    % 经典禁阻区阴影（R=2.2 到 b=6.6，y=1.2 到 3.6*2.2/x）
+    \fill[amber!18]
+      (2.2, 1.2) -- (2.2, 3.6) --
+      plot[domain=2.2:6.6, samples=60] (\x, {7.92/\x}) --
+      (6.6, 1.2) -- cycle;
+
+    % 核内势阱浅底
+    \fill[bgice] (0, -1.55) rectangle (2.2, 1.2);
+
+    % 坐标轴
+    \draw[axisstyle] (0, -1.85) -- (0, 4.15) node[left, font=\small\color{ink}] {$U(r)$};
+    \draw[axisstyle] (-0.2, 0) -- (10.3, 0) node[right, font=\small\color{ink}] {$r$};
+
+    % 势能曲线 U(r)
+    \draw[ink, line width=1.6pt] (0, -1.55) -- (2.2, -1.55) -- (2.2, 3.6);
+    \draw[ink, line width=1.6pt, smooth, domain=2.2:10.0, samples=80]
+      plot (\x, {7.92/\x});
+
+    % 能量线 Q_alpha
+    \draw[crimson, dashed, line width=1.0pt] (0, 1.2) -- (10.0, 1.2);
+
+    % 波函数示意（核内振荡 -> 势垒指数衰减 -> 势垒外微弱透射波）
+    % x=2.2 时 sin(810 deg) = +1，实现光滑峰值衔接
+    \draw[tealaccent, line width=1.3pt, smooth, domain=0:2.2, samples=120]
+      plot (\x, {1.2 + 0.52*sin(810*\x/2.2)});
+    \draw[tealaccent, line width=1.3pt, smooth, domain=2.2:6.6, samples=60]
+      plot (\x, {1.2 + 0.52*exp(-0.42*(\x-2.2))});
+    \draw[tealaccent, line width=1.3pt, smooth, domain=6.6:9.9, samples=100]
+      plot (\x, {1.2 + 0.082*cos(360*(\x-6.6)/0.85)});
+
+    % 竖直辅助虚线：R 和 b
+    \draw[slate, dashed, line width=0.75pt] (2.2, 0) -- (2.2, -0.35);
+    \draw[slate, dashed, line width=0.75pt] (6.6, 1.2) -- (6.6, 0);
+    \draw[slate, dashed, line width=0.75pt] (0, 3.6) -- (2.2, 3.6);
+
+    % 关键点圆点
+    \fill[crimson] (6.6, 1.2) circle (2.0pt);
+    \fill[ink] (2.2, 3.6) circle (2.0pt);
+
+    % 标签（充分留白、零重叠）
+    \node[left, font=\footnotesize\color{ink}] at (0, -1.55) {$-U_0$};
+    \node[left, font=\footnotesize\bfseries\color{crimson}] at (0, 1.2) {$Q_\alpha$};
+    \node[left, font=\footnotesize\color{ink}] at (0, 3.6) {$U_B \sim 30\,\mathrm{MeV}$};
+    \node[below, font=\footnotesize\color{ink}] at (2.2, -0.35) {$R$};
+    \node[below, font=\footnotesize\color{ink}] at (6.6, -0.05) {$b$};
+    \node[below, font=\scriptsize\color{slate}] at (6.6, -0.42) {（经典转折点）};
+
+    \node[font=\footnotesize\sffamily, color=ink, align=center] at (1.1, -0.95) {核力势阱\\($r < R$)};
+    \node[font=\footnotesize\sffamily\bfseries, color=amber!85!black, align=center] at (4.15, 2.55) {经典禁阻区\\（库仑势垒）};
+    \node[font=\footnotesize, color=ink, anchor=west] at (5.3, 3.25) {$U(r) = \dfrac{2(Z-2)e^2}{4\pi\varepsilon_0 r}$};
+    \draw[ink!70, thin, -{Stealth[length=4pt]}] (5.25, 3.10) -- (3.85, 2.15);
+
+    \node[font=\footnotesize\sffamily, color=tealaccent, align=center] at (8.55, 1.78) {衰减透射波\\$T = \ee^{-G}$};
+    \node[font=\scriptsize\sffamily, color=slate] at (4.4, 0.55) {隧穿宽度 $b - R$};
+    \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, slate!80, thin] (2.25, 0.30) -- (6.55, 0.30);
+  \end{tikzpicture}
+  \caption{伽莫夫 $\alpha$ 衰变库仑势垒与量子隧穿模型。$\alpha$ 粒子能量 $Q_\alpha$ 远低于势垒峰值 $U_B$，依靠波函数在经典禁阻区 $[R, b]$ 内的指数衰减透射逃逸出原子核。}
+  \label{fig:29-4}
+\end{figure}
+
+\subsection{\texorpdfstring{$\beta$}{beta} 衰变、电子俘获与中微子假说}
+
+不同于发射重粒子的 $\alpha$ 衰变，\term{$\beta$ 衰变}{beta decay}由弱相互作用驱动，本质上是核内一个中子与一个质子之间的相互转化（质量数 $A$ 不变，$Z$ 变化 $\pm 1$）。
+
+\subsubsection*{1. 连续能谱危机与泡利中微子假说}
+
+20 世纪 20 年代，$\beta^-$ 衰变实验抛出了两道震撼物理学根基的难题：
+\begin{enumerate}
+  \item \textbf{连续能谱与表观能量失踪}：若是二体衰变 $\ce{P -> D + e^-}$，出射电子应像 $\alpha$ 粒子一样具有单一确定的动能 $K_{\max} \approx Q$；但实验测得的 $\beta$ 电子动能谱却是从 $0$ 到端点值 $K_{\max}$ 的连续分布，绝大部分电子携带的能量明显小于 $Q$！
+  \item \textbf{自旋角动量守恒危机}：中子、质子、电子自旋均为 $1/2$，若仅为 $\ce{n -> p + e^-}$（或 $\ce{^{14}C}\;(I=0) \to \ce{^{14}N}\;(I=1) + \mathrm{e}^-\;(1/2)$），方程两侧总角动量分别为整数与半整数，严重违背角动量守恒！
+\end{enumerate}
+
+1930 年 12 月 4 日，泡利（W. Pauli）写信给图宾根放射性会议，提出了一个“孤注一掷的补救方案”：预言 $\beta$ 衰变中伴随发射一种电中性、自旋 $1/2$、静止质量极小、与物质相互作用极其微弱的第三粒子，带走了缺失的能量、动量与角动量。1933 年费米（E. Fermi）将其命名为\term{中微子}{neutrino}（意大利语意为“小中子”），并于 1934 年建立了定量成功的 $\beta$ 衰变弱相互作用场论。
+
+中微子的实验验证构成了近代物理的壮丽史诗：
+\begin{itemize}
+  \item 1942 年，我国物理学家王淦昌（Kan Chang Wang）在 \textit{Phys. Rev.} 提出利用 K 层电子俘获（$\ce{^7Be + e_K^- -> ^7Li + \nu_e}$）这一干净二体过程测量子核反冲，从而间接证实中微子的精妙方案（同年由 Allen 实验实现）；
+  \item 1956 年，科文（C. L. Cowan）和莱因斯（F. Reines）借助核反应堆强反中微子流，通过逆 $\beta$ 衰变 $\bar{\nu}_{\mathrm{e}} + p \to n + \mathrm{e}^+$ 首次在实验室直接捕获了反中微子（1995 年诺奖）；
+  \item 1957 年，吴健雄（C. S. Wu）等人在极低温强磁场下观测极化 $\ce{^{60}Co}$ 的 $\beta^-$ 衰变（${}^{60}_{27}\mathrm{Co} \to {}^{60}_{28}\mathrm{Ni} + \mathrm{e}^- + \bar{\nu}_{\mathrm{e}}$），证实了李政道与杨振宁预言的\textbf{弱相互作用宇称不守恒}；
+  \item 2002 年诺奖（戴维斯 R. Davis 与小柴昌俊 M. Koshiba 探测到太阳与超新星中微子）与 2015 年诺奖（日本物理学家 T. Kajita 与麦克唐纳 A. McDonald 发现中微子振荡，证实中微子具有微小非零静止质量）。
+\end{itemize}
+
+自由中子发生 $\beta^-$ 衰变 $n \to p + \mathrm{e}^- + \bar{\nu}_{\mathrm{e}}$，释能 $Q = (\mn - m(\ce{^1H}))c^2 = 0.782\,\mathrm{MeV} > 0$，自由中子平均寿命约 $880\,\mathrm{s}$（约 $14.6\,\mathrm{min}$；注：旧教材及课件有误印为 $0.935\times 10^2\,\mathrm{s}$，实系旧测值 $9.35\times 10^2\,\mathrm{s}$ 的指数脱误）。相反，自由质子因 $\mpart < \mn + \me$，过程 $\ce{p -> n + e^+ + \nu_e}$ 的 $Q < 0$，能量禁阻，故自由质子是稳定的；但在富质子原子核内，借助母核与子核的结合能差，核内质子可以发生 $\beta^+$ 衰变或电子俘获！
+
+\subsubsection*{2. 三类 $\beta$ 衰变的中性原子质量 $Q$ 值公式（期末必考核心模板！）}
+
+期末真题（\textbf{2008 Q4、2014 Q4、2019 Q2}）反复考查如何用母、子\textbf{中性原子}静止质量 $M_P, M_D$ 严格推导三类 $\beta$ 衰变的 $Q$ 值。关键技巧只有一个：\textbf{先从裸核质量 $m_P, m_D$ 写出质能差，再精确核对核外电子数补齐中性原子质量 $M_P = m_P + Z\me$、$M_D = m_D + Z_D\me$（忽略 $\mathrm{eV\text{--}keV}$ 量级电子结合能及微乎其微的中微子静质量）！}
+
+\begin{lawbox}[三类 $\beta$ 衰变与中性原子质量 $Q$ 值公式]
+  记母、子中性原子静止质量分别为 $M_P = M({}^{A}_{Z}\mathrm{P})$ 与 $M_D = M({}^{A}_{Z_D}\mathrm{D})$，则：
+  \begin{enumerate}
+    \item \textbf{负 $\beta$ 衰变（$\beta^-$ decay）}：${}^{A}_{Z}\mathrm{P} \to {}^{A}_{Z+1}\mathrm{D} + \mathrm{e}^- + \bar{\nu}_{\mathrm{e}}$
+      \begin{equation}
+        Q_{\beta^-} = (m_P - m_D - \me)c^2
+        = \left[ (m_P + Z\me) - (m_D + (Z+1)\me) \right] c^2
+        = (M_P - M_D) c^2.
+        \label{eq:29-Q-bm}
+      \end{equation}
+      自发发生条件：$M_P > M_D$。
+    \item \textbf{K 层电子俘获（Electron Capture, EC）}：$\ce{^{A}_{Z}P + e^- -> ^{A}_{Z-1}D + \nu_e}$
+      \begin{equation}
+        Q_{\mathrm{EC}} = (m_P + \me - m_D)c^2
+        = \left[ (m_P + Z\me) - (m_D + (Z-1)\me) \right] c^2
+        = (M_P - M_D) c^2.
+        \label{eq:29-Q-ec}
+      \end{equation}
+      自发发生条件：$M_P > M_D$（严格还需大于 K 层电子结合能 $B_K$；俘获后外层电子填补内壳空位，伴随发射特征 X 射线或俄歇电子）。
+    \item \textbf{正 $\beta$ 衰变（$\beta^+$ decay）}：$\ce{^{A}_{Z}P -> ^{A}_{Z-1}D + e^+ + \nu_e}$
+      \begin{align}
+        Q_{\beta^+} &= (m_P - m_D - \me)c^2 \nonumber\\
+        &= \left[ (m_P + Z\me) - (m_D + (Z-1)\me) - 2\me \right] c^2
+        = (M_P - M_D - 2\me) c^2.
+        \label{eq:29-Q-bp}
+      \end{align}
+      自发发生条件：$(M_P - M_D)c^2 > 2\me c^2 = 1.022\,\mathrm{MeV}$！
+  \end{enumerate}
+\end{lawbox}
+
+\begin{pitfallbox}[为什么 $\beta^+$ 衰变用原子质量相减时必须扣除 $2\me c^2$？]
+  这是核物理期末考场最高频的失分点！请牢记这笔“电子账”：在 $\beta^+$ 衰变中，除了核内新生成一个正电子（消耗 $\me c^2$）外，子核质子数减少 $1$，使得中性子原子只需要 $Z-1$ 个核外电子，于是母原子原本多出的 $1$ 个核外电子也被释放出来（对应 $M_P - M_D$ 多减了一个 $-\me$，或者物理上理解为正电子与多余电子最终成对湮灭释放 $2\me c^2$）。因此中性原子质量差必须至少跨越 $2\me c^2 = 1.022\,\mathrm{MeV}$ 的门槛才能发射正电子！当 $0 < (M_P - M_D)c^2 < 1.022\,\mathrm{MeV}$ 时，$\beta^+$ 衰变被禁止，但 K 层电子俘获依然可以顺畅进行。
+
+  此外，由于子核带正电，出射 $\beta^-$ 电子受库仑吸引减速（低能端谱峰左移），而出射 $\beta^+$ 正电子受库仑排斥加速（低能端被压低、谱峰右移），这是正、负 $\beta$ 连续能谱形态存在细微差异的物理原因。
+\end{pitfallbox}
+
+\subsection{\texorpdfstring{$\gamma$}{gamma} 衰变}
+
+经历 $\alpha$ 衰变、$\beta$ 衰变或核反应（如慢中子俘获 $\ce{n + ^{238}U -> ^{239}U^* -> ^{239}U + \gamma}$）后，子核往往处于较高激发态，随后通过电磁相互作用向低激发态或基态跃迁，发射能量在 $\mathrm{keV}\text{--}\mathrm{MeV}$ 量级的 $\gamma$ 光子（比原子可见光子高 $10^2\text{--}10^5$ 倍）。$\gamma$ 衰变不改变核素种类（$Z, N, A$ 均不变）。若某核激发态与低能态之间的自旋角动量差 $\Delta I$ 极大，电磁多极跃迁高度禁戒，其半衰期可长达毫秒至数年，这种长寿命激发态称为\term{同质异能素 / 同核异能态}{nuclear isomer / isomeric state}（如临床核医学显像常用的 $\ce{^{99m}Tc}$，$T_{1/2} = 6.0\,\mathrm{h}$）。
+
+% ============================================================================
+\section{*穆斯堡尔效应}
+\label{sec:29-4}
+% ============================================================================
+
+\noindent{\small\sffamily\color{slate}（本节为教材星号节、26秋课件略讲；但深刻衔接不确定关系自然线宽与广义相对论引力红移，并与 2017 Q1 等真题及教材习题 29.28 直接呼应，建议掌握核心物理图像与公式。）}
+
+\medskip
+当一个质量为 $M$、处于激发态 $E_j$ 的自由原子或原子核跃迁至基态 $E_g$（能级差 $E_0 = E_j - E_g$）并释放能量为 $E_\gamma$ 的光子时，光子带走动量 $p_\gamma = E_\gamma / c \approx E_0 / c$。由动量守恒，发射体必获得等大反向的反冲动量，相应的非相对论\term{反冲动能}{recoil kinetic energy}为
+\begin{equation}
+  E_R = \frac{p_\gamma^2}{2M} = \frac{E_\gamma^2}{2Mc^2}.
+  \label{eq:29-recoil-E}
+\end{equation}
+因此发射光子的实际能量低于能级差：$E_\gamma = E_0 - E_R$。而当该光子射向另一个静止基态全同粒子时，吸收体同样需要承担反冲动能 $E_R$，故发生共振吸收所需的光子能量为 $E_0 + E_R$。发射谱线中心与吸收谱线中心之间存在 $2E_R$ 的能量错位！能否发生共振吸收，取决于激发态有限寿命 $\tau$ 赋予谱线的自然宽度 $\Gamma \approx \hbar / \tau$ 是否足以覆盖 $2E_R$。
+
+\begin{table}[htbp]
+  \centering
+  \caption{原子光学跃迁与自由原子核 $\gamma$ 跃迁（以 $^{57}\mathrm{Fe}$ 为例）的反冲能与自然线宽对比}
+  \label{tab:29-mossbauer}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    体系 & 光子能量 $E_\gamma$ & 激发态寿命 $\tau$ & 自然线宽 $\Gamma = \hbar/\tau$ & 反冲能 $E_R = E_\gamma^2/(2Mc^2)$ \\
+    \midrule
+    典型自由原子 & $\sim 2\,\mathrm{eV}$ & $\sim 10^{-8}\,\mathrm{s}$ & $\sim 10^{-7}\,\mathrm{eV}$ & $\sim 10^{-10}\,\mathrm{eV} \ll \Gamma$（易共振） \\
+    自由 $^{57}\mathrm{Fe}$ 核 & $14.4\,\mathrm{keV}$ & $141\,\mathrm{ns}$ & $4.67 \times 10^{-9}\,\mathrm{eV}$ & $1.95 \times 10^{-3}\,\mathrm{eV} \gg \Gamma$（不共振） \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+如表~\ref{tab:29-mossbauer} 所示，对自由 $^{57}\mathrm{Fe}$ 原子核，$2E_R$ 比自然线宽 $\Gamma$ 宽出近六个数量级，发射线与吸收线完全脱节，自由核无法实现 $\gamma$ 共振吸收。
+
+1958 年，德国物理学家穆斯堡尔（R. Mössbauer，1961 年诺奖）作出了惊人发现：将放射核与吸收核固结在低温固体晶格中时，若反冲动量不足以激发晶格声子（零声子过程），则反冲必须由整块宏观晶体（质量 $M_{\mathrm{crystal}} \sim 10^{20} M$）整体承担！此时式~\eqref{eq:29-recoil-E} 中的反冲能 $E_R \to 0$，发射与吸收重新精确重合，这种\term{无反冲 $\gamma$ 共振吸收}{recoilless gamma resonance absorption}现象即\term{穆斯堡尔效应}{Mössbauer effect}。
+
+穆斯堡尔效应提供了人类有史以来最高的相对能量分辨率之一：对 $^{57}\mathrm{Fe}$ 的 $14.4\,\mathrm{keV}$ 跃迁，
+\[
+  \frac{\Gamma}{E_\gamma} = \frac{4.67 \times 10^{-9}\,\mathrm{eV}}{14.4 \times 10^3\,\mathrm{eV}} \approx 3.2 \times 10^{-13}!
+\]
+利用一阶多普勒频移 $\Delta E_D = E_\gamma (v/c)$，只需将放射源以 $v = c(\Gamma/E_\gamma) \approx 0.1\,\mathrm{mm/s}$ 的蜗牛般速度缓缓移动，就能把共振吸收完全破坏或精细扫描出超精细谱线！1960 年，庞德（R. V. Pound）与雷布卡（G. A. Rebka）在哈佛大学仅 $H = 22.5\,\mathrm{m}$ 高的实验塔内，利用 $^{57}\mathrm{Fe}$ 穆斯堡尔效应，以极高精度首次在地面实验室直接测出了广义相对论预言的引力红移 $\frac{\Delta\nu}{\nu} = \frac{gH}{c^2} \approx 2.45 \times 10^{-15}$。
+
+% ============================================================================
+\section{核裂变与核聚变}
+\label{sec:29-5}
+% ============================================================================
+
+\subsection{核裂变：液滴变形、配对能与链式反应}
+
+1932 年查德威克发现中子后，由于中子不带电荷、无库仑势垒阻挡，哪怕动能仅约 $E_{\mathrm{th}} = \frac{3}{2}\kB T \approx 0.038\,\mathrm{eV}$（室温 $300\,\mathrm{K}$）的\term{热中子}{thermal neutron}也能轻而易举地进入重核内部。1938--1939 年，德国化学家哈恩（O. Hahn）与斯特拉斯曼（F. Strassmann）用中子轰击铀靶时在产物中意外检出钡（$\ce{_{56}Ba}$）；几周后，迈特纳（L. Meitner）与其外甥弗里希（O. Frisch）迅速洞察到铀核吸收中子后分裂成了两个中等质量碎片的机制，并将其命名为\term{核裂变}{nuclear fission}。
+
+\subsubsection*{1. 裂变通道、碎片特征与单次释能}
+
+热中子诱发 $\ce{^{235}U}$ 裂变先形成激发态复合核 $\ce{^{236}U^*}$，随后有数十种可能的分裂通道，平均每次裂变释放约 $\bar{i} = 2.47$ 个中子：
+\begin{equation}
+  \ce{^{1}_{0}n + ^{235}_{92}U -> ^{236}_{92}U^* -> X + Y} + i\,\ce{^{1}_{0}n}.
+  \label{eq:29-fission-gen}
+\end{equation}
+例如典型通道为
+\[
+  \ce{^{1}_{0}n + ^{235}_{92}U -> ^{236}_{92}U^* -> ^{140}_{54}Xe + ^{94}_{38}Sr + 2^{1}_{0}n}.
+\]
+受核壳层结构影响，裂变碎片质量呈\textbf{双峰非对称分布}，最概然质量数集中在 $A \approx 95$ 和 $A \approx 140$ 附近。由于母核 $\ce{^{236}U}$ 的中子质子比高达 $144/92 \approx 1.57$，远高于中等稳定核的 $1.2\text{--}1.4$，新生成的初级碎片严重富中子，先瞬间蒸发 $2\text{--}3$ 个中子，再经历多级 $\beta^-$ 衰变链回到稳定谷（如 $\ce{^{140}Xe -> ^{140}Cs -> ^{140}Ba -> ^{140}La -> ^{140}Ce}$ 与 $\ce{^{94}Sr -> ^{94}Y -> ^{94}Zr}$）。
+
+由比结合能曲线（图~\ref{fig:29-1}）与式~\eqref{eq:29-q-ba} 立即可估算单次 $\ce{^{235}U}$ 裂变释放的能量：重核（$A \approx 236$）比结合能约 $7.6\,\mathrm{MeV}$，中等质量碎片（$A \approx 118$）比结合能约 $8.5\,\mathrm{MeV}$，故
+\begin{equation}
+  Q_{\mathrm{fission}} \approx 236 \times (8.5 - 7.6)\,\mathrm{MeV} \approx 200\,\mathrm{MeV}.
+  \label{eq:29-fission-Q}
+\end{equation}
+这 $200\,\mathrm{MeV}$ 中约 $80\%$ 以上表现为两个重碎片的反冲动能，在反应堆燃料棒中迅速碰撞转化为热能（约 $5\%$ 由 $\beta$ 衰变反中微子带走）。换算成单位质量燃烧值，$1\,\mathrm{kg}$ 纯 $\ce{^{235}U}$ 完全裂变释能约 $8.2 \times 10^{13}\,\mathrm{J/kg}$，接近普通燃煤（$2.9 \times 10^7\,\mathrm{J/kg}$）的三百万倍！
+
+\subsubsection*{2. 玻尔--惠勒液滴机制与裂变激活能}
+
+玻尔与惠勒（J. A. Wheeler）用液滴模型定量揭示了裂变动力学（图~\ref{fig:29-5}）：复合核吸收能量后发生剧烈形变。当球形液滴被拉长时，\textbf{表面积增大}导致核力表面能升高（企图把核拉回球形），而\textbf{质子间平均距离增大}导致库仑排斥能降低（企图把核进一步撕开）。在小形变时表面张力略占上风，形成一道高度为 $E_b$ 的\term{裂变势垒 / 激活能}{fission barrier / activation energy}；一旦激发能越过势垒顶部（鞍点细颈态），库仑斥力彻底压倒表面张力，液滴迅速在细颈处拉断并向两侧高速弹开。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.92, every node/.style={transform shape}]
+    % ---- Stage 1: n + 235U ----
+    \begin{scope}[shift={(0,0)}]
+      % 入射热中子
+      \shade[ball color=slate!70] (-1.65, 0) circle (0.16);
+      \node[above, font=\footnotesize\color{ink}] at (-1.65, 0.20) {$\mathrm{n}$（热中子）};
+      \draw[-{Stealth[length=5pt]}, slate, line width=1.1pt] (-1.38, 0) -- (-0.82, 0);
+      % 球形 235U 核
+      \shade[ball color=inklight!45] (0.1, 0) circle (0.78);
+      \draw[ink, line width=0.9pt] (0.1, 0) circle (0.78);
+      \node[font=\small\bfseries\color{ink}] at (0.1, 0) {$^{235}\mathrm{U}$};
+      \node[font=\footnotesize\sffamily\color{slate}, align=center] at (-0.35, -1.35) {(1) 俘获热中子};
+    \end{scope}
+
+    % 阶段箭头 1 -> 2
+    \draw[-{Stealth[length=6pt]}, tealaccent, line width=1.3pt] (1.25, 0) -- (2.15, 0);
+
+    % ---- Stage 2: 236U* 振荡 ----
+    \begin{scope}[shift={(3.7,0)}]
+      \shade[ball color=amber!45] (0, 0) ellipse (1.08 and 0.65);
+      \draw[amber!90!black, line width=1.0pt] (0, 0) ellipse (1.08 and 0.65);
+      % 振荡示意弧线
+      \draw[amber!80!black, dashed, line width=0.8pt] (0, 0) ellipse (0.75 and 0.90);
+      \node[font=\small\bfseries\color{amber!85!black}] at (0, 0) {$^{236}\mathrm{U}^*$};
+      \node[font=\footnotesize\sffamily\color{slate}, align=center] at (0, -1.35) {(2) 复合核激发振荡};
+    \end{scope}
+
+    % 阶段箭头 2 -> 3
+    \draw[-{Stealth[length=6pt]}, tealaccent, line width=1.3pt] (5.15, 0) -- (6.05, 0);
+
+    % ---- Stage 3: 鞍点哑铃颈缩 ----
+    \begin{scope}[shift={(7.9,0)}]
+      % 哑铃颈缩外形
+      \path[draw=crimson!85!black, line width=1.0pt, fill=crimson!18]
+        (-0.85, 0.56) .. controls (-0.35, 0.56) and (-0.22, 0.22) .. (0, 0.22)
+        .. controls (0.22, 0.22) and (0.35, 0.52) .. (0.85, 0.52)
+        .. controls (1.35, 0.52) and (1.35, -0.52) .. (0.85, -0.52)
+        .. controls (0.35, -0.52) and (0.22, -0.22) .. (0, -0.22)
+        .. controls (-0.22, -0.22) and (-0.35, -0.56) .. (-0.85, -0.56)
+        .. controls (-1.38, -0.56) and (-1.38, 0.56) .. (-0.85, 0.56) -- cycle;
+      % 库仑排斥箭头（向外）
+      \draw[-{Stealth[length=5pt]}, crimson, line width=1.1pt] (-0.95, 0) -- (-1.62, 0);
+      \draw[-{Stealth[length=5pt]}, crimson, line width=1.1pt] (0.95, 0) -- (1.62, 0);
+      \node[font=\scriptsize\color{crimson}] at (-0.85, 0) {$+$};
+      \node[font=\scriptsize\color{crimson}] at (0.85, 0) {$+$};
+      % 表面张力箭头（颈部向内）
+      \draw[-{Stealth[length=4pt]}, ink, line width=0.9pt] (0, 0.72) -- (0, 0.28);
+      \draw[-{Stealth[length=4pt]}, ink, line width=0.9pt] (0, -0.72) -- (0, -0.28);
+      \node[above, font=\scriptsize\color{ink}] at (0, 0.70) {表面张力};
+      \node[below, font=\scriptsize\color{crimson}] at (0, -0.70) {库仑斥力拉断};
+      \node[font=\footnotesize\sffamily\color{slate}, align=center] at (0, -1.35) {(3) 鞍点哑铃颈缩};
+    \end{scope}
+
+    % 阶段箭头 3 -> 4
+    \draw[-{Stealth[length=6pt]}, tealaccent, line width=1.3pt] (9.75, 0) -- (10.65, 0);
+
+    % ---- Stage 4: 两碎片 + 瞬发中子 + 能量 ----
+    \begin{scope}[shift={(12.8,0)}]
+      % 较重碎片 140Xe
+      \shade[ball color=tealaccent!45] (-0.82, 0.52) circle (0.56);
+      \draw[tealaccent, line width=0.9pt] (-0.82, 0.52) circle (0.56);
+      \node[font=\scriptsize\bfseries\color{ink}] at (-0.82, 0.52) {$^{140}\mathrm{Xe}$};
+      \draw[-{Stealth[length=5pt]}, tealaccent, line width=1.1pt] (-1.38, 0.72) -- (-1.85, 0.90);
+
+      % 较轻碎片 94Sr
+      \shade[ball color=tealaccent!35] (-0.70, -0.62) circle (0.46);
+      \draw[tealaccent, line width=0.9pt] (-0.70, -0.62) circle (0.46);
+      \node[font=\scriptsize\bfseries\color{ink}] at (-0.70, -0.62) {$^{94}\mathrm{Sr}$};
+      \draw[-{Stealth[length=5pt]}, tealaccent, line width=1.1pt] (-1.16, -0.78) -- (-1.65, -0.96);
+
+      % 释放的 2-3 个中子
+      \foreach \ang/\yy in {28/0.55, 0/0.02, -26/-0.52}{
+        \shade[ball color=slate!75] (0.55, \yy) circle (0.12);
+        \draw[-{Stealth[length=4.5pt]}, slate, line width=1.0pt] (0.72, \yy) -- ++(0.65, {\yy*0.32});
+      }
+      \node[font=\scriptsize\color{slate}, anchor=west] at (1.35, 0.04) {$2\text{--}3\,\mathrm{n}$};
+
+      % gamma 光子与释能标注
+      \draw[photon] (0.15, 0.95) -- (1.15, 1.25);
+      \node[font=\scriptsize\bfseries\color{amber!90!black}, anchor=west] at (1.18, 1.22) {$\gamma,\; Q \approx 200\,\mathrm{MeV}$};
+
+      \node[font=\footnotesize\sffamily\color{slate}, align=center] at (0.15, -1.35) {(4) 碎片分离与链式释能};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{玻尔--惠勒液滴模型描述的热中子诱发 $^{235}\mathrm{U}$ 核裂变演化序列。}
+  \label{fig:29-5}
+\end{figure}
+
+\begin{intuitionbox}[为什么热中子能使 $^{235}\mathrm{U}$ 裂变，却不能使 $^{238}\mathrm{U}$ 裂变？]
+  这一经典概念题的答案深藏在半经验结合能公式的\textbf{配对能}之中（对比表~\ref{tab:29-fission-param}）：
+  \begin{itemize}
+    \item $\ce{^{235}_{92}U}$（偶 $Z$、奇 $N=143$）俘获一个零动能热中子后，生成\textbf{偶--偶复合核} $\ce{^{236}_{92}U^*}$。新入中子与原有未配对中子成对，释放额外正配对能，使中子结合能（即复合核激发能）高达 $E_n = 6.5\,\mathrm{MeV}$，\textbf{超过}裂变势垒 $E_b = 5.2\,\mathrm{MeV}$！因此零动能热中子即可直接诱发裂变（$\ce{^{239}Pu} \to \ce{^{240}Pu}^*$ 同理）。
+    \item $\ce{^{238}_{92}U}$（偶 $Z$、偶 $N=146$）俘获中子后生成\textbf{偶--奇复合核} $\ce{^{239}_{92}U^*}$，无配对能红利，释放的中子结合能仅 $E_n = 4.8\,\mathrm{MeV}$，\textbf{低于}裂变势垒 $E_b = 5.7\,\mathrm{MeV}$！因此热中子只能被 $\ce{^{238}U}$ 辐射俘获放出 $\gamma$ 射线，必须入射动能 $\gtrsim 1\,\mathrm{MeV}$ 的\textbf{快中子}才能弥补缺口诱发裂变。
+  \end{itemize}
+\end{intuitionbox}
+
+\begin{table}[htbp]
+  \centering
+  \caption{常见重核的裂变势垒高度 $E_b$ 与吸收热中子后的复合核激发能 $E_n$（教材表 29.5）}
+  \label{tab:29-fission-param}
+  \small
+  \begin{tabular}{@{}ccccc@{}}
+    \toprule
+    靶核 & 复合核 & 裂变势垒 $E_b$ ($\mathrm{MeV}$) & 热中子激发能 $E_n$ ($\mathrm{MeV}$) & 热中子能否裂变 \\
+    \midrule
+    $\ce{^{235}U}$（偶--奇） & $\ce{^{236}U^*}$（偶--偶） & $5.2$ & $6.5$ & 能（$E_n > E_b$） \\
+    $\ce{^{239}Pu}$（偶--奇） & $\ce{^{240}Pu^*}$（偶--偶） & $4.8$ & $6.4$ & 能（$E_n > E_b$） \\
+    $\ce{^{238}U}$（偶--偶） & $\ce{^{239}U^*}$（偶--奇） & $5.7$ & $4.8$ & 否（需快中子） \\
+    $\ce{^{243}Am}$（奇--偶） & $\ce{^{244}Am^*}$（奇--奇） & $5.8$ & $5.5$ & 否（需快中子） \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection*{3. 链式反应、增殖系数与缓发中子}
+
+每次裂变平均放出 $2.47$ 个中子，使自持的\term{链式反应}{chain reaction}成为可能。定义相邻两代有效裂变中子数之比为\term{中子增殖系数}{neutron multiplication factor} $k$：
+\begin{itemize}
+  \item $k < 1$（次临界）：反应迅速熄灭；
+  \item $k = 1$（临界）：功率稳恒输出，即核电站反应堆的工作状态（1942 年 12 月 2 日费米团队在芝加哥大学建成人类第一座临界反应堆 CP-1）；
+  \item $k > 1$（超临界）：中子数指数暴增（用于核反应堆升功率或原子弹爆炸）。
+\end{itemize}
+热中子堆采用轻水、重水或石墨作\term{慢化剂}{moderator}，通过弹性碰撞迅速将 $\mathrm{MeV}$ 级裂变快中子减速为热中子（既避开 $\ce{^{238}U}$ 的共振吸收，又充分利用 $\ce{^{235}U}$ 巨大的热中子裂变截面），并用强中子吸收体（镉或硼）制成的\term{控制棒}{control rods}精密调节 $k$。
+
+\textbf{缓发中子的救命作用}：裂变产生的约 $99.3\%$ 的中子在 $10^{-14}\,\mathrm{s}$ 内瞬间放出（\term{瞬发中子}{prompt neutrons}）；若全部是瞬发中子，只要 $k$ 略大于 $1$（哪怕 $1.001$），反应堆功率就会在毫秒内暴增失控，机械控制棒根本来不及响应。万幸的是，约 $0.65\%$ 的中子由裂变碎片经 $\beta^-$ 衰变后再延时数秒至数十秒放出，称为\term{缓发中子}{delayed neutrons}。只要反应堆工作在“仅靠瞬发中子次临界、计入缓发中子恰好临界”的区间，有效中子代时间便被拉长至 $\sim 0.1\,\mathrm{s}$ 量级，使可控核能安全成为现实。
+
+有趣的是，自然界早在 20 亿年前就在西非加蓬的奥克洛（Oklo）铀矿自发运行过一座\term{天然核裂变反应堆}{natural fission reactor}！因 $^{235}\mathrm{U}$ 半衰期（$0.704\times 10^9\,\mathrm{a}$）远短于 $^{238}\mathrm{U}$（$4.47\times 10^9\,\mathrm{a}$），20 亿年前天然铀中 $^{235}\mathrm{U}$ 丰度高达 $3.78\%$（当今为 $0.72\%$），地下水充当慢化剂使其间歇临界运行了约 $10^5\,\mathrm{a}$，致使当地矿石 $^{235}\mathrm{U}$ 丰度耗竭至 $0.44\%$，并留下了与现代反应堆高度一致的裂变钕（$\mathrm{Nd}$）同位素指纹。
+
+\subsection{核聚变、恒星质子--质子链与可控热核聚变}
+
+要让两个带正电的轻核足够靠近以触发短程核力聚变，必须克服二者之间的静电库仑排斥势垒。例如，两个氘核（$\ce{^2H}$）接触时的库仑势垒约为
+\[
+  U_B = \frac{1}{4\pi\varepsilon_0} \frac{e^2}{2R} \approx 0.34\,\mathrm{MeV}
+  \implies \text{每核质心系所需动能 } E_k = \frac{U_B}{2} \approx 170\,\mathrm{keV}.
+\]
+而在太阳核心（温度 $T \approx 1.5\times 10^7\,\mathrm{K}$），粒子的平均热动能仅有 $\bar{E}_k = \frac{3}{2}\kB T \approx 1.9\,\mathrm{keV} \ll 170\,\mathrm{keV}$！恒星核聚变之所以能够平稳燃烧上百亿年，正是\textbf{麦克斯韦分布的高能尾}（$\propto \ee^{-E_k/\kB T}\sqrt{E_k}$）与\textbf{伽莫夫量子隧穿效应}（$\propto \ee^{-G(E_k)}$）共同搭起的能量窗口（\term{伽莫夫峰}{Gamow peak}）。
+
+\begin{examplebox}[例 29.4（26秋 PPT）· 太阳质子--质子链 ($p\text{-}p$ cycle) 与太阳寿命]
+  已知太阳质量 $M_\odot \approx 2.0\times 10^{30}\,\mathrm{kg}$，总辐射光度 $L_\odot \approx 3.9\times 10^{26}\,\mathrm{W}$（由地球轨道处太阳常数 $1340\,\mathrm{W/m^2}$ 乘球面积 $4\pi (1.50\times 10^{11}\,\mathrm{m})^2$ 估得），核心温度 $T \sim 1.7\times 10^7\,\mathrm{K}$、密度 $\rho \sim 1.5\times 10^5\,\mathrm{kg/m^3}$（约为铅密度的 $13$ 倍）、压强 $p \sim 2\times 10^{16}\,\mathrm{Pa}$。
+  \begin{enumerate}
+    \item[(1)] 若太阳依靠碳与氧的化学燃烧发光（碳燃烧值 $2.9\times 10^7\,\mathrm{J/kg}$），能维持多久？
+    \item[(2)] 写出太阳核心\term{质子--质子循环}{proton--proton cycle}的完整步骤，计算净释放能量 $Q$ 与太阳的氢核聚变寿命。
+  \end{enumerate}
+  \solhead
+  \textbf{(1) 化学燃烧寿命的否证}：设太阳按化学计量比 $\ce{C + O2 -> CO2}$ 组成，碳的质量分数为 $\frac{12}{12 + 32} = \frac{12}{44}$，则总化学能所能维持的寿命仅为
+  \[
+    t_{\mathrm{chem}} = \frac{2.0 \times 10^{30}\,\mathrm{kg} \times \frac{12}{44} \times 2.9 \times 10^7\,\mathrm{J/kg}}{3.9 \times 10^{26}\,\mathrm{W}}
+    \approx 4.05 \times 10^{10}\,\mathrm{s} \approx 1.3 \times 10^3\,\mathrm{a}.
+  \]
+  区区一千三百年远远短于地质与人类文明史，彻底排除了化学能源。
+
+  \textbf{(2) 太阳质子--质子链 ($p\text{-}p$ cycle) 四步推导}：
+  \begin{align*}
+    \text{第 1 步（进行 2 次）：}\quad & \ce{p + p -> ^{2}H + e^+ + \nu_e} \quad (\text{弱相互作用瓶颈，极为缓慢}), \\
+    \text{第 2 步（进行 2 次）：}\quad & \ce{p + ^{2}H -> ^{3}He + \gamma}, \\
+    \text{第 3 步（进行 1 次）：}\quad & \ce{^{3}He + ^{3}He -> ^{4}He + p + p}, \\
+    \text{第 4 步（湮灭 2 对）：}\quad & \ce{2(e^+ + e^- -> 2\gamma)}.
+  \end{align*}
+  将前两步各乘 $2$ 后与第 3 步相加，消去中间核 $\ce{^2H}$、$\ce{^3He}$ 与两侧多出的 $2\mathrm{p}$，再在两边补入 $4$ 个电子以凑齐中性原子并计入第 4 步正负电子湮灭，得到净过程：
+  \[
+    \ce{4^{1}H -> ^{4}He + 2\nu_e + 6\gamma} + Q.
+  \]
+  由中性原子质量差立得单次循环总释放能量（包含正负电子湮灭能量 $4\me c^2$）：
+  \begin{align*}
+    Q &= \left[ 4 m(\ce{^1H}) - m(\ce{^4He}) \right] c^2
+       = (4 \times 1.007\,825 - 4.002\,603) \times 931.5\,\mathrm{MeV} \\
+      &= 0.028\,697 \times 931.5\,\mathrm{MeV}
+       \approx 26.7\,\mathrm{MeV}.
+  \end{align*}
+  其中两个中微子几乎不与太阳物质作用、直接穿透逃逸，带走平均约 $0.5\,\mathrm{MeV}$，因此留在太阳内部转化为辐射热能的有效释放量为 $Q_{\mathrm{th}} \approx 26.2\,\mathrm{MeV}$。
+
+  单位质量氢聚变为氦的有效释能（比能）为
+  \[
+    \frac{\dd\mathcal{E}}{\dd m}
+    = \frac{26.2\,\mathrm{MeV} \times 1.602 \times 10^{-13}\,\mathrm{J/MeV}}{4 \times 1.673 \times 10^{-27}\,\mathrm{kg}}
+    \approx 6.3 \times 10^{14}\,\mathrm{J/kg},
+  \]
+  约为铀裂变比能的 $8$ 倍！由此得出太阳每秒消耗的氢质量为
+  \[
+    -\dv{m}{t} = \frac{L_\odot}{\dd\mathcal{E}/\dd m}
+    = \frac{3.9 \times 10^{26}\,\mathrm{W}}{6.3 \times 10^{14}\,\mathrm{J/kg}}
+    \approx 6.2 \times 10^{11}\,\mathrm{kg/s}.
+  \]
+  若整个太阳质量均以此速率消耗，特征时标为 $M_\odot / (-\dd m/\dd t) \approx 1.0 \times 10^{11}\,\mathrm{a}$；实际仅太阳核心约 $10\%$ 的氢处于高温聚变区，因此太阳主序总寿命约 $1.0 \times 10^{10}\,\mathrm{a}$（已燃烧约 $46$ 亿年，尚有至少 $5 \times 10^9\,\mathrm{a}$ 的稳定发光期）。
+\end{examplebox}
+
+在比太阳更重、核心温度更高的年轻恒星内部，主导氢聚变的是以 $\ce{^{12}C}$ 为催化剂的\term{碳氮氧循环}{carbon / CNO cycle}（净反应同样为 $4\mathrm{p} \to \ce{^4He} + 2\mathrm{e}^+ + 2\nu_e + 3\gamma$，净释能 $26.7\,\mathrm{MeV}$）。当恒星核心氢耗尽、收缩升温至 $T \gtrsim 10^8\,\mathrm{K}$ 时，将点燃克服更高库仑势垒的氦聚变——$3\alpha$ 过程（$3\,\ce{^4He -> ^{12}C} + 7.27\,\mathrm{MeV}$），继续合成碳、氧直至铁峰元素。
+
+\subsubsection*{地面可控热核聚变}
+
+由于 $p\text{-}p$ 链第一步依赖弱相互作用、反应截面极小，地球上的\term{可控热核聚变}{controlled thermonuclear fusion}转而利用强相互作用主导的氘--氘（D--D）与氘--氚（D--T）反应：
+\begin{align}
+  \ce{^{2}H + ^{2}H} &\ce{-> ^{3}He + n} + 3.27\,\mathrm{MeV}, \label{eq:29-dd1} \\
+  \ce{^{2}H + ^{2}H} &\ce{-> ^{3}H + ^{1}H} + 4.03\,\mathrm{MeV}, \label{eq:29-dd2} \\
+  \ce{^{2}H + ^{3}H} &\ce{-> ^{4}He + n} + 17.59\,\mathrm{MeV}. \label{eq:29-dt}
+\end{align}
+其中 D--T 反应截面最大、点火温度最低，是当前首选方案；海水中氘的丰度约为 $1/6500$（$1\,\mathrm{L}$ 海水含约 $0.03\,\mathrm{g}$ 氘，聚变能相当于 $300\,\mathrm{L}$ 汽油），而放射性氚可通过裂变/聚变快中子轰击锂包层现场增殖：$\ce{^{6}_{3}Li + n -> ^{4}_{2}He + ^{3}_{1}H}$。
+
+实现净能量输出的热核聚变堆必须同时满足三大条件：（1）足够高的温度 $T \sim 10^8\,\mathrm{K}$，将燃料完全电离为等离子体并克服库仑势垒；（2）足够高的粒子数密度 $n$；（3）足够长的能量约束时间 $\tau$。由于加热损耗功率 $P_h \propto n$，而双体碰撞聚变输出功率 $P_f \propto n^2 \tau$，收支平衡条件 $P_f \ge P_h$ 给出著名的\term{劳森判据}{Lawson's criterion}：
+\begin{equation}
+  n \tau \ge 6 \times 10^{13}\,\mathrm{s\cdot cm^{-3}} \quad (\text{D--T 聚变典型阈值约 } 10^{14}\,\mathrm{s\cdot cm^{-3}}).
+  \label{eq:29-lawson}
+\end{equation}
+由于没有任何固体容器能承受上亿度高温，当前可控聚变沿着两条主干技术路线冲刺：
+\begin{itemize}
+  \item \textbf{磁约束聚变（\term{托卡马克}{Tokamak}）}：用环形强磁场迫使带电等离子体沿螺旋磁力线约束在真空室内（低密度 $n \sim 10^{14}\,\mathrm{cm^{-3}}$、长约束时间 $\tau \sim 1\,\mathrm{s}$），代表装置包括中国环流器（HL 系列）、合肥全超导托卡马克 EAST、国际热核聚变实验堆 ITER 以及中国聚变工程实验堆 CFETR。
+  \item \textbf{惯性约束聚变（激光聚变）}：用多束超高功率纳秒激光脉冲均匀轰击毫米级 D--T 靶丸，表层剧烈蒸发产生的内爆反冲将核心压缩至千倍固体密度（$n \sim 10^{25}\text{--}10^{26}\,\mathrm{cm^{-3}}$），在粒子因惯性尚未飞散的极短时间（$\tau \sim 10^{-9}\,\mathrm{s}$）内完成点火（代表装置有美国 NOVA、国家点火装置 NIF 等）。
+\end{itemize}
+此外，用重电子 $\mu^-$ 子替代氘氚分子中的电子可把核间距缩小 $200$ 倍，从而在常温下实现原理完全可靠的\term{$\mu$ 子催化聚变}{muon-catalyzed fusion}，但目前产生 $\mu^-$ 子的能耗远超聚变收益，尚无商用经济性；而 1989 年引起轰动的电化学“冷聚变”因缺乏稳定可重复的核产物证据，迄今未获主流物理学界公认。
+
+% ============================================================================
+\section{本章 26 秋作业精解}
+\label{sec:29-6}
+% ============================================================================
+
+本节完整收录 26 秋大物下课件布置的全部 7 道课后作业（必做题 \textbf{29.7, 29.12, 29.14, 29.23, 29.27} 与选做题 \textbf{29.30, 29.33}），所有数值均已核验无误。
+
+\begin{hwbox}[作业 29.7 · $^{239}\mathrm{Pu}$ 的比结合能]
+  计算 $^{239}\mathrm{Pu}$ 中每个核子的结合能。所需的原子量为：$239.052\,16\,\mathrm{u}\;(^{239}\mathrm{Pu})$，$1.007\,83\,\mathrm{u}\;(^1\mathrm{H})$，$1.008\,66\,\mathrm{u}\;(\mathrm{n})$。
+  \solhead
+  查元素周期表，钚（$\mathrm{Pu}$）的原子序数 $Z = 94$，故 $^{239}\mathrm{Pu}$ 的中子数 $N = A - Z = 239 - 94 = 145$。使用中性氢原子质量自动抵消核外 $94$ 个电子的质量，自由核子加电子的总质量为
+  \[
+    Z m(\ce{^1H}) + N \mn = 94 \times 1.007\,83\,\mathrm{u} + 145 \times 1.008\,66\,\mathrm{u}
+    = 94.736\,02\,\mathrm{u} + 146.255\,70\,\mathrm{u} = 240.991\,72\,\mathrm{u}.
+  \]
+  质量亏损为
+  \[
+    \Delta m = 240.991\,72\,\mathrm{u} - 239.052\,16\,\mathrm{u} = 1.939\,56\,\mathrm{u}.
+  \]
+  总结合能与每个核子的平均结合能（比结合能）分别为
+  \begin{align*}
+    B &= \Delta m\, c^2 = 1.939\,56 \times 931.494\,\mathrm{MeV} \approx 1806.7\,\mathrm{MeV}, \\
+    \frac{B}{A} &= \frac{1806.7\,\mathrm{MeV}}{239} \approx 7.56\,\mathrm{MeV} \quad (\text{两位有效数字计作 } 7.6\,\mathrm{MeV}).
+  \end{align*}
+\end{hwbox}
+
+\begin{hwbox}[作业 29.12 · 液滴模型的有效核温度]
+  中等质量核中核子的动能可取为 $5\,\mathrm{MeV}$。应用核结构的液滴模型，这一能量相应于多少有效核温度？
+  \solhead
+  在液滴模型的热力学类比中，将核子视作处于热平衡的粒子体系，按经典能量均分定理，单粒子平均平动动能与有效温度 $T$ 满足 $\bar{E}_k = \frac{3}{2}\kB T$。代入 $\bar{E}_k = 5\,\mathrm{MeV} = 5 \times 10^6\,\mathrm{eV}$ 与 $\kB = 8.617 \times 10^{-5}\,\mathrm{eV/K}$，得
+  \[
+    T = \frac{2 \bar{E}_k}{3 \kB}
+      = \frac{2 \times 5 \times 10^6\,\mathrm{eV}}{3 \times 8.617 \times 10^{-5}\,\mathrm{eV/K}}
+      \approx 3.87 \times 10^{10}\,\mathrm{K} \approx 3.9 \times 10^{10}\,\mathrm{K}.
+  \]
+  （在核物理中，这一有效核温度亦常直接用能量标度记作 $\kB T = \frac{2}{3}\bar{E}_k \approx 3.3\,\mathrm{MeV}$。）
+\end{hwbox}
+
+\begin{hwbox}[作业 29.14 · 氚的放射性衰变]
+  氢的质量数为 $3$ 的同位素氚的半衰期为 $12.3\,\mathrm{a}$。在 $50.0\,\mathrm{a}$ 以后，样品中尚留下多少氚？
+  \solhead
+  经过时间 $t = 50.0\,\mathrm{a}$ 相当于半衰期的倍数：
+  \[
+    n = \frac{t}{T_{1/2}} = \frac{50.0\,\mathrm{a}}{12.3\,\mathrm{a}} \approx 4.065.
+  \]
+  由放射性指数衰变定律，尚留下的氚占初始含量的比例为
+  \[
+    \frac{N(t)}{N_0} = \left(\frac{1}{2}\right)^{t/T_{1/2}}
+    = \left(\frac{1}{2}\right)^{4.065} = \ee^{-4.065 \ln 2} \approx 0.0597 \approx 6.0\%.
+  \]
+  因此，$50.0\,\mathrm{a}$ 后样品中尚余原有氚的约 $6.0\%$。
+\end{hwbox}
+
+\begin{hwbox}[作业 29.23 · $^{11}\mathrm{Be}$ 负 $\beta$ 衰变电子最大动能]
+  求 $^{11}\mathrm{Be}$ 负 $\beta$ 衰变中电子能量的极大值。
+  \solhead
+  铍--11（$Z = 4$）发生负 $\beta$ 衰变生成硼--11（$Z = 5$）：
+  \[
+    {}^{11}_{4}\mathrm{Be} \longrightarrow {}^{11}_{5}\mathrm{B} + \mathrm{e}^- + \bar{\nu}_{\mathrm{e}}.
+  \]
+  由式~\eqref{eq:29-Q-bm}，负 $\beta$ 衰变能直接等于母、子中性原子静质量之差对应的能量。查标准核素表，$M(\ce{^{11}Be}) = 11.021\,658\,\mathrm{u}$，$M(\ce{^{11}B}) = 11.009\,305\,\mathrm{u}$，于是
+  \begin{align*}
+    Q_{\beta^-} &= \left[ M(\ce{^{11}Be}) - M(\ce{^{11}B}) \right] c^2
+    = (11.021\,658 - 11.009\,305) \times 931.494\,\mathrm{MeV} \\
+    &= 0.012\,353 \times 931.494\,\mathrm{MeV}
+    \approx 11.51\,\mathrm{MeV}.
+  \end{align*}
+  $\beta$ 电子连续能谱的高能端点对应反中微子能量趋于零的极限（$E_{\bar\nu} \to 0$）。估算此时 $^{11}\mathrm{B}$ 的反冲动能：电子动量 $p_e c = \sqrt{(11.51+0.511)^2 - 0.511^2}\,\mathrm{MeV} \approx 12.01\,\mathrm{MeV}$，故 $K_{\mathrm{B}} = \frac{(p_e c)^2}{2 M_{\mathrm{B}} c^2} \approx \frac{12.01^2}{2 \times 11 \times 931.5}\,\mathrm{MeV} \approx 7.0\,\mathrm{keV} \ll 11.51\,\mathrm{MeV}$，完全可忽略。因此发射电子动能的极大值为
+  \[
+    K_{\max} \approx Q_{\beta^-} = 11.51\,\mathrm{MeV}.
+  \]
+\end{hwbox}
+
+\begin{hwbox}[作业 29.27 · $^{14}\mathrm{C}$ 古木定年]
+  从新近砍下的木片每分钟有 $12.4$ 次 $^{14}\mathrm{C}$ 衰变。数千年前的同样大小的样品每分钟有 $3.5$ 次 $^{14}\mathrm{C}$ 衰变。样品的年龄如何？
+  \solhead
+  两份样品大小（含碳量）相同，直接对比活度：$R_0 = 12.4\,\mathrm{min^{-1}}$，$R = 3.5\,\mathrm{min^{-1}}$。由 $R = R_0 \ee^{-\lambda t} = R_0 (1/2)^{t/T_{1/2}}$ 解出样品年代：
+  \[
+    t = \frac{T_{1/2}}{\ln 2} \ln\!\left(\frac{R_0}{R}\right)
+      = T_{1/2} \frac{\ln(12.4 / 3.5)}{\ln 2}
+      = T_{1/2} \times \frac{1.2649}{0.6931}
+      = 1.8249\, T_{1/2}.
+  \]
+  采用现代公认（也是教材正文与 29.26 题采用）的 $^{14}\mathrm{C}$ 半衰期 $T_{1/2} = 5730\,\mathrm{a}$，得
+  \[
+    t = 1.8249 \times 5730\,\mathrm{a} \approx 1.05 \times 10^4\,\mathrm{a}.
+  \]
+  \smallskip\noindent\textit{校勘说明}：原书书末答案给出 $10.2 \times 10^3\,\mathrm{a}$，系沿用历史上早期的 Libby 半衰期 $T_{1/2} \approx 5568\,\mathrm{a}$（或 26 秋课件第 34 页所列 $5570\,\mathrm{a}$）算得 $1.8249 \times 5570 \approx 10.2 \times 10^3\,\mathrm{a}$。考场答题时写明所取 $T_{1/2}$ 值即可确保满分。
+\end{hwbox}
+
+\begin{hwbox}[作业 29.30（选做）· 裂变功率与裂变速率]
+  为了产生 $1.0\,\mathrm{W}$ 的功率，$^{235}\mathrm{U}$ 核的中子裂变应有怎样的速率？
+  \solhead
+  单次 $^{235}\mathrm{U}$ 热中子裂变释放的能量约为
+  \[
+    Q \approx 200\,\mathrm{MeV} = 200 \times 1.602 \times 10^{-13}\,\mathrm{J} \approx 3.204 \times 10^{-11}\,\mathrm{J}.
+  \]
+  为输出恒定功率 $P = 1.0\,\mathrm{W} = 1.0\,\mathrm{J/s}$，所需的每秒裂变次数（裂变速率）为
+  \[
+    R = \frac{P}{Q} = \frac{1.0\,\mathrm{J/s}}{3.204 \times 10^{-11}\,\mathrm{J}} \approx 3.12 \times 10^{10}\,\mathrm{s^{-1}} \approx 3.1 \times 10^{10}\,\mathrm{s^{-1}}.
+  \]
+\end{hwbox}
+
+\begin{hwbox}[作业 29.33（选做）· 两 $^7\mathrm{Li}$ 核对射的库仑势垒高度]
+  两 $^7\mathrm{Li}$ 核以相同初动能对射，计算库仑势垒的高度。
+  \solhead
+  锂核的原子序数 $Z = 3$，质量数 $A = 7$。由核半径经验公式 $R = r_0 A^{1/3}$（$r_0 = 1.2\,\mathrm{fm}$），单个 $^7\mathrm{Li}$ 核半径为
+  \[
+    R = 1.2 \times 7^{1/3}\,\mathrm{fm} \approx 1.2 \times 1.913\,\mathrm{fm} \approx 2.296\,\mathrm{fm}.
+  \]
+  当两核表面恰好接触时，核中心距 $d = 2R \approx 4.591\,\mathrm{fm}$。此时系统需克服的最大库仑排斥势能（势垒高度）为
+  \[
+    U_B = \frac{1}{4\pi\varepsilon_0} \frac{Z^2 e^2}{2R}
+        = \frac{3^2 \times 1.440\,\mathrm{MeV\cdot fm}}{4.591\,\mathrm{fm}}
+        = \frac{12.96}{4.591}\,\mathrm{MeV} \approx 2.82\,\mathrm{MeV} \approx 2.8\,\mathrm{MeV}.
+  \]
+  （两核以相同初动能对心相撞，经典意义下每核需具备初动能 $K = U_B / 2 \approx 1.4\,\mathrm{MeV}$ 才能表面接触。）
+\end{hwbox}
+
+% ============================================================================
+\section{本章 Final2 历年期末真题精讲}
+\label{sec:29-7}
+% ============================================================================
+
+核物理是南京大学大学物理 II 期末考卷（Final2）的\textbf{绝对超高频主力章}，共收录 \textbf{9 道完整历年大题}！其中“匀速产生伴随放射性衰变”（2003 Q4、2008 Q4、2014 Q4 三度现身，后两题几乎原题重考！）与“$\beta$ 衰变中性原子质量 $Q$ 值”（2008 Q4、2014 Q4、2019 Q2）更是必考金牌母题。请逐题亲手推演。
+
+% --- 1. 2003 Q4 ---
+\begin{exambox}[2003 Q4 · 放射性核的积累]
+  \enhead Nuclei of decay constant $\lambda$ are produced at a constant rate $R_p$ in an accelerator. \tagq{a} Derive the rate equation for their number $N$. \tagq{b} Find $N(t)$ if $N(0)=0$. \tagq{c} Irradiating $^{63}\mathrm{Cu}$ with high-energy protons produces $100$ $^{62}\mathrm{Cu}$ nuclei per second. Their beta-decay half-life is $10\,\mathrm{min}$. How many are present when $\dd N/\dd t \to 0$?
+  \cnhead 加速器以恒定速率 $R_p$ 产生衰变常量为 $\lambda$ 的放射性核。\tagq{a} 建立核数 $N$ 的微分方程。\tagq{b} 初始核数为零，求 $N(t)$。\tagq{c} 高能质子照射铜--63，每秒产生 $100$ 个铜--62 核，其 $\beta$ 衰变半衰期为 $10\,\mathrm{min}$。求平衡时的核数（即 $\dd N/\dd t \to 0$ 时）。
+  \methodhead The net growth rate is production minus decay. Multiply by the integrating factor $\ee^{\lambda t}$ and integrate. At saturation ($\dd N/\dd t \to 0$), the decay rate $\lambda N_\infty$ equals $R_p$.
+  \anshead
+  \tagq{a} 在无穷小时间 $\dd t$ 内，加速器新产生 $R_p \dd t$ 个放射性核，同时已有核中有 $\lambda N \dd t$ 个发生衰变，故净变化满足一阶线性常微分方程：
+  \[
+    \dv{N}{t} = R_p - \lambda N.
+  \]
+  \tagq{b} 将方程改写为 $\dv{N}{t} + \lambda N = R_p$，两边同乘积分因子 $\ee^{\lambda t}$：
+  \[
+    \dv{}{t}\!\left( N \ee^{\lambda t} \right) = R_p \ee^{\lambda t}.
+  \]
+  结合初始条件 $N(0) = 0$，两边从 $0$ 到 $t$ 积分：
+  \[
+    N(t) \ee^{\lambda t} = \frac{R_p}{\lambda}\left(\ee^{\lambda t} - 1\right)
+    \implies
+    N(t) = \frac{R_p}{\lambda}\left(1 - \ee^{-\lambda t}\right).
+  \]
+  \tagq{c} 当 $\dv{N}{t} \to 0$ 时达到平衡饱和态，$N_\infty = R_p / \lambda$。已知 $R_p = 100\,\mathrm{s^{-1}}$，$T_{1/2} = 10\,\mathrm{min} = 600\,\mathrm{s}$，衰变常量 $\lambda = \frac{\ln 2}{T_{1/2}}$，故
+  \[
+    N_\infty = \frac{R_p}{\lambda} = \frac{R_p T_{1/2}}{\ln 2}
+    = \frac{100\,\mathrm{s^{-1}} \times 600\,\mathrm{s}}{\ln 2}
+    \approx 8.66 \times 10^4\,\text{个}.
+  \]
+\end{exambox}
+
+% --- 2. 2003 Q5 ---
+\begin{exambox}[2003 Q5 · 最稳定的同量异位素]
+  \enhead Neglect pairing. For proton number $Z$, neutron number $N$ and mass number $A$, let $E_b = a_1 A - a_2 A^{2/3} - a_3 Z^2 A^{-1/3} - a_4 (N - Z)^2 / A$, with $(a_1, a_2, a_3, a_4) = (15.8, 17.8, 0.71, 23.7)\,\mathrm{MeV}$. \tagq{a} Determine the atomic number of the most stable nucleus at fixed $A$. \tagq{b} Interpret the result.
+  \cnhead 忽略配对能，经验结合能为 $E_b = a_1 A - a_2 A^{2/3} - a_3 Z^2 A^{-1/3} - a_4 (N - Z)^2 / A$，四个系数依次为 $(15.8, 17.8, 0.71, 23.7)\,\mathrm{MeV}$，$Z, N, A$ 分别为质子数、中子数和质量数。\tagq{a} 固定 $A$ 时求最稳定核的原子序数。\tagq{b} 解释该结果的物理意义。
+  \methodhead Substitute $N = A - Z$ and maximize $E_b$ with respect to $Z$ (check $\partial^2 E_b / \partial Z^2 < 0$). Coulomb repulsion favors a neutron excess in heavy nuclei.
+  \anshead
+  \tagq{a} 固定质量数 $A$，将 $N = A - Z$ 代入半经验结合能公式，得 $N - Z = A - 2Z$：
+  \[
+    E_b(Z, A) = a_1 A - a_2 A^{2/3} - a_3 Z^2 A^{-1/3} - a_4 \frac{(A - 2Z)^2}{A}.
+  \]
+  最稳定核对应结合能 $E_b$ 取极大值。对 $Z$ 求一阶偏导并令其为零：
+  \[
+    \pdv{E_b}{Z} = -2 a_3 Z A^{-1/3} + 4 a_4 \frac{A - 2Z}{A} = 0.
+  \]
+  检查二阶偏导数：
+  \[
+    \frac{\partial^2 E_b}{\partial Z^2} = -2 a_3 A^{-1/3} - \frac{8 a_4}{A} < 0,
+  \]
+  确认所求驻点为严格极大值点。解出最稳定质子数 $Z_*$：
+  \[
+    \left( 2 a_3 A^{-1/3} + \frac{8 a_4}{A} \right) Z_* = 4 a_4
+    \implies
+    Z_* = \frac{A}{2 + \dfrac{a_3}{2 a_4} A^{2/3}}.
+  \]
+  代入 $a_3 = 0.71\,\mathrm{MeV}$、$a_4 = 23.7\,\mathrm{MeV}$，算出 $\frac{a_3}{2a_4} = \frac{0.71}{47.4} \approx 0.0150$，因此
+  \[
+    Z_* \approx \frac{A}{2 + 0.015 A^{2/3}}.
+  \]
+  （实际原子核的质子数必须为整数，通常取最接近 $Z_*$ 的整数，若处于半整数附近则直接比较两个邻近整数的 $E_b$。）
+
+  \tagq{b} \textbf{物理意义}：这一公式反映了\textbf{泡利不对称能}（$a_4$ 项）与\textbf{质子间库仑排斥能}（$a_3$ 项）之间的竞争：
+  \begin{itemize}
+    \item 当 $A$ 较小时（轻核），$0.015 A^{2/3} \ll 2$，库仑排斥较弱，不对称能占主导，故 $Z_* \approx A/2$，最稳定轻核满足 $N \approx Z$；
+    \item 当 $A$ 较大时（重核），$0.015 A^{2/3}$ 不可忽略，质子间长程库仑斥力随 $Z^2$ 剧增，为降低静电能，重核必须增加不带电的中子比例来稀释质子密度，故 $Z_* < A/2$，稳定谷向 $N > Z$ 一侧明显偏折（如 $^{208}\mathrm{Pb}$ 中 $N/Z \approx 1.54$）。
+  \end{itemize}
+\end{exambox}
+
+% --- 3. 2005 Q4 ---
+\begin{exambox}[2005 Q4 · 岩石中的铀]
+  \enhead The half-life of $^{235}\mathrm{U}$ is $7.04 \times 10^8\,\mathrm{yr}$. \tagq{a} What is its decay constant? \tagq{b} A rock solidified with Earth $4.55 \times 10^9\,\mathrm{yr}$ ago and now contains $N$ atoms of this isotope. How many were present at solidification?
+  \cnhead 铀--235 的半衰期为 $7.04 \times 10^8\,\mathrm{yr}$。\tagq{a} 求其衰变常量。\tagq{b} 一块岩石在 $4.55 \times 10^9\,\mathrm{yr}$ 前随地球一同凝固，现在含有 $N$ 个该同位素原子，求凝固时原有的原子数。
+  \methodhead Invert $N = N_0 \ee^{-\lambda t} = N_0\,2^{-t/T_{1/2}}$. Keep full precision in the exponent until the final step to avoid exponential amplification of rounding errors.
+  \anshead
+  \tagq{a} 由半衰期与衰变常量关系 $T_{1/2} = \ln 2 / \lambda$，得
+  \[
+    \lambda = \frac{\ln 2}{T_{1/2}}
+    = \frac{0.693\,15}{7.04 \times 10^8\,\mathrm{yr}}
+    = 9.846 \times 10^{-10}\,\mathrm{yr^{-1}}
+    \approx 9.85 \times 10^{-10}\,\mathrm{yr^{-1}}
+    \quad (\text{折合 } 3.12 \times 10^{-17}\,\mathrm{s^{-1}}).
+  \]
+  \tagq{b} 经历时间 $t = 4.55 \times 10^9\,\mathrm{yr}$，由 $N = N_0\, 2^{-t/T_{1/2}}$ 反解初始原子数 $N_0$：
+  \[
+    N_0 = N \ee^{\lambda t} = N \cdot 2^{t / T_{1/2}}
+        = N \cdot 2^{4.55 / 0.704}
+        = N \cdot 2^{6.4631}
+        \approx 88.2\, N.
+  \]
+  \smallskip\noindent\textbf{\color{crimson}【原解勘误注记】}：往年参考答案在 \tagq{b} 步中直接代入了提前舍入的两位有效数字 $\lambda \approx 9.8 \times 10^{-10}\,\mathrm{yr^{-1}}$，算得 $\ee^{9.8 \times 0.455} = \ee^{4.459} \approx 86.4\, N$，因指数放大引入了约 $2\%$ 的截断误差。正确精确值应为 $88.2\, N$。
+\end{exambox}
+
+% --- 4. 2008 Q4 ---
+\begin{exambox}[2008 Q4 · 产生与衰变能]
+  \enhead A reactor produces an unstable isotope of half-life $T_{1/2}$ at a constant rate $R$. \tagq{a} Find the equilibrium population. \tagq{b} How long does it take to reach $50\%$ of that value? \tagq{c} Using parent and daughter atomic rest masses $M_P, M_D$, find the $Q$-values for $\beta^-$ decay, $\beta^+$ decay and K capture:
+  \[
+    {}^{A}_{Z}\mathrm{P} \to {}^{A}_{Z+1}\mathrm{D} + \mathrm{e}^- + \bar{\nu}_{\mathrm{e}}, \qquad
+    {}^{A}_{Z}\mathrm{P} \to {}^{A}_{Z-1}\mathrm{D} + \mathrm{e}^+ + \nu_{\mathrm{e}}, \qquad
+    {}^{A}_{Z}\mathrm{P} + \mathrm{e}^- \to {}^{A}_{Z-1}\mathrm{D} + \nu_{\mathrm{e}}.
+  \]
+  \cnhead 核反应堆以恒定速率 $R$ 产生半衰期为 $T_{1/2}$ 的不稳定同位素。\tagq{a} 求平衡核数。\tagq{b} 从零开始达到平衡值 $50\%$ 需要多长时间？\tagq{c} 用母、子中性原子的静止质量 $M_P, M_D$，分别求 $\beta^-$ 衰变、$\beta^+$ 衰变和 K 层电子俘获（三式如上）的衰变释放能 $Q$ 值。
+  \methodhead Solve $\dot{N} = R - \lambda N$ with $N(0) = 0$. For $Q$-values, start from bare nuclear rest masses and count atomic electrons carefully before converting to neutral atomic masses; positron emission costs $2\me c^2$ in atomic mass units.
+  \anshead
+  \tagq{a} 设衰变常量 $\lambda = \ln 2 / T_{1/2}$，核数 $N(t)$ 满足 $\dv{N}{t} = R - \lambda N$。在 $N(0) = 0$ 下用积分因子法解得
+  \[
+    N(t) = \frac{R}{\lambda}\left(1 - \ee^{-\lambda t}\right).
+  \]
+  当 $t \to \infty$（或 $\dv{N}{t} = 0$）时达到平衡核数：
+  \[
+    N_\infty = \frac{R}{\lambda} = \frac{R T_{1/2}}{\ln 2}.
+  \]
+  \tagq{b} 令 $N(t) = \frac{1}{2} N_\infty$，则
+  \[
+    1 - \ee^{-\lambda t} = \frac{1}{2} \implies \ee^{-\lambda t} = \frac{1}{2} \implies t = \frac{\ln 2}{\lambda} = T_{1/2}.
+  \]
+  即从零积累到平衡值一半所需时间恰好等于一个半衰期 $T_{1/2}$。
+
+  \tagq{c} 设母、子裸核静质量为 $m_P, m_D$，忽略极小的核外电子结合能差与中微子静质量，中性原子静质量为 $M_P = m_P + Z\me$，而子原子核外电子数视衰变道为 $Z \pm 1$：
+  \begin{itemize}
+    \item \textbf{$\beta^-$ 衰变}（$Z_D = Z + 1$，$M_D = m_D + (Z + 1)\me$）：
+      \[
+        Q_{\beta^-} = (m_P - m_D - \me)c^2 = \left[ (m_P + Z\me) - (m_D + (Z+1)\me) \right] c^2 = (M_P - M_D) c^2.
+      \]
+    \item \textbf{$\beta^+$ 衰变}（$Z_D = Z - 1$，$M_D = m_D + (Z - 1)\me$）：
+      \begin{align*}
+        Q_{\beta^+} &= (m_P - m_D - \me)c^2 \\
+        &= \left[ (m_P + Z\me) - (m_D + (Z-1)\me) - 2\me \right] c^2 = (M_P - M_D - 2\me) c^2.
+      \end{align*}
+    \item \textbf{K 层电子俘获（EC）}（$Z_D = Z - 1$，$M_D = m_D + (Z - 1)\me$）：
+      \[
+        Q_{\mathrm{EC}} = (m_P + \me - m_D)c^2 = \left[ (m_P + Z\me) - (m_D + (Z-1)\me) \right] c^2 = (M_P - M_D) c^2.
+      \]
+  \end{itemize}
+  可见 $\beta^+$ 衰变在用中性原子质量表达时必须多扣除 $2\me c^2$（来自新生成的正电子以及母原子多计的一个核外电子）。
+\end{exambox}
+
+% --- 5. 2014 Q4 ---
+\begin{exambox}[2014 Q4 · 核素平衡与释放能（与 2008 Q4 几乎原题重现！）]
+  \enhead \tagq{a} An unstable element of half-life $T_{1/2}$ is produced in a reactor at a constant rate $R$. Find its equilibrium population and the time to reach $50\%$ of it. \tagq{b} In terms of the parent and daughter atomic rest masses $M_P, M_D$, calculate the $Q$-values for $\beta^-$ decay, $\beta^+$ decay and K-shell capture:
+  \[
+    {}^{A}_{Z}\mathrm{P} \to {}^{A}_{Z+1}\mathrm{D} + \mathrm{e}^- + \bar{\nu}_{\mathrm{e}}, \qquad
+    {}^{A}_{Z}\mathrm{P} \to {}^{A}_{Z-1}\mathrm{D} + \mathrm{e}^+ + \nu_{\mathrm{e}}, \qquad
+    {}^{A}_{Z}\mathrm{P} + \mathrm{e}^- \to {}^{A}_{Z-1}\mathrm{D} + \nu_{\mathrm{e}}.
+  \]
+  \cnhead \tagq{a} 半衰期为 $T_{1/2}$ 的不稳定核素在反应堆中以恒定速率 $R$ 生成。求其平衡核数，以及从零达到一半平衡值所需的时间。\tagq{b} 用母、子中性原子的静止质量 $M_P, M_D$，分别计算 $\beta^-$ 衰变、$\beta^+$ 衰变与 K 层电子俘获的释放能 $Q$ 值。
+  \methodhead Balance production against radioactive loss to obtain $N(t) = N_\infty(1 - \ee^{-\lambda t})$. With neutral atomic masses, the positron channel requires subtracting $2\me c^2$. \textbf{Note}: Nearly verbatim recurrence of 2008 Q4!
+  \anshead
+  \noindent\textit{考频提示}：本题与 \textbf{2008 Q4} 几乎完全一致（仅将原 (a)(b) 合并为 (a)），足见“反应堆匀速产生平衡”与“三类 $\beta$ 衰变原子质量 $Q$ 值”是期末考纲的绝对重中之重！
+
+  \tagq{a} 记 $\lambda = \ln 2 / T_{1/2}$，由核数平衡微分方程 $\dv{N}{t} = R - \lambda N$ 及初值 $N(0) = 0$，得
+  \[
+    N(t) = \frac{R}{\lambda}\left(1 - \ee^{-\lambda t}\right) = N_\infty\left(1 - \ee^{-\lambda t}\right), \qquad
+    N_\infty = \frac{R}{\lambda} = \frac{R T_{1/2}}{\ln 2}.
+  \]
+  当 $N(t) / N_\infty = 1/2$ 时，有 $1 - \ee^{-\lambda t} = 1/2 \implies \ee^{-\lambda t} = 1/2$，解得达到 $50\%$ 平衡值的时间为
+  \[
+    t = \frac{\ln 2}{\lambda} = T_{1/2}.
+  \]
+  \tagq{b} 忽略电子结合能差与中微子静质量，由中性原子质量 $M_P = m_P + Z\me$ 与子原子质量 $M_D = m_D + Z_D\me$ 逐道换算（详推见 2008 Q4）：
+  \[
+    Q_{\beta^-} = (M_P - M_D) c^2, \qquad
+    Q_{\mathrm{EC}} = (M_P - M_D) c^2, \qquad
+    Q_{\beta^+} = (M_P - M_D - 2\me) c^2.
+  \]
+\end{exambox}
+
+% --- 6. 2016 Q2 ---
+\begin{exambox}[2016 Q2 · 氯化镭样品]
+  \enhead In 1902 Marie and Pierre Curie isolated one decigram of pure $\mathrm{RaCl_2}$ from uranium material. The radium was $^{226}\mathrm{Ra}$, half-life $1600\,\mathrm{yr}$. Take chlorine to have mass $35.5\,\mathrm{u}$. Find \tagq{a} the initial number of radium nuclei, \tagq{b} their mean lifetime $\tau$ and \tagq{c} the activity $R(t)$ at a later time $t$.
+  \cnhead 1902 年玛丽·居里与皮埃尔·居里从铀矿石中分离出 $0.1\,\mathrm{g}$ 纯氯化镭（$\mathrm{RaCl_2}$），其中镭为半衰期 $1600\,\mathrm{yr}$ 的 $^{226}\mathrm{Ra}$，氯原子质量取 $35.5\,\mathrm{u}$。求：\tagq{a} 初始镭核数；\tagq{b} 它们的平均寿命 $\tau$；\tagq{c} 随后时刻 $t$ 的活度 $R(t)$。
+  \methodhead There is one $\mathrm{Ra}$ atom per $\mathrm{RaCl_2}$ formula unit. The lifetime probability density is $\lambda \ee^{-\lambda t}$, yielding $\tau = 1/\lambda = T_{1/2}/\ln 2$. Convert years to seconds for activity in becquerels.
+  \anshead
+  \tagq{a} 氯化镭（$\mathrm{RaCl_2}$）的摩尔质量为
+  \[
+    M(\mathrm{RaCl_2}) = 226 + 2 \times 35.5 = 297\,\mathrm{g/mol}.
+  \]
+  每个 $\mathrm{RaCl_2}$ 分子单元含 $1$ 个 $^{226}\mathrm{Ra}$ 核，故 $0.1\,\mathrm{g}$ 样品的初始镭核数为
+  \[
+    N_0 = \frac{0.1\,\mathrm{g}}{297\,\mathrm{g/mol}} \times 6.022 \times 10^{23}\,\mathrm{mol^{-1}}
+        \approx 2.03 \times 10^{20}\,\text{个}.
+  \]
+  \tagq{b} 由平均寿命的定义与分部积分：
+  \[
+    \tau = \int_0^\infty t \lambda \ee^{-\lambda t} \dd t = \frac{1}{\lambda} = \frac{T_{1/2}}{\ln 2}
+         = \frac{1600\,\mathrm{yr}}{0.693\,15} \approx 2308\,\mathrm{yr}.
+  \]
+  \tagq{c} 将平均寿命换算为秒（取标准儒略年 $1\,\mathrm{yr} = 3.1558 \times 10^7\,\mathrm{s}$）：
+  \[
+    \tau = 2308.3 \times 3.1558 \times 10^7\,\mathrm{s} \approx 7.284 \times 10^{10}\,\mathrm{s}, \qquad
+    \lambda = \frac{1}{\tau} \approx 1.373 \times 10^{-11}\,\mathrm{s^{-1}}.
+  \]
+  初始活度 $R_0 = \lambda N_0 = 1.373 \times 10^{-11}\,\mathrm{s^{-1}} \times 2.028 \times 10^{20} \approx 2.78 \times 10^9\,\mathrm{Bq}$（若按 $1\,\mathrm{yr} = \pi\times 10^7\,\mathrm{s}$ 则得 $2.80 \times 10^9\,\mathrm{Bq}$）。于是任意时刻 $t$ 的活度为
+  \[
+    R(t) = -\dv{N}{t} = \lambda N_0 \ee^{-\lambda t} \approx 2.78 \times 10^9\, \ee^{-t/\tau}\,\mathrm{Bq}.
+  \]
+  \smallskip\noindent\textbf{\color{crimson}【原解勘误注记】}：往年参考答案在 \tagq{b} 步中误算得 $\tau = 2040\,\mathrm{yr}$，正确结果应为 $1600 / \ln 2 \approx 2308\,\mathrm{yr}$。
+\end{exambox}
+
+% --- 7. 2017 Q2 ---
+\begin{exambox}[2017 Q2 · 三个半衰期]
+  \enhead Reactor by-product $^{239}\mathrm{Pu}$ undergoes alpha decay with half-life $2.4 \times 10^4\,\mathrm{yr}$. Use $1\,\mathrm{yr} = \pi \times 10^7\,\mathrm{s}$. \tagq{a} How many nuclei are in a $2\,\mathrm{mg}$ sample? \tagq{b} What is its activity after $7.2 \times 10^4$ years?
+  \cnhead 核反应堆副产物 $^{239}\mathrm{Pu}$ 经 $\alpha$ 衰变，半衰期为 $2.4 \times 10^4\,\mathrm{yr}$。取 $1\,\mathrm{yr} = \pi \times 10^7\,\mathrm{s}$。\tagq{a} $2\,\mathrm{mg}$ 样品中含有多少个 $^{239}\mathrm{Pu}$ 核？\tagq{b} 经过 $7.2 \times 10^4\,\mathrm{yr}$ 后其活度是多少？
+  \methodhead Notice that the elapsed time is exactly three half-lives ($N = N_0 / 8$). Multiply the remaining population by the decay constant converted to $\mathrm{s^{-1}}$.
+  \anshead
+  \tagq{a} $^{239}\mathrm{Pu}$ 的摩尔质量约为 $239\,\mathrm{g/mol}$，故 $2\,\mathrm{mg} = 2 \times 10^{-3}\,\mathrm{g}$ 样品的初始核数为
+  \[
+    N_0 = \frac{2 \times 10^{-3}\,\mathrm{g}}{239\,\mathrm{g/mol}} \times 6.022 \times 10^{23}\,\mathrm{mol^{-1}}
+        \approx 5.04 \times 10^{18}\,\text{个}.
+  \]
+  \tagq{b} 所经时间 $t = 7.2 \times 10^4\,\mathrm{yr} = 3 \times (2.4 \times 10^4\,\mathrm{yr}) = 3 T_{1/2}$，恰好为三个半衰期，剩余核数为
+  \[
+    N(t) = \frac{N_0}{2^3} = \frac{N_0}{8} \approx 6.30 \times 10^{17}\,\text{个}.
+  \]
+  按题给 $1\,\mathrm{yr} = \pi \times 10^7\,\mathrm{s}$ 计算衰变常量：
+  \[
+    \lambda = \frac{\ln 2}{2.4 \times 10^4 \times \pi \times 10^7\,\mathrm{s}}
+            = \frac{0.693\,15}{7.5398 \times 10^{11}\,\mathrm{s}}
+            \approx 9.193 \times 10^{-13}\,\mathrm{s^{-1}}.
+  \]
+  因此 $7.2 \times 10^4\,\mathrm{yr}$ 后该样品的放射性活度为
+  \[
+    R(t) = \lambda N(t) = 9.193 \times 10^{-13}\,\mathrm{s^{-1}} \times 6.30 \times 10^{17}
+         \approx 5.79 \times 10^5\,\mathrm{Bq} \approx 5.8 \times 10^5\,\mathrm{Bq}.
+  \]
+\end{exambox}
+
+% --- 8. 2019 Q2 ---
+\begin{exambox}[2019 Q2 · 钠的贝塔衰变]
+  \enhead In the beta decay of $^{24}_{11}\mathrm{Na}$ the daughter is $^{24}_{12}\mathrm{Mg}$ and the electron kinetic energy is $2.15\,\mathrm{MeV}$. The respective atomic masses are $23.990\,963\,\mathrm{u}$ and $23.985\,042\,\mathrm{u}$. \tagq{a} Write the nuclear equation. \tagq{b} Find the $Q$-value. \tagq{c} Find the energy of the accompanying neutrino or antineutrino.
+  \cnhead $^{24}_{11}\mathrm{Na}$ 发生 $\beta$ 衰变生成子核 $^{24}_{12}\mathrm{Mg}$，观测到电子动能为 $2.15\,\mathrm{MeV}$，两者中性原子质量分别为 $23.990\,963\,\mathrm{u}$ 与 $23.985\,042\,\mathrm{u}$。\tagq{a} 写出核衰变方程。\tagq{b} 求衰变能 $Q$。\tagq{c} 求伴随中微子或反中微子的能量。
+  \methodhead Atomic masses can be subtracted directly for $\beta^-$ decay. Neglect tiny nuclear recoil and assume no daughter excitation (as in the official key).
+  \anshead
+  \tagq{a} 核电荷数从 $11$ 增至 $12$，属于负 $\beta$ 衰变；由电荷守恒与轻子数守恒，发射一个电子 $\mathrm{e}^-$ 和一个\textbf{电子反中微子} $\bar{\nu}_{\mathrm{e}}$：
+  \[
+    {}^{24}_{11}\mathrm{Na} \longrightarrow {}^{24}_{12}\mathrm{Mg} + \mathrm{e}^- + \bar{\nu}_{\mathrm{e}}.
+  \]
+  \tagq{b} 由负 $\beta$ 衰变的原子质量 $Q$ 值公式~\eqref{eq:29-Q-bm}，直接用母、子中性原子质量相减：
+  \begin{align*}
+    Q &= \left[ M(\ce{^{24}Na}) - M(\ce{^{24}Mg}) \right] c^2 \\
+      &= (23.990\,963 - 23.985\,042)\,\mathrm{u} \times 931.494\,\mathrm{MeV/u} \\
+      &= 0.005\,921 \times 931.494\,\mathrm{MeV} \approx 5.515\,\mathrm{MeV}.
+  \end{align*}
+  \tagq{c} 忽略极微小的 $^{24}\mathrm{Mg}$ 子核反冲动能（仅 $\sim 0.1\,\mathrm{keV}$ 量级），并按考题原解假定子核直接处于基态（无激发能），能量守恒给出反中微子带走的能量：
+  \[
+    E_{\bar{\nu}} = Q - K_{\mathrm{e}} = 5.515\,\mathrm{MeV} - 2.15\,\mathrm{MeV} \approx 3.37\,\mathrm{MeV}.
+  \]
+  \smallskip\noindent\textit{物理补充}：若衰变后子核处于激发能为 $E^*$ 的激发态（实际自然界中 $^{24}\mathrm{Na}$ 主要先衰变至 $^{24}\mathrm{Mg}$ 的 $4.12\,\mathrm{MeV}$ 激发态再发 $\gamma$ 射线），则须从 $Q$ 中进一步扣除 $E^*$；本题题面未给出激发态信息，按基态直达作答并附此说明最为严谨。
+\end{exambox}
+
+% --- 9. 2020 Q2 ---
+\begin{exambox}[2020 Q2 · 双体衰变]
+  \enhead A $^{238}\mathrm{U}$ nucleus initially at rest undergoes $^{238}\mathrm{U} \to {}^{234}\mathrm{Th} + {}^{4}\mathrm{He} + Q$, with $Q = 4.27\,\mathrm{MeV}$. Find the kinetic energies of \tagq{a} the emitted alpha particle and \tagq{b} the recoiling thorium nucleus.
+  \cnhead 初始静止的 $^{238}\mathrm{U}$ 核发生 $\alpha$ 衰变 $^{238}\mathrm{U} \to {}^{234}\mathrm{Th} + {}^{4}\mathrm{He} + Q$，释放衰变能 $Q = 4.27\,\mathrm{MeV}$。求：\tagq{a} 射出 $\alpha$ 粒子（$^{4}\mathrm{He}$ 核）的动能；\tagq{b} 反冲钍--234 核的动能。
+  \methodhead Momentum conservation gives equal momentum magnitudes ($p_\alpha = p_{\mathrm{Th}}$), so nonrelativistic kinetic energies split in inverse proportion to the masses.
+  \anshead
+  因 $Q = 4.27\,\mathrm{MeV} \ll m_\alpha c^2 \approx 3727\,\mathrm{MeV}$，适用非相对论力学。母核初始静止，由动量守恒，出射 $\alpha$ 粒子与反冲 $^{234}\mathrm{Th}$ 核的动量等大反向：$p_\alpha = p_{\mathrm{Th}} = p$。由 $K = p^2 / (2m)$，二者动能之比反比于质量之比：
+  \[
+    \frac{K_\alpha}{K_{\mathrm{Th}}} = \frac{M_{\mathrm{Th}}}{M_\alpha} \approx \frac{234}{4}.
+  \]
+  结合能量守恒 $K_\alpha + K_{\mathrm{Th}} = Q$，直接求得：
+
+  \tagq{a} $\alpha$ 粒子的动能为
+  \[
+    K_\alpha = \frac{M_{\mathrm{Th}}}{M_{\mathrm{Th}} + M_\alpha} Q
+             \approx \frac{234}{238} \times 4.27\,\mathrm{MeV}
+             = 4.198\,\mathrm{MeV} \approx 4.20\,\mathrm{MeV}.
+  \]
+  \tagq{b} 反冲 $^{234}\mathrm{Th}$ 核的动能为
+  \[
+    K_{\mathrm{Th}} = \frac{M_\alpha}{M_{\mathrm{Th}} + M_\alpha} Q
+                    \approx \frac{4}{238} \times 4.27\,\mathrm{MeV}
+                    = 0.0718\,\mathrm{MeV} = 71.8\,\mathrm{keV}.
+  \]
+  \smallskip\noindent\textbf{\color{crimson}【原解勘误注记】}：题干明确给出 $Q = 4.27\,\mathrm{MeV}$，但原参考答案沿用了教材式~(29.3.11) 中的旧值 $Q = 4.26\,\mathrm{MeV}$ 进行代入（算得 $4.19\,\mathrm{MeV}$ 与 $0.0716\,\mathrm{MeV}$）。应严格按题干所给 $4.27\,\mathrm{MeV}$ 计算。
+\end{exambox}
+
+% ============================================================================
+\section{本章核心公式与速记清单}
+\label{sec:29-8}
+% ============================================================================
+
+\begin{lawbox}[第 29 章 核物理 · 考前 5 分钟速记卡]
+  \small
+  \renewcommand{\arraystretch}{1.32}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{主题模块} & \textbf{核心公式与速记要点} \\
+    \midrule
+    核半径与核密度 & $R = r_0 A^{1/3}\;(r_0 \approx 1.2\,\mathrm{fm})$；$\rho_0 \approx 2.3\times 10^{17}\,\mathrm{kg/m^3}$（常量）；$1\,\mathrm{u} = 931.494\,\mathrm{MeV}/c^2$；$\frac{e^2}{4\pi\varepsilon_0} = 1.440\,\mathrm{MeV\cdot fm}$ \\
+    结合能与比结合能 & $B(Z,A) = [Z m(\ce{^1H}) + N\mn - M({}^{A}_{Z}\mathrm{X})]c^2$；铁峰 $^{56}\mathrm{Fe}/^{62}\mathrm{Ni}$ 最高（$B/A \approx 8.79\,\mathrm{MeV}$），双幻核 $^{4}\mathrm{He}$ ($7.07\,\mathrm{MeV}$) 呈尖峰 \\
+    核力与汤川估质量 & 强、短程（$1\text{--}2\,\mathrm{fm}$）、硬心排斥、饱和性、电荷无关；$V_{\mathrm{Y}} = -g^2 \ee^{-r/R_0}/r$，$m_\pi c^2 \sim \hbar c / R_0 \approx 140\,\mathrm{MeV}$ \\
+    SEMF 与最稳定核 & $E_b = a_1 A - a_2 A^{2/3} - a_3 Z^2 A^{-1/3} - a_4(N-Z)^2/A + \delta$；$(15.8, 17.8, 0.71, 23.7)\,\mathrm{MeV}$；最稳定同量异位素 $Z_* = \dfrac{A}{2 + (a_3/2a_4)A^{2/3}} \approx \dfrac{A}{2 + 0.015 A^{2/3}}$ \\
+    核幻数与核磁子 & 幻数：$2, 8, 20, 28, 50, 82, 126$（强自旋--轨道耦合）；$\mu_{\mathrm{N}} = \dfrac{e\hbar}{2\mpart} \approx \dfrac{\mu_{\mathrm{B}}}{1836}$ \\
+    指数衰变与寿命 & $N = N_0 \ee^{-\lambda t}$，$R = \lambda N$（$1\,\mathrm{Ci} = 3.7\times 10^{10}\,\mathrm{Bq}$）；$T_{1/2} = \dfrac{\ln 2}{\lambda}$，$\tau = \dfrac{1}{\lambda} = \dfrac{T_{1/2}}{\ln 2} \approx 1.443 T_{1/2}$ \\
+    匀速产生积累母题 & $\dv{N}{t} = R_p - \lambda N \implies N(t) = \dfrac{R_p}{\lambda}(1 - \ee^{-\lambda t})$；平衡核数 $N_\infty = \dfrac{R_p}{\lambda} = \dfrac{R_p T_{1/2}}{\ln 2}$；达 $50\%$ 时间 $= T_{1/2}$ \\
+    $\alpha$ 衰变反冲与隧穿 & $K_\alpha = \dfrac{M_D}{M_D+M_\alpha}Q \approx \dfrac{A-4}{A}Q$，$K_D \approx \dfrac{4}{A}Q$；$\lambda = f T = \dfrac{v}{2R}\ee^{-G}$，$G \propto (Z-2)/\sqrt{Q_\alpha}$ \\
+    $\beta$ 衰变原子质量 $Q$ 值 & $\beta^-$：$Q_- = (M_P - M_D)c^2$；EC：$Q_{\mathrm{EC}} = (M_P - M_D)c^2$；\textbf{$\beta^+$：$Q_+ = (M_P - M_D - 2\me)c^2$}（必扣 $1.022\,\mathrm{MeV}$！） \\
+    穆斯堡尔无反冲 & 自由核反冲 $E_R = \dfrac{E_\gamma^2}{2Mc^2} \gg \Gamma = \dfrac{\hbar}{\tau}$；晶格束缚使 $E_R \to 0$，相对分辨 $\dfrac{\Gamma}{E_\gamma} \sim 10^{-13}$ \\
+    裂变与热核聚变 & $^{235}\mathrm{U}$ 裂变释能 $\sim 200\,\mathrm{MeV}$（配对能使热中子可诱发 $^{235}\mathrm{U}$ 而非 $^{238}\mathrm{U}$），缓发中子保障可控；太阳 $p\text{-}p$ 链 $4\ce{^1H}\to\ce{^4He}$ 释能 $26.7\,\mathrm{MeV}$；劳森判据 $n\tau \ge 6\times 10^{13}\,\mathrm{s\cdot cm^{-3}}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{lawbox}

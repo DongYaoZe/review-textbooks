@@ -2,7 +2,7 @@
 
 南京大学 · 2026 秋季学期
 
-这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 7 份 PDF。
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 8 份 PDF。
 
 | 编号 | 教材与源码 | 内容 | PDF 下载 |
 | --- | --- | --- | --- |
@@ -11,6 +11,7 @@
 | 03 | [中国近现代史纲要](modern-chinese-history/) | 名词解释、简答题和四道材料题 | [复习手册 · 22 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/03-modern-chinese-history.pdf) |
 | 04 | [概率论与数理统计 · 历年卷](probability-exams/) | 33 套试卷，期中 13 套、期末 20 套 | [题面 · 153 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/04-probability-exams-questions.pdf)<br>[解答 · 147 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/04-probability-exams-solutions.pdf) |
 | 05 | [概率论与数理统计](probability-statistics/) | 第 1–8 章和考前速查附录 | [精讲教材 · 60 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/05-probability-statistics.pdf) |
+| 06 | [大学物理 II · 近代物理](modern-physics/) | 第 22–30 章，含中英对照真题与公式索引 | [标准版 · 296 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/06-modern-physics.pdf) |
 
 ## 阅读建议
 

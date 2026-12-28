@@ -1,0 +1,391 @@
+% !TEX program = xelatex
+% ============================================================================
+% 南京大学 大学物理 II（26秋）近代物理基础 · 自编复习课本样式表
+% 引擎要求：XeLaTeX (TeX Live 2026 / TeXPage 均兼容，零外部字体依赖)
+% ============================================================================
+
+\usepackage[a4paper,left=20mm,right=20mm,top=23mm,bottom=23mm,headheight=24pt,headsep=6mm,footskip=10mm]{geometry}
+
+% ---------- 数学与字体 ----------
+\usepackage{amsmath,mathtools}
+\usepackage{unicode-math}
+\setmainfont{texgyretermes-regular.otf}[
+  BoldFont=texgyretermes-bold.otf,
+  ItalicFont=texgyretermes-italic.otf,
+  BoldItalicFont=texgyretermes-bolditalic.otf
+]
+\setsansfont{texgyreheros-regular.otf}[
+  BoldFont=texgyreheros-bold.otf,
+  ItalicFont=texgyreheros-italic.otf,
+  BoldItalicFont=texgyreheros-bolditalic.otf
+]
+\setmonofont{texgyrecursor-regular.otf}[
+  BoldFont=texgyrecursor-bold.otf
+]
+\setmathfont{texgyretermes-math.otf}
+
+% ---------- 基础排版宏包 ----------
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs,array,multirow,tabularx,colortbl}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{cancel}
+\usepackage{siunitx}
+\usepackage[version=4]{mhchem}
+\usepackage{fontawesome5}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{
+  arrows.meta,
+  calc,
+  positioning,
+  decorations.pathmorphing,
+  decorations.markings,
+  decorations.pathreplacing,
+  patterns,
+  shapes.geometric,
+  shapes.misc,
+  backgrounds,
+  fit,
+  shadings
+}
+\usepackage[most]{tcolorbox}
+\usepackage[
+  colorlinks=true,
+  linkcolor=ink,
+  urlcolor=tealaccent,
+  citecolor=tealaccent,
+  bookmarksnumbered=true,
+  bookmarksopen=true,
+  bookmarksopenlevel=1,
+  pdfstartview=FitH
+]{hyperref}
+\pdfstringdefDisableCommands{%
+  \def\alpha{α}\def\beta{β}\def\gamma{γ}\def\delta{δ}\def\epsilon{ε}\def\zeta{ζ}%
+  \def\eta{η}\def\theta{θ}\def\lambda{λ}\def\mu{μ}\def\nu{ν}\def\pi{π}\def\tau{τ}%
+  \def\Delta{Δ}\def\Omega{Ω}\def\Psi{Ψ}\def\Phi{Φ}\def\Sigma{Σ}\def\Lambda{Λ}%
+  \def\me{m_e}\def\kB{k_B}\def\EF{E_F}\def\kF{k_F}\def\TF{T_F}\def\aB{a_0}%
+  \def\to{->}\def\enspace{ }\def\,{ }\def\quad{ }\def\text#1{#1}\def\mathrm#1{#1}%
+  \def\mathbf#1{#1}\def\vb#1{#1}\def\abs#1{|#1|}%
+}
+
+% ---------- 色彩系统 ----------
+\definecolor{ink}{HTML}{163B54}         % 主深海蓝
+\definecolor{inklight}{HTML}{2B5B7C}    % 浅海蓝
+\definecolor{tealaccent}{HTML}{00685E}  % 主题青绿
+\definecolor{slate}{HTML}{435766}       % 灰蓝辅助色
+\definecolor{amber}{HTML}{B45309}       % 琥珀提示色
+\definecolor{crimson}{HTML}{9F1239}     % 警示深红
+\definecolor{examindigo}{HTML}{312E81}  % 真题靛蓝
+\definecolor{bgice}{HTML}{F1F6FA}       % 定律框浅底
+\definecolor{bgmint}{HTML}{EEF7F5}      % 例题/作业浅底
+\definecolor{bgwarm}{HTML}{FFFBEB}      % 物理图像浅底
+\definecolor{bgpitfall}{HTML}{FFF1F2}   % 易错点浅底
+\definecolor{bgexam}{HTML}{F5F6FC}      % 真题浅底
+\definecolor{linegray}{HTML}{CBD5E1}    % 浅分隔线
+
+% ---------- 全局段落与列表 ----------
+\linespread{1.22}
+\setlength{\parskip}{3pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{2.5em}
+\raggedbottom
+\setlist[itemize]{leftmargin=1.8em, itemsep=2pt, topsep=3pt, parsep=1pt}
+\setlist[enumerate]{leftmargin=2.0em, itemsep=2pt, topsep=3pt, parsep=1pt}
+\captionsetup{
+  font={small},
+  labelfont={bf,color=ink},
+  textfont={color=slate},
+  skip=6pt
+}
+
+% ---------- 页眉与页脚 ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{slate}\leftmark}
+\fancyhead[R]{\footnotesize\sffamily\color{ink}\textbf{大学物理 II · 近代物理基础（26秋）}}
+\fancyfoot[C]{\small\sffamily\bfseries\color{ink}—~\thepage~—}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{ink!35}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\sffamily\bfseries\color{ink}—~\thepage~—}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% ---------- 章节标题样式 ----------
+\ctexset{
+  chapter = {
+    name = {第,章},
+    number = \arabic{chapter},
+    format = \Large\sffamily\bfseries\color{ink},
+    beforeskip = 0pt,
+    afterskip = 14pt,
+    pagestyle = plain,
+  },
+  section = {
+    format = \Large\sffamily\bfseries\color{ink},
+    beforeskip = 16pt plus 4pt minus 2pt,
+    afterskip = 7pt plus 2pt,
+  },
+  subsection = {
+    format = \large\sffamily\bfseries\color{tealaccent},
+    beforeskip = 11pt plus 3pt minus 2pt,
+    afterskip = 4pt plus 1pt,
+  },
+  subsubsection = {
+    format = \normalsize\sffamily\bfseries\color{slate},
+    beforeskip = 8pt plus 2pt minus 1pt,
+    afterskip = 3pt,
+  }
+}
+
+% 自定义精美章首页横幅：\chapterbanner{中文标题}{English Title}{导览摘要}{26秋作业}{Final2考频}
+\newcommand{\chapterbanner}[5]{%
+  \clearpage
+  \refstepcounter{chapter}%
+  \phantomsection
+  \addcontentsline{toc}{chapter}{\protect\numberline{第\thechapter 章}#1}%
+  \markboth{第\,\thechapter\,章\quad #1}{}%
+  \thispagestyle{plain}%
+  \noindent\begin{tikzpicture}
+    \node[
+      draw=ink!28,
+      line width=0.6pt,
+      fill=bgice,
+      rounded corners=6pt,
+      inner sep=0pt,
+      text width=\dimexpr\linewidth-1.2pt\relax
+    ] (card) {%
+      \begin{minipage}{\dimexpr\linewidth-1.2pt\relax}
+        \begin{tikzpicture}
+          \begin{scope}
+            \clip[rounded corners=5.5pt] (0,-0.4cm) rectangle (\linewidth, 2.35cm);
+            \fill[ink] (0,0) rectangle (\linewidth, 2.35cm);
+            \fill[tealaccent] (0,0) rectangle (0.28cm, 2.35cm);
+          \end{scope}
+          % 右侧大号淡水印章号
+          \node[anchor=east, font=\sffamily\bfseries, text=white, opacity=0.14, scale=4.2]
+            at (\linewidth-0.4cm, 1.15cm) {\thechapter};
+          % 左上角标签
+          \node[anchor=north west, font=\sffamily\small\bfseries, text=tealaccent!35!white]
+            at (0.75cm, 2.08cm) {CHAPTER \thechapter \enspace\textbar\enspace PART IV\enspace\textbullet\enspace MODERN PHYSICS};
+          % 中文主标题
+          \node[anchor=west, font=\sffamily\bfseries\fontsize{20}{24}\selectfont, text=white]
+            at (0.75cm, 1.15cm) {第\,\thechapter\,章\quad #1};
+          % 英文副标题
+          \node[anchor=south west, font=\sffamily\normalsize\itshape, text=white!85!bgice]
+            at (0.75cm, 0.25cm) {#2};
+        \end{tikzpicture}
+        \vspace{-2pt}
+        \begin{minipage}{\dimexpr\linewidth-18pt\relax}
+          \vspace{7pt}\hspace*{8pt}%
+          \begin{minipage}{\dimexpr\linewidth-16pt\relax}
+            \small\color{slate}
+            \textbf{\color{ink}\faCompass\enspace 本章导览：}#3\par\vspace{4pt}
+            \textbf{\color{tealaccent}\faTasks\enspace 26秋推荐作业：}#4\hfill
+            \textbf{\color{examindigo}\faAward\enspace Final2 考频：}#5
+          \end{minipage}
+          \vspace{7pt}
+        \end{minipage}
+      \end{minipage}
+    };
+  \end{tikzpicture}\par\vspace{12pt}
+}
+
+% 附录专用章首横幅
+\newcommand{\appendixbanner}[2]{%
+  \clearpage
+  \refstepcounter{chapter}%
+  \phantomsection
+  \addcontentsline{toc}{chapter}{\protect\numberline{附录\thechapter}#1}%
+  \markboth{附录\,\thechapter\quad #1}{}%
+  \thispagestyle{plain}%
+  \noindent\begin{tikzpicture}
+    \begin{scope}
+      \clip[rounded corners=5pt] (0,0) rectangle (\dimexpr\linewidth-0.4pt\relax, 1.85cm);
+      \fill[tealaccent!90!ink] (0,0) rectangle (\dimexpr\linewidth-0.4pt\relax, 1.85cm);
+      \fill[amber!85!white] (0,0) rectangle (0.26cm, 1.85cm);
+    \end{scope}
+    \node[anchor=east, font=\sffamily\bfseries, text=white, opacity=0.15, scale=3.4]
+      at (\dimexpr\linewidth-0.4cm\relax, 0.92cm) {\thechapter};
+    \node[anchor=west, font=\sffamily\bfseries\fontsize{17}{21}\selectfont, text=white]
+      at (0.7cm, 1.15cm) {附录\,\thechapter\quad #1};
+    \node[anchor=south west, font=\sffamily\small\itshape, text=white!85!bgice]
+      at (0.7cm, 0.22cm) {#2};
+  \end{tikzpicture}\par\vspace{12pt}
+}
+
+% ---------- 节标题下方细装饰线 ----------
+\titleformat{\section}
+  {\Large\sffamily\bfseries\color{ink}}
+  {\thesection}{0.7em}{}
+  [\vspace{2pt}{\color{ink!30}\titlerule[0.6pt]}]
+
+% ---------- 核心 tcolorbox 盒子家族 ----------
+\tcbset{
+  commonbox/.style={
+    enhanced,
+    breakable,
+    boxrule=0.6pt,
+    arc=3pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    before skip=8pt plus 2pt,
+    after skip=8pt plus 2pt,
+    fonttitle=\sffamily\bfseries\small,
+    toptitle=3pt, bottomtitle=3pt,
+    lines before break=3,
+  }
+}
+
+% 1. 核心定律与公式框
+\newtcolorbox{lawbox}[1][核心定律]{
+  commonbox,
+  colback=bgice,
+  colframe=ink!55,
+  borderline west={3.2pt}{0pt}{ink},
+  coltitle=white,
+  colbacktitle=ink,
+  title={\faAtom\enspace #1},
+  attach boxed title to top left={yshift=-2mm, xshift=4mm},
+  boxed title style={arc=2.5pt, boxrule=0pt, left=6pt, right=6pt, top=2pt, bottom=2pt}
+}
+
+% 2. 严格推导框
+\newtcolorbox{derivationbox}[1][详细推导]{
+  commonbox,
+  colback=white,
+  colframe=tealaccent!45,
+  borderline west={2.6pt}{0pt}{tealaccent},
+  coltitle=tealaccent,
+  colbacktitle=bgmint,
+  title={\faPenNib\enspace #1},
+}
+
+% 3. 物理图像与竞赛衔接框
+\newtcolorbox{intuitionbox}[1][物理图像与深化]{
+  commonbox,
+  colback=bgwarm,
+  colframe=amber!45,
+  borderline west={3pt}{0pt}{amber},
+  coltitle=amber!90!black,
+  colbacktitle=amber!12,
+  title={\faLightbulb\enspace #1},
+}
+
+% 4. 易错点与考场提醒框
+\newtcolorbox{pitfallbox}[1][考场易错点与提醒]{
+  commonbox,
+  colback=bgpitfall,
+  colframe=crimson!45,
+  borderline west={3pt}{0pt}{crimson},
+  coltitle=crimson,
+  colbacktitle=crimson!10,
+  title={\faExclamationTriangle\enspace #1},
+}
+
+% 5. 课堂例题框
+\newtcolorbox{examplebox}[1][课堂例题]{
+  commonbox,
+  colback=bgmint!55!white,
+  colframe=tealaccent!60,
+  borderline west={3pt}{0pt}{tealaccent},
+  coltitle=white,
+  colbacktitle=tealaccent,
+  title={\faChalkboardTeacher\enspace #1},
+}
+
+% 6. 26秋作业精解框
+\newtcolorbox{hwbox}[1][26秋作业精解]{
+  commonbox,
+  colback=white,
+  colframe=inklight!55,
+  borderline west={3.2pt}{0pt}{inklight},
+  coltitle=white,
+  colbacktitle=inklight,
+  title={\faBookOpen\enspace #1},
+}
+
+% 7. Final2 真题精讲框（英中双语 + 思路 + 详尽解答）
+\newtcolorbox{exambox}[1][Final2 真题精讲]{
+  commonbox,
+  colback=bgexam!65!white,
+  colframe=examindigo!55,
+  borderline west={3.5pt}{0pt}{examindigo},
+  coltitle=white,
+  colbacktitle=examindigo,
+  title={\faGraduationCap\enspace #1},
+}
+
+% ---------- 常用物理与数学快捷宏 ----------
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\vb}[1]{\symbf{#1}}
+\newcommand{\uv}[1]{\hat{\symbf{#1}}}
+\newcommand{\av}[1]{\langle #1 \rangle}
+\newcommand{\bra}[1]{\langle #1 |}
+\newcommand{\ket}[1]{| #1 \rangle}
+\newcommand{\braket}[2]{\langle #1 | #2 \rangle}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+\newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\dv}[2]{\frac{\mathrm{d} #1}{\mathrm{d} #2}}
+\newcommand{\kB}{k_{\mathrm{B}}}
+\newcommand{\me}{m_{\mathrm{e}}}
+\newcommand{\mpart}{m_{\mathrm{p}}}
+\newcommand{\mn}{m_{\mathrm{n}}}
+\newcommand{\EF}{E_{\mathrm{F}}}
+\newcommand{\kF}{k_{\mathrm{F}}}
+\newcommand{\TF}{T_{\mathrm{F}}}
+\newcommand{\aB}{a_0}
+\newcommand{\term}[2]{\textbf{#1}（\textit{#2}）}
+\newcommand{\solhead}{\par\medskip\noindent{\sffamily\bfseries\color{tealaccent}【解】}\enspace}
+\newcommand{\methodhead}{\par\smallskip\noindent{\sffamily\bfseries\color{tealaccent}【思路 / Method】}\enspace}
+\newcommand{\cnhead}{\par\smallskip\noindent{\sffamily\bfseries\color{ink}【中文译文】}\enspace}
+\newcommand{\enhead}{\noindent{\sffamily\bfseries\color{examindigo}【English】}\enspace}
+\newcommand{\anshead}{\par\smallskip\noindent{\sffamily\bfseries\color{examindigo}【详尽解答】}\enspace}
+\newcommand{\tagq}[1]{\textbf{(#1)}\enspace}
+
+% ---------- TikZ 常用粒子与波装饰样式 ----------
+\tikzset{
+  photon/.style={decorate, decoration={snake, amplitude=1.6pt, segment length=5pt}, draw=amber, line width=1pt},
+  gluon/.style={decorate, decoration={coil, amplitude=2.2pt, segment length=3.8pt}, draw=tealaccent, line width=0.9pt},
+  wboson/.style={decorate, decoration={snake, amplitude=1.6pt, segment length=6pt}, draw=crimson, dashed, line width=1pt},
+  fermion/.style={draw=ink, line width=1pt, postaction={decorate}, decoration={markings, mark=at position 0.55 with {\arrow{Stealth[length=5pt]}}}},
+  antifermion/.style={draw=ink, line width=1pt, postaction={decorate}, decoration={markings, mark=at position 0.55 with {\arrowreversed{Stealth[length=5pt]}}}},
+  vecarrow/.style={-{Stealth[length=5pt]}, line width=1pt},
+  axisstyle/.style={-{Stealth[length=5pt]}, draw=slate, line width=0.8pt},
+}
+
+% PGFPlots 统一科研绘图风格
+\pgfplotsset{
+  physplot/.style={
+    grid=major,
+    grid style={dashed, linegray!70},
+    axis line style={slate, line width=0.8pt},
+    tick label style={font=\footnotesize, color=slate},
+    label style={font=\small, color=ink},
+    legend style={font=\footnotesize, draw=linegray, fill=white, fill opacity=0.9, rounded corners=2pt},
+    every axis plot/.append style={line width=1.3pt, smooth},
+  }
+}
+
+% 目录美化
+\titlecontents{chapter}[0em]
+  {\vspace{6pt}\sffamily\bfseries\color{ink}}
+  {\contentslabel{4.2em}}
+  {}
+  {\titlerule*[0.5pc]{.}\contentspage}
+\titlecontents{section}[2.4em]
+  {\small\color{black!85}}
+  {\contentslabel{2.6em}}
+  {}
+  {\titlerule*[0.6pc]{.}\contentspage}
+\setcounter{tocdepth}{2}

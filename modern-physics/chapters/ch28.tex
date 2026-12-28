@@ -1,0 +1,1288 @@
+\chapterbanner{凝聚态物质}{Condensed Matter}
+  {从长程与短程空间序、晶体点阵、密堆积与准晶出发，引入分形几何与豪斯多夫维数，阐明晶体的五类化学键、马德隆结合能与兰纳-琼斯势；以索末菲量子自由电子气模型化解金属比热危机并导出热电子发射规律，最终借布洛赫定理与克罗尼格-彭尼模型揭示固体能带、禁带及金属/绝缘体/半导体的微观起源。}
+  {28.2, 28.3, 28.7（选做）}
+  {与 Ch.\,27 联考金属自由电子模型（2003 Q3(c), 2014 Q3(b)）}
+\label{ch:28}
+
+\noindent 在前几章中，我们从单个原子、分子一路走到多体全同粒子的量子统计。当阿伏伽德罗数量级（$\sim 10^{23}$）的原子或分子因电磁相互作用聚集在一起，使原子间距与原子自身尺度相当时，体系便进入\term{凝聚态}{Condensed Matter}（包括晶态固体、非晶态固体、液体、液晶、准晶以及超流与超导等宏观量子态）。凝聚态物理的核心主题是\textbf{对称性与涌现}（symmetry and emergence）：微观层面只有简单的库仑力与泡利不相容原理，但在宏观多体尺度上却涌现出平移对称、分形标度、金属导电性、能带与禁带等丰富多彩的集体物性。
+
+% ============================================================================
+\section{凝聚态物质中的空间序}
+\label{sec:28.1}
+% ============================================================================
+
+\subsection{长程序与短程序：气、液、晶与非晶的微观图像}
+
+物质不同凝聚态的根本几何区别在于原子（离子或分子）空间排列的有序程度：
+\begin{itemize}
+  \item \textbf{理想气体}：分子间距远大于分子尺度，位置与取向均完全\term{无序}{Disordered}。
+  \item \textbf{液体与非晶态固体（玻璃）}：不存在贯穿宏观尺度的周期性，但围绕任一中心原子，其最近邻原子数目（\term{配位数}{Coordination Number}）与最近邻平均间距均具有明确的特征值，称为\term{短程序}{Short-Range Order, SRO}。20世纪60年代伯纳尔（J.\,D.\,Bernal）提出的硬球随机密堆积模型给出堆积密度约为 $0.637$，略低于理想密堆积晶体的 $0.7405$，较好地抓住了简单液体的几何特征。非晶态固体（如石英玻璃、金属玻璃）可视作动力学“冻结”的过冷液体，仅有短程序而无长程序。
+  \item \textbf{理想晶体}：所有原子（离子或分子）的平衡位置严格固定在周期性晶格上，兼具贯穿宏观尺度的\term{长程位置序}{Long-Range Positional Order}与\term{键指向序}{Bond-Orientational Order}，满足离散平移对称性与特定的旋转/反演对称性。
+\end{itemize}
+
+除空间位置序与指向序外，由带有磁矩或电偶极矩的原子、离子或分子构成的凝聚态物质还可展现\term{磁序}{Magnetic Order}（铁磁、反铁磁、亚铁磁）与\term{电序}{Electric Order}（铁电、反铁电）等内部自由度有序态。
+
+\subsection{布拉维点阵、晶胞与常见立方晶体结构}
+
+描述任意理想晶体的几何结构，可以将其分解为纯数学的周期格点框架与附着于每个格点上的物理实体两部分：
+\begin{equation}
+  \text{晶体结构（Crystal Structure）} = \text{空间点阵（Bravais Lattice）} + \text{基元（Basis）}.
+\end{equation}
+\term{空间点阵}{Bravais Lattice}是三维空间中所有等价格点的集合，任一格点位矢可表示为 $\vb{R} = n_1\vb{a}_1 + n_2\vb{a}_2 + n_3\vb{a}_3$（$n_1,n_2,n_3\in\mathbb{Z}$），其中 $\vb{a}_1,\vb{a}_2,\vb{a}_3$ 为基矢。若所选平行六面体单元仅包含 $1$ 个格点且体积最小，称为\term{原胞}{Primitive Cell}（如维格纳-赛茨原胞）；实际分析中常选取体积更大、但能直观反映晶体宏观对称性的重复单元，称为\term{习惯晶胞}{Conventional Unit Cell}（如体心立方含 $2$ 个格点、面心立方含 $4$ 个格点）。
+
+\begin{derivationbox}[晶体学限制定理：为何周期晶体不允许 5 重旋转对称轴？]
+设晶体具有垂直于纸面的 $n$ 重旋转对称轴（旋转角 $\theta = 2\pi/n$），并设 $A, B$ 为垂直于转轴的晶格平面内最近邻的两个格点，间距为 $a$。
+\begin{enumerate}
+  \item 绕 $B$ 点逆时针旋转 $\theta$ 将 $A$ 映至新格点 $A'$；绕 $A$ 点顺时针旋转 $\theta$ 将 $B$ 映至新格点 $B'$。
+  \item 由平移对称性，向量 $\overrightarrow{B'A'}$ 平行于 $\overrightarrow{AB}$，且其长度必为最近邻间距 $a$ 的整数倍。由简单平面几何：
+  \begin{equation}
+    |\overrightarrow{B'A'}| = a - 2a\cos\theta = m\,a \qquad (m\in\mathbb{Z}) \implies 2\cos\theta = 1 - m \in \mathbb{Z}.
+  \end{equation}
+  \item 因为 $|2\cos\theta| \le 2$，整数 $2\cos\theta$ 仅能取 $\{-2, -1, 0, 1, 2\}$，对应的旋转角 $\theta$ 分别满足：
+  \begin{equation*}
+    \cos\theta \in \left\{-1,\ -\frac{1}{2},\ 0,\ \frac{1}{2},\ 1\right\}
+    \implies n = \frac{2\pi}{\theta} \in \{2,\ 3,\ 4,\ 6,\ 1\}.
+  \end{equation*}
+\end{enumerate}
+故平移周期性严格排除了 $5$ 重、$7$ 重、$8$ 重、$10$ 重等所有其他旋转对称轴！这正是经典晶体学的基础定理，也解释了为何后来 5 重对称衍射峰的发现曾震撼整个物理学界。
+\end{derivationbox}
+
+根据习惯晶胞的边长（$a,b,c$）与夹角（$\alpha,\beta,\gamma$）对称特征，三维周期晶体共有 \textbf{7 大晶系}（Crystal Systems）与 \textbf{14 种布拉维格子}（Bravais Lattices），汇总见表~\ref{tab:28-bravais}。
+
+\begin{table}[htbp]
+  \centering
+  \caption{三维晶体的 7 大晶系与 14 种布拉维点阵（P：简单/初基；I：体心；F：面心；C：底心）}
+  \label{tab:28-bravais}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l l c X@{}}
+    \toprule
+    \textbf{晶系} & \textbf{边长关系} & \textbf{夹角关系} & \textbf{点阵数} & \textbf{布拉维点阵类型及典型实例} \\
+    \midrule
+    三斜（Triclinic）   & $a \neq b \neq c$ & $\alpha \neq \beta \neq \gamma \neq 90^\circ$ & 1 & P（重铬酸钾 $\mathrm{K_2Cr_2O_7}$） \\
+    单斜（Monoclinic）  & $a \neq b \neq c$ & $\alpha = \gamma = 90^\circ \neq \beta$        & 2 & P, C（单斜硫、石膏） \\
+    正交（Orthorhombic）& $a \neq b \neq c$ & $\alpha = \beta = \gamma = 90^\circ$           & 4 & P, C, I, F（$\alpha$-硫、$\mathrm{BaSO_4}$） \\
+    四方（Tetragonal）  & $a = b \neq c$    & $\alpha = \beta = \gamma = 90^\circ$           & 2 & P, I（白锡、金红石 $\mathrm{TiO_2}$） \\
+    三方（Trigonal）    & $a = b = c$       & $\alpha = \beta = \gamma \neq 90^\circ$        & 1 & P/R（方解石、铋、锑） \\
+    六角（Hexagonal）   & $a = b \neq c$    & $\alpha = \beta = 90^\circ,\ \gamma = 120^\circ$ & 1 & P（石墨、石英；加双原子基元成 HCP） \\
+    立方（Cubic）       & $a = b = c$       & $\alpha = \beta = \gamma = 90^\circ$           & 3 & P (SC), I (BCC), F (FCC)（绝大多数金属与卤化物） \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+在立方晶系中，\term{简单立方}{Simple Cubic, SC}、\term{体心立方}{Body-Centered Cubic, BCC}与\term{面心立方}{Face-Centered Cubic, FCC}是最核心的三种模型。若将等价原子视作半径为 $R$ 的刚性硬球，令最近邻球相切，其习惯晶胞（边长 $a$）的几何参数可严格推导如下（图~\ref{fig:28-cubic}）：
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    scale=1.0,
+    cubedge/.style={draw=slate!75, line width=0.8pt},
+    backedge/.style={draw=slate!40, dashed, line width=0.65pt},
+    touchline/.style={draw=crimson, line width=1.1pt, densely dotted},
+    corner/.style={circle, shading=ball, ball color=ink!85, inner sep=0pt, minimum size=0.30cm},
+    body/.style={circle, shading=ball, ball color=amber!90, inner sep=0pt, minimum size=0.34cm},
+    face/.style={circle, shading=ball, ball color=tealaccent!85, inner sep=0pt, minimum size=0.32cm},
+  ]
+    % ---------- 1. SC ----------
+    \begin{scope}[x={(1.8cm,0cm)}, y={(0.72cm,0.58cm)}, z={(0cm,1.8cm)}]
+      % Back edges
+      \draw[backedge] (0,1,0) -- (1,1,0) (0,1,0) -- (0,1,1) (0,0,0) -- (0,1,0);
+      % Back corner
+      \node[corner] at (0,1,0) {};
+      \node[corner] at (1,1,0) {};
+      \node[corner] at (0,1,1) {};
+      \node[corner] at (1,1,1) {};
+      % Front & outer edges
+      \draw[cubedge] (0,0,0) -- (1,0,0) -- (1,0,1) -- (0,0,1) -- cycle;
+      \draw[cubedge] (1,0,0) -- (1,1,0) -- (1,1,1) -- (1,0,1);
+      \draw[cubedge] (0,0,1) -- (0,1,1) -- (1,1,1);
+      % Touching highlight along front bottom edge
+      \draw[touchline] (0,0,0) -- (1,0,0);
+      % Front corners
+      \node[corner] at (0,0,0) {};
+      \node[corner] at (1,0,0) {};
+      \node[corner] at (0,0,1) {};
+      \node[corner] at (1,0,1) {};
+      \node[font=\footnotesize, color=crimson] at (0.5,0,-0.17) {$a=2R$};
+      \node[align=center, font=\footnotesize, color=ink] at (0.55,0,-0.62)
+        {\textbf{简单立方 (SC)}\\$Z=1,\ \mathrm{CN}=6$\\$\eta=\pi/6\approx 52.4\%$};
+    \end{scope}
+
+    % ---------- 2. BCC ----------
+    \begin{scope}[xshift=4.9cm, x={(1.8cm,0cm)}, y={(0.72cm,0.58cm)}, z={(0cm,1.8cm)}]
+      % Back edges
+      \draw[backedge] (0,1,0) -- (1,1,0) (0,1,0) -- (0,1,1) (0,0,0) -- (0,1,0);
+      % Body diagonal touching line
+      \draw[touchline] (0,0,0) -- (1,1,1);
+      % Back corners
+      \node[corner] at (0,1,0) {};
+      \node[corner] at (1,1,0) {};
+      \node[corner] at (0,1,1) {};
+      \node[corner] at (1,1,1) {};
+      % Body center
+      \node[body] at (0.5,0.5,0.5) {};
+      % Front & outer edges
+      \draw[cubedge] (0,0,0) -- (1,0,0) -- (1,0,1) -- (0,0,1) -- cycle;
+      \draw[cubedge] (1,0,0) -- (1,1,0) -- (1,1,1) -- (1,0,1);
+      \draw[cubedge] (0,0,1) -- (0,1,1) -- (1,1,1);
+      % Front corners
+      \node[corner] at (0,0,0) {};
+      \node[corner] at (1,0,0) {};
+      \node[corner] at (0,0,1) {};
+      \node[corner] at (1,0,1) {};
+      \node[font=\footnotesize, color=crimson] at (0.52,0,-0.17) {$\sqrt{3}\,a=4R$};
+      \node[align=center, font=\footnotesize, color=ink] at (0.55,0,-0.62)
+        {\textbf{体心立方 (BCC)}\\$Z=2,\ \mathrm{CN}=8$\\$\eta=\sqrt{3}\pi/8\approx 68.0\%$};
+    \end{scope}
+
+    % ---------- 3. FCC ----------
+    \begin{scope}[xshift=9.8cm, x={(1.8cm,0cm)}, y={(0.72cm,0.58cm)}, z={(0cm,1.8cm)}]
+      % Back edges
+      \draw[backedge] (0,1,0) -- (1,1,0) (0,1,0) -- (0,1,1) (0,0,0) -- (0,1,0);
+      % Back corners & back face center
+      \node[corner] at (0,1,0) {};
+      \node[corner] at (1,1,0) {};
+      \node[corner] at (0,1,1) {};
+      \node[corner] at (1,1,1) {};
+      \node[face] at (0.5,1,0.5) {};
+      % Side/bottom/top face centers
+      \node[face] at (0,0.5,0.5) {};
+      \node[face] at (0.5,0.5,0) {};
+      \node[face] at (0.5,0.5,1) {};
+      \node[face] at (1,0.5,0.5) {};
+      % Front & outer edges
+      \draw[cubedge] (0,0,0) -- (1,0,0) -- (1,0,1) -- (0,0,1) -- cycle;
+      \draw[cubedge] (1,0,0) -- (1,1,0) -- (1,1,1) -- (1,0,1);
+      \draw[cubedge] (0,0,1) -- (0,1,1) -- (1,1,1);
+      % Front face diagonal touching line
+      \draw[touchline] (0,0,0) -- (1,0,1);
+      % Front face center & front corners
+      \node[face] at (0.5,0,0.5) {};
+      \node[corner] at (0,0,0) {};
+      \node[corner] at (1,0,0) {};
+      \node[corner] at (0,0,1) {};
+      \node[corner] at (1,0,1) {};
+      \node[font=\footnotesize, color=crimson] at (0.52,0,-0.17) {$\sqrt{2}\,a=4R$};
+      \node[align=center, font=\footnotesize, color=ink] at (0.55,0,-0.62)
+        {\textbf{面心立方 (FCC)}\\$Z=4,\ \mathrm{CN}=12$\\$\eta=\sqrt{2}\pi/6\approx 74.0\%$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{三种常见立方布拉维习惯晶胞（SC、BCC、FCC）。深蓝球表示顶角原子，琥珀球表示体心原子，青绿球表示面心原子，红色点线标出硬球最近邻相切方向。}
+  \label{fig:28-cubic}
+\end{figure}
+
+\begin{derivationbox}[SC、BCC、FCC 晶胞原子数、最近邻间距与致密度推导]
+按照周期边界共享权重：每个顶角原子由 $8$ 个相邻晶胞共享（权重 $1/8$），每个面心原子由 $2$ 个晶胞共享（权重 $1/2$），体心原子独属本晶胞（权重 $1$）。记致密度（堆积因子）$\eta \equiv \frac{Z \cdot \frac{4}{3}\pi R^3}{a^3}$：
+\begin{enumerate}
+  \item \textbf{简单立方（SC）}：顶角 $8$ 个原子，故 $Z = 8\times \frac{1}{8} = 1$。最近邻沿立方体棱相切，$d_{\mathrm{nn}} = a = 2R$，任一顶角沿 $\pm x,\pm y,\pm z$ 各有 $1$ 个最近邻，配位数 $\mathrm{CN} = 6$。致密度：
+  \begin{equation}
+    \eta_{\mathrm{SC}} = \frac{1 \times \frac{4}{3}\pi R^3}{(2R)^3} = \frac{\pi}{6} \approx 52.36\%.
+  \end{equation}
+  自然界中单质极少采用如此空旷的 SC 结构（仅 $\alpha$-钋 Po 属此例）。
+  \item \textbf{体心立方（BCC）}：$Z = 8\times\frac{1}{8} + 1 = 2$。体心原子与 $8$ 个顶角原子沿体对角线相切，故 $\sqrt{3}\,a = 4R \implies d_{\mathrm{nn}} = 2R = \frac{\sqrt{3}}{2}a$，配位数 $\mathrm{CN} = 8$。致密度：
+  \begin{equation}
+    \eta_{\mathrm{BCC}} = \frac{2 \times \frac{4}{3}\pi R^3}{(4R/\sqrt{3})^3} = \frac{\sqrt{3}\,\pi}{8} \approx 68.02\%.
+  \end{equation}
+  典型金属有 $\mathrm{Li, Na, K}, \alpha\text{-}\mathrm{Fe, W, Cr}$。
+  \item \textbf{面心立方（FCC）}：$Z = 8\times\frac{1}{8} + 6\times\frac{1}{2} = 4$。面心原子与该面 $4$ 个顶角沿面对角线相切，故 $\sqrt{2}\,a = 4R \implies d_{\mathrm{nn}} = 2R = \frac{\sqrt{2}}{2}a$。以原点顶角为中心，在 $xy, yz, zx$ 三个坐标面内各有 $4$ 个面心原子处于最近邻距离 $\frac{\sqrt{2}}{2}a$ 处，故配位数 $\mathrm{CN} = 12$。致密度：
+  \begin{equation}
+    \eta_{\mathrm{FCC}} = \frac{4 \times \frac{4}{3}\pi R^3}{(4R/\sqrt{2})^3} = \frac{\sqrt{2}\,\pi}{6} = \frac{\pi}{3\sqrt{2}} \approx 74.05\%.
+  \end{equation}
+  典型金属有 $\mathrm{Cu, Ag, Au, Al, Pb, Ni}$ 以及固态惰性气体与 $\mathrm{C}_{60}$ 晶体。
+\end{enumerate}
+\end{derivationbox}
+
+\textbf{密堆积与六角密排（HCP）}：将全同硬球在二维平面上排成最紧密的六角层（记作 $A$ 层），每个球周围有 $6$ 个近邻，层内出现两套交错的三角形凹位（记作 $B$ 位与 $C$ 位）。将第二层密排球置于 $B$ 位后，第三层有两种等价密排选择：
+\begin{itemize}
+  \item 若第三层落回 $A$ 位正上方，形成 $ABABAB\cdots$ 两层周期堆垛，即\term{六角密排}{Hexagonal Close-Packed, HCP}结构（如 $\mathrm{Mg, Zn, Ti, Be}$），其理想六角晶胞轴比 $c/a = \sqrt{8/3} \approx 1.633$；
+  \item 若第三层置于 $C$ 位，形成 $ABCABC\cdots$ 三层周期堆垛，几何上恰好等价于沿着 $[111]$ 体对角线方向堆叠的 \textbf{FCC} 结构！
+\end{itemize}
+FCC 与 HCP 拥有完全相同的配位数 $\mathrm{CN} = 12$ 与理论最高全同球体填充密度 $\eta_{\max} = \frac{\sqrt{2}\pi}{6} \approx 74.05\%$（即著名的开普勒猜想，已由黑尔斯于 1998 年严格证明）。
+
+\begin{pitfallbox}[辨析：NaCl、CsCl 结构切勿与单质 FCC、BCC 混淆]
+复式晶体（如离子晶体）必须用“布拉维点阵 $+$ 基元”来识别：
+\begin{itemize}
+  \item \textbf{岩盐型（$\mathrm{NaCl}$）}：由 $\mathrm{Na}^+$ 构成的 FCC 子晶格与 $\mathrm{Cl}^-$ 构成的 FCC 子晶格沿棱偏移 $a/2$ 相互套构而成，属于 \textbf{FCC 点阵 $+$ 双离子基元}（一个晶胞含 $4$ 对 $\mathrm{NaCl}$），每个 $\mathrm{Na}^+$ 周围有 $6$ 个最近邻 $\mathrm{Cl}^-$（配位数 $6$）。
+  \item \textbf{氯化铯型（$\mathrm{CsCl}$）}：$\mathrm{Cs}^+$ 位于立方体顶角，$\mathrm{Cl}^-$ 位于立方体中心。因顶角与体心离子种类不同、并非平移等价格点，它不是 BCC 布拉维点阵，而是 \textbf{SC 点阵 $+$ 双离子基元}（一个晶胞含 $1$ 对 $\mathrm{CsCl}$），配位数为 $8$。许多教材与课件沿袭习惯按配位几何简称为“bcc 型离子晶体”，解题时务必清楚其晶胞离子对数 $Z=1$ 与配位数 $\mathrm{CN}=8$！
+\end{itemize}
+\end{pitfallbox}
+
+\subsection{介于晶态与无序态之间：液晶与准晶}
+
+\textbf{液晶（Liquid Crystals）}由各向异性的棒状或盘状有机分子构成，在特定温度或浓度区间呈现兼具液体流动性与晶体光学各向异性的中间相：
+\begin{enumerate}
+  \item \term{向列相}{Nematic Phase}：分子质心完全位置无序（像普通液体），但分子长轴趋向沿某一共同指向矢 $\uv{n}$ 平行排列，呈现长程指向序（取向夹角 $\theta$ 满足平均指向度 $0 < \av{\cos\theta} \le 1$，更严格地采用二阶勒让德序参量 $S = \frac{1}{2}\av{3\cos^2\theta - 1} \in (0,1]$）。
+  \item \term{近晶相}{Smectic Phase}：除长程指向序外，分子质心还沿层法向出现一维周期性分层排列，兼具部分位置序（层内为二维液体）。
+  \item \term{胆甾相}{Cholesteric Phase}：由手性分子构成，每一薄层内部呈向列相指向序，但相邻各层的指向矢围绕垂直于层面的螺旋轴均匀扭转，形成具有宏观螺距的螺旋结构（可产生布拉格选择性反射，呈现随温度变色的结构色）。
+\end{enumerate}
+
+\textbf{准晶（Quasicrystals）}是 20 世纪末凝聚态物理的里程碑式发现。它们\textbf{没有周期性平移对称性，却拥有长程键指向序与准周期平移序}，从而合法地呈现出经典晶体学所禁止的 5 重、8 重、10 重与 12 重旋转对称性！准晶的发现交汇于数学、计算机模拟与实验三条独立线索：
+\begin{itemize}
+  \item \textbf{一维斐波那契准晶与黄金分割}：用短键 $S$ 与长键 $L$ 按代换规则 $S \to L$、$L \to LS$ 迭代生成一维序列：$F_0 = S$，$F_1 = L$，$F_2 = LS$，$F_3 = LSL$，$F_4 = LSLLS$，$F_5 = LSLLSLSL,\dots$，每级序列的键数依次构成斐波那契数列 $1,1,2,3,5,8,13,\dots$（满足 $F_n = F_{n-1} + F_{n-2}$）。序列的自相似性要求单次代换（$L\to LS,\ S\to L$）后长短键长度之比保持不变，即：
+  \begin{equation}
+    \frac{L + S}{L} = \frac{L}{S} \implies \left(\frac{L}{S}\right)^2 - \frac{L}{S} - 1 = 0 \implies \tau = \frac{L}{S} = \frac{1 + \sqrt{5}}{2} \approx 1.61803.
+  \end{equation}
+  正因 $\tau$ 为无理数，序列永不周期重复，却具有尖锐的衍射斑点——这源于类似函数 $f(x) = \cos x + \cos(\pi x)$ 中无公度（incommensurate）周期叠加所体现的\term{准周期性}{Quasi-Periodicity}。
+  \item \textbf{二维彭罗斯拼图与三维二十面体准晶}：英国数学物理学家彭罗斯（R.\,Penrose）于 1974 年发现仅用内角分别为 $36^\circ$（瘦菱形）与 $72^\circ$（胖菱形）的两种菱形按匹配规则即可无隙、非周期地铺满整个二维平面，且呈现 5 重旋转对称与自相似性。1984 年，以色列科学家谢赫特曼（D.\,Shechtman，2011 年诺贝尔化学奖）在急冷淬火的铝锰合金（$\mathrm{Al\text{-}Mn}$）中观测到清晰的十重/五重对称电子衍射图样，证实了三维二十面体相准晶的真实存在，随后莱维恩（D.\,Levine）与斯丹哈特（P.\,J.\,Steinhardt）建立了系统的准晶理论。
+\end{itemize}
+
+% ============================================================================
+\section{豪斯多夫维数和分形}
+\label{sec:28.2}
+% ============================================================================
+
+在凝聚态物理中，体系的空间维度决定着电子态密度、相变临界行为与输运性质。除常见的三维块体材料外，人们还广泛研究二维体系（如 MOSFET 半导体反型层中的二维电子气、半导体异质结量子阱、液氦表面的维格纳电子晶体、铜氧化物高温超导体的 $\mathrm{CuO_2}$ 平面）、准一维体系（量子线、聚乙炔高分子链）以及零维体系（量子点、超细纳米微粒）。而在自然界和临界现象中，还存在着一类具有精细自相似结构、常规整数维度无法刻画的几何对象——\term{分形}{Fractal}。
+
+\subsection{标度不变性与豪斯多夫维数的定义}
+
+考察一个常规几何体：将长度为 $1$ 的线段用尺长 $\varepsilon$ 测量，所需尺段数 $N(\varepsilon) = \varepsilon^{-1}$；将单位正方形用边长 $\varepsilon$ 的小方格覆盖，所需数目 $N(\varepsilon) = \varepsilon^{-2}$；将单位立方体用边长 $\varepsilon$ 的小立方体覆盖，所需数目 $N(\varepsilon) = \varepsilon^{-3}$。一般地，对嵌入欧氏空间的 $d$ 维有界集合，当覆盖尺度 $\varepsilon \to 0$ 时，所需最少覆盖单元（球或盒子）数目满足幂律标度 $N(\varepsilon) \sim \varepsilon^{-d}$。将此关系推广至非整数维，便得到分形维数的核心定义：
+
+\begin{lawbox}[豪斯多夫维数（容量维数 / 相似维数）]
+\begin{enumerate}
+  \item \textbf{容量维数（盒计数维数）}：用半径（或边长）为 $\varepsilon$ 的 $d$ 维球（或方盒）覆盖有界集合，记所需最小数目为 $N(\varepsilon)$，定义其\term{豪斯多夫维数}{Hausdorff Dimension}（亦称容量维数或分形维数）为：
+  \begin{equation}
+    d_H \equiv \lim_{\varepsilon \to 0} \frac{\ln N(\varepsilon)}{\ln(1/\varepsilon)}.
+    \label{eq:28-hausdorff-cap}
+  \end{equation}
+  \item \textbf{严格自相似分形的相似维数}：若一分形图形可精确分解为 $N$ 个彼此互不重叠的缩影，每个缩影与原图形相似且线性缩小倍数为 $s$（缩放比 $r = 1/s < 1$），则自相似标度律 $N = s^{d_H} = r^{-d_H}$ 直接给出：
+  \begin{equation}
+    d_H = \frac{\ln N}{\ln s} = \frac{\ln N}{\ln(1/r)}.
+    \label{eq:28-hausdorff-sim}
+  \end{equation}
+\end{enumerate}
+\end{lawbox}
+
+\begin{intuitionbox}[测度视角理解非整数维]
+为何科赫曲线（见下文）的维数介于 $1$ 和 $2$ 之间？若用 $1$ 维长度去度量它，其总长度发散至 $+\infty$；若用 $2$ 维面积去度量它，它毕竟只是一条无厚度的曲线，面积恒为 $0$。豪斯多夫证明：对于任意分形，总存在一个唯一的临界指数 $d_H$，当测试维数 $d < d_H$ 时其 $d$ 维测度为 $\infty$，当 $d > d_H$ 时其 $d$ 维测度为 $0$，唯有恰好取 $d = d_H$ 时，其广义测度才可能是有限非零值！这种“标尺跨过临界维数发生 $\infty \to 0$ 突变”的临界指数，正是分形维数的深刻数学本质。
+\end{intuitionbox}
+
+\subsection{四大经典分形的严格推导}
+
+\begin{enumerate}
+  \item \textbf{康托尔集（Cantor Set，1883）}：取区间 $[0,1]$，三等分后剔除中间开区间 $(1/3, 2/3)$，对余下两段无限重复此操作。每步迭代将图形分解为 $N=2$ 个缩放比 $r=1/3$（$s=3$）的自相似子集，故：
+  \begin{equation}
+    d_H = \frac{\ln 2}{\ln 3} \approx 0.6309.
+  \end{equation}
+  第 $n$ 步剩余总长度为 $(2/3)^n \xrightarrow{n\to\infty} 0$（挖去开区间总长为 $\sum_{k=1}^{\infty} 2^{k-1}/3^k = 1$），但康托尔集仍含不可数无穷多点（与 $[0,1]$ 等势），是典型的“无限空化病态集合”。
+
+  \item \textbf{科赫曲线与科赫雪花（Koch Curve / Snowflake，1904）}：取单位线段，三等分后以中段为底向外作等边三角形并移除底边（$1$ 段变为 $4$ 段，每段长 $1/3$），对每段无限迭代（图~\ref{fig:28-fractals} 左）。单次迭代得到 $N=4$ 个缩放比 $r=1/3$（$s=3$）的自相似缩影，故：
+  \begin{equation}
+    d_H = \frac{\ln 4}{\ln 3} \approx 1.2619.
+  \end{equation}
+  科赫曲线处处连续却处处不可导，第 $n$ 级总长为 $(4/3)^n \to \infty$。若将 $3$ 条科赫曲线首尾拼成边长 $L$ 的等边三角形，便得到\textbf{科赫雪花}：其周长 $P_n = 3L(4/3)^n \to \infty$，然而所围面积却收敛于有限值！设初始三角形面积 $A_0 = \frac{\sqrt{3}}{4}L^2$，第 $1$ 步新增 $3$ 个面积为 $A_0/9$ 的小三角形，此后每步新增三角形数目乘以 $4$、单个面积除以 $9$，因此总面积为几何级数：
+  \begin{equation}
+    A_\infty = A_0 + 3\cdot\frac{A_0}{9}\sum_{k=0}^{\infty}\left(\frac{4}{9}\right)^k
+    = A_0\left(1 + \frac{1/3}{1 - 4/9}\right) = \frac{8}{5}A_0 = \frac{2\sqrt{3}}{5}L^2.
+  \end{equation}
+  有限面积内竟可圈出无限长边界，这是分形几何最令人惊叹的反直觉性质之一。
+
+  \item \textbf{谢尔宾斯基垫片与地毯（Sierpinski Gasket \& Carpet）}：将正三角形各边二等分分成 $4$ 个全等小正三角形，挖去中央倒置三角形并无限迭代（图~\ref{fig:28-fractals} 右），有 $N=3, s=2$，故 $d_H = \frac{\ln 3}{\ln 2} \approx 1.5850$（详证见作业~28.2）。若从正方形出发每边三等分挖去中央 $1$ 格留 $8$ 格，即得\textbf{谢尔宾斯基地毯}，$N=8, s=3 \implies d_H = \frac{\ln 8}{\ln 3} \approx 1.8928$。类似地，三维四棱锥形谢尔宾斯基垫片每步保留 $5$ 个 $1/2$ 缩影，其分形维数为 $\ln 5/\ln 2 \approx 2.3219$。
+
+  \item \textbf{门格海绵（Menger Sponge，亦称谢尔宾斯基海绵）}：将实心正方体各棱三等分切成 $3^3=27$ 个小正方体，挖去最中心 $1$ 块与 $6$ 个面心共 $7$ 块，保留 $N=20$ 个缩放比 $r=1/3$（$s=3$）的小立方体并无限迭代，得 $d_H = \frac{\ln 20}{\ln 3} \approx 2.7268$（详证见作业~28.3）。其体积 $(20/27)^n \to 0$ 而总表面积发散至 $\infty$。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    % ---------- Left: Koch curve iterations n=0,1,2 ----------
+    \begin{scope}[xshift=0cm]
+      % n=0
+      \draw[ink, line width=1.1pt] (0, 4.35) -- (5.4, 4.35);
+      \node[anchor=west, font=\footnotesize, color=slate] at (0, 4.62)
+        {$n=0\ (N=1,\ r=1)$};
+
+      % n=1
+      \draw[ink, line width=1.1pt] (0, 2.35)
+        -- ++(0:1.8) -- ++(60:1.8) -- ++(-60:1.8) -- ++(0:1.8);
+      \node[anchor=west, font=\footnotesize, color=slate] at (0, 3.62)
+        {$n=1\ (r=1/3)$};
+
+      % n=2 (16 exact segments of length 0.6cm)
+      \draw[tealaccent, line width=1.05pt] (0, 0.25)
+        -- ++(0:0.6) -- ++(60:0.6) -- ++(-60:0.6) -- ++(0:0.6)
+        -- ++(60:0.6) -- ++(120:0.6) -- ++(0:0.6) -- ++(60:0.6)
+        -- ++(-60:0.6) -- ++(0:0.6) -- ++(-120:0.6) -- ++(-60:0.6)
+        -- ++(0:0.6) -- ++(60:0.6) -- ++(-60:0.6) -- ++(0:0.6);
+      \node[anchor=west, font=\footnotesize, color=tealaccent] at (0, 1.72)
+        {$n=2\ (r=1/9)$};
+
+      \node[align=center, font=\footnotesize, color=ink] at (2.7, -0.50)
+        {\textbf{科赫曲线（Koch Curve）}\\$d_H = \dfrac{\ln 4}{\ln 3} \approx 1.262$};
+    \end{scope}
+
+    % ---------- Right: Sierpinski gasket n=2 ----------
+    \begin{scope}[xshift=7.2cm, yshift=0.25cm]
+      % Outer equilateral triangle of side L=5.2cm, height = 4.503cm
+      \coordinate (A) at (0, 0);
+      \coordinate (B) at (5.2, 0);
+      \coordinate (C) at (2.6, 4.5033);
+
+      \fill[ink!85] (A) -- (B) -- (C) -- cycle;
+
+      % n=1 central inverted white triangle
+      \fill[white] (2.6, 0) -- (1.3, 2.2517) -- (3.9, 2.2517) -- cycle;
+
+      % n=2 three inverted white triangles
+      % Bottom-left subtriangle: (0,0), (2.6,0), (1.3, 2.2517)
+      \fill[white] (1.3, 0) -- (0.65, 1.1258) -- (1.95, 1.1258) -- cycle;
+      % Bottom-right subtriangle: (2.6,0), (5.2,0), (3.9, 2.2517)
+      \fill[white] (3.9, 0) -- (3.25, 1.1258) -- (4.55, 1.1258) -- cycle;
+      % Top subtriangle: (1.3, 2.2517), (3.9, 2.2517), (2.6, 4.5033)
+      \fill[white] (2.6, 2.2517) -- (1.95, 3.3775) -- (3.25, 3.3775) -- cycle;
+
+      % Subtle outline & highlight one r=1/2 self-similar copy
+      \draw[ink, line width=0.6pt] (A) -- (B) -- (C) -- cycle;
+      \draw[amber, dashed, line width=1.1pt]
+        (1.3, 2.2517) -- (3.9, 2.2517) -- (2.6, 4.5033) -- cycle;
+      \node[anchor=west, font=\footnotesize, color=amber!90!black] at (3.65, 3.55)
+        {缩影：$r=1/2$};
+      \draw[-{Stealth[length=4pt]}, amber, line width=0.8pt] (3.62, 3.50) -- (3.25, 3.35);
+
+      \node[align=center, font=\footnotesize, color=ink] at (2.6, -0.75)
+        {\textbf{谢尔宾斯基垫片（$n=2$）}\\$N=3,\ s=2 \implies d_H = \dfrac{\ln 3}{\ln 2} \approx 1.585$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{严格自相似分形示例。左：科赫曲线 $n=0,1,2$ 级迭代；右：谢尔宾斯基垫片第 $2$ 级迭代，虚框标出 $3$ 个缩放比为 $1/2$ 的自相似单元之一。}
+  \label{fig:28-fractals}
+\end{figure}
+
+\subsection{自然界中的统计分形}
+
+真实物理体系不存在无限精细的数学迭代（向下受原子尺度截断，向上受宏观样品尺寸截断），但在跨越多数量级的中间标度区间内，众多自然与实验现象呈现出\term{统计自相似性}{Statistical Self-Similarity}：
+\begin{itemize}
+  \item \textbf{海岸线与地理分形}：曼德勃罗（B.\,Mandelbrot）发现用不同步长 $\varepsilon$ 丈量蜿蜒海岸线时，测得总长按幂律发散 $L(\varepsilon) = N(\varepsilon)\varepsilon \propto \varepsilon^{1 - d_H}$（如大不列颠西海岸 $d_H \approx 1.25$）；分形山脉与云朵边界同样服从统计标度律。
+  \item \textbf{凝聚态生长与临界团簇}：扩散受限凝聚（Diffusion-Limited Aggregation, DLA，二维团簇 $d_H \approx 1.71$）、电化学枝晶沉积、高粘液体中的粘滞指（viscous fingers）、电介质高压击穿闪电通道、渗流相变（percolation）临界集团、多孔介质与金属裂纹、以及生物体的血管网络与蕨类植物叶片。
+\end{itemize}
+
+% ============================================================================
+\section{晶体中的键}
+\label{sec:28.3}
+% ============================================================================
+
+晶体之所以能稳定凝聚，归根结底源于原子核与电子之间的电磁相互作用以及量子力学（泡利不相容原理与交换作用）的协同效应。衡量固体结合强度的核心物理量是\term{内聚能}{Cohesive Energy}（结合能），定义为将晶体完全拆解为彼此相距无穷远的孤立组分（中性原子或正负离子）所需的能量，典型量级为 $10^{-2}\text{--}10^{1}\,\mathrm{eV}$。
+
+\subsection{五类典型晶体化学键对比}
+
+按照成键电子的分布特征与主导作用力，晶体主要分为五类，系统对比见表~\ref{tab:28-bonds}。
+
+\begin{table}[htbp]
+  \centering
+  \caption{五类典型晶体的结合机制、内聚能标度与代表性物理性质对比}
+  \label{tab:28-bonds}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{4.3cm} c >{\raggedright\arraybackslash}p{2.9cm} X@{}}
+    \toprule
+    \textbf{晶体类型} & \textbf{主导成键机制} & \textbf{内聚能 (eV)} & \textbf{典型实例} & \textbf{核心物理性质} \\
+    \midrule
+    \textbf{离子晶体} & 满壳层正负离子库仑吸引（$f\propto 1/r^2$）$+$ 泡利排斥 & $6\text{--}10$ & $\mathrm{NaCl, CsCl, LiF, KBr}$ & 熔点较高（$1000\text{--}2000\,\mathrm{K}$）、硬而脆、可见光透明、强吸收红外、固态绝缘、溶于极性溶剂 \\
+    \textbf{共价晶体} & 价电子定域共享，强饱和性与强方向性 & $4\text{--}8$ & 金刚石 $\mathrm{C, Si, Ge, SiC, ZnS}$ & 极硬、熔点极高、绝缘体（金刚石）或本征半导体（$\mathrm{Si, Ge}$） \\
+    \textbf{金属晶体} & 正离子实与离域自由电子“海洋”的静电吸引，无方向性 & $1\text{--}5$ & $\mathrm{Na, Cu, Ag, Fe, Al}$ & 优良导电导热性、延展性强、不透明且具金属光泽 \\
+    \textbf{分子晶体} & 范德瓦尔斯力：非极性感应偶极（$U\propto -1/r^6, f\propto 1/r^7$）；极性偶极力 & $0.01\text{--}0.2$ & 固态 $\mathrm{Ar, Xe}$、卤素、$\mathrm{C}_{60}$ & 熔沸点极低、质软、绝缘体（但碱金属掺杂 $\mathrm{M}_x\mathrm{C}_{60}$ 具超导性，$T_c \sim 28\,\mathrm{K}$） \\
+    \textbf{氢键晶体} & 强电负性原子（$\mathrm{F,O,N}$）与质子的静电定向桥联 & $0.1\text{--}0.5$ & 冰 $\mathrm{H_2O}$、$\mathrm{HF}$、DNA 碱基 & 键强介于范德瓦尔斯键与共价键之间；冰形成空旷六角晶格，故密度小于液态水 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+值得注意的是碳的新型分子晶体——\term{富勒烯}{Fullerene} $\mathrm{C}_{60}$（又称巴基球，buckyball）。每个 $\mathrm{C}_{60}$ 分子是由 $12$ 个五边形和 $20$ 个六边形组成的截头二十面体足球笼状结构，分子间靠范德瓦尔斯力堆积为 FCC 分子晶体；然而当向其晶格间隙掺入碱金属（如 $\mathrm{K, Rb}$）形成 $\mathrm{M}_x\mathrm{C}_{60}$ 时，碱金属将价电子转移给 $\mathrm{C}_{60}$ 分子，使其转变为转变温度高达 $T_c \sim 28\,\mathrm{K}$ 的超导体。
+
+\subsection{离子晶体的马德隆结合能}
+
+在 $\mathrm{NaCl}$ 等一价离子晶体中，$\mathrm{Na}^+$（$1s^2 2s^2 2p^6$）与 $\mathrm{Cl}^-$（$1s^2 2s^2 2p^6 3s^2 3p^6$）均具有惰性气体满壳层电子构型。考察晶格中任意一对正负离子（最近邻间距记为 $r$）所分摊的总势能：
+\begin{enumerate}
+  \item \textbf{长程库仑吸引势}：将参考离子与晶格中所有其他正负离子的库仑势求和，可提炼出一个仅取决于晶格几何结构的无量纲正数 $\alpha$，称为\term{马德隆常数}{Madelung Constant}：
+  \begin{equation}
+    U_{\mathrm{Coul}}(r) = -\alpha \frac{e^2}{4\pi\varepsilon_0 r}.
+  \end{equation}
+  三维典型结构的精确值为：$\mathrm{NaCl}$ 型（FCC）$\alpha = 1.7476$，$\mathrm{CsCl}$ 型 $\alpha = 1.7627$，闪锌矿（$\mathrm{ZnS}$）型 $\alpha = 1.6381$。
+  \item \textbf{短程泡利排斥势}：当相邻满壳层离子距离过近、电子云开始交叠时，泡利不相容原理迫使部分电子跃升至更高的未占据空态，消耗巨大动能，表现为极陡峭的等效排斥势（玻恩-朗德经验形式）：
+  \begin{equation}
+    U_{\mathrm{rep}}(r) = \frac{B}{r^n},
+  \end{equation}
+  其中排斥指数 $n$ 通常在 $6\text{--}12$ 之间（如 $\mathrm{LiF}$ 取 $6$，$\mathrm{NaCl}$ 取 $8$，$\mathrm{KCl}$ 取 $9$，$\mathrm{CsCl}$ 取 $10.5$，$\mathrm{CsI}$ 取 $12$），$B > 0$ 为可由平衡间距确定的常数。
+\end{enumerate}
+
+\begin{lawbox}[离子晶体的马德隆势与平衡结合能]
+每对正负离子所分摊的总势能为：
+\begin{equation}
+  U(r) = -\alpha \frac{e^2}{4\pi\varepsilon_0 r} + \frac{B}{r^n}.
+  \label{eq:28-madelung-pot}
+\end{equation}
+在平衡最近邻间距 $r = r_0$ 处，作用力为零：
+\begin{equation}
+  \left.\dv{U}{r}\right|_{r=r_0} = \alpha\frac{e^2}{4\pi\varepsilon_0 r_0^2} - \frac{nB}{r_0^{n+1}} = 0
+  \implies B = \frac{\alpha e^2 r_0^{n-1}}{4\pi\varepsilon_0 n}.
+\end{equation}
+将 $B$ 代回式~\eqref{eq:28-madelung-pot}，即得平衡态总势能（其绝对值 $-U(r_0)$ 即为\term{离子内聚能}{Ionic Cohesive Energy}）：
+\begin{equation}
+  U(r_0) = -\alpha \frac{e^2}{4\pi\varepsilon_0 r_0}\left(1 - \frac{1}{n}\right).
+  \label{eq:28-madelung-eq}
+\end{equation}
+\end{lawbox}
+
+式~\eqref{eq:28-madelung-eq}揭示了一个清晰的物理事实：短程泡利排斥对平衡结合能的削弱比例仅为 $1/n \sim 10\%$，离子晶体约 $90\%$ 的结合能都来自长程马德隆静电吸引。
+
+\begin{derivationbox}[一维交替正负离子链马德隆常数的严格推导]
+考虑由等间距 $r$ 交替排列的无限长一维正负离子链 $\cdots - + - + - \cdots$（见图~\ref{fig:28-madelung-lj} 左）。取中央任一正离子为参考原点，其左右两侧距离为 $r, 2r, 3r, \dots, kr, \dots$ 处各有 $2$ 个离子，带电量依次为 $-e, +e, -e, \dots, (-1)^k e, \dots$。由此该离子所受全部库仑势能为：
+\begin{equation}
+  U_{\mathrm{Coul}}(r) = 2\left(-\frac{e^2}{4\pi\varepsilon_0 r} + \frac{e^2}{4\pi\varepsilon_0 (2r)} - \frac{e^2}{4\pi\varepsilon_0 (3r)} + \cdots\right)
+  = -\frac{e^2}{4\pi\varepsilon_0 r} \cdot 2\sum_{k=1}^{\infty}\frac{(-1)^{k-1}}{k}.
+\end{equation}
+利用自然对数的泰勒级数 $\ln(1+x) = \sum_{k=1}^{\infty} \frac{(-1)^{k-1}}{k}x^k$（在收敛边界 $x=1$ 处由阿贝尔定理仍收敛于 $\ln 2$），立得一维交替离子链的精确马德隆常数：
+\begin{equation}
+  \alpha_{1\mathrm{D}} = 2\sum_{k=1}^{\infty}\frac{(-1)^{k-1}}{k} = 2\ln 2 \approx 1.3863.
+  \label{eq:28-madelung-1d}
+\end{equation}
+\textbf{注记}：在三维晶格中，马德隆级数并非绝对收敛，若直接按球壳累加甚至会发散，计算时必须按电中性立方单元（埃夫延方法，Evjen method）或借助傅里叶倒空间拆分（埃瓦尔德求和，Ewald summation）才能获得物理上唯一收敛的马德隆常数。
+\end{derivationbox}
+
+\begin{examplebox}[例 28.1 · NaCl 晶体的离子结合能、原子结合能与红外吸收波长（26-PPT 课堂例题）]
+已知 $\mathrm{NaCl}$ 晶体为面心立方结构，马德隆常数 $\alpha = 1.7476$，平衡最近邻离子间距 $r_0 = 0.281\,\mathrm{nm}$，玻恩排斥指数 $n = 8$。又知中性 $\mathrm{Na}$ 原子的第一电离能 $I(\mathrm{Na}) = 5.14\,\mathrm{eV}$，$\mathrm{Cl}$ 原子的电子亲和能 $A(\mathrm{Cl}) = 3.61\,\mathrm{eV}$。求：
+\begin{enumerate}
+  \item[(1)] $\mathrm{NaCl}$ 的\term{离子内聚能}{Ionic Cohesive Energy}（分解为自由 $\mathrm{Na}^+$ 和 $\mathrm{Cl}^-$ 离子所需能量）；
+  \item[(2)] $\mathrm{NaCl}$ 的\term{原子内聚能}{Atomic Cohesive Energy}（分解为中性 $\mathrm{Na}$ 和 $\mathrm{Cl}$ 原子所需能量）；
+  \item[(3)] 估算离子在其平衡位置附近小振动的等效劲度系数 $k$、固有频率 $\nu$ 及相应的红外吸收光波长 $\lambda$（提示：按 $\mathrm{Na}$ 原子质量 $m_{\mathrm{Na}} \approx 23\,\mathrm{u}$ 估算）。
+\end{enumerate}
+
+\solhead
+\textbf{(1) 离子内聚能}：利用常用常数 $\dfrac{e^2}{4\pi\varepsilon_0} = 1.440\,\mathrm{eV\cdot nm}$，代入式~\eqref{eq:28-madelung-eq}：
+\begin{equation*}
+  E_{\mathrm{ion}} = -U(r_0) = \alpha \frac{e^2}{4\pi\varepsilon_0 r_0}\left(1 - \frac{1}{n}\right)
+  = 1.7476 \times \frac{1.440\,\mathrm{eV\cdot nm}}{0.281\,\mathrm{nm}}\left(1 - \frac{1}{8}\right)
+  = 7.84\,\mathrm{eV}.
+\end{equation*}
+
+\textbf{(2) 原子内聚能}：通过热力学能量循环（玻恩-哈伯循环）将晶态 $\mathrm{NaCl}$ 拆解为孤立中性原子分为两步：
+\begin{itemize}
+  \item 先耗费离子内聚能 $+7.84\,\mathrm{eV}$，将固体拆为孤立离子对 $\mathrm{Na}^+ + \mathrm{Cl}^-$；
+  \item 再将一个电子从 $\mathrm{Cl}^-$ 移回 $\mathrm{Na}^+$：剥离 $\mathrm{Cl}^-$ 的多余电子需吸收电子亲和能 $+3.61\,\mathrm{eV}$，而 $\mathrm{Na}^+$ 俘获该电子成为中性 $\mathrm{Na}$ 原子将释放电离能 $-5.14\,\mathrm{eV}$。
+\end{itemize}
+因此，净消耗的原子内聚能为：
+\begin{equation*}
+  E_{\mathrm{atom}} = E_{\mathrm{ion}} - I(\mathrm{Na}) + A(\mathrm{Cl}) = 7.84 - 5.14 + 3.61 = 6.31\,\mathrm{eV}.
+\end{equation*}
+这一简单模型所得结果与实验测量值 $6.39\,\mathrm{eV}$ 的偏差不到 $1.3\%$！
+
+\textbf{(3) 振动频率与红外吸收波长}：对式~\eqref{eq:28-madelung-pot} 求负导数，结合 $B = \frac{\alpha e^2 r_0^{n-1}}{4\pi\varepsilon_0 n}$，离子所受合力为：
+\begin{equation*}
+  F(r) = -\dv{U}{r} = -\alpha\frac{e^2}{4\pi\varepsilon_0 r_0^2}\left(\frac{r_0}{r}\right)^2\left[1 - \left(\frac{r_0}{r}\right)^{n-1}\right].
+\end{equation*}
+设离子偏离平衡位置微小位移 $\Delta r = r - r_0$（$|\Delta r| \ll r_0$），展开至一阶小量 $\left(\frac{r_0}{r_0+\Delta r}\right)^{n-1} \approx 1 - (n-1)\frac{\Delta r}{r_0}$，得胡克回复力：
+\begin{equation*}
+  F \approx -\alpha\frac{e^2}{4\pi\varepsilon_0 r_0^2}(n-1)\frac{\Delta r}{r_0} \equiv -k\,\Delta r.
+\end{equation*}
+由此得到等效劲度系数：
+\begin{equation*}
+  k = \alpha\frac{n-1}{4\pi\varepsilon_0}\frac{e^2}{r_0^3}
+  \approx 1.75 \times \frac{7 \times 1.440\,\mathrm{eV\cdot nm}}{(0.281\,\mathrm{nm})^3}
+  \approx 795\,\mathrm{eV/nm^2} \approx 127.4\,\mathrm{N/m}.
+\end{equation*}
+取 $\mathrm{Na}$ 原子质量 $m_{\mathrm{Na}} = 23 \times 1.6605\times 10^{-27}\,\mathrm{kg} = 3.82\times 10^{-26}\,\mathrm{kg}$，估算本征振动频率与吸收电磁波波长：
+\begin{align*}
+  \nu &= \frac{1}{2\pi}\sqrt{\frac{k}{m_{\mathrm{Na}}}}
+  = \frac{1}{2\pi}\sqrt{\frac{127.4\,\mathrm{N/m}}{3.82\times 10^{-26}\,\mathrm{kg}}}
+  \approx 9.20 \times 10^{12}\,\mathrm{Hz}, \\
+  \lambda &= \frac{c}{\nu} \approx \frac{3.00\times 10^8\,\mathrm{m/s}}{9.20\times 10^{12}\,\mathrm{Hz}} = 32.6\,\mu\mathrm{m}.
+\end{align*}
+该波长位于红外波段！与此同时，因 $\mathrm{Na}^+$ 与 $\mathrm{Cl}^-$ 均为满壳层，电子激发需跨越数电子伏特的宽禁带，能量仅 $1.6\text{--}3.1\,\mathrm{eV}$ 的可见光无法被吸收——这完美解释了为何离子晶体对\textbf{可见光透明}却在\textbf{红外区出现强特征吸收峰}。
+\end{examplebox}
+
+\subsection{分子晶体的兰纳-琼斯 6-12 势}
+
+对于固态惰性气体（$\mathrm{Ne, Ar, Kr, Xe}$）等非极性分子晶体，原子间不存在静电荷或永久偶极矩。然而电子云的量子零点涨落会产生瞬时偶极矩，并在邻近原子上诱导出同相的感应偶极矩，二者的吸引势能满足伦敦色散律 $U_{\mathrm{att}}(r) \propto -r^{-6}$（对应范德瓦尔斯吸引力 $f \propto r^{-7}$）。将其与短程泡利排斥项（经验取 $r^{-12}$）合并，便得到描述分子间相互作用的标准模型——\term{兰纳-琼斯 6-12 势}{Lennard-Jones 6-12 Potential}：
+
+\begin{lawbox}[兰纳-琼斯 6-12 势（Lennard-Jones 6-12 Potential）]
+\begin{equation}
+  U(r) = 4\varepsilon\left[\left(\frac{\sigma}{r}\right)^{12} - \left(\frac{\sigma}{r}\right)^6\right],
+  \label{eq:28-lj}
+\end{equation}
+其中 $\sigma$ 为势能零点（$U(\sigma) = 0$，刻画分子硬核直径），$\varepsilon$ 为势阱深度。由平衡条件 $\dv{U}{r}\big|_{r=r_0} = 0$：
+\begin{equation}
+  4\varepsilon\left[-\frac{12\sigma^{12}}{r_0^{13}} + \frac{6\sigma^6}{r_0^7}\right] = 0
+  \implies \left(\frac{\sigma}{r_0}\right)^6 = \frac{1}{2}
+  \implies r_0 = 2^{1/6}\sigma \approx 1.1225\,\sigma,
+  \qquad U(r_0) = -\varepsilon.
+\end{equation}
+\end{lawbox}
+
+图~\ref{fig:28-madelung-lj} 并列展示了离子晶体的一维马德隆求和链与分子晶体的兰纳-琼斯势曲线。对比可见：分子晶体势阱浅（如固态氩 $\varepsilon \approx 0.010\,\mathrm{eV}$）、力程极短（$r^{-6}$ 迅速衰减），因此熔沸点远低于离子晶体。在三维 FCC 惰性气体晶体中，计及全部晶格配对求和后，平衡最近邻间距略有收缩（$R_0 \approx 1.09\,\sigma$），每原子结合能约为 $8.61\,\varepsilon$。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    % ---------- Left Panel: 1D Madelung Chain ----------
+    \begin{scope}[xshift=0cm, yshift=2.65cm]
+      \node[font=\small\bfseries, color=ink] at (0, 2.15) {一维交替正负离子链};
+      % Chain axis
+      \draw[slate!50, line width=0.8pt] (-2.85, 0) -- (2.85, 0);
+      \node[slate, font=\footnotesize] at (-3.05, 0) {$\cdots$};
+      \node[slate, font=\footnotesize] at (3.05, 0) {$\cdots$};
+
+      % Highlight reference ion halo
+      \fill[amber!22] (0,0) circle (0.34cm);
+      \draw[amber, dashed, line width=0.8pt] (0,0) circle (0.34cm);
+
+      % Ions at k = -3,-2,-1,0,1,2,3 (spacing = 0.85cm)
+      \foreach \k in {-3, -1, 1, 3}{
+        \node[circle, fill=ink, text=white, font=\footnotesize\bfseries, inner sep=0pt, minimum size=0.40cm]
+          at (\k*0.85, 0) {$-$};
+      }
+      \foreach \k in {-2, 0, 2}{
+        \node[circle, fill=crimson!85!white, text=white, font=\footnotesize\bfseries, inner sep=0pt, minimum size=0.40cm]
+          at (\k*0.85, 0) {$+$};
+      }
+
+      % Distance arcs & sign annotations (right wing, staggered heights)
+      \draw[-{Stealth[length=4pt]}, tealaccent, line width=0.8pt]
+        (0, 0.34) .. controls (0.28, 0.78) and (0.58, 0.78) .. (0.85, 0.24);
+      \node[font=\scriptsize, text=tealaccent] at (0.42, 0.88) {$r\,(-)$};
+      \draw[-{Stealth[length=4pt]}, crimson, line width=0.8pt]
+        (0, 0.36) .. controls (0.55, 1.32) and (1.18, 1.32) .. (1.70, 0.24);
+      \node[font=\scriptsize, text=crimson] at (1.02, 1.38) {$2r\,(+)$};
+      \draw[-{Stealth[length=4pt]}, tealaccent, line width=0.8pt]
+        (0, 0.38) .. controls (0.95, 1.85) and (1.75, 1.85) .. (2.55, 0.24);
+      \node[font=\scriptsize, text=tealaccent] at (1.75, 1.84) {$3r\,(-)$};
+
+      % Symmetry arrow left
+      \draw[<->, slate, line width=0.7pt] (-0.85, -0.52) -- (0, -0.52)
+        node[midway, below, font=\scriptsize, text=slate] {$r$};
+      \draw[<->, slate, line width=0.7pt] (-1.70, -0.98) -- (0, -0.98)
+        node[midway, below, font=\scriptsize, text=slate] {$2r$};
+      \node[font=\scriptsize\bfseries, text=amber!90!black] at (0.72, -0.52) {参考离子};
+
+      % Formula summary below chain
+      \node[draw=ink!30, fill=bgice, rounded corners=3pt, inner sep=5pt, align=center, font=\footnotesize, text=ink]
+        at (0, -1.92)
+        {$\alpha_{1\mathrm{D}} = 2\!\left(1-\dfrac{1}{2}+\dfrac{1}{3}-\dfrac{1}{4}+\cdots\right) = 2\ln 2 \approx 1.386$};
+    \end{scope}
+
+    % ---------- Right Panel: Lennard-Jones 6-12 Potential ----------
+    \begin{scope}[xshift=4.8cm, yshift=0cm]
+      \begin{axis}[
+        physplot,
+        width=7.8cm, height=5.8cm,
+        xlabel={$r / \sigma$},
+        ylabel={$U(r) / \varepsilon$},
+        xmin=0.85, xmax=2.55,
+        ymin=-1.35, ymax=2.05,
+        xtick={1.0, 1.5, 2.0, 2.5},
+        ytick={-1, 0, 1, 2},
+        clip=true,
+      ]
+        % Zero axis line
+        \addplot[slate!65, line width=0.7pt, dashed, forget plot] coordinates {(0.85,0) (2.55,0)};
+
+        % LJ curve
+        \addplot[ink, line width=1.4pt, domain=0.948:2.52, samples=160]
+          {4*(x^(-12) - x^(-6))};
+
+        % Guides for r0 and -epsilon
+        \addplot[tealaccent, dashed, line width=0.8pt] coordinates {(1.1225, -1.35) (1.1225, -1.0)};
+        \addplot[tealaccent, dashed, line width=0.8pt] coordinates {(0.85, -1.0) (1.1225, -1.0)};
+
+        % Key points
+        \fill[amber] (axis cs:1.0, 0) circle (2.2pt);
+        \fill[tealaccent] (axis cs:1.1225, -1.0) circle (2.4pt);
+
+        % Annotations
+        \node[anchor=south west, font=\footnotesize, text=amber!90!black]
+          at (axis cs:1.02, 0.08) {$r=\sigma$};
+        \node[anchor=north west, font=\footnotesize, text=tealaccent]
+          at (axis cs:1.15, -0.96) {$(r_0 = 2^{1/6}\sigma,\ -\varepsilon)$};
+        \node[anchor=west, font=\scriptsize, text=crimson, align=left]
+          at (axis cs:1.04, 1.48) {泡利排斥主导\\$U\propto (\sigma/r)^{12}$};
+        \node[anchor=south, font=\scriptsize, text=inklight, align=center]
+          at (axis cs:2.02, 0.42) {范德瓦尔斯吸引主导\\$U\propto -(\sigma/r)^6$};
+        \draw[-{Stealth[length=4pt]}, inklight, line width=0.7pt]
+          (axis cs:1.92, 0.36) -- (axis cs:1.68, -0.15);
+      \end{axis}
+    \end{scope}
+  \end{tikzpicture}
+  \caption{左：一维交替正负离子链及马德隆常数 $\alpha_{1\mathrm{D}} = 2\ln 2$ 的几何求和；右：分子晶体的兰纳-琼斯 6-12 势曲线，标示硬核零点 $\sigma$、平衡间距 $r_0 = 2^{1/6}\sigma \approx 1.1225\,\sigma$ 与势阱深度 $-\varepsilon$。}
+  \label{fig:28-madelung-lj}
+\end{figure}
+
+% ============================================================================
+\section{金属自由电子模型}
+\label{sec:28.4}
+% ============================================================================
+
+在金属晶体中，原子的最外层价电子脱离母体原子，在整个晶格中自由游走，构成\term{传导电子}{Conduction Electrons}。作为最低级近似，我们忽略晶格正离子实的周期性起伏，仅保留金属表面的边界势垒，将金属视作一个深度为 $U_0$ 的三维平底势箱——这便是\term{金属自由电子模型}{Free Electron Model for Metals}。
+
+\subsection{经典德鲁德模型的成就与危机}
+
+1900 年德鲁德（P.\,Drude）率先将金属中的自由电子视作经典理想气体。在恒定外电场 $\vb{E}$ 作用下，电子在两次碰撞的平均时间间隔（弛豫时间 $\tau$）内获得平均漂移速度 $\vb{v}_d = -\frac{e\tau}{\me}\vb{E}$，形成电流密度 $\vb{J} = -ne\vb{v}_d = \frac{ne^2\tau}{\me}\vb{E}$，成功推导出欧姆定律与电导率公式：
+\begin{equation}
+  \sigma = \frac{ne^2\tau}{\me},
+  \label{eq:28-drude-sigma}
+\end{equation}
+并半定量地解释了金属热导率 $K$ 与电导率 $\sigma$ 之比正比于绝对温度的\term{维德曼-弗兰兹定律}{Wiedemann-Franz Law}（$\frac{K}{\sigma T} = L$）。
+
+然而，经典自由电子论面临两大致命危机：
+\begin{enumerate}
+  \item \textbf{比热危机}：按经典能量均分定理，每个自由电子拥有 $3$ 个平动自由度，每摩尔一价金属的自由电子应贡献 $C_{V,\mathrm{e}}^{\mathrm{cl}} = \frac{3}{2}R$ 的定容热容，加上晶格振动的杜隆-珀蒂贡献 $3R$，总摩尔热容应达 $\frac{9}{2}R$。但实验表明，室温下几乎所有金属的摩尔热容都紧贴 $3R$，电子的真实贡献竟不到经典预言的 $1\%$！
+  \item \textbf{平均自由程之谜}：由室温铜的电导率实验值 $\sigma = 5.88\times 10^7\,\Omega^{-1}\mathrm{m}^{-1}$ 配合费米速度估算电子平均自由程（详见教材习题~28.6），竟高达 $l \approx 39\,\mathrm{nm}$，约为铜晶格间距（$0.256\,\mathrm{nm}$）的 $150$ 倍！若把离子实当作经典刚球障碍物，电子本应每走一两个晶格常数就发生碰撞，这说明金属中的电子必须按量子波动与量子统计处理。
+\end{enumerate}
+
+\subsection{索末菲量子自由电子气模型与电子热容}
+
+1928 年索末菲（A.\,Sommerfeld）将费米-狄拉克统计（详见第~27 章）引入自由电子势箱模型，一举解开了金属比热之谜。在体积为 $V$ 的三维势箱中，电子为自旋 $1/2$ 的费米子（自旋简并度 $g_s = 2$），动量空间中体积元 $\dd^3 p$ 内的量子态数为 $2\frac{V\,\dd^3 p}{h^3} = 2\frac{V\,\dd^3 k}{(2\pi)^3}$。结合自由电子色散关系 $E = \frac{\hbar^2 k^2}{2\me}$，可直接写出单位能量间隔的\term{态密度}{Density of States}与零温费米面参数：
+
+\begin{lawbox}[三维量子自由电子气核心公式（索末菲模型）]
+\begin{enumerate}
+  \item \textbf{单粒子能态密度}：
+  \begin{equation}
+    g(E) = \frac{V}{2\pi^2}\left(\frac{2\me}{\hbar^2}\right)^{3/2}\sqrt{E}.
+    \label{eq:28-dos}
+  \end{equation}
+  \item \textbf{费米波数、费米能、费米速度与费米温度}（数密度 $n = N/V = \frac{1}{V}\int_0^{\EF} g(E)\dd E = \frac{\kF^3}{3\pi^2}$）：
+  \begin{equation}
+    \kF = (3\pi^2 n)^{1/3}, \qquad
+    \EF = \frac{\hbar^2}{2\me}(3\pi^2 n)^{2/3}, \qquad
+    v_{\mathrm{F}} = \sqrt{\frac{2\EF}{\me}} = \frac{\hbar\kF}{\me}, \qquad
+    \TF = \frac{\EF}{\kB}.
+    \label{eq:28-fermi-params}
+  \end{equation}
+  \item \textbf{低温电子定容摩尔热容}（$T \ll \TF$）：
+  \begin{equation}
+    C_{V,\mathrm{e}} = \frac{\pi^2}{2} R \frac{T}{\TF} \equiv \gamma T \ll \frac{3}{2}R.
+    \label{eq:28-electron-cv}
+  \end{equation}
+  计入晶格振动的德拜 $T^3$ 定律后，金属在低温下的总摩尔热容满足：
+  \begin{equation}
+    C_V(T) = \gamma T + A T^3 \implies \frac{C_V(T)}{T} = \gamma + A T^2.
+    \label{eq:28-total-cv}
+  \end{equation}
+\end{enumerate}
+\end{lawbox}
+
+\begin{intuitionbox}[物理直觉：为何泡利不相容原理压制了电子热容，却让电子在极低温反客为主？]
+以铜为例，其传导电子数密度 $n \approx 8.49\times 10^{28}\,\mathrm{m}^{-3}$，代入式~\eqref{eq:28-fermi-params} 得 $\EF \approx 7.04\,\mathrm{eV}$，对应的费米温度高达 $\TF = \EF/\kB \approx 8.17\times 10^4\,\mathrm{K}$！在室温 $T = 300\,\mathrm{K}$ 下，$\kB T \approx 0.026\,\mathrm{eV} \ll \EF$，金属电子气处于极度简并的量子态：
+\begin{itemize}
+  \item \textbf{室温压制}：深处于费米球内部的电子若想吸收约 $\kB T$ 的热能跃迁，其目标能态早已被其他电子占满，泡利不相容原理严厉禁止此类跃迁！仅有费米面附近厚度约 $\sim \kB T$ 的薄壳层内、占比约为 $\frac{\Delta N}{N} \sim \frac{\kB T}{\EF} = \frac{T}{\TF}$ 的电子能被热激发，且每个被激发电子获得的平均热能约为 $\sim \kB T$。因此 $1\,\mathrm{mol}$ 电子的热激发内能增量 $\Delta U \sim N_{\mathrm{A}}\frac{T}{\TF}\kB T = R\frac{T^2}{\TF}$，对温度求导立得 $C_{V,\mathrm{e}} \sim R\frac{T}{\TF}$（索末菲精确积分给出系数 $\frac{\pi^2}{2}$）。对铜而言，室温下 $C_{V,\mathrm{e}} \approx 0.018 R$，仅占晶格热容 $3R$ 的 $0.6\%$，经典比热危机彻底消解！
+  \item \textbf{极低温反超}：当温度降至液氦温区（$T \lesssim 1\text{--}4\,\mathrm{K}$）时，晶格声子热容按 $AT^3$ 急剧冻灭，衰减速度远快于电子线性项 $\gamma T$，于是\textbf{电子热容在 $T \to 0$ 极限下反超晶格成为主导}。实验中将测得的 $C_V/T$ 对 $T^2$ 作图得一直线，其纵截距即为 $\gamma = \frac{\pi^2}{3}\kB^2 g(\EF)$（可直接标定费米面态密度），斜率 $A$ 则决定晶格德拜温度 $\Theta_{\mathrm{D}}$。
+  \item \textbf{量子输运修正}：同样因仅有费米面附近电子参与导电与导热，索末菲模型修正后的维德曼-弗兰兹洛伦兹数为 $L = \frac{\pi^2}{3}\left(\frac{\kB}{e}\right)^2 \approx 2.44\times 10^{-8}\,\mathrm{W}\cdot\Omega\cdot\mathrm{K}^{-2}$，与各类金属实验值高度吻合！
+\end{itemize}
+\end{intuitionbox}
+
+\noindent\textbf{期末联考提示}：金属自由电子气的费米能与数密度换算是南京大学大学物理 II 期末考场的高频联考点——见第~27 章真题 \textbf{2003 Q3(c)}（由铜的密度 $8.96\,\mathrm{g/cm^3}$ 与原子量 $63.55$ 推导 $n = 8.49\times 10^{28}\,\mathrm{m}^{-3}$ 与 $\EF \approx 7.04\,\mathrm{eV}$）与 \textbf{2014 Q3(b)}（由铜的 $\EF = 7.00\,\mathrm{eV}$ 反求传导电子数密度 $n \approx 8.4\times 10^{28}\,\mathrm{m}^{-3}$），务必结合第~27 章精讲熟练掌握。
+
+\subsection{热电子发射：量子泻流与理查森-杜什曼定律}
+
+将金属加热至高温（如真空电子管或荧光灯灯丝，常涂覆氧化钡、氧化锶以降低表面势垒），费米-狄拉克分布高能尾端的少量电子可越过金属表面势垒 $U_0$ 逸出到真空中，称为\term{热电子发射}{Thermionic Emission}。金属表面势阱深度 $U_0$ 与费米能 $\EF$（有限温下为化学势 $\mu$）之差正是光电效应中的\term{功函数（逸出功）}{Work Function}：
+\begin{equation}
+  W = U_0 - \EF \qquad (\text{有限温度下 } W = U_0 - \mu).
+\end{equation}
+
+\begin{derivationbox}[量子泻流推导理查森-杜什曼公式（26-PPT 28-2 核心推导）]
+设金属表面垂直于 $z$ 轴（金属位于 $z<0$，真空位于 $z>0$）。一个电子能克服表面势垒逸出，其沿法向的动能必须满足：
+\begin{equation}
+  \frac{p_z^2}{2\me} \ge U_0 = W + \EF \iff p_z \ge p_{z0} \equiv \sqrt{2\me(W + \EF)}.
+\end{equation}
+单位时间通过单位面积逸出的电子数（量子泻流率 $\Gamma$）为：
+\begin{equation}
+  \Gamma = \int \dd\Gamma = 2 \int_{-\infty}^{\infty}\frac{\dd p_x}{h} \int_{-\infty}^{\infty}\frac{\dd p_y}{h}
+  \int_{p_{z0}}^{\infty} v_z \frac{1}{\ee^{\beta(E - \EF)} + 1}\frac{\dd p_z}{h},
+\end{equation}
+其中因子 $2$ 源于电子自旋简并，$\beta = 1/(\kB T)$，$E = \frac{p_x^2 + p_y^2 + p_z^2}{2\me}$，且 $v_z\,\dd p_z = \pdv{E}{p_z}\dd p_z = \dd E$（在固定 $p_x,p_y$ 时）。对 $E$ 从下限 $E_{\min} = \frac{p_x^2+p_y^2}{2\me} + W + \EF$ 积至 $+\infty$：
+\begin{equation}
+  \int_{E_{\min}}^{\infty}\frac{\dd E}{\ee^{\beta(E-\EF)} + 1}
+  = \left[-\frac{1}{\beta}\ln\!\left(1 + \ee^{-\beta(E-\EF)}\right)\right]_{E_{\min}}^{\infty}
+  = \frac{1}{\beta}\ln\!\left[1 + \exp\!\left(-\beta W - \beta\frac{p_x^2+p_y^2}{2\me}\right)\right].
+\end{equation}
+因功函数 $W$ 约数电子伏特，即便在炽热灯丝温度（$T \sim 1500\,\mathrm{K}$，$\beta \sim 7.7\,\mathrm{eV}^{-1}$）或室温（$\beta \approx 40\,\mathrm{eV}^{-1}$）下均有 $\beta W \gg 1$，故指数项极小，可作最低阶展开 $\ln(1 + u) \approx u$，再完成两个高斯积分 $\int_{-\infty}^{\infty}\ee^{-\beta p_x^2/(2\me)}\dd p_x = \sqrt{2\pi\me/\beta}$：
+\begin{align}
+  \Gamma &\approx \frac{2}{\beta h^3}\ee^{-\beta W}
+  \left(\int_{-\infty}^{\infty}\ee^{-\beta p_x^2/(2\me)}\dd p_x\right)^2
+  = \frac{2}{\beta h^3}\ee^{-\beta W}\cdot\frac{2\pi\me}{\beta} \nonumber\\
+  &= \frac{4\pi\me(\kB T)^2}{h^3}\exp\!\left(-\frac{W}{\kB T}\right).
+  \label{eq:28-effusion}
+\end{align}
+乘以电子电荷量即得著名的\term{理查森-杜什曼公式}{Richardson-Dushman Law}（若计电流方向则 $J = -e\Gamma$，大小记作 $J = e\Gamma$）：
+\begin{equation}
+  J = e\Gamma = A_0 T^2 \exp\!\left(-\frac{W}{\kB T}\right), \qquad
+  A_0 = \frac{4\pi\me e \kB^2}{h^3} \approx 1.20\times 10^6\,\mathrm{A\cdot m^{-2}\cdot K^{-2}}.
+  \label{eq:28-richardson}
+\end{equation}
+\end{derivationbox}
+
+若金属表面外加拉出电场 $E$ 并计及逸出电子与金属导体的静电镜像力（电像势 $-\frac{e^2}{16\pi\varepsilon_0 x}$），有效势垒高度将降低 $\Delta W = \sqrt{\frac{e^3 E}{4\pi\varepsilon_0}}$，使热发射电流显著增强——这就是\term{肖脱基效应}{Schottky Effect}，其完整推导见本章选做作业~28.7。
+
+% ============================================================================
+\section{能带理论}
+\label{sec:28.5}
+% ============================================================================
+
+自由电子模型虽成功阐明了金属的低温比热、费米面与热电子发射，却无法回答凝聚态物理最核心的分类难题：为何价电子数密度相近的固体，有的（如 $\mathrm{Cu, Mg}$）电导率高达 $10^7\,\Omega^{-1}\mathrm{m}^{-1}$，有的（如金刚石、$\mathrm{NaCl}$）低至 $10^{-16}\,\Omega^{-1}\mathrm{m}^{-1}$，两者跨越超过 $23$ 个数量级？解答的关键在于\textbf{恢复晶格正离子实建立的周期势场} $U(\vb{r} + \vb{R}) = U(\vb{r})$，建立\term{固体能带理论}{Energy Band Theory}。
+
+\subsection{布洛赫定理}
+
+\begin{lawbox}[布洛赫定理（Bloch's Theorem）]
+在满足晶格平移周期性 $U(\vb{r} + \vb{R}) = U(\vb{r})$（$\vb{R}$ 为任意布拉维格矢）的势场中，单电子定态薛定谔方程
+\begin{equation*}
+  \left[-\frac{\hbar^2}{2\me}\nabla^2 + U(\vb{r})\right]\psi(\vb{r}) = E\psi(\vb{r})
+\end{equation*}
+的本征波函数必可写作被晶格周期函数调幅的平面波形式：
+\begin{equation}
+  \psi_{\vb{k}}(\vb{r}) = u_{\vb{k}}(\vb{r})\,\ee^{\ii\vb{k}\cdot\vb{r}}, \qquad
+  u_{\vb{k}}(\vb{r} + \vb{R}) = u_{\vb{k}}(\vb{r}),
+  \label{eq:28-bloch}
+\end{equation}
+等价地，每平移一个晶格矢量 $\vb{R}$，波函数仅多出一个纯相位因子：
+\begin{equation}
+  \psi_{\vb{k}}(\vb{r} + \vb{R}) = \ee^{\ii\vb{k}\cdot\vb{R}}\,\psi_{\vb{k}}(\vb{r}).
+\end{equation}
+\end{lawbox}
+
+\begin{derivationbox}[由一维平移不变性简洁证明布洛赫定理（26-PPT 28-2 证法）]
+考虑周期为 $a$ 的一维周期势 $U(x+a) = U(x)$。若 $\psi(x)$ 是能量为 $E$ 的定态解（假设该能级非简并，简并时总可线性组合使之成为平移算符本征态），则因哈密顿量平移不变，$\psi(x+a)$ 必属于同一本征能级，故两者只差一个常数因子：
+\begin{equation*}
+  \psi(x + a) = \lambda(a)\,\psi(x).
+\end{equation*}
+由波函数在全空间有界（否则沿 $+a$ 或 $-a$ 反复平移将发散）及概率密度周期性 $|\psi(x+a)|^2 = |\psi(x)|^2$，必有 $|\lambda(a)| = 1$。再连续实施两次平移 $a$ 与 $a'$：
+\begin{equation*}
+  \psi(x + a + a') = \lambda(a+a')\psi(x) = \lambda(a')\psi(x+a) = \lambda(a')\lambda(a)\psi(x)
+  \implies \lambda(a+a') = \lambda(a)\lambda(a').
+\end{equation*}
+满足乘法同态与模长为 $1$ 的一般解为 $\lambda(a) = \ee^{\ii ka}$（$k \in \mathbb{R}$ 称为\term{准波矢}{Crystal Wave Vector}）。据此定义函数 $u_k(x) \equiv \ee^{-\ii kx}\psi(x)$，直接验证其周期性：
+\begin{equation*}
+  u_k(x + a) = \ee^{-\ii k(x+a)}\psi(x+a) = \ee^{-\ii k(x+a)}\ee^{\ii ka}\psi(x) = \ee^{-\ii kx}\psi(x) = u_k(x).
+\end{equation*}
+因此 $\psi_k(x) = u_k(x)\ee^{\ii kx}$ 得证！注意物理推论：在完美周期晶格中，布洛赫波 $|\psi_{\vb{k}}(\vb{r})|^2 = |u_{\vb{k}}(\vb{r})|^2$ 在每个原胞内完全相同，电子以恒定群速度 $\vb{v}_g = \frac{1}{\hbar}\nabla_{\vb{k}}E(\vb{k})$ \textbf{无散射地}穿越晶格——金属电阻并非来自周期晶格本身，而源于热振动（声子）与杂质缺陷对平移对称性的破坏！
+\end{derivationbox}
+
+\subsection{克罗尼格-彭尼模型：允带与禁带的严格涌现}
+
+为了精确展示周期势如何撕裂自由电子的连续抛物线能谱，克罗尼格（R.\,de\,L.\,Kronig）与彭尼（W.\,G.\,Penney）在 1931 年提出了一个可解析求解的一维周期方势垒模型：在每个周期 $a+b$ 内，宽度为 $a$ 的阱区 $U(x) = 0$，宽度为 $b$ 的垒区 $U(x) = U_0$。取势垒极窄、极高而“强度面积”保持有限的极限——$b \to 0,\ U_0 \to \infty$ 且 $g \equiv b U_0 = \text{const}$（即\term{狄拉克梳势}{Dirac Comb Potential} $U(x) = g\sum_{n=-\infty}^{\infty}\delta(x - na)$），即可获得极度简洁的精确色散方程：
+
+\begin{lawbox}[克罗尼格-彭尼模型色散方程（26-PPT 28-2 核心方程）]
+在狄拉克梳极限（$b \to 0,\ U_0 \to \infty,\ bU_0 = \text{const}$）下，能量 $E > 0$ 的电子波矢 $k$ 与能量参数 $\alpha \equiv \sqrt{2\me E/\hbar^2}$ 满足超越方程：
+\begin{equation}
+  P\frac{\sin(\alpha a)}{\alpha a} + \cos(\alpha a) = \cos(ka),
+  \qquad P \equiv \frac{\me a b U_0}{\hbar^2}.
+  \label{eq:28-kp}
+\end{equation}
+由于右侧 $|\cos(ka)| \le 1$，唯有使左侧函数 $f(\alpha a) \equiv P\frac{\sin(\alpha a)}{\alpha a} + \cos(\alpha a)$ 落入区间 $[-1, 1]$ 内的能量才是允许的（构成\term{允带}{Allowed Energy Bands}），落于 $|f(\alpha a)| > 1$ 的能量区间不存在实波矢布洛赫解，构成\term{禁带}{Forbidden Energy Gaps}！
+\end{lawbox}
+
+\begin{derivationbox}[狄拉克梳极限下克罗尼格-彭尼方程的完整推导]
+考虑一维周期 $\delta$ 势垒 $U(x) = g\sum_n \delta(x - na)$（$g = bU_0 > 0$）。在无势区间 $0 < x < a$ 内，薛定谔方程的通解为：
+\begin{equation*}
+  \psi(x) = A\ee^{\ii\alpha x} + B\ee^{-\ii\alpha x}, \qquad \alpha = \sqrt{\frac{2\me E}{\hbar^2}}.
+\end{equation*}
+由布洛赫定理 $\psi(x) = \ee^{-\ii ka}\psi(x+a)$，立刻写出相邻区间 $-a < x < 0$ 内的波函数：
+\begin{equation*}
+  \psi(x) = \ee^{-\ii ka}\left[A\ee^{\ii\alpha(x+a)} + B\ee^{-\ii\alpha(x+a)}\right].
+\end{equation*}
+在势垒点 $x = 0$ 处施加两条边界连接条件：
+\begin{enumerate}
+  \item \textbf{波函数连续}：$\psi(0^+) = \psi(0^-)$，两边同乘 $\lambda \equiv \ee^{\ii ka}$ 得：
+  \begin{equation}
+    (\lambda - \ee^{\ii\alpha a})A + (\lambda - \ee^{-\ii\alpha a})B = 0.
+    \label{eq:kp-bc1}
+  \end{equation}
+  \item \textbf{一阶导数跃变}：将 $-\frac{\hbar^2}{2\me}\psi'' + g\delta(x)\psi = E\psi$ 在 $[0^-, 0^+]$ 积分，得 $\psi'(0^+) - \psi'(0^-) = \frac{2\me g}{\hbar^2}\psi(0^+) = \frac{2P}{a}\psi(0^+)$（其中 $P = \frac{\me a g}{\hbar^2} = \frac{\me a b U_0}{\hbar^2}$）。代入导数并同乘 $\lambda$：
+  \begin{equation}
+    \left[\ii\alpha(\lambda - \ee^{\ii\alpha a}) - \frac{2P}{a}\lambda\right]A
+    + \left[-\ii\alpha(\lambda - \ee^{-\ii\alpha a}) - \frac{2P}{a}\lambda\right]B = 0.
+    \label{eq:kp-bc2}
+  \end{equation}
+\end{enumerate}
+齐次线性方程组~\eqref{eq:kp-bc1}--\eqref{eq:kp-bc2} 有非零解 $(A,B)$ 的充要条件是系数行列式为零：
+\begin{align*}
+  0 &= (\lambda - \ee^{\ii\alpha a})\left[-\ii\alpha(\lambda - \ee^{-\ii\alpha a}) - \frac{2P}{a}\lambda\right]
+       - (\lambda - \ee^{-\ii\alpha a})\left[\ii\alpha(\lambda - \ee^{\ii\alpha a}) - \frac{2P}{a}\lambda\right] \\
+    &= -2\ii\alpha\left[\lambda^2 - 2\lambda\cos(\alpha a) + 1\right]
+       + \frac{2P}{a}\lambda\left(\ee^{\ii\alpha a} - \ee^{-\ii\alpha a}\right).
+\end{align*}
+两边同除以 $-2\ii\alpha\lambda$，利用 $\lambda + \lambda^{-1} = 2\cos(ka)$ 与 $\frac{\ee^{\ii\alpha a} - \ee^{-\ii\alpha a}}{2\ii} = \sin(\alpha a)$，即精确得到：
+\begin{equation*}
+  \cos(ka) - \cos(\alpha a) - P\frac{\sin(\alpha a)}{\alpha a} = 0
+  \implies P\frac{\sin(\alpha a)}{\alpha a} + \cos(\alpha a) = \cos(ka).
+\end{equation*}
+\end{derivationbox}
+
+审视式~\eqref{eq:28-kp} 与图~\ref{fig:28-kp}，克罗尼格-彭尼模型呈现出异常丰富的极限行为与能带特征：
+\begin{itemize}
+  \item \textbf{自由电子极限（$P \to 0$）}：势垒消失，方程退化为 $\cos(\alpha a) = \cos(ka) \implies \alpha = \pm k$，还原出连续的自由电子抛物线 $E = \frac{\hbar^2 k^2}{2\me}$（图~\ref{fig:28-kp} 右虚线）。
+  \item \textbf{孤立势阱极限（$P \to \infty$）}：势垒不可穿透，欲使左侧保持在 $[-1,1]$ 内必须要求 $\sin(\alpha a) \to 0$，即 $\alpha a = n\pi$（$n=1,2,3,\dots$），允带收缩为宽度趋零的分立能级 $E_n = \frac{n^2\pi^2\hbar^2}{2\me a^2}$——恰好是宽为 $a$ 的孤立一维无限深势阱能谱！
+  \item \textbf{有限势垒（$0 < P < \infty$）}：在 $\alpha a = n\pi$（对应 $ka = \pm n\pi$，称为\term{布里渊区边界}{Brillouin Zone Boundaries}）处，$f(n\pi) = (-1)^n$ 恰为第 $n$ 个允带的上沿；越过 $n\pi$ 后 $|f(\alpha a)|$ 瞬间超出 $1$，在 $E(k)$ 曲线上于 $k = \pm n\pi/a$ 处打开能量缺口（禁带）！且随着能量升高（$\alpha a$ 增大），$P\frac{\sin(\alpha a)}{\alpha a}$ 振幅衰减，允带逐渐变宽、禁带逐渐变窄，高能电子趋近于自由电子。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    % ---------- Left: f(alpha a) vs alpha a for P = 3 ----------
+    \begin{axis}[
+      physplot,
+      name=leftplot,
+      width=7.6cm, height=6.1cm,
+      xlabel={$\alpha a$},
+      ylabel={$f(\alpha a) = P\dfrac{\sin(\alpha a)}{\alpha a} + \cos(\alpha a)$},
+      xmin=0, xmax=10.15,
+      ymin=-2.05, ymax=4.25,
+      xtick={0, 3.14159, 6.28318, 9.42478},
+      xticklabels={$0$, $\pi$, $2\pi$, $3\pi$},
+      ytick={-1, 0, 1, 2, 3, 4},
+      clip=true,
+    ]
+      % Shaded allowed strip [-1, 1]
+      \fill[tealaccent!11] (axis cs:0,-1) rectangle (axis cs:10.15,1);
+      \addplot[tealaccent, dashed, line width=0.8pt] coordinates {(0,1) (10.15,1)};
+      \addplot[tealaccent, dashed, line width=0.8pt] coordinates {(0,-1) (10.15,-1)};
+      \addplot[slate!45, line width=0.6pt] coordinates {(0,0) (10.15,0)};
+
+      % Vertical reference lines at pi, 2pi, 3pi
+      \addplot[linegray, dotted, line width=0.7pt] coordinates {(3.1416,-2.05) (3.1416,1.2)};
+      \addplot[linegray, dotted, line width=0.7pt] coordinates {(6.2832,-2.05) (6.2832,1.5)};
+      \addplot[linegray, dotted, line width=0.7pt] coordinates {(9.4248,-2.05) (9.4248,1.2)};
+
+      % Main Kronig-Penney LHS curve (P = 3)
+      \addplot[ink, line width=1.35pt, domain=0.08:10.05, samples=260]
+        {3*sin(deg(x))/x + cos(deg(x))};
+
+      % Allowed bands marked on y = -1.68 bar & forbidden gaps in crimson
+      % Band 1: [1.976, 3.142], Band 2: [4.349, 6.283], Band 3: [7.084, 9.425]
+      \draw[crimson!75, line width=2.2pt, dotted] (axis cs:0.04,-1.68) -- (axis cs:1.976,-1.68);
+      \draw[tealaccent, line width=3.4pt] (axis cs:1.976,-1.68) -- (axis cs:3.142,-1.68);
+      \draw[crimson!75, line width=2.2pt, dotted] (axis cs:3.142,-1.68) -- (axis cs:4.349,-1.68);
+      \draw[tealaccent, line width=3.4pt] (axis cs:4.349,-1.68) -- (axis cs:6.283,-1.68);
+      \draw[crimson!75, line width=2.2pt, dotted] (axis cs:6.283,-1.68) -- (axis cs:7.084,-1.68);
+      \draw[tealaccent, line width=3.4pt] (axis cs:7.084,-1.68) -- (axis cs:9.425,-1.68);
+
+      % Drop lines from band edges to bar
+      \draw[tealaccent!65, densely dotted, line width=0.6pt] (axis cs:1.976,1) -- (axis cs:1.976,-1.68);
+      \draw[tealaccent!65, densely dotted, line width=0.6pt] (axis cs:4.349,-1) -- (axis cs:4.349,-1.68);
+      \draw[tealaccent!65, densely dotted, line width=0.6pt] (axis cs:7.084,1) -- (axis cs:7.084,-1.68);
+
+      % Labels
+      \node[font=\scriptsize\bfseries, color=ink] at (axis cs:2.1, 3.45) {$P = 3$};
+      \node[font=\scriptsize, color=tealaccent, anchor=west] at (axis cs:6.45, 0.35) {$|\cos(ka)|\le 1$};
+      \node[font=\scriptsize, color=tealaccent] at (axis cs:2.56, -1.36) {允带1};
+      \node[font=\scriptsize, color=tealaccent] at (axis cs:5.32, -1.36) {允带2};
+      \node[font=\scriptsize, color=tealaccent] at (axis cs:8.25, -1.36) {允带3};
+      \node[font=\scriptsize, color=crimson] at (axis cs:3.75, -1.90) {禁带};
+      \node[font=\scriptsize, color=crimson] at (axis cs:6.68, -1.90) {禁带};
+    \end{axis}
+
+    % ---------- Right: Extended-zone E(k) vs ka (exact P=3 coordinates) ----------
+    \begin{axis}[
+      physplot,
+      at={(leftplot.south east)}, anchor=south west, xshift=1.65cm,
+      width=6.8cm, height=6.1cm,
+      xlabel={$ka$},
+      ylabel={$E\ /\ [\hbar^2/(2\me a^2)]$},
+      xmin=-9.8, xmax=9.8,
+      ymin=0, ymax=96,
+      xtick={-9.4248, -6.2832, -3.1416, 0, 3.1416, 6.2832, 9.4248},
+      xticklabels={$-3\pi$, $-2\pi$, $-\pi$, $0$, $\pi$, $2\pi$, $3\pi$},
+      ytick={0, 20, 40, 60, 80},
+      clip=true,
+    ]
+      % Free-electron parabola
+      \addplot[slate!55, dashed, line width=0.9pt, domain=-9.5:9.5, samples=80] {x^2};
+
+      % Shaded forbidden energy gaps
+      \fill[crimson!10] (axis cs:-9.8, 9.87) rectangle (axis cs:9.8, 18.92);
+      \fill[crimson!10] (axis cs:-9.8, 39.48) rectangle (axis cs:9.8, 50.19);
+
+      % Exact Band 1 (continuous across ka = 0)
+      \addplot[ink, line width=1.45pt] coordinates {
+        (-3.142,9.87) (-2.880,9.65) (-2.618,9.09) (-2.356,8.34) (-2.094,7.53)
+        (-1.833,6.75) (-1.571,6.03) (-1.309,5.40) (-1.047,4.87) (-0.785,4.45)
+        (-0.524,4.15) (-0.262,3.97) (0.000,3.91) (0.262,3.97) (0.524,4.15)
+        (0.785,4.45) (1.047,4.87) (1.309,5.40) (1.571,6.03) (1.833,6.75)
+        (2.094,7.53) (2.356,8.34) (2.618,9.09) (2.880,9.65) (3.142,9.87)
+      };
+
+      % Exact Band 2 (+ and -)
+      \addplot[ink, line width=1.45pt] coordinates {
+        (3.142,18.92) (3.403,19.26) (3.665,20.22) (3.927,21.62) (4.189,23.32)
+        (4.451,25.26) (4.712,27.38) (4.974,29.64) (5.236,32.01) (5.498,34.41)
+        (5.760,36.73) (6.021,38.65) (6.283,39.48)
+      };
+      \addplot[ink, line width=1.45pt] coordinates {
+        (-3.142,18.92) (-3.403,19.26) (-3.665,20.22) (-3.927,21.62) (-4.189,23.32)
+        (-4.451,25.26) (-4.712,27.38) (-4.974,29.64) (-5.236,32.01) (-5.498,34.41)
+        (-5.760,36.73) (-6.021,38.65) (-6.283,39.48)
+      };
+
+      % Exact Band 3 (+ and -)
+      \addplot[ink, line width=1.45pt] coordinates {
+        (6.283,50.19) (6.545,51.15) (6.807,53.49) (7.069,56.51) (7.330,59.89)
+        (7.592,63.51) (7.854,67.31) (8.116,71.26) (8.378,75.32) (8.639,79.44)
+        (8.901,83.49) (9.163,87.09) (9.425,88.83)
+      };
+      \addplot[ink, line width=1.45pt] coordinates {
+        (-6.283,50.19) (-6.545,51.15) (-6.807,53.49) (-7.069,56.51) (-7.330,59.89)
+        (-7.592,63.51) (-7.854,67.31) (-8.116,71.26) (-8.378,75.32) (-8.639,79.44)
+        (-8.901,83.49) (-9.163,87.09) (-9.425,88.83)
+      };
+
+      % Gap annotations
+      \node[font=\scriptsize, color=crimson] at (axis cs:0, 14.4) {禁带 $E_{g1}$};
+      \node[font=\scriptsize, color=crimson] at (axis cs:0, 44.8) {禁带 $E_{g2}$};
+      \node[font=\scriptsize, color=slate, anchor=east] at (axis cs:6.8, 79) {自由电子抛物线};
+      \draw[-{Stealth[length=4pt]}, slate, line width=0.6pt] (axis cs:6.8, 79) -- (axis cs:8.65, 75.5);
+    \end{axis}
+  \end{tikzpicture}
+  \caption{克罗尼格-彭尼模型（取 $P=3$）。左：方程左侧函数 $f(\alpha a)$ 曲线，浅青绿带为 $|\cos(ka)|\le 1$ 允许区，底栏实线标示前三个允带、点线标示禁带；右：由该方程精确求得的扩展区能带色散曲线 $E(k)$，在布里渊区边界 $ka = \pm\pi, \pm 2\pi$ 处相对自由电子抛物线（虚线）打开显著禁带。}
+  \label{fig:28-kp}
+\end{figure}
+
+\subsection{能隙起源的两个互补物理图像}
+
+除克罗尼格-彭尼模型的严格代数求解外，以下两个直观的物理图像从弱势与强势两端共同诠释了能带与禁带的形成：
+
+\begin{intuitionbox}[布拉格反射驻波图像 vs 紧束缚能级分裂图像]
+\begin{enumerate}
+  \item \textbf{近自由电子与布拉格反射视角}：周期晶格对德布罗意电子波如同衍射光栅。当电子波矢满足一维布拉格条件 $2a = n\lambda$ 即 $k = \pm \frac{n\pi}{a}$ 时，向右与向左传播的电子波 $\ee^{\ii \pi x/a}$ 与 $\ee^{-\ii \pi x/a}$ 发生强烈相干反射而无法自由传播，而是叠加成两种对称性截然不同的驻波：
+  \begin{equation}
+    \psi_+(x) \propto \cos\!\left(\frac{\pi x}{a}\right), \qquad \psi_-(x) \propto \sin\!\left(\frac{\pi x}{a}\right).
+  \end{equation}
+  驻波 $\psi_+$ 的电子概率密度 $|\psi_+|^2 \propto \cos^2(\pi x/a)$ 集中在正离子实（$x = 0, \pm a, \dots$）上，享受更强的库仑吸引，平均势能更低；而 $\psi_-$ 的概率密度 $|\psi_-|^2 \propto \sin^2(\pi x/a)$ 集中在两离子中间的势能高处，平均势能更高！尽管两种驻波具有相同的波矢大小 $|k|=\pi/a$，其平均势能差 $\Delta U = \av{\psi_-|U|\psi_-} - \av{\psi_+|U|\psi_+}$ 恰好在 $k = \pm\pi/a$ 处将原本连续的抛物线撕开一道宽度为 $E_g = \Delta U$ 的\textbf{禁带}！
+  \item \textbf{紧束缚能级分裂视角}：当 $N$ 个相距遥远的孤立原子逐渐靠近组成晶体时，相邻原子的波函数发生交叠，使原本 $N$ 重简并的每一个原子分立能级劈裂成包含 $N$ 个极密集子能级的准连续\textbf{能带}（计入自旋，一条非简并原子轨道形成的能带最多容纳 $2N$ 个电子）。原子越靠近，交叠越强、能带越宽，高能级形成的相邻能带甚至可能发生交叠。
+\end{enumerate}
+\end{intuitionbox}
+
+\subsection{金属、绝缘体、半导体与掺杂、p-n 结简介}
+
+结合能带结构与泡利不相容原理，固体导电性的千差万别立刻一目了然。首先牢记一条核心准则：\textbf{完全填满的能带（满带）不贡献净电流}——这是因为对满带而言，波矢 $\vb{k}$ 与 $-\vb{k}$ 的电子态总是成对占满，群速度严格抵消（$\sum_{\vb{k}} \vb{v}_g(\vb{k}) = \vb{0}$）；在常规外电场下，电子无法被加速到带内已被占据的邻近态，又无力跃过宽禁带进入空带，故宏观电流恒为零。
+
+按照零温（及室温）下最高占据能带的填充状况与禁带宽度 $E_g$，晶体被清晰地划分为三大类（图~\ref{fig:28-bands}）：
+\begin{enumerate}
+  \item \textbf{金属（导体）}：存在两种实现途径——（i）\textbf{半满导带}：如一价碱金属 $\mathrm{Na}$（$3s^1$）与贵金属 $\mathrm{Cu}$（$4s^1$），每个原胞提供 $1$ 个价电子，仅填满 $s$ 能带（容量 $2N$）的一半，外电场极易将费米面附近电子激发至紧邻的空态形成强电流；（ii）\textbf{能带交叠}：如二价碱土金属 $\mathrm{Mg}$（$3s^2$），尽管其价电子数恰好填满 $3s$ 能带，但因 $3s$ 带顶高于空的 $3p$ 带底，两带交叠使电子部分溢出到 $3p$ 带中，整体仍为部分填充的良导体！
+  \item \textbf{绝缘体}：零温下所有低能带均完全填满（最高满带称\term{价带}{Valence Band, VB}），上方相邻的\term{导带}{Conduction Band, CB}全空，且二者之间横亘着宽大的禁带（$E_g \gtrsim 4\text{--}10\,\mathrm{eV} \gg \kB T$，如金刚石 $E_g \approx 5.5\,\mathrm{eV}$，$\mathrm{NaCl}$ $E_g \approx 8.5\,\mathrm{eV}$），室温下几乎无电子能热激发跨越禁带。
+  \item \textbf{本征半导体}：能带填充构型与绝缘体相同，但禁带较窄（$E_g \sim 0.5\text{--}2\,\mathrm{eV}$，如硅 $\mathrm{Si}$ 约 $1.12\,\mathrm{eV}$，锗 $\mathrm{Ge}$ 约 $0.67\,\mathrm{eV}$）。在有限温度 $T$ 下，价带顶的少量电子可被热激发跃迁至导带底成为导电电子，同时在原本填满的价带中留下一个空缺状态——这种空缺在外电场中的动力学行为等效于一个携带正电荷 $+e$ 的准粒子，称为\term{空穴}{Hole}。本征半导体中电子与空穴成对产生，其载流子浓度满足指数律：
+  \begin{equation}
+    n_i = p_i \propto T^{3/2}\exp\!\left(-\frac{E_g}{2\kB T}\right),
+    \label{eq:28-intrinsic-ni}
+  \end{equation}
+  因此半导体的电导率随温度升高呈指数剧增（负电阻温度系数），与金属因晶格声子散射增强而随温度升高电导率下降的行为截然相反！
+\end{enumerate}
+
+\textbf{杂质半导体（掺杂）与 p-n 结}：现代微电子技术的灵魂在于对半导体能带的人工调控——掺杂：
+\begin{itemize}
+  \item \textbf{$n$ 型半导体}：在四价硅晶体中掺入微量五价元素（如 $\mathrm{P, As}$，称\term{施主}{Donor}），多余的第 $5$ 个价电子仅被杂质正离子微弱束缚，在导带底下方仅约 $0.04\text{--}0.05\,\mathrm{eV}$ 处引入局域化的\term{施主能级}{Donor Level} $E_d$。室温热能（$\kB T \approx 0.026\,\mathrm{eV}$）即可使施主电子几乎全部电离进入导带，电子成为多数载流子，费米能级上移靠近导带底。
+  \item \textbf{$p$ 型半导体}：掺入微量三价元素（如 $\mathrm{B, Al}$，称\term{受主}{Acceptor}），因少一个共价电子，在价带顶上方仅约 $0.04\text{--}0.05\,\mathrm{eV}$ 处形成\term{受主能级}{Acceptor Level} $E_a$。价带电子极易跃迁并被受主能级俘获，从而在价带中留下大量可自由移动的空穴（多数载流子），费米能级下移靠近价带顶。
+  \item \textbf{p-n 结与单向整流}：将 $p$ 型与 $n$ 型半导体紧密结合，两侧多数载流子因浓度梯度跨界扩散并复合，在交界处留下不可移动的负受主离子（$p$ 侧）与正施主离子（$n$ 侧），形成\term{耗尽层（空间电荷区）}{Depletion Layer}与由 $n$ 指向 $p$ 的内建电场，直至两侧费米能级拉平、扩散流与漂移流达到动态平衡。当施加\textbf{正向偏压}（$p$ 接正、$n$ 接负）时，外电场削弱内建电场、势垒降低、耗尽层变窄，多子扩散电流随电压呈指数激增；施加\textbf{反向偏压}时，势垒抬高、耗尽层加宽，仅余极微弱的少子漂移饱和电流——由此产生显著的单向导电整流特性：$I = I_0\left(\ee^{eV/(\kB T)} - 1\right)$。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    % Vertical Energy Axis
+    \draw[axisstyle, line width=1pt] (-0.55, 0) -- (-0.55, 4.75)
+      node[above, font=\footnotesize\bfseries, color=ink] {能量 $E$};
+
+    % Column x-positions: 0, 2.38, 4.76, 7.14, 9.52, 11.90 (width=1.78cm, gap=0.60cm)
+
+    % --- Col 1: Metal (Partially filled) ---
+    \begin{scope}[xshift=0cm]
+      \fill[ink!32] (0, 0.25) rectangle (1.78, 1.35);
+      \draw[ink, line width=0.8pt] (0, 0.25) rectangle (1.78, 1.35);
+      \fill[ink!32] (0, 1.95) rectangle (1.78, 3.05);
+      \draw[ink, line width=0.8pt] (0, 1.95) rectangle (1.78, 4.25);
+      \draw[crimson, dashed, line width=1pt] (-0.12, 3.05) -- (1.90, 3.05);
+      \node[font=\scriptsize, color=crimson, anchor=south east] at (1.88, 3.05) {$\EF$};
+      \node[font=\scriptsize, color=slate] at (0.89, 3.72) {空态};
+      \node[font=\scriptsize, color=ink] at (0.89, 2.48) {占据态};
+      \node[font=\scriptsize, color=ink] at (0.89, 0.80) {满带};
+      \node[align=center, font=\footnotesize\bfseries, color=ink] at (0.89, -0.45)
+        {金属\\[-1pt]\normalfont\scriptsize（半满导带）};
+    \end{scope}
+
+    % --- Col 2: Metal (Overlapping bands) ---
+    \begin{scope}[xshift=2.38cm]
+      % Lower 3s-like band: filled up to E_F=2.55, empty sliver [2.55, 2.85]
+      \fill[ink!30] (0, 0.25) rectangle (1.22, 2.55);
+      \draw[ink, line width=0.8pt] (0, 0.25) rectangle (1.22, 2.85);
+      % Upper 3p-like band: overlapping [2.15, 2.85], filled up to E_F=2.55
+      \fill[tealaccent!24] (0.56, 2.15) rectangle (1.78, 2.55);
+      \draw[tealaccent, line width=0.8pt] (0.56, 2.15) rectangle (1.78, 4.25);
+      \draw[crimson, dashed, line width=1pt] (-0.12, 2.55) -- (1.90, 2.55);
+      \node[font=\scriptsize, color=crimson, anchor=south east] at (1.90, 2.56) {$\EF$};
+      \node[font=\scriptsize, color=tealaccent] at (1.17, 3.55) {空态};
+      \node[font=\scriptsize, color=ink] at (0.61, 1.15) {占据态};
+      \node[font=\scriptsize, color=amber!90!black] at (1.18, 1.88) {交叠区};
+      \node[align=center, font=\footnotesize\bfseries, color=ink] at (0.89, -0.45)
+        {金属\\[-1pt]\normalfont\scriptsize（能带交叠）};
+    \end{scope}
+
+    % --- Col 3: Insulator ---
+    \begin{scope}[xshift=4.76cm]
+      \fill[ink!32] (0, 0.25) rectangle (1.78, 1.35);
+      \draw[ink, line width=0.8pt] (0, 0.25) rectangle (1.78, 1.35);
+      \draw[ink, line width=0.8pt] (0, 3.25) rectangle (1.78, 4.25);
+      \draw[crimson, dashed, line width=0.9pt] (-0.10, 2.30) -- (1.88, 2.30);
+      \node[font=\scriptsize, color=crimson, anchor=south east] at (1.88, 2.30) {$\EF$};
+      \draw[<->, amber, line width=0.8pt] (0.45, 1.37) -- (0.45, 3.23)
+        node[midway, right, font=\scriptsize, color=amber!90!black] {$E_g \gtrsim 4\,\mathrm{eV}$};
+      \node[font=\scriptsize, color=slate] at (0.89, 3.75) {空导带};
+      \node[font=\scriptsize, color=ink] at (0.89, 0.80) {满价带};
+      \node[align=center, font=\footnotesize\bfseries, color=ink] at (0.89, -0.45)
+        {绝缘体\\[-1pt]\normalfont\scriptsize（宽禁带）};
+    \end{scope}
+
+    % --- Col 4: Intrinsic Semiconductor ---
+    \begin{scope}[xshift=7.14cm]
+      \fill[ink!32] (0, 0.25) rectangle (1.78, 1.75);
+      \draw[ink, line width=0.8pt] (0, 0.25) rectangle (1.78, 1.75);
+      \draw[ink, line width=0.8pt] (0, 2.85) rectangle (1.78, 4.25);
+      \draw[crimson, dashed, line width=0.9pt] (-0.10, 2.30) -- (1.88, 2.30);
+      \node[font=\scriptsize, color=crimson, anchor=south east] at (1.88, 2.30) {$\EF$};
+      \draw[<->, amber, line width=0.8pt] (0.28, 1.77) -- (0.28, 2.83)
+        node[midway, right, font=\scriptsize, color=amber!90!black] {$E_g$};
+      % Thermally excited electron-hole pairs
+      \foreach \px in {0.86, 1.22}{
+        \fill[amber] (\px, 3.05) circle (2.2pt);
+        \fill[white] (\px, 1.55) circle (2.2pt);
+        \draw[crimson, line width=0.8pt] (\px, 1.55) circle (2.2pt);
+        \draw[-{Stealth[length=3.5pt]}, slate, densely dotted, line width=0.7pt]
+          (\px, 1.66) -- (\px, 2.93);
+      }
+      \node[font=\scriptsize, color=slate] at (0.89, 3.80) {导带 (CB)};
+      \node[font=\scriptsize, color=ink] at (0.89, 0.85) {价带 (VB)};
+      \node[align=center, font=\footnotesize\bfseries, color=ink] at (0.89, -0.45)
+        {本征半导体\\[-1pt]\normalfont\scriptsize（$n_i = p_i$）};
+    \end{scope}
+
+    % --- Col 5: n-type Semiconductor ---
+    \begin{scope}[xshift=9.52cm]
+      \fill[ink!32] (0, 0.25) rectangle (1.78, 1.75);
+      \draw[ink, line width=0.8pt] (0, 0.25) rectangle (1.78, 1.75);
+      \draw[ink, line width=0.8pt] (0, 2.85) rectangle (1.78, 4.25);
+      % Donor level Ed just below CB
+      \draw[tealaccent, line width=1.1pt, densely dashed] (0.10, 2.56) -- (1.68, 2.56);
+      \node[font=\scriptsize, color=tealaccent, anchor=north east] at (1.74, 2.53) {$E_d$};
+      % Fermi level shifted up near CB
+      \draw[crimson, dashed, line width=0.9pt] (-0.10, 2.71) -- (1.86, 2.71);
+      \node[font=\scriptsize, color=crimson, anchor=west] at (1.86, 2.71) {$\EF$};
+      % Ionized electrons into CB
+      \foreach \px in {0.36, 0.76, 1.16}{
+        \fill[amber] (\px, 3.06) circle (2.2pt);
+        \draw[-{Stealth[length=3.5pt]}, tealaccent, line width=0.7pt] (\px, 2.59) -- (\px, 2.95);
+      }
+      \node[font=\scriptsize, color=slate] at (0.89, 3.80) {导带（多电子）};
+      \node[font=\scriptsize, color=ink] at (0.89, 0.95) {价带};
+      \node[align=center, font=\footnotesize\bfseries, color=ink] at (0.89, -0.45)
+        {$n$ 型半导体\\[-1pt]\normalfont\scriptsize（施主掺杂）};
+    \end{scope}
+
+    % --- Col 6: p-type Semiconductor ---
+    \begin{scope}[xshift=11.90cm]
+      \fill[ink!32] (0, 0.25) rectangle (1.78, 1.75);
+      \draw[ink, line width=0.8pt] (0, 0.25) rectangle (1.78, 1.75);
+      \draw[ink, line width=0.8pt] (0, 2.85) rectangle (1.78, 4.25);
+      % Acceptor level Ea just above VB
+      \draw[tealaccent, line width=1.1pt, densely dashed] (0.10, 2.04) -- (1.68, 2.04);
+      \node[font=\scriptsize, color=tealaccent, anchor=south east] at (1.74, 2.06) {$E_a$};
+      % Fermi level shifted down near VB
+      \draw[crimson, dashed, line width=0.9pt] (-0.10, 1.89) -- (1.86, 1.89);
+      \node[font=\scriptsize, color=crimson, anchor=west] at (1.86, 1.89) {$\EF$};
+      % Holes generated in VB
+      \foreach \px in {0.36, 0.76, 1.16}{
+        \fill[white] (\px, 1.54) circle (2.2pt);
+        \draw[crimson, line width=0.8pt] (\px, 1.54) circle (2.2pt);
+        \draw[-{Stealth[length=3.5pt]}, tealaccent, line width=0.7pt] (\px, 1.65) -- (\px, 2.01);
+      }
+      \node[font=\scriptsize, color=slate] at (0.89, 3.80) {导带};
+      \node[font=\scriptsize, color=ink] at (0.89, 0.85) {价带（多空穴）};
+      \node[align=center, font=\footnotesize\bfseries, color=ink] at (0.89, -0.45)
+        {$p$ 型半导体\\[-1pt]\normalfont\scriptsize（受主掺杂）};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{金属、绝缘体、本征半导体与 $n/p$ 型掺杂半导体的能带填充对比示意图。实心琥珀圆点表示导带自由电子，空心深红圆圈表示价带空穴，红色虚线标示费米能级 $\EF$ 的相对位置。}
+  \label{fig:28-bands}
+\end{figure}
+
+% ============================================================================
+\section{本章 26 秋作业精解}
+\label{sec:28.6}
+% ============================================================================
+
+本节完整收录 26 秋课件布置的全部 3 道作业题（必做题 \textbf{28.2, 28.3} 与选做题 \textbf{28.7}），给出严谨完整的推导过程。
+
+\begin{hwbox}[作业 28.2 · 谢尔宾斯基垫片与地毯的分形维数]
+\textbf{题目}：Sierpinski 垫（gaskets）的构筑从正三角形（正方形）开始。将它分为 $4$ 个（$9$ 个）相等的正三角形（正方形），然后去除中间的一个。对留下来的正三角形（正方形）不断继续以上过程。证明其分形维数为：
+\begin{equation*}
+  d = \frac{\ln 3}{\ln 2} = 1.58496\dots \qquad
+  \left(d = \frac{\ln 8}{\ln 3} = 1.89279\dots\right).
+\end{equation*}
+
+\solhead
+对于严格自相似的分形，既可用自相似标度律 $d = \frac{\ln N}{\ln(1/r)}$ 一步导出，也可通过第 $n$ 级迭代的容量维数定义 $d = \lim_{\varepsilon\to 0}\frac{\ln N(\varepsilon)}{\ln(1/\varepsilon)}$ 严格证明：
+
+\textbf{1. 正三角形 Sierpinski 垫片}：设初始正三角形边长为 $L$。每次迭代将其边长二等分（空间线性缩放比 $r = 1/2$），划出 $4$ 个全等小正三角形并剔除中央倒立的 $1$ 个，保留位于顶角的 $N = 3$ 个自相似小正三角形。迭代至第 $n$ 级时，图形由 $N_n = 3^n$ 个边长为 $\varepsilon_n = L\cdot (1/2)^n$ 的全等正三角形组成。代入容量维数定义（式~\eqref{eq:28-hausdorff-cap}）：
+\begin{equation*}
+  d = \lim_{n \to \infty} \frac{\ln N_n}{\ln(1/\varepsilon_n)}
+    = \lim_{n \to \infty} \frac{\ln(3^n)}{\ln(2^n / L)}
+    = \lim_{n \to \infty} \frac{n\ln 3}{n\ln 2 - \ln L}
+    = \frac{\ln 3}{\ln 2} \approx 1.58496\dots
+\end{equation*}
+
+\textbf{2. 正方形 Sierpinski 垫（Sierpinski 地毯）}：设初始正方形边长为 $L$。每次迭代将其每条边三等分（空间线性缩放比 $r = 1/3$），划出 $3\times 3 = 9$ 个全等小正方形并剔除正中央的 $1$ 个，保留环绕四周的 $N = 8$ 个自相似小正方形。迭代至第 $n$ 级时，图形包含 $N_n = 8^n$ 个边长为 $\varepsilon_n = L\cdot(1/3)^n$ 的小正方形。代入维数定义：
+\begin{equation*}
+  d = \lim_{n \to \infty} \frac{\ln(8^n)}{\ln(3^n / L)}
+    = \frac{\ln 8}{\ln 3} \approx 1.89279\dots
+\end{equation*}
+两式均得证。顺便指出，随着 $n\to\infty$，两者的二维面积分别按 $(3/4)^n \to 0$ 与 $(8/9)^n \to 0$ 趋于零，而边界总长均发散至无穷大。
+\end{hwbox}
+
+\begin{hwbox}[作业 28.3 · 谢尔宾斯基海绵（门格海绵）的分形维数]
+\textbf{题目}：Sierpinski 海绵（通常称 Menger 海绵）是对一个立方体施行上题中的类似步骤生成的。证明其分形维数为：
+\begin{equation*}
+  d = \frac{\ln 20}{\ln 3} = 2.72683\dots
+\end{equation*}
+
+\solhead
+从边长为 $L$ 的实心正方体出发，按如下步骤构造门格海绵：
+\begin{enumerate}
+  \item 将正方体的长、宽、高三条棱均三等分，使其均分为 $3\times 3\times 3 = 27$ 个边长为 $L/3$ 的小正方体，此时单次迭代的空间线性缩放比为 $r = \frac{1}{3}$（缩小倍数 $s = 3$）。
+  \item 沿三个坐标轴方向贯通“打孔”——具体移除位于正方体最核心深处的 $1$ 个体心小立方体，以及位于 $6$ 个外表面正中央的 $6$ 个面心小立方体，共计移除 $1 + 6 = 7$ 个小立方体。
+  \item 因此每次迭代保留的自相似小立方体单元数目为：
+  \begin{equation*}
+    N = 27 - 7 = 20.
+  \end{equation*}
+\end{enumerate}
+对保留下来的每一个小立方体无限重复上述操作。在第 $n$ 级迭代时，体系由 $N_n = 20^n$ 个边长为 $\varepsilon_n = L\cdot(1/3)^n$ 的小正方体组成。由豪斯多夫维数公式：
+\begin{equation*}
+  d = \lim_{n\to\infty}\frac{\ln(20^n)}{\ln(3^n/L)} = \frac{\ln 20}{\ln 3} \approx 2.72683\dots
+\end{equation*}
+证明完毕。（注：第 $n$ 级海绵体积 $V_n = (20/27)^n L^3 \to 0$，但内部孔洞不断增加使总表面积以几何级数发散至 $\infty$，故其维数严格介于 $2$ 与 $3$ 之间。）
+\end{hwbox}
+
+\begin{hwbox}[作业 28.7（选做） · 外电场与电像力下的热电子发射（肖脱基效应）]
+\textbf{题目}：如果考虑外场和电像力，热电子遭遇的势是
+\begin{equation*}
+  U(x) = U_0 - \mu - eEx - \frac{e_s^2}{4x}.
+\end{equation*}
+证明：
+\begin{enumerate}
+  \item[(a)] 势有一个极大值：
+  \begin{equation*}
+    U_{\max} = U_0 - \mu - e_s(eE)^{1/2};
+  \end{equation*}
+  \item[(b)] 热发射的流密度是
+  \begin{equation*}
+    J_x = \frac{4\pi m}{h^3}(\kB T)^2 \exp\!\left(-\frac{W}{\kB T}\right)\exp\!\left(\frac{k_0^{1/2}e^{3/2}E^{1/2}}{\kB T}\right),
+  \end{equation*}
+  其中 $W = U_0 - \mu$，$k_0 = \frac{1}{4\pi\varepsilon_0}$。
+\end{enumerate}
+
+\solhead
+首先明确题干中符号 $e_s$ 的电磁学含义：距离理想导体金属表面 $x$ 处的逸出电子（带电 $-e$），在其镜像位置 $-x$ 处感应出等量异号镜像电荷 $+e$，二者间距为 $2x$，静电镜像力大小为 $F_{\mathrm{img}} = \frac{k_0 e^2}{(2x)^2} = \frac{k_0 e^2}{4x^2}$，对距离积分得电像势能（取无穷远为零点）：
+\begin{equation*}
+  U_{\mathrm{img}}(x) = -\int_x^{\infty} \frac{k_0 e^2}{4x'^2}\dd x' = -\frac{k_0 e^2}{4x}.
+\end{equation*}
+与题干中的 $-\frac{e_s^2}{4x}$ 对比可知，$e_s$ 即高斯制等效电荷量，满足 $e_s^2 = k_0 e^2$，即 $e_s = k_0^{1/2} e$。
+
+\textbf{(a) 证明势能极大值}：对势能函数 $U(x) = U_0 - \mu - eEx - \frac{e_s^2}{4x}$（$x > 0$）求一阶导数并令其为零：
+\begin{equation*}
+  \dv{U}{x} = -eE + \frac{e_s^2}{4x^2} = 0 \implies x_m = \frac{e_s}{2(eE)^{1/2}} > 0.
+\end{equation*}
+检验二阶导数：
+\begin{equation*}
+  \left.\frac{\mathrm{d}^2 U}{\mathrm{d} x^2}\right|_{x=x_m} = -\frac{e_s^2}{2x_m^3} < 0,
+\end{equation*}
+故 $x = x_m$ 确为唯一极大值点（在 $x < x_m$ 处电像引力占优，在 $x > x_m$ 处外电场拉出力占优）。将 $x_m$ 代回 $U(x)$：
+\begin{align*}
+  U_{\max} = U(x_m)
+  &= U_0 - \mu - eE\cdot\frac{e_s}{2(eE)^{1/2}} - \frac{e_s^2}{4\cdot\frac{e_s}{2(eE)^{1/2}}} \\
+  &= U_0 - \mu - \frac{1}{2}e_s(eE)^{1/2} - \frac{1}{2}e_s(eE)^{1/2} \\
+  &= U_0 - \mu - e_s(eE)^{1/2}.
+\end{align*}
+(a) 证毕。
+
+\textbf{(b) 证明热发射流密度}：由本节式~\eqref{eq:28-effusion}，在自由电子量子泻流模型中，热电子克服有效功函数（势垒顶部相对于化学势 $\mu$ 的高度 $U_{\max}$）沿 $x$ 方向发射的\textbf{粒子流密度}为：
+\begin{equation*}
+  J_x = \Gamma_x = \frac{4\pi m}{h^3}(\kB T)^2 \exp\!\left(-\frac{U_{\max}}{\kB T}\right).
+\end{equation*}
+由 (a) 的结论及 $W = U_0 - \mu$、$e_s = k_0^{1/2} e$，外电场与电像力的联合作用使表面有效逸出功降低了肖脱基势垒改变量：
+\begin{equation*}
+  \Delta W = e_s(eE)^{1/2} = (k_0^{1/2} e)(eE)^{1/2} = k_0^{1/2}e^{3/2}E^{1/2},
+\end{equation*}
+从而 $U_{\max} = W - k_0^{1/2}e^{3/2}E^{1/2}$。将其代入发射粒子流密度公式，立刻得到：
+\begin{align*}
+  J_x &= \frac{4\pi m}{h^3}(\kB T)^2 \exp\!\left(-\frac{W - k_0^{1/2}e^{3/2}E^{1/2}}{\kB T}\right) \\
+      &= \frac{4\pi m}{h^3}(\kB T)^2 \exp\!\left(-\frac{W}{\kB T}\right)
+         \exp\!\left(\frac{k_0^{1/2}e^{3/2}E^{1/2}}{\kB T}\right).
+\end{align*}
+(b) 证毕。（\textbf{注记}：本题 $J_x$ 为粒子数流密度，单位 $\mathrm{m^{-2}\cdot s^{-1}}$；若求发射\emph{电流密度}，只需再乘以元电荷 $e$ 即可。实验中绘制 $\ln J_x$ 对 $E^{1/2}$ 的\textbf{肖脱基直线}，可通过截距精确测定零场功函数 $W$！）
+\end{hwbox}
+
+% ============================================================================
+\section{期末联考指引与本章核心公式速记清单}
+\label{sec:28.7}
+% ============================================================================
+
+\subsection{Final2 期末联考指引}
+
+在南京大学大学物理 II 历年 Final2 期末试卷中，第~28 章的直接定量考查高度聚焦于\textbf{金属自由电子气模型}，并与第~27 章的费米-狄拉克统计综合命题：
+\begin{itemize}
+  \item \textbf{2003 Q3(c)}（完整英文原题、译文与详尽解答见第~27 章）：给出铜的原子质量 $63.55\,\mathrm{u}$、质量密度 $8.96\,\mathrm{g/cm^3}$ 及每原子 $1$ 个价电子，求铜的传导电子数密度 $n = \frac{\rho N_{\mathrm{A}}}{M} = 8.49\times 10^{28}\,\mathrm{m}^{-3}$ 与费米能 $\EF = \frac{\hbar^2}{2\me}(3\pi^2 n)^{2/3} \approx 7.04\,\mathrm{eV}$。
+  \item \textbf{2014 Q3(b)}（完整精讲见第~27 章）：已知铜的费米能 $\EF = 7.00\,\mathrm{eV}$ 及电子静质量 $\me = 0.511\,\mathrm{MeV}/c^2$，逆推求其传导电子数密度 $n = \frac{1}{3\pi^2}\left(\frac{2\me\EF}{\hbar^2}\right)^{3/2} \approx 8.4\times 10^{28}\,\mathrm{m}^{-3}$。
+\end{itemize}
+
+\begin{pitfallbox}[考场极速心算常数与高频概念防错]
+\begin{enumerate}
+  \item \textbf{费米能极速换算}：考场中建议把 $\dfrac{\hbar^2}{2\me}$ 转化为能量-长度自然单位，避免 SI 幂次出错：
+  \begin{equation*}
+    \frac{\hbar^2}{2\me} = \frac{(\hbar c)^2}{2\me c^2}
+    = \frac{(197.3\,\mathrm{eV\cdot nm})^2}{2 \times 0.511\times 10^6\,\mathrm{eV}}
+    \approx 3.810 \times 10^{-2}\,\mathrm{eV\cdot nm^2}.
+  \end{equation*}
+  例如铜的 $n = 84.9\,\mathrm{nm}^{-3}$，则 $(3\pi^2 n)^{2/3} = (2514)^{2/3} \approx 184.8\,\mathrm{nm}^{-2}$，立即得 $\EF = 0.03810 \times 184.8 \approx 7.04\,\mathrm{eV}$，高效且极不易算错数量级！
+  \item \textbf{概念与推导新题准备}：除金属费米能外，务必牢记：(i) SC/BCC/FCC 致密度推导与为何周期晶体禁止 5 重对称轴；(ii) 相似维数 $d_H = \frac{\ln N}{\ln s}$ 的四大经典算例；(iii) $\mathrm{NaCl}$ 离子内聚能与原子内聚能的符号换算（$E_{\mathrm{atom}} = E_{\mathrm{ion}} - I + A$）；(iv) 克罗尼格-彭尼方程的两极限（$P\to 0$ 与 $P\to\infty$）及满带不导电、碱土金属因能带交叠导电的物理判据。
+\end{enumerate}
+\end{pitfallbox}
+
+\subsection{本章核心公式与速记清单}
+
+\begin{lawbox}[第 28 章核心公式与重要结论速记总表]
+\small
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+  \toprule
+  \textbf{知识模块} & \textbf{核心公式 / 参数} & \textbf{物理要点与考场提示} \\
+  \midrule
+  \textbf{立方晶胞} &
+  SC: $Z=1,\ \mathrm{CN}=6,\ \eta=\frac{\pi}{6}\approx 52.4\%$ &
+  沿棱相切 $a=2R$ \\
+  & BCC: $Z=2,\ \mathrm{CN}=8,\ \eta=\frac{\sqrt{3}\pi}{8}\approx 68.0\%$ &
+  沿体对角线相切 $\sqrt{3}\,a=4R$ \\
+  & FCC: $Z=4,\ \mathrm{CN}=12,\ \eta=\frac{\sqrt{2}\pi}{6}\approx 74.0\%$ &
+  沿面对角线相切 $\sqrt{2}\,a=4R$；与 HCP ($ABAB$) 同为最密堆积 \\
+  \midrule
+  \textbf{空间序与准晶} &
+  $2\cos\theta \in \mathbb{Z} \Rightarrow n \in \{1,2,3,4,6\}$ &
+  周期晶体禁止 5 重轴；准晶无平移周期但具长程键指向序（1D 斐波那契 $\tau=\frac{1+\sqrt{5}}{2}$） \\
+  \midrule
+  \textbf{豪斯多夫维数} &
+  $d_H = \lim\limits_{\varepsilon\to 0}\dfrac{\ln N(\varepsilon)}{\ln(1/\varepsilon)} = \dfrac{\ln N}{\ln s}$ &
+  康托尔集 $\frac{\ln 2}{\ln 3}\approx 0.631$；科赫曲线 $\frac{\ln 4}{\ln 3}\approx 1.262$；谢氏垫片 $\frac{\ln 3}{\ln 2}\approx 1.585$；地毯 $\frac{\ln 8}{\ln 3}\approx 1.893$；门格海绵 $\frac{\ln 20}{\ln 3}\approx 2.727$ \\
+  \midrule
+  \textbf{马德隆结合能} &
+  $U(r_0) = -\alpha\dfrac{e^2}{4\pi\varepsilon_0 r_0}\!\left(1-\dfrac{1}{n}\right)$ &
+  1D 链 $\alpha=2\ln 2$；$\mathrm{NaCl}$ $\alpha=1.7476$；原子内聚能 $E_{\mathrm{atom}} = E_{\mathrm{ion}} - I + A$ \\
+  \midrule
+  \textbf{兰纳-琼斯势} &
+  $U(r) = 4\varepsilon\!\left[\left(\dfrac{\sigma}{r}\right)^{12}-\left(\dfrac{\sigma}{r}\right)^6\right]$ &
+  平衡间距 $r_0 = 2^{1/6}\sigma \approx 1.1225\,\sigma$，势阱深度 $-\varepsilon$，分子晶体范德瓦尔斯结合 \\
+  \midrule
+  \textbf{自由电子模型} &
+  $g(E)=\dfrac{V}{2\pi^2}\!\left(\dfrac{2\me}{\hbar^2}\right)^{3/2}\!\sqrt{E}$ &
+  $\EF = \dfrac{\hbar^2}{2\me}(3\pi^2 n)^{2/3}$，$v_{\mathrm{F}}=\sqrt{2\EF/\me}$ \\
+  & $C_{V,\mathrm{e}} = \dfrac{\pi^2}{2}R\dfrac{T}{\TF}$；$C_V = \gamma T + AT^3$ &
+  室温 $C_{V,\mathrm{e}}\ll 3R$ 解比热危机；极低温 $T\to 0$ 线性项主导 \\
+  & $J = \dfrac{4\pi\me e(\kB T)^2}{h^3}\ee^{-W/(\kB T)}$ &
+  理查森-杜什曼热电子发射；肖脱基效应降垒 $\Delta W = \sqrt{k_0 e^3 E}$ \\
+  \midrule
+  \textbf{布洛赫与能带} &
+  $\psi_{\vb{k}}(\vb{r}) = u_{\vb{k}}(\vb{r})\ee^{\ii\vb{k}\cdot\vb{r}}$ &
+  完美周期晶格中无散射传播；满带不导电 \\
+  & $P\dfrac{\sin(\alpha a)}{\alpha a} + \cos(\alpha a) = \cos(ka)$ &
+  克罗尼格-彭尼方程（$P=\frac{\me a b U_0}{\hbar^2}$）；$|\text{LHS}|\le 1$ 给出允带，布里渊区边界 $k=\pm n\pi/a$ 开禁带 \\
+  & $n_i \propto T^{3/2}\ee^{-E_g/(2\kB T)}$ &
+  金属（半满/交叠）、绝缘体（大 $E_g$）、半导体（小 $E_g$，$n$ 型施主/$p$ 型受主掺杂） \\
+  \bottomrule
+\end{tabularx}
+\end{lawbox}

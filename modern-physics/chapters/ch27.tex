@@ -1,0 +1,1659 @@
+\chapterbanner{费米统计和玻色统计}{Fermi and Bose Statistics}
+  {从微观粒子的全同性与交换对称性出发，建立经典统计与量子统计的分界判据，严格推导费米-狄拉克分布、玻色-爱因斯坦分布以及三维自由粒子态密度万能框架；系统贯通简并费米气体、光子气体热力学、玻色-爱因斯坦凝聚与固体德拜热容，并完整精解26秋全部作业与9道历年期末真题。}
+  {27.2, 27.4, 27.10}
+  {9 题（超高频主力章：粒子填充、金属/核/中子星/相对论费米气、光子气热力学、经典极限）}
+\label{ch:27}
+
+\section{费米子和玻色子：全同性与微观态计数}
+\label{sec:27-1}
+
+在第13章气体动理学理论中，我们假定分子遵守牛顿力学，原则上可以通过初始位置与动量逐一追踪每颗粒子的轨道，从而推导出经典的麦克斯韦-玻尔兹曼分布。然而微观世界本质上是量子的：粒子既具有波粒二象性，又具有严格的\term{全同性}{identity}。当体系足够致密或温度足够低时，经典统计彻底失效，必须让位于\term{量子统计}{quantum statistics}。
+
+\subsection{经典统计与量子统计的分界：热德布罗意波长}
+
+一个由大量全同粒子（质量为 $m$、数密度为 $n=N/V$、绝对温度为 $T$）组成的系统，何时可以用经典统计近似，何时必须采用量子统计？物理直觉非常直接：比较单个粒子的物质波空间展宽与相邻粒子之间的平均间距。
+
+粒子平均间距的数量级为 $a = n^{-1/3} = (V/N)^{1/3}$。利用热平衡下的方均根速率 $v_{\mathrm{rms}} = \sqrt{3\kB T / m}$，教材定义\term{热（德布罗意）波长}{thermal de Broglie wavelength}为
+\begin{equation}
+  \lambda = \frac{h}{m v_{\mathrm{rms}}} = \frac{h}{\sqrt{3 m \kB T}}.
+  \label{eq:27-thermal-lambda-rms}
+\end{equation}
+而在严格的量子统计配分函数计算中（见 \S\ref{subsec:27-2-classical}），更常采用标准定义
+\begin{equation}
+  \lambda_{\mathrm{th}} \equiv \frac{h}{\sqrt{2\pi m \kB T}}.
+  \label{eq:27-thermal-lambda-std}
+\end{equation}
+两式仅差无量纲常数 $\sqrt{3/(2\pi)} \approx 0.69$，物理量级完全一致。当粒子平均间距远大于热波长时，不同粒子的波包几乎不重叠，粒子性占主导，系统退化为经典理想气体；反之，波包显著交叠，量子交换效应不可忽略，体系进入\term{量子简并}{quantum degeneracy}状态：
+\begin{equation}
+  \begin{cases}
+    a \gg \lambda \quad\text{或}\quad T \gg T_0 \equiv \dfrac{h^2}{3 m \kB a^2} & \Longrightarrow \text{粒子性主导（经典玻尔兹曼统计适用）}, \\[8pt]
+    a \lesssim \lambda \quad\text{或}\quad T \lesssim T_0 & \Longrightarrow \text{波动性与全同性主导（必须用量子统计）},
+  \end{cases}
+  \label{eq:27-degeneracy-criterion}
+\end{equation}
+其中 $T_0$ 称为\term{简并温度}{degeneracy temperature}。以室温（$300\,\mathrm{K}$）下的空气分子（$N_2$，$n \sim 2.5\times 10^{25}\,\mathrm{m^{-3}}$）与铜中的传导电子（$n \sim 8.5\times 10^{28}\,\mathrm{m^{-3}}$）对比：常温氮气的 $\lambda_{\mathrm{th}} \approx 0.019\,\mathrm{nm} \ll a \approx 3.4\,\mathrm{nm}$，$n\lambda_{\mathrm{th}}^3 \sim 10^{-7} \ll 1$，高度经典；而室温铜电子因质量极小、密度极高，$\lambda_{\mathrm{th}} \approx 4.3\,\mathrm{nm} \gg a \approx 0.23\,\mathrm{nm}$，$n\lambda_{\mathrm{th}}^3 \sim 7\times 10^3 \gg 1$，处于深度量子简并区！
+
+\subsection{全同性原理、交换对称性与自旋-统计关系}
+
+在经典力学中，即便两颗台球外观一模一样，我们仍可追踪各自的连续轨迹将其编号。但在量子力学中，由于海森堡不确定关系不存在经典轨道，两颗全同粒子（如两颗电子或两个 \ce{^4He} 原子）的波包一旦重叠就\emph{原则上不可分辨}（indistinguishable）。
+
+记第 $i$ 个粒子的全部坐标（空间位置 $\vb{r}_i$ 与自旋投影 $s_{z,i}$）为 $q_i$。全同性要求交换任意两个粒子 $i$ 与 $j$ 后，体系的联合概率密度必须严格不变：
+\begin{equation}
+  \abs{\Psi(q_1,\dots,q_i,\dots,q_j,\dots,q_N)}^2
+  = \abs{\Psi(q_1,\dots,q_j,\dots,q_i,\dots,q_N)}^2.
+  \label{eq:27-identity-prob}
+\end{equation}
+记粒子交换算符为 $\hat{P}_{ij}$，满足 $\hat{P}_{ij}^2 = \hat{I}$，因此其本征值只能为 $+1$ 或 $-1$。这意味着三维空间中全同多体系统的总波函数只能属于以下两类之一：
+\begin{equation}
+  \Psi(q_1,\dots,q_j,\dots,q_i,\dots,q_N)
+  = \begin{cases}
+    +\,\Psi(q_1,\dots,q_i,\dots,q_j,\dots,q_N) & \text{（交换对称，玻色子）}, \\[4pt]
+    -\,\Psi(q_1,\dots,q_i,\dots,q_j,\dots,q_N) & \text{（交换反对称，费米子）}.
+  \end{cases}
+  \label{eq:27-exchange-sym}
+\end{equation}
+
+考虑两个无相互作用的全同粒子占据单粒子量子态 $\psi_a, \psi_b$。满足交换对称性的归一化两体波函数为
+\begin{align}
+  \Psi_{\mathrm{S}}(q_1,q_2) &= \frac{1}{\sqrt{2}}\bigl[\psi_a(q_1)\psi_b(q_2) + \psi_b(q_1)\psi_a(q_2)\bigr], \nonumber\\
+  \Psi_{\mathrm{A}}(q_1,q_2) &= \frac{1}{\sqrt{2}}\bigl[\psi_a(q_1)\psi_b(q_2) - \psi_b(q_1)\psi_a(q_2)\bigr].
+\end{align}
+立刻可以看到一条震撼性的推论：若令两粒子试图占据\emph{同一个}单粒子态（$a=b$），反对称波函数恒为零：$\Psi_{\mathrm{A}}(q_1,q_2) \equiv 0$！这就是\term{泡利不相容原理}{Pauli exclusion principle}的波函数根源——任意一个单粒子量子态至多容纳 1 个费米子（占据数 $n_\alpha \in \{0,1\}$）。相反，对称波函数在 $a=b$ 时给出 $\Psi_{\mathrm{S}}(q_1,q_2) = \psi_a(q_1)\psi_a(q_2) \neq 0$，玻色子在同一量子态上的占据数没有任何上限（$n_\alpha \in \{0,1,2,\dots\}$）。
+
+\begin{lawbox}[自旋-统计定理与复合粒子的统计属性]
+相对论量子场论（基于洛伦兹不变性、局域性与因果性，Pauli 1940）证明了普适的\term{自旋-统计定理}{spin-statistics theorem}：
+\begin{itemize}
+  \item \textbf{\color{ink}\term{费米子}{fermions}}：自旋量子数为\textbf{半奇整数}（$s = \frac{1}{2}, \frac{3}{2}, \dots$），总波函数交换反对称，服从泡利不相容原理。例如：电子、质子、中子、$\mu$ 子（muon）、中微子、夸克。
+  \item \textbf{\color{tealaccent}\term{玻色子}{bosons}}：自旋量子数为\textbf{整数}（$s = 0, 1, 2, \dots$），总波函数交换对称，同一量子态可容纳任意多个粒子。例如：光子、$\pi$ 介子及其他介子、胶子、$W^\pm/Z^0$ 玻色子、希格斯玻色子。
+  \item \textbf{复合粒子判据}：当体系特征能量远低于复合粒子的内部结合能时，交换两个相同的复合粒子等价于同时逐对交换它们内部的全部基本费米子（设每个复合粒子含 $N_f$ 个基本费米子），波函数获得相位因子 $(-1)^{N_f}$。因此：
+  \begin{itemize}
+    \item 含\textbf{偶数个费米子}（加任意个玻色子）的复合粒子是\textbf{玻色子}：\ce{^1H} 原子（$1\mathrm{p}+1\mathrm{e}$）、氘核 \ce{^2H+}（$1\mathrm{p}+1\mathrm{n}$）、$\alpha$ 粒子 \ce{^4He^{2+}}、\ce{^4He} 原子（$2\mathrm{p}+2\mathrm{n}+2\mathrm{e}$）、\ce{^7Li} 原子（$3\mathrm{p}+4\mathrm{n}+3\mathrm{e}=10$）、\ce{^{23}Na} 原子（$11\mathrm{p}+12\mathrm{n}+11\mathrm{e}=34$）、\ce{^{87}Rb} 原子（$37\mathrm{p}+50\mathrm{n}+37\mathrm{e}=124$）。
+    \item 含\textbf{奇数个费米子}的复合粒子是\textbf{费米子}：氘原子 \ce{^2H}（$1\mathrm{p}+1\mathrm{n}+1\mathrm{e}=3$）、氚核 \ce{^3H+}（$1\mathrm{p}+2\mathrm{n}=3$）、\ce{^3He} 原子（$2\mathrm{p}+1\mathrm{n}+2\mathrm{e}=5$）。
+  \end{itemize}
+\end{itemize}
+\end{lawbox}
+
+\subsection{三种统计的微观态数 $W_{\mathrm{MB}}, W_{\mathrm{BE}}, W_{\mathrm{FD}}$ 精确推导}
+
+全同性的第二个直接统计后果是：\textbf{我们只能指定每个量子态上占据了多少个粒子（占据数表示），而不能指明究竟是“哪几个”粒子}。设系统的单粒子能级为 $\varepsilon_1, \varepsilon_2, \dots$，第 $i$ 个能级的简并度（所含不同单粒子量子态数）为 $g_i$。在给定的宏观分布 $\{n_i\}$ 下，第 $i$ 个能级上分配了 $n_i$ 个粒子，满足粒子数与总能量约束：
+\begin{equation}
+  \sum_i n_i = N, \qquad \sum_i n_i \varepsilon_i = U.
+  \label{eq:27-constraints}
+\end{equation}
+下面用组合数学严格推导三种统计下对应宏观分布 $\{n_i\}$ 的微观状态数（热力学概率）$W$。
+
+\begin{derivationbox}[微观态数 $W_{\mathrm{MB}}, W_{\mathrm{BE}}, W_{\mathrm{FD}}$ 的组合推导]
+\begin{enumerate}
+  \item \textbf{麦克斯韦-玻尔兹曼（MB）统计（经典可分辨粒子）}：\\
+  先把 $N$ 个带编号的粒子分成人数分别为 $n_1, n_2, \dots$ 的各能级组，共有多项式系数 $\dfrac{N!}{\prod_i n_i!}$ 种分法。随后在第 $i$ 个能级内，$n_i$ 个有标记粒子各自独立地任选 $g_i$ 个状态之一（允许重复），有 $g_i^{n_i}$ 种方式。故
+  \begin{equation}
+    W_{\mathrm{MB}}^{\text{可分辨}} = N! \prod_i \frac{g_i^{n_i}}{n_i!}.
+    \label{eq:27-W-MB-raw}
+  \end{equation}
+  （为消除经典熵的非广延性即吉布斯佯谬，需人为除以 $N!$，得修正后的 $W_{\mathrm{MB}} = \prod_i \dfrac{g_i^{n_i}}{n_i!}$。）
+
+  \item \textbf{玻色-爱因斯坦（BE）统计（全同不可分辨，占据数无上限）}：\\
+  粒子全同不可分辨，但第 $i$ 个能级中的 $g_i$ 个单粒子量子态彼此可区分。问题等价于：把 $n_i$ 个完全相同的球放入 $g_i$ 个有编号的盒子里，允许空盒。采用经典的\textbf{隔板法}（stars and bars）：将 $n_i$ 个无标记小球与 $g_i - 1$ 块用于分隔盒子的隔板排成一列，总位置数为 $n_i + g_i - 1$，从中任选 $n_i$ 个位置放球（其余位置放隔板），于是第 $i$ 能级的微观态数为
+  \[
+    w_i^{\mathrm{BE}} = \binom{n_i + g_i - 1}{n_i} = \frac{(n_i + g_i - 1)!}{n_i!\,(g_i - 1)!}.
+  \]
+  各能级相互独立，连乘即得玻色体系的总微观态数：
+  \begin{equation}
+    W_{\mathrm{BE}} = \prod_i \frac{(n_i + g_i - 1)!}{n_i!\,(g_i - 1)!}.
+    \label{eq:27-W-BE}
+  \end{equation}
+
+  \item \textbf{费米-狄拉克（FD）统计（全同不可分辨，每态至多 1 个）}：\\
+  受泡利不相容原理限制，必有 $n_i \le g_i$。第 $i$ 个能级的 $g_i$ 个不同量子态中，只需指定哪 $n_i$ 个态被占据（占据数 1）、其余 $g_i - n_i$ 个态空置（占据数 0），故组合数为 $w_i^{\mathrm{FD}} = \binom{g_i}{n_i}$。连乘得费米体系的总微观态数：
+  \begin{equation}
+    W_{\mathrm{FD}} = \prod_i \frac{g_i!}{n_i!\,(g_i - n_i)!}.
+    \label{eq:27-W-FD}
+  \end{equation}
+\end{enumerate}
+
+\textbf{深刻验证（稀薄极限与吉布斯因子 $1/N!$ 的量子起源）}：当每个能级远未填满，即 $g_i \gg n_i$（每个态平均占据数 $n_i/g_i \ll 1$）时，有
+\[
+  \frac{(n_i + g_i - 1)!}{(g_i - 1)!} = g_i(g_i+1)\cdots(g_i+n_i-1) \approx g_i^{n_i},
+  \qquad
+  \frac{g_i!}{(g_i - n_i)!} = g_i(g_i-1)\cdots(g_i-n_i+1) \approx g_i^{n_i}.
+\]
+因此 $W_{\mathrm{BE}} \approx W_{\mathrm{FD}} \approx \prod_i \dfrac{g_i^{n_i}}{n_i!} = \dfrac{1}{N!}W_{\mathrm{MB}}^{\text{可分辨}}$！经典统计中令人困惑的吉布斯修正因子 $1/N!$，在量子统计的稀薄极限下自然浮现。
+\end{derivationbox}
+
+\begin{intuitionbox}[两粒子两态玩具模型：玻色聚束与费米排斥]
+把 $N=2$ 个粒子放入 $g=2$ 个等能量子态 $(A, B)$：
+\begin{itemize}
+  \item \textbf{经典 MB}（标记为 1, 2）：$(12,\varnothing), (\varnothing,12), (1,2), (2,1)$，共 $g^N = 4$ 态，两粒子落在同一态的概率为 $2/4 = 1/2$。
+  \item \textbf{量子 BE}：$(\bullet\bullet,\varnothing), (\varnothing,\bullet\bullet), (\bullet,\bullet)$，共 $\binom{2+2-1}{2} = 3$ 态，两粒子落在同一态的概率增至 $2/3 > 1/2$！这就是\term{玻色聚束效应}{boson bunching}——即使没有任何吸引相互作用，量子交换对称性也使玻色子倾向于“扎堆”占据同一量子态（这是激光受激辐射与玻色-爱因斯坦凝聚的共同根源）。
+  \item \textbf{量子 FD}：仅有 $(\bullet,\bullet)$ 共 $\binom{2}{2} = 1$ 态，落在同一态的概率为 $0$——即使没有任何库仑排斥，反对称性也在相空间中产生等效的“泡利排斥”（这是简并压的根源）。
+\end{itemize}
+\end{intuitionbox}
+
+\subsection{多粒子在离散势阱与谐振子中的基态排布通法}
+
+期末考试（如 2003 Q3、2008 Q3、2014 Q3）高频考查将 $N$ 个无相互作用的全同费米子或玻色子放入一维无限深势阱或一维谐振子中求基态排布与基态总能量。掌握以下通法即可一招制胜：
+\begin{enumerate}
+  \item \textbf{列出单粒子能级与空间简并度}：一维势阱与一维谐振子的空间能级均非简并（每条能级仅对应 1 个空间波函数 $\psi_n(x)$），若粒子自旋量子数为 $s$，则每条空间能级共有 $g_s = 2s + 1$ 个独立量子态。
+  \item \textbf{自旋-$1/2$ 费米子（$g_s = 2$）}：每条能级至多填充 $2$ 个自旋相反（$\uparrow\downarrow$）的粒子。基态总能量要求从最低能级开始自下而上逐级填满：若 $N=2M$ 为偶数，则最低的 $M$ 条能级各填 $2$ 个，总能 $U_{\mathrm{F}} = 2\sum_{k=1}^M E^{(k)}$；若 $N=2M+1$ 为奇数，则第 $M+1$ 条能级再填 $1$ 个。
+  \item \textbf{玻色子（如 $s=0$）}：不受泡利原理限制，所有 $N$ 个粒子全部凝聚到最低能级 $E_{\min}$，基态总能 $U_{\mathrm{B}} = N E_{\min}$。
+\end{enumerate}
+
+图~\ref{fig:27-1} 展示了一维谐振子 $E_n = \left(n+\frac{1}{2}\right)\hbar\omega$ 中 8 个自旋-$1/2$ 费米子与 8 个自旋-$0$ 玻色子的基态排布对比：费米子被迫逐级堆叠至 $n=3$，基态总能 $U_{\mathrm{F}} = 2(\frac{1}{2}+\frac{3}{2}+\frac{5}{2}+\frac{7}{2})\hbar\omega = 16\hbar\omega$；而 8 个玻色子全部落在 $n=0$，总能仅为 $U_{\mathrm{B}} = 8\times \frac{1}{2}\hbar\omega = 4\hbar\omega$，二者相差整整 4 倍！
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    % ===== 左侧：8 个自旋-1/2 费米子 =====
+    \begin{scope}[xshift=0cm]
+      \node[font=\sffamily\bfseries\small, color=ink] at (2.1, 5.25) {8 个自旋-$1/2$ 费米子（$g_s = 2$）};
+      % 谐振子抛物势背景
+      \draw[ink!35, line width=0.9pt, domain=-1.95:1.95, samples=60, shift={(2.1, 0.25)}]
+        plot (\x, {1.12*\x*\x});
+      % 纵轴能量标注
+      \draw[axisstyle] (-0.35, 0.15) -- (-0.35, 4.85) node[above, font=\small, color=ink] {$E$};
+      % 五条能级 n = 0,1,2,3,4
+      \foreach \n/\lbl/\hw in {0/E_0/\frac{1}{2}\hbar\omega, 1/E_1/\frac{3}{2}\hbar\omega, 2/E_2/\frac{5}{2}\hbar\omega, 3/E_3/\frac{7}{2}\hbar\omega, 4/E_4/\frac{9}{2}\hbar\omega} {
+        \pgfmathsetmacro{\y}{0.75 + 0.9*\n}
+        \pgfmathsetmacro{\w}{sqrt((\y - 0.25)/1.12)}
+        \draw[ink, line width=1.1pt] ({2.1-\w}, \y) -- ({2.1+\w}, \y);
+        \node[left, font=\footnotesize, color=slate] at (-0.42, \y) {$\lbl = \hw$};
+      }
+      % 填充箭头：n=0,1,2,3 各一对
+      \foreach \n in {0,1,2,3} {
+        \pgfmathsetmacro{\y}{0.75 + 0.9*\n}
+        \draw[-{Stealth[length=4.5pt]}, crimson, line width=1.25pt] (1.82, \y-0.24) -- (1.82, \y+0.30);
+        \draw[-{Stealth[length=4.5pt]}, inklight, line width=1.25pt] (2.38, \y+0.30) -- (2.38, \y-0.24);
+      }
+      \node[font=\footnotesize, color=slate] at (2.1, 4.65) {（空态）};
+      \node[draw=ink!40, fill=bgice, rounded corners=3pt, inner sep=4pt, font=\footnotesize, text=ink]
+        at (2.1, -0.45) {占据：$(2,2,2,2,0)$，\quad $U_{\mathrm{F}} = 16\,\hbar\omega$};
+    \end{scope}
+
+    % 中间分隔虚线
+    \draw[dashed, linegray, line width=0.8pt] (4.95, -0.75) -- (4.95, 5.45);
+
+    % ===== 右侧：8 个自旋-0 玻色子 =====
+    \begin{scope}[xshift=5.6cm]
+      \node[font=\sffamily\bfseries\small, color=tealaccent] at (2.3, 5.25) {8 个自旋-$0$ 玻色子（占据无上限）};
+      % 抛物势背景
+      \draw[tealaccent!35, line width=0.9pt, domain=-1.95:1.95, samples=60, shift={(2.3, 0.25)}]
+        plot (\x, {1.12*\x*\x});
+      % 五条能级
+      \foreach \n/\lbl in {0/E_0, 1/E_1, 2/E_2, 3/E_3, 4/E_4} {
+        \pgfmathsetmacro{\y}{0.75 + 0.9*\n}
+        \pgfmathsetmacro{\w}{sqrt((\y - 0.25)/1.12)}
+        \draw[tealaccent!85!black, line width=1.1pt] ({2.3-\w}, \y) -- ({2.3+\w}, \y);
+        \node[right, font=\footnotesize, color=slate] at (4.45, \y) {$n=\n$};
+      }
+      % 8 个圆点全部落在 E_0 上（两行排布防止拥挤）
+      \foreach \i in {0,1,2,3} {
+        \pgfmathsetmacro{\xp}{1.82 + 0.32*\i}
+        \fill[tealaccent] (\xp, 0.90) circle (2.5pt);
+        \fill[tealaccent] (\xp, 1.14) circle (2.5pt);
+      }
+      \node[font=\footnotesize, color=slate] at (2.3, 4.65) {（$n \ge 1$ 均为空态）};
+      \draw[-{Stealth[length=4pt]}, tealaccent!90!black, line width=0.8pt]
+        (3.45, 0.25) to[bend right=14] (2.92, 0.88);
+      \node[anchor=west, font=\scriptsize, text=tealaccent!90!black, align=left]
+        at (3.46, 0.20) {8 粒子全凝聚于 $E_0$};
+      \node[draw=tealaccent!45, fill=bgmint, rounded corners=3pt, inner sep=4pt, font=\footnotesize, text=tealaccent!90!black]
+        at (2.3, -0.45) {占据：$(8,0,0,0,0)$，\quad $U_{\mathrm{B}} = 4\,\hbar\omega$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{一维谐振子势阱中 8 个自旋-$1/2$ 全同费米子与 8 个自旋-$0$ 全同玻色子的基态占据对比。泡利不相容原理迫使费米子占据至 $n=3$ 能级，导致其零温总能量为玻色子体系的 4 倍。}
+  \label{fig:27-1}
+\end{figure}
+
+\subsection{宏观势箱的准连续性与 $k$ 空间求和转积分}
+
+对于边长为 $L$（体积 $V=L^3$）的宏观立方势箱中的自由粒子，施加\term{周期性边界条件}{periodic boundary conditions} $\psi(x+L,y,z)=\psi(x,y,z)$（与 $y,z$ 同理），平面波 $\ee^{\ii \vb{k}\cdot\vb{r}}$ 的波矢分量为
+\begin{equation}
+  k_x = \frac{2\pi}{L}n_x, \qquad k_y = \frac{2\pi}{L}n_y, \qquad k_z = \frac{2\pi}{L}n_z,
+  \qquad n_x, n_y, n_z = 0, \pm 1, \pm 2, \dots
+  \label{eq:27-pbc}
+\end{equation}
+由此可见，在三维波矢空间（$k$ 空间）中，允许的量子态构成间距为 $2\pi/L$ 的均匀立方格点，\textbf{每一个空间轨道量子态在 $k$ 空间占据的基本体积}为
+\begin{equation}
+  \Delta^3 k = \left(\frac{2\pi}{L}\right)^3 = \frac{(2\pi)^3}{V}.
+  \label{eq:27-k-cell}
+\end{equation}
+（若改用硬壁驻波边界条件，则 $k_x = \frac{\pi}{L}n_x$ 且 $n_x > 0$，格点体积缩小为 $\frac{1}{8}$ 但波矢仅限第一卦限，结果丝毫不差！周期性边界条件的优势是平面波同时也是动量本征态，便于讨论行波与输运。）
+
+宏观尺度的能级有多密？考虑 $L = 1\,\mathrm{cm} = 10^{-2}\,\mathrm{m}$ 势箱中的电子，其一维基态能量为
+\[
+  E_1 = \frac{\hbar^2}{2\me}\left(\frac{\pi}{L}\right)^2 = \frac{(hc)^2}{8(\me c^2) L^2}
+  = \frac{(1.240\times 10^{-6}\,\mathrm{eV\cdot m})^2}{8\times 0.511\times 10^6\,\mathrm{eV}\times (10^{-2}\,\mathrm{m})^2}
+  \approx 3.76\times 10^{-15}\,\mathrm{eV}.
+\]
+金属电子典型能量为几电子伏特（如铜 $\EF \approx 7\,\mathrm{eV}$），对应的量子数高达 $n \sim \sqrt{\EF/E_1} \sim 4\times 10^7$，相邻能级的相对间隔 $\dfrac{\Delta E_n}{E_n} = \dfrac{2n+1}{n^2} \approx \dfrac{2}{n} \sim 10^{-7}$！因此，宏观体积内的能级是\term{准连续}{quasi-continuous}的，对全部量子态的求和可以极为精确地替换为 $k$ 空间（或动量空间 $\vb{p}=\hbar\vb{k}$）的积分：
+\begin{equation}
+  \sum_{\text{量子态}} (\cdots)
+  \;\longrightarrow\;
+  g_s V \int \frac{\dd^3 k}{(2\pi)^3}\,(\cdots)
+  = g_s \frac{V}{h^3} \int \dd^3 p\,(\cdots),
+  \label{eq:27-sum-to-int}
+\end{equation}
+其中 $g_s = 2s + 1$ 是由自旋引起的内部简并度（对无质量粒子如光子，横波偏振数为 $g_s = 2$）。从相空间观点看，式~\eqref{eq:27-sum-to-int} 等价于\textbf{每个自旋分量在六维相空间 $(\vb{r},\vb{p})$ 中以 $h^3$ 为一个基本量子态单元}。
+
+% ============================================================================
+\section{费米-狄拉克分布与费米气体}
+\label{sec:27-2}
+
+\subsection{费米-狄拉克分布的严格推导}
+
+在孤立平衡系统中，宏观上观测到的分布 $\{n_i\}$ 是使总微观态数 $W_{\mathrm{FD}}$（等价于熵 $S = \kB \ln W_{\mathrm{FD}}$）在总粒子数与总能量约束下取极大值的\term{最概然分布}{most probable distribution}。
+
+\begin{derivationbox}[拉格朗日乘子法推导费米-狄拉克分布]
+对式~\eqref{eq:27-W-FD} 取自然对数：
+\[
+  \ln W_{\mathrm{FD}} = \sum_i \bigl[\ln(g_i!) - \ln(n_i!) - \ln\bigl((g_i - n_i)!\bigr)\bigr].
+\]
+将能级分组使每组均满足 $g_i \gg 1$、$n_i \gg 1$、$g_i - n_i \gg 1$，应用斯特林公式 $\ln(x!) \approx x\ln x - x$：
+\[
+  \ln W_{\mathrm{FD}} \approx \sum_i \bigl[g_i \ln g_i - n_i \ln n_i - (g_i - n_i)\ln(g_i - n_i)\bigr].
+\]
+对占据数 $\{n_i\}$ 求一阶变分：
+\[
+  \delta(\ln W_{\mathrm{FD}})
+  = \sum_i \bigl[-\ln n_i - 1 + \ln(g_i - n_i) + 1\bigr]\,\delta n_i
+  = \sum_i \ln\!\left(\frac{g_i - n_i}{n_i}\right)\delta n_i.
+\]
+引入拉格朗日乘子 $\alpha$ 和 $\beta$ 以计入约束条件 $\delta N = \sum_i \delta n_i = 0$ 与 $\delta U = \sum_i \varepsilon_i \delta n_i = 0$：
+\[
+  \delta(\ln W_{\mathrm{FD}}) - \alpha\,\delta N - \beta\,\delta U
+  = \sum_i \left[\ln\!\left(\frac{g_i - n_i}{n_i}\right) - \alpha - \beta\varepsilon_i\right]\delta n_i = 0.
+\]
+因各 $\delta n_i$ 现可视为相互独立，括号内必恒为零：
+\[
+  \frac{g_i - n_i}{n_i} = \ee^{\alpha + \beta\varepsilon_i}
+  \implies
+  \frac{n_i}{g_i} = \frac{1}{\ee^{\alpha + \beta\varepsilon_i} + 1}.
+\]
+最后确定乘子 $\alpha,\beta$ 的热力学意义。当系统参数发生微变 $\dd N, \dd U$ 时，由上式直接得到平衡熵变：
+\[
+  \dd S = \kB\,\dd(\ln W_{\max}) = \kB(\alpha\,\dd N + \beta\,\dd U).
+\]
+对照热力学基本微分方程 $\dd U = T\,\dd S - p\,\dd V + \mu\,\dd N$（定容下 $\dd S = \frac{1}{T}\dd U - \frac{\mu}{T}\dd N$），逐项比较系数即得：
+\[
+  \beta = \frac{1}{\kB T}, \qquad \alpha = -\frac{\mu}{\kB T} = -\beta\mu.
+\]
+\end{derivationbox}
+
+\begin{lawbox}[费米-狄拉克分布（Fermi-Dirac Distribution）]
+温度为 $T$、化学势为 $\mu$ 的理想费米气体中，能量为 $\varepsilon$ 的单个量子态的平均占据数为
+\begin{equation}
+  f_{\mathrm{FD}}(\varepsilon) = \frac{\av{n_i}}{g_i} = \frac{1}{\ee^{\beta(\varepsilon - \mu)} + 1},
+  \qquad \beta \equiv \frac{1}{\kB T}.
+  \label{eq:27-FD-dist}
+\end{equation}
+化学势 $\mu(T)$ 由总粒子数归一化条件确定：
+\begin{equation}
+  N = \sum_i g_i f_{\mathrm{FD}}(\varepsilon_i) = \int_0^\infty D(\varepsilon)\,f_{\mathrm{FD}}(\varepsilon)\dd\varepsilon.
+  \label{eq:27-FD-norm}
+\end{equation}
+\end{lawbox}
+
+\subsection{零温阶跃与有限温度下的费米分布}
+
+令绝对零度时的化学势为\term{费米能}{Fermi energy} $\EF \equiv \mu(0)$，并定义\term{费米温度}{Fermi temperature} $\TF \equiv \EF/\kB$。当 $T \to 0$（$\beta \to \infty$）时：
+\begin{itemize}
+  \item 若 $\varepsilon < \EF$，则 $\beta(\varepsilon - \EF) \to -\infty$，$\ee^{\beta(\varepsilon-\EF)} \to 0$，故 $f_{\mathrm{FD}}(\varepsilon) = 1$；
+  \item 若 $\varepsilon > \EF$，则 $\beta(\varepsilon - \EF) \to +\infty$，$\ee^{\beta(\varepsilon-\EF)} \to \infty$，故 $f_{\mathrm{FD}}(\varepsilon) = 0$。
+\end{itemize}
+因此零温费米分布是严格的赫维赛德阶跃函数：
+\begin{equation}
+  f_{\mathrm{FD}}(\varepsilon)\big|_{T=0} = \theta(\EF - \varepsilon) =
+  \begin{cases}
+    1, & \varepsilon < \EF, \\
+    0, & \varepsilon > \EF.
+  \end{cases}
+  \label{eq:27-FD-T0}
+\end{equation}
+
+当温度升高到有限值（但仍满足 $T \ll \TF$）时，分布曲线的变化具有以下鲜明特征（见图~\ref{fig:27-2}）：
+\begin{enumerate}
+  \item \textbf{严格中心对称性}：在 $\varepsilon = \mu$ 处恒有 $f_{\mathrm{FD}}(\mu) = \frac{1}{2}$；且对任意能量偏移 $\Delta$，恒有 $f_{\mathrm{FD}}(\mu + \Delta) + f_{\mathrm{FD}}(\mu - \Delta) = 1$，即高于 $\mu$ 处被热激发的电子概率恰好等于低于 $\mu$ 对称位置留下空穴的概率。
+  \item \textbf{狭窄的热激发过渡带}：深度处于费米海内部（$\EF - \varepsilon \gg \kB T$）的粒子由于上方附近量子态已被占满而无法吸收 $\sim \kB T$ 的热能（泡利阻塞）；只有处于费米面上下约 $\pm 2\kB T$ 窄带内的粒子才能参与热激发。例如占据概率从 $0.9$ 降到 $0.1$ 的能量跨度仅为 $\Delta\varepsilon = 2\kB T \ln 9 \approx 4.39\,\kB T$（室温下仅约 $0.11\,\mathrm{eV}$，不及常见金属费米能的 $2\%$--$4\%$）。
+  \item \textbf{化学势的低温缓变}：因三维非相对论态密度 $D(\varepsilon) \propto \sqrt{\varepsilon}$ 随能量递增，为保持热激发到 $\mu$ 上方的粒子数等于下方留下的空穴数，$\mu(T)$ 必须随温度升高略微下移。索末菲（Sommerfeld）展开给出
+  \begin{equation}
+    \mu(T) = \EF\left[1 - \frac{\pi^2}{12}\left(\frac{T}{\TF}\right)^2 + O\!\left(\frac{T^4}{\TF^4}\right)\right].
+    \label{eq:27-sommerfeld-mu}
+  \end{equation}
+  在室温金属中 $T/\TF \sim 3\times 10^{-3}$，$\mu(T)$ 与 $\EF$ 的相对偏差仅在 $10^{-5}$ 量级，故在日常温度下可放心取 $\mu(T) \approx \EF$。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      physplot,
+      width=0.76\linewidth,
+      height=0.40\linewidth,
+      xlabel={无量纲能量 $\varepsilon / \EF$},
+      ylabel={占据概率 $f_{\mathrm{FD}}(\varepsilon)$},
+      xmin=0, xmax=2.1,
+      ymin=-0.04, ymax=1.24,
+      xtick={0, 0.5, 1.0, 1.5, 2.0},
+      ytick={0, 0.5, 1.0},
+      legend pos=north east,
+      clip=false,
+    ]
+      % 热激发窗口阴影（T = 0.05 TF，宽度约 +-2kBT）
+      \fill[amber!18] (axis cs:0.90, 0) rectangle (axis cs:1.10, 1.0);
+      \draw[<->, amber!90!black, line width=0.8pt] (axis cs:0.90, 1.06) -- (axis cs:1.10, 1.06)
+        node[midway, above, font=\scriptsize, color=amber!90!black] {$\sim \kB T$ 热激发窗口};
+
+      % T = 0 阶跃函数
+      \addplot[ink, line width=1.6pt, sharp plot] coordinates {(0,1) (1,1) (1,0) (2.1,0)};
+      \addlegendentry{$T = 0$（完全简并）}
+
+      % T = 0.05 TF (mu/EF = 1 - pi^2/12 * 0.05^2 = 0.9979)
+      \addplot[tealaccent, line width=1.35pt, domain=0:2.1, samples=160]
+        {1/(1 + exp((x - 0.998)/0.05))};
+      \addlegendentry{$T = 0.05\,\TF$}
+
+      % T = 0.20 TF (mu/EF = 1 - pi^2/12 * 0.20^2 = 0.967)
+      \addplot[crimson, dashed, line width=1.35pt, domain=0:2.1, samples=160]
+        {1/(1 + exp((x - 0.967)/0.20))};
+      \addlegendentry{$T = 0.20\,\TF$}
+
+      % 辅助线 (EF, 0.5)
+      \draw[dotted, slate, line width=0.7pt] (axis cs:0, 0.5) -- (axis cs:1.0, 0.5);
+      \fill[ink] (axis cs:1.0, 0.5) circle (2.2pt);
+      \node[anchor=west, font=\scriptsize, color=ink] at (axis cs:1.06, 0.54) {$(\mu,\tfrac{1}{2})$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{不同温度下的费米-狄拉克分布函数 $f_{\mathrm{FD}}(\varepsilon)$。在低温 $T \ll \TF$ 下，分布几乎保持阶跃形态，仅在费米能 $\EF$ 附近宽约 $\kB T$ 的阴影窗口内存在明显的热激发。}
+  \label{fig:27-2}
+\end{figure}
+
+\subsection{三维自由粒子态密度万能推导框架}
+\label{subsec:27-2-dos}
+
+本章 9 道 Final2 真题中有 6 道（2003 Q3、2005 Q3、2014 Q3、2017 Q6、2018 Q4、2020 Q6）都直接归结为\textbf{三维自由粒子态密度与零温积分}。下面建立一套同时覆盖非相对论与极端相对论的统一框架，一气呵成。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.05]
+    % 3D 坐标轴
+    \draw[axisstyle] (0,0) -- (3.5,0) node[right, font=\small, color=ink] {$k_y$};
+    \draw[axisstyle] (0,0) -- (0,3.2) node[above, font=\small, color=ink] {$k_z$};
+    \draw[axisstyle] (0,0) -- (-1.65,-1.25) node[below left, font=\small, color=ink] {$k_x$};
+
+    % 外球壳（k + dk）与内球（费米球 kF）
+    \shade[ball color=bgice!60!tealaccent, opacity=0.22] (0,0) circle (2.35cm);
+    \shade[ball color=ink!35!white, opacity=0.45] (0,0) circle (2.05cm);
+    \draw[ink, line width=1.1pt] (0,0) circle (2.05cm);
+    \draw[tealaccent, dashed, line width=0.95pt] (0,0) circle (2.35cm);
+
+    % 赤道椭圆增强立体感
+    \draw[ink!75, line width=0.8pt] (-2.05,0) arc (180:360:2.05cm and 0.62cm);
+    \draw[ink!45, dashed, line width=0.7pt] (2.05,0) arc (0:180:2.05cm and 0.62cm);
+
+    % 费米球半径 kF 与薄壳 dk 标注
+    \draw[-{Stealth[length=5pt]}, crimson, line width=1.2pt] (0,0) -- (42:2.05cm)
+      node[midway, above left, font=\small, color=crimson] {$\kF$};
+    \draw[<->, tealaccent!90!black, line width=1.0pt] (-36:2.05cm) -- (-36:2.35cm);
+    \node[anchor=north west, font=\footnotesize, color=tealaccent!90!black, align=left]
+      at (-38:2.42cm) {薄壳 $\dd k$\\体积 $4\pi k^2\dd k$};
+
+    % 费米海标注
+    \node[font=\footnotesize\bfseries, color=ink] at (-0.95, 0.85) {费米海};
+    \node[font=\scriptsize, color=ink] at (-0.95, 0.50) {$k \le \kF$ 满占};
+
+    % 球内放大锚点
+    \fill[amber!90!black] (1.15, 0.95) circle (2.0pt);
+
+    % 右侧放大示意：k空间基本格点元 (2pi/L)^3
+    \begin{scope}[xshift=5.8cm, yshift=0.35cm]
+      \node[font=\sffamily\bfseries\footnotesize, color=ink] at (0.8, 2.35) {$k$ 空间格点与基本元};
+      % 3x3 前层格点与立方体
+      \draw[slate!50, line width=0.6pt] (0,0) grid[step=0.8] (1.6,1.6);
+      % 突出一个基本小立方体
+      \fill[amber!22] (0.8,0.8) -- (1.6,0.8) -- (1.6,1.6) -- (0.8,1.6) -- cycle;
+      \fill[amber!35] (0.8,1.6) -- (1.12,1.88) -- (1.92,1.88) -- (1.6,1.6) -- cycle;
+      \fill[amber!14] (1.6,0.8) -- (1.92,1.08) -- (1.92,1.88) -- (1.6,1.6) -- cycle;
+      \draw[amber!90!black, line width=1.0pt]
+        (0.8,0.8) rectangle (1.6,1.6)
+        (0.8,1.6) -- (1.12,1.88) -- (1.92,1.88) -- (1.6,1.6)
+        (1.6,0.8) -- (1.92,1.08) -- (1.92,1.88);
+      \foreach \x in {0, 0.8, 1.6} {
+        \foreach \y in {0, 0.8, 1.6} {
+          \fill[ink] (\x,\y) circle (1.9pt);
+        }
+      }
+      \fill[ink] (1.12,1.88) circle (1.7pt);
+      \fill[ink] (1.92,1.88) circle (1.7pt);
+      \fill[ink] (1.92,1.08) circle (1.7pt);
+      % 边长与体积标注
+      \draw[<->, slate, line width=0.7pt] (0,-0.25) -- (0.8,-0.25)
+        node[midway, below=2pt, font=\scriptsize, text=slate] {$\dfrac{2\pi}{L}$};
+      \node[draw=amber!55, fill=bgwarm, rounded corners=2.5pt, inner sep=4pt, font=\scriptsize, text=ink, align=center]
+        at (0.95, -1.45) {每格点占体积 $\Delta^3 k = \dfrac{(2\pi)^3}{V}$\\[3pt]每态含 $g_s$ 个自旋自由度};
+    \end{scope}
+
+    % 连接虚线
+    \draw[dotted, amber!85!black, line width=0.9pt] (1.15, 0.95) -- (5.75, 1.15);
+  \end{tikzpicture}
+  \caption{三维 $k$ 空间中的费米球与量子态计数几何图像。半径 $k$ 到 $k+\dd k$ 球壳内的态数为球壳体积 $4\pi k^2\dd k$ 除以基本元体积 $(2\pi)^3/V$，再乘以自旋简并度 $g_s$。}
+  \label{fig:27-3}
+\end{figure}
+
+\begin{derivationbox}[三维自由粒子态密度与零温费米气体通解]
+\textbf{第一步：波矢态密度（与色散关系无关！）}。如图~\ref{fig:27-3} 所示，在三维 $k$ 空间中，波矢大小处于 $[k, k+\dd k]$ 薄球壳内的量子态总数为
+\begin{equation}
+  D(k)\dd k = g_s \frac{4\pi k^2 \dd k}{(2\pi)^3 / V} = g_s \frac{V}{2\pi^2} k^2 \dd k
+  = g_s \frac{4\pi V}{h^3} p^2 \dd p.
+  \label{eq:27-Dk}
+\end{equation}
+在绝对零度，所有 $k \le \kF$ 的球内量子态被费米子逐一填满（称为\term{费米球}{Fermi sphere}或\term{费米海}{Fermi sea}），粒子总数必须等于费米球内的总态数：
+\begin{equation}
+  N = \int_0^{\kF} D(k)\dd k = g_s \frac{V}{2\pi^2}\cdot \frac{\kF^3}{3} = g_s \frac{V}{6\pi^2}\kF^3
+  \implies
+  \kF = \left(\frac{6\pi^2 n}{g_s}\right)^{1/3}, \qquad p_{\mathrm{F}} = \hbar\kF.
+  \label{eq:27-kF-general}
+\end{equation}
+请牢记这一核心事实：\textbf{费米波数 $\kF$ 与费米动量 $p_{\mathrm{F}}$ 仅取决于数密度 $n = N/V$ 与自旋简并度 $g_s$，与粒子质量或是否相对论无关！}对于自旋-$1/2$ 费米子（$g_s = 2$），恒有 $\kF = (3\pi^2 n)^{1/3}$。
+
+\medskip
+\textbf{第二步：代入具体色散关系求能量态密度 $D(\varepsilon)$、$\EF$、$U_0$ 与简并压 $P_0$}。
+
+\paragraph{情形 A：非相对论费米气体（$\varepsilon = \dfrac{\hbar^2 k^2}{2m} = \dfrac{p^2}{2m}$）}
+由 $k = \dfrac{\sqrt{2m\varepsilon}}{\hbar}$ 得 $\dd k = \dfrac{1}{2}\sqrt{\dfrac{2m}{\hbar^2}}\,\varepsilon^{-1/2}\dd\varepsilon$，代入式~\eqref{eq:27-Dk}：
+\begin{equation}
+  D(\varepsilon) = D(k)\dv{k}{\varepsilon} = \frac{g_s V}{4\pi^2}\left(\frac{2m}{\hbar^2}\right)^{3/2}\sqrt{\varepsilon}.
+  \label{eq:27-DOS-nonrel}
+\end{equation}
+（注意一个小技巧：由 $N = \int_0^{\EF} D(\varepsilon)\dd\varepsilon = \frac{2}{3}\EF D(\EF)$，立即可写 $D(\varepsilon) = \dfrac{3N}{2\EF}\sqrt{\dfrac{\varepsilon}{\EF}}$，极大简化比值计算！）
+于是费米能与零温总内能分别为
+\begin{align}
+  \EF &= \frac{\hbar^2 \kF^2}{2m} = \frac{\hbar^2}{2m}\left(\frac{6\pi^2 n}{g_s}\right)^{2/3}
+  \;\xrightarrow{\,g_s=2\,}\; \frac{\hbar^2}{2m}(3\pi^2 n)^{2/3},
+  \label{eq:27-EF-nonrel} \\
+  U_0 &= \int_0^{\EF} \varepsilon\,D(\varepsilon)\dd\varepsilon
+  = \frac{3N}{2\EF^{3/2}} \int_0^{\EF} \varepsilon^{3/2}\dd\varepsilon
+  = \frac{3}{5}N\EF,
+  \qquad \bar{\varepsilon}_0 = \frac{U_0}{N} = \frac{3}{5}\EF.
+  \label{eq:27-U0-nonrel}
+\end{align}
+由于 $U_0 = \frac{3}{5}N\EF \propto N^{5/3} V^{-2/3}$，在绝对零度下熵恒为零（$\dd S = 0$），体积缓慢变化时气体对外做功全部来自内能减少，故\term{零温简并压}{degeneracy pressure}为
+\begin{equation}
+  P_0 = -\left(\pdv{U_0}{V}\right)_{N,T=0}
+  = \frac{2}{3}\frac{U_0}{V} = \frac{2}{5} n \EF
+  = \frac{\hbar^2}{5m}\left(\frac{6\pi^2}{g_s}\right)^{2/3} n^{5/3}.
+  \label{eq:27-P0-nonrel}
+\end{equation}
+等价地，非相对论简并电子气满足绝热泊松型状态方程 $P_0 V^{5/3} = \mathrm{const}$，等效绝热指数 $\gamma = 5/3$。
+
+\paragraph{情形 B：极端相对论费米气体（$\varepsilon = pc = \hbar c k$）}
+由 $k = \dfrac{\varepsilon}{\hbar c}$ 得 $\dd k = \dfrac{\dd\varepsilon}{\hbar c}$，代入式~\eqref{eq:27-Dk}：
+\begin{equation}
+  D(\varepsilon) = \frac{g_s V}{2\pi^2 \hbar^3 c^3}\,\varepsilon^2
+  \;\xrightarrow{\,g_s=2\,}\; \frac{V}{\pi^2 \hbar^3 c^3}\,\varepsilon^2.
+  \label{eq:27-DOS-rel}
+\end{equation}
+费米能与零温总内能分别为
+\begin{align}
+  \EF &= \hbar c \kF = \hbar c\left(\frac{6\pi^2 n}{g_s}\right)^{1/3}
+  \;\xrightarrow{\,g_s=2\,}\; \hbar c (3\pi^2 n)^{1/3},
+  \label{eq:27-EF-rel} \\
+  U_0 &= \int_0^{\EF} \varepsilon\,D(\varepsilon)\dd\varepsilon
+  = \frac{g_s V}{2\pi^2\hbar^3 c^3}\cdot\frac{\EF^4}{4} = \frac{3}{4}N\EF,
+  \qquad \bar{\varepsilon}_0 = \frac{3}{4}\EF.
+  \label{eq:27-U0-rel}
+\end{align}
+此时 $U_0 \propto N^{4/3} V^{-1/3}$，对体积求偏导即得极端相对论简并压：
+\begin{equation}
+  P_0 = -\left(\pdv{U_0}{V}\right)_{N,T=0}
+  = \frac{1}{3}\frac{U_0}{V} = \frac{1}{4} n \EF
+  = \frac{\hbar c}{4}\left(\frac{6\pi^2}{g_s}\right)^{1/3} n^{4/3}
+  \implies P_0 V^{4/3} = \mathrm{const}\;(\gamma = 4/3).
+  \label{eq:27-P0-rel}
+\end{equation}
+\end{derivationbox}
+
+\begin{intuitionbox}[竞赛级通用速算规律：$d$ 维幂律色散 $\varepsilon = A k^s$]
+在 $d$ 维空间中，动量球壳态数 $D(k)\dd k \propto k^{d-1}\dd k$。若色散关系为 $\varepsilon \propto k^s$，则能量态密度为 $D(\varepsilon) \propto \varepsilon^{d/s - 1}$。直接积分立得两条万用恒等式：
+\[
+  \bar{\varepsilon}_0 = \frac{\int_0^{\EF}\varepsilon^{d/s}\dd\varepsilon}{\int_0^{\EF}\varepsilon^{d/s-1}\dd\varepsilon} = \frac{d}{d+s}\EF,
+  \qquad
+  U_0 \propto V^{-s/d} \implies P_0 = \frac{s}{d}\frac{U_0}{V}.
+\]
+一秒验算全章所有结论：三维非相对论（$d=3,s=2$）给 $\bar{\varepsilon}_0 = \frac{3}{5}\EF$ 与 $P_0 = \frac{2}{3}\frac{U_0}{V}$；三维极端相对论或光子气（$d=3,s=1$）给 $\bar{\varepsilon}_0 = \frac{3}{4}\EF$ 与 $P_0 = \frac{1}{3}\frac{U_0}{V}$；二维石墨烯狄拉克电子（$d=2,s=1$）给 $\bar{\varepsilon}_0 = \frac{2}{3}\EF$！
+\end{intuitionbox}
+
+\subsection{量子气体的经典极限：非简并条件的严格证明}
+\label{subsec:27-2-classical}
+
+把费米分布（$+$）与下节的玻色分布（$-$）统一写为
+\begin{equation}
+  f(\varepsilon) = \frac{1}{\ee^{\beta(\varepsilon - \mu)} \pm 1}.
+\end{equation}
+何时两种量子统计会收敛到同一经典麦克斯韦-玻尔兹曼分布？显然需要分母中的指数项对一切能级 $\varepsilon \ge 0$ 均满足 $\ee^{\beta(\varepsilon-\mu)} \gg 1$，而这等价于最低能级处满足
+\begin{equation}
+  \ee^{-\beta\mu} \gg 1 \quad (\text{即 } \mu < 0 \text{ 且 } \abs{\mu} \gg \kB T).
+  \label{eq:27-classical-fugacity}
+\end{equation}
+在此极限下，分母中的 $\pm 1$ 可忽略，分布简化为经典指数形式 $f_c(\varepsilon) = \ee^{\beta\mu}\ee^{-\beta\varepsilon}$。代入非相对论三维态密度~\eqref{eq:27-DOS-nonrel} 积分求总粒子数：
+\begin{align}
+  N &= \int_0^\infty D(\varepsilon)\,\ee^{\beta\mu}\ee^{-\beta\varepsilon}\dd\varepsilon
+  = \frac{g_s V}{4\pi^2}\left(\frac{2m}{\hbar^2}\right)^{3/2}\ee^{\beta\mu}
+    \int_0^\infty \varepsilon^{1/2}\ee^{-\beta\varepsilon}\dd\varepsilon \nonumber \\
+  &= \frac{g_s V}{4\pi^2}\left(\frac{2m}{\beta\hbar^2}\right)^{3/2}\ee^{\beta\mu}
+    \underbrace{\int_0^\infty x^{1/2}\ee^{-x}\dd x}_{\Gamma(3/2) = \sqrt{\pi}/2}
+  = g_s V \ee^{\beta\mu}\left(\frac{2\pi m \kB T}{h^2}\right)^{3/2}
+  = \frac{g_s V}{\lambda_{\mathrm{th}}^3}\,\ee^{\beta\mu},
+  \label{eq:27-classical-N}
+\end{align}
+其中 $\lambda_{\mathrm{th}} \equiv \dfrac{h}{\sqrt{2\pi m \kB T}}$ 正是式~\eqref{eq:27-thermal-lambda-std} 中的标准热德布罗意波长。反解逸度（fugacity）得 $\ee^{\beta\mu} = \dfrac{n\lambda_{\mathrm{th}}^3}{g_s}$，于是\textbf{经典极限条件 $\ee^{-\beta\mu} \gg 1$ 严格等价于}
+\begin{equation}
+  n \lambda_{\mathrm{th}}^3 \ll g_s.
+  \label{eq:27-nondeg-cond}
+\end{equation}
+这以无懈可击的数学形式证明了 \S\ref{sec:27-1} 的物理直觉：低密度、高温、大质量才属于经典统计领地！
+
+\subsection{费米气体的三大经典物理应用}
+
+\subsubsection{应用一：金属自由电子气、电子热容与维德曼-弗兰兹定律}
+
+金属中价电子脱离原子束缚，在晶格正离子背景中形成高密度自由电子气，典型室温电子数密度在 $10^{28}\,\mathrm{m^{-3}}$ 量级（见表~\ref{tab:27-metal-n}）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{常见金属的自由电子数密度 $n$（据卢德馨教材表 27.1）}
+  \label{tab:27-metal-n}
+  \small
+  \begin{tabular}{ccccccc}
+    \toprule
+    金属 & \ce{Li}\,(78\,K) & \ce{Na}\,(5\,K) & \ce{K}\,(5\,K) & \ce{Cu} & \ce{Mg} & \ce{Al} \\
+    \midrule
+    价态（自由电子数/原子） & 1 & 1 & 1 & 1 & 2 & 3 \\
+    电子数密度 $n / (10^{28}\,\mathrm{m^{-3}})$ & 4.70 & 2.65 & 1.40 & 8.45 & 8.60 & 18.06 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{examplebox}[例 27.1 $\cdot$ 金属铜的费米能、费米温度与零温平均能量（26秋课堂例题）]
+已知金属铜的传导电子数密度 $n = 8.45\times 10^{28}\,\mathrm{m^{-3}}$（每原子贡献 1 个价电子），求其费米波数 $\kF$、费米能 $\EF$、费米温度 $\TF$ 及绝对零度下的单电子平均动能 $\bar{\varepsilon}_0$。
+\solhead
+电子自旋 $s=1/2$，简并度 $g_s = 2$。代入式~\eqref{eq:27-kF-general} 与~\eqref{eq:27-EF-nonrel}：
+\begin{align*}
+  \kF &= (3\pi^2 n)^{1/3} = \bigl(3\pi^2 \times 8.45\times 10^{28}\bigr)^{1/3}
+       = 1.36\times 10^{10}\,\mathrm{m^{-1}}, \\
+  \EF &= \frac{\hbar^2 \kF^2}{2\me}
+       = \frac{(1.0546\times 10^{-34})^2 \times (1.358\times 10^{10})^2}{2\times 9.109\times 10^{-31}}
+       = 1.125\times 10^{-18}\,\mathrm{J} \approx 7.02\,\mathrm{eV}, \\
+  \TF &= \frac{\EF}{\kB} = \frac{1.125\times 10^{-18}}{1.381\times 10^{-23}} \approx 8.15\times 10^4\,\mathrm{K}.
+\end{align*}
+（若取 $\EF = 7.00\,\mathrm{eV}$，则 $\TF = 8.12\times 10^4\,\mathrm{K}$。）即使在绝对零度，铜电子的平均动能仍高达
+\[
+  \bar{\varepsilon}_0 = \frac{3}{5}\EF \approx 4.21\,\mathrm{eV},
+\]
+对应的费米速率 $v_{\mathrm{F}} = \hbar\kF/\me \approx 1.57\times 10^6\,\mathrm{m/s} \approx c/200$！而室温 $300\,\mathrm{K}$ 仅为铜费米温度的 $0.37\%$（$\kB T \approx 0.026\,\mathrm{eV} \ll \EF$），因此室温金属中的电子气极度接近绝对零度的完全简并态。
+\end{examplebox}
+
+这一认识彻底解决了经典物理的两大悬案：
+\begin{enumerate}
+  \item \textbf{金属电子热容为何如此之小？}经典能量均分定理预言每个自由电子贡献 $\frac{3}{2}\kB$ 的热容，金属摩尔热容应达 $3R + \frac{3}{2}R = \frac{9}{2}R$，但实验在室温下测得仅为 $3R$！量子费米统计一语道破天机：费米能附近态密度为 $D(\EF) = \frac{3N}{2\EF}$，在温度 $T \ll \TF$ 下，只有费米面附近宽约 $\kB T$ 内的电子能够被热激发，有效参与热运动的电子数仅为
+  \begin{equation}
+    N_{\mathrm{exc}} \sim D(\EF)\,\kB T = \frac{3}{2}N\frac{\kB T}{\EF} = \frac{3}{2}N\frac{T}{\TF}.
+  \end{equation}
+  每个被激发电子获得的能量增额约为 $\kB T$，因此电子气的热激发总内能增额为 $\Delta U_e \sim N_{\mathrm{exc}}\,\kB T = \frac{3}{2}N\kB T \frac{T}{\TF}$，对温度求导立即给出电子定容热容的数量级估算：
+  \begin{equation}
+    C_{V,e} = \pdv{\Delta U_e}{T} \sim 3 N\kB \frac{T}{\TF}
+    \qquad \left(\text{严格索末菲展开结果：}\; C_{V,e} = \frac{\pi^2}{2}N\kB\frac{T}{\TF}\right).
+    \label{eq:27-Ce}
+  \end{equation}
+  室温下 $T/\TF \sim 3\times 10^{-3}$，电子热容仅为经典预言的百分之一左右，在室温被晶格热容 $3N\kB$ 完全淹没，只在几开尔文以下的极低温区才压倒德拜 $T^3$ 晶格热容显现出 $C_{V,e} \propto T$ 的线性特征！
+
+  \item \textbf{维德曼-弗兰兹（Wiedemann-Franz）定律的“双重误差抵消”之谜}：1853年实验发现金属的热导率 $\kappa$ 与电导率 $\sigma$ 之比正比于温度，\term{洛伦兹数}{Lorenz number} $L \equiv \dfrac{\kappa}{\sigma T}$ 为与金属种类无关的普适常数。1900年德鲁德（Drude）用经典玻尔兹曼统计算出
+  \[
+    L_{\mathrm{Drude}} = \frac{3}{2}\left(\frac{\kB}{e}\right)^2 = 1.11\times 10^{-8}\,\mathrm{W}\cdot\Omega\cdot\mathrm{K}^{-2},
+  \]
+  而量子费米统计的严格结果是
+  \begin{equation}
+    L_{\mathrm{quantum}} = \frac{\pi^2}{3}\left(\frac{\kB}{e}\right)^2 = 2.44\times 10^{-8}\,\mathrm{W}\cdot\Omega\cdot\mathrm{K}^{-2},
+    \label{eq:27-WF}
+  \end{equation}
+  两者竟然只差约 2 倍！为何完全错误的经典理论没差出几个数量级？由输运理论知 $\dfrac{\kappa}{\sigma} \propto C_{V,e}\cdot v^2$：
+  \begin{itemize}
+    \item 经典热容 $C_{V,\mathrm{Drude}} = \frac{3}{2}N\kB$ 比真实电子热容高估了 $\sim \TF/T \sim 10^2$ 倍；
+    \item 经典热运动均方速率 $v_{\mathrm{Drude}}^2 = \frac{3\kB T}{\me}$ 却比费米面电子速率平方 $v_{\mathrm{F}}^2 = \frac{2\kB\TF}{\me}$ 低估了 $\sim T/\TF \sim 10^{-2}$ 倍！
+  \end{itemize}
+  两个方向相反的 $10^2$ 量级误差在乘积中恰好彼此抵消，使德鲁德歪打正着得到了正确量级。
+
+  \item \textbf{多体库仑相互作用与准粒子图像}（26秋课件深化）：电子之间存在很强的长程库仑排斥，为何“无相互作用自由电子气”模型竟如此成功？实质上这是多体屏蔽效应的结果：一个运动的电子排斥周围电子并极化正离子背景，其外围包裹着一层正电荷屏蔽云，使整个“电子+屏蔽云”复合体表现得如同近乎中性、弱相互作用的\term{准粒子}{quasiparticle}（朗道费米液体理论）。
+\end{enumerate}
+
+\subsubsection{应用二：原子核费米气体与不对称能}
+
+将质量数为 $A = Z + N$ 的重核近似为半径 $R = r_0 A^{1/3}$（$r_0 \approx 1.2\,\mathrm{fm}$）的均匀球，内部的质子气与中子气可分别视为两种独立的非相对论费米气体（质子与中子各自 $g_s = 2$）。对于对称核（$Z=N=A/2$，如 \ce{^{40}Ca}），数密度 $n_p = n_n = \dfrac{3}{8\pi r_0^3} \approx 6.91\times 10^{37}\,\mathrm{m^{-3}}$ 与质量数 $A$ 无关，算得核子费米能高达 $\EF \approx 33.4\,\mathrm{MeV}$，平均动能 $\bar{\varepsilon}_0 \approx 20.1\,\mathrm{MeV}$！若保持总核子数 $A$ 不变而让中子数偏离质子数（$N \neq Z$），总动能因 $Z^{5/3}+N^{5/3}$ 的凸性而严格升高，多出的能量正比于 $(N-Z)^2/A$——这正是核物理液滴模型（第28章）中\textbf{对称能}的核心量子来源（完整推导见 \S\ref{sec:27-7} 的 2005 Q3）。
+
+\subsubsection{应用三：致密星体（白矮星与中子星）的引力-简并压平衡}
+
+当恒星耗尽核燃料冷却后，不再有热压强抵抗自身万有引力，只能依靠泡利不相容原理产生的\textbf{零温简并压}维持静力学平衡：
+\begin{itemize}
+  \item \textbf{白矮星}（white dwarf）：由电子简并压支撑，质量约 $1\,M_\odot$、半径缩至地球尺度（$\sim 6400\,\mathrm{km}$），电子费米能高达 $\sim 0.2\text{--}0.5\,\mathrm{MeV}$，已逼近相对论门槛。
+  \item \textbf{中子星}（neutron star）：大质量恒星超新星爆发后质子与电子逆 $\beta$ 衰变为中子，由中子简并压支撑，质量约 $1.4\,M_\odot$、半径仅约 $10\,\mathrm{km}$，中子费米能高达 $\sim 100\,\mathrm{MeV}$。
+\end{itemize}
+能量极小化图像极富美感：均匀自引力球体的引力势能 $E_G = -\frac{3GM^2}{5R} \propto -R^{-1}$，而非相对论简并动能 $E_K \propto R^{-2}$，总能量 $E(R) = A/R^2 - B/R$ 必然存在唯一稳定极小值，平衡半径满足 $R \propto M^{-1/3}$（\textbf{质量越大的致密星，半径反而越小！}详见 2018 Q4）。当星体质量继续增大使费米动量进入极端相对论区时，简并动能变为 $E_K \propto R^{-1}$，与引力势能同为 $R^{-1}$ 标度，$E(R) = (A' - B)/R$ 失去极小值！一旦 $B > A'$，引力便势不可挡地摧毁简并压引发塌缩——这就是著名的\term{钱德拉塞卡极限}{Chandrasekhar limit}（白矮星质量上限 $M_{\mathrm{Ch}} \approx 1.44\,M_\odot$）的物理本质。
+
+% ============================================================================
+\section{玻色-爱因斯坦分布与光子气体热力学}
+\label{sec:27-3}
+
+\subsection{玻色-爱因斯坦分布与化学势的符号约束}
+
+与费米分布完全平行，我们对玻色微观态数~\eqref{eq:27-W-BE} 实施拉格朗日乘子变分。
+
+\begin{derivationbox}[玻色-爱因斯坦分布的推导]
+对 $W_{\mathrm{BE}} = \prod_i \dfrac{(n_i + g_i - 1)!}{n_i!\,(g_i - 1)!}$ 取对数，在 $n_i, g_i \gg 1$ 下略去 $-1$ 并应用斯特林公式：
+\[
+  \ln W_{\mathrm{BE}} \approx \sum_i \bigl[(n_i + g_i)\ln(n_i + g_i) - n_i\ln n_i - g_i\ln g_i\bigr].
+\]
+求一阶变分并结合粒子数与总能量约束：
+\[
+  \delta(\ln W_{\mathrm{BE}}) - \alpha\,\delta N - \beta\,\delta U
+  = \sum_i \left[\ln\!\left(\frac{n_i + g_i}{n_i}\right) - \alpha - \beta\varepsilon_i\right]\delta n_i = 0.
+\]
+解得 $\dfrac{g_i}{n_i} + 1 = \ee^{\alpha + \beta\varepsilon_i}$。同样由热力学对应 $\beta = 1/(\kB T)$、$\alpha = -\beta\mu$，得
+\[
+  \frac{n_i}{g_i} = \frac{1}{\ee^{\beta(\varepsilon_i - \mu)} - 1}.
+\]
+\end{derivationbox}
+
+\begin{lawbox}[玻色-爱因斯坦分布（Bose-Einstein Distribution）]
+温度为 $T$、化学势为 $\mu$ 的理想玻色气体中，能量为 $\varepsilon$ 的单粒子量子态的平均占据数为
+\begin{equation}
+  f_{\mathrm{BE}}(\varepsilon) = \frac{\av{n_i}}{g_i} = \frac{1}{\ee^{\beta(\varepsilon - \mu)} - 1},
+  \qquad \beta = \frac{1}{\kB T}.
+  \label{eq:27-BE-dist}
+\end{equation}
+\textbf{化学势的两条铁律}：
+\begin{enumerate}
+  \item 取最低单粒子能级 $\varepsilon_0 = 0$，由于任何能级的平均占据数必须非负（$f_{\mathrm{BE}}(\varepsilon) \ge 0$），分母 $\ee^{\beta(\varepsilon-\mu)} - 1$ 必须对所有 $\varepsilon \ge 0$ 严格为正，因此理想玻色气体的化学势必满足
+  \begin{equation}
+    \mu \le 0.
+    \label{eq:27-BE-mu-neg}
+  \end{equation}
+  \item 对于\textbf{粒子数不守恒}的玻色系统（如黑体空腔中可被腔壁任意发射与吸收的光子气体、固体中可任意产生与湮灭的声子气体），推导中不再有约束 $\sum_i \delta n_i = 0$（热力学上等价于平衡自由能对 $N$ 取极小 $\mu = \left(\pdv{F}{N}\right)_{T,V} = 0$），故恒有
+  \begin{equation}
+    \mu = 0.
+  \end{equation}
+\end{enumerate}
+\end{lawbox}
+
+\subsection{光子气体与黑体辐射全套热力学推导}
+\label{subsec:27-3-photon}
+
+热平衡空腔中的黑体辐射就是一种理想的、无静止质量的\term{光子气体}{photon gas}：光子自旋为 $1$（玻色子），但作为无质量横电磁波只有\textbf{两个独立偏振态}（$g_s = 2$）；能量-动量色散为 $\varepsilon = pc = \hbar c k = h\nu$；且光子数不守恒，故 $\mu = 0$。
+
+\begin{derivationbox}[光子气体的普朗克分布与全套热力学函数]
+\textbf{1. 频率态密度与普朗克辐射定律}：\\
+将 $g_s = 2$ 与 $k = \dfrac{2\pi\nu}{c}$、$\dd k = \dfrac{2\pi}{c}\dd\nu$ 代入万能公式~\eqref{eq:27-Dk}，立即得频率区间 $[\nu, \nu+\dd\nu]$ 内的电磁驻波模式数（光子态密度）：
+\begin{equation}
+  D(\nu)\dd\nu = 2 \cdot \frac{V}{2\pi^2} \left(\frac{2\pi\nu}{c}\right)^2 \frac{2\pi}{c}\dd\nu
+  = \frac{8\pi V}{c^3}\nu^2 \dd\nu.
+  \label{eq:27-photon-Dnu}
+\end{equation}
+每个模式平均占据 $\dfrac{1}{\ee^{h\nu/(\kB T)} - 1}$ 个光子，单个光子能量 $h\nu$，因此单位体积的光子数谱密度与能量谱密度（即\textbf{普朗克黑体辐射公式}）为
+\begin{equation}
+  n(\nu, T)\dd\nu = \frac{8\pi \nu^2}{c^3}\frac{\dd\nu}{\ee^{h\nu/(\kB T)} - 1},
+  \qquad
+  u(\nu, T)\dd\nu = \frac{8\pi h \nu^3}{c^3}\frac{\dd\nu}{\ee^{h\nu/(\kB T)} - 1}.
+  \label{eq:27-planck-dist}
+\end{equation}
+
+\textbf{2. 常用玻色-爱因斯坦积分与黎曼 $\zeta$ 函数}：\\
+统计物理计算高频使用如下标准积分（展开 $\frac{1}{\ee^x-1} = \sum_{m=1}^\infty \ee^{-mx}$ 逐项积分即证）：
+\begin{equation}
+  \int_0^\infty \frac{x^{s-1}}{\ee^x - 1}\dd x = \Gamma(s)\,\zeta(s) \qquad (s > 1),
+  \label{eq:27-BE-integral}
+\end{equation}
+其中伽马函数 $\Gamma(s) = \int_0^\infty t^{s-1}\ee^{-t}\dd t$，黎曼 $\zeta$ 函数 $\zeta(s) = \sum_{m=1}^\infty m^{-s}$。本章必记三组数值：
+\begin{gather*}
+  \Gamma\!\left(\tfrac{3}{2}\right) = \frac{\sqrt{\pi}}{2},\quad \zeta\!\left(\tfrac{3}{2}\right) \approx 2.6124;\qquad
+  \Gamma(3) = 2,\quad \zeta(3) \approx 1.2021; \\
+  \Gamma(4) = 6,\quad \zeta(4) = \frac{\pi^4}{90} \implies \Gamma(4)\zeta(4) = \frac{\pi^4}{15}.
+\end{gather*}
+
+\textbf{3. 内能 $U$ 与斯特藩-玻尔兹曼定律}：\\
+令无量纲变量 $x = \dfrac{h\nu}{\kB T}$（$\nu = \frac{\kB T}{h}x$），对式~\eqref{eq:27-planck-dist} 全频域积分：
+\begin{equation}
+  U(T,V) = V \int_0^\infty u(\nu, T)\dd\nu
+  = \frac{8\pi V (\kB T)^4}{h^3 c^3} \int_0^\infty \frac{x^3}{\ee^x - 1}\dd x
+  = \alpha V T^4,
+  \label{eq:27-photon-U}
+\end{equation}
+其中辐射常数 $\alpha$ 的等价写法（利用 $h = 2\pi\hbar$）均为考场常客：
+\begin{equation}
+  \alpha = \frac{8\pi \kB^4 \Gamma(4)\zeta(4)}{h^3 c^3}
+         = \frac{\kB^4 \Gamma(4)\zeta(4)}{\pi^2 \hbar^3 c^3}
+         = \frac{\pi^2 \kB^4}{15 \hbar^3 c^3}
+         = \frac{8\pi^5 \kB^4}{15 h^3 c^3}
+         \approx 7.566\times 10^{-16}\,\mathrm{J\cdot m^{-3}\cdot K^{-4}}.
+  \label{eq:27-rad-alpha}
+\end{equation}
+由小孔泻流（effusion）几何因子 $c/4$，黑体表面总辐出度 $M(T) = \frac{c}{4}\frac{U}{V} = \sigma T^4$，即得\textbf{斯特藩-玻尔兹曼常数} $\sigma = \dfrac{c\alpha}{4} = \dfrac{2\pi^5 \kB^4}{15 h^3 c^2} \approx 5.670\times 10^{-8}\,\mathrm{W\cdot m^{-2}\cdot K^{-4}}$。
+
+\textbf{4. 定容热容 $C_V$、熵 $S$、自由能 $F$、辐射压强 $p$ 与吉布斯自由能 $G$}：
+\begin{align}
+  C_V &= \left(\pdv{U}{T}\right)_V = 4\alpha V T^3, \label{eq:27-photon-CV} \\[4pt]
+  S(T,V) &= \int_0^T \frac{C_V(T',V)}{T'}\dd T' = \int_0^T 4\alpha V T'^2\dd T' = \frac{4}{3}\alpha V T^3
+  \qquad \bigl(\text{取 } S(0,V)=0\bigr), \label{eq:27-photon-S} \\[4pt]
+  F(T,V) &= U - TS = \alpha V T^4 - \frac{4}{3}\alpha V T^4 = -\frac{1}{3}\alpha V T^4 = -\frac{1}{3}U, \label{eq:27-photon-F} \\[4pt]
+  p &= -\left(\pdv{F}{V}\right)_T = \frac{1}{3}\alpha T^4 = \frac{1}{3}\frac{U}{V} = \frac{1}{3}u, \label{eq:27-photon-p} \\[4pt]
+  G(T,p) &= F + pV = -\frac{1}{3}\alpha V T^4 + \frac{1}{3}\alpha V T^4 = 0. \label{eq:27-photon-G}
+\end{align}
+\end{derivationbox}
+
+\begin{intuitionbox}[光子气热力学里的三处绝妙物理自洽]
+\begin{enumerate}
+  \item \textbf{为什么 $G \equiv 0$？} 由热力学欧拉关系知吉布斯自由能恒等于 $G = \mu N$。光子气体因粒子数不守恒而有 $\mu = 0$，因此 $G = 0$ 绝非巧合，而是热力学与统计物理的高度自洽！
+  \item \textbf{宇宙微波背景的绝热冷却}：由式~\eqref{eq:27-photon-S} 知光子气可逆绝热过程（$S = \mathrm{const}$）满足 $V T^3 = \mathrm{const}$，即 $T \propto V^{-1/3} \propto a^{-1}$（$a$ 为宇宙标度因子），同时 $p V^{4/3} = \mathrm{const}$。大爆炸后约 38 万年复合时期（$T \approx 3000\,\mathrm{K}$）退耦的原始光子气体，随着宇宙线度膨胀约 1100 倍，精确绝热冷却至今天测得的 $2.725\,\mathrm{K}$ 宇宙微波背景辐射！
+  \item \textbf{单光子平均能量}：光子总数 $N = V \int_0^\infty n(\nu,T)\dd\nu = \dfrac{8\pi V(\kB T)^3}{(hc)^3}\cdot 2\zeta(3)$，故单光子平均能量为
+  \[
+    \bar{\varepsilon} = \frac{U}{N} = \frac{\Gamma(4)\zeta(4)}{\Gamma(3)\zeta(3)}\kB T = \frac{\pi^4}{30\zeta(3)}\kB T \approx 2.70\,\kB T,
+  \]
+  略小于极端相对论经典玻尔兹曼气体的 $3\kB T$（玻色聚束效应使低频光子占比偏多）。
+\end{enumerate}
+\end{intuitionbox}
+
+% ============================================================================
+\section{玻色-爱因斯坦凝聚}
+\label{sec:27-4}
+
+现在考虑\textbf{粒子数守恒}的 $N$ 个无相互作用非相对论玻色子（质量 $m$，自旋简并度 $g_s$，通常讨论无自旋或自旋极化体系 $g_s = 1$）。与光子气体不同，此时粒子总数 $N$ 固定，化学势 $\mu(T) \le 0$ 必须随温度调节以满足归一化方程：
+\begin{equation}
+  N = \sum_{\vb{k}} \frac{1}{\ee^{\beta(\varepsilon_{\vb{k}} - \mu)} - 1}.
+  \label{eq:27-BEC-sum}
+\end{equation}
+随着温度降低，为了容纳同样多的 $N$ 个粒子，指数因子 $\ee^{-\beta\mu}$ 必须减小，也就是化学势 $\mu$ 必须从很大的负值单调上升并趋近于 $0^-$。惊人的量子相变就在 $\mu \to 0^-$ 这一临界门槛发生！
+
+\begin{derivationbox}[临界凝聚温度 $T_c$ 与凝聚分数 $N_0/N$ 的严格推导]
+若直接把式~\eqref{eq:27-BEC-sum} 的求和替换为三维非相对论连续积分，会得到
+\begin{equation}
+  N_{\mathrm{ex}}(T,\mu) = \int_0^\infty \frac{D(\varepsilon)}{\ee^{\beta(\varepsilon-\mu)} - 1}\dd\varepsilon
+  = \frac{g_s V}{4\pi^2}\left(\frac{2m}{\hbar^2}\right)^{3/2}
+    \int_0^\infty \frac{\varepsilon^{1/2}}{\ee^{\beta(\varepsilon-\mu)} - 1}\dd\varepsilon.
+  \label{eq:27-BEC-Nex-int}
+\end{equation}
+\textbf{关键陷阱在哪里？}注意三维态密度 $D(\varepsilon) \propto \sqrt{\varepsilon}$ 在基态能量 $\varepsilon = 0$（即 $\vb{k}=\vb{0}$）处恰好为零！因此连续积分~\eqref{eq:27-BEC-Nex-int} 实际上把基态 $\vb{k}=\vb{0}$ 的贡献完全剔除了，它统计的只是所有\textbf{激发态}（$\varepsilon > 0$）的粒子总数 $N_{\mathrm{ex}}$！
+
+对于给定温度 $T$，因 $\mu \le 0$，被积函数在 $\mu = 0$ 时取最大值。由此算得所有激发态所能容纳的\textbf{最大粒子数上限}（令 $x = \beta\varepsilon$）：
+\begin{align}
+  N_{\mathrm{ex}}^{\max}(T)
+  &= \frac{g_s V}{4\pi^2}\left(\frac{2m\kB T}{\hbar^2}\right)^{3/2}
+     \int_0^\infty \frac{x^{1/2}}{\ee^x - 1}\dd x
+   = \frac{g_s V}{4\pi^2}\left(\frac{2m\kB T}{\hbar^2}\right)^{3/2}
+     \Gamma\!\left(\tfrac{3}{2}\right)\zeta\!\left(\tfrac{3}{2}\right) \nonumber \\
+  &= \frac{g_s V}{\lambda_{\mathrm{th}}^3}\,\zeta\!\left(\tfrac{3}{2}\right),
+  \qquad \lambda_{\mathrm{th}} = \frac{h}{\sqrt{2\pi m \kB T}}, \quad \zeta\!\left(\tfrac{3}{2}\right) \approx 2.6124.
+  \label{eq:27-BEC-Nex-max}
+\end{align}
+当温度足够高时，$N_{\mathrm{ex}}^{\max}(T) > N$，总能找到唯一的 $\mu < 0$ 使 $N_{\mathrm{ex}}(T,\mu) = N$，此时基态粒子数 $N_0 = (\ee^{-\beta\mu}-1)^{-1}$ 只是 $O(1)$ 的微不足道小量。
+
+然而，当温度降至\term{临界凝聚温度}{critical condensation temperature} $T_c$（教材亦记为 $T_0$）使 $N_{\mathrm{ex}}^{\max}(T_c) = N$ 时，即满足
+\begin{equation}
+  n\,\lambda_{\mathrm{th}}^3(T_c) = g_s\,\zeta\!\left(\tfrac{3}{2}\right) \approx 2.6124\,g_s,
+  \label{eq:27-BEC-cond-lambda}
+\end{equation}
+所有激发态已经“人满为患”！解出 $T_c$：
+\begin{equation}
+  T_c = \frac{h^2}{2\pi m \kB}\left(\frac{n}{g_s\,\zeta(3/2)}\right)^{2/3}
+      = \frac{3.31}{g_s^{2/3}}\frac{\hbar^2}{m\kB}\,n^{2/3}.
+  \label{eq:27-BEC-Tc}
+\end{equation}
+
+一旦温度继续降至 $T < T_c$，化学势被死死钉扎在 $0^-$ 附近（精确满足 $N_0 = \frac{1}{\ee^{-\beta\mu}-1} \implies \mu \approx -\frac{\kB T}{N_0} \sim O(N^{-1}) \to 0^-$），此时全部激发态最多只能容纳
+\begin{equation}
+  N_{\mathrm{ex}}(T) = N_{\mathrm{ex}}^{\max}(T) = N\left(\frac{T}{T_c}\right)^{3/2}.
+  \label{eq:27-BEC-Nex}
+\end{equation}
+多余的宏观数量粒子无处可去，被迫\textbf{全部涌入唯一的基态 $\vb{k} = \vb{0}$}，占据基态的粒子分数（\term{凝聚分数}{condensate fraction}）为
+\begin{equation}
+  \frac{N_0}{N} = 1 - \frac{N_{\mathrm{ex}}}{N} = 1 - \left(\frac{T}{T_c}\right)^{3/2} \qquad (T \le T_c).
+  \label{eq:27-BEC-N0}
+\end{equation}
+\end{derivationbox}
+
+这种宏观数量的玻色子在低于临界温度 $T_c$ 时突然大量聚集到零动量基态的量子相变，称为\term{玻色-爱因斯坦凝聚}{Bose-Einstein condensation, BEC}，处于基态的宏观粒子集合称为\term{玻色-爱因斯坦凝聚体}{Bose-Einstein condensate}。图~\ref{fig:27-4} 清晰展示了 $N_0/N$ 与 $N_{\mathrm{ex}}/N$ 随温度 $T/T_c$ 的演化规律。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      physplot,
+      width=0.74\linewidth,
+      height=0.39\linewidth,
+      xlabel={约化温度 $T / T_c$},
+      ylabel={粒子数占比},
+      xmin=0, xmax=1.75,
+      ymin=-0.04, ymax=1.22,
+      xtick={0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5},
+      ytick={0, 0.25, 0.5, 0.75, 1.0},
+      legend style={at={(0.97, 0.50)}, anchor=east},
+    ]
+      % 凝聚区浅底色
+      \fill[bgice] (axis cs:0, 0) rectangle (axis cs:1.0, 1.0);
+      % 临界温度垂线
+      \draw[dashed, crimson, line width=1.0pt] (axis cs:1.0, 0) -- (axis cs:1.0, 1.06);
+      \node[anchor=south, font=\footnotesize\bfseries, text=crimson] at (axis cs:1.0, 1.07) {$T = T_c$};
+
+      % 基态凝聚分数 N0/N
+      \addplot[ink, line width=1.6pt, domain=0:1, samples=80] {1 - x^1.5};
+      \addlegendentry{凝聚分数 $N_0/N$}
+      \addplot[ink, line width=1.6pt, sharp plot, forget plot] coordinates {(1,0) (1.75,0)};
+
+      % 激发态分数 Nex/N
+      \addplot[tealaccent, dashed, line width=1.4pt, domain=0:1, samples=80] {x^1.5};
+      \addlegendentry{激发分数 $N_{\mathrm{ex}}/N$}
+      \addplot[tealaccent, dashed, line width=1.4pt, sharp plot, forget plot] coordinates {(1,1) (1.75,1)};
+
+      % 相区标注
+      \node[font=\footnotesize\bfseries, color=ink] at (axis cs:0.35, 0.85) {BEC 凝聚相};
+      \node[font=\footnotesize, color=slate] at (axis cs:1.38, 0.88) {正常理想玻色气体};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{理想三维玻色气体在临界温度 $T_c$ 上下的基态凝聚分数 $N_0/N$ 与激发态分数 $N_{\mathrm{ex}}/N$ 变化曲线。当 $T < T_c$ 时，宏观比例的粒子凝聚到零动量态 $\vb{k} = \vb{0}$。}
+  \label{fig:27-4}
+\end{figure}
+
+\begin{intuitionbox}[动量空间凝聚、液氦超流与 1995 年超冷原子 BEC 突破]
+\begin{itemize}
+  \item \textbf{动量空间有序与纯统计相变}：气-液凝结是分子在\emph{实空间}分离聚集，而 BEC 则是粒子在\emph{动量空间}凝聚于原点 $\vb{p}=\vb{0}$（在实空间中仍弥散于整个容器），所有凝聚粒子共享同一个宏观量子波函数。值得注意的是，经典理想气体没有相变，但无相互作用的理想玻色气体却仅凭量子统计就发生热容斜率折断的相变（三级相变），足见交换对称性的威力！
+  \item \textbf{液氦 \ce{^4He} 超流 $\lambda$ 转变}：1938 年 F.~London 率先提出液氦超流与 BEC 有关。将液氦 \ce{^4He}（$s=0, g_s=1$）的密度 $\rho = 0.145\,\mathrm{g/cm^3}$（$n = 2.18\times 10^{28}\,\mathrm{m^{-3}}$）代入式~\eqref{eq:27-BEC-Tc}，得理想估算 $T_c \approx 3.14\,\mathrm{K}$，与实测超流 $\lambda$ 转变温度 $T_\lambda = 2.17\,\mathrm{K}$ 惊人地处于同一量级！二者的数值差异（以及液氦在 $T\to 0$ 时零动量凝聚组分仅约 $10\%$ 而超流组分达 $100\%$）说明液态氦原子间较强的相互作用不可忽略。
+  \item \textbf{稀薄碱金属气体实验突破（2001 年诺贝尔物理学奖）}：为了实现近乎“理想”的弱相互作用 BEC，物理学家借助激光冷却与磁光阱蒸发冷却技术，将极稀薄（$n \sim 10^{19}\text{--}10^{20}\,\mathrm{m^{-3}}$）的玻色型碱金属原子冷却到纳开尔文至微开尔文量级：
+  \begin{itemize}
+    \item 1995 年 7 月，科罗拉多大学/JILA 的 E.~A.~Cornell 与 C.~E.~Wieman 团队在 $170\,\mathrm{nK}$ 的 \ce{^{87}Rb} 原子云中首次观察到纯净的 BEC 速度分布尖峰；
+    \item 同年 10 月，MIT 的 W.~Ketterle 团队在 $2\,\mu\mathrm{K}$ 的 \ce{^{23}Na} 原子气体中实现了快速蒸发冷却 BEC，数据采集速度提高 30 倍，凝聚体原子数多出 300 倍。三人共享 2001 年诺贝尔物理学奖。
+  \end{itemize}
+\end{itemize}
+\end{intuitionbox}
+
+% ============================================================================
+\section{固体的热容（26秋课件重点）}
+\label{sec:27-5}
+
+固体的定容热容是量子统计（尤其是玻色声子统计）最辉煌的历史检验之一，也是26秋课件（\texttt{27-2.ppt}）着重讲授的核心专题。
+
+\subsection{经典杜隆-珀蒂定律与低温偏离}
+
+将晶体中 $N$ 个原子视为在各自平衡位置附近作三维简谐振动。由经典能量均分定理，每个振动自由度携带平均动能 $\frac{1}{2}\kB T$ 与平均势能 $\frac{1}{2}\kB T$，总计 $\kB T$。因此 1\,mol 固体的内能为 $U_m = 3 N_A \kB T = 3RT$，摩尔定容热容为与温度及物质种类无关的常量：
+\begin{equation}
+  C_m = 3R \approx 24.9\,\mathrm{J\cdot mol^{-1}\cdot K^{-1}}
+  \qquad (\text{\term{杜隆-珀蒂定律}{Law of Dulong and Petit}}).
+  \label{eq:27-DP}
+\end{equation}
+在室温及更高温度下，绝大多数金属与晶体符合这一规律；但随着温度降低，实验发现所有固体的热容均迅速跌落并在 $T\to 0$ 时趋近于零（如金刚石在室温即仅有 $\sim 6\,\mathrm{J\cdot mol^{-1}\cdot K^{-1}}$），且低温下非金属晶体精确满足 $C_V \propto T^3$。经典物理对此束手无策。
+
+\subsection{爱因斯坦固体模型（1907）}
+
+爱因斯坦率先将量子化思想引入晶格振动：把含 $N$ 个原子的固体等价为 $3N$ 个相互独立、振动角频率全为 $\omega_E$ 的一维量子谐振子。从现代多体物理观点看，格波的量子化激发称为\term{声子}{phonon}（能量量子 $\hbar\omega$，自旋为整数，粒子数不守恒，故服从 $\mu = 0$ 的玻色-爱因斯坦分布）。
+
+计入每个模式的零点能 $\frac{1}{2}\hbar\omega_E$ 后，固体总内能为
+\begin{equation}
+  U = 3N\left(\frac{1}{2}\hbar\omega_E + \frac{\hbar\omega_E}{\ee^{\hbar\omega_E/(\kB T)} - 1}\right).
+  \label{eq:27-einstein-U}
+\end{equation}
+定义特征参数\term{爱因斯坦温度}{Einstein temperature} $\Theta_E \equiv \dfrac{\hbar\omega_E}{\kB}$，对 $T$ 求导即得爱因斯坦热容公式：
+\begin{equation}
+  C_V = \left(\pdv{U}{T}\right)_V
+  = 3N\kB \left(\frac{\Theta_E}{T}\right)^2 \frac{\ee^{\Theta_E/T}}{\bigl(\ee^{\Theta_E/T} - 1\bigr)^2}.
+  \label{eq:27-einstein-CV}
+\end{equation}
+\begin{itemize}
+  \item \textbf{高温极限（$T \gg \Theta_E$）}：令 $x = \Theta_E/T \ll 1$，$\ee^x \approx 1+x$，得 $C_V \to 3N\kB$，成功回归杜隆-珀蒂定律。
+  \item \textbf{低温极限（$T \ll \Theta_E$）}：$C_V \approx 3N\kB\left(\frac{\Theta_E}{T}\right)^2 \ee^{-\Theta_E/T} \to 0$，首次定性解释了热容在低温“冻结”归零的现象。
+  \item \textbf{模型局限}：实验测得低温热容按幂律 $T^3$ 缓慢衰减，而爱因斯坦公式按指数 $\ee^{-\Theta_E/T}$ 衰减得过快。根源在于爱因斯坦把声子谱简化为单一尖峰 $\rho_E(\omega) = 3N\,\delta(\omega - \omega_E)$，忽略了实际晶体中耦合原子产生的长波低频弹性波——即便在极低温下，$\hbar\omega \lesssim \kB T$ 的低频长波声子仍然很容易被激发！
+\end{itemize}
+
+\subsection{德拜声子模型与低温 $T^3$ 定律（1912）}
+
+德拜（P.~Debye）将晶体视为各向同性的连续弹性介质，彻底修正了爱因斯坦的单频假设。
+
+\begin{derivationbox}[德拜声子谱、截止频率与 $T^3$ 定律的完整推导]
+\textbf{1. 弹性波声子态密度}：\\
+固体中同时传播 1 支\term{纵波}{longitudinal wave}（压缩波，波速 $v_l$）和 2 支彼此垂直的\term{横波}{transverse wave}（剪切波，波速 $v_t$），在长波近似下色散均为线性 $\omega = v k$。仿照光子态密度~\eqref{eq:27-photon-Dnu}（仅需把 $2/c^3$ 换为 $1/v_l^3 + 2/v_t^3$，并由 $\nu = \omega/(2\pi)$ 改用角频率 $\omega$），得角频率区间 $[\omega, \omega+\dd\omega]$ 内的声子模式数：
+\begin{equation}
+  D(\omega)\dd\omega = \frac{V}{2\pi^2}\left(\frac{1}{v_l^3} + \frac{2}{v_t^3}\right)\omega^2 \dd\omega
+  \equiv \frac{3V}{2\pi^2 \bar{v}^3}\,\omega^2 \dd\omega,
+  \qquad \frac{3}{\bar{v}^3} \equiv \frac{1}{v_l^3} + \frac{2}{v_t^3},
+  \label{eq:27-debye-Domega}
+\end{equation}
+其中 $\bar{v}$ 为等效平均声速。
+
+\textbf{2. 德拜截止频率 $\omega_D$ 与德拜温度 $\Theta_D$}：\\
+与连续真空电磁场不同，实际晶体仅有 $N$ 个离散原子、总计 $3N$ 个振动自由度（简正模），波长不可能短于原子间距量级。德拜引入截断频率——\term{德拜频率}{Debye frequency} $\omega_D$，使其以下的总模式数恰好等于 $3N$：
+\begin{equation}
+  \int_0^{\omega_D} D(\omega)\dd\omega = \frac{3V}{2\pi^2\bar{v}^3}\cdot\frac{\omega_D^3}{3} = 3N
+  \implies
+  \omega_D = \bar{v}\left(6\pi^2\frac{N}{V}\right)^{1/3},
+  \qquad
+  \Theta_D \equiv \frac{\hbar\omega_D}{\kB}.
+  \label{eq:27-debye-omegaD}
+\end{equation}
+将 $\dfrac{V}{\pi^2\bar{v}^3} = \dfrac{6N}{\omega_D^3}$ 回代式~\eqref{eq:27-debye-Domega}，立刻消去体积与声速，得到极其精炼的\textbf{德拜声子谱}：
+\begin{equation}
+  D(\omega)\dd\omega =
+  \begin{cases}
+    \dfrac{9N}{\omega_D^3}\,\omega^2\dd\omega, & 0 \le \omega \le \omega_D, \\[6pt]
+    0, & \omega > \omega_D.
+  \end{cases}
+  \label{eq:27-debye-spectrum}
+\end{equation}
+
+\textbf{3. 内能与德拜热容公式}：\\
+每个模式能量量子为 $\hbar\omega$，平均声子数 $(\ee^{\hbar\omega/(\kB T)} - 1)^{-1}$，故晶格总内能为
+\begin{equation}
+  U(T) = U_0 + \int_0^{\omega_D} \frac{\hbar\omega}{\ee^{\hbar\omega/(\kB T)} - 1}\cdot \frac{9N}{\omega_D^3}\omega^2\dd\omega
+  = U_0 + 9N\kB T\left(\frac{T}{\Theta_D}\right)^3 \int_0^{\Theta_D/T} \frac{x^3}{\ee^x - 1}\dd x,
+  \label{eq:27-debye-U}
+\end{equation}
+其中 $U_0 = \int_0^{\omega_D}\frac{1}{2}\hbar\omega\,D(\omega)\dd\omega = \frac{9}{8}N\kB\Theta_D$ 为与温度无关的晶格零点能。
+
+为求 $C_V = (\partial U/\partial T)_V$，最简洁的做法是\textbf{先对第一个积分号内直接求 $T$ 的偏导}（因积分上限 $\omega_D$ 与 $T$ 无关！），再做换元 $x = \dfrac{\hbar\omega}{\kB T}$：
+\begin{align}
+  C_V &= \frac{9N}{\omega_D^3} \int_0^{\omega_D} \hbar\omega^3 \cdot \frac{\hbar\omega}{\kB T^2}
+         \frac{\ee^{\hbar\omega/(\kB T)}}{\bigl(\ee^{\hbar\omega/(\kB T)} - 1\bigr)^2}\dd\omega \nonumber \\
+      &= 9N\kB\left(\frac{T}{\Theta_D}\right)^3 \int_0^{\Theta_D/T} \frac{x^4 \ee^x}{(\ee^x - 1)^2}\dd x.
+  \label{eq:27-debye-CV}
+\end{align}
+
+\textbf{4. 高温与低温两大极限}：
+\begin{itemize}
+  \item \textbf{高温极限（$T \gg \Theta_D$）}：积分区间上 $x \le \Theta_D/T \ll 1$，展开 $\ee^x \approx 1+x$ 得 $\dfrac{x^4\ee^x}{(\ee^x-1)^2} \approx x^2$，于是
+  \[
+    C_V \approx 9N\kB\left(\frac{T}{\Theta_D}\right)^3 \int_0^{\Theta_D/T} x^2\dd x
+    = 9N\kB\left(\frac{T}{\Theta_D}\right)^3 \cdot \frac{1}{3}\left(\frac{\Theta_D}{T}\right)^3
+    = 3N\kB = 3R \;\text{（每摩尔）},
+  \]
+  完美重现杜隆-珀蒂定律（此即课本习题 27.14 之解答）。
+
+  \item \textbf{低温极限（$T \ll \Theta_D$）}：积分上限 $\Theta_D/T \to \infty$。利用 $\dd\!\left(-\dfrac{1}{\ee^x-1}\right) = \dfrac{\ee^x}{(\ee^x-1)^2}\dd x$ 作一次分部积分：
+  \[
+    \int_0^\infty \frac{x^4\ee^x}{(\ee^x-1)^2}\dd x
+    = \left[-\frac{x^4}{\ee^x-1}\right]_0^\infty + 4\int_0^\infty \frac{x^3}{\ee^x-1}\dd x
+    = 0 + 4\cdot\frac{\pi^4}{15} = \frac{4\pi^4}{15}.
+  \]
+  代回式~\eqref{eq:27-debye-CV}，即得享誉凝聚态物理的\term{德拜 $T^3$ 定律}{Debye $T^3$ law}：
+  \begin{equation}
+    C_V = \frac{12\pi^4}{5}N\kB\left(\frac{T}{\Theta_D}\right)^3 \propto T^3 \qquad (T \ll \Theta_D).
+    \label{eq:27-debye-T3}
+  \end{equation}
+\end{itemize}
+\end{derivationbox}
+
+图~\ref{fig:27-5} 精确对比了杜隆-珀蒂定律、爱因斯坦模型与德拜模型的热容曲线。可以看到，在 $t = T/\Theta \lesssim 0.15$ 的低温区，爱因斯坦曲线几乎紧贴横轴呈指数死寂，而德拜曲线严格贴合 $T^3$ 幂律爬升，与实验测量惊人吻合。结合 \S\ref{sec:27-2} 的电子热容~\eqref{eq:27-Ce}，金属在极低温下的总定容热容可写为
+\begin{equation}
+  C_V(T) = \gamma T + A T^3
+  \implies
+  \frac{C_V}{T} = \gamma + A T^2,
+  \label{eq:27-metal-lowT-CV}
+\end{equation}
+实验上绘制 $C_V/T$ 对 $T^2$ 的直线，其纵截距 $\gamma = \frac{\pi^2}{2}N\kB/\TF$ 直接给出费米面电子态密度，斜率 $A = \frac{12\pi^4}{5}N\kB/\Theta_D^3$ 直接测定德拜温度 $\Theta_D$！
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      physplot,
+      width=0.78\linewidth,
+      height=0.42\linewidth,
+      xlabel={无量纲温度 $t = T / \Theta$（德拜取 $\Theta_D$，爱因斯坦取 $\Theta_E$）},
+      ylabel={约化摩尔热容 $C_V / (3R)$},
+      xmin=0, xmax=2.0,
+      ymin=-0.03, ymax=1.12,
+      xtick={0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0},
+      ytick={0, 0.2, 0.4, 0.6, 0.8, 1.0},
+      legend style={at={(0.98, 0.04)}, anchor=south east},
+    ]
+      % 杜隆-珀蒂极限
+      \addplot[slate, dashdotted, line width=1.15pt, sharp plot] coordinates {(0,1) (2.0,1)};
+      \addlegendentry{杜隆-珀蒂：$C_V = 3R$}
+
+      % 精确数值积分的德拜曲线
+      \addplot[ink, line width=1.6pt, smooth] coordinates {
+        (0.000, 0.00000) (0.030, 0.00210) (0.060, 0.01683) (0.080, 0.03970)
+        (0.100, 0.07582) (0.120, 0.12445) (0.150, 0.21299) (0.180, 0.30759)
+        (0.200, 0.36863) (0.250, 0.50306) (0.300, 0.60770) (0.350, 0.68657)
+        (0.400, 0.74585) (0.500, 0.82541) (0.600, 0.87380) (0.700, 0.90495)
+        (0.800, 0.92603) (1.000, 0.95173) (1.200, 0.96612) (1.400, 0.97495)
+        (1.600, 0.98074) (1.800, 0.98474) (2.000, 0.98761)
+      };
+      \addlegendentry{德拜模型（$t = T/\Theta_D$）}
+
+      % 爱因斯坦模型（防溢出形式：exp(-1/x)/((1-exp(-1/x))^2 * x^2)）
+      \addplot[crimson, dashed, line width=1.4pt, domain=0.06:2.0, samples=140]
+        {(1/(x*x))*exp(-1/x)/((1 - exp(-1/x))^2)};
+      \addlegendentry{爱因斯坦（$t = T/\Theta_E$）}
+      \addplot[crimson, dashed, line width=1.4pt, sharp plot, forget plot] coordinates {(0,0) (0.06, 0.00002)};
+
+      % 低温德拜 T^3 渐近引导线：4*pi^4/5 * t^3 = 77.927 * t^3
+      \addplot[tealaccent, dotted, line width=1.4pt, domain=0:0.135, samples=40]
+        {77.927 * x^3};
+      \addlegendentry{德拜低温渐近 $\frac{4\pi^4}{5}t^3$}
+
+      % 低温区差异标注（位于两曲线下方充裕留白区）
+      \draw[-{Stealth[length=4.5pt]}, tealaccent!90!black, line width=0.8pt]
+        (axis cs:0.42, 0.20) -- (axis cs:0.15, 0.21);
+      \node[anchor=west, font=\scriptsize, color=tealaccent!90!black, align=left]
+        at (axis cs:0.44, 0.20) {低温区：德拜呈 $T^3$ 上升，\\爱因斯坦指数滞后过快};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{固体约化摩尔热容 $C_V/(3R)$ 随无量纲温度 $t = T/\Theta$ 的变化。德拜模型既在高温回到经典杜隆-珀蒂极限 $3R$，又在低温准确给出与实验一致的 $T^3$ 幂律，克服了爱因斯坦模型指数衰减过快的缺陷。}
+  \label{fig:27-5}
+\end{figure}
+
+% ============================================================================
+\section{本章26秋作业精解}
+\label{sec:27-6}
+
+26秋课件（\texttt{27-1.ppt} 与 \texttt{27-2.ppt}）布置的本章习题为 \textbf{27.2、27.4、27.10}，涵盖金属费米能估算、高能尾部费米占据概率以及黑体辐射波长谱与维恩位移定律三大核心考点。
+
+\begin{hwbox}[作业 27.2 $\cdot$ 金属镁的费米能]
+计算镁的费米能，假定每个原子有两个自由电子。
+\solhead
+查得金属镁（\ce{Mg}）的室温密度 $\rho = 1.738\times 10^3\,\mathrm{kg/m^3}$，摩尔质量 $M = 24.305\,\mathrm{g/mol} = 0.024305\,\mathrm{kg/mol}$。每个镁原子贡献 $z = 2$ 个自由电子，因此传导电子数密度为
+\[
+  n = z\,\frac{\rho N_A}{M}
+    = 2 \times \frac{1.738\times 10^3 \times 6.022\times 10^{23}}{0.024305}
+    \approx 8.61\times 10^{28}\,\mathrm{m^{-3}}
+\]
+（与表~\ref{tab:27-metal-n} 所列室温值 $8.60\times 10^{28}\,\mathrm{m^{-3}}$ 一致）。
+
+对于自旋-$1/2$ 自由电子气（$g_s = 2$），代入非相对论费米能公式~\eqref{eq:27-EF-nonrel}：
+\begin{align*}
+  \EF &= \frac{\hbar^2}{2\me}\bigl(3\pi^2 n\bigr)^{2/3} \\
+      &= \frac{(1.0546\times 10^{-34}\,\mathrm{J\cdot s})^2}{2\times 9.109\times 10^{-31}\,\mathrm{kg}}
+         \bigl(3\pi^2 \times 8.61\times 10^{28}\,\mathrm{m^{-3}}\bigr)^{2/3} \\
+      &= (6.105\times 10^{-39})\times (2.549\times 10^{30})^{2/3}\,\mathrm{J}
+       = 1.139\times 10^{-18}\,\mathrm{J}.
+\end{align*}
+换算为电子伏特：
+\[
+  \EF = \frac{1.139\times 10^{-18}\,\mathrm{J}}{1.602\times 10^{-19}\,\mathrm{J/eV}} \approx 7.11\,\mathrm{eV}.
+\]
+（若取 $M = 24.3\,\mathrm{g/mol}$ 及三位有效数字常数，结果约为 $7.12\,\mathrm{eV}$。）
+\end{hwbox}
+
+\begin{hwbox}[作业 27.4 $\cdot$ 高能尾部的电子概率]
+某金属费米能为 $3.00\,\mathrm{eV}$。求电子能量在 $5.00\,\mathrm{eV}$ 到 $5.10\,\mathrm{eV}$ 之间的概率。对下列温度进行计算：\tagq{a} $T = 295\,\mathrm{K}$，\tagq{b} $T = 2500\,\mathrm{K}$。
+\solhead
+在能量区间 $[E_1, E_2]$（其中 $E_1 = 5.00\,\mathrm{eV}$，$E_2 = 5.10\,\mathrm{eV}$，区间宽度 $\Delta E = 0.10\,\mathrm{eV}$，中点 $E_{\mathrm{mid}} = 5.05\,\mathrm{eV}$）内找到电子的概率等于该区间电子数与总电子数之比：
+\[
+  P = \frac{1}{N}\int_{E_1}^{E_2} D(E)\,f_{\mathrm{FD}}(E)\dd E.
+\]
+利用三维非相对论态密度的归一化写法 $D(E) = \dfrac{3N}{2\EF^{3/2}}\sqrt{E}$（由 $N = \int_0^{\EF} C\sqrt{E}\dd E = \frac{2}{3}C\EF^{3/2}$ 消去前置常数 $C$），得
+\[
+  P = \frac{3}{2\EF^{3/2}} \int_{E_1}^{E_2} \sqrt{E}\,f_{\mathrm{FD}}(E)\dd E.
+\]
+先检验 $\mu(T)\approx \EF$ 的精度：即使在 $T = 2500\,\mathrm{K}$，热能 $\kB T = 0.2154\,\mathrm{eV}$，由式~\eqref{eq:27-sommerfeld-mu} 知 $\frac{\EF - \mu}{\EF} \approx \frac{\pi^2}{12}\left(\frac{0.2154}{3.00}\right)^2 \approx 0.4\%$，因此两温度下均可取 $\mu \approx \EF = 3.00\,\mathrm{eV}$。又因所考察能量远高于费米能（$E - \EF \ge 2.00\,\mathrm{eV} \gg \kB T$），费米分布退化为经典的玻尔兹曼指数尾：
+\[
+  f_{\mathrm{FD}}(E) = \frac{1}{\ee^{(E-\EF)/(\kB T)} + 1} \approx \ee^{-(E-\EF)/(\kB T)}.
+\]
+
+\textbf{方法一（标准区间中点近似）}：以中点 $E_{\mathrm{mid}} = 5.05\,\mathrm{eV}$ 代替被积函数，前置几何因子为
+\[
+  \frac{3}{2}\sqrt{\frac{E_{\mathrm{mid}}}{\EF^3}}\,\Delta E
+  = 1.5\times \sqrt{\frac{5.05}{3.00^3}} \times 0.10 \approx 0.06487.
+\]
+\begin{itemize}
+  \item[\tagq{a}] $T = 295\,\mathrm{K}$ 时，$\kB T = (8.617\times 10^{-5}\,\mathrm{eV/K})\times 295\,\mathrm{K} = 0.02542\,\mathrm{eV}$。
+  \[
+    f_{\mathrm{FD}}(5.05\,\mathrm{eV}) \approx \exp\!\left(-\frac{5.05 - 3.00}{0.02542}\right) = \ee^{-80.64} \approx 9.5\times 10^{-36},
+  \]
+  故 $P_{\mathrm{mid}} \approx 0.06487 \times 9.5\times 10^{-36} \approx 6.2\times 10^{-37}$（取 $\kB T = 0.0254\,\mathrm{eV}$ 时约为 $6.5\times 10^{-37}$）。
+
+  \item[\tagq{b}] $T = 2500\,\mathrm{K}$ 时，$\kB T = (8.617\times 10^{-5}\,\mathrm{eV/K})\times 2500\,\mathrm{K} = 0.2154\,\mathrm{eV}$。
+  \[
+    f_{\mathrm{FD}}(5.05\,\mathrm{eV}) \approx \exp\!\left(-\frac{5.05 - 3.00}{0.2154}\right) = \ee^{-9.516} \approx 7.37\times 10^{-5},
+  \]
+  故 $P_{\mathrm{mid}} \approx 0.06487 \times 7.37\times 10^{-5} \approx 4.8\times 10^{-6}$。
+\end{itemize}
+
+\textbf{方法二（精细点评：指数精确积分）}：细心读者会注意到，在 $295\,\mathrm{K}$ 时区间宽度 $\Delta E = 0.10\,\mathrm{eV} \approx 3.93\,\kB T$ 远大于 $\kB T$！指数项在 $[5.00, 5.10]\,\mathrm{eV}$ 内剧烈衰减超过 50 倍，而 $\sqrt{E}$ 仅变化 $1\%$。因此将 $\sqrt{E}$ 取中点提出后对指数做精确积分更为严密：
+\[
+  P_{\text{精}} \approx \frac{3}{2}\sqrt{\frac{E_{\mathrm{mid}}}{\EF^3}}\,\kB T
+  \left(\ee^{-(E_1-\EF)/(\kB T)} - \ee^{-(E_2-\EF)/(\kB T)}\right).
+\]
+代入得：(a) $T=295\,\mathrm{K}$ 时 $P_{\text{精}} \approx 1.1\times 10^{-36}$（比中点值大 $1.78$ 倍，但同在 $10^{-36}$ 极小量级）；(b) $T=2500\,\mathrm{K}$ 时因 $\Delta E/\kB T \approx 0.46 < 1$，$P_{\text{精}} \approx 4.82\times 10^{-6}$，与中点值几乎完全重合！
+\end{hwbox}
+
+\begin{hwbox}[作业 27.10 $\cdot$ 黑体辐射波长谱与维恩位移定律]
+写出黑体辐射的波长谱 $u(\lambda, T)$。求最大辐射对应的波长，并与教材 (22.1.7) 式比较。
+\solhead
+由式~\eqref{eq:27-planck-dist}，频率区间 $[\nu, \nu+\dd\nu]$ 内的黑体辐射能量密度为
+\[
+  u(\nu, T)\dd\nu = \frac{8\pi h \nu^3}{c^3}\frac{\dd\nu}{\ee^{h\nu/(\kB T)} - 1}.
+\]
+利用色散关系 $\nu = c/\lambda$，微分换元（取绝对值保持能量密度为正）得 $\abs{\dd\nu} = \dfrac{c}{\lambda^2}\abs{\dd\lambda}$。由 $u(\lambda, T)\abs{\dd\lambda} = u(\nu, T)\abs{\dd\nu}$ 立即导出\textbf{黑体辐射波长谱密度}：
+\[
+  u(\lambda, T) = \frac{8\pi h (c/\lambda)^3}{c^3}\cdot \frac{c}{\lambda^2}\cdot \frac{1}{\ee^{hc/(\lambda\kB T)} - 1}
+  = \frac{8\pi h c}{\lambda^5}\frac{1}{\ee^{hc/(\lambda\kB T)} - 1}.
+\]
+为求极大值波长 $\lambda_{\max}$，引入无量纲变量 $y \equiv \dfrac{hc}{\lambda\kB T}$，则
+\[
+  u(\lambda, T) = \frac{8\pi (\kB T)^5}{(hc)^4}\,\frac{y^5}{\ee^y - 1}.
+\]
+固定温度 $T$，求 $u(\lambda, T)$ 关于 $\lambda$ 的极值等价于求 $g(y) \equiv \dfrac{y^5}{\ee^y - 1}$ 关于 $y$ 的极值。令导数为零：
+\[
+  \dv{g}{y} = \frac{5y^4(\ee^y - 1) - y^5\ee^y}{(\ee^y - 1)^2} = 0
+  \;\xRightarrow{\,y > 0\,}\;
+  (5 - y)\ee^y = 5.
+\]
+数值求解该超越方程，得唯一正根 $y_0 = 4.965114\cdots \approx 4.965$。由此得峰值波长与绝对温度的乘积为常数：
+\[
+  \lambda_{\max} T = \frac{hc}{y_0 \kB}
+  = \frac{6.626\times 10^{-34} \times 2.998\times 10^8}{4.9651 \times 1.381\times 10^{-23}}
+  = 2.898\times 10^{-3}\,\mathrm{m\cdot K}.
+\]
+这与第22章 (22.1.7) 式的经验\textbf{维恩位移定律} $b = 2.898\times 10^{-3}\,\mathrm{m\cdot K}$ 严丝合缝！
+
+\textbf{易错提醒}：切忌以为频率谱峰值 $\nu_{\max}$ 与波长谱峰值 $\lambda_{\max}$ 满足 $\lambda_{\max}\nu_{\max} = c$！频率谱极值对应超越方程 $(3-x)\ee^x = 3$（$x_0 = 2.8214$），而波长谱由于雅可比因子 $\abs{\dd\nu/\dd\lambda} = c/\lambda^2$ 改变了幂次（$3 \to 5$），其根为 $y_0 = 4.9651$，故 $\lambda_{\max}\nu_{\max} = \frac{2.8214}{4.9651}c \approx 0.568\,c \neq c$。
+\end{hwbox}
+
+% ============================================================================
+\section{本章 Final2 历年期末真题精讲}
+\label{sec:27-7}
+
+本章是 Final2 历年期末卷的\textbf{绝对核心高分章}，累计出现高达 \textbf{9 道大题}！纵观历年命题，高度集中在四大母题：（1）离散势阱/谐振子多粒子基态填充；（2）三维非相对论与极端相对论费米气体（金属、原子核、中微子、中子星）；（3）光子气体热力学推导；（4）量子气体的经典极限证明。下面逐题完整精讲。
+
+\begin{exambox}[2003 Q3 $\cdot$ 势阱填充与铜的费米能]
+\enhead Place six identical bosons or six identical spin-$1/2$ fermions of mass $m$ in a 1D infinite well of width $a$, with $E_n = n^2\pi^2\hbar^2/(2ma^2)$, $n \ge 1$.
+\tagq{a} Sketch each ground-state occupation.
+\tagq{b} Find each total ground-state energy.
+\tagq{c} Copper has atomic mass $63.55\,\mathrm{u}$, density $8.96\,\mathrm{g/cm^3}$ and one valence electron per atom. Calculate its Fermi energy.
+
+\cnhead 宽 $a$ 的一维无限深势阱中放入 6 个全同玻色子或 6 个自旋 $1/2$ 的全同费米子，质量均为 $m$，能级为 $E_n = n^2\pi^2\hbar^2/(2ma^2)$（$n \ge 1$）。\tagq{a} 画出各自的基态排布。\tagq{b} 求各自的基态总能量。\tagq{c} 铜的相对原子质量为 $63.55$，密度为 $8.96\,\mathrm{g/cm^3}$，每个原子贡献一个价电子，求电子气的费米能。
+
+\methodhead Bosons all share the lowest orbital $n=1$; each fermion orbital takes two opposite-spin electrons ($\uparrow\downarrow$). For copper, convert mass density to conduction electron density $n$ and count both spin states inside the 3D Fermi sphere.
+
+\anshead
+\tagq{a} 一维无限深势阱中每个空间能级 $E_n = n^2 E_1$（$E_1 = \dfrac{\pi^2\hbar^2}{2ma^2}$）非简并。6 个玻色子全部占据最低能级 $n=1$，占据数为 $(6,0,0)$；6 个自旋-$1/2$ 费米子受泡利原理限制，在 $n=1,2,3$ 三个能级上各占据一对反向自旋（$\uparrow\downarrow$），占据数为 $(2,2,2)$。基态排布示意如下：
+\begin{center}
+  \begin{tikzpicture}[scale=0.92]
+    % 左侧：6 玻色子
+    \begin{scope}[xshift=0cm]
+      \node[font=\sffamily\bfseries\footnotesize, color=tealaccent] at (1.5, 3.05) {6 个全同玻色子 $(6,0,0)$};
+      \draw[slate, line width=1pt] (0, 0) -- (0, 2.75) (3.0, 0) -- (3.0, 2.75);
+      \draw[slate, line width=1pt] (0, 0) -- (3.0, 0);
+      % n=1, 2, 3（非等距体现 n^2，略压缩）
+      \draw[tealaccent, line width=1.1pt] (0.15, 0.40) -- (2.85, 0.40) node[right, font=\scriptsize, color=slate] {$E_1$};
+      \draw[tealaccent!60, line width=0.9pt] (0.15, 1.25) -- (2.85, 1.25) node[right, font=\scriptsize, color=slate] {$E_2=4E_1$};
+      \draw[tealaccent!60, line width=0.9pt] (0.15, 2.45) -- (2.85, 2.45) node[right, font=\scriptsize, color=slate] {$E_3=9E_1$};
+      \foreach \i in {0,1,2,3,4,5} {
+        \pgfmathsetmacro{\xp}{0.65 + 0.34*\i}
+        \fill[tealaccent] (\xp, 0.58) circle (2.5pt);
+      }
+    \end{scope}
+    % 右侧：6 费米子
+    \begin{scope}[xshift=5.6cm]
+      \node[font=\sffamily\bfseries\footnotesize, color=ink] at (1.5, 3.05) {6 个自旋-$1/2$ 费米子 $(2,2,2)$};
+      \draw[slate, line width=1pt] (0, 0) -- (0, 2.75) (3.0, 0) -- (3.0, 2.75);
+      \draw[slate, line width=1pt] (0, 0) -- (3.0, 0);
+      \foreach \y/\lbl in {0.40/E_1, 1.25/E_2=4E_1, 2.45/E_3=9E_1} {
+        \draw[ink, line width=1.1pt] (0.15, \y) -- (2.85, \y) node[right, font=\scriptsize, color=slate] {$\lbl$};
+        \draw[-{Stealth[length=4pt]}, crimson, line width=1.1pt] (1.25, \y-0.18) -- (1.25, \y+0.26);
+        \draw[-{Stealth[length=4pt]}, inklight, line width=1.1pt] (1.75, \y+0.26) -- (1.75, \y-0.18);
+      }
+    \end{scope}
+  \end{tikzpicture}
+\end{center}
+
+\tagq{b} 两体系的基态总能量分别为
+\[
+  U_{\mathrm{B}} = 6 E_1 = \frac{3\pi^2\hbar^2}{ma^2},
+  \qquad
+  U_{\mathrm{F}} = 2(E_1 + E_2 + E_3) = 2(1 + 4 + 9)E_1 = 28 E_1 = \frac{14\pi^2\hbar^2}{ma^2}.
+\]
+
+\tagq{c} 铜的自由电子数密度为
+\[
+  n = \frac{\rho N_A}{M} = \frac{8.96\times 10^3\,\mathrm{kg/m^3} \times 6.022\times 10^{23}\,\mathrm{mol^{-1}}}{63.55\times 10^{-3}\,\mathrm{kg/mol}}
+    = 8.49\times 10^{28}\,\mathrm{m^{-3}}.
+\]
+由三维费米球态数关系 $2\cdot\dfrac{4\pi\kF^3/3}{(2\pi)^3} = n$ 得 $\kF = (3\pi^2 n)^{1/3}$，代入费米能公式：
+\[
+  \EF = \frac{\hbar^2}{2\me}(3\pi^2 n)^{2/3}
+      = \frac{(1.0546\times 10^{-34})^2}{2\times 9.109\times 10^{-31}}
+        \bigl(3\pi^2 \times 8.49\times 10^{28}\bigr)^{2/3}
+      = 1.129\times 10^{-18}\,\mathrm{J} \approx 7.04\,\mathrm{eV}.
+\]
+\end{exambox}
+
+\begin{exambox}[2005 Q3 $\cdot$ 核费米气体与不对称能]
+\enhead Model the nucleus as independent neutron and proton Fermi gases, as for electrons in a metal. Let $N + Z = A$, $R = r_0 A^{1/3}$, $r_0 = 1.2\,\mathrm{fm}$.
+\tagq{a} Derive both Fermi energies.
+\tagq{b} Find the total ground-state kinetic energy.
+\tagq{c} Show that it is least at $Z = N = A/2$.
+\tagq{d} Find the excess above the minimum for $Z \neq A/2$.
+
+\cnhead 类比金属电子气，把核内 $N$ 个中子、$Z$ 个质子看成两种独立的费米气体。已知核子总数 $N+Z=A$，核半径 $R = r_0 A^{1/3}$（$r_0 = 1.2\,\mathrm{fm}$）。\tagq{a} 推导质子与中子各自的费米能。\tagq{b} 求核基态总动能。\tagq{c} 证明在质子数与中子数相等（$Z=N=A/2$）时总动能最小。\tagq{d} 求偏离 $Z=A/2$ 时增加的动能（不对称能）。
+
+\methodhead Count each nucleon species ($g_s=2$) in the nuclear volume $V = \frac{4}{3}\pi r_0^3 A$. For equal nucleon masses $\mpart \approx \mn \equiv m$, $U(Z)$ is symmetric and strictly convex. Set $N, Z = (A \pm D)/2$ and Taylor-expand $(1 \pm D/A)^{5/3}$ to quadratic order.
+
+\anshead
+\tagq{a} 原子核体积为 $V = \dfrac{4}{3}\pi R^3 = \dfrac{4}{3}\pi r_0^3 A$。质子与中子均为自旋-$1/2$ 费米子（各自 $g_s = 2$），其数密度分别为 $n_p = Z/V$ 与 $n_n = N/V$。由三维非相对论费米能公式 $\EF = \dfrac{\hbar^2}{2m}(3\pi^2 n)^{2/3}$，注意到 $3\pi^2 n_i = 3\pi^2 \dfrac{X_i}{\frac{4}{3}\pi r_0^3 A} = \dfrac{9\pi X_i}{4 r_0^3 A}$（其中 $X_p = Z,\; X_n = N$），立得两种核子的费米能：
+\[
+  E_{\mathrm{F}p} = \frac{\hbar^2}{2\mpart}\left(\frac{9\pi Z}{4 r_0^3 A}\right)^{2/3},
+  \qquad
+  E_{\mathrm{F}n} = \frac{\hbar^2}{2\mn}\left(\frac{9\pi N}{4 r_0^3 A}\right)^{2/3}.
+\]
+
+\tagq{b} 对每一种零温三维非相对论费米气体，总动能均等于粒子数乘以 $\frac{3}{5}$ 费米能。近似取质子与中子质量相等 $\mpart \approx \mn \equiv m$，记常数
+\[
+  C \equiv \frac{3\hbar^2}{10m}\left(\frac{9\pi}{4 r_0^3}\right)^{2/3},
+\]
+则原子核基态总动能为
+\[
+  U = \frac{3}{5}Z E_{\mathrm{F}p} + \frac{3}{5}N E_{\mathrm{F}n}
+    = C\,\frac{Z^{5/3} + N^{5/3}}{A^{2/3}}.
+\]
+
+\tagq{c} 固定总核子数 $A$，令 $N = A - Z$，将 $U$ 视为 $Z$ 的一元函数并求一阶和二阶导数：
+\begin{align*}
+  \dv{U}{Z} &= \frac{5C}{3A^{2/3}}\Bigl[Z^{2/3} - (A - Z)^{2/3}\Bigr], \\
+  \frac{\mathrm{d}^2 U}{\mathrm{d} Z^2} &= \frac{10C}{9A^{2/3}}\Bigl[Z^{-1/3} + (A - Z)^{-1/3}\Bigr] > 0 \qquad (0 < Z < A).
+\end{align*}
+令 $\dv{U}{Z} = 0$ 得唯一驻点 $Z = A - Z \implies Z = N = \dfrac{A}{2}$；又因二阶导数恒正，该点必为严格全局极小值，最小基态总动能为
+\[
+  U_{\min} = C\,\frac{(A/2)^{5/3} + (A/2)^{5/3}}{A^{2/3}} = \frac{C A}{2^{2/3}}.
+\]
+
+\tagq{d} 引入中子-质子差 $D \equiv N - Z$，则 $N = \dfrac{A}{2}\left(1 + \dfrac{D}{A}\right)$，$Z = \dfrac{A}{2}\left(1 - \dfrac{D}{A}\right)$。利用二项式展开
+\[
+  (1 \pm x)^{5/3} = 1 \pm \frac{5}{3}x + \frac{\frac{5}{3}\cdot\frac{2}{3}}{2!}x^2 \mp \cdots
+  = 1 \pm \frac{5}{3}x + \frac{5}{9}x^2 \mp O(x^3),
+\]
+将正负两式相加（所有奇数次幂严格抵消）：
+\[
+  \left(1 + \frac{D}{A}\right)^{5/3} + \left(1 - \frac{D}{A}\right)^{5/3}
+  = 2 + \frac{10}{9}\left(\frac{D}{A}\right)^2 + O\!\left(\frac{D^4}{A^4}\right).
+\]
+代回总动能表达式：
+\[
+  U = \frac{C A}{2^{5/3}}\left[2 + \frac{10}{9}\left(\frac{D}{A}\right)^2 + \cdots\right]
+    = U_{\min} + \frac{5C}{9\cdot 2^{2/3}}\frac{(N - Z)^2}{A} + \cdots.
+\]
+因此偏离对称核时增加的动能（不对称动能项）为
+\[
+  \Delta U = U - U_{\min} \simeq \frac{5C}{9\cdot 2^{2/3}}\frac{(N - Z)^2}{A}
+           = \frac{1}{3}\EF(N\!=\!Z)\,\frac{(N - Z)^2}{A}.
+\]
+（代入 $r_0 = 1.2\,\mathrm{fm}$ 可算出该系数约为 $11.1\,\mathrm{MeV}$，贡献了半经验质量公式不对称能约一半的数值！）
+\end{exambox}
+
+\begin{exambox}[2008 Q3 $\cdot$ 一维谐振子八粒子排布]
+\enhead A 1D oscillator has $V = kx^2/2$, $E_n = (n + 1/2)\hbar\omega$, $\psi_n = N_n \ee^{-\alpha^2 x^2/2} H_n(\alpha x)$, $n = 0, 1, \dots$. Put eight identical spin-$1/2$ fermions or eight identical spin-$0$ bosons in it.
+\tagq{a} Sketch each ground-state filling.
+\tagq{b} Find each ground-state energy.
+
+\cnhead 已知一维谐振子的势能、能级及本征波函数如上。在其中分别放入 8 个自旋-$1/2$ 的全同费米子或 8 个自旋为零的全同玻色子。\tagq{a} 画出各自的基态占据图。\tagq{b} 求两体系的基态总能量。
+
+\methodhead Fill the lowest four harmonic-oscillator orbitals ($n = 0,1,2,3$) with opposite-spin pairs for the eight fermions. All eight spin-$0$ bosons condense into the ground orbital $n = 0$.
+
+\anshead
+\tagq{a} 基态排布图见图~\ref{fig:27-1}：
+\begin{itemize}
+  \item \textbf{8 个自旋-$1/2$ 费米子}：每条非简并空间能级最多容纳一对反向自旋（$\uparrow\downarrow$），因此从低到高填满 $n = 0, 1, 2, 3$ 四条能级，占据数分布为 $(2, 2, 2, 2, 0, \dots)$。
+  \item \textbf{8 个自旋-$0$ 玻色子}：不受泡利原理约束，全部 8 个粒子共同占据最低能级 $n = 0$，占据数分布为 $(8, 0, 0, 0, 0, \dots)$。
+\end{itemize}
+
+\tagq{b} 各自的基态总能量为
+\begin{align*}
+  U_{\mathrm{F}} &= 2 \sum_{n=0}^{3} \left(n + \frac{1}{2}\right)\hbar\omega
+                  = 2\left(\frac{1}{2} + \frac{3}{2} + \frac{5}{2} + \frac{7}{2}\right)\hbar\omega
+                  = 16\,\hbar\omega, \\
+  U_{\mathrm{B}} &= 8 E_0 = 8\times \frac{1}{2}\hbar\omega = 4\,\hbar\omega.
+\end{align*}
+\end{exambox}
+
+\begin{exambox}[2014 Q3 $\cdot$ 谐振子八粒子与铜的载流子密度]
+\enhead \tagq{a} In $V = m\omega^2 x^2/2$ the energies are $E_n = (n + 1/2)\hbar\omega$, $n \ge 0$. Show how eight identical spin-$1/2$ fermions or eight identical spin-$0$ bosons fill the ground state. Use $\uparrow, \downarrow, \circ$ on levels $E_0$ through $E_4$. Find both total energies.
+\tagq{b} Copper has $\EF = 7.00\,\mathrm{eV}$. Given $\me = 0.511\,\mathrm{MeV}/c^2$, find its conduction electron number density.
+
+\cnhead \tagq{a} 一维谐振子势阱中分别放入 8 个自旋-$1/2$ 的全同费米子或 8 个零自旋全同玻色子。用箭头 $\uparrow,\downarrow$ 和圆圈 $\circ$ 在 $E_0$ 到 $E_4$ 五条能级上标出基态排布，并求两体系基态总能量。\tagq{b} 已知铜的费米能 $\EF = 7.00\,\mathrm{eV}$，电子质量 $\me = 0.511\,\mathrm{MeV}/c^2$，求铜的传导电子数密度。
+
+\methodhead Use opposite-spin pairs ($\uparrow\downarrow$) for fermions and place all eight circles ($\circ$) on $E_0$ for bosons. Invert $\EF = \hbar^2\kF^2/(2\me)$ to obtain $\kF$ and $n = \kF^3/(3\pi^2)$.
+
+\anshead
+\tagq{a} 在 $E_0, E_1, E_2, E_3, E_4$ 五条能级上的基态填充如图~\ref{fig:27-1} 所示：
+\begin{itemize}
+  \item \textbf{费米子}：$E_0, E_1, E_2, E_3$ 各填 $\uparrow\downarrow$，$E_4$ 为空，即 $(2,2,2,2,0)$，总能量
+  \[
+    U_{\mathrm{F}} = 2(E_0 + E_1 + E_2 + E_3) = 2\left(\frac{1}{2}+\frac{3}{2}+\frac{5}{2}+\frac{7}{2}\right)\hbar\omega = 16\,\hbar\omega.
+  \]
+  \item \textbf{玻色子}：8 个 $\circ$ 全部位于 $E_0$，$E_1$ 至 $E_4$ 均为空，即 $(8,0,0,0,0)$，总能量
+  \[
+    U_{\mathrm{B}} = 8 E_0 = 8\times \frac{1}{2}\hbar\omega = 4\,\hbar\omega.
+  \]
+\end{itemize}
+
+\tagq{b} 题目直接给出以能量单位表示的电子质量 $\me c^2 = 0.511\,\mathrm{MeV} = 5.11\times 10^5\,\mathrm{eV}$，使用竞赛自然常数 $\hbar c = 197.33\,\mathrm{eV\cdot nm} = 1.9733\times 10^{-7}\,\mathrm{eV\cdot m}$ 可极大减少换算错误：
+\[
+  \EF = \frac{\hbar^2 \kF^2}{2\me} = \frac{(\hbar c)^2 \kF^2}{2 \me c^2}
+  \implies
+  \kF = \frac{\sqrt{2 \me c^2 \EF}}{\hbar c}
+      = \frac{\sqrt{2\times 5.11\times 10^5 \times 7.00}}{1.9733\times 10^{-7}}\,\mathrm{m^{-1}}
+      = 1.355\times 10^{10}\,\mathrm{m^{-1}}.
+\]
+再由三维自旋-$1/2$ 费米球关系 $n = \dfrac{\kF^3}{3\pi^2}$ 求得传导电子数密度：
+\[
+  n = \frac{(1.355\times 10^{10}\,\mathrm{m^{-1}})^3}{3\pi^2}
+    = 8.41\times 10^{28}\,\mathrm{m^{-3}}.
+\]
+（\textbf{考场提醒}：往年流出的原解此处曾将单位误排，务请写明正确量纲 $\mathrm{m^{-3}}$。）
+\end{exambox}
+
+\begin{exambox}[2016 Q4 $\cdot$ 光子气体热力学]
+\enhead Blackbody radiation is an ideal photon gas with $D(\nu)\dd\nu = 8\pi V \nu^2 \dd\nu / c^3$.
+\tagq{a} Show $U = \alpha T^4 V$ with $\alpha = \kB^4 \Gamma(4)\zeta(4)/(\pi^2 c^3 \hbar^3)$.
+\tagq{b} Find $C_V$.
+\tagq{c} Find the Helmholtz and Gibbs free energies $F, G$. Use $\dd U = T\,\dd S - p\,\dd V$ and $\int_0^\infty \dfrac{x^{s-1}}{\ee^x - 1}\dd x = \Gamma(s)\zeta(s)$ for $s > 1$.
+
+\cnhead 将黑体辐射视为理想光子气体，其频率态密度为 $D(\nu)\dd\nu = 8\pi V\nu^2\dd\nu/c^3$。\tagq{a} 证明内能 $U = \alpha T^4 V$，且系数 $\alpha = \kB^4\Gamma(4)\zeta(4)/(\pi^2 c^3\hbar^3)$。\tagq{b} 求定容热容 $C_V$。\tagq{c} 利用热力学基本关系 $\dd U = T\,\dd S - p\,\dd V$ 求亥姆霍兹自由能 $F$ 与吉布斯自由能 $G$（已知积分提示 $\int_0^\infty x^{s-1}/(\ee^x - 1)\dd x = \Gamma(s)\zeta(s)$，$s>1$）。
+
+\methodhead Integrate Planck mean photon energy over $D(\nu)\dd\nu$ with $x = h\nu/(\kB T)$ and convert $h = 2\pi\hbar$. Integrate $C_V/T$ at constant $V$ to get $S$, then compute $F = U - TS$, $p = -(\partial F/\partial V)_T$, and $G = F + pV$.
+
+\anshead
+\tagq{a} 光子数不守恒，化学势 $\mu = 0$，频率 $\nu$ 的单模式平均光子数为 $(\ee^{h\nu/(\kB T)} - 1)^{-1}$，单光子能量 $h\nu$。总内能为
+\[
+  U = \int_0^\infty \frac{h\nu}{\ee^{h\nu/(\kB T)} - 1}\,D(\nu)\dd\nu
+    = \frac{8\pi V h}{c^3} \int_0^\infty \frac{\nu^3}{\ee^{h\nu/(\kB T)} - 1}\dd\nu.
+\]
+作无量纲换元 $x = \dfrac{h\nu}{\kB T}$，则 $\nu = \dfrac{\kB T}{h}x$，$\dd\nu = \dfrac{\kB T}{h}\dd x$：
+\[
+  U = \frac{8\pi V (\kB T)^4}{h^3 c^3} \int_0^\infty \frac{x^3}{\ee^x - 1}\dd x
+    = \frac{8\pi V (\kB T)^4}{h^3 c^3}\,\Gamma(4)\zeta(4).
+\]
+代入 $h = 2\pi\hbar$，注意到 $\dfrac{8\pi}{(2\pi\hbar)^3} = \dfrac{8\pi}{8\pi^3\hbar^3} = \dfrac{1}{\pi^2\hbar^3}$，即严格证得
+\[
+  U = \alpha T^4 V, \qquad \alpha = \frac{\kB^4 \Gamma(4)\zeta(4)}{\pi^2 c^3 \hbar^3}.
+\]
+
+\tagq{b} 定容热容为
+\[
+  C_V = \left(\pdv{U}{T}\right)_V = 4\alpha V T^3.
+\]
+
+\tagq{c} 在定容过程（$\dd V = 0$）中，由 $\dd U = T\,\dd S$ 得 $\left(\pdv{S}{T}\right)_V = \dfrac{C_V}{T} = 4\alpha V T^2$。由热力学第三定律 $S(0,V) = 0$，从 $0$ 积至 $T$ 得熵：
+\[
+  S(T,V) = \int_0^T 4\alpha V T'^2\dd T' = \frac{4}{3}\alpha V T^3.
+\]
+由此立得\textbf{亥姆霍兹自由能}：
+\[
+  F = U - TS = \alpha V T^4 - \frac{4}{3}\alpha V T^4 = -\frac{1}{3}\alpha V T^4.
+\]
+由 $\dd F = \dd(U - TS) = -S\,\dd T - p\,\dd V$，对体积求偏导严格得光子气体辐射压强：
+\[
+  p = -\left(\pdv{F}{V}\right)_T = \frac{1}{3}\alpha T^4 = \frac{U}{3V}.
+\]
+（\textbf{勘误提示}：往年参考答案在推导压强一行存在笔误，正确表达式必须为 $p = -\left(\pdv{F}{V}\right)_T = \dfrac{1}{3}\alpha T^4$。）最后求得\textbf{吉布斯自由能}：
+\[
+  G = F + pV = -\frac{1}{3}\alpha V T^4 + \frac{1}{3}\alpha V T^4 = 0,
+\]
+这与 $G = \mu N$ 及光子化学势 $\mu = 0$ 完全吻合。
+\end{exambox}
+
+\begin{exambox}[2017 Q6 $\cdot$ 中微子费米气体]
+\enhead Electron neutrinos have nearly zero rest mass, so $E = pc$. Treat them as a noninteracting Fermi gas of number density $n$. Find
+\tagq{a} the Fermi wave number $\kF$,
+\tagq{b} the Fermi energy and temperature, and
+\tagq{c} the mean energy per particle at zero temperature.
+
+\cnhead 电子中微子的静止质量近于零，满足 $E = pc$。将其视为数密度为 $n$ 的无相互作用费米气体，求：\tagq{a} 费米波数 $\kF$；\tagq{b} 费米能 $\EF$ 与费米温度 $\TF$；\tagq{c} 绝对零度下的单粒子平均能量 $\bar{E}$。
+
+\methodhead Count $g_s$ internal spin/helicity states per wave vector inside the Fermi sphere. Note the subtlety between $g_s = 2$ (textbook key for generic spin-$1/2$ fermions) and $g_s = 1$ (real massless left-handed neutrinos with a single helicity). The density of states scales as $E^2$, giving $\bar{E} = 3\EF/4$ regardless of $g_s$.
+
+\anshead
+\tagq{a} 记每个波矢态的内部简并度为 $g_s$。零温下三维 $k$ 空间费米球内的总量子态数等于粒子数 $N$：
+\[
+  n = \frac{N}{V} = g_s \frac{1}{(2\pi)^3}\cdot \frac{4}{3}\pi \kF^3 = \frac{g_s \kF^3}{6\pi^2}
+  \implies
+  \kF = \left(\frac{6\pi^2 n}{g_s}\right)^{1/3}.
+\]
+\begin{itemize}
+  \item \textbf{按考卷标准原解（一般自旋-$1/2$ 费米子取 $g_s = 2$）}：$\kF = (3\pi^2 n)^{1/3}$。
+  \item \textbf{按粒子物理严格螺旋度（单手性左手中微子取 $g_s = 1$）}：由于弱相互作用宇称最大破坏，标准模型中无质量电子中微子仅有单一左手螺旋度（参见第30章），此时 $g_s = 1$，得 $\kF = (6\pi^2 n)^{1/3}$。
+\end{itemize}
+（考场建议先写出含 $g_s$ 的通式，再明确指出 $g_s=2$ 与单螺旋度 $g_s=1$ 两种结果，展现深厚物理功底！）
+
+\tagq{b} 由极端相对论色散关系 $E = pc = \hbar c k$，立得费米能与费米温度：
+\[
+  \EF = \hbar c \kF = \hbar c \left(\frac{6\pi^2 n}{g_s}\right)^{1/3}
+  \;\Bigl(\text{取 } g_s=2:\;\hbar c(3\pi^2 n)^{1/3}\Bigr),
+  \qquad
+  \TF = \frac{\EF}{\kB} = \frac{\hbar c}{\kB}\left(\frac{6\pi^2 n}{g_s}\right)^{1/3}.
+\]
+
+\tagq{c} 由 $D(E)\dd E = g_s \dfrac{V}{2\pi^2}k^2\dd k = \dfrac{g_s V}{2\pi^2\hbar^3 c^3}E^2\dd E \propto E^2$，零温下每个粒子的平均能量为
+\[
+  \bar{E} = \frac{\displaystyle\int_0^{\EF} E\,D(E)\dd E}{\displaystyle\int_0^{\EF} D(E)\dd E}
+          = \frac{\displaystyle\int_0^{\EF} E^3\dd E}{\displaystyle\int_0^{\EF} E^2\dd E}
+          = \frac{\EF^4 / 4}{\EF^3 / 3} = \frac{3}{4}\EF.
+\]
+可见比值 $\bar{E}/\EF = 3/4$ 与 $g_s$ 的取值无关。
+\end{exambox}
+
+\begin{exambox}[2018 Q4 $\cdot$ 中子星半径]
+\enhead Model a neutron star as a uniform sphere of radius $R$ containing $N$ neutrons of mass $\mn$, an ideal Fermi gas at $T = 0$.
+\tagq{a} Find $\EF$ in terms of $N, R, \mn$.
+\tagq{b} Find the total kinetic energy $E_K$.
+\tagq{c} Given $E_G = -3 G N^2 \mn^2 / (5R)$, balance gravity and degeneracy pressure by minimizing $E_K + E_G$. Show
+\[
+  R = \frac{\hbar^2}{G N^{1/3} \mn^3}\left(\frac{9\pi}{4}\right)^{2/3}
+    = \frac{h^2}{G N^{1/3} \mn^3}\left(\frac{9}{32\pi^2}\right)^{2/3}.
+\]
+
+\cnhead 将中子星视为半径为 $R$ 的均匀球体，内含 $N$ 个质量为 $\mn$ 的中子，形成 $T=0$ 下的理想费米气体。\tagq{a} 用 $N, R, \mn$ 表示中子的费米能 $\EF$。\tagq{b} 求总动能 $E_K$。\tagq{c} 已知均匀球体的自引力势能 $E_G = -3 G N^2 \mn^2 / (5R)$，通过总能量 $E_K + E_G$ 取极小值实现引力与简并压平衡，证明题中给出的中子星半径公式。
+
+\methodhead Use the 3D nonrelativistic dispersion for spin-$1/2$ neutrons ($g_s=2$). The total energy has the form $E(R) = A/R^2 - B/R$, whose unique stable minimum occurs at $R = 2A/B$ (equivalent to the virial balance $2E_K = -E_G$).
+
+\anshead
+\tagq{a} 球体体积 $V = \dfrac{4}{3}\pi R^3$，中子自旋 $1/2$（$g_s = 2$），故费米波数满足
+\[
+  \kF^3 = 3\pi^2 \frac{N}{V} = 3\pi^2 \frac{N}{\frac{4}{3}\pi R^3} = \frac{9\pi N}{4 R^3}
+  \implies
+  \kF = \left(\frac{9\pi N}{4}\right)^{1/3}\frac{1}{R}.
+\]
+由此得非相对论费米能：
+\[
+  \EF = \frac{\hbar^2 \kF^2}{2\mn} = \frac{\hbar^2}{2\mn R^2}\left(\frac{9\pi N}{4}\right)^{2/3}.
+\]
+
+\tagq{b} 非相对论三维态密度 $D(E) \propto \sqrt{E}$，零温总动能为
+\[
+  E_K = \frac{\int_0^{\EF} E^{3/2}\dd E}{\int_0^{\EF} E^{1/2}\dd E}\,N
+      = \frac{3}{5}N\EF
+      = \frac{3\hbar^2}{10\mn R^2}\left(\frac{9\pi}{4}\right)^{2/3} N^{5/3}.
+\]
+
+\tagq{c} 记总能量 $E(R) = E_K + E_G = \dfrac{A}{R^2} - \dfrac{B}{R}$，其中正常数分别为
+\[
+  A = \frac{3\hbar^2}{10\mn}\left(\frac{9\pi}{4}\right)^{2/3} N^{5/3},
+  \qquad
+  B = \frac{3}{5}G N^2 \mn^2.
+\]
+对半径 $R$ 求导并令其为零（物理上等价于简并压与引力压强平衡 $-\dv{E_K}{R} = \dv{E_G}{R}$）：
+\[
+  \dv{E}{R} = -\frac{2A}{R^3} + \frac{B}{R^2} = 0
+  \implies
+  R = \frac{2A}{B}
+  \quad \bigl(\text{此时 } 2E_K = -E_G\bigr).
+\]
+检验二阶导数确认稳定性：
+\[
+  \left.\frac{\mathrm{d}^2 E}{\mathrm{d} R^2}\right|_{R = 2A/B} = \frac{6A}{R^4} - \frac{2B}{R^3} = \frac{6A - 2(2A)}{R^4} = \frac{2A}{R^4} > 0,
+\]
+故 $R = 2A/B$ 确为总能量的唯一稳定极小值。代入 $A, B$ 化简：
+\[
+  R = \frac{2\cdot\dfrac{3\hbar^2}{10\mn}\left(\dfrac{9\pi}{4}\right)^{2/3} N^{5/3}}{\dfrac{3}{5}G N^2 \mn^2}
+    = \frac{\hbar^2}{G N^{1/3}\mn^3}\left(\frac{9\pi}{4}\right)^{2/3}.
+\]
+最后将 $\hbar = \dfrac{h}{2\pi}$ 代入，利用 $\dfrac{1}{4\pi^2} = \left(\dfrac{1}{8\pi^3}\right)^{2/3}$ 合并幂次：
+\[
+  R = \frac{h^2}{G N^{1/3}\mn^3}\left(\frac{1}{8\pi^3}\cdot\frac{9\pi}{4}\right)^{2/3}
+    = \frac{h^2}{G N^{1/3}\mn^3}\left(\frac{9}{32\pi^2}\right)^{2/3},
+\]
+证毕！（数值检验：对 $1.4\,M_\odot$ 的典型中子星，$N \approx 1.66\times 10^{57}$，代入得 $R \approx 11.0\,\mathrm{km}$，与天文观测高度一致！）
+\end{exambox}
+
+\begin{exambox}[2019 Q4 $\cdot$ 量子气体的经典极限]
+\enhead An ideal Fermi or Bose gas has $\varepsilon = p^2/(2m)$ and mean occupation $f = [\ee^{\beta(\varepsilon-\mu)} \pm 1]^{-1}$ ($+$ for fermions, $-$ for bosons). Here $\beta = 1/(\kB T)$, $\mu$ is the chemical potential, $V$ the volume and $g_s$ the spin degeneracy. For $\ee^{-\beta\mu} \gg 1$, $f_c = \ee^{-\beta(\varepsilon-\mu)}$. Prove:
+(1) $\rho(\varepsilon) = \dfrac{g_s V}{4\pi^2}\left(\dfrac{2m}{\hbar^2}\right)^{3/2}\sqrt{\varepsilon}$,
+(2) $N = g_s V \ee^{\beta\mu}\left(\dfrac{2\pi m}{\beta h^2}\right)^{3/2}$ in this limit, and
+(3) its equivalence to $n\lambda^3 \ll g_s$, where $n = N/V$, $\lambda = h/\sqrt{2\pi m \kB T}$.
+
+\cnhead 理想费米气体和玻色气体的色散关系为 $\varepsilon = p^2/(2m)$，平均占据数为 $f = [\ee^{\beta(\varepsilon-\mu)} \pm 1]^{-1}$（$+$ 对应费米子，$-$ 对应玻色子），其中 $\beta = 1/(\kB T)$，$\mu$ 为化学势，$V$ 为体积，$g_s$ 为自旋简并度。当 $\ee^{-\beta\mu} \gg 1$ 时可近似为经典分布 $f_c = \ee^{-\beta(\varepsilon-\mu)}$。证明：(1) 态密度公式 $\rho(\varepsilon)$；(2) 该极限下的总粒子数公式 $N$；(3) 条件 $\ee^{-\beta\mu} \gg 1$ 等价于 $n\lambda^3 \ll g_s$，其中 $n = N/V$，$\lambda = h/\sqrt{2\pi m \kB T}$。
+
+\methodhead Count momentum shells $g_s V 4\pi p^2\dd p / h^3$, change variable to $\varepsilon$, integrate against $f_c$ via $\Gamma(3/2) = \sqrt{\pi}/2$, and express $\ee^{-\beta\mu}$ in terms of $n\lambda^3/g_s$.
+
+\anshead
+\textbf{(1) 推导态密度 $\rho(\varepsilon)$}：\\
+在三维动量空间中，每个自旋分量占相空间体积 $h^3$，动量大小介于 $[p, p+\dd p]$ 球壳内的量子态数为
+\[
+  \rho(\varepsilon)\dd\varepsilon = g_s \frac{V}{h^3}\cdot 4\pi p^2\dd p.
+\]
+由 $\varepsilon = \dfrac{p^2}{2m}$ 得 $p = \sqrt{2m\varepsilon}$，$\dd p = \sqrt{\dfrac{m}{2\varepsilon}}\dd\varepsilon$，代入并利用 $h = 2\pi\hbar$（故 $h^3 = 8\pi^3\hbar^3$）：
+\[
+  \rho(\varepsilon) = g_s \frac{4\pi V}{8\pi^3\hbar^3}\cdot (2m\varepsilon)\cdot \sqrt{\frac{m}{2\varepsilon}}
+                    = \frac{g_s V}{4\pi^2}\left(\frac{2m}{\hbar^2}\right)^{3/2}\sqrt{\varepsilon}.
+\]
+
+\textbf{(2) 推导经典极限下的总粒子数 $N$}：\\
+将 $\rho(\varepsilon)$ 与 $f_c(\varepsilon) = \ee^{\beta\mu}\ee^{-\beta\varepsilon}$ 代入粒子数积分，并令 $x = \beta\varepsilon$：
+\begin{align*}
+  N &= \int_0^\infty \rho(\varepsilon)\,f_c(\varepsilon)\dd\varepsilon
+     = \frac{g_s V}{4\pi^2}\left(\frac{2m}{\hbar^2}\right)^{3/2} \ee^{\beta\mu}
+       \int_0^\infty \varepsilon^{1/2}\ee^{-\beta\varepsilon}\dd\varepsilon \\
+    &= \frac{g_s V}{4\pi^2}\left(\frac{2m}{\beta\hbar^2}\right)^{3/2} \ee^{\beta\mu}
+       \int_0^\infty x^{1/2}\ee^{-x}\dd x.
+\end{align*}
+利用伽马积分 $\int_0^\infty x^{1/2}\ee^{-x}\dd x = \Gamma\!\left(\tfrac{3}{2}\right) = \dfrac{\sqrt{\pi}}{2}$ 及 $\hbar = \dfrac{h}{2\pi}$ 整理系数：
+\[
+  \frac{1}{4\pi^2}\left(\frac{2m}{\beta(h/2\pi)^2}\right)^{3/2}\cdot \frac{\sqrt{\pi}}{2}
+  = \frac{\sqrt{\pi}}{8\pi^2}\cdot (2\pi)^3 \left(\frac{2m}{\beta h^2}\right)^{3/2}
+  = \pi^{3/2}\left(\frac{2m}{\beta h^2}\right)^{3/2}
+  = \left(\frac{2\pi m}{\beta h^2}\right)^{3/2}.
+\]
+因此证得
+\[
+  N = g_s V \ee^{\beta\mu}\left(\frac{2\pi m}{\beta h^2}\right)^{3/2}.
+\]
+
+\textbf{(3) 证明非简并条件的等价性}：\\
+由热波长定义 $\lambda = \dfrac{h}{\sqrt{2\pi m \kB T}} = \left(\dfrac{\beta h^2}{2\pi m}\right)^{1/2}$，第 (2) 问结果可简洁写为
+\[
+  N = \frac{g_s V}{\lambda^3}\ee^{\beta\mu}
+  \implies
+  \ee^{-\beta\mu} = \frac{g_s}{n\lambda^3}, \qquad n \equiv \frac{N}{V}.
+\]
+于是经典极限条件 $\ee^{-\beta\mu} \gg 1$ 严格等价于
+\[
+  \frac{g_s}{n\lambda^3} \gg 1
+  \;\Longleftrightarrow\;
+  n\lambda^3 \ll g_s.
+\]
+（\textbf{重要勘误提醒}：往年参考解答末行将不等号误反写为 $n\lambda^3 \gg g_s$；物理上经典气体必须足够稀薄、高温，即平均每个热波长立方体积内的粒子数远小于自旋态数 $g_s$，必然是 $n\lambda^3 \ll g_s$！）
+\end{exambox}
+
+\begin{exambox}[2020 Q6 $\cdot$ 极端相对论费米气体]
+\enhead A gas of $N$ extremely relativistic spin-$1/2$ fermions is confined to volume $V$. The dispersion relation is $\varepsilon = pc$.
+\tagq{a} Find the density of states per unit energy.
+\tagq{b} Find $\EF$.
+\tagq{c} Show that the total energy at $T = 0$ is $3 N \EF / 4$.
+
+\cnhead 体积为 $V$ 的容器中装有 $N$ 个自旋-$1/2$ 的极端相对论费米子，其色散关系为 $\varepsilon = pc$。\tagq{a} 求单位能量间隔内的量子态数（态密度）。\tagq{b} 求费米能 $\EF$。\tagq{c} 证明在 $T = 0$ 时总能量为 $3 N \EF / 4$。
+
+\methodhead Include both spin states ($g_s = 2$) in each momentum shell $4\pi p^2\dd p$, substitute $p = \varepsilon/c$, and integrate from $0$ to $\EF$ for both $N$ and $U$.
+
+\anshead
+\tagq{a} 自旋-$1/2$ 费米子的自旋简并度 $g_s = 2$。动量球壳 $[p, p+\dd p]$ 内的量子态数为
+\[
+  D(\varepsilon)\dd\varepsilon = 2\cdot \frac{V}{h^3}\cdot 4\pi p^2 \dd p.
+\]
+代入 $p = \varepsilon/c$，$\dd p = \dd\varepsilon/c$ 及 $h = 2\pi\hbar$：
+\[
+  D(\varepsilon) = \frac{8\pi V}{8\pi^3\hbar^3 c^3}\varepsilon^2
+                 = \frac{V}{\pi^2\hbar^3 c^3}\,\varepsilon^2.
+\]
+
+\tagq{b} 绝对零度下所有 $\varepsilon \le \EF$ 的态全部占满，总粒子数满足
+\[
+  N = \int_0^{\EF} D(\varepsilon)\dd\varepsilon
+    = \frac{V}{\pi^2\hbar^3 c^3}\int_0^{\EF} \varepsilon^2\dd\varepsilon
+    = \frac{V \EF^3}{3\pi^2\hbar^3 c^3}.
+\]
+反解即得费米能：
+\[
+  \EF = \hbar c\left(\frac{3\pi^2 N}{V}\right)^{1/3}.
+\]
+
+\tagq{c} 零温下的总能量为
+\[
+  U = \int_0^{\EF} \varepsilon\,D(\varepsilon)\dd\varepsilon
+    = \frac{V}{\pi^2\hbar^3 c^3}\int_0^{\EF} \varepsilon^3\dd\varepsilon
+    = \frac{V \EF^4}{4\pi^2\hbar^3 c^3}
+    = \frac{3}{4}\left(\frac{V \EF^3}{3\pi^2\hbar^3 c^3}\right)\EF
+    = \frac{3}{4}N\EF,
+\]
+证毕！
+\end{exambox}
+
+% ============================================================================
+\section{本章核心公式与速记清单}
+\label{sec:27-8}
+
+表~\ref{tab:27-three-stats} 与表~\ref{tab:27-five-systems} 浓缩了全章核心框架，建议考前结合 \S\ref{subsec:27-2-dos} 的万能态密度推导法与 \S\ref{sec:27-7} 的 9 道真题反复速览，做到看到任意量子统计体系都能在 30 秒内写出完整公式链。
+
+\begin{table}[htbp]
+  \centering
+  \caption{三大统计分布核心特征对比总表}
+  \label{tab:27-three-stats}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\linewidth}{>{\bfseries\color{ink}}lXXX}
+    \toprule
+    比较维度 & 麦克斯韦-玻尔兹曼（MB） & 费米-狄拉克（FD） & 玻色-爱因斯坦（BE） \\
+    \midrule
+    粒子属性与自旋 & 经典可分辨（高 $T$ 低 $n$ 极限） & 全同不可分辨；半奇整数自旋 & 全同不可分辨；整数自旋 \\
+    波函数交换对称性 & 无量子交换约束 & 反对称 $\Psi(2,1) = -\Psi(1,2)$ & 对称 $\Psi(2,1) = +\Psi(1,2)$ \\
+    单态占据数 $n_\alpha$ & 任意非负整数 & $0$ 或 $1$（泡利不相容） & $0, 1, 2, \dots$（无上限） \\
+    微观态数 $W$ & $N!\prod_i \dfrac{g_i^{n_i}}{n_i!}$（修正后除 $N!$） & $\prod_i \dfrac{g_i!}{n_i!(g_i - n_i)!}$ & $\prod_i \dfrac{(n_i + g_i - 1)!}{n_i!(g_i - 1)!}$ \\
+    平均占据数 $f(\varepsilon)$ & $\ee^{-\beta(\varepsilon - \mu)}$ & $\dfrac{1}{\ee^{\beta(\varepsilon - \mu)} + 1}$ & $\dfrac{1}{\ee^{\beta(\varepsilon - \mu)} - 1}$ \\
+    化学势范围 & $\mu < 0$ 且 $\ee^{-\beta\mu} \gg 1$ & 低温 $\mu > 0$（$\mu(0) = \EF$）；高温可负 & 恒有 $\mu \le 0$（粒子不守恒则 $\mu = 0$） \\
+    典型代表体系 & 稀薄高温气体分子 & 金属电子、核子、白矮星、中子星 & 光子、声子、\ce{^4He}、超冷碱原子 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{五大典型三维量子气体与准粒子系统速查表}
+  \label{tab:27-five-systems}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabularx}{\linewidth}{>{\bfseries\color{ink}}p{1.95cm}p{2.05cm}p{2.85cm}p{3.10cm}X}
+    \toprule
+    物理体系 & 色散与 $\mu$ & 态密度 $D(\varepsilon)$ 或 $D(\omega)$ & 特征参量（$\EF / T_c / \Theta_D$） & 核心内能、压强或热容 \\
+    \midrule
+    非相对论费米气 & $\varepsilon = \dfrac{\hbar^2 k^2}{2m}$，$\mu(0)=\EF$ & $\dfrac{g_s V}{4\pi^2}\left(\dfrac{2m}{\hbar^2}\right)^{3/2}\sqrt{\varepsilon}$ & $\kF = \left(\dfrac{6\pi^2 n}{g_s}\right)^{1/3}$，$\EF = \dfrac{\hbar^2 \kF^2}{2m}$ & $U_0 = \dfrac{3}{5}N\EF$；$P_0 = \dfrac{2}{3}\dfrac{U_0}{V} \propto n^{5/3}$；$C_{V,e} = \dfrac{\pi^2}{2}N\kB\dfrac{T}{\TF}$ \\
+    极端相对论费米气 & $\varepsilon = pc = \hbar c k$ & $\dfrac{g_s V}{2\pi^2 \hbar^3 c^3}\varepsilon^2$ & $\kF = \left(\dfrac{6\pi^2 n}{g_s}\right)^{1/3}$，$\EF = \hbar c \kF$ & $U_0 = \dfrac{3}{4}N\EF$；$P_0 = \dfrac{1}{3}\dfrac{U_0}{V} \propto n^{4/3}$ \\
+    光子气体（黑体） & $\varepsilon = h\nu$，$g_s=2$，$\mu=0$ & $D(\nu) = \dfrac{8\pi V}{c^3}\nu^2$ & $\alpha = \dfrac{\pi^2\kB^4}{15\hbar^3 c^3} = \dfrac{4\sigma}{c}$ & $U = \alpha V T^4$；$C_V = 4\alpha V T^3$；$S = \dfrac{4}{3}\alpha V T^3$；$F = -\dfrac{U}{3}$；$p = \dfrac{u}{3}$；$G = 0$ \\
+    理想玻色气（BEC） & $\varepsilon = \dfrac{\hbar^2 k^2}{2m}$，$\mu \le 0$ & $\dfrac{g_s V}{4\pi^2}\left(\dfrac{2m}{\hbar^2}\right)^{3/2}\sqrt{\varepsilon}$ & $T_c = \dfrac{h^2}{2\pi m\kB}\left(\dfrac{n}{g_s\zeta(3/2)}\right)^{2/3}$ & $T \le T_c$ 时 $\dfrac{N_0}{N} = 1 - \left(\dfrac{T}{T_c}\right)^{3/2}$，$\zeta\!\left(\tfrac{3}{2}\right) \approx 2.612$ \\
+    德拜声子固体 & $\omega = vk$，$3N$ 模，$\mu=0$ & $D(\omega) = \dfrac{9N}{\omega_D^3}\omega^2$（$\omega \le \omega_D$） & $\omega_D = \bar{v}(6\pi^2 n)^{1/3}$，$\Theta_D = \dfrac{\hbar\omega_D}{\kB}$ & 高温 $C_V \to 3N\kB$；低温 $C_V = \dfrac{12\pi^4}{5}N\kB\left(\dfrac{T}{\Theta_D}\right)^3$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{pitfallbox}[本章考前五大必查易错点]
+\begin{enumerate}
+  \item \textbf{经典极限不等号方向}：经典统计要求高温低密，条件必须是 $n\lambda_{\mathrm{th}}^3 \ll g_s$（千万不要像 2019 Q4 旧解答那样写反成 $\gg$）。
+  \item \textbf{自旋简并度 $g_s$ 的灵活取值}：电子、质子、中子取 $g_s = 2$；光子（两偏振）取 $g_s = 2$；无自旋玻色子（\ce{^4He}）取 $g_s = 1$；无质量中微子按题目背景可区分通用自旋 $g_s = 2$ 与单左手螺旋度 $g_s = 1$（见 2017 Q6）。
+  \item \textbf{非相对论 vs 极端相对论系数勿混}：非相对论 $\bar{\varepsilon}_0 = \frac{3}{5}\EF,\; P_0 = \frac{2}{3}u_0$；极端相对论 $\bar{\varepsilon}_0 = \frac{3}{4}\EF,\; P_0 = \frac{1}{3}u_0$。牢记通式 $\frac{d}{d+s}$ 与 $\frac{s}{d}$ 即可秒检。
+  \item \textbf{光子气压强与自由能的负号}：$F = U - TS = -\frac{1}{3}\alpha V T^4 < 0$，由 $p = -\left(\pdv{F}{V}\right)_T$ 得正压强 $p = +\frac{1}{3}\alpha T^4$，从而 $G = F + pV = 0$。
+  \item \textbf{维恩峰值的频率与波长不满足 $\lambda_{\max}\nu_{\max} = c$}：频率谱峰值为 $h\nu_{\max} = 2.821\,\kB T$，波长谱峰值为 $hc/\lambda_{\max} = 4.965\,\kB T$，因为分布密度换元引入了雅可比因子 $\abs{\dd\nu/\dd\lambda} = c/\lambda^2$。
+\end{enumerate}
+\end{pitfallbox}
