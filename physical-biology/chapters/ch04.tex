@@ -1,0 +1,590 @@
+% ============================================================================
+% Chapter 4: The World of Protein Structures (蛋白质结构的世界)
+% ============================================================================
+\chapter{蛋白质结构的世界}
+\label{ch:ch04}
+\chaptersubtitle{The World of Protein Structures\;\textbar\;从拉氏图、二级结构与接触图，到结构测定、定量比对与弹性网络动力学}
+
+\begin{chapteroverview}
+在第 3 章中，我们用统计力学回答了“为什么多肽链会自发且快速地折叠成唯一天然态”。本章将从物理原理走进千姿百态的\textbf{蛋白质三维结构世界}：以肌红蛋白（myoglobin）为例，一条 $153$ 个残基的多肽链折叠成一个精密疏水口袋，将血红素（haem）固定其中以可逆结合 $\mathrm{O}_2$——一旦口袋的几何形状遭到破坏，生理功能便随之丧失。
+
+先思考一个热身问题：\textbf{如果只能通过电话报出一串数字，你要如何向朋友精确描述一个蛋白质的三维形状？需要报多少个数字？}顺着这一追问，本章将依次展开五个核心主题：
+\begin{enumerate}
+  \item \textbf{骨架几何与二级结构}：如何用 $(\phi,\psi)$ 二面角与拉马钱德兰图解释 $\alpha$ 螺旋与 $\beta$ 折叠的起源；
+  \item \textbf{从基序到折叠类型与接触图}：掌握结构域、折叠类型、蛋白质家族、SCOP/CATH 分类体系以及二维接触图读图法；
+  \item \textbf{三维结构实验测定}：比较 X 射线晶体学、溶液 NMR 与冷冻电镜（Cryo-EM）的物理原理、分辨率与适用边界；
+  \item \textbf{PDB 数据库与结构比较}：学会解读 PDB 坐标文件，掌握 Kabsch 叠合、$\mathrm{RMSD}$ 及其陷阱、以及长度无关的 $\mathrm{TM\text{-}score}$；
+  \item \textbf{动态的蛋白质}：从 X 射线 B 因子出发，通过简谐近似与\textbf{弹性网络模型（ENM）}揭示“三维几何本身如何编码功能性构象运动与变构效应”。
+\end{enumerate}
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 4 章常规考必会重点（概念题 2：蛋白质四级结构与构象系综）]
+\begin{enumerate}
+  \item \textbf{蛋白质四级结构层级（直击标准样卷概念题 2）}：
+  \begin{itemize}
+    \item \textbf{一级结构}：氨基酸的线性排列顺序；
+    \item \textbf{二级结构}：由\textbf{主链氢键}稳定的局部规整结构（$\alpha$ 螺旋、$\beta$ 折叠）；
+    \item \textbf{三级结构}：单条多肽链的整体三维折叠；
+    \item \textbf{四级结构}：多条多肽链（多亚基）装配而成的复合物。
+  \end{itemize}
+  \item \textbf{“一个结构代表一群构象”（构象系综观）}：天然态在平均结构附近做约 $0.5\text{--}1\,\angstrom$ 小幅热运动，展开态则涵盖海量差异巨大的构象；晶体结构由衍射数据约束给出平均构象，溶液 NMR 系综给出一组与实验约束相容的模型（模型间的分散既可来自柔性，也可来自局部约束不足）；序列预测给出最可能结构，但不直接给出热涨落与展开态。
+  \item \textbf{考前省时提示}：本章其余深入专题（拉氏图细节、接触图判读、SCOP/CATH 分类、三大结构测定技术的光学与实验细节、IDP/折叠切换例外、RMSD/TM-score 公式及弹性网络模型 ENM 推导）在常规期末考中均属\textbf{拓展了解}，考前冲刺可直接略过。
+\end{enumerate}
+\end{mustknowbox}
+
+% ============================================================================
+\section[主链几何、拉马钱德兰图与二级结构（二级结构★必会 / 拉氏图○拓展）]{主链几何、拉马钱德兰图与二级结构 \conceptkey[概念题2]}
+% ============================================================================
+
+\subsection[笛卡尔坐标与内坐标：描述蛋白质形状需要多少数字？（○拓展）]{笛卡尔坐标与内坐标：描述蛋白质形状需要多少数字？ \optread[拓展了解·非必考]}
+
+回到开篇的热身问题，描述一个蛋白质的骨架形状有两种等价的数学语言：
+\begin{itemize}
+  \item \textbf{方案一：笛卡尔坐标（Cartesian coordinates）}。记录每个原子的 $(x_i, y_i, z_i)$，共需 $3N$ 个实数。这种表示直观、便于计算原子间距，正是蛋白质数据库（PDB）采用的存储方式。对一条含 $100$ 个残基的多肽链，仅主链重原子（$\mathrm{N}, \mathrm{C}_\alpha, \mathrm{C}, \mathrm{O}$）就约有 $400$ 个，需 $1200$ 个坐标数。
+  \item \textbf{方案二：内坐标（Internal coordinates）}。改用化学键长、键角与扭转（二面）角来描述。由于共价键长与键角几乎被量子化学固定，且肽平面刚性锁定 $\omega \approx 180^\circ$（第 3 章），每个残基的主链实际上只剩下\textbf{两个自由度}：围绕 $\mathrm{N}-\mathrm{C}_\alpha$ 键的 $\phi$ 角和围绕 $\mathrm{C}_\alpha-\mathrm{C}$ 键的 $\psi$ 角！因此，描写 $100$ 个残基的主链构象仅需约 $200$ 个 $(\phi, \psi)$ 角度对（若计入侧链则再加侧链扭转角 $\chi_1, \chi_2, \dots$）。
+\end{itemize}
+
+\begin{definition}[二面角（Dihedral Angle）]
+连续成键的四个原子 $1-2-3-4$ 决定了两个相交平面（平面 $1\text{-}2\text{-}3$ 与平面 $2\text{-}3\text{-}4$），二者共享中心键 $2-3$。沿着中心键 $2\to 3$ 方向观察，两平面之间的夹角 $\theta \in (-180^\circ, +180^\circ]$ 即为二面角（图~\ref{fig:ch04-dihedral}）。对第 $i$ 个残基：
+\begin{itemize}
+  \item $\phi_i$ 由原子 $\mathrm{C}^{(i-1)}-\mathrm{N}^{(i)}-\mathrm{C}_\alpha^{(i)}-\mathrm{C}^{(i)}$ 定义（绕 $\mathrm{N}-\mathrm{C}_\alpha$ 旋转）；
+  \item $\psi_i$ 由原子 $\mathrm{N}^{(i)}-\mathrm{C}_\alpha^{(i)}-\mathrm{C}^{(i)}-\mathrm{N}^{(i+1)}$ 定义（绕 $\mathrm{C}_\alpha-\mathrm{C}$ 旋转）。
+\end{itemize}
+\end{definition}
+
+\pbfig[0.72\linewidth]{figures/L04/L04_p09_f02.png}{二面角的几何定义：连续四个原子定义两个共享中心键 $2-3$ 的平面（左），沿中心键视线方向投影即见扭转角 $\theta$（右）。}{fig:ch04-dihedral}
+
+\subsection[拉马钱德兰图与甘氨酸、脯氨酸的特殊角色（○拓展）]{拉马钱德兰图与甘氨酸、脯氨酸的特殊角色 \optread[拓展了解·非必考]}
+
+既然每个残基有 $(\phi, \psi) \in [-180^\circ, 180^\circ]^2$ 的二维角度空间，那么自然界蛋白质的骨架角度是均匀分布在这张平面上的吗？绝非如此！1963 年，G.\ N.\ Ramachandran 及其合作者仅把原子当作不可重叠的\textbf{硬球}（即第 3 章伦纳德-琼斯势中极陡的 $r^{-12}$ 空间排斥），就纯从几何学预言出：绝大多数 $(\phi, \psi)$ 组合都会导致相邻肽平面或侧链 $\mathrm{C}_\beta$ 原子发生严重的空间碰撞（steric clash），真正允许的构象只占据整张平面上的几个孤岛。
+
+图~\ref{fig:ch04-rama} 展示了从四个真实 PDB 晶体结构（\texttt{1A28}, \texttt{1OSM}, \texttt{1HVR}, \texttt{4AKE}）中实测统计的 $1065$ 个残基的\term{拉马钱德兰图}{Ramachandran plot}，实验数据与硬球几何预言高度吻合：
+\begin{itemize}
+  \item 两大核心密集区都位于左侧半平面（$\phi < 0$）：\textbf{右手 $\alpha$ 螺旋区}（中心在 $(\phi,\psi) \approx (-60^\circ, -45^\circ)$，占约一半残基）与\textbf{$\beta$ 折叠区}（中心在 $(\phi,\psi) \approx (-120^\circ, +130^\circ)$，占约三分之一残基）；
+  \item 右侧半平面（$\phi > 0$，包含左手 $\alpha$ 螺旋区附近 $(+60^\circ, +45^\circ)$）极其稀疏，仅有约 $6\%$ 的残基落于此区，且其中\textbf{超过一半都是甘氨酸（Gly）}！
+\end{itemize}
+
+\pbfig[0.60\linewidth]{figures/L04/L04_p10_f03.png}{真实蛋白质的拉马钱德兰图（由 PDB 条目 \texttt{1A28}, \texttt{1OSM}, \texttt{1HVR}, \texttt{4AKE} 共 $1065$ 个残基实测绘制）：蓝点为非甘氨酸残基，红棕点为甘氨酸；左手螺旋区（$\phi > 0$）几乎被甘氨酸主导。}{fig:ch04-rama}
+
+拉马钱德兰图直观解释了为何以下两种特殊氨基酸对主链构象具有举足轻重的影响（突变一个 Gly 或 Pro 往往比其他任何单点突变对骨架的影响都更剧烈）：
+\begin{enumerate}
+  \item \textbf{甘氨酸（Glycine, \texttt{G}）}：侧链仅为一个氢原子，缺少 $\mathrm{C}_\beta$ 原子，空间位阻最小，因此可占据大片对称的允许区域（尤其是 $\phi > 0$ 区域），广泛出现在紧密转角（tight turns）与高柔性环区；
+  \item \textbf{脯氨酸（Proline, \texttt{P}）}：侧链吡咯烷环直接共价回连到骨架 $\mathrm{N}$ 原子上，一方面将 $\phi$ 角死锁在 $-65^\circ$ 附近，另一方面使骨架氮原子\textbf{缺失可提供氢键的酰胺质子 $\mathrm{N}-\mathrm{H}$}。因此脯氨酸常常打断 $\alpha$ 螺旋（称为“螺旋破坏者”），但常出现于转角及螺旋起始端。
+\end{enumerate}
+
+\begin{examplebox}[解读拉马钱德兰图（第 4 讲课堂练习 2.1）]
+\prob 某晶体结构中测得三个残基的主链二面角如下表所示：
+\begin{center}
+  \small
+  \begin{tabular}{ccc}
+    \toprule
+    \textbf{残基} & $\phi$ & $\psi$ \\
+    \midrule
+    A & $-60^\circ$ & $-45^\circ$ \\
+    B & $-120^\circ$ & $+130^\circ$ \\
+    C & $+60^\circ$ & $+45^\circ$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+\begin{enumerate}[label=(\alph*)]
+  \item 分别指出这三个残基位于拉马钱德兰图的哪个区域，提示怎样的局部二级结构？
+  \item 残基 C 十分罕见，它最可能是哪一种氨基酸？为什么？
+  \item 若一名同学查表发现残基 C 实际上是缬氨酸（Valine），在相信该晶体结构之前，你应当检查哪些信息？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 局部骨架二面角归属如下：
+  \begin{itemize}
+    \item \textbf{A $(-60^\circ, -45^\circ)$}：位于\textbf{右手 $\alpha$ 螺旋区}；
+    \item \textbf{B $(-120^\circ, +130^\circ)$}：位于伸展的\textbf{$\beta$ 链（$\beta$-strand）区}；
+    \item \textbf{C $(+60^\circ, +45^\circ)$}：位于\textbf{左手 $\alpha$ 螺旋区}（$\phi > 0$）。
+  \end{itemize}
+  注意：这些是\textbf{单残基的局部骨架角归属}；单个残基落在螺旋区本身并不足以证明存在一段完整的 $\alpha$ 螺旋（需连续多个残基且满足氢键模式）。
+  \item \textbf{甘氨酸（Gly）}是最合理的候选。甘氨酸侧链仅为一个氢原子，没有 $\mathrm{C}_\beta$ 原子，空间位阻远小于其他 $19$ 种残基，因而 $\phi > 0$ 区域对其高度可及。（但仅凭角度无法唯一确定它一定是甘氨酸。）
+  \item 缬氨酸具有庞大且在 $\mathrm{C}_\beta$ 处分叉的异丙基侧链，落在 $(+60^\circ, +45^\circ)$ 通常伴随显著的立体张力。在采信该结构前，应当核查：\textbf{（1）实验电子密度图与该残基的拟合质量}；\textbf{（2）局部 B 因子与占据率（occupancy）}；\textbf{（3）邻近残基的立体化学几何与接触}；\textbf{（4）PDB 官方结构验证报告（validation report）中的 Ramachandran 离群点提示}。高张力的正 $\phi$ 缬氨酸既可能是真实存在的功能性张力构象（如催化活性位点），也可能是低分辨率下的建模错误——拉氏图离群是\textbf{核查的警报信号}，本身不等于错误证明。
+\end{enumerate}
+
+\takeaway 拉马钱德兰图不仅是二级结构的分类图谱，更是结构生物学中检验实验结构与 AI 预测模型立体化学合理性的核心质检工具。
+\end{examplebox}
+
+\subsection[\texorpdfstring{$\alpha$}{alpha} 螺旋、\texorpdfstring{$\beta$}{beta} 折叠、转角与无序区（★必会）]{$\alpha$ 螺旋、$\beta$ 折叠、转角与无序区 \mustknow[必会·概念题2]}
+
+在拉马钱德兰图允许的构象孤岛中，自然界演化出了两种最规整的周期性二级结构——\textbf{$\alpha$ 螺旋}与\textbf{$\beta$ 折叠}。它们的共同物理使命在第 3 章已经点明：\textbf{当多肽骨架被埋入蛋白质内部远离水分子时，必须通过规整的骨架内部 $\mathrm{N}-\mathrm{H}\cdots\mathrm{O}=\mathrm{C}$ 氢键网络，彻底满足每一个极性骨架基团的氢键需求。}
+
+\paragraph{1.\ $\alpha$ 螺旋（$\alpha$-Helix）}
+1951 年，Linus Pauling、Robert Corey 与 Herman Branson 在没有任何蛋白质晶体结构之前，仅凭借平面肽键、精确键长键角与线性氢键规则，就成功预言了 $\alpha$ 螺旋的精确结构（\textit{PNAS} \textbf{37}, 205, 1951）：
+\begin{itemize}
+  \item \textbf{几何参数}：右手螺旋，$(\phi, \psi) \approx (-60^\circ, -45^\circ)$，每圈包含 \textbf{$3.6$ 个残基}，沿螺旋轴每残基上升 \textbf{$1.5\,\angstrom$}（螺距 pitch $= 3.6 \times 1.5 = 5.4\,\angstrom$）；
+  \item \textbf{氢键模式}：第 $i$ 个残基的骨架羰基氧 $\mathrm{C}=\mathrm{O}$ 与第 $i+4$ 个残基的酰胺基 $\mathrm{H}-\mathrm{N}$ 形成近乎直线的分子内氢键（图~\ref{fig:ch04-alpha}）。除螺旋 N-端前 $4$ 个 $\mathrm{N}-\mathrm{H}$ 与 C-端后 $4$ 个 $\mathrm{C}=\mathrm{O}$ 外，螺旋内部所有骨架氢键全部自足；
+  \item \textbf{侧链排布与两亲螺旋}：全部侧链向外伸展，彼此无碰撞。沿螺旋轴俯视，相邻残基绕轴旋转 $360^\circ / 3.6 = 100^\circ$。按每步 $100^\circ$ 将序列绘制在圆周上，便得到\term{螺旋轮}{helical wheel}（图~\ref{fig:ch04-wheel}）。当疏水残基与极性残基以约 $3\text{--}4$ 个残基的周期交替排列时，螺旋的一侧汇聚疏水侧链、另一侧汇聚亲水侧链，形成\term{两亲螺旋}{amphipathic helix}——这种螺旋天然适合平躺在球状蛋白表面或细胞膜界面上，使油性面朝向疏水核心、极性面朝向水溶液。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[c]{0.52\linewidth}
+    \centering
+    \tcbox[colback=white,colframe=pbRule,boxrule=0.4pt,arc=2pt,boxsep=3pt]{%
+      \includegraphics[width=0.95\linewidth]{figures/L04/L04_p13_f04.png}%
+    }
+    \caption{泛素（PDB \texttt{1D3Z}，残基 23--34）中的 $\alpha$ 螺旋，虚线标示 $\mathrm{O}(i)\cdots\mathrm{N}(i+4)$ 骨架氢键}
+    \label{fig:ch04-alpha}
+  \end{subfigure}\hfill
+  \begin{subfigure}[c]{0.44\linewidth}
+    \centering
+    \begin{tikzpicture}[scale=0.82]
+      \draw[pbRule,thick,dashed] (0,0) circle (2.05cm);
+      % Draw helical wheel for 18 residues, step = -100 deg starting from 90 deg
+      % Sequence: I1 K2 K3 I4 V5 K6 R7 L8 A9 K10 A11 L12 R13 Q14 A15 I16 E17 E18
+      % Hydrophobic: I,V,L,A -> filled pbAmber; Polar/Charged: K,R,Q,E -> filled pbTealLight draw pbTeal
+      \foreach \i/\aa/\ishyd in {
+        1/I/1, 2/K/0, 3/K/0, 4/I/1, 5/V/1, 6/K/0, 7/R/0, 8/L/1, 9/A/1,
+        10/K/0, 11/A/1, 12/L/1, 13/R/0, 14/Q/0, 15/A/1, 16/I/1, 17/E/0, 18/E/0
+      }{
+        \pgfmathsetmacro{\ang}{90 - (\i - 1)*100}
+        \pgfmathsetmacro{\rad}{ifthenelse(\i>9, 2.47, 2.05)}
+        \coordinate (P\i) at (\ang:\rad);
+      }
+      % Connect backbone path 1..18
+      \foreach \i [evaluate=\i as \j using int(\i+1)] in {1,...,17}{
+        \draw[pbSlate!45,thin] (P\i) -- (P\j);
+      }
+      % Draw nodes
+      \foreach \i/\aa/\ishyd in {
+        1/I/1, 2/K/0, 3/K/0, 4/I/1, 5/V/1, 6/K/0, 7/R/0, 8/L/1, 9/A/1,
+        10/K/0, 11/A/1, 12/L/1, 13/R/0, 14/Q/0, 15/A/1, 16/I/1, 17/E/0, 18/E/0
+      }{
+        \ifnum\ishyd=1
+          \node[circle,fill=pbAmber,text=white,font=\scriptsize\sffamily\bfseries,minimum size=15pt,inner sep=0pt] at (P\i) {\aa\textsubscript{\i}};
+        \else
+          \node[circle,fill=pbTealLight,draw=pbTeal,thick,text=pbNavy,font=\scriptsize\sffamily\bfseries,minimum size=15pt,inner sep=0pt] at (P\i) {\aa\textsubscript{\i}};
+        \fi
+      }
+      % Legend
+      \node[font=\scriptsize\sffamily,color=pbAmber] at (0,-3.05) {$\bullet$ 疏水面（A, V, L, I）\quad {\color{pbTeal}$\circ$ 极性/带电面（K, R, Q, E）}};
+    \end{tikzpicture}
+    \caption{两亲螺旋轮投影（每步 $100^\circ$，序列 \texttt{IKKIVKRLAKALRQAIEE}）}
+    \label{fig:ch04-wheel}
+  \end{subfigure}
+  \caption{$\alpha$ 螺旋的三维氢键骨架与两亲性螺旋轮分布。}
+  \label{fig:ch04-helix-combo}
+\end{figure}
+
+\paragraph{2.\ $\beta$ 折叠（$\beta$-Sheet）}
+与盘绕的 $\alpha$ 螺旋不同，单条 $\beta$ 链（$\beta$-strand）几乎完全伸展，每残基轴向延伸约 \textbf{$3.3\,\angstrom$}，$(\phi, \psi) \approx (-120^\circ, +130^\circ)$。由于孤立的 $\beta$ 链无法自身满足骨架氢键，多条 $\beta$ 链必须并排排列（链间距约 $4.8\,\angstrom$），通过\textbf{链间骨架氢键}拼接成片层状的 $\beta$ 折叠。相邻残基的侧链交替指向片层的上方和下方，赋予片层两个截然不同的侧面（例如一面疏水、一面亲水）。更重要的是，配对的 $\beta$ 链在氨基酸序列上往往相距甚远，因此 $\beta$ 折叠构筑了关键的\textbf{长程接触（long-range contacts）}。
+
+根据相邻链的 $\mathrm{N}\to\mathrm{C}$ 走向，$\beta$ 折叠分为两类：
+\begin{itemize}
+  \item \textbf{反平行 $\beta$ 折叠（Antiparallel $\beta$-sheet）}：相邻链反向延伸，氢键几乎笔直，几何稳定性高，相邻链常仅需一段短短的 $\beta$ 转角（$\beta$-hairpin）即可掉头连接；
+  \item \textbf{平行 $\beta$ 折叠（Parallel $\beta$-sheet）}：相邻链同向延伸，氢键呈一定倾角；由于链的末端在同侧，连接两条相邻平行链需要一段长程跨越连接（crossover），通常借助一条 $\alpha$ 螺旋折回（即经典的 $\beta\alpha\beta$ 基序）。
+\end{itemize}
+
+\paragraph{3.\ 转角、环区、DSSP 定义与固有无序区}
+在典型球状蛋白质中，约三分之一的残基属于 $\alpha$ 螺旋，约四分之一属于 $\beta$ 链，其余部分则由\term{转角}{turns}（仅用 $2\text{--}4$ 个残基实现主链 $180^\circ$ 折返，富含 \texttt{G, P, N, D}）与\term{环区}{loops}（无规连接段，多暴露于蛋白表面，常承担配体结合与催化功能）组成。此外，许多真核蛋白还含有缺乏固定三维结构的\term{固有无序区/蛋白}{intrinsically disordered regions/proteins, IDRs/IDPs}，它们以动态构象系综形式行使信号识别与调控功能。
+
+在实际结构生物信息学中，二级结构并非肉眼主观划定，而是通过 W.\ Kabsch 与 C.\ Sander（1983）提出的 \textbf{DSSP（Dictionary of Protein Secondary Structure）}算法，直接根据三维坐标中的骨架氢键静电能量自动判定：连续的 $i \to i+4$ 氢键标为 $\alpha$ 螺旋（\texttt{H}），跨链段骨架氢键标为 $\beta$ 链（\texttt{E}），$i \to i+3$ 氢键标为较紧的 $3_{10}$ 螺旋（\texttt{G}）。
+
+\begin{examplebox}[跨膜 $\alpha$ 螺旋的几何与氢键物理学（第 4 讲课堂练习 2.2）]
+\prob 生物膜磷脂双分子层的疏水核心厚度约为 $30\,\angstrom$。许多膜蛋白通过单条 $\alpha$ 螺旋垂直穿越这层疏水核心。
+\begin{enumerate}[label=(\alph*)]
+  \item 按 $\alpha$ 螺旋每残基轴向升高 $1.5\,\angstrom$ 估算，跨越该疏水核心大约需要多少个残基？相当于多少圈螺旋？
+  \item 这段跨膜螺旋面向脂质尾链的残基应当以哪类氨基酸为主？为什么？
+  \item 单条伸展的 $\beta$ 链（$3.3\,\angstrom/\text{残基}$）只需更少的残基就能跨过 $30\,\angstrom$，为什么自然界中\emph{单条孤立的} $\beta$ 链几乎从不单独穿越生物膜？（提示：考虑氢键。）
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{长度与圈数估算}：
+  \[
+    n \approx \frac{30\,\angstrom}{1.5\,\angstrom/\text{残基}} = 20\,\text{个残基}, \qquad
+    \text{圈数} \approx \frac{20}{3.6} \approx 5.6\,\text{圈}.
+  \]
+  （说明：若将 $20$ 个残基间距对应到两端点共 $21$ 个残基位置，也可估为 $21$ 个残基；若跨膜螺旋相对膜法线倾斜角度 $\theta$，所需残基数将增大为 $20/\cos\theta$。）
+  \item \textbf{侧链物理性质}：面向非极性磷脂烃链的外侧应富含\textbf{疏水非极性侧链}（如 \texttt{L, I, V, A, M, F}），以与低介电常数的疏水膜环境相容；将孤立带电侧链埋入膜内须付出极高的去溶剂化自由能代价。（不过，当跨膜螺旋共同围成亲水离子通道内壁，或在膜内形成内部盐桥/氢键互补时，跨膜段中也可出现极性或带电残基。）
+  \item \textbf{为何孤立 $\beta$ 链难以单独跨膜}：虽然伸展 $\beta$ 链仅需约 $30 / 3.3 \approx 9\text{--}10$ 个残基即可跨越膜厚，但\textbf{长度并非障碍，真正致命的问题是骨架氢键的满足}。在几乎无水的磷脂疏水核心中，孤立 $\beta$ 链的主链 $\mathrm{N}-\mathrm{H}$ 与 $\mathrm{C}=\mathrm{O}$ 找不到邻近 $\beta$ 链配对，也没有水分子替代，每个未满足的极性骨架基团都会招致巨大的能量惩罚（约 $5\text{--}8\,\kBT$）。相反，$\alpha$ 螺旋通过内部 $i \to i+4$ 氢键自行满足了绝大多数主链极性基团（仅两端暴露于膜表面极性头基与水相）；而细菌外膜中的 $\beta$ 桶膜蛋白（$\beta$-barrels）则通过把多条 $\beta$ 链首尾闭合围成筒状来彻底满足所有链间骨架氢键。
+\end{enumerate}
+
+\takeaway 本题精彩地将第 3 章的“水中氢键竞争与去溶剂化罚能”与第 4 章的“二级结构几何”无缝贯通。表述时切忌绝对化（勿称“$\alpha$ 螺旋的\emph{每一个}氢键都满足”或“孤立 $\beta$ 链在任何膜相关语境下都绝对不可能出现”）。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[从基序、结构域、折叠类型到接触图（○拓展）]{从基序、结构域、折叠类型到接触图 \optread[拓展了解·非必考]}
+% ============================================================================
+
+\subsection[结构层级：基序、结构域与折叠类型（○拓展）]{结构层级：基序、结构域与折叠类型 \optread[拓展了解·非必考]}
+
+二级结构元件并不是杂乱无章地堆砌在一起，而是沿着清晰的层级逐级组装：
+\begin{align*}
+  \text{二级结构（螺旋、链）} &\;\longrightarrow\; \text{超二级基序（2--4 个元件）} \;\longrightarrow\; \text{结构域（50--250 残基）} \\
+  &\;\longrightarrow\; \text{单链蛋白} \;\longrightarrow\; \text{多亚基复合物}.
+\end{align*}
+\begin{itemize}
+  \item \textbf{超二级基序（Supersecondary motif）}：由 $2\text{--}4$ 个二级结构元件以特定拓扑反复出现构成的局部模块，例如 $\beta$-发夹（$\beta$-hairpin，两条反平行链加短转角）和 $\beta\alpha\beta$ 基序（两条平行链之间由一条右手跨越 $\alpha$ 螺旋连接）。
+  \item \textbf{结构域（Domain）}：多肽链中相对紧凑、内部接触远多于外部接触的结构与功能模块（典型长度 $50\text{--}250$ 残基）。许多结构域能够独立折叠并执行特定子功能。以贯穿本章的明星蛋白——大肠杆菌\term{腺苷酸激酶}{adenylate kinase, AdK；催化 $\mathrm{ATP + AMP \rightleftharpoons 2\,ADP}$，共 $214$ 残基，PDB \texttt{4AKE}}为例（图~\ref{fig:ch04-adk-domains}），它清晰地划分为三个结构域：刚性的核心域（\textbf{CORE}，蓝）、结合 AMP 的 \textbf{NMP} 域（绿）以及盖在 ATP 上方的 \textbf{LID} 域（红）。
+\end{itemize}
+
+\pbfig[0.60\linewidth]{figures/L04/L04_p24_f06.png}{大肠杆菌腺苷酸激酶（AdK，开放态 PDB \texttt{4AKE}）的三结构域划分：CORE 核心域（蓝）、NMP 结合域（绿）与 LID 盖子域（红）。}{fig:ch04-adk-domains}
+
+\begin{definition}[折叠类型（Fold）与结构分类体系 SCOP / CATH]
+如果两个蛋白质结构域包含相同的主要二级结构元件、具有相同的三维空间排布，并且沿多肽链的连接顺序（拓扑结构）相同，则称它们属于同一\term{折叠类型}{fold}。
+\begin{itemize}
+  \item 折叠类型是一个纯\textbf{几何与拓扑}分类，本身不预设序列相似性或共同进化起源。经典折叠类型包括 \textbf{TIM 桶}（TIM barrel，$\alpha/\beta$ 类，由 $8$ 条内部平行 $\beta$ 链围成桶、外围环绕 $8$ 条 $\alpha$ 螺旋，见于大量酶家族）、\textbf{Rossmann 折叠}（核苷酸结合蛋白经典 $\beta\alpha\beta$ 折叠）、\textbf{免疫球蛋白折叠}（Immunoglobulin fold，全 $\beta$ 类，两片反平行 $\beta$ 折叠夹成的三明治，图~\ref{fig:ch04-folds}）以及\textbf{珠蛋白折叠}（Globin fold，全 $\alpha$ 螺旋束）。
+  \item 国际两大权威结构分类数据库 \textbf{SCOP} 与 \textbf{CATH} 将所有已知结构域组织为层级树（以 CATH v4.4, 2024 为例）：
+  \begin{gather*}
+    \resizebox{.99\linewidth}{!}{$\displaystyle \underbrace{\text{Class（类：全 }\alpha\text{、全 }\beta\text{、}\alpha/\beta\text{、}\alpha+\beta\text{）} \to \text{Architecture（构架，77 种）} \to \text{Topology/Fold（折叠，2078 种）}}_{\text{上层：纯几何与拓扑分类}}$} \\[4pt]
+    \Big\downarrow \\[4pt]
+    \underbrace{\text{Homologous Superfamily（同源超家族，6573 个）} \to \text{Family（家族）}}_{\text{下层：共同进化起源}}.
+  \end{gather*}
+\end{itemize}
+\end{definition}
+
+\pbfigpair{figures/L04/L04_p26_f07.png}{TIM 桶折叠（$\alpha/\beta$，磷酸丙糖异构酶 PDB \texttt{1TIM}）}{figures/L04/L04_p26_f08.png}{免疫球蛋白折叠（全 $\beta$ 三明治，两片反平行 $\beta$ 折叠）}{两类自然界反复出现的经典蛋白质折叠类型。}{fig:ch04-folds}
+
+为什么 $10^{390}$ 种可能序列最终只坍缩到大约 $2000$ 种已知折叠类型？这背后同时存在物理与进化两股合力：（1）\textbf{物理限制}：能够在三维空间中既堆积致密又彻底满足骨架氢键的螺旋与片层几何组合本身十分有限；（2）\textbf{进化复用}：自然界极少从零发明全新折叠，绝大多数新蛋白都是通过基因复制与突变修饰旧蛋白演化而来。因此，拥有共同祖先的\term{同源蛋白}{homologous proteins}往往即使序列一致性已分化到低于 $20\%$，仍牢牢保留着同一三维折叠（发散进化）；另一方面，无亲缘关系的蛋白也可能因物理最优解有限而趋同演化出相似的局部排布或相同折叠（趋同进化）。这凝结为结构生物学的一句黄金格言（C.\ Chothia, \textit{Nature} \textbf{357}, 543, 1992）：\textbf{“三维结构比一级序列更加保守——海量序列，寥寥折叠。”}
+
+\begin{examplebox}[结构域（Domain）、折叠类型（Fold）与蛋白质家族（Family）的辨析（HW2 必做题 1.2）]
+\prob 简述结构域（domain）、折叠类型（fold）与蛋白质家族（protein family）之间的本质差异，并为三者各举一个具体实例。
+
+\sol
+三者分别从\textbf{结构模块}、\textbf{三维拓扑类别}与\textbf{进化亲缘关系}三个不同维度刻画蛋白质：
+\begin{itemize}
+  \item \textbf{结构域（Domain）}：蛋白质多肽链中相对独立、内部接触致密、常能自主折叠并承担特定功能的结构单元；例如免疫球蛋白 IgG 中的\textbf{免疫球蛋白结构域}（或腺苷酸激酶的 CORE/NMP/LID 结构域）。
+  \item \textbf{折叠类型（Fold）}：对结构域中主要二级结构元件的空间排布与连接拓扑的纯几何归类，不依赖序列相似性或共同祖先；例如由 $8$ 条平行 $\beta$ 链构成内桶、外围环绕 $8$ 条 $\alpha$ 螺旋的 \textbf{TIM barrel 折叠}。
+  \item \textbf{蛋白质家族（Protein family）}：强调显著的序列/结构相似性以及\textbf{共同的进化祖先（同源性）}；例如\textbf{珠蛋白家族（globin family）}，同时包含肌红蛋白与血红蛋白的 $\alpha$/$\beta$ 亚基。
+\end{itemize}
+\takeaway 务必厘清三者关系：一条蛋白链可含多个\textbf{结构域}；多个无明显进化亲缘关系的不同\textbf{家族}，可以共享同一种\textbf{折叠类型}（如大量不同功能的酶家族均采用 TIM barrel 折叠）。
+\end{examplebox}
+
+\subsection[接触图：三维折叠的二维几何指纹（○拓展）]{接触图：三维折叠的二维几何指纹 \optread[拓展了解·非必考]}
+
+虽然三维蛋白质需要用分子图形软件旋转观察，但物理学家钟爱一种极其优雅、且对刚体平移和旋转完全不变的二维表征——\term{接触图}{contact map}。
+
+\begin{definition}[$\mathrm{C}_\alpha$ 接触图（Contact Map）]
+取一条含 $N$ 个残基的蛋白质中每个残基的 $\mathrm{C}_\alpha$ 原子坐标，计算任意一对残基 $(i, j)$ 之间的欧氏距离 $d_{ij} = \|\mathbf{r}_i - \mathbf{r}_j\|$。选定截断距离（通常取 $r_c = 8\,\angstrom$），构造 $N \times N$ 的对称二值矩阵：
+\begin{equation}
+  C_{ij} = \begin{cases}
+    1\text{（画黑点）}, & d_{ij} < 8\,\angstrom, \\
+    0\text{（留白）}, & d_{ij} \ge 8\,\angstrom.
+  \end{cases}
+\end{equation}
+由于 $d_{ij} = d_{ji}$，接触图严格关于主对角线对称（$C_{ij} = C_{ji}$）。接触图不含坐标系依赖，且蕴含了近乎完整的三维几何约束（结合手性与键长几何信息即可高度重建三维坐标——这正是第 5 章从共进化预测接触图进而重建结构的桥梁）。
+\end{definition}
+
+学会“像读乐谱一样读接触图”是本课程的必考硬技能！观察图~\ref{fig:ch04-cmap-toy} 与图~\ref{fig:ch04-cmap-real}，三大二级结构在接触图上呈现出截然不同的几何指纹（注意主对角线恒为黑带，因为序列近邻在空间上必定相邻）：
+\begin{enumerate}
+  \item \textbf{$\alpha$ 螺旋}：残基 $i$ 与 $i+3$、$i+4$ 持续紧密接触，因此在\textbf{紧贴主对角线两侧形成一条明显加宽的连续粗带}；
+  \item \textbf{反平行 $\beta$ 链}：一条链的残基号 $i$ 递增时，与其配对的另一条链的残基号 $j$ 递减，满足 $i + j \approx \mathrm{const}$，因此在远离主对角线处形成一条\textbf{垂直于主对角线（沿反对角线方向）}的清晰细线；若两条反平行链由短发夹直接相连，该垂直条带甚至会直接与主对角线垂直相交；
+  \item \textbf{平行 $\beta$ 链}：两条相距较远的链的残基号同步递增，满足 $j - i \approx \mathrm{const}$，因此在远离主对角线处形成一条\textbf{平行于主对角线}的清晰细线。
+\end{enumerate}
+
+\pbfig[0.44\linewidth]{figures/L04/L04_p32_f13.png}{玩具蛋白（一条螺旋与三条 $\beta$ 链）的接触图特征：$\alpha$ 螺旋呈现紧贴主对角线的粗带，反平行 $\beta$ 链呈垂直于主对角线的条带，平行 $\beta$ 链呈远离且平行于主对角线的条带。}{fig:ch04-cmap-toy}
+
+\pbfig[0.94\linewidth]{figures/L04/L04_p33_f14.png}{三类真实蛋白质的 $\mathrm{C}_\alpha$ 接触图（截断 $8\,\angstrom$）：全 $\alpha$ 的孕酮受体配体结合域（\texttt{1A28}，仅主对角线粗带及少量螺旋堆积点）、全 $\beta$ 的 HIV 蛋白酶单链（\texttt{1HVR}，大量垂直于对角线的反平行发夹条带）与 $\alpha/\beta$ 的腺苷酸激酶（\texttt{4AKE}，兼具螺旋粗带与平行/反平行片层条带）。}{fig:ch04-cmap-real}
+
+\begin{examplebox}[解读大肠杆菌二氢叶酸还原酶（DHFR）的接触图（HW2 必做题 3a）]
+\prob 图~\ref{fig:ch04-hw2-cmap} 为大肠杆菌二氢叶酸还原酶（\textit{E.\ coli} DHFR）的 $\mathrm{C}_\alpha$ 接触图（截断距离 $8\,\angstrom$）。
+\begin{enumerate}
+  \item 将方框标记的区域 A、B、C 分别识别为 $\alpha$ 螺旋、反平行 $\beta$ 链或平行 $\beta$ 链；
+  \item 对每个区域，说明接触图上的何种几何特征支持你的判定。
+\end{enumerate}
+
+\begin{center}
+  \includegraphics[width=0.50\linewidth]{figures/HW2/contact_map.pdf}
+  \captionof{figure}{大肠杆菌 DHFR 的 $\mathrm{C}_\alpha$ 接触图（$d_{ij} < 8\,\angstrom$），方框标出待识别区域 A、B、C（注意纵轴残基编号 $i$ 向下递增，主对角线从左上延伸至右下）。}
+  \label{fig:ch04-hw2-cmap}
+\end{center}
+
+\sol 观察坐标系可知，纵轴残基编号 $i$ 自上而下递增、横轴残基编号 $j$ 自左而右递增，因此主对角线 $i = j$ 从左上角斜向右下方：
+\begin{itemize}
+  \item \textbf{区域 A：$\alpha$ 螺旋（$\alpha$-helix）}。接触点紧贴主对角线（残基约 $25\text{--}36$）形成一条明显增宽的连续带状区域，反映序列近邻及相隔 $3\text{--}4$ 个残基的位点（$i, i+3$ 与 $i, i+4$）稳定保持在 $8\,\angstrom$ 以内，这是 $\alpha$ 螺旋周期性紧密盘绕的典型局部指纹。
+  \item \textbf{区域 B：反平行 $\beta$ 链（antiparallel $\beta$-strands）}。接触点在远离主对角线的位置（约 $i \in [133, 142]$ 与 $j \in [148, 158]$ 附近，且向对角线延伸交汇于一个发夹转角）形成一条\textbf{垂直于主对角线（反对角线方向）}的清晰斜线；随着 $i$ 增大、配对残基号 $j$ 同步减小，近似满足 $i + j \approx \mathrm{const}$，证明两段 $\beta$ 链反向并行配对。
+  \item \textbf{区域 C：平行 $\beta$ 链（parallel $\beta$-strands）}。两段在序列上相距甚远的残基（约 $i \in [1, 10]$ 与 $j \in [108, 118]$）形成一条\textbf{平行于主对角线}的离对角细长条带；随着 $i$ 向下递增、配对的 $j$ 也向右同步递增，近似满足 $j - i \approx \mathrm{const}$，这是两条同向延伸的平行 $\beta$ 链的特征。
+\end{itemize}
+
+\takeaway 读接触图时第一步务必先确认\textbf{纵轴方向}（是从下往上递增，还是矩阵习惯的从上往下递增）以确定主对角线走向！只要记住“平行于主对角线 $\leftrightarrow j-i=\mathrm{const}$（平行链），垂直于主对角线 $\leftrightarrow i+j=\mathrm{const}$（反平行链），贴着主对角线变粗 $\leftrightarrow$ 螺旋”，就绝不会判反。
+\end{examplebox}
+
+\subsection[“序列到结构到功能”范式及其重要例外（○拓展）]{“序列 $\to$ 结构 $\to$ 功能”范式及其重要例外 \optread[拓展了解·非必考]}
+
+虽然“一级序列决定唯一三维结构、三维结构决定唯一生理功能”的中心范式对绝大多数球状折叠结构域非常成功，但现代物理生物学提醒我们，这只是一个一阶简化模型，自然界存在四类极具启发性的例外：
+\begin{enumerate}
+  \item \textbf{固有无序蛋白（IDPs）}：缺乏固定单一折叠，却通过动态无序系综高效完成信号传导、转录激活与液-液相分离（LLPS）；
+  \item \textbf{折叠切换蛋白（Fold-switching / metamorphic proteins）}：同一条氨基酸序列可响应环境或配体而在两种截然不同的二级/三级折叠之间可逆切换；
+  \item \textbf{兼职蛋白（Moonlighting proteins）}：同一个三维结构在不同的亚细胞定位或互作语境下执行两种完全不相关的功能；
+  \item \textbf{大尺度构象变化蛋白}：酶（如 AdK）与跨膜转运体必须依赖\emph{多个}显著不同的构象态循环切换才能完成催化或跨膜输运（详见第~\ref{sec:ch04-dynamics} 节）。
+\end{enumerate}
+
+\FloatBarrier
+
+% ============================================================================
+\section[蛋白质三维结构的实验测定方法（构象系综◆概念 / 技术细节○拓展）]{蛋白质三维结构的实验测定方法 \optread[技术细节拓展]}
+% ============================================================================
+
+\subsection[为什么光学显微镜“看不见”原子？（○拓展）]{为什么光学显微镜“看不见”原子？ \optread[拓展了解·非必考]}
+
+由第 2 章的阿贝衍射极限可知，要分辨尺度为 $d$ 的空间细节，所用探测波的波长必须满足 $\lambda \lesssim d$。可见光波长约为 $500\,\mathrm{nm}$，而蛋白质内共价键长仅约 $1.5\,\angstrom = 0.15\,\mathrm{nm}$——比可见光小了三个多数量级！因此我们绝不可能用普通光学显微镜直接看到蛋白质原子，而必须求助于三种截然不同的物理探针：
+\begin{itemize}
+  \item \textbf{X 射线}：波长 $\lambda \approx 1\,\angstrom$，与原子间距相当，通过电子散射成像（X 射线晶体学）；
+  \item \textbf{高能电子束}：德布罗意波长 $\lambda \ll 1\,\angstrom$，但电离辐射极易摧毁脆弱的生物大分子（冷冻电镜）；
+  \item \textbf{强磁场中的原子核自旋}：不直接成像，而是通过核磁共振频谱精确测量近邻原子核间的距离与键角约束（溶液 NMR）。
+\end{itemize}
+
+\subsection[X 射线晶体学（◆概念 / 细节○拓展）]{X 射线晶体学（X-ray Crystallography） \conceptkey[衍射约束] \optread[细节拓展]}
+
+X 射线晶体学是迄今贡献了 PDB 超过 $80\%$ 结构的基石技术，其核心步骤分为三步：
+\begin{enumerate}
+  \item \textbf{生长晶体}：单个蛋白质分子的 X 射线散射极其微弱，因此需先将约 $10^{13}$ 个全同蛋白质分子周期性排列成三维单晶，将微弱散射相干放大为可测的强布拉格衍射斑点。蛋白质晶体通常含约 $50\%$ 液态水，极其脆弱，\textbf{长出高质量单晶往往是整套实验中最困难的瓶颈}（尤其对于膜蛋白与柔性多域复合物）。
+  \item \textbf{记录衍射图样与破解相位问题}：X 射线被分子中的电子云散射。探测器可以精确记录每个衍射斑点的位置与强度 $I(\mathbf{h}) \propto |F(\mathbf{h})|^2$，但结构因子 $F(\mathbf{h}) = |F(\mathbf{h})|\ee^{\mathrm{i}\varphi(\mathbf{h})}$ 中的\textbf{相位 $\varphi(\mathbf{h})$ 在测量强度时完全丢失}——这就是著名的\term{相位问题}{phase problem}。没有相位就无法执行傅里叶逆变换重建电子密度。实验上主要通过重原子同晶置换、反常散射（SAD/MAD）或\textbf{分子置换法（molecular replacement）}求解相位——如今研究人员常常直接用 AlphaFold 预测模型作为分子置换的初始相位猜测！
+  \item \textbf{重建电子密度图与建模}：得到三维电子密度图 $\rho(\mathbf{r})$ 后，将已知序列的原子骨架与侧链拟合进密度云中并反复精修。
+\end{enumerate}
+
+X 射线结构的清晰度用\term{分辨率}{resolution}（单位 $\angstrom$）度量——\textbf{数值越小，细节越精细}（图~\ref{fig:ch04-resolution}）：约 $1.0\text{--}1.5\,\angstrom$ 可清晰分辨单个重原子甚至部分氢原子；$2.0\text{--}2.5\,\angstrom$ 可准确摆放绝大多数侧链与水分子；$3.5\text{--}4.0\,\angstrom$ 仅能辨识主链走势与大侧链；低于 $6\,\angstrom$ 则只能看见粗略的“香肠状”螺旋棒。历史上，J.\ Kendrew 于 1958 年解出 $6\,\angstrom$、1960 年解出 $2\,\angstrom$ 的抹香鲸肌红蛋白结构，M.\ Perutz 于 1959 年解出血红蛋白结构（共获 1962 年诺贝尔化学奖），不仅首次在实验中证实了 Pauling 预言的 $\alpha$ 螺旋，更令人震撼地揭示出：蛋白质内部并非水晶般规则对称，而是极其致密却又高度不规则的精密堆积！
+
+\pbfig[0.86\linewidth]{figures/L04/L04_p40_f18.png}{分辨率对三维密度图可见细节的影响示意（由 \texttt{1A28} 主链坐标经不同高斯核宽展模拟）：分辨率数值越小（左），原子级细节越清晰；分辨率越低（右），仅保留整体轮廓。}{fig:ch04-resolution}
+
+\subsection[溶液核磁共振波谱学（◆概念 / 细节○拓展）]{溶液核磁共振波谱学（Solution NMR Spectroscopy） \conceptkey[NMR构象系综] \optread[细节拓展]}
+
+溶液 NMR 无需结晶，直接将经稳定同位素（$^{15}\mathrm{N}, ^{13}\mathrm{C}$）标记的蛋白质水溶液置于极强超导磁场中，通过射频脉冲激发核自旋并记录化学位移与偶极耦合信号。其中最核心的几何观测量是\term{核奥弗豪泽效应}{Nuclear Overhauser Effect, NOE}：空间距离小于 $5\text{--}6\,\angstrom$ 的两个质子之间通过空间磁偶极-偶极作用相互传递磁化，从而直接给出成百上千条短程原子间距约束（distance restraints）。
+
+将全部距离约束与二面角约束输入计算机模拟退火，会得到一组同样良好满足所有实验约束的三维模型集合——\textbf{NMR 构象系综（ensemble）}（图~\ref{fig:ch04-nmr}）。阅读 NMR 系综时需注意三点：
+\begin{itemize}
+  \item 各模型高度重合的区域对应结构刚性且约束充分的折叠核心；
+  \item 各模型分散发散的区域（如泛素 C-端尾巴）既可能反映真实的热运动柔性，也可能源于局部实验约束稀疏，或二者兼有；
+  \item \textbf{NMR 系综中的多条构象并不是一段分子动力学电影的连续帧}，而是独立求解得到的等价兼容解。
+\end{itemize}
+NMR 的突出优势在于能够直接在近生理溶液条件下研究蛋白质动力学、构象交换与弱相互作用；其核心局限在于大分子在溶液中翻滚缓慢，导致核磁谱线剧烈展宽与信号重叠，因此常规溶液 NMR 通常仅适用于分子量 $\lesssim 30\text{--}50\,\mathrm{kDa}$ 的较小蛋白质。
+
+\pbfig[0.58\linewidth]{figures/L04/L04_p43_f21.png}{泛素（Ubiquitin，PDB \texttt{1D3Z}）的 10 个溶液 NMR 模型叠合图（按残基 2--70 的 $\mathrm{C}_\alpha$ 叠合）：折叠核心高度一致（蓝），C-端柔性尾巴显著发散（红棕）。}{fig:ch04-nmr}
+
+\subsection[冷冻电子显微镜（Cryo-EM）与“分辨率革命”（○拓展）]{冷冻电子显微镜（Cryo-EM）与“分辨率革命” \optread[拓展了解·非必考]}
+
+冷冻电镜（单颗粒分析，single-particle cryo-EM）彻底摆脱了“必须长晶体”与“分子量上限”的双重枷锁，其四步核心物理流程如下（2017 年诺贝尔化学奖：J.\ Dubochet, J.\ Frank, R.\ Henderson）：
+\begin{enumerate}
+  \item \textbf{玻璃态速冻（Vitrification）}：将极薄一层蛋白质溶液以极高速率投入液态乙烷中瞬间冷冻，使水分子来不及排列成破坏蛋白质结构的冰晶，而是定格为无定形的\textbf{玻璃态冰（amorphous/vitreous ice）}，将处于随机朝向与多种天然构象态的蛋白质原位封存；
+  \item \textbf{低剂量电子显微成像}：为防止高能电子打断化学键造成严重辐射损伤，必须采用极低电子剂量照射，导致每一幅单颗粒二维投影图像都极度嘈杂（信噪比极低）；
+  \item \textbf{海量颗粒分类与平均}：利用算法从显微照片中挑出 $10^5\text{--}10^6$ 个单颗粒图像，按三维取向与构象状态聚类分类并对齐平均。由第 1 章的统计学基本定律，平均 $N$ 个独立含噪图像可使随机噪声按 \textbf{$1/\sqrt{N}$} 比例大幅压低；
+  \item \textbf{三维重构}：借助傅里叶中心切片定理，将不同视角的二维平均投影合成为三维静电势（库仑势）密度图，并搭建原子模型。
+\end{enumerate}
+
+大约在 2013 年前后，\textbf{直接电子探测器（direct electron detectors）}（可计数单个电子并以高速电影模式录制、实时校正电子束引发的样品漂移）与贝叶斯最大似然重构算法及 AI 颗粒拾取技术的突破，引发了震撼结构生物学的\term{分辨率革命}{resolution revolution}（W.\ K\"{u}hlbrandt, \textit{Science} \textbf{343}, 1443, 2014）：Cryo-EM 的典型分辨率一举从模糊的“团块（$\sim 20\,\angstrom$）”飞跃至近原子分辨率（$2\text{--}4\,\angstrom$，顶尖记录已突破 $1.2\,\angstrom$）。它特别擅长解析超大分子机器（核糖体、剪接体、病毒衣壳）、难以结晶的膜蛋白，甚至能从同一份样品中直接分选出多种共存的构象态；而其主要局限在于对分子量过小（如 $< 50\,\mathrm{kDa}$）的蛋白信噪比过低，难以准确判定颗粒取向。
+
+表~\ref{tab:ch04-methods} 对三大实验技术进行了全面对比，紧接给出 HW2 必做题 1.3 的标准解答。
+
+\begin{table}[htbp]
+  \centering
+  \caption{蛋白质三维结构三大实验测定方法的物理比较}
+  \label{tab:ch04-methods}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X X X@{}}
+    \toprule
+    \textbf{比较维度} & \textbf{X 射线晶体学} & \textbf{溶液 NMR} & \textbf{单颗粒冷冻电镜（Cryo-EM）} \\
+    \midrule
+    样品状态 & 三维规则单晶（含约 $50\%$ 水） & 接近生理条件的水溶液（$^{15}\mathrm{N}/^{13}\mathrm{C}$ 标记） & 玻璃态无定形冰中的单颗粒冷冻薄膜 \\
+    直接物理观测量 & 电子散射的布拉格衍射强度（需解相位） & 核自旋化学位移、NOE 距离约束与偶合常数 & 低剂量电子透射二维投影图像 \\
+    输出模型形式 & 单一平均原子结构 + 原子 B 因子 & 满足约束的构象系综（ensemble） & 三维库仑势密度图（可分类出多构象态） \\
+    适用分子量 & 几乎不限（只要能结晶） & 较小蛋白（通常 $\lesssim 30\text{--}50\,\mathrm{kDa}$） & 较大复合物（通常 $\gtrsim 50\,\mathrm{kDa}$，越大越清晰） \\
+    核心优势 & 极高原子分辨率，技术最成熟、通量高 & 溶液原位测定，直接揭示动力学与无序区 & 无需结晶，擅长超大复合物、膜蛋白与构象异质性 \\
+    主要局限 & 结晶困难；晶体堆积可能引入构象伪影 & 分子量上限严苛；谱峰归属复杂 & 小蛋白对比度差；需高端电镜与大规模计算 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{examplebox}[X 射线晶体学、NMR 与冷冻电镜的比较（HW2 必做题 1.3）]
+\prob 简述 X 射线晶体学、核磁共振（NMR）与冷冻电镜（cryo-EM）之间的一项本质差异，并为三者各举一个经典蛋白质结构实例。
+
+\sol 三者在\textbf{样品物理状态、直接观测量及三维结构推断机制}上存在本质区别：
+\begin{itemize}
+  \item \textbf{X 射线晶体学}要求蛋白质排列成规则三维单晶，通过测量晶体对 X 射线的衍射斑点强度并求解相位来重建电子密度图，从而搭建平均原子模型；例如人类史上首个高分辨蛋白质结构——\textbf{抹香鲸肌红蛋白的晶体结构}（Kendrew, 1958/1960）。
+  \item \textbf{溶液核磁共振（NMR）}无需结晶，直接测定水溶液中原子核自旋的化学位移与短程空间偶极作用（NOE）等距离/角度约束，通过满足约束求解出一组构象系综；例如\textbf{泛素（ubiquitin）的溶液 NMR 结构（PDB \texttt{1D3Z}）}。
+  \item \textbf{冷冻电镜（Cryo-EM）}将水溶液样品瞬时冷冻在无定形玻璃态冰中，无需晶体，通过采集海量单个颗粒的低剂量二维电子显微投影并分类平均重构三维密度图；例如\textbf{核糖体（ribosome）的高分辨冷冻电镜结构}。
+\end{itemize}
+\takeaway 答题切忌仅背诵“大小限制”，务必点出三者最根本的物理区别——\textbf{样品形态（晶体 vs.\ 溶液 vs.\ 玻璃态冰）}与\textbf{信息来源（衍射强度 vs.\ 核自旋距离约束 vs.\ 单颗粒二维投影平均）}。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[蛋白质数据库（PDB）与三维结构定量比较（○拓展）]{蛋白质数据库（PDB）与三维结构定量比较 \optread[拓展了解·非必考]}
+% ============================================================================
+
+\subsection[走进蛋白质数据库（PDB）与原子坐标记录（○拓展）]{走进蛋白质数据库（PDB）与原子坐标记录 \optread[拓展了解·非必考]}
+
+1971 年，\term{蛋白质数据库}{Protein Data Bank, PDB}（\url{https://www.rcsb.org}）在仅有 $7$ 个实验结构时宣告成立；半个多世纪后的今天，它已成长为收录超过 $20$ 万个生物大分子实验三维结构的全球开放科学宝库。每个条目以唯一的四字符 PDB ID 标识（如开放态腺苷酸激酶 \texttt{4AKE}、孕酮受体 \texttt{1A28}），如今以更通用的 \texttt{mmCIF} 格式与经典 \texttt{PDB} 纯文本格式分发，并可借助浏览器内置的 \textbf{Mol*} 或桌面软件 \textbf{PyMOL}、\textbf{ChimeraX} 以飘带图（cartoon）、棍棒图（sticks）或分子表面（surface）直观审视。
+
+理解一条典型 PDB 文件的 \texttt{ATOM} 坐标行是定量分析的起点（以 \texttt{1A28} 的第 $682$ 号谷氨酰胺 $\mathrm{C}_\alpha$ 为例）：
+\begin{center}
+  \footnotesize
+  \begin{tabular}{@{}l@{\;}l@{\;}l@{\;}l@{\;}l@{\;}l@{\;\;}r@{\;\;}r@{\;\;}r@{\;\;}r@{\;\;}r@{\;\;}l@{}}
+    \toprule
+    \sffamily\bfseries 记录 & \sffamily\bfseries 序号 & \sffamily\bfseries 原子 & \sffamily\bfseries 残基 & \sffamily\bfseries 链 & \sffamily\bfseries 残基号 & \sffamily\bfseries $x\,(\angstrom)$ & \sffamily\bfseries $y\,(\angstrom)$ & \sffamily\bfseries $z\,(\angstrom)$ & \sffamily\bfseries 占据率 & \sffamily\bfseries B 因子 & \sffamily\bfseries 元素 \\
+    \midrule
+    \texttt{ATOM} & \texttt{2} & \texttt{CA} & \texttt{GLN} & \texttt{A} & \texttt{682} & \texttt{32.157} & \texttt{-2.958} & \texttt{94.388} & \texttt{1.00} & \texttt{66.54} & \texttt{C} \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+文件头部还记录了实验方法（如 \texttt{EXPDTA X-RAY DIFFRACTION}）与分辨率（如 \texttt{1.80 ANGSTROMS}）。其中最后两列数值尤为关键：\textbf{占据率（occupancy）}为 $1.00$ 表示该原子在晶体中完全占据该位置（若存在两种交替构象则可能各占 $0.50$）；\textbf{B 因子（B-factor）}（单位 $\angstrom^2$）则定量刻画了该原子电子密度的弥散程度，我们将在第~\ref{sec:ch04-dynamics} 节深入剖析其物理内涵。
+
+\subsection[刚体叠合、RMSD 及其固有陷阱（○拓展）]{刚体叠合、RMSD 及其固有陷阱 \optread[拓展了解·非必考]}
+
+要定量比较两个蛋白质结构（例如配体结合前后，或预测模型与实验晶体），不能直接把两组 $(x,y,z)$ 坐标相减，因为它们处于任意不同的空间位置和朝向。第一步必须将对应原子配对（例如将两结构的第 $i$ 个 $\mathrm{C}_\alpha$ 配对），再寻找最优的刚体平移 $\mathbf{t}$ 与旋转矩阵 $R$ 使对应点间的平方距离之和最小——这一经典的最小二乘问题由 \textbf{Kabsch 算法}（基于奇异值分解 SVD）给出解析最优解。
+
+在最佳刚体叠合之后，最常用的差异度量是\term{均方根偏差}{root-mean-square deviation, RMSD}：
+\begin{keyformula}[均方根偏差（RMSD）]
+\begin{equation}
+  \mathrm{RMSD} = \min_{R, \mathbf{t}} \sqrt{\frac{1}{N} \sum_{i=1}^{N} \bigl\| \mathbf{r}_i - (R\mathbf{r}'_i + \mathbf{t}) \bigr\|^2}
+  = \sqrt{\frac{1}{N} \sum_{i=1}^{N} d_i^2}.
+\end{equation}
+单位为长度（$\angstrom$），$\mathrm{RMSD} = 0$ 表示完全重合。对相同长度蛋白质的 $\mathrm{C}_\alpha$ 原子，经验标尺为：$< 1\,\angstrom$ 几乎完全相同，$1\text{--}2\,\angstrom$ 非常相似，$> 4\,\angstrom$ 结构明显不同。
+\end{keyformula}
+
+然而，\textbf{RMSD 存在三个深刻且在实战中极易误导的缺陷}：
+\begin{enumerate}
+  \item \textbf{被少数大离群点主导（平方放大效应）}。考虑一个思想实验：两个 $200$ 残基的蛋白质模型有 $190$ 个残基完全重合（$d_i = 0$），仅有一段 $10$ 残基的柔性表面环整体偏移了 $10\,\angstrom$。计算其全链 RMSD：
+  \[
+    \mathrm{RMSD} = \sqrt{\frac{190 \times 0^2 + 10 \times 10^2}{200}} = \sqrt{5} \approx 2.24\,\angstrom.
+  \]
+  这与另一对“全部 $200$ 个残基处处均匀偏离 $2.24\,\angstrom$”的模型给出\textbf{完全相同的 RMSD}！单个数字掩盖了偏差的空间分布。
+  \item \textbf{对域间刚体铰链运动极度敏感}。图~\ref{fig:ch04-adk-compare} 对比了腺苷酸激酶的开放态（\texttt{4AKE}）与结合底物类似物的闭合态（\texttt{1AKE}）：全链最优叠合的 $\mathrm{C}_\alpha$ RMSD 高达 $6.9\,\angstrom$，乍看仿佛“折叠完全不同”；但如果仅按 CORE 域叠合，CORE 自身的 RMSD 仅为 $2.0\,\angstrom$，真正的大位移全部集中在 NMP 与 LID 两个可动结构域的铰链闭合（LID 局部移动高达 $23\,\angstrom$）！
+  \item \textbf{依赖蛋白质长度与对齐子集}：同一 $\mathrm{RMSD} = 3\,\angstrom$ 对一个 $30$ 残基小肽意味着折叠彻底失败，但对一个 $500$ 残基大蛋白却仍保留着高度相似的整体拓扑。
+\end{enumerate}
+
+\pbfigpair{figures/L04/L04_p53_f25.png}{开放态（\texttt{4AKE}，灰）与闭合态（\texttt{1AKE}，彩）按 CORE 域叠合}{figures/L04/L04_p53_f26.png}{叠合后各残基 $\mathrm{C}_\alpha$ 位移分布（NMP 与 LID 位移达 $15\text{--}23\,\angstrom$）}{腺苷酸激酶开放态与闭合态的结构比较：全链 RMSD 为 $6.9\,\angstrom$，但 CORE 域自身仅 $2.0\,\angstrom$。}{fig:ch04-adk-compare}
+
+\subsection[TM-score、结构比对与 CASP 盲测（○拓展）]{TM-score、结构比对与 CASP 盲测 \optread[拓展了解·非必考]}
+
+为了克服 RMSD 的上述缺陷，Y.\ Zhang 与 J.\ Skolnick（\textit{Proteins} \textbf{57}, 702, 2004）提出了\term{模板建模评分}{template modeling score, TM-score}：
+
+\begin{keyformula}[长度归一化结构相似性指标：TM-score]
+\begin{equation}
+  \mathrm{TM\text{-}score} = \max_{R,\mathbf{t}} \frac{1}{L} \sum_{i=1}^{L} \frac{1}{1 + (d_i / d_0)^2},
+  \qquad d_0(L) = 1.24 (L - 15)^{1/3} - 1.8\,\angstrom.
+\end{equation}
+\end{keyformula}
+
+TM-score 的数学构造堪称典范：
+\begin{itemize}
+  \item \textbf{有界且抑离群}：每个残基的贡献落在 $(0, 1]$ 之间；重合时贡献 $1$，一旦某段柔性环严重偏离（$d_i \gg d_0$），其贡献平滑趋近于 $0$，而不会像 RMSD 的 $d_i^2$ 那样把整体评分拉爆。在前述“$200$ 残基中 $10$ 残基环偏移 $10\,\angstrom$”的思想实验中，RMSD 为 $2.24\,\angstrom$，而 $\mathrm{TM\text{-}score} \approx 0.96$，准确反映出 $95\%$ 的主体完全一致！
+  \item \textbf{长度无关的普适阈值}：特征标度 $d_0(L)$ 随蛋白长度 $L$ 增长，抵消了随机结构对比时的尺寸效应，使得不同大小蛋白质的评分可以直接横向比较：
+  \[
+    \mathrm{TM} = 1\text{（完全相同）}, \qquad
+    \mathrm{TM} > 0.5\text{（通常属于同一折叠类型）}, \qquad
+    \mathrm{TM} \approx 0.17\text{（任意无关随机蛋白对）}.
+  \]
+  在腺苷酸激酶开放态（\texttt{4AKE}）与闭合态（\texttt{1AKE}）的对比中，尽管全链 RMSD 高达 $6.9\,\angstrom$，但 $\mathrm{TM\text{-}score} = 0.69 > 0.5$，准确判断出二者属于同一折叠类型，差异仅源于域间构象变化。
+\end{itemize}
+
+当比较两个\textbf{不同序列}甚至不同长度的蛋白质时，我们还必须同时搜索残基之间的空间对应关系与刚体变换——这就是\term{结构比对}{structural alignment}（代表算法包括 DALI、TM-align 与超高速的 Foldseek），它与第 5 章的\textbf{序列比对}相辅相成，是 CATH/SCOP 折叠分类的核心引擎。
+
+此外，为了客观检验结构预测算法的真实进步，学界自 1994 年起每两年举办一次\textbf{蛋白质结构预测关键评估竞赛（CASP）}（J.\ Moult et al., 1995）：主办方收集尚未公开的实验新结构，仅向参赛者发布序列，待预测提交后再以 GDT 与 TM-score 等指标盲评。核心科学原则是：\textbf{公平测试必须严格盲测——答案绝不能泄露在训练数据中}。正是在 2020 年的 CASP14 盲测中，AlphaFold2 在绝大多数靶标上达到了逼近实验精度的水平（详见第 5 章）。
+
+\FloatBarrier
+
+% ============================================================================
+\section[蛋白质动力学：B 因子、弹性网络模型与变构效应（热涨落◆概念 / ENM○拓展）]{蛋白质动力学：B 因子、弹性网络模型与变构效应 \optread[ENM拓展]}
+\label{sec:ch04-dynamics}
+% ============================================================================
+
+\subsection[结构是谷底的系综平均：X 射线 B 因子（◆概念）]{结构是谷底的系综平均：X 射线 B 因子 \conceptkey[天然态小幅热运动]}
+
+第 3 章的自由能景观早已昭示：天然态 $N$ 并非一个僵死不动的几何点，而是自由能面上的一个\textbf{势阱（valley）}。在 $300\,\mathrm{K}$ 室温下，热涨落不断撞击蛋白质的每一个原子，驱动侧链翻转、表面环摆动以及结构域整体开合。因此，一张 X 射线晶体结构实际上记录的是原子在天然态谷底的\textbf{时间与空间系综平均位置}，以及电子密度围绕该平均位置的弥散宽度。
+
+晶体学家为每个原子 $i$ 拟合了一个\term{温度因子}{temperature factor / B-factor}（又称 Debye--Waller 因子）：
+\begin{keyformula}[B 因子与原子均方热涨落]
+\begin{equation}
+  B_i = \frac{8\pi^2}{3} \langle \Delta \mathbf{r}_i^2 \rangle \approx 26.32\,\langle \Delta \mathbf{r}_i^2 \rangle,
+\end{equation}
+其中 $\langle \Delta \mathbf{r}_i^2 \rangle = \langle \|\mathbf{r}_i - \langle \mathbf{r}_i \rangle\|^2 \rangle$ 为原子 $i$ 围绕平均位置的各向同性均方位移（单位 $\angstrom^2$）。例如，典型数值 $B = 30\,\angstrom^2$ 对应 $\langle \Delta \mathbf{r}^2 \rangle \approx 1.14\,\angstrom^2$，即典型热位移幅度 $\sqrt{\langle \Delta \mathbf{r}^2 \rangle} \approx 1.07\,\angstrom$。
+\end{keyformula}
+
+图~\ref{fig:ch04-bfactor} 将孕酮受体配体结合域（\texttt{1A28}）的实验 B 因子映射为管径粗细与颜色（蓝低红高）：\textbf{致密堆积的内部核心纤细呈蓝色（低 B 因子、刚性强），暴露在外的表面环区与链端粗壮呈红色（高 B 因子、柔性大）}。类似地，在大肠杆菌开放态腺苷酸激酶（\texttt{4AKE} A 链，全链平均 $\mathrm{C}_\alpha$ B 因子 $38.07\,\angstrom^2$）中，位于 LID 可动域柔性环上的第 $127\text{--}130$ 号残基 B 因子高达 $85.8\text{--}100.1\,\angstrom^2$，直观预告了该区域巨大的构象活动能力（另见第 5 章 HW2 选做题 B 对 \texttt{4AKE} B 因子与 AlphaFold pLDDT 的深入比较）。
+
+必须保持一项关键物理审慎：\textbf{实验 B 因子不仅包含真实热运动，还混杂了晶体中的静态构象无序、晶格缺陷、晶体堆积接触约束以及结构精修误差}，因此不能把 B 因子与自由溶液中的真实运动幅度简单划等号。
+
+\pbfig[0.56\linewidth]{figures/L04/L04_p62_f27.png}{孕酮受体配体结合域（PDB \texttt{1A28} A 链）的实验 B 因子可视化：管径越粗、颜色越红表示 B 因子越大；堆积紧密的疏水核心呈细蓝色，表面环与末端呈粗红色。}{fig:ch04-bfactor}
+
+\subsection[简谐近似、简正模式与弹性网络模型（ENM）（○拓展）]{简谐近似、简正模式与弹性网络模型（ENM） \optread[拓展了解·非必考]}
+
+“原子邻居越少、涨落越大”这一规律能否仅从三维几何定量预测？答案不仅是可以，而且其背后的物理推导异常简洁优美！
+
+\begin{derivation}[势阱谷底的简谐近似、Hessian 矩阵与简正模式]
+考虑体系在自由能谷底 $\mathbf{x}_0$ 附近做微小热涨落 $\Delta \mathbf{x} = \mathbf{x} - \mathbf{x}_0$。在一维情形下，将平滑的自由能函数在极小值点泰勒展开至二阶项（一阶导数 $F'(x_0) = 0$）：
+\[
+  F(x) \approx F(x_0) + \frac{1}{2} k (x - x_0)^2, \qquad k = F''(x_0) > 0.
+\]
+在热平衡下，由能量均分定理 $\frac{1}{2}k\langle \Delta x^2 \rangle = \frac{1}{2}\kBT$（亦可直接对高斯玻尔兹曼分布 $P(\Delta x) \propto \ee^{-k\Delta x^2/(2\kBT)}$ 积分验证），立得
+\[
+  \langle \Delta x^2 \rangle = \frac{\kBT}{k}.
+\]
+弹簧越软（$k$ 越小），热涨落幅度越大！
+
+推广到含 $N$ 个残基的三维耦合体系（坐标向量 $\mathbf{x} \in \mathbb{R}^{3N}$），二阶泰勒展开中的劲度系数升级为 $3N \times 3N$ 的对称半正定矩阵——\term{海森矩阵}{Hessian matrix} $\mathbf{H}$，其矩阵元为 $H_{\alpha\beta} = \left.\frac{\partial^2 F}{\partial x_\alpha \partial x_\beta}\right|_{\mathbf{x}_0}$：
+\[
+  F(\mathbf{x}) \approx F(\mathbf{x}_0) + \frac{1}{2} \Delta\mathbf{x}^{\mathsf{T}} \mathbf{H} \Delta\mathbf{x}.
+\]
+对实对称矩阵 $\mathbf{H}$ 进行正交对角化：$\mathbf{H}\mathbf{u}_k = \lambda_k \mathbf{u}_k$。剔除对应整条蛋白整体刚体平动与转动的 $6$ 个零特征值模式后，其余 $3N - 6$ 个正交特征向量 $\mathbf{u}_k$ 称为\term{简正模式}{normal modes}，代表彼此解耦的独立集体运动方向；对应特征值 $\lambda_k > 0$ 为该集体模式的等效刚度（$\lambda_k \propto \omega_k^2$）。在简正坐标 $q_k = \mathbf{u}_k^{\mathsf{T}} \Delta\mathbf{x}$ 下，能量分解为独立谐振子之和 $F = F_0 + \frac{1}{2}\sum_k \lambda_k q_k^2$，于是每条模式的均方涨落严格满足
+\begin{equation}
+  \langle q_k^2 \rangle = \frac{\kBT}{\lambda_k}, \qquad
+  \langle \Delta\mathbf{x}\,\Delta\mathbf{x}^{\mathsf{T}} \rangle = \kBT \sum_{k=1}^{3N-6} \frac{1}{\lambda_k} \mathbf{u}_k \mathbf{u}_k^{\mathsf{T}} = \kBT\,\mathbf{H}^{+}.
+\end{equation}
+其中 $\mathbf{H}^{+}$ 为 $\mathbf{H}$ 的伪逆。由于 $\langle q_k^2 \rangle \propto 1/\lambda_k$，\textbf{特征值最小的少数几个“最软模式（softest / lowest-frequency modes）”占据了蛋白质绝大部分的均方涨落振幅}——即使每根局部共价键都非常坚硬，整条结构域绕柔性铰链的协同摆动仍可对应极小的有效刚度 $\lambda_k$！
+\end{derivation}
+
+沿着这一物理洞见，M.\ M.\ Tirion（\textit{PRL} \textbf{77}, 1905, 1996）、I.\ Bahar、A.\ R.\ Atilgan 与 B.\ Erman（\textit{Fold.\ Des.}\ \textbf{2}, 173, 1997；\textit{Biophys.\ J.}\ \textbf{80}, 505, 2001）提出了极其简约却威力惊人的\term{弹性网络模型}{Elastic Network Model, ENM}（含各向同性的高斯网络模型 \textbf{GNM} 与三维矢量的各向异性网络模型 \textbf{ANM}）：
+\begin{itemize}
+  \item \textbf{完全忘掉复杂化学细节}：每个残基仅简化为其 $\mathrm{C}_\alpha$ 位置上的一个珠子；
+  \item \textbf{单一截断弹簧网络}：在天然三维结构中，凡距离小于截断半径 $r_c$（GNM 常取 $\sim 7\text{--}8\,\angstrom$，ANM 常取 $\sim 12\text{--}15\,\angstrom$）的任意一对 $\mathrm{C}_\alpha$ 珠子之间，全部连上一根\textbf{劲度系数完全相同（$\gamma$）的胡克弹簧}，且所有弹簧在天然结构中恰好处于原长松弛态：
+  \begin{equation}
+    V_{\mathrm{ANM}} = \frac{\gamma}{2} \sum_{d_{ij}^0 < r_c} \bigl( d_{ij} - d_{ij}^0 \bigr)^2.
+  \end{equation}
+  \item \textbf{唯一输入仅为三维静态几何}：只需对由接触拓扑决定的 Hessian 矩阵对角化，便能预测全部热涨落与集体运动方向！
+\end{itemize}
+
+如此粗糙的“珠子-弹簧网”真的管用吗？两个惊人的定量检验给出了响亮的肯定回答：
+\begin{enumerate}
+  \item \textbf{预测实验 B 因子}：图~\ref{fig:ch04-gnm} 显示，仅用 \texttt{1A28}（$251$ 个残基）的 $\mathrm{C}_\alpha$ 坐标与 $7.3\,\angstrom$ 截断构建的 GNM，仅拟合一个整体比例系数 $\gamma$，所预测的逐残基涨落与 X 射线实测 B 因子的相关系数就高达 \textbf{$r = 0.72$}！
+  \item \textbf{预测大尺度功能构象运动}：图~\ref{fig:ch04-anm} 显示，\textbf{仅从腺苷酸激酶的开放态晶体结构（\texttt{4AKE}）出发}——完全不告知模型闭合态 \texttt{1AKE} 长什么样，也不放入任何 ATP/AMP 配体——计算得到的最软非刚体 ANM 简正模式，竟然自发地让 LID 与 NMP 两个结构域朝向 CORE 域协同开合，其位移方向与实验观测的开放$\to$闭合真实构象变化之间的方向重叠度（余弦相似度）高达 \textbf{$0.79$}！
+\end{enumerate}
+
+\pbfig[0.82\linewidth]{figures/L04/L04_p66_f29.png}{高斯网络模型（GNM，截断 $7.3\,\angstrom$）仅凭 \texttt{1A28} 的三维接触拓扑预测的 B 因子曲线（深蓝）与 X 射线实测 B 因子（灰）高度吻合（Pearson 相关系数 $r = 0.72$）。}{fig:ch04-gnm}
+
+\pbfig[0.60\linewidth]{figures/L04/L04_p68_f31.png}{仅由开放态腺苷酸激酶（\texttt{4AKE}）构建的各向异性弹性网络模型（ANM）的最软非刚体模式（箭头与蓝/灰构象展示沿该模式的正反位移）：该软模式精准指向真实的底物结合闭合构象，方向重叠度高达 $0.79$。}{fig:ch04-anm}
+
+\begin{physinsight}[三维形状编码了功能运动：构象选择与进化]
+弹性网络模型的巨大成功传达了一个深刻的物理生物学洞见：\textbf{蛋白质的三维几何与接触拓扑本身就决定了它“最容易朝哪个方向运动”}。开放态的腺苷酸激酶在无配体时，其自身热涨落的最软谷底方向就已经指向了功能所需的闭合态！
+
+由此可见，自然选择在进化过程中筛选的\textbf{不仅仅是一个热力学稳定的静态折叠，同时也是与生理功能相匹配的软运动模式}。在现代酶动力学视角下（K.\ Henzler-Wildman \& D.\ Kern, \textit{Nature} \textbf{450}, 964, 2007），自由态蛋白质往往已经沿着软模式在多个亚稳构象之间进行微弱的热涨落，配体结合并非强行把刚性蛋白“掰弯”（经典诱导契合），而是选择性地稳定并放大其中预先存在的互补构象布居——这一机制称为\term{构象选择}{conformational selection}。当然，需注意简正模式给出的是势阱底部的瞬时\emph{运动方向}，而非完整的折叠或配体结合动力学轨迹。
+\end{physinsight}
+
+\subsection[大尺度构象切换与变构效应（○拓展）]{大尺度构象切换与变构效应 \optread[拓展了解·非必考]}
+
+除腺苷酸激酶的铰链开合外，细胞生命活动处处依赖多构象切换：
+\begin{itemize}
+  \item \textbf{跨膜转运体（Membrane transporters）}：通过在内向开放态（inward-facing）与外向开放态（outward-facing）之间交替切换（alternating access），将底物定向泵过细胞膜——单一静态结构永远只讲述了功能故事的一半。
+  \item \textbf{变构效应（Allostery：“超距作用”）}：效应分子结合在蛋白质表面的一个调控位点上，却能精准改变相距超过 $20\,\angstrom$ 之外的远端活性位点的亲和力或催化活性。最经典的例子是血红蛋白四聚体：一个亚基结合 $\mathrm{O}_2$ 后会显著提高其余亚基结合 $\mathrm{O}_2$ 的能力。从物理上看，变构的本质是\textbf{通过蛋白质内部的接触网络传递扰动，从而重塑整个构象系综的自由能平衡}（我们将在第 8 章用 MWC 两态协同模型及第 10--11 章的基因调控网络中对此展开严格定量推导）。
+\end{itemize}
+
+\begin{examplebox}[单一实验结构遗漏了什么？（第 4 讲课堂讨论精析）]
+\prob 当我们在 PDB 数据库中下载一个高分辨率（例如 $1.8\,\angstrom$）的 X 射线晶体结构时，它看起来如此精致而确定。请从物理与实验角度批判性地讨论：这样一份单一静态结构模型可能遗漏或扭曲了哪些重要信息？我们应如何补全这些信息？
+
+\sol
+\begin{enumerate}
+  \item \textbf{实验环境与晶体堆积伪影}：为了生长晶体和减少 X 射线辐射损伤，晶体结构通常在高度拥挤的晶格接触与极低温（约 $100\,\mathrm{K}$ 液氮温度）下测定。晶格分子间接触与低温冻结可能人为压制某些柔性构象，甚至改变表面环或结构域的相对取向。
+  \item \textbf{构象异质性与无序区的隐匿}：高度柔性或固有无序的环区和链端在电子密度图中往往模糊不清，体现为极高的 B 因子、部分占据的交替构象（alternate conformations），甚至在 PDB 文件中直接\textbf{缺失原子坐标}（missing residues）。
+  \item \textbf{缺失动力学时间尺度与速率}：一份单一坐标文件仅给出势阱谷底的静态系综平均快照，它既不包含构象转变的\textbf{动力学轨迹}，也无法直接告知转变的\textbf{时间尺度、能垒高度或反应速率}。
+  \item \textbf{互补研究手段及其各自假设}：要获得完整的动态图景，必须结合多种互补工具——例如解析不同配体状态下的\textbf{多份晶体/Cryo-EM 结构}（捕获离散端点态）、开展\textbf{溶液 NMR 弛豫实验}（直接测量 $\mathrm{ps}\text{--}\mathrm{ms}$ 时间尺度的溶液动力学）、运行\textbf{全原子分子动力学（MD）模拟}（依赖力场精度与采样时长），或采用\textbf{弹性网络模型（ENM）}（依赖势阱底部的简谐近似与几何接触假设）。
+\end{enumerate}
+
+\takeaway 牢记“一图胜千言，但一图绝非全部”。在科研与考试分析中，看到高分辨率晶体结构或高 pLDDT 预测结构时，永远要追问：它处于哪种配体/构象态？柔性环在哪里？它的功能是否需要构象切换？
+\end{examplebox}
+
+\begin{chaptersummary}
+\begin{enumerate}
+  \item \textbf{骨架与二级结构}：刚性肽平面使主链自由度降至每残基 $2$ 个二面角 $(\phi,\psi)$；原子硬球排斥造就\textbf{拉马钱德兰图}（右手 $\alpha$ 螺旋 $(-60^\circ,-45^\circ)$、$\beta$ 折叠 $(-120^\circ,+130^\circ)$、$\phi>0$ 多为 Gly；Pro 锁定 $\phi\approx -65^\circ$ 且缺 $\mathrm{N}-\mathrm{H}$ 供体）。$\alpha$ 螺旋（$3.6$ 残基/圈、$1.5\,\angstrom$/残基、$i\to i+4$ 氢键、每步 $100^\circ$ 螺旋轮）与 $\beta$ 折叠（$3.3\,\angstrom$/残基、平行/反平行链间氢键）是满足埋藏骨架氢键的两大规整建筑。
+  \item \textbf{架构与接触图}：精准区分\textbf{结构域}（独立模块）、\textbf{折叠类型}（几何拓扑，如 TIM barrel、Ig fold，SCOP/CATH 上层）与\textbf{蛋白质家族}（共同祖先，下层）；结构比序列更保守（$\sim 2000$ 种折叠）。$\mathrm{C}_\alpha$ 接触图（$d_{ij}<8\,\angstrom$）读图口诀：对角线加粗为 $\alpha$ 螺旋，垂直对角线（$i+j=\mathrm{const}$）为反平行 $\beta$ 链，平行对角线（$j-i=\mathrm{const}$）为平行 $\beta$ 链。
+  \item \textbf{三大结构测定技术}：X 射线晶体学（单晶、衍射强度与相位问题、高分辨平均结构）、溶液 NMR（水溶液、NOE 距离约束、构象系综、分子量受限）、冷冻电镜 Cryo-EM（玻璃态冰、低剂量二维投影分类平均 $1/\sqrt{N}$ 降噪、分辨率革命、擅长超大复合物与多构象态）。
+  \item \textbf{定量结构比较}：Kabsch 刚体叠合后，$\mathrm{RMSD} = \sqrt{\frac{1}{N}\sum d_i^2}$ 易受局部大离群点与域间铰链运动放大；$\mathrm{TM\text{-}score} = \max\frac{1}{L}\sum [1+(d_i/d_0)^2]^{-1}$ 长度归一化且抗离群（$>0.5$ 同折叠，$\approx 0.17$ 随机）。
+  \item \textbf{动力学与弹性网络}：B 因子 $B_i = \frac{8\pi^2}{3}\langle\Delta\mathbf{r}_i^2\rangle$ 反映原子弥散度；势阱谷底简谐近似导出 Hessian 简正模式 $\langle q_k^2\rangle = \kBT/\lambda_k$，最软模式主导大幅运动。仅靠 $\mathrm{C}_\alpha$ 几何弹簧的弹性网络模型（GNM/ANM）即可高相关预测 B 因子（$r=0.72$）及腺苷酸激酶开合方向（重叠度 $0.79$），揭示三维几何直接编码构象选择与变构运动。
+\end{enumerate}
+\end{chaptersummary}

@@ -1,0 +1,731 @@
+% ============================================================================
+% Chapter 8: Two-State Systems and Cooperativity
+% ============================================================================
+\chapter{两态系统与协同性}
+\label{ch:ch08}
+\label{ch:two_state}
+\chaptersubtitle{Chapter 8 · Two-State Systems and Cooperativity\quad（对应第\,8\,讲，PBoC 第\,7\,章）}
+
+\begin{chapteroverview}
+第\,\ref{ch:boltzmann}\,章展示了单位点配体结合的普遍局限：无论亲和力 $K_d$ 如何调整，单结合位点从 $10\%$ 到 $90\%$ 饱和始终需要 $81$ 倍的配体浓度跨度。然而，生命系统往往需要灵敏得多的“数字开关”——细菌渗透压危机时瞬间开启的机械敏感通道、神经元动作电位触发的电压门控钠通道，以及肺部满载、组织高效卸氧的血红蛋白。本章将玻尔兹曼状态-权重表推广至外场调控与多配体体系，核心内容包括：
+\begin{enumerate}
+  \item 引入二值状态变量 $\sigma \in \{0, 1\}$，用统一的两态统计力学框架描述\textbf{机械门控}（MscL）、\textbf{电压门控}（$\mathrm{Na}^+$ 通道）与\textbf{磷酸化变构}开关；
+  \item 建立开放体系的\textbf{吉布斯分布}（巨正则系综）与结合多项式 $Z(x)$，从二聚玩具模型（Dimoglobin）剖析正/负协同性的微观能量机制；
+  \item 推导\textbf{希尔方程}（Hill equation）与希尔图（Hill plot），量化比较肌红蛋白与血红蛋白的生理输氧效率；
+  \item 完整推导 \textbf{Monod--Wyman--Changeux（MWC）协同变构模型}，揭示蛋白质如何无需显式位点间直接作用，仅凭全局构象转换（$\mathrm{T} \rightleftharpoons \mathrm{R}$）自然涌现 S 型协同结合，并与 KNF 顺序模型及竞争性配体（一氧化碳中毒）作对比。
+\end{enumerate}
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 8 章常规考必会重点（方法 4 进阶：多结合位点、构象选择与 Hill 协同响应）]
+\begin{itemize}
+  \item \textbf{两态外场门控通式}：外场做功（膜张力 $\tau\Delta A$ 或电场 $qV$）线性降低开态有效自由能，$\popen = [1 + \ee^{(\Delta\varepsilon - W_{\mathrm{ext}})/(\kBT)}]^{-1}$。
+  \item \textbf{多个独立等价位点不产生协同性}：配分函数 $Z = (1 + x)^m$，平均占据比例仍为 $\theta = x/(1 + x)$（曲线不变陡），被占据位点数服从二项分布。
+  \item \textbf{两位点权重表与相互作用因子 $\omega$}：空置态 $1$、单占据 $2x$（两种等价方式！）、双占据 $\omega x^2$（$\omega = \ee^{-J/(\kBT)}$），平均占据比例 $\theta = \dfrac{x + \omega x^2}{1 + 2x + \omega x^2}$（$\omega = 1$ 独立；$\omega > 1$ 正协同压制中间态、曲线变陡；$\omega < 1$ 负协同）。
+  \item \textbf{配体改变构象占比（构象选择核心式）}：两构象各有 $m$ 个等价独立位点、无配体权重比为 $r_0$ 时，$\dfrac{p_R}{p_T} = r_0\!\left(\dfrac{1 + c/K_R}{1 + c/K_T}\right)^m$；当 $K_R < K_T$ 时，增加配体浓度 $c$ 有利于高亲和力 R 态。
+  \item \textbf{Hill 函数与读剂量响应曲线}：$\theta = \dfrac{x^n}{1 + x^n}$（$x = c/K$）；$K$ 决定曲线水平位置，$n$ 决定陡峭程度（描述曲线形状，通常不等于位点数）；从 $\theta_1$ 到 $\theta_2$ 的浓度比 $\dfrac{c_2}{c_1} = \left[\dfrac{\theta_2(1 - \theta_1)}{\theta_1(1 - \theta_2)}\right]^{1/n}$（例如从 $1/4 \to 3/4$ 时 $n = 1$ 需 $9$ 倍，$n = 2$ 只需 $3$ 倍；从 $10\% \to 90\%$ 为 $81^{1/n}$）。
+  \item \textbf{拓展定位}：MWC 四亚基完整代数展开与 KNF 顺序模型细节属于深入理解/拓展内容，常规考重在掌握\textbf{构象选择思想与状态--权重列法}。
+\end{itemize}
+\end{mustknowbox}
+
+\section[广义两态统计力学：机械门控与电压门控离子通道 {[★必会]}]{广义两态统计力学：机械门控与电压门控离子通道\mustknow[必会·两态模型]}
+\label{sec:ch08_twostate_channels}
+
+\subsection{二值状态变量 $\sigma \in \{0, 1\}$ 的威力}
+
+生物大分子中充斥着可抽象为“双态开关”的结构单元：离子通道的闭态与开态、酶的失活态与激活态、受体的空置与结合、DNA 碱基对的配对与解链。为了用极简的代数语言统一描述它们并轻松扩展到多位点耦合，我们引入\term{二值状态变量}{binary state variable} $\sigma \in \{0, 1\}$。
+
+若 $\sigma = 0$ 对应能量 $\varepsilon_0$，$\sigma = 1$ 对应能量 $\varepsilon_1$，则系统能量可写为单一线性表达式：
+\begin{equation}
+  E(\sigma) = \sigma \varepsilon_1 + (1 - \sigma)\varepsilon_0 = \varepsilon_0 + \sigma(\varepsilon_1 - \varepsilon_0).
+  \label{eq:ch08_sigma_energy}
+\end{equation}
+这一表示法有两个巨大优势：
+\begin{enumerate}
+  \item \textbf{系综平均直接等于概率}：$\langle \sigma \rangle = 0 \cdot p(0) + 1 \cdot p(1) = p(1)$。若系统有 $m$ 个结合位点 $\sigma_1, \dots, \sigma_m$，则总结合配体数直接为 $N = \sum_{i=1}^{m} \sigma_i$。
+  \item \textbf{相互作用一行写出}：两个位点之间的协同耦合只需添加一个双线性乘积项 $J \sigma_1 \sigma_2$：
+  \begin{equation}
+    E(\sigma_1, \sigma_2) = \varepsilon(\sigma_1 + \sigma_2) + J\sigma_1 \sigma_2.
+    \label{eq:ch08_sigma_coupling}
+  \end{equation}
+  乘积 $\sigma_1 \sigma_2$ 仅在两个位点\textbf{同时被占据}（$\sigma_1 = \sigma_2 = 1$）时才等于 $1$，其余情形均为 $0$——这正是构建一切协同性模型的最小积木。
+\end{enumerate}
+
+\subsection[机械敏感离子通道 MscL：膜张力如何掰开蛋白质 {[★必会]}]{机械敏感离子通道 MscL：膜张力如何掰开蛋白质\mustknow}
+
+第\,\ref{ch:boltzmann}\,章末尾提到，细菌胞质的高溶质浓度产生数个大气压的渗透压。一旦细菌被置入低渗环境（如雨水），水分子大量涌入，细胞膜紧绷膨胀、面临胀破危险。此时嵌在细菌内膜上的\term{大电导机械敏感通道}{mechanosensitive channel of large conductance, MscL} 挺身而出：当膜张力 $\tau$（单位长度上的拉力，量纲 $\mathrm{pN/nm}$）升高到危险阈值时，MscL 迅速敞开直径约 $3\,\mathrm{nm}$ 的大孔道，释放胞内溶质，充当救命的“安全阀”。
+
+\pbfigpair{figures/L08/L08_p10_f03.png}{膜张力 $\tau$ 作用下 MscL 通道的状态-权重图（改编自 PBoC 第\,2\,版图\,7.4）：通道打开时截面积增大 $\Delta A$，等效于“加载重物”下降做功 $\tau\Delta A$}{figures/L08/L08_p11_f04.png}{不同固有能量代价 $\Delta\varepsilon$ 下的通道开放概率曲线 $\popen(\tau)$（$\Delta A = 10\,\mathrm{nm}^2$）：$\Delta\varepsilon$ 决定半开张力中点，$\Delta A$ 决定过渡陡度}{机械敏感离子通道 MscL 的统计力学模型与两态门控曲线。}{fig:ch08_mscl}
+
+为什么更高的膜张力偏爱开态？因为打开孔道使通道在脂双层平面内占据的面积增加了 $\Delta A = A_{\mathrm{open}} - A_{\mathrm{closed}} > 0$，绷紧的细胞膜得以略微松弛，外界膜张力做机械功 $\tau \Delta A$，从而将开态的\textbf{总有效能量}（含加载装置势能，正如第\,\ref{ch:equilibrium}\,章光镊的 $-Fx$ 项）降低了 $\tau\Delta A$！记固有构象能差 $\Delta\varepsilon \equiv \varepsilon_{\mathrm{open}} - \varepsilon_{\mathrm{closed}} > 0$（无张力时闭态更稳定），则状态-权重表直接给出（图~\ref{fig:ch08_mscl}）：
+
+\begin{keyformula}[两态外场门控公式（机械门控与电压门控）]
+\begin{equation}
+  E(\sigma) = (1-\sigma)\varepsilon_{\mathrm{closed}} + \sigma(\varepsilon_{\mathrm{open}} - \tau\Delta A),
+  \qquad
+  \popen(\tau) = \langle \sigma \rangle = \frac{1}{1 + \ee^{\beta(\Delta\varepsilon - \tau\Delta A)}}.
+  \label{eq:ch08_mscl_popen}
+\end{equation}
+\begin{itemize}
+  \item \textbf{半开阈值张力}：当 $\tau_{1/2}\Delta A = \Delta\varepsilon$，即膜张力做功恰好抵消构象打开代价时，$\popen = 1/2$。
+  \item \textbf{参数意义}：增大固有能垒 $\Delta\varepsilon$ 将曲线向右平移（需更高张力才开启）；增大面积变化 $\Delta A$ 则使过渡曲线变得更陡峭。
+  \item \textbf{电压门控推广}：若通道打开伴随电荷量 $q$ 跨越跨膜电位 $V$ 移动，只需将机械功 $\tau\Delta A$ 替换为电功 $qV$，即得电压门控通道的玻尔兹曼开放曲线：
+  \begin{equation}
+    \popen(V) = \frac{1}{1 + \ee^{\beta(\Delta\varepsilon - qV)}}.
+    \label{eq:ch08_voltage_popen}
+  \end{equation}
+\end{itemize}
+\end{keyformula}
+
+从自由能景观的视角看，通道半径 $R$ 对应两个由势垒隔开的局部极小值（闭态谷与开态谷）。增大驱动力（张力 $\tau$ 或电压 $V$）相当于把整幅能景向右倾斜，使开态谷越来越深、闭态谷越来越浅：两谷底部的自由能差决定\textbf{平衡开放概率} $\popen$，而中间势垒的高度决定通道在两态之间来回闪烁的\textbf{切换速率}。
+
+\begin{examplebox}[HW3 Part B1：机械敏感通道 MscL 的定量分析]
+\prob （作业 HW3 Part B1）考虑 MscL 通道的两态模型：设闭态能量为 $0$，开态能量为 $\Delta\varepsilon - \tau\Delta A$，其中固有能差 $\Delta\varepsilon = 5\,\kBT$，开放面积增量 $\Delta A = 10\,\mathrm{nm}^2$，$\tau$ 为膜张力。室温下取 $\kBT \approx 4.1\,\mathrm{pN\cdot nm}$。
+\begin{enumerate}[label=(\alph*)]
+  \item 列出两态的能量与玻尔兹曼权重表，写出 $\popen(\tau)$ 的表达式。
+  \item 无张力（$\tau = 0$）时，$\popen$ 是多少？
+  \item 在多大膜张力（单位 $\mathrm{pN/nm}$）下通道恰好有一半时间处于开放状态？
+  \item 当 $\tau = 3\,\mathrm{pN/nm}$ 时，$\popen$ 为多少？用一句话解释为何这种通道是优秀的细胞“安全阀”。
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 以闭态为能量零点，状态-权重表如下：
+  \begin{center}
+  \begin{tabular}{@{}lcc@{}}
+  \toprule
+  状态 & 有效能量 $E$ & 玻尔兹曼权重 $w = \ee^{-\beta E}$ \\
+  \midrule
+  闭态（Closed, $\sigma = 0$） & $0$ & $1$ \\
+  开态（Open, $\sigma = 1$） & $\Delta\varepsilon - \tau\Delta A$ & $\ee^{-(\Delta\varepsilon - \tau\Delta A)/(\kBT)}$ \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  归一化得开放概率：
+  \[
+    \popen(\tau) = \frac{\ee^{-(\Delta\varepsilon - \tau\Delta A)/(\kBT)}}{1 + \ee^{-(\Delta\varepsilon - \tau\Delta A)/(\kBT)}}
+    = \frac{1}{1 + \exp\!\left[(\Delta\varepsilon - \tau\Delta A)/(\kBT)\right]}.
+  \]
+  \item 无张力 $\tau = 0$ 时：
+  \[
+    \popen(0) = \frac{1}{1 + \ee^{5}} \approx \frac{1}{1 + 148.41} \approx 0.00669 = 0.67\%.
+  \]
+  \item 半开放（$\popen = 1/2$）要求两态权重相等，即指数为零：
+  \[
+    \tau_{1/2}\Delta A = \Delta\varepsilon
+    \implies \tau_{1/2} = \frac{5 \times 4.1\,\mathrm{pN\cdot nm}}{10\,\mathrm{nm}^2} = 2.05\,\mathrm{pN/nm}.
+  \]
+  \item 当 $\tau = 3\,\mathrm{pN/nm}$ 时，张力做功 $\tau\Delta A = 3 \times 10 = 30\,\mathrm{pN\cdot nm}$，折合热能单位 $\dfrac{30}{4.1} \approx 7.317\,\kBT$，故
+  \[
+    \popen(3\,\mathrm{pN/nm}) = \frac{1}{1 + \exp(5 - 7.317)} = \frac{1}{1 + \ee^{-2.317}} \approx 0.9103 = 91.0\%.
+  \]
+  \textbf{安全阀机制}：正常生理低张力下通道几乎完全关闭（仅 $0.67\%$），避免宝贵胞内溶质泄漏；一旦遭遇低渗休克使膜张力超过约 $2\text{--}3\,\mathrm{pN/nm}$（远低于脂膜破裂极限 $\sim 10\,\mathrm{pN/nm}$），通道迅速转为高概率开放（$>90\%$）泄压，防止细胞胀裂。
+\end{enumerate}
+\takeaway 单位检验极其重要：$[\tau] = \mathrm{pN/nm}$，$[\Delta A] = \mathrm{nm}^2$，二者乘积 $[\tau\Delta A] = \mathrm{pN\cdot nm}$，直接除以 $\kBT = 4.1\,\mathrm{pN\cdot nm}$ 即得无量纲指数！
+\end{examplebox}
+
+\subsection[电压门控钠通道与信号转导中的耦合两态 {[◆概念]}]{电压门控钠通道与信号转导中的耦合两态\conceptkey}
+
+单通道膜片钳实验直接记录到了单个电压门控 $\mathrm{Na}^+$ 通道在关闭（$0\,\mathrm{pA}$）与开放（约 $-2\,\mathrm{pA}$）之间离散跳变的电流轨迹（图~\ref{fig:ch08_na_channel}）：改变膜电位 $V$ 并不改变单次开放的电流幅度，而是剧烈改变通道停留在开放态的时间分数 $\popen$，完美印证了统计力学两态图景。
+
+\pbfig[0.84\linewidth]{figures/L08/L08_p13_f06.png}{单个电压门控 $\mathrm{Na}^+$ 通道的膜片钳记录（改编自 PBoC 第\,2\,版图\,7.2，原据 Keller 等 1986）。(A) 通道电流在闭态与开态之间随机闪烁；(B) 随膜电位从 $-125\,\mathrm{mV}$ 去极化至 $-85\,\mathrm{mV}$，通道停留在开态的时间比例急剧上升，右列为拟合的 $\varepsilon_{\mathrm{open}} - \varepsilon_{\mathrm{closed}}$（以 $\kBT$ 计）；(C) 开放概率 $\popen$ 随电压变化的 S 型门控曲线。}{fig:ch08_na_channel}
+
+\begin{examplebox}[课堂练习 8.1：电压门控钠通道的门控电荷估算（L8 Ex 5.1）]
+\prob 根据图~\ref{fig:ch08_na_channel}(B) 中不同电压下拟合得到的有效能量差 $\Delta\varepsilon(V) = \varepsilon_{\mathrm{open}} - \varepsilon_{\mathrm{closed}}$（单位 $\kBT$）：
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+施加电压 $V$（$\mathrm{mV}$） & $-125$ & $-105$ & $-95$ & $-85$ \\
+\midrule
+$\Delta\varepsilon(V)$（$\kBT$） & $3.24$ & $1.14$ & $0.05$ & $-1.27$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}[label=(\alph*)]
+  \item 利用 $\popen = (1 + \ee^{\Delta\varepsilon/(\kBT)})^{-1}$ 计算每个电压下的开放概率 $\popen$。
+  \item 从 $-125\,\mathrm{mV}$ 到 $-85\,\mathrm{mV}$，有效能量差每变化 $10\,\mathrm{mV}$ 改变多少 $\kBT$？
+  \item 利用室温下 $\kBT/e \approx 25\,\mathrm{mV}$，估算通道打开时等效跨膜移动的门控电荷 $q$（以基本电荷 $e$ 为单位）。
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 逐点代入 $\popen = (1 + \ee^{\Delta\varepsilon/(\kBT)})^{-1}$：
+  \begin{itemize}
+    \item $V = -125\,\mathrm{mV}$：$\popen = (1 + \ee^{3.24})^{-1} \approx 0.038$；
+    \item $V = -105\,\mathrm{mV}$：$\popen = (1 + \ee^{1.14})^{-1} \approx 0.242$；
+    \item $V = -95\,\mathrm{mV}$：$\popen = (1 + \ee^{0.05})^{-1} \approx 0.488$；
+    \item $V = -85\,\mathrm{mV}$：$\popen = (1 + \ee^{-1.27})^{-1} \approx 0.781$。
+  \end{itemize}
+  \item 电压增加 $\Delta V = (-85) - (-125) = +40\,\mathrm{mV}$ 时，能量差下降了 $3.24 - (-1.27) = 4.51\,\kBT$，平均每 $10\,\mathrm{mV}$ 降低约 $1.13\,\kBT$。
+  \item 由两态电压门控关系 $-\Delta(\Delta\varepsilon) = q \Delta V$，因 $e\Delta V = 40\,\mathrm{meV} \approx \dfrac{40}{25}\,\kBT = 1.6\,\kBT$，故
+  \[
+    q \approx \frac{4.51\,\kBT}{1.6\,\kBT / e} \approx 2.8\,e \approx 3\,e.
+  \]
+  即等效约 $3$ 个基本电荷跨越跨膜电场移动。（注：真实电压门控 $\mathrm{Na}^+$ 通道由四个结构域协同移动约 $10\text{--}12\,e$ 门控电荷；单步两态拟合低估了总门控电荷，但准确捕捉了电场做功耦合构象能差的物理本质。）
+\end{enumerate}
+\takeaway 记住室温热电压 $\kBT/e \approx 25\,\mathrm{mV}$！这是连接神经电生理学（毫伏）与分子热力学（$\kBT$）的核心换算常数。
+\end{examplebox}
+
+除了受力学张力和跨膜电压调控，细胞信号转导中最常见的机制是将\textbf{两个二值状态变量相互耦合}。例如蛋白质\textbf{磷酸化变构}：令 $\sigma_S \in \{0,1\}$ 表示蛋白质处于失活/激活构象，$\sigma_P \in \{0,1\}$ 表示是否带磷酸基团。磷酸基团携带的负电荷通过静电相互作用特异性稳定激活态，引入耦合项 $(I_2 - I_1)\sigma_S\sigma_P$（教材典型数值：无磷酸化时激活代价 $\varepsilon \approx 5\,\kBT$，磷酸化耦合 $I_2 - I_1 \approx -10\,\kBT$，使活性骤增约 $150$ 倍）。细菌约 30 对\term{双组分信号系统}{two-component systems}（跨膜传感器激酶结合胞外信号 $\to$ 自磷酸化 $\to$ 转移磷酸基团给胞内响应调节蛋白 $\to$ 调节蛋白结合 DNA 启动子）本质上就是一串级联的两态状态-权重开关！
+
+\FloatBarrier
+\section[吉布斯分布与多位点协同：二聚体玩具模型 {[★必会]}]{吉布斯分布与多位点协同：二聚体玩具模型\mustknow[必会·方法4进阶]}
+\label{sec:ch08_gibbs_dimoglobin}
+
+\subsection{开放体系的吉布斯分布与结合多项式}
+
+当一个大分子（如拥有多个氧结合位点的血红蛋白）浸泡在配体溶液中，既与溶液交换能量，又与溶液交换可变数量的配体分子 $N_i$ 时，将“大分子 $+$ 溶液储库”合为孤立系并把储库熵同时对能量 $E_i$ 与粒子数 $N_i$ 作一阶泰勒展开（利用 $\partial S_r/\partial E_r = 1/T$ 与 $\partial S_r/\partial N_r = -\mu/T$），即得开放小系统的\term{吉布斯分布}{Gibbs distribution}（统计物理中也称巨正则分布）：
+
+\begin{keyformula}[吉布斯分布（巨正则分布）与结合多项式]
+大分子处于能量为 $E_i$、结合了 $N_i$ 个配体的微观态 $i$ 的概率为：
+\begin{equation}
+  p_i = \frac{\ee^{-\beta(E_i - N_i \mu)}}{Z}, \qquad
+  Z = \sum_{i} \ee^{-\beta(E_i - N_i \mu)},
+  \label{eq:ch08_gibbs_dist}
+\end{equation}
+其中 $\mu = \mu_0 + \kBT\ln(c/c_0)$ 是溶液中游离配体的化学势。每结合一个配体，其相对统计权重就获得一个正比于游离配体浓度的无量纲因子：
+\begin{equation}
+  x \equiv \ee^{-\beta(\varepsilon_b - \mu)} = \frac{c}{c_0}\,\ee^{-\beta\Delta\varepsilon} = \frac{c}{K_d}
+  \quad\text{（气体配体写为 } x = \frac{p_{\mathrm{O}_2}}{K}\text{）}.
+  \label{eq:ch08_ligand_fugacity}
+\end{equation}
+于是配分函数可直接写为关于 $x$ 的\term{结合多项式}{binding polynomial} $Z(x) = \sum_{\mathrm{states}} w_{\mathrm{state}}\, x^{N_{\mathrm{state}}}$，平均结合配体数有一个极其优雅的对数求导公式：
+\begin{equation}
+  \langle N \rangle = \frac{\sum_{\mathrm{states}} N_{\mathrm{state}}\, w_{\mathrm{state}}\, x^{N_{\mathrm{state}}}}{Z(x)}
+  = x\,\frac{\dd \ln Z}{\dd x}.
+  \label{eq:ch08_n_from_z}
+\end{equation}
+\end{keyformula}
+
+检验最简单的单位点情形：$Z = 1 + x$，则 $\langle N \rangle = x \cdot \dfrac{1}{1+x} = \dfrac{x}{1+x}$，精确还原朗缪尔等温线！
+
+\subsection[基准对照：四个全同独立位点为何不能提高陡度？ {[★必会]}]{基准对照：四个全同独立位点为何不能提高陡度？\mustknow[概念题高频]}
+
+人血红蛋白（Hemoglobin, Hb）是由 $\alpha_2\beta_2$ 四个亚基组成的四聚体，每个亚基各含一个与肌红蛋白结构相似的血红素口袋，总共可结合 $4$ 个 $\mathrm{O}_2$（单个红细胞内约含 $2.7 \times 10^8$ 个血红蛋白分子）。
+
+首先问一个基准问题：如果血红蛋白的 $4$ 个氧结合位点彼此\textbf{完全独立}（互不影响），饱和曲线会变陡吗？令单个位点在氧分压 $p_{\mathrm{O}_2}$ 下的无量纲因子为 $x = p_{\mathrm{O}_2}/P_{50}$，单位点占据概率为 $p_1 = x/(1+x)$。四个独立位点的配分函数因独立乘法规则为 $Z = (1 + x)^4$，利用式~\eqref{eq:ch08_n_from_z} 立得：
+\begin{equation}
+  \langle N \rangle = x \frac{\dd}{\dd x}\big[4\ln(1+x)\big] = 4\,\frac{x}{1+x} = 4 p_1,
+  \qquad
+  Y \equiv \frac{\langle N \rangle}{4} = p_1 = \frac{x}{1+x}.
+  \label{eq:ch08_4_indep}
+\end{equation}
+\textbf{深刻结论}：把四个完全独立的位点组装在一起，虽然将总载氧容量扩大了 $4$ 倍，但\textbf{归一化饱和度 $Y$ 的曲线形状与单个位点丝毫不差}，依然需要 $81$ 倍的氧分压才能从 $10\%$ 升至 $90\%$！然而，真实实验测得的血红蛋白氧结合曲线（早在 1904 年由 Christian Bohr 发现）在同样的半饱和氧分压 $P_{50}$ 下，比独立四位点曲线陡峭得多——这证明四个位点之间必然存在\term{正协同性}{positive cooperativity}。
+
+\subsection[二聚体玩具模型（Dimoglobin）：耦合能 $J$ 与相互作用因子 $\omega$ {[★必会]}]{二聚体玩具模型（Dimoglobin）：耦合能 $J$ 与相互作用因子 $\omega$\mustknow}
+
+为了看清协同性在状态-权重表里的微观面貌，我们构造一个仅有两个等价氧结合位点（$\sigma_1, \sigma_2 \in \{0,1\}$）的假想“二聚血红蛋白”（Dimoglobin），其能量函数包含位点间相互作用能 $J$：
+\begin{equation}
+  E(\sigma_1, \sigma_2) = \varepsilon(\sigma_1 + \sigma_2) + J\sigma_1\sigma_2.
+  \label{eq:ch08_dimoglobin_E}
+\end{equation}
+当 $J < 0$ 时，两个位点同时结合氧会额外获得 $|J|$ 的稳定化能量（$E(\text{两氧}) \neq E(\text{首氧}) + E(\text{次氧})$），即\textbf{第二个 $\mathrm{O}_2$ 比第一个结合得更紧}（正协同）。令单一位点因子 $x = p_{\mathrm{O}_2}/K$，写出完整的状态-权重表：
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+状态 & 结合数 $N$ & 简并方式数 & 吉布斯权重 \\
+\midrule
+空置（Empty: $00$） & $0$ & $1$ & $1$ \\
+单结合（Half-filled: $10, 01$） & $1$ & $2$ & $2x$ \\
+双结合（Full: $11$） & $2$ & $1$ & $\omega x^2 = x^2 \ee^{-\beta J}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+其中记双占态的\term{相互作用（耦合）因子}{cooperativity / interaction factor}为 $\omega \equiv \ee^{-\beta J} = \ee^{-J/(\kBT)}$（$\omega = 1$ 对应独立位点，$\omega > 1$ 即 $J < 0$ 为正协同，$\omega < 1$ 即 $J > 0$ 为负协同）。由此立即写出配分函数、平均结合氧数与归一化平均占据比例 $\theta(x) = Y(x) = \langle N \rangle / 2$：
+\begin{equation}
+  Z(x) = 1 + 2x + \omega x^2,
+  \qquad
+  \langle N \rangle = x\frac{\dd\ln Z}{\dd x} = \frac{2x + 2\omega x^2}{1 + 2x + \omega x^2},
+  \qquad
+  Y(x) = \theta(x) = \frac{x + \omega x^2}{1 + 2x + \omega x^2}.
+  \label{eq:ch08_dimoglobin_Y}
+\end{equation}
+易验其半占据点（$\theta = 1/2$）恰好位于 $x = 1/\sqrt{\omega}$：$\omega$ 越大，曲线中段越陡，且半占据点同步向低浓度移动。
+
+\pbfig[0.82\linewidth]{figures/L08/L08_p25_f10.png}{二聚体模型（Dimoglobin）中空态 $p_0$、半满态 $p_1$ 与全满态 $p_2$ 随氧分压的变化（$K \approx 5\,\mathrm{mmHg}$）。左：无相互作用（$J = 0$）时，中等氧分压下高达 $50\%$ 的分子停留在单结合中间态 $p_1$；右：强正协同（$J = -5\,\kBT$）时，单结合中间态被强烈压制，分子呈现“要么全空、要么全满”的陡峭切换！}{fig:ch08_dimoglobin}
+
+图~\ref{fig:ch08_dimoglobin} 揭示了正协同让结合曲线变陡的根本奥秘：\textbf{负的耦合能 $J < 0$ 极大地放大了全满态权重，通过增大总配分函数 $Z$ 强烈压制了半满中间态 $p_1$ 的存在概率}，迫使分子群体在极窄的浓度窗口内直接从全空（$N=0$）跃迁到全满（$N=2$）！
+
+\begin{examplebox}[课堂练习 8.2：手算二聚血红蛋白与正/负协同性（L8 Ex 5.2）]
+\prob 在二聚体模型中，取无量纲氧分压 $x = c/K = 1$（即恰等于单位点解离常数 $K$）。
+\begin{enumerate}[label=(\alph*)]
+  \item 无相互作用 $J = 0$ 时，计算 $Z$、$p_0$、$p_1$、$p_2$ 及平均结合数 $\langle N \rangle$。
+  \item 正协同 $J = -2.3\,\kBT$（使 $\ee^{-\beta J} \approx 10$）时，重新计算上述各量。
+  \item 单结合态自身的能量（及权重 $2x = 2$）并未发生任何改变，为什么在 (b) 中 $p_1$ 却大幅缩水？
+  \item 如果耦合能为正（$J > 0$），物理上意味着什么？此时结合曲线形状有何特征？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item $J = 0, x = 1$ 时：三类状态权重分别为 $1, 2, 1$，故 $Z = 1 + 2 + 1 = 4$。
+  \[
+    p_0 = \frac{1}{4} = 0.25, \qquad p_1 = \frac{2}{4} = 0.50, \qquad p_2 = \frac{1}{4} = 0.25,
+    \qquad \langle N \rangle = \frac{0\cdot 1 + 1\cdot 2 + 2\cdot 1}{4} = 1.00.
+  \]
+  \item $J = -2.3\,\kBT, x = 1$ 时：全满态权重暴增至 $1^2 \times 10 = 10$，故 $Z = 1 + 2 + 10 = 13$。
+  \[
+    p_0 = \frac{1}{13} \approx 0.077, \qquad p_1 = \frac{2}{13} \approx 0.154, \qquad p_2 = \frac{10}{13} \approx 0.769,
+    \qquad \langle N \rangle = \frac{2 + 20}{13} \approx 1.69.
+  \]
+  \item 因为玻尔兹曼概率是\textbf{相对份额}（$p_1 = w_1/Z$）。虽然单结合态的权重保持 $2$ 不变，但双结合态权重膨胀了 $10$ 倍，把分母配分函数 $Z$ 从 $4$ 推高至 $13$，从而挤压了 $p_0$ 和 $p_1$ 在总群体中的占比。
+  \item $J > 0$ 代表\term{负协同性}{negative cooperativity}（例如两个配体带同种电荷产生静电排斥，或空间位阻冲突）：第一个配体结合后反而削弱了第二个配体的亲和力。此时双结合态被压制、半满态 $p_1$ 占据极宽的浓度区间，结合曲线变得比单位点更加\textbf{平缓}，在 $\langle N \rangle \approx 1$（$Y \approx 0.5$）附近出现明显平台。
+\end{enumerate}
+\takeaway 再次印证配分函数 $Z$ 的“跷跷板”逻辑：正协同压制中间态使曲线变陡，负协同放大中间态使曲线变缓。
+\end{examplebox}
+
+\FloatBarrier
+\section[希尔方程、希尔图与血红蛋白的输氧生理学 {[★必会]}]{希尔方程、希尔图与血红蛋白的输氧生理学\mustknow[必会·剂量响应]}
+\label{sec:ch08_hill_oxygen}
+
+\subsection[从“全或无”极限到希尔方程与希尔图 {[★必会]}]{从“全或无”极限到希尔方程与希尔图\mustknow}
+
+在二聚体模型中，如果正协同非常强（$-\beta J \gg 1$），中间态 $p_1$ 几乎完全消失，配分函数中只剩下空态（权重 $1$）与全满态（权重 $x^2 \ee^{-\beta J}$）：
+\[
+  Y = \frac{\langle N \rangle}{2} \simeq \frac{x^2 \ee^{-\beta J}}{1 + x^2 \ee^{-\beta J}}
+  = \frac{(p_{\mathrm{O}_2}/K_H)^2}{1 + (p_{\mathrm{O}_2}/K_H)^2},
+\]
+其中 $K_H \equiv K\,\ee^{\beta J/2}$ 是使 $Y = 1/2$ 的有效半饱和分压。推广到一个拥有 $m$ 个位点的理想“全或无（all-or-none）”同步结合模型，全满态携带 $m$ 个配体因子，即得 $Y = (c/K_H)^m / [1 + (c/K_H)^m]$。
+
+在真实生物大分子中，中间占据态并不会完全消失，因此 1910 年 Archibald Hill 提出将指数放松为一个连续拟合参数 $n_H$（称为\term{希尔系数}{Hill coefficient}），这就是著名的\term{希尔方程}{Hill equation}：
+
+\begin{keyformula}[希尔方程（Hill Equation）与希尔图（Hill Plot）]
+\begin{equation}
+  Y(c) = \frac{c^{n_H}}{c^{n_H} + K_H^{n_H}} = \frac{(c/K_H)^{n_H}}{1 + (c/K_H)^{n_H}}
+  \quad\Longleftrightarrow\quad
+  \frac{Y}{1 - Y} = \left(\frac{c}{K_H}\right)^{n_H}.
+  \label{eq:ch08_hill}
+\end{equation}
+对等式右端取对数，得到线性化的\term{希尔图}{Hill plot}关系：
+\begin{equation}
+  \log\!\left(\frac{Y}{1 - Y}\right) = n_H \log c - n_H \log K_H.
+  \label{eq:ch08_hill_plot}
+\end{equation}
+更一般地，对任意真实结合曲线，在半饱和点附近定义的局部希尔系数为对数优势比斜率：
+\[
+  n_H \equiv \left.\frac{\dd \ln[Y/(1-Y)]}{\dd \ln c}\right|_{Y = 1/2}.
+\]
+\begin{itemize}
+  \item $n_H = 1$：无协同性（退化为单点朗缪尔等温线）；
+  \item $n_H > 1$：正协同性（曲线比单点更陡），且对含 $m$ 个位点的热力学结合模型通常满足 $1 < n_H \le m$（人血红蛋白 $m = 4$，实验测得 $n_H \approx 2.8$）；
+  \item $n_H < 1$：负协同性（或多种不同亲和力独立位点的混合）。
+\end{itemize}
+\end{keyformula}
+
+\begin{examplebox}[课堂练习 8.3：希尔开关有多陡？（L8 Ex 5.3）]
+\prob 对希尔函数 $Y = \dfrac{(c/K)^{n}}{1 + (c/K)^n}$：
+\begin{enumerate}[label=(\alph*)]
+  \item 证明 $\dfrac{Y}{1 - Y} = \left(\dfrac{c}{K}\right)^n$。如果以 $\log c$ 为横轴、$\log[Y/(1-Y)]$ 为纵轴作图，你会得到什么图形？
+  \item 推导从 $10\%$ 饱和升至 $90\%$ 饱和所需的浓度比 $c_{90}/c_{10}$，并计算 $n = 1, 2, 4$ 时的数值。
+  \item 人血红蛋白的希尔系数 $n \approx 2.8$，求其 $c_{90}/c_{10}$，并与第\,\ref{ch:boltzmann}\,章单位点的 $81$ 倍比较。
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 由 $1 - Y = \dfrac{1}{1 + (c/K)^n}$，直接相除即得 $\dfrac{Y}{1 - Y} = \left(\dfrac{c}{K}\right)^n$。两边取对数：
+  \[
+    \log\!\left(\frac{Y}{1 - Y}\right) = n\log c - n\log K.
+  \]
+  在希尔图中这是一条\textbf{斜率为 $n$}、横截距为 $\log K$ 的直线。
+  \item 当 $Y = 0.1$ 时，$\dfrac{Y}{1-Y} = \dfrac{1}{9} = (c_{10}/K)^n \implies c_{10} = K \cdot 9^{-1/n}$；
+  当 $Y = 0.9$ 时，$\dfrac{Y}{1-Y} = 9 = (c_{90}/K)^n \implies c_{90} = K \cdot 9^{+1/n}$。
+  两式相除得普适的\textbf{开关宽度公式}：
+  \begin{equation}
+    \frac{c_{90}}{c_{10}} = 81^{1/n}.
+    \label{eq:ch08_81_rule}
+  \end{equation}
+  代入 $n = 1, 2, 4$：分别得 $81^1 = 81$、$81^{1/2} = 9$、$81^{1/4} = 3$！
+  \item 对血红蛋白 $n \approx 2.8$：
+  \[
+    \frac{c_{90}}{c_{10}} = 81^{1/2.8} = \exp\!\left(\frac{\ln 81}{2.8}\right) = \exp\!\left(\frac{4.394}{2.8}\right) \approx \ee^{1.569} \approx 4.80.
+  \]
+  仅需约 $4.8$ 倍的氧分压变化，血红蛋白就能跨越 $10\% \to 90\%$ 饱和度，远胜于单位点的 $81$ 倍！
+\end{enumerate}
+\takeaway 牢记 $c_{90}/c_{10} = 81^{1/n}$——这是从实验结合曲线肉眼秒估希尔系数 $n$ 的超级利器（见下文 HW3 Part C1）！
+\end{examplebox}
+
+\begin{examplebox}[总复习经典例题：读剂量响应曲线——区分水平移动 $K$ 与陡峭程度 $n$]
+\prob 考虑希尔剂量响应函数 $\theta(c) = \dfrac{(c/K)^n}{1 + (c/K)^n}$（$0 < \theta < 1$）：
+\begin{enumerate}[label=(\alph*)]
+  \item 由给定响应水平 $\theta$ 反解配体浓度 $c$，并证明从响应水平 $\theta_1$ 升至 $\theta_2$ 所需的浓度比满足
+  \[
+    \frac{c_2}{c_1} = \left[\frac{\theta_2(1 - \theta_1)}{\theta_1(1 - \theta_2)}\right]^{1/n}.
+  \]
+  \item 取四分之一响应（$\theta_1 = 1/4$）到四分之三响应（$\theta_2 = 3/4$），写出 $c_1, c_2$ 的表达式，并比较 $n = 1$ 与 $n = 2$ 时的浓度倍数 $c_2/c_1$。
+  \item 说明改变参数 $K$ 与增大参数 $n$ 对剂量响应曲线分别产生何种几何影响。
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 由 $\theta = \dfrac{(c/K)^n}{1 + (c/K)^n}$ 整理得 $\dfrac{\theta}{1 - \theta} = \left(\dfrac{c}{K}\right)^n$，反解即得：
+  \[
+    c = K\left(\frac{\theta}{1 - \theta}\right)^{1/n}.
+  \]
+  将两个响应水平 $\theta_1, \theta_2$ 对应的浓度 $c_1, c_2$ 相除，半响应常数 $K$ 精确消去：
+  \[
+    \frac{c_2}{c_1} = \left[\frac{\theta_2 / (1 - \theta_2)}{\theta_1 / (1 - \theta_1)}\right]^{1/n}
+    = \left[\frac{\theta_2(1 - \theta_1)}{\theta_1(1 - \theta_2)}\right]^{1/n}.
+  \]
+  \item 代入 $\theta_1 = 1/4$（优势比 $1/3$）与 $\theta_2 = 3/4$（优势比 $3$），得：
+  \[
+    c_1 = K \cdot 3^{-1/n}, \qquad c_2 = K \cdot 3^{1/n}, \qquad \frac{c_2}{c_1} = 9^{1/n}.
+  \]
+  对比结果如下表：
+  \begin{center}
+  \begin{tabular}{@{}ccc@{}}
+  \toprule
+  希尔指数 $n$ & 半响应浓度 $c_{1/2}$ & 从 $\theta = 1/4$ 到 $3/4$ 的浓度倍数 $c_2/c_1$ \\
+  \midrule
+  $1$ & $K$ & $9$ \\
+  $2$ & $K$ & $3$ \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  \item \textbf{几何意义}：在对数浓度坐标轴上，任意两个固定响应水平之间的横向宽度 $\ln(c_2/c_1)$ 仅由 $n$ 决定。改变 $K$ 会让 $c_1$ 与 $c_2$ 按相同比例同步移动（整条曲线左右平移、形状不变）；而增大 $n$ 会把相同的响应变化压缩到更窄的浓度窗口内（曲线变得更陡峭）。
+\end{enumerate}
+\takeaway 读剂量响应图时，先确认横轴是线性浓度还是对数浓度；牢记“$K$ 定位置、$n$ 定陡度”，且希尔指数 $n$ 是刻画曲线陡峭程度的唯象指数，通常不能直接等同于分子的真实结合位点数！
+\end{examplebox}
+
+\subsection[为什么血红蛋白必须协同？氧气运输的定量生理学 {[◆概念]}]{为什么血红蛋白必须协同？氧气运输的定量生理学\conceptkey}
+
+现在我们可以定量回答第\,\ref{ch:boltzmann}\,章的终极生理学问题：肺泡氧分压约 $100\,\mathrm{mmHg}$，静息外周组织约 $40\,\mathrm{mmHg}$，剧烈运动肌肉可降至 $20\,\mathrm{mmHg}$——肺与组织之间的氧分压仅仅相差 $2.5$ 到 $5$ 倍！一个理想的血液输氧载体必须在 $100\,\mathrm{mmHg}$ 接近满载，同时在 $20\text{--}40\,\mathrm{mmHg}$ 之间陡峭卸载（图~\ref{fig:ch08_oxygen_delivery}）。
+
+\pbfig[0.72\linewidth]{figures/L08/L08_p32_f12.png}{肌红蛋白（绿实线，$K_d = 0.67\,\mathrm{mmHg}$）、假想匹配半饱和分压的单位点蛋白（蓝虚线，$K_d = 26\,\mathrm{mmHg}$）与血红蛋白（红实线，希尔模型 $P_{50} = 26\,\mathrm{mmHg}, n = 2.8$）的氧饱和与输氧能力比较。阴影区为组织氧分压范围（$20\text{--}40\,\mathrm{mmHg}$），竖直虚线为肺泡氧分压（$100\,\mathrm{mmHg}$）。}{fig:ch08_oxygen_delivery}
+
+\begin{examplebox}[HW3 Part B2 与课堂热身：谁能胜任氧气运输？]
+\prob （作业 HW3 Part B2）肌红蛋白为单结合位点蛋白，$K_d = 0.67\,\mathrm{mmHg}$；血红蛋白用希尔函数描述，$P_{50} = 26\,\mathrm{mmHg}, n = 2.8$。
+\begin{enumerate}[label=(\alph*)]
+  \item 分别计算两种蛋白在肺部（$100\,\mathrm{mmHg}$）、静息组织（$40\,\mathrm{mmHg}$）以及运动组织（$20\,\mathrm{mmHg}$）中的氧饱和度 $Y$。
+  \item 计算每种蛋白在两种组织条件下各释放了占其\textbf{最大载氧容量}的多少比例（$\Delta Y = Y(100) - Y(p_{\mathrm{tissue}})$）？
+  \item 对一个假想的、具有与血红蛋白相同半饱和分压（$K_d = 26\,\mathrm{mmHg}$）的\textbf{单结合位点蛋白}，重复 (a) 和 (b)。
+  \item 用两到三句话总结：协同性实现了什么仅靠调节 $K_d$ 绝对无法做到的生理功能？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)\text{--}(c)]
+  \item 三个模型的饱和公式分别为：
+  \[
+    Y_{\mathrm{Mb}}(p) = \frac{p}{p + 0.67}, \qquad
+    Y_{\mathrm{Hb}}(p) = \frac{p^{2.8}}{p^{2.8} + 26^{2.8}} = \frac{1}{1 + (26/p)^{2.8}}, \qquad
+    Y_{\mathrm{one}}(p) = \frac{p}{p + 26}.
+  \]
+  逐一代入 $p = 100, 40, 20\,\mathrm{mmHg}$ 并计算相对最大容量的释氧份额 $\Delta Y_{40} = Y(100) - Y(40)$ 与 $\Delta Y_{20} = Y(100) - Y(20)$，结果汇总如下表：
+  \begin{center}
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+  \toprule
+  模型 & $Y(100)$ & $Y(40)$ & $Y(20)$ & $\Delta Y_{40}$（静息） & $\Delta Y_{20}$（运动） \\
+  \midrule
+  肌红蛋白（$K_d = 0.67\,\mathrm{mmHg}$） & $99.33\%$ & $98.35\%$ & $96.76\%$ & $0.98\%$ & $2.58\%$ \\
+  血红蛋白（$P_{50} = 26\,\mathrm{mmHg}, n = 2.8$） & $97.75\%$ & $76.96\%$ & $32.42\%$ & $20.79\%$ & $65.33\%$ \\
+  假想单位点（$K_d = 26\,\mathrm{mmHg}$） & $79.37\%$ & $60.61\%$ & $43.48\%$ & $18.76\%$ & $35.89\%$ \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  （注：课堂讲义中若取中等组织分压 $30\,\mathrm{mmHg}$，血红蛋白释氧约 $38\%$，假想单位点约 $26\%$，肌红蛋白仅约 $1.5\%$，结论完全一致。）
+  \item \textbf{物理结论（d）}：正协同性把结合曲线在肺部与组织氧分压之间压窄、变陡，使血红蛋白得以\textbf{同时兼顾两个矛盾目标}——在肺部（$100\,\mathrm{mmHg}$）几乎完全满载（$97.8\%$），而在缺氧运动肌肉（$20\,\mathrm{mmHg}$）中一口气卸载高达 $65.3\%$ 的最大载氧量！相反，若仅仅调高单结合位点的 $K_d$（如调至 $26\,\mathrm{mmHg}$），只能在对数轴上平移一条宽达 $81$ 倍的平缓双曲线：为了在组织中多放氧，就不得不牺牲肺部的满载率（跌至 $79.4\%$），且在运动肌肉中释放量仍不足血红蛋白的一半（仅 $35.9\%$）。
+\end{enumerate}
+\takeaway 注意审题细节：“占最大容量的释放比例”是 $\Delta Y = Y(100) - Y(p_{\mathrm{tissue}})$，而非 $\Delta Y / Y(100)$。血红蛋白之所以被称为“分子肺”，核心就在 $20\text{--}40\,\mathrm{mmHg}$ 这一陡峭的生理响应悬崖！
+\end{examplebox}
+
+\pbfig[0.74\linewidth]{figures/HW3/binding_curves.png}{三种蛋白 A、B、C 与同一种配体的平衡结合曲线（HW3 Part C1）。横轴为对数坐标的游离配体浓度（$\mu\mathrm{M}$），纵轴为归一化占据分数 $Y$。}{fig:hw3_binding_curves}
+
+\begin{examplebox}[HW3 Part C1：从结合曲线直接读取 $K_d$、希尔系数与结合能差]
+\prob （作业 HW3 Part C1）图~\ref{fig:hw3_binding_curves} 展示了三种受体蛋白 A、B、C 结合同一种配体的饱和曲线。请回答（浓度均须附单位）：
+\begin{enumerate}[label=(\alph*)]
+  \item 读出每条曲线的半饱和浓度 $c_{1/2}$。
+  \item 哪一条曲线的 $10\%\text{--}90\%$ 过渡区间最窄？这说明什么？
+  \item 对曲线 C，读出 $c_{10}$ 与 $c_{90}$，利用公式 $c_{90}/c_{10} = 81^{1/n}$ 估算其希尔系数 $n$。
+  \item 已知 A 和 B 各自只有一个结合位点。哪一个结合得更紧密？其有效结合自由能比另一个低多少 $\kBT$？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 沿纵轴 $Y = 0.5$ 作水平线，在对数横轴上读取三条曲线的交点：
+  \[
+    c_{1/2,\mathrm{A}} \approx 1\,\mu\mathrm{M}, \qquad
+    c_{1/2,\mathrm{C}} \approx 10\,\mu\mathrm{M}, \qquad
+    c_{1/2,\mathrm{B}} \approx 30\,\mu\mathrm{M}.
+  \]
+  \item \textbf{曲线 C} 的 $10\%\text{--}90\%$ 区间在对数浓度轴上最窄，表明其占据率对配体浓度变化最为敏感（过渡最陡），即具有最大的希尔系数 $n > 1$，符合\textbf{正协同多位点结合}特征（注：仅凭静态结合曲线本身不能唯一确定具体分子机制，如 MWC 还是顺序变构）。
+  \item 在图~\ref{fig:hw3_binding_curves} 中对曲线 C 分别读取 $Y = 0.1$ 与 $Y = 0.9$ 处的浓度：
+  \[
+    c_{10} \approx 3.3\,\mu\mathrm{M}, \qquad c_{90} \approx 30\,\mu\mathrm{M}.
+  \]
+  因此浓度比 $\dfrac{c_{90}}{c_{10}} \approx \dfrac{30}{3.3} \approx 9.1$，反解希尔系数：
+  \[
+    n = \frac{\ln 81}{\ln(c_{90}/c_{10})} \approx \frac{4.394}{\ln 9.1} \approx \frac{4.394}{2.208} \approx 1.99 \approx 2.
+  \]
+  （反算校验：当 $n = 2$ 且 $c_{1/2} = 10\,\mu\mathrm{M}$ 时，$c_{10} = 10/3 \approx 3.33\,\mu\mathrm{M}$，$c_{90} = 10 \times 3 = 30\,\mu\mathrm{M}$，与读图精确吻合！）
+  \item 对单结合位点蛋白，$K_d = c_{1/2}$。因为 $K_{d,\mathrm{A}} \approx 1\,\mu\mathrm{M} < K_{d,\mathrm{B}} \approx 30\,\mu\mathrm{M}$，所以 \textbf{A 结合得更紧密}。在相同参考浓度 $c_0$ 下，两者的有效结合自由能之差为：
+  \[
+    \Delta\varepsilon_{\mathrm{B}} - \Delta\varepsilon_{\mathrm{A}}
+    = \kBT \ln\!\left(\frac{K_{d,\mathrm{B}}}{K_{d,\mathrm{A}}}\right)
+    \approx \kBT \ln 30 \approx 3.40\,\kBT.
+  \]
+  即 A 的有效结合自由能比 B 更低（更有利）约 $3.4\,\kBT$（室温下约 $2.0\,\mathrm{kcal/mol}$ 或 $8.5\,\mathrm{kJ/mol}$）。
+\end{enumerate}
+\takeaway 曲线 A 和 B 在半对数图上完全平行（均跨越 $81$ 倍宽度，$n=1$），只有横向平移反映 $K_d$（即 $\Delta\varepsilon$）的差异；曲线 C 明显更陡，一眼即可识别为正协同开关！
+\end{examplebox}
+
+\FloatBarrier
+\section[MWC 协同变构模型：构象转换如何涌现协同性 {[◆概念]}]{MWC 协同变构模型：构象转换如何涌现协同性\conceptkey[构象选择必会·展开拓展]}
+\label{sec:ch08_mwc}
+
+希尔方程优雅地量化了结合曲线的中点与陡度，但它只是一个\textbf{经验拟合公式}——它并未回答那个令结构生物学家困惑数十年的分子之谜：在血红蛋白四聚体中，四个血红素铁原子彼此相距约 $2.5\,\mathrm{nm}$，氧气分子之间根本碰不到面，\textbf{它们究竟是如何隔空“通话”的？}（Pauling 对相互作用模型和 Adair 逐步常数模型虽可拟合实验数据，但同样只是将未知耦合塞进经验参数里。）
+
+1965 年，Jacques Monod、Jeffries Wyman 与 Jean-Pierre Changeux 提出了物理生物学史上最光辉的统计力学模型之一——\term{MWC 协同变构模型}{Monod--Wyman--Changeux concerted allosteric model}。X 射线晶体学证实，脱氧血红蛋白（PDB \texttt{2DN2}）与氧合血红蛋白（PDB \texttt{2DN1}）的四级结构存在显著的亚基相对转动。MWC 模型正是用两条极其简洁的物理公设，将这一集体构象变化转化为精确的状态-权重表：
+\begin{enumerate}
+  \item \textbf{共享全局构象（协同转换）}：整个寡聚蛋白作为一个整体，只能处于两种对称的四级构象之一——低亲和力的\term{紧张态}{T (tense) state}（解离常数 $K_T$ 较大）或高亲和力的\term{松弛态}{R (relaxed) state}（解离常数 $K_R < K_T$）。在无配体时，蛋白自身偏爱 T 态。
+  \item \textbf{构象内位点独立}：一旦锁定在 T 态（或 R 态）内部，\textbf{所有 $n$ 个结合位点彼此完全独立}，没有任何显式的位点间相互作用能 $J$！
+\end{enumerate}
+
+令人拍案叫绝的是，无需任何直接的“位点-位点力”，正协同性就会自动涌现：低氧下几乎所有分子都在低亲和力的 T 态；随着氧分压升高，每结合一个 $\mathrm{O}_2$，由于 R 态结合氧在能量上比 T 态更有利，R 态群体的统计权重就被指数级放大，迫使整个四聚体群体集体“翻转”到高亲和力的 R 态——从而抬高了其余尚未结合空位点的表观亲和力！
+
+\subsection[MWC 模型的完整状态-权重逐步推导 {[○拓展]}]{MWC 模型的完整状态-权重逐步推导\optread[构象比必会·展开拓展]}
+
+为了彻底掌握 MWC 模型，我们先从两结合位点（$n = 2$）手写完整状态-权重表，再一步推广到一般 $n$ 位点与四聚体血红蛋白（$n = 4$）。
+
+定义三个核心无量纲参数：
+\begin{itemize}
+  \item 以高亲和力 R 态为基准的无量纲配体浓度：$x \equiv \dfrac{c}{K_R}$（对氧气写为 $x = \dfrac{p_{\mathrm{O}_2}}{K_R}$）；
+  \item 亲和力对比度：$r \equiv \dfrac{K_R}{K_T} < 1$（有时也记作 $c_{\mathrm{M}}$），故在 T 态中单个配体贡献的权重因子为 $\dfrac{c}{K_T} = r x$；
+  \item 无配体时的\term{变构平衡常数}{allosteric constant}：
+  \begin{equation}
+    L \equiv \frac{[\mathrm{T}_0]}{[\mathrm{R}_0]} = \ee^{-\beta(\varepsilon_T - \varepsilon_R)} = \ee^{\beta(\varepsilon_R - \varepsilon_T)} \gg 1.
+    \label{eq:ch08_mwc_L}
+  \end{equation}
+  此处以无配体 $\mathrm{R}_0$ 态为能量零点（权重为 $1$），记 $\Delta\varepsilon_{TR} \equiv \varepsilon_T - \varepsilon_R < 0$（无配体时 T 态能量更低），因此 $L = \ee^{-\beta\Delta\varepsilon_{TR}} > 1$（血红蛋白中 $L$ 可达 $10^3\text{--}10^5$ 量级）。
+\end{itemize}
+
+\begin{derivation}[MWC 模型的完整状态-权重推导（从 $n = 2$ 到一般 $n$ 位点）]
+\textbf{第一步：两结合位点（$n = 2$）状态-权重表}。由于构象内各位点独立，放置 $k$ 个配体的方式数为 $\binom{2}{k}$：
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+全局构象 & $N = 0$（空置） & $N = 1$（2 种排法） & $N = 2$（全满） \\
+\midrule
+R 态（高亲和力 $K_R$） & $1$ & $2x$ & $x^2$ \\
+T 态（低亲和力 $K_T$） & $L$ & $2 L (rx)$ & $L (rx)^2$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+观察两行之和，发现二项式展开恰好完美因式分解：
+\[
+  Z_R = 1 + 2x + x^2 = (1 + x)^2, \qquad
+  Z_T = L\big[1 + 2(rx) + (rx)^2\big] = L(1 + rx)^2.
+\]
+这里体现了统计力学最优雅的组合规则：\textbf{独立位点用乘法组合，互斥构象用加法组合}！总配分函数为 $Z = Z_R + Z_T = (1+x)^2 + L(1+rx)^2$。
+\par\smallskip
+\textbf{第二步：推广至 $n$ 个等价位点（血红蛋白取 $n = 4$）}。每个独立位点在 R 态贡献 $(1 + x)$，在 T 态贡献 $(1 + rx)$，故两大构象族的受限配分函数与总配分函数为：
+\begin{equation}
+  Z_R = (1 + x)^n, \qquad
+  Z_T = L(1 + rx)^n, \qquad
+  Z = Z_R + Z_T = (1 + x)^n + L(1 + rx)^n.
+  \label{eq:ch08_mwc_Z}
+\end{equation}
+\par\smallskip
+\textbf{第三步：计算激活态（R 态）概率 $p_{\mathrm{active}} = f_R(c)$}。分子处于高亲和力（激活）R 构象的概率即其权重份额：
+\begin{equation}
+  p_{\mathrm{active}}(c) = f_R(c) = \frac{Z_R}{Z_R + Z_T}
+  = \frac{(1 + x)^n}{(1 + x)^n + L(1 + rx)^n}
+  = \frac{\left(1 + \dfrac{c}{K_R}\right)^n}{\left(1 + \dfrac{c}{K_R}\right)^n + L\left(1 + \dfrac{c}{K_T}\right)^n}.
+  \label{eq:ch08_mwc_fR}
+\end{equation}
+相应地，T 态概率为 $f_T = 1 - f_R = Z_T/Z$。记无配体时两构象的权重比为 $r_0 \equiv p_{R,0}/p_{T,0} = 1/L$，则配体存在下两构象种群之比按 $n$ 次幂剧烈反转（\textbf{构象选择核心公式}，常规考必会）：
+\begin{equation}
+  \frac{p_R}{p_T} = \frac{f_R}{f_T} = r_0\left(\frac{1 + c/K_R}{1 + c/K_T}\right)^n
+  = \frac{1}{L}\left(\frac{1 + x}{1 + rx}\right)^n.
+  \label{eq:ch08_conf_selection}
+\end{equation}
+当 $K_R < K_T$（R 态亲和力更高）时，增加配体浓度 $c$ 使括号内比值大于 $1$，指数放大 R 态的相对占比。
+\par\smallskip
+\textbf{第四步：计算配体归一化占据分数 $Y(c)$}。有两种完全等价的求法：
+\begin{itemize}
+  \item \textbf{方法一（条件期望加权平均）}：在 R 态内部，各位点独立服从单位点曲线 $Y_R = \dfrac{x}{1+x}$；在 T 态内部，各位点独立服从 $Y_T = \dfrac{rx}{1+rx}$。按构象概率加权平均即得：
+  \[
+    Y(c) = f_R Y_R + f_T Y_T
+    = \frac{(1+x)^n}{Z}\cdot\frac{x}{1+x} + \frac{L(1+rx)^n}{Z}\cdot\frac{rx}{1+rx}.
+  \]
+  \item \textbf{方法二（结合多项式求导验证）}：利用式~\eqref{eq:ch08_n_from_z}，
+  \[
+    Y(c) = \frac{\langle N \rangle}{n} = \frac{x}{n}\frac{\dd \ln Z}{\dd x}
+    = \frac{x}{n Z}\big[ n(1+x)^{n-1} + L n r(1+rx)^{n-1} \big].
+  \]
+\end{itemize}
+两条路径给出完全一致的 MWC 饱和公式！
+\end{derivation}
+
+\begin{keyformula}[MWC 模型核心公式（以血红蛋白 $n = 4$ 为例）]
+设 $x = c/K_R$，$r = K_R/K_T < 1$，$L = [\mathrm{T}_0]/[\mathrm{R}_0]$，则 $n$ 聚体处于高亲和力 R 态的概率 $f_R$ 与配体占据分数 $Y$ 分别为：
+\begin{equation}
+  f_R(x) = \frac{(1 + x)^n}{(1 + x)^n + L(1 + rx)^n},
+  \qquad
+  Y(x) = \frac{x(1 + x)^{n-1} + L r x(1 + rx)^{n-1}}{(1 + x)^n + L(1 + rx)^n}.
+  \label{eq:ch08_mwc_master}
+\end{equation}
+对四聚体血红蛋白（$n = 4$）：
+\begin{equation}
+  Y_{\mathrm{Hb}}(x) = \frac{x(1 + x)^3 + L r x(1 + rx)^3}{(1 + x)^4 + L(1 + rx)^4}.
+  \label{eq:ch08_mwc_hb}
+\end{equation}
+\textbf{切勿混淆 $f_R$ 与 $Y$}：$f_R$ 是处于 R 构象的\textbf{分子比例}，而 $Y$ 是被配体占据的\textbf{结合位点比例}——二者测量不同的物理量，曲线通常并不重合！
+\end{keyformula}
+
+\pbfig[0.68\linewidth]{figures/L08/L08_p45_f14.png}{肌红蛋白（绿线，恒定斜率 $1$）、经验希尔函数（灰虚线，恒定斜率 $2.8$）与四聚体 MWC 模型（红实线，$K_R = 1\,\mathrm{mmHg}, K_T = 100\,\mathrm{mmHg}, L = 3.3 \times 10^5$）的希尔图比较。MWC 模型在极低氧压下贴合纯 T 态渐近线（斜率 $1$），在极高氧压下贴合纯 R 态渐近线（斜率 $1$），而在过渡区发生种群跃迁，自然涌现出峰值接近 $2.7$ 的最大希尔斜率！}{fig:ch08_mwc_hill_plot}
+
+请细细欣赏图~\ref{fig:ch08_mwc_hill_plot}！与“在所有浓度下斜率恒为 $2.8$”的粗糙经验希尔函数不同，MWC 模型在希尔图中给出了完全符合真实血红蛋白精密测量的行为：在极低氧分压下，所有分子都锁在 T 态内独立结合，故斜率精确趋近于 $1$（截距给出 $K_T$）；在极高氧分压下，所有分子都已翻转至 R 态内独立结合，斜率再次精确回归 $1$（截距给出 $K_R$）；只有在中间浓度窗口，构象种群从 T 渐近线跨越到 R 渐近线，才“抄近路”走出一条最大斜率高达 $\approx 2.7$ 的陡峭斜坡！
+
+\begin{examplebox}[HW3 Part A6 与课堂练习 8.4：非协同 vs 协同，以及 MWC 模型的极限检验]
+\prob \textbf{概念辨析（HW3 Part A6）}：辨析\textbf{非协同结合（肌红蛋白）}与\textbf{协同结合（血红蛋白）}。希尔系数 $n_H$ 衡量什么？希尔函数与 MWC 模型在对分子的物理论断上有何本质区别？
+\par\smallskip
+\textbf{极限推导（L8 Ex 5.4）}：使用四聚体 MWC 公式 $Y = \dfrac{x(1+x)^3 + Lrx(1+rx)^3}{(1+x)^4 + L(1+rx)^4}$：
+\begin{enumerate}[label=(\alph*)]
+  \item $L \to 0$ 时，$Y$ 退化为什么？所有分子处于什么构象？
+  \item $L \to \infty$ 时，$Y$ 退化为什么？
+  \item 若 $r = 1$（即 T 态与 R 态对配体亲和力完全相同，$K_R = K_T$），证明 $Y$ 与 $L$ 完全无关，是否存在协同性？
+  \item 总结：MWC 模型要产生协同结合，必须同时具备哪两个缺一不可的物理要素？
+\end{enumerate}
+\sol
+\textbf{概念辨析（HW3 Part A6）}：肌红蛋白只有一个氧结合位点，结合曲线为无协同性的双曲线（半对数下过渡宽 $81$ 倍）；血红蛋白含有四个可耦合的氧结合位点，正协同使初始结合提高了剩余位点的有效亲和力，产生更陡的 S 型饱和曲线。希尔系数 $n_H$ 度量半饱和点附近对数优势比随对数浓度的斜率 $\dd\ln[Y/(1-Y)]/\dd\ln c$，定量刻画曲线陡峭程度（正协同对应 $n_H > 1$，但 $n_H$ 不必等于物理位点数）。两类模型的根本差异在于：\textbf{希尔函数是纯粹的唯象经验曲线}，只用两个参数（中点 $P_{50}$ 与陡度 $n_H$）拟合曲线形状，不对分子内部结构作任何机制承诺；而 \textbf{MWC 模型提出了具体的微观物理机制}——寡聚蛋白在低亲和力 T 态和高亲和力 R 态之间进行全局协同构象转换，构象内各位点独立结合，协同性完全源于配体结合诱导的 T/R 种群比例转移。
+\par\smallskip
+\textbf{极限推导（L8 Ex 5.4）}：
+\begin{enumerate}[label=(\alph*)]
+  \item $L \to 0$ 时，所有含 $L$ 项消失，分子全部处于 R 态：
+  \[
+    Y = \frac{x(1+x)^3}{(1+x)^4} = \frac{x}{1 + x} = \frac{p_{\mathrm{O}_2}}{p_{\mathrm{O}_2} + K_R},
+  \]
+  退化为解离常数为 $K_R$ 的普通非协同单位点结合。
+  \item $L \to \infty$ 时，分子与分母均由含 $L$ 项主导，所有分子锁死在 T 态：
+  \[
+    Y = \frac{Lrx(1+rx)^3}{L(1+rx)^4} = \frac{rx}{1 + rx} = \frac{p_{\mathrm{O}_2}}{p_{\mathrm{O}_2} + K_T},
+  \]
+  退化为解离常数为 $K_T$ 的普通非协同单位点结合。
+  \item $r = 1$ 时，分子提出公因式 $x(1+x)^3(1+L)$，分母提出公因式 $(1+x)^4(1+L)$，因子 $(1+L)$ 上下精确约去：
+  \[
+    Y = \frac{x(1+x)^3(1+L)}{(1+x)^4(1+L)} = \frac{x}{1 + x}.
+  \]
+  $Y$ 与 $L$ 完全无关，\textbf{毫无协同性}（配体结合不再偏好任何一种构象，无法撬动构象平衡）。
+  \item \textbf{MWC 协同性的两大必要条件}：(i) 两种构象之间必须存在\textbf{亲和力反差}（$r = K_R/K_T \neq 1$）；(ii) 必须存在\textbf{可被配体撬动的构象平衡}（$L$ 既非 $0$ 也非 $\infty$，通常 $L \gg 1$ 使得无配体时偏向低亲和力 T 态、高配体时可翻转为高亲和力 R 态）。
+\end{enumerate}
+\takeaway 检验一个复杂统计力学公式是否正确，最好的习惯就是像这样代入三个极端极限（$L\to 0$、$L\to\infty$、$r=1$）看其是否退化到已知的物理直觉！
+\end{examplebox}
+
+\subsection[变构调控、胎盘输氧、KNF 对比与配体门控通道 {[○拓展]}]{变构调控、胎盘输氧、KNF 对比与配体门控通道\optread}
+
+\subsubsection{通过单一参数 $L$ 实现生理变构调控}
+
+什么是\term{别构调控}{allostery}？在 MWC 框架中，一切作用于血红蛋白其他位点（异位效应物）的生理调节因子，本质上都只需调节\textbf{唯一一个无量纲参数 $L = [\mathrm{T}_0]/[\mathrm{R}_0]$}！凡是特异性结合并稳定 T 态的分子，都会\textbf{增大 $L$}，使饱和曲线整体向右平移（$P_{50}$ 升高，更易向组织释氧）：
+\begin{itemize}
+  \item \textbf{波尔效应（Bohr effect）}：剧烈运动肌肉产生大量 $\mathrm{CO}_2$ 与 $\mathrm{H}^+$（$\mathrm{pH}$ 降低），质子化稳定了脱氧 T 态的盐桥，增大 $L$，精准促使血红蛋白在最缺氧的肌肉部位释放更多氧气；
+  \item \textbf{2,3-二磷酸甘油酸（2,3-BPG）}：红细胞中的 2,3-BPG 结合在 T 态中央空腔中大幅抬高 $L$；登山者适应高海拔时，体内合成更多 2,3-BPG 以辅助组织卸氧；
+  \item \textbf{胎儿血红蛋白（HbF）}：胎儿血红蛋白用 $\gamma$ 亚基替代成人 $\beta$ 亚基，显著减弱了对 2,3-BPG 的结合，从而\textbf{降低了 $L$}，使其氧亲和力高于母体血红蛋白。
+\end{itemize}
+
+\begin{examplebox}[课堂讨论 8.1：母体与胎儿之间的氧气交接（L8 Discussion: Mother and Fetus）]
+\prob 胎儿血红蛋白的半饱和分压 $P_{50} \approx 19\,\mathrm{mmHg}$，成人血红蛋白 $P_{50} \approx 26\,\mathrm{mmHg}$。在胎盘中，母体血液与胎儿血液隔着极薄的屏障交换 $\mathrm{O}_2$。
+\begin{enumerate}[label=(\arabic*)]
+  \item 比较两者的氧饱和曲线：在同一氧分压下，哪一方的血红蛋白饱和度更高？
+  \item 假设胎盘母体侧溶解氧分压为 $p_{\mathrm{O}_2} = 40\,\mathrm{mmHg}$，胎儿侧为 $30\,\mathrm{mmHg}$，氧气朝哪个方向净扩散？如果两侧氧分压相等但饱和度不同，还会有净扩散吗？
+  \item 在 MWC 模型中，哪个参数的变化可以解释胎儿血红蛋白曲线向左移动？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\arabic*)]
+  \item 胎儿血红蛋白的 $P_{50}$ 更低，其结合曲线位于成人曲线的\textbf{左侧}；因此在任意相同的氧分压下，胎儿血红蛋白的氧饱和度都更高（亲和力更强）。
+  \item 氧气从\textbf{母体侧净扩散至胎儿侧}。关键物理原则：跨膜净扩散的直接热力学驱动力是\textbf{溶解游离氧的化学势（即氧分压）梯度}，而不是血红蛋白上的氧饱和度差！若两侧溶解氧分压完全相等（化学势相等），即便胎儿血红蛋白饱和度高于母体，净扩散通量也严格为零。较低的 $P_{50}$ 让胎儿血液在较低的溶解氧分压下就能结合并“搬走”大量氧气，从而持续维持胎儿侧较低的游离 $p_{\mathrm{O}_2}$ 以保证正向分压梯度。
+  \item 在 MWC 模型中，保持 $K_R$ 与 $K_T$ 不变，\textbf{减小 $L = [\mathrm{T}_0]/[\mathrm{R}_0]$}（对应胎儿血红蛋白与 2,3-BPG 结合减弱、对 T 态稳定作用下降）即偏向高亲和力 R 态，使饱和曲线整体左移、$P_{50}$ 降低。
+\end{enumerate}
+\takeaway 区分“化学势梯度（游离 $p_{\mathrm{O}_2}$）决定扩散方向”与“更高亲和力（更小 $L$）充当低分压下的高效氧汇”，是热力学思维避免生理直觉误区的经典范例。
+\end{examplebox}
+
+\subsubsection{MWC 协同模型与 KNF 顺序模型的简要对比}
+
+除了全对称同步切换的 MWC 模型，1966 年 Koshland、N\'emethy 与 Filmer 提出了\term{KNF 顺序诱导契合模型}{KNF sequential model}。二者的核心差异可概括如下：
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+比较维度 & MWC 模型（协同/对称模型） & KNF 模型（顺序/诱导契合模型） \\
+\midrule
+构象切换方式 & 全部亚基同步处于全 T 或全 R（无混合态） & 仅结合配体的亚基逐个诱导变构（允许 T/R 混合态） \\
+构象跃迁存在性 & 无配体时已存在 $\mathrm{T}_0 \rightleftharpoons \mathrm{R}_0$ 预平衡 & 配体结合直接“诱导”该亚基从 T 变为 R \\
+协同性符号 & \textbf{仅能产生正协同}（$n_H \ge 1$） & 通过界面耦合符号，\textbf{既可产生正协同也可产生负协同} \\
+模型复杂度 & 极简（仅 3 个物理参数 $K_R, K_T, L$） & 需按亚基几何邻接关系指定多种界面相互作用参数 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+真实血红蛋白的行为以 MWC 全局四级结构切换为主干，并叠加了少量局域三级结构微调（现代扩展的 Tertairy Two-State 模型）。
+
+\subsubsection{同一把钥匙打开配体门控离子通道：乙酰胆碱受体}
+
+MWC 模型的思想远不止适用于血红蛋白！在神经-肌肉突触接头处，烟碱型\term{乙酰胆碱受体}{acetylcholine receptor, AChR} 是一类需要结合两个乙酰胆碱（ACh）分子才能高效打开的\term{配体门控离子通道}{ligand-gated ion channel}（图~\ref{fig:ch08_achr}）。把通道的“闭态”对应为低亲和力的 T 态（解离常数 $K_d^{\mathrm{C}}$），把“开态”对应为高亲和力的 R 态（解离常数 $K_d^{\mathrm{O}} < K_d^{\mathrm{C}}$），无配体时开态相对闭态的能量代价为 $\varepsilon > 0$（即 $L = \ee^{\beta\varepsilon}$）。直接套用 $n = 2$ 的 MWC 激活概率式~\eqref{eq:ch08_mwc_fR}，立即写出通道开放概率：
+\begin{equation}
+  \popen(c) = \frac{\ee^{-\beta\varepsilon}\left(1 + c/K_d^{\mathrm{O}}\right)^2}{\ee^{-\beta\varepsilon}\left(1 + c/K_d^{\mathrm{O}}\right)^2 + \left(1 + c/K_d^{\mathrm{C}}\right)^2}.
+  \label{eq:ch08_achr_mwc}
+\end{equation}
+一个数学方程，同时统御了肺部携氧、基因调控蛋白（如 LacI/CRP 变构感应）与神经突触闪电般的电信号触发！
+
+\pbfig[0.78\linewidth]{figures/L08/L08_p56_f18.png}{神经-肌肉突触处烟碱型乙酰胆碱受体（AChR）的结构与两态门控机制（改编自 PBoC 第\,2\,版图\,7.25）。两个乙酰胆碱结合位点与全局开/闭构象耦合，完美符合 $n = 2$ 的 MWC 开放概率公式。}{fig:ch08_achr}
+
+\FloatBarrier
+\section[竞争性配体共享同一配分函数：一氧化碳中毒 {[◆概念]}]{竞争性配体共享同一配分函数：一氧化碳中毒\conceptkey[竞争权重应用]}
+\label{sec:ch08_competing_co}
+
+本章最后，我们再次见证“状态-权重表”处理复杂竞争体系的惊人简洁性。一氧化碳（$\mathrm{CO}$）之所以剧毒，是因为它与血红蛋白血红素铁的结合亲和力比 $\mathrm{O}_2$ 高出约 $240$ 倍！如何定量计算同时存在 $\mathrm{O}_2$ 与微量 $\mathrm{CO}$ 时血红蛋白的载氧损失？无需发明任何新公式——只需在同一个配分函数 $Z$ 的分母中并列写入 $\mathrm{O}_2$ 结合态与 $\mathrm{CO}$ 结合态的权重：
+\begin{equation}
+  Z = 1 + w_{\mathrm{O}_2} + w_{\mathrm{CO}}, \qquad
+  P_{\mathrm{O}_2} = \frac{w_{\mathrm{O}_2}}{Z}, \qquad
+  P_{\mathrm{CO}} = \frac{w_{\mathrm{CO}}}{Z}.
+  \label{eq:ch08_co_comp}
+\end{equation}
+每一个 $\mathrm{CO}$ 结合态都因其极其庞大的权重从同一个总权重蛋糕 $Z$ 中硬生生切走了原本属于 $\mathrm{O}_2$ 的概率份额！
+
+\begin{examplebox}[HW3 Optional O3：一氧化碳中毒的三态竞争模型（PBoC Problem 7.5）]
+\prob （作业 HW3 Optional O3）一氧化碳（$\mathrm{CO}$）与血红蛋白的结合比 $\mathrm{O}_2$ 紧密约 $240$ 倍：取 $K_{\mathrm{O}_2} = 26\,\mathrm{mmHg}$，$K_{\mathrm{CO}} = K_{\mathrm{O}_2}/240$。采用简化的互斥希尔三态模型，其中 $n_{\mathrm{O}_2} = 3.0$，$n_{\mathrm{CO}} = 1.4$：空置态权重为 $1$，载 $\mathrm{O}_2$ 态权重为 $(p_{\mathrm{O}_2}/K_{\mathrm{O}_2})^{3.0}$，载 $\mathrm{CO}$ 态权重为 $(p_{\mathrm{CO}}/K_{\mathrm{CO}})^{1.4}$。
+\begin{enumerate}[label=(\alph*)]
+  \item 列出三态的统计权重表。在空气氧分压 $p_{\mathrm{O}_2} = 160\,\mathrm{mmHg}$（占大气 $21\%$）和极低一氧化碳分压 $p_{\mathrm{CO}} = 2\,\mathrm{mmHg}$ 条件下，计算血红蛋白结合 $\mathrm{O}_2$ 与结合 $\mathrm{CO}$ 的比例，并与无 $\mathrm{CO}$ 时的载氧率比较。
+  \item 不经计算，定性说明随着 $p_{\mathrm{CO}}$ 增大，载 $\mathrm{O}_2$ 比例如何变化？
+  \item 在固定 $p_{\mathrm{O}_2} = 160\,\mathrm{mmHg}$ 下，当 $p_{\mathrm{CO}}$ 为多大时，血红蛋白结合 $\mathrm{O}_2$ 与结合 $\mathrm{CO}$ 的概率恰好相等？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 先求 $\mathrm{CO}$ 的有效半饱和分压：$K_{\mathrm{CO}} = \dfrac{26}{240}\,\mathrm{mmHg} \approx 0.10833\,\mathrm{mmHg}$。
+  代入 $p_{\mathrm{O}_2} = 160\,\mathrm{mmHg}$ 与 $p_{\mathrm{CO}} = 2\,\mathrm{mmHg}$，计算三态统计权重：
+  \[
+    w_{\mathrm{O}_2} = \left(\frac{160}{26}\right)^{3.0} \approx (6.1538)^3 \approx 233.05, \qquad
+    w_{\mathrm{CO}} = \left(\frac{2}{0.10833}\right)^{1.4} \approx (18.462)^{1.4} \approx 59.26.
+  \]
+  三态状态-权重表如下：
+  \begin{center}
+  \begin{tabular}{@{}lcc@{}}
+  \toprule
+  状态 & 统计权重表达式 & 数值 \\
+  \midrule
+  空置（Empty） & $1$ & $1$ \\
+  载 $\mathrm{O}_2$ 态（$\mathrm{O}_2$-loaded） & $(p_{\mathrm{O}_2}/K_{\mathrm{O}_2})^{3.0}$ & $233.05$ \\
+  载 $\mathrm{CO}$ 态（$\mathrm{CO}$-loaded） & $(p_{\mathrm{CO}}/K_{\mathrm{CO}})^{1.4}$ & $59.26$ \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  配分函数 $Z = 1 + 233.05 + 59.26 = 293.31$，故各态概率为：
+  \[
+    P_{\mathrm{O}_2} = \frac{233.05}{293.31} \approx 79.45\%, \qquad
+    P_{\mathrm{CO}} = \frac{59.26}{293.31} \approx 20.20\%, \qquad
+    P_{\mathrm{empty}} = \frac{1}{293.31} \approx 0.34\%.
+  \]
+  当空气中无 $\mathrm{CO}$（$w_{\mathrm{CO}} = 0$）时，载氧比例为
+  \[
+    P_{\mathrm{O}_2}^{(0)} = \frac{233.05}{1 + 233.05} \approx 99.57\%.
+  \]
+  仅仅 $2\,\mathrm{mmHg}$ 的微量 $\mathrm{CO}$（不到大气压的 $0.3\%$！）就让载氧血红蛋白比例暴跌了超过 $20$ 个百分点！
+  \item 固定 $p_{\mathrm{O}_2}$ 时，随着 $p_{\mathrm{CO}}$ 增大，载 $\mathrm{O}_2$ 态的分子权重 $w_{\mathrm{O}_2}$ 保持不变，但载 $\mathrm{CO}$ 态权重 $w_{\mathrm{CO}}$ 单调上升，导致分母总配分函数 $Z = 1 + w_{\mathrm{O}_2} + w_{\mathrm{CO}}$ 持续增大。因此 $P_{\mathrm{O}_2}$ 单调下降，$P_{\mathrm{CO}}$ 单调上升。
+  \item 等概率条件 $P_{\mathrm{O}_2} = P_{\mathrm{CO}}$ 直接等价于两态统计权重相等（配分函数 $Z$ 再次消去！）：
+  \[
+    \left(\frac{p_{\mathrm{CO}}}{K_{\mathrm{CO}}}\right)^{1.4} = \left(\frac{160}{26}\right)^{3.0} \approx 233.05
+    \implies p_{\mathrm{CO}} = K_{\mathrm{CO}} \times (233.05)^{1/1.4} \approx 0.10833 \times 49.09 \approx 5.32\,\mathrm{mmHg}.
+  \]
+  \textit{物理注记}：本例采用题目指定的互斥三态近似；真实血红蛋白四聚体还会出现同时结合 $\mathrm{O}_2$ 与 $\mathrm{CO}$ 的混合占据态，且 $\mathrm{CO}$ 结合会将四聚体锁在 R 态、反而阻碍剩余已结合的 $\mathrm{O}_2$ 在组织中卸载，使实际临床中毒阈值比简化模型还要严峻得多。
+\end{enumerate}
+\takeaway 无论是第\,\ref{ch:boltzmann}\,章的阻遏蛋白竞争启动子，还是本章的 $\mathrm{CO}$ 竞争血红蛋白，竞争机制的统计力学处理永远只有一句话：\textbf{在同一个状态-权重表中添上竞争态的行，把它的权重加进分母 $Z$}！
+\end{examplebox}
+
+\begin{chaptersummary}[第\,8\,章核心脉络与第三篇（第\,6--8\,章）大总结]
+\begin{itemize}
+  \item \textbf{两态门控开关}：引入 $\sigma \in \{0,1\}$；外场做功线性降低开态有效能量——机械门控 MscL 为 $\Delta\varepsilon - \tau\Delta A$，电压门控 $\mathrm{Na}^+$ 通道为 $\Delta\varepsilon - qV$（$\kBT/e \approx 25\,\mathrm{mV}$），均给出普适 S 型开放概率 $\popen = [1 + \ee^{\beta(\Delta\varepsilon - W_{\mathrm{ext}})}]^{-1}$。
+  \item \textbf{吉布斯分布与二聚协同}：$p_i = \ee^{-\beta(E_i - N_i\mu)}/Z$，$\langle N \rangle = x\,\dd\ln Z/\dd x$。四个独立位点只增容量、不改 $Y$ 形状；在 Dimoglobin 中负耦合能 $J < 0$ 通过增大全满权重压制半满中间态，使开关变陡；正耦合能 $J > 0$ 导致负协同。
+  \item \textbf{希尔方程与输氧效率}：$Y = c^{n_H}/(c^{n_H} + K_H^{n_H})$，希尔图斜率为 $n_H$，开关宽度 $c_{90}/c_{10} = 81^{1/n_H}$。血红蛋白（$n_H \approx 2.8, c_{90}/c_{10} \approx 4.8$）凭借正协同兼顾肺部高载氧与缺氧组织高释氧，这是单纯平移单位点 $K_d$ 无法企及的。
+  \item \textbf{MWC 协同变构模型}：全分子共享低亲和力 T 与高亲和力 R 两构象，构象内独立结合：$Z = (1+x)^n + L(1+rx)^n$，导出 $f_R$ 与 $Y$。无需显式位点间相互作用，仅需亲和力反差（$r \neq 1$）与可翻转的构象平衡（$L \gg 1$）即可自然涌现正协同与两端斜率为 $1$ 的真实希尔图；所有生理变构效应（波尔效应、2,3-BPG、胎儿血红蛋白）均归结为调节 $L$。
+  \item \textbf{第三篇统领思想（第\,6--8\,章一条主线）}：第\,6\,章确立“自由能 $F = E - TS$ 极小化与计数熵”，第\,7\,章将其转化为“玻尔兹曼分布 $p_i = \ee^{-\beta E_i}/Z$ 与化学势 $\mu = \mu_0 + \kBT\ln(c/c_0)$”，第\,8\,章推广到“外场、多配体、变构与竞争的状态-权重表”。贯穿本课程后续 DNA、生物膜与分子马达的全部建模，归根结底都是同一套动作：\textbf{列出状态 $\to$ 写下（自由）能量与权重 $\to$ 求和得 $Z$ 并相除}！
+\end{itemize}
+\end{chaptersummary}

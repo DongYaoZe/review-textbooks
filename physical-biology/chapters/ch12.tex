@@ -1,0 +1,777 @@
+% ============================================================================
+% Chapter 12: Determined, yet Unpredictable (Lecture 12)
+% ============================================================================
+\chapter[确定却不可预测：迭代映射与混沌（○拓展）]{确定却不可预测：迭代映射、混沌与预测极限 \optread[拓展了解·非必考]}
+\label{ch:ch12}
+\label{ch:chaos}
+\chaptersubtitle{Determined, yet Unpredictable: Iteration, Chaos, and the Limits of Prediction in Living Systems（对应 Lecture 12）}
+
+\begin{examtip}[本章考纲定位：拓展了解·常规期末考试非必考]
+唐乾元教授《物理生物学导论：总复习与样卷讲解（修订版）》及常规期末标准样卷均\textbf{未纳入第 12 章（离散映射、分岔与混沌）内容}。备考常规期末考试的同学在冲刺阶段\textbf{可直接跳过本章}，将精力集中到第~\ref{ch:ch09}--\ref{ch:ch11}~章与第~\ref{ch:ch13}~章的必会核心方法；学有余力或对生态动力学、非线性科学与混沌理论感兴趣的同学，可将本章作为完整的科学视野拓展阅读。
+\end{examtip}
+
+\begin{chapteroverview}[本章导览与学习目标]
+在前三章（第 9--11 章）中，我们用连续时间常微分方程（ODE）描绘了细胞的调控网络：单变量负反馈趋于稳态，正反馈产生双稳态开关，二维耦合反馈催生极限环振荡。根据平面向量场的拓扑约束，二维连续自治系统的轨道只能走向不动点或周期极限环。然而，真实生态系统中的昆虫（如蝗虫、森林蛾）常常出现剧烈且毫无规律的爆发与崩溃。过去人们习惯将其归咎于天气、食物或疾病等外部随机噪声，直到 20 世纪 70 年代，生态学家提出了一个颠覆性的追问：\textbf{一个完全确定、没有任何外部随机扰动的简单生长规则，能否自发产生永不收敛、永不重复的不规则动力学？}
+
+本章沿着“七级阶梯”层层递进，系统建立\textbf{离散迭代映射}与\textbf{确定性混沌}（Deterministic Chaos）的完整理论框架：
+\begin{enumerate}
+  \item \textbf{世代与映射}：理解非重叠世代（如温带昆虫、一年生植物）为何必须用离散迭代映射 $x_{n+1} = f(x_n)$ 描述，掌握蛛网图（Cobweb Diagram）与单代时滞引发的过冲机制。
+  \item \textbf{线性稳定性与分岔}：严格推导离散不动点 $x^* = f(x^*)$ 的稳定性判据 $|f'(x^*)| < 1$，剖析逻辑斯谛映射在 $r=1$（跨临界分岔）与 $r=3$（倍周期分岔）处的失稳机理。
+  \item \textbf{通往混沌的道路}：解析求解 2-周期轨及其稳定性，理解倍周期分岔级联（$1\to 2\to 4\to\cdots$）、费根鲍姆普适常数 $\delta \approx 4.669$、周期窗口与“周期三意味着混沌”。
+  \item \textbf{不可预测的定量度量}：由链式法则导出李雅普诺夫指数 $\lambda$，建立误差指数发散与可预测视界 $n^* \approx \frac{1}{\lambda}\ln(\Delta/\delta_0)$ 的对数标度律。
+  \item \textbf{混沌中的秩序与连续混沌}：掌握回归图、不变概率密度、“拉伸与折叠”机制、庞加莱--本迪克松定理（连续自治混沌须 $d \ge 3$）以及洛伦茨奇怪吸引子。
+  \item \textbf{生物学中的混沌}：深入剖析赤拟谷盗（面粉甲虫）LPA 模型与实验室分岔验证、浮游生物长期微宇宙、心肌节律倍周期分岔、Mackey--Glass 血细胞时滞动力学疾病，以及细胞为何通常回避混沌。
+\end{enumerate}
+
+\smallskip
+\textbf{\color{pbNavy}本章核心公式速览：}
+\begin{itemize}
+  \item 逻辑斯谛映射：$x_{n+1} = r x_n(1 - x_n)$；正不动点 $x^* = 1 - 1/r$，斜率 $f'(x^*) = 2 - r$，稳定区间 $1 < r < 3$。
+  \item 离散映射稳定性判据：$\varepsilon_{n+1} \approx f'(x^*)\varepsilon_n$，局部稳定当且仅当 $|f'(x^*)| < 1$（$f'<0$ 时交替振荡）。
+  \item 李雅普诺夫指数与可预测视界：$\lambda = \lim_{N\to\infty}\frac{1}{N}\sum_{n=0}^{N-1}\ln|f'(x_n)|$；$n^* \approx \frac{1}{\lambda}\ln\left(\frac{\Delta}{\delta_0}\right)$。
+\end{itemize}
+\end{chapteroverview}
+
+% ----------------------------------------------------------------------------
+\section[世代更替与离散迭代映射（○拓展）]{世代更替与离散迭代映射 \optread[拓展了解]}
+\label{sec:l12-maps}
+% ----------------------------------------------------------------------------
+
+\subsection{连续时间还是离散世代？}
+
+我们在第 9--11 章中研究的细菌培养液、哺乳动物种群以及细胞内蛋白质合成与降解，都属于\term{重叠世代}{overlapping generations}系统：在任意时刻 $t$，出生与死亡、合成与降解都在持续不断地同时发生。因此，用连续时间变化率方程（ODE）$\dot{x} = f(x)$ 来描述最为自然。
+
+然而，自然界中存在大量\term{非重叠世代}{non-overlapping / separate generations}的生命系统——例如温带昆虫（成虫夏季产卵后死去，翌年成虫全部由这些卵发育而来）、一年生植物以及洄游产卵后死亡的鲑鱼。在这类系统中，状态按代际一步一步跳跃更新，时间不再是连续变量 $t$，而是世代计数 $n = 0, 1, 2, \dots$。描述第 $n$ 代种群规模 $x_n$ 如何决定下一代 $x_{n+1}$ 的规则，称为\term{迭代映射}{iterated map}：
+\begin{equation}
+  x_{n+1} = f(x_n).
+  \label{eq:general-map}
+\end{equation}
+从初始普查值 $x_0$ 出发，反复将输出喂回输入端：$x_1 = f(x_0),\; x_2 = f(x_1) = f(f(x_0)),\; \dots,\; x_n = f^{(n)}(x_0)$（注意上标 $(n)$ 表示复合迭代 $n$ 次，而非 $n$ 次幂），所生成的序列 $\{x_0, x_1, x_2, \dots\}$ 称为 $x_0$ 的\term{轨道}{orbit}。
+
+\begin{definition}[离散映射与线性几何增长基准]
+最简单的离散映射是定倍率线性映射：
+\begin{equation}
+  x_{n+1} = R\, x_n \implies x_n = R^n x_0.
+\end{equation}
+尽管种群数量要求 $R \ge 0$，但在分析平衡点附近的带符号偏差时，允许 $R$ 取负值至关重要。\textbf{乘子法则（Multiplier Rule）}决定了所有线性离散演化的命运：
+\begin{itemize}
+  \item $|R| < 1$：偏差按几何级数收缩并趋于 $0$（稳定衰减）；
+  \item $|R| > 1$：偏差按几何级数放大并远离 $0$（不稳定发散）；
+  \item $R < 0$：每迭代一步符号翻转一次，产生正负交替的振荡。
+\end{itemize}
+\end{definition}
+
+在无拥挤限制的理想条件下，假设某蛾类种群每只成虫平均留下 $R = 3$ 只存活后代，若今年有 $x_0 = 10$ 只蛾，则 1 年后为 $30$ 只、2 年后为 $90$ 只、10 年后便暴涨至 $10 \times 3^{10} = 590\,490$ 只——指数爆炸在资源有限的世界中不可能永远持续。
+
+\subsection{引入拥挤效应：逻辑斯谛映射与 Ricker 映射}
+
+当种群密度升高时，食物竞争、寄生与天敌导致每只成虫的人均净繁殖率 $R(N)$ 随密度下降。最简单的线性密度制约假设为 $R(N) = r\left(1 - N/N_{\max}\right)$，其中 $r > 0$ 为低密度（无拥挤）时的净繁殖率，$N_{\max}$ 为导致后代零存活的极限密度。引入无量纲化种群密度 $x_n = N_n / N_{\max} \in [0, 1]$，便得到物理生物学与非线性动力学史上最著名的单行方程——\term{逻辑斯谛映射}{logistic map}（Robert May, 1976）：
+
+\begin{keyformula}[逻辑斯谛映射与 Ricker 映射]
+\begin{enumerate}
+  \item \textbf{逻辑斯谛映射（Logistic Map）}：
+  \begin{equation}
+    x_{n+1} = f(x_n) = r\, x_n (1 - x_n), \qquad 0 \le r \le 4.
+    \label{eq:logistic-map}
+  \end{equation}
+  映射函数 $f(x)$ 在 $[0, 1]$ 上呈对称单峰抛物线（hump），在 $x = 1/2$ 处取最大值 $f_{\max} = r/4$。因此要求 $r \le 4$ 以保证映射将区间 $[0, 1]$ 映入自身（若 $r > 4$，顶点超过 $1$，下一步将出现无生物意义的负种群）。
+  \item \textbf{Ricker 映射（Ricker, 1954，常用于渔业与昆虫）}：
+  \begin{equation}
+    x_{n+1} = x_n \,\ee^{r(1 - x_n)}.
+    \label{eq:ricker-map}
+  \end{equation}
+  由于指数因子 $\ee^{r(1-x_n)}$ 恒为正，Ricker 映射对任意 $r > 0$ 和 $x_n > 0$ 均保证 $x_{n+1} > 0$，自然避免了逻辑斯谛映射在大 $r$ 时的“负种群”缺陷。
+\end{enumerate}
+\end{keyformula}
+
+\subsection{为何世代更替改变了一切：内置时滞与过冲}
+
+在第 10 章我们看到，一维连续逻辑斯谛常微分方程 $\dot{N} = g N(1 - N/K)$ 的解是一条单调光滑的 S 型曲线，无论增长率 $g$ 多大，种群永远从下方平滑趋近环境容纳量 $K$，\textbf{绝不会发生过冲或振荡}。但一旦改为非重叠世代，同样的密度制约机制却能引发剧烈振荡甚至混沌！
+
+为了看清本质，考虑离散世代版本的逻辑斯谛增长模型（令 $K = 1$）：
+\begin{equation}
+  N_{n+1} = N_n + g N_n (1 - N_n).
+  \label{eq:gen-logistic}
+\end{equation}
+这一方程看似只是连续 ODE 的一步前向欧拉离散，但它与逻辑斯谛映射 \eqref{eq:logistic-map} 在代数上完全等价：只需令
+\begin{equation}
+  x_n = \frac{g}{1 + g}\, N_n, \qquad r = 1 + g \quad (g > 0),
+\end{equation}
+代入 \eqref{eq:gen-logistic} 即得
+\[
+  x_{n+1} = \frac{g}{1+g}\bigl[(1+g)N_n - g N_n^2\bigr] = (1+g)\frac{g N_n}{1+g}\left(1 - \frac{g N_n}{1+g}\right) = r x_n (1 - x_n).
+\]
+图~\ref{fig:l12-overshoot} 直观对比了连续 ODE 与离散世代映射在不同增长率 $g$ 下的演化轨迹：当 $g = 0.5$（$r = 1.5$）时，离散点紧贴光滑 ODE 曲线；当 $g = 1.8$（$r = 2.8$）时，离散种群首次冲过 $K$ 后衰减振荡回稳态；当 $g = 2.3$（$r = 3.3$）时，种群在高低值间永续交替；而当 $g = 2.7$（$r = 3.7$）时，轨迹呈现永不重复的混沌起伏。
+
+\pbfig[0.92\linewidth]{figures/L12/L12_p15_f05.png}{连续逻辑斯谛 ODE（灰线）与离散单代映射 $N_{n+1} = N_n + g N_n(1-N_n)$（散点，等价于 $r = 1+g$ 的逻辑斯谛映射）的对比。连续流实时响应拥挤永不过冲，而离散世代内置了一个世代的响应时滞，使强繁殖率下的负反馈导致过冲、持续振荡乃至混沌。}{fig:l12-overshoot}
+
+\begin{physinsight}[负反馈 + 时滞 = 过冲；以及对数值求解 ODE 的警示]
+连续 ODE 在每一瞬间都根据当前种群数量 $N(t)$ 实时下调增长率，因此在逼近 $K$ 时能及时“刹车”。而在非重叠世代中，下一代幼体的产出完全由\textbf{上一代普查数}决定，直到新一代长成后拥挤惩罚才体现出来——这相当于在密度制约负反馈中内置了一整代的时间延迟。正如第 9 章与第 11 章反复强调的：\textbf{强负反馈叠加时间延迟，必然导致过冲（overshoot）与振荡}。
+
+这里还有一个重要的计算方法辨析：方程 \eqref{eq:gen-logistic} 作为世代模型本身具有真实生物学意义；但如果你本来想用欧拉法 $N_{n+1} = N_n + \Delta t\, g N_n(1 - N_n)$ 数值求解连续 ODE，若时间步长 $\Delta t$ 选得过大（如 $g\Delta t > 2$），就会人为制造出原本 ODE 中根本不存在的\textbf{虚假数值振荡甚至数值混沌}。因此，数值求解 ODE 时必须缩小 $\Delta t$ 检验收敛性！
+\end{physinsight}
+
+\subsection{几何追踪轨道：蛛网图（Cobweb Diagram）}
+
+在一维映射中，我们无需反复按计算器，仅凭一张几何图就能直观读出整个轨道的演化趋势——这就是\term{蛛网图}{cobweb diagram}。在同一坐标系中画出映射曲线 $y = f(x)$ 与对角线 $y = x$，从横轴上的初始值 $x_0$ 出发，交替执行两步：
+\begin{enumerate}
+  \item \textbf{竖直走到曲线}：从 $(x_0, x_0)$（起点为 $(x_0, 0)$）竖直移动到 $(x_0, f(x_0)) = (x_0, x_1)$，纵坐标即为下一代值 $x_1$；
+  \item \textbf{水平走到对角线}：从 $(x_0, x_1)$ 水平移动到对角线上的 $(x_1, x_1)$，从而把输出 $x_1$ 转化为下一步的横坐标输入；
+  \item 不断重复“竖直撞曲线、水平撞对角线”，折线便织出一张蛛网，直奔不动点、闭合成周期方框，或无休止地涂满整个区间。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[>=Stealth, font=\small]
+    % Left: Iteration feedback machine schematic
+    \begin{scope}[xshift=-4.9cm, yshift=2.5cm]
+      \node[draw=pbNavy, fill=pbNavyLight, rounded corners=4pt, thick, minimum width=2.2cm, minimum height=1.2cm, font=\bfseries\color{pbNavy}] (box) {$f(x)$};
+      \draw[->, thick, pbTeal] (-2.1, 0) -- (box.west) node[midway, above, font=\footnotesize] {输入 $x_n$};
+      \draw[->, thick, pbAmber] (box.east) -- (2.1, 0) node[midway, above, font=\footnotesize] {输出 $x_{n+1}$};
+      \draw[->, thick, pbSlate, dashed] (1.6, 0) -- (1.6, -1.25) -- (-1.6, -1.25) -- (-1.6, 0);
+      \node[below, font=\footnotesize\color{pbSlate}] at (0, -1.35) {将输出反馈为下一代输入};
+      \node[above, font=\sffamily\bfseries\color{pbNavy}] at (0, 1.05) {(a) 迭代映射反馈机};
+    \end{scope}
+
+    % Right: Cobweb diagram for f(x) = 2.8 x (1 - x), x0 = 0.1
+    \begin{scope}[xshift=0.3cm, scale=5.0]
+      % Axes
+      \draw[->, pbSlate, thick] (0,0) -- (1.08,0) node[right, pbText] {$x_n$};
+      \draw[->, pbSlate, thick] (0,0) -- (0,1.05) node[above, pbText] {$x_{n+1}$};
+      \foreach \v in {0.5, 1.0} {
+        \draw[pbSlate] (\v, 0) -- (\v, -0.018) node[below, font=\scriptsize] {\v};
+        \draw[pbSlate] (0, \v) -- (-0.018, \v) node[left, font=\scriptsize] {\v};
+      }
+      \node[below left, font=\scriptsize, pbSlate] at (0,0) {$0$};
+
+      % Diagonal y = x
+      \draw[dashed, pbSlate!75, line width=0.8pt] (0,0) -- (1,1) node[above right, font=\scriptsize] {$y = x$};
+
+      % Logistic parabola f(x) = 2.8 x (1 - x)
+      \draw[pbNavy, line width=1.4pt, domain=0:1, samples=80] plot (\x, {2.8*\x*(1-\x)});
+      \node[pbNavy, font=\scriptsize\bfseries] at (0.35, 0.78) {$y = 2.8x(1-x)$};
+
+      % Cobweb steps starting at x0 = 0.1:
+      % x0=0.1, x1=0.252, x2=0.5278, x3=0.6978, x4=0.5904, x5=0.6771, x6=0.6122, x7=0.6647, x*=0.6429
+      \draw[pbAmber, line width=0.95pt]
+        (0.1000, 0.0000) -- (0.1000, 0.2520)
+        -- (0.2520, 0.2520) -- (0.2520, 0.5278)
+        -- (0.5278, 0.5278) -- (0.5278, 0.6978)
+        -- (0.6978, 0.6978) -- (0.6978, 0.5904)
+        -- (0.5904, 0.5904) -- (0.5904, 0.6771)
+        -- (0.6771, 0.6771) -- (0.6771, 0.6122)
+        -- (0.6122, 0.6122) -- (0.6122, 0.6647)
+        -- (0.6647, 0.6647) -- (0.6647, 0.6241);
+
+      % Step annotations
+      \fill[pbAmber] (0.1000, 0) circle (0.012) node[below, font=\scriptsize\color{pbAmber}] {$x_0$};
+      \node[left, font=\scriptsize\color{pbAmber}] at (0.10, 0.14) {\textcircled{\tiny 1}};
+      \node[above, font=\scriptsize\color{pbAmber}] at (0.18, 0.255) {\textcircled{\tiny 2}};
+      \node[left, font=\scriptsize\color{pbAmber}] at (0.25, 0.40) {\textcircled{\tiny 3}};
+
+      % Fixed point x* = 1 - 1/2.8 = 0.6429
+      \fill[pbRose] (0.6429, 0.6429) circle (0.015);
+      \draw[<-, pbRose, thin] (0.665, 0.635) -- (0.85, 0.48) node[right, font=\scriptsize\color{pbRose}, align=left] {稳定不动点\\$x^* \approx 0.643$};
+
+      \node[above, font=\sffamily\bfseries\color{pbNavy}] at (0.5, 1.04) {(b) 蛛网图（$r = 2.8,\; x_0 = 0.1$）};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{离散迭代映射的机制与几何表示。(a) 将每代输出反馈回映射 $f$ 形成轨道；(b) $f(x) = 2.8 x(1-x)$ 从 $x_0 = 0.1$ 出发的蛛网图，沿“竖直上曲线（\textcircled{\tiny 1}）、水平撞对角线（\textcircled{\tiny 2}）”规则盘旋收敛至正不动点 $x^* = 1 - 1/2.8 \approx 0.643$。}
+  \label{fig:l12-cobweb-tikz}
+\end{figure}
+
+\begin{examplebox}[课堂练习 12.1：手动迭代与蛛网图（Iterate by hand）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 对于逻辑斯谛映射 $x_{n+1} = 2 x_n(1 - x_n)$，取初值 $x_0 = 0.1$，计算 $x_1, x_2, x_3, x_4$（保留四位小数），判断该轨道趋向何处。
+  \item 对于线性映射 $x_{n+1} = R x_n$，取初值 $x_0 = 100$：若 $R = 0.5$，经过多少代后种群首次降到 $1$ 以下？若 $R = -0.5$（将 $x$ 视为偏离正常值的带符号偏差），$x_5$ 的符号是什么？
+  \item 对于 $f(x) = 3.2 x(1 - x)$，从 $x_0 = 0.2$ 出发迭代至少 6 步（并想象其蛛网图），你会观察到什么现象？
+  \item 请用文字解释：为什么非重叠世代的种群会过冲其环境容纳量，而连续逻辑斯谛 ODE 却不会？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 逐代代入 $x_{n+1} = 2x_n(1-x_n)$：
+  \begin{align*}
+    x_1 &= 2(0.1)(0.9) = 0.1800, \\
+    x_2 &= 2(0.1800)(0.8200) = 0.2952, \\
+    x_3 &= 2(0.2952)(0.7048) \approx 0.4161, \\
+    x_4 &= 2(0.4161)(0.5839) \approx 0.4859.
+  \end{align*}
+  继续计算得 $x_5 \approx 0.4996$，可见轨道从下方单调且极快地收敛到正不动点 $x^* = 1 - 1/2 = 0.5000$（事实上在 $r=2$ 处 $f'(0.5) = 0$，属于\textbf{超稳定}不动点，偏差呈二次方收缩）。
+
+  \item 当 $R = 0.5$ 时，$x_n = 100 \times (0.5)^n < 1 \iff 2^n > 100$。因为 $2^6 = 64 < 100 < 128 = 2^7$，故需要经过 \textbf{7 代}（此时 $x_7 = 100/128 \approx 0.781$）种群才首次跌破 $1$。若 $R = -0.5$，则 $x_5 = 100 \times (-0.5)^5 = -100/32 = -3.125 < 0$，由于奇数次幂保持负号，故 $x_5$ 为\textbf{负值}。
+
+  \item 令 $r = 3.2, x_0 = 0.2$，逐代迭代：
+  \begin{align*}
+    x_1 &= 3.2(0.2)(0.8) = 0.5120, & x_2 &= 3.2(0.5120)(0.4880) \approx 0.7995, \\
+    x_3 &\approx 0.5129, & x_4 &\approx 0.7995, \\
+    x_5 &\approx 0.5130, & x_6 &\approx 0.7995.
+  \end{align*}
+  轨道不再收敛到单个不动点（$x^* = 1 - 1/3.2 = 0.6875$），而是迅速锁入一个在 $p \approx 0.5130$ 与 $q \approx 0.7995$ 之间往复跳动的\textbf{2-周期循环}；在蛛网图上，折线最终闭合成一个围绕不动点的矩形方框。
+
+  \item 连续 ODE 的增长率瞬时响应当前种群密度，当 $N(t)$ 接近 $K$ 时净增长率连续降至零，绝不越界；而非重叠世代中，整个下一代的数量在上一代普查时便已“下单”，拥挤负反馈延迟了一个完整世代才生效，当低密度繁殖率较大时，种群就会冲过承载力，随后再因过度拥挤大幅回落。
+\end{enumerate}
+\end{examplebox}
+
+\FloatBarrier
+
+% ----------------------------------------------------------------------------
+\section[不动点与离散映射的线性稳定性（○拓展）]{不动点与离散映射的线性稳定性 \optread[拓展了解]}
+\label{sec:l12-stability}
+% ----------------------------------------------------------------------------
+
+既然离散映射有时收敛于稳态，有时却陷入振荡，我们迫切需要一个定量判据来回答：\textbf{一个种群究竟在什么条件下能稳定在某个常数水平，又在什么条件下拒绝收敛？}
+
+\subsection{不动点的求解与线性稳定性判据}
+
+离散映射 $x_{n+1} = f(x_n)$ 的\term{不动点}{fixed point}定义为满足自身映射关系的点 $x^*$：
+\begin{equation}
+  x^* = f(x^*).
+  \label{eq:map-fp}
+\end{equation}
+几何上，不动点即曲线 $y = f(x)$ 与对角线 $y = x$ 的交点。注意与连续 ODE 的关键差异：ODE 的不动点要求速度为零（$f(x^*) = 0$），而映射的不动点要求“下一代等于这一代”（$f(x^*) = x^*$）。
+
+\begin{derivation}[离散映射的线性稳定性判据与逻辑斯谛映射稳定性分析]
+\textbf{第一步：微扰线性化。}设轨道在不动点 $x^*$ 附近存在微小偏离 $\varepsilon_n$，即 $x_n = x^* + \varepsilon_n$（$|\varepsilon_n| \ll 1$）。代入映射并作一阶泰勒展开：
+\begin{equation}
+  x^* + \varepsilon_{n+1} = f(x^* + \varepsilon_n) \approx f(x^*) + f'(x^*)\,\varepsilon_n.
+\end{equation}
+利用不动点定义 $f(x^*) = x^*$ 消去两端常数项，即得微扰的线性演化方程：
+\begin{equation}
+  \varepsilon_{n+1} \approx f'(x^*)\,\varepsilon_n \implies \varepsilon_n \approx \bigl[f'(x^*)\bigr]^n \varepsilon_0.
+  \label{eq:map-linearized}
+\end{equation}
+这正是第 1 节中的线性乘子映射 $\varepsilon_{n+1} = R\varepsilon_n$，乘子为斜率 $R = f'(x^*)$！因此立得\textbf{离散映射的局部线性稳定性判据}：
+\begin{itemize}
+  \item \textbf{局部渐近稳定（吸引）}：$|f'(x^*)| < 1$。其中 $0 < f'(x^*) < 1$ 时沿同侧单调逼近（阶梯状蛛网）；$-1 < f'(x^*) < 0$ 时在两侧交替逼近（内旋螺旋状蛛网）。
+  \item \textbf{不稳定（排斥）}：$|f'(x^*)| > 1$。其中 $f'(x^*) > 1$ 时单调发散；$f'(x^*) < -1$ 时交替发散（外旋螺旋状蛛网）。
+  \item \textbf{临界分岔点}：$|f'(x^*)| = 1$，线性化失效，需考察高阶项，通常标志系统发生定性分岔。
+\end{itemize}
+
+\medskip
+\textbf{第二步：逻辑斯谛映射不动点与分岔的严格推导。}令 $x^* = r x^*(1 - x^*)$，整理得 $x^*\bigl[1 - r(1 - x^*)\bigr] = 0$，解得两个不动点：
+\begin{equation}
+  x_0^* = 0 \quad (\text{灭绝态}), \qquad x_+^* = 1 - \frac{1}{r} \quad (\text{共存稳态，仅当 } r > 1 \text{ 为正}).
+\end{equation}
+计算一阶导数 $f'(x) = r(1 - 2x)$，分别代入两个不动点：
+\begin{enumerate}
+  \item \textbf{在灭绝不动点 $x_0^* = 0$ 处}：$f'(0) = r$。
+  \begin{itemize}
+    \item 当 $0 \le r < 1$ 时，$|f'(0)| = r < 1$，灭绝态局部稳定（每只成虫产出的存活后代不足 $1$ 只，种群必然灭绝）。
+    \item 当 $r = 1$ 时，$f'(0) = 1$，两不动点重合（$x_+^* = 0$）；当 $r > 1$ 时，$x_0^*=0$ 失稳，正不动点 $x_+^* = 1-1/r$ 进入正区间并接管稳定性——这是一个典型的\term{跨临界分岔}{transcritical bifurcation}。
+  \end{itemize}
+  \item \textbf{在正不动点 $x_+^* = 1 - 1/r$ 处}：
+  \begin{equation}
+    f'(x_+^*) = r\left[1 - 2\left(1 - \frac{1}{r}\right)\right] = r\left(\frac{2}{r} - 1\right) = 2 - r.
+    \label{eq:logistic-slope}
+  \end{equation}
+  由稳定性条件 $|2 - r| < 1$，即 $-1 < 2 - r < 1$，解得：
+  \begin{equation}
+    1 < r < 3.
+  \end{equation}
+  具体分段行为如下：
+  \begin{itemize}
+    \item $1 < r < 2$：$0 < f'(x_+^*) < 1$，种群从单侧平滑滑入 $x_+^*$；
+    \item $r = 2$：$f'(x_+^*) = 0$（映射顶点恰好落在对角线上），超稳定；
+    \item $2 < r < 3$：$-1 < f'(x_+^*) < 0$，种群以阻尼交替振荡（螺旋蛛网）收拢至 $x_+^*$；
+    \item $r = 3$：$f'(x_+^*) = -1$，单步微扰不再收缩而是精确反号（$\varepsilon_{n+1} \approx -\varepsilon_n$），正不动点在此经历首次\term{倍周期分岔（翻转分岔）}{period-doubling / flip bifurcation}！
+  \end{itemize}
+\end{enumerate}
+\end{derivation}
+
+图~\ref{fig:l12-four-slopes} 生动展示了四种代表性斜率（$+0.6, -0.6, +1.4, -1.4$）在不动点附近的蛛网几何形态。为了避免与第 10 章连续一维 ODE 混淆，表~\ref{tab:ode-vs-map} 给出了一维 ODE 与一维离散映射的全面对照。
+
+\pbfig[0.92\linewidth]{figures/L12/L12_p22_f06.png}{不动点附近的四种典型斜率及其蛛网行为：正斜率产生单侧阶梯，负斜率产生交替螺旋；斜率绝对值小于 $1$ 时向不动点收缩（稳定），大于 $1$ 时向外发散（不稳定）。}{fig:l12-four-slopes}
+
+\begin{table}[htbp]
+  \centering
+  \caption{一维连续常微分方程（ODE）与一维离散迭代映射的系统对比}
+  \label{tab:ode-vs-map}
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{比较维度} & \textbf{一维 ODE}\;$\dot{x} = f(x)$（第 10 章） & \textbf{一维映射}\;$x_{n+1} = f(x_n)$（本章） \\
+    \midrule
+    不动点条件 & $f(x^*) = 0$（变化率为零） & $f(x^*) = x^*$（下一代等于这一代） \\
+    线性微扰解 & $\varepsilon(t) = \varepsilon_0\,\ee^{f'(x^*) t}$ & $\varepsilon_n = \varepsilon_0\,\bigl[f'(x^*)\bigr]^n$ \\
+    局部稳定判据 & $f'(x^*) < 0$ & $|f'(x^*)| < 1$ \\
+    单变量能否振荡？ & \textbf{绝不能}（流不能跨过不动点） & \textbf{可以}（当 $f'(x^*) < 0$ 时正负交替） \\
+    单变量能否混沌？ & \textbf{绝不能} & \textbf{可以}（例如逻辑斯谛映射 $r > 3.57$） \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{examplebox}[课堂练习 12.2：不动点及其稳定性分析（Fixed points and their stability）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 对于 $r = 2.5$ 的逻辑斯谛映射，求正不动点 $x^*$ 与斜率 $f'(x^*)$。种群是单调还是交替逼近 $x^*$？每经过一代，微小偏差缩小为原来的多少倍？
+  \item 接上题（$r = 2.5$），一次异常冷夏导致种群偏离稳态 $\varepsilon_0 = 0.1$。大约需要多少代，该偏差才能缩小到 $0.001$ 以下？
+  \item 考虑 Ricker 映射 $x_{n+1} = f(x_n) = x_n \ee^{r(1 - x_n)}$（$r > 0$）。证明 $x^* = 1$ 是其不动点，并推导 $f'(1) = 1 - r$。该不动点在什么 $r$ 范围内稳定？从哪个 $r$ 开始出现交替振荡？
+  \item 从生物学角度解释：为什么繁殖力极强的物种（$r$ 很大）容易面临过冲风险，而繁殖力温和的物种则不会？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 代入 $r = 2.5$：
+  \[
+    x^* = 1 - \frac{1}{2.5} = 0.6, \qquad f'(x^*) = 2 - r = 2 - 2.5 = -0.5.
+  \]
+  由于 $|f'(x^*)| = 0.5 < 1$ 且 $f'(x^*) < 0$，不动点稳定且种群以\textbf{交替振荡}方式收敛；每一代偏差的绝对值缩小为原来的 $0.5$ 倍（即减半）。
+
+  \item 线性近似下 $|\varepsilon_n| \approx |f'(x^*)|^n |\varepsilon_0| = (0.5)^n \times 0.1$。令其小于 $0.001$，即 $(0.5)^n < 0.01 \iff 2^n > 100$，解得
+  \[
+    n > \frac{\ln 100}{\ln 2} \approx 6.64.
+  \]
+  因此大约需要 \textbf{7 代}，偏差即可衰减至 $0.001$ 以下。
+
+  \item 验证不动点：$f(1) = 1 \cdot \ee^{r(1-1)} = 1 \cdot \ee^0 = 1$，故 $x^* = 1$ 为不动点。由乘法求导法则：
+  \[
+    f'(x) = \ee^{r(1-x)} + x(-r)\ee^{r(1-x)} = (1 - rx)\,\ee^{r(1-x)}.
+  \]
+  代入 $x = 1$ 得 $f'(1) = 1 - r$。局部稳定条件为 $|1 - r| < 1 \iff -1 < 1 - r < 1 \iff \mathbf{0 < r < 2}$。当 $f'(1) < 0$ 即 $\mathbf{r > 1}$ 时，斜率变负，轨道开始出现交替振荡（并在 $r = 2$ 处发生首次倍周期分岔）。
+
+  \item 当 $r$ 很大时，种群只要略微低于环境容纳量，就会在下一代爆发出远超承载力的海量幼体；等到这些幼体面临资源枯竭时，成虫已无力回撤，导致后代大面积死亡并跌落至极低水平，随后又因密度极低而再次触发新一轮爆发——如此形成剧烈的过冲与崩溃循环。而 $r$ 温和的物种每代增量有限，密度制约的负反馈能够平稳地将其拉回平衡态。
+\end{enumerate}
+\end{examplebox}
+
+\FloatBarrier
+
+% ----------------------------------------------------------------------------
+\section[倍周期分岔级联、费根鲍姆普适性与混沌诞生（○拓展）]{倍周期分岔级联、费根鲍姆普适性与混沌诞生 \optread[拓展了解]}
+\label{sec:l12-period-doubling}
+% ----------------------------------------------------------------------------
+
+当 $r$ 跨过 $3$ 但仍小于 $4$ 时，逻辑斯谛映射的轨道既不能停在已失稳的不动点 $x_+^*$，又被严格束缚在有界区间 $[0, 1]$ 内无法逃逸。它会去向何方？
+
+\subsection{2-周期轨的解析求解与二次迭代映射}
+
+图~\ref{fig:l12-four-r} 展示了仅调节单个旋钮 $r$ 所带来的惊人相变：当 $r = 2.8$ 时收敛到单不动点；当 $r = 3.2$ 时锁定在 2 个数值间交替（2-周期）；当 $r = 3.5$ 时分裂为 4 个数值的循环（4-周期）；而当 $r = 3.9$ 时，蛛网密布整个抛物线下方，时间序列永不重复——这就是混沌！
+
+\pbfig[0.94\linewidth]{figures/L12/L12_p29_f07.png}{逻辑斯谛映射在四个典型参数下的蛛网图（上排，灰线为暂态、红线为长期行为）与 40 代时间序列（下排）。仅靠调节单个繁殖率参数 $r$，同一个确定性方程便依次呈现稳态（$r=2.8$）、2-周期（$r=3.2$）、4-周期（$r=3.5$）与混沌（$r=3.9$）。}{fig:l12-four-r}
+
+为什么 2-周期会在 $r = 3$ 处凭空诞生？关键在于观察\textbf{两步迭代映射} $f^{(2)}(x) = f(f(x))$（图~\ref{fig:l12-two-step}）。若 $\{p, q\}$ 构成一个 2-周期轨（即 $f(p)=q$ 且 $f(q)=p$），那么两步之后必回到自身：$f(f(p)) = p$ 且 $f(f(q)) = q$。换言之，\textbf{2-周期点正是两步映射 $f^{(2)}(x)$ 的新不动点}！
+
+\pbfig[0.86\linewidth]{figures/L12/L12_p30_f08.png}{两步迭代映射 $f(f(x))$（深蓝曲线）与单步映射 $f(x)$（灰线）的对比。当 $r = 2.8$ 时，$f(f(x))$ 与对角线仅有一个正交点（原不动点）；当 $r$ 越过 $3$（如 $r = 3.3$），$f(f(x))$ 的波谷加深、波峰抬高，在原不动点两侧切出两个新的交点 $p \approx 0.479$ 与 $q \approx 0.824$（红点），构成稳定的 2-周期轨。}{fig:l12-two-step}
+
+\begin{derivation}[逻辑斯谛映射 2-周期轨及其失稳阈值的精确解析推导]
+寻找 $f^{(2)}(x) = x$ 的所有解，即求解四次方程：
+\begin{equation}
+  r^2 x(1 - x)\bigl[1 - r x(1 - x)\bigr] - x = 0.
+\end{equation}
+由于原映射的两个不动点 $x = 0$ 与 $x = 1 - 1/r$ 必然也是两步映射的不动点，该四次多项式必可精确分解出因子 $x$ 与 $rx - (r - 1)$。提取公因式 $x$ 后作多项式长除：
+\begin{align}
+  r^3 x^3 - 2r^3 x^2 + r^2(r + 1)x - (r^2 - 1) &= 0 \nonumber \\
+  \Longleftrightarrow\quad \bigl[rx - (r - 1)\bigr]\bigl[r^2 x^2 - r(r + 1)x + (r + 1)\bigr] &= 0.
+\end{align}
+令第二个二次因子为零，用求根公式立即解得 2-周期轨的两个状态 $p, q$：
+\begin{equation}
+  p,\; q = \frac{r + 1 \pm \sqrt{(r + 1)(r - 3)}}{2r}.
+  \label{eq:2cycle-exact}
+\end{equation}
+根号内 $(r+1)(r-3) > 0$ 精确证明了：仅当 $r > 3$ 时，实数 2-周期轨才从原不动点 $x_+^* = 2/3$ 处连续分裂而出！以 $r = 3.3$ 为例，代入 \eqref{eq:2cycle-exact} 得 $p \approx 0.4794,\; q \approx 0.8236$，与图~\ref{fig:l12-two-step} 精确吻合。
+
+\smallskip
+\textbf{2-周期轨何时再次失稳？}由链式法则，两步映射在周期点 $p$（及 $q$）处的导数为：
+\begin{equation}
+  \lambda_2 \equiv \bigl(f^{(2)}\bigr)'(p) = f'(q)\,f'(p) = r(1 - 2q)\cdot r(1 - 2p) = r^2\bigl[1 - 2(p + q) + 4pq\bigr].
+\end{equation}
+利用韦达定理，$p + q = \frac{r+1}{r}$，$pq = \frac{r+1}{r^2}$，代入化简得极为简洁的解析式：
+\begin{equation}
+  \bigl(f^{(2)}\bigr)'(p) = r^2\left[1 - \frac{2(r+1)}{r} + \frac{4(r+1)}{r^2}\right] = 4 + 2r - r^2.
+  \label{eq:2cycle-stability}
+\end{equation}
+稳定性要求 $|4 + 2r - r^2| < 1$：
+\begin{itemize}
+  \item 在 $r = 3^+$ 处，$4 + 2r - r^2 = 1^-$，故新诞生的 2-周期轨立刻是稳定的；
+  \item 随 $r$ 增大，乘子单调递减，当 $4 + 2r - r^2 = -1$ 即 $r^2 - 2r - 5 = 0$ 时达到下临界值：
+  \begin{equation}
+    r_2 = 1 + \sqrt{6} \approx 3.4495.
+  \end{equation}
+\end{itemize}
+当 $r > r_2 \approx 3.4495$ 时，2-周期轨失稳，每个周期点各自再次分裂为两个点，诞生稳定的 \textbf{4-周期轨}！
+\end{derivation}
+
+\subsection{分岔图、费根鲍姆普适性与“周期三意味着混沌”}
+
+将每个 $r$ 值经过充分多步迭代（丢弃前期暂态）后的长期访问点全部画在 $(r, x)$ 平面上，便得到非线性科学最具标志性的图像之一——\term{分岔图}{bifurcation diagram}（图~\ref{fig:l12-bifurcation}）。
+
+\pbfig[0.92\linewidth]{figures/L12/L12_p31_f09.png}{逻辑斯谛映射的分岔图（横轴为增长参数 $r \in [2.5, 4.0]$，纵轴为剔除暂态后的长期访问值）。从左至右依次呈现单不动点、2-周期、4-周期、倍周期级联、宽广的混沌带以及镶嵌在混沌内部的周期窗口（最宽处为 $r \approx 3.83$ 附近的 3-周期窗口）。}{fig:l12-bifurcation}
+
+仔细阅读分岔图，可以提炼出四项里程碑式的发现：
+\begin{enumerate}
+  \item \textbf{倍周期分岔级联（Period-Doubling Cascade）}：随着 $r$ 增大，稳定周期按 $1 \to 2 \to 4 \to 8 \to 16 \to \cdots \to 2^k$ 不断翻倍，分岔点依次出现在 $r_1 = 3.0000,\; r_2 \approx 3.4495,\; r_3 \approx 3.5441,\; r_4 \approx 3.5644,\; \dots$，相邻分岔间距急剧缩短，最终在有限累积点 $r_\infty \approx 3.569946$ 处汇聚，标志混沌区的正式开启。
+  \item \textbf{费根鲍姆普适性（Feigenbaum Universality, 1978）}：物理学家 Mitchell Feigenbaum 用可编程袖珍计算器惊人地发现，相邻两次倍周期分岔区间宽度之比收敛到一个普适常数：
+  \begin{equation}
+    \delta = \lim_{k \to \infty} \frac{r_k - r_{k-1}}{r_{k+1} - r_k} \approx 4.6692016\dots
+    \label{eq:feigenbaum}
+  \end{equation}
+  这并非逻辑斯谛抛物线的巧合！\textbf{任何具有光滑二次极大值的单峰映射}（如 Ricker 映射 $x\ee^{r(1-x)}$、正弦映射 $r\sin(\pi x)$，甚至真实流体对流与电路振荡实验），只要经由倍周期道路通向混沌，其分岔收敛比都精确等于同一个 $\delta \approx 4.669$。就像相变临界指数一样，通往混沌的道路只取决于映射顶峰的局部几何阶数，而与微观生物学细节无关。
+  \item \textbf{混沌带中的秩序窗口与 Li--Yorke 定理}：在 $r > r_\infty$ 的混沌海洋中，星罗棋布地镶嵌着无数狭窄的\term{周期窗口}{windows of order}，其中最宽的一道位于 $r \approx 3.83$ 附近，呈现清晰的 3-周期（并随后再次经历 $3 \to 6 \to 12 \to \cdots$ 的微型倍周期级联）。1975 年，李天岩（Tien-Yien Li）与 James Yorke 在著名论文\textit{Period Three Implies Chaos} 中首次将英文词“chaos”引入数学文献，并证明：对于区间上的连续单峰映射，一旦存在 3-周期点，就必然同时存在任意正整数周期的轨道以及不可数多个非周期的混沌轨道。
+  \item \textbf{Robert May（1976）的生态学警钟}：由物理学家转行生态学家的 Robert May 在 \textit{Nature} 综述中向生物界宣告：\textbf{不规则的种群波动未必来自不规则的外部环境}，极简的确定性增长加拥挤规则足以制造看似随机的爆发与崩溃（“\textbf{不规则 $\neq$ 随机}”）。不过，Hassell、Lawton 与 May（1976）用模型 $x_{n+1} = \lambda x_n (1+x_n)^{-\beta}$ 拟合了 28 组昆虫数据后发现：24 组野外种群大多位于稳定区（少数振荡如科罗拉多马铃薯甲虫），仅实验室种群更容易进入振荡或混沌区。这推动了 20 年后决定性的实验室控参验证（第~\ref{sec:l12-beetles} 节）。
+\end{enumerate}
+
+\begin{physinsight}[课堂讨论精析：逻辑斯谛映射是一只“好昆虫”吗？]
+\begin{enumerate}
+  \item \textbf{若 $r > 4$ 或 $x_n > 1$ 会怎样？}在逻辑斯谛映射中，一旦 $x_n > 1$，下一步即变为负数（生物学上意味着种群在单代内彻底灭绝且无法定义）；Ricker 映射 $x_{n+1} = x_n \ee^{r(1-x_n)}$ 用指数衰减的存活率取代线性截断，保证了任意高密度下后代数量虽可极小但永不为负。
+  \item \textbf{真实昆虫种群有哪些重要因素被单变量映射忽略了？}至少包括：年龄/发育阶段结构（卵、幼虫、蛹、成虫的差异）、空间扩散与迁徙、气候季节波动与天敌捕食（多物种耦合）、以及个体数量必须为整数所带来的人口统计随机性（demographic noise）。
+  \item \textbf{为何 1976 年的生态学家对 May 的结果深感不安？}如果仅凭一份 20 年的害虫监测曲线无法分辨波动是源于气候噪声还是内在混沌，那么传统的“寻找外部诱因 + 线性外推预测”范式将遭遇根本挑战。
+\end{enumerate}
+\end{physinsight}
+
+\FloatBarrier
+
+% ----------------------------------------------------------------------------
+\section[确定却不可预测：李雅普诺夫指数与可预测视界（○拓展）]{确定却不可预测：李雅普诺夫指数与可预测视界 \optread[拓展了解]}
+\label{sec:l12-lyapunov}
+% ----------------------------------------------------------------------------
+
+既然我们精确知道方程 $x_{n+1} = 4 x_n(1 - x_n)$ 的每一个数字，为什么仍无法预测遥远的未来？法国数学家拉普拉斯（Laplace, 1814）曾构想过一位全知“拉普拉斯妖”，以为只要知道世界此刻的全部状态与力学法则，就能推算出整个未来。混沌理论揭示了这一机械决定论在实践中的致命裂缝：\textbf{对初值的极端敏感性}（sensitive dependence on initial conditions）。
+
+\subsection{初值敏感性与李雅普诺夫指数的推导}
+
+观察图~\ref{fig:l12-sensitivity}：在 $r = 4$ 的逻辑斯谛映射中，两条轨道分别从 $x_0 = 0.3$ 与 $y_0 = 0.3 + 10^{-10}$ 出发——初始误差仅有百亿分之一！前 25 代左右两者肉眼几乎完全重合，但在半对数坐标下可以看到，误差 $|\delta_n| = |x_n - y_n|$ 在早期平均每代翻一番（呈直线指数增长），到第 31 步时误差突破 $0.1$，此后两条轨道彻底分道扬镳、毫无关联。
+
+\pbfig[0.9\linewidth]{figures/L12/L12_p39_f12.png}{$r = 4$ 逻辑斯谛映射的初值敏感性。上排：$x_0 = 0.3$ 与 $x_0 = 0.3 + 10^{-10}$ 两条轨道约 25--30 步后完全分离；下排：误差 $|\delta_n|$ 在半对数坐标下沿直线 $10^{-10}\times 2^n$（斜率 $\ln 2 \approx 0.693$/步）指数放大，直至在区间宽度 $\sim O(1)$ 处饱和。}{fig:l12-sensitivity}
+
+如何定量刻画一条漫游轨道上的平均指数发散速率？与第 2 节在不动点处做局部展开的方法完全一致，只不过这次我们需要\textbf{沿着整条轨道逐步追踪并做几何平均}！
+
+\begin{derivation}[李雅普诺夫指数（Lyapunov Exponent）的推导]
+设两条相邻轨道初始相距微小误差 $\delta_0$，第 $k$ 步的间距为 $\delta_k = y_k - x_k$。只要 $|\delta_k|$ 仍远小于区间尺度，一阶泰勒展开给出单步放大关系：
+\begin{equation}
+  \delta_{k+1} = f(x_k + \delta_k) - f(x_k) \approx f'(x_k)\,\delta_k.
+\end{equation}
+由链式法则连乘 $N$ 步：
+\begin{equation}
+  |\delta_N| \approx \left|\prod_{k=0}^{N-1} f'(x_k)\right| |\delta_0|.
+\end{equation}
+沿着混沌轨道，某些步拉伸误差（$|f'(x_k)| > 1$），某些步当轨道恰好落在抛物线顶峰 $x \approx 0.5$ 附近时反而挤压误差（$|f'(x_k)| < 1$）。为了求连乘因子的典型单步倍率（几何平均），我们取自然对数将连乘转化为连加：
+\begin{equation}
+  |\delta_N| \approx |\delta_0|\, \ee^{\lambda N} \implies \frac{1}{N}\ln\left|\frac{\delta_N}{\delta_0}\right| \approx \frac{1}{N}\sum_{k=0}^{N-1} \ln\bigl|f'(x_k)\bigr|.
+\end{equation}
+取 $N \to \infty$ 的长时极限，即得\term{李雅普诺夫指数}{Lyapunov exponent} $\lambda$：
+\begin{equation}
+  \lambda = \lim_{N \to \infty} \frac{1}{N} \sum_{k=0}^{N-1} \ln\bigl|f'(x_k)\bigr|.
+  \label{eq:lyapunov-def}
+\end{equation}
+\textbf{特例检验与精确解：}
+\begin{itemize}
+  \item \textbf{不动点退化}：若轨道收敛于稳定不动点 $x_k \equiv x^*$，则每项均为常数 $\ln|f'(x^*)|$，故 $\lambda = \ln|f'(x^*)| < 0$，完美回收到第 2 节的稳定性判据 $|f'(x^*)| < 1$！
+  \item \textbf{$r = 4$ 的精确解析值}：令三角变量代换 $x_n = \sin^2(\pi\theta_n)$（$\theta_n \in [0, 1]$），则
+  \[
+    x_{n+1} = 4\sin^2(\pi\theta_n)\cos^2(\pi\theta_n) = \sin^2(2\pi\theta_n),
+  \]
+  对应相位按倍角映射演化：$\theta_{n+1} = 2\theta_n \pmod 1$（或折返帐篷映射），每步严格将相位间距拉长 2 倍，因此对几乎所有初始点精确有 $\lambda(r = 4) = \ln 2 \approx 0.6931$！
+\end{itemize}
+\end{derivation}
+
+表~\ref{tab:lyapunov-table} 展示了课件中 $f(x) = 4x(1-x)$ 从 $x_0 = 0.3$ 出发的前 8 步逐代拉伸记录：可以看到第 $n=2$ 步落在 $x_2 = 0.538$（紧贴抛物线顶峰 $x=0.5$，斜率平缓），使 $|f'(x_2)| = 0.30 < 1$、$\ln|f'| = -1.20$，单步挤压了误差；但其余步骤均强烈拉伸，累计均值很快稳定在 $\ln 2 \approx 0.693$ 附近。
+
+\begin{table}[htbp]
+  \centering
+  \caption{$f(x) = 4x(1-x)$（$f'(x) = 4(1-2x)$）从 $x_0 = 0.3$ 出发的逐代误差拉伸与累计对数均值}
+  \label{tab:lyapunov-table}
+  \small
+  \begin{tabular}{@{}ccccc@{}}
+    \toprule
+    步数 $n$ & 状态 $x_n$ & 局部倍率 $|f'(x_n)|$ & $\ln|f'(x_n)|$ & 累计均值 $\frac{1}{n+1}\sum_{k=0}^{n}\ln|f'(x_k)|$ \\
+    \midrule
+    0 & 0.300 & 1.60 & $+0.47$ & $+0.47$ \\
+    1 & 0.840 & 2.72 & $+1.00$ & $+0.74$ \\
+    2 & 0.538 & \textbf{0.30} & \textbf{$-1.20$} & $+0.09$ \\
+    3 & 0.994 & 3.96 & $+1.38$ & $+0.41$ \\
+    4 & 0.023 & 3.82 & $+1.34$ & $+0.60$ \\
+    5 & 0.088 & 3.30 & $+1.19$ & $+0.70$ \\
+    6 & 0.321 & 1.43 & $+0.36$ & $+0.65$ \\
+    7 & 0.872 & 2.97 & $+1.09$ & $+0.70$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+将李雅普诺夫指数 $\lambda(r)$ 与分岔图上下对齐（图~\ref{fig:l12-lyapunov-bif}），便能看到一幅令人叹为观止的对应图景：
+\begin{itemize}
+  \item $\lambda < 0$：微小误差指数衰减——对应稳定不动点或稳定周期轨（例如 $r=2.8$ 时 $\lambda = -0.22$；3-周期窗口 $r=3.83$ 处 $\lambda = -0.37$）；
+  \item $\lambda = 0$：在每一次倍周期分岔点处 $\lambda$ 恰好触及零线（临界慢化）；
+  \item $\lambda > 0$：有界轨道上微小误差平均呈指数增长——这是\textbf{确定性混沌的定量判据}（例如 $r=3.7$ 时 $\lambda \approx +0.36$，$r=4$ 时 $\lambda = \ln 2 \approx +0.69$）。
+\end{itemize}
+
+\pbfig[0.92\linewidth]{figures/L12/L12_p43_f13.png}{逻辑斯谛映射的分岔图（上）与李雅普诺夫指数 $\lambda(r)$（下）的精确对应。每一次倍周期分岔处 $\lambda$ 触及 $0$；进入混沌带后 $\lambda$ 转为正值（红线）；而在每个周期窗口内 $\lambda$ 又骤降至零线下方。}{fig:l12-lyapunov-bif}
+
+\subsection{可预测视界：精度只能按对数换取时间}
+
+对于 $\lambda > 0$ 的混沌系统，设初始测量误差为 $\delta_0$，而预测容许的最大误差阈值为 $\Delta$。令早期指数增长恰好达到容许上限 $|\delta_0|\,\ee^{\lambda n^*} = \Delta$，解出有效预测步数——\term{可预测视界}{predictability horizon}：
+
+\begin{keyformula}[混沌系统的可预测视界（Predictability Horizon）]
+\begin{equation}
+  n^* \approx \frac{1}{\lambda}\,\ln\!\left(\frac{\Delta}{\delta_0}\right) \qquad (\text{连续时间系统写为 } t_{\mathrm{pred}} \approx \frac{1}{\lambda}\,\ln\!\frac{\Delta}{\delta_0}).
+  \label{eq:horizon}
+\end{equation}
+\textbf{对数回报律（Logarithmic Scaling）}：若耗费巨资将初始测量精度提高 $10$ 倍（$\delta_0 \to \delta_0/10$），可预测视界仅仅\textbf{增加一个固定常数} $\Delta n^* = \frac{\ln 10}{\lambda}$（对 $r=4$ 仅多出 $2.303 / 0.693 \approx 3.3$ 代）！这正是为何即便超级计算机算力提升百万倍，大气天气预报的物理极限依然停留在约 1--2 周。
+\end{keyformula}
+
+\begin{examplebox}[课堂练习 12.3：误差放大与可预测视界（Errors and horizons）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 在某次数值模拟中，初始误差在 10 步内从 $10^{-6}$ 增长到 $10^{-3}$。估算李雅普诺夫指数 $\lambda$ 以及每步的典型误差放大倍率。
+  \item 使用该 $\lambda$ 值：若某生物种群的初始测量误差为 $1\%$，而预报在误差达到 $10\%$ 之前才具有实用价值，我们最多能提前多少代做出有效预测？
+  \item 要使上述可预测视界\textbf{翻倍}，初始测量精度必须提高多少倍？
+  \item 在一个斜率为 $f'(x^*) = -0.5$ 的稳定不动点处，$\lambda$ 是多少？请解释其物理意义。
+  \item 回顾表~\ref{tab:lyapunov-table}（$f(x)=4x(1-x)$ 从 $x_0=0.3$ 出发）：哪一步挤压了误差？观察该步的 $x_n$，解释为什么恰好发生在那里。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 由 $|\delta_{10}| = |\delta_0|\ee^{10\lambda}$ 得 $10^{-3} = 10^{-6}\ee^{10\lambda} \implies \ee^{10\lambda} = 10^3$，故
+  \[
+    \lambda = \frac{\ln(10^3)}{10} = \frac{3\ln 10}{10} \approx \frac{3 \times 2.3026}{10} \approx 0.691\;\text{每步}.
+  \]
+  每步的典型放大倍率为 $\ee^{\lambda} = 10^{0.3} \approx 1.995 \approx 2.0$ 倍（几乎每代翻番）。
+
+  \item 代入 $\delta_0 = 1\%$、$\Delta = 10\%$（即 $\Delta/\delta_0 = 10$）：
+  \[
+    n^* = \frac{1}{\lambda}\ln\left(\frac{\Delta}{\delta_0}\right) = \frac{\ln 10}{0.691} \approx \frac{2.303}{0.691} \approx 3.33\;\text{代}.
+  \]
+  即只能可靠预测未来约 \textbf{3 代}。
+
+  \item 欲使视界翻倍至 $2n^*$，需满足 $\frac{1}{\lambda}\ln(\Delta/\delta_0') = 2\cdot\frac{1}{\lambda}\ln(\Delta/\delta_0) = \frac{1}{\lambda}\ln\bigl((\Delta/\delta_0)^2\bigr)$，从而 $\Delta/\delta_0' = 10^2 = 100$，即 $\delta_0' = 0.1\%$。可见，为了把预测时间延长一倍，测量精度必须提高 \textbf{10 倍}（即初始误差缩小至原来的 $1/10$）。
+
+  \item 在稳定不动点处，轨道恒停在 $x^*$，故
+  \[
+    \lambda = \ln|f'(x^*)| = \ln 0.5 = -\ln 2 \approx -0.693.
+  \]
+  $\lambda < 0$ 表明微小偏差每步按因子 $\ee^{-\ln 2} = 0.5$ 指数衰减（减半），系统具有自我纠错能力，对初值不敏感。
+
+  \item 表~\ref{tab:lyapunov-table} 中唯一挤压误差的是第 \textbf{$n = 2$ 步}（$|f'(x_2)| = 0.30 < 1,\; \ln|f'| = -1.20 < 0$）。此时状态 $x_2 = 0.538$ 紧邻抛物线顶点 $x = 0.5$，由于曲线在极大值处斜率为零，顶点附近一小段区间被映射到极窄的数值范围内，因而暂时压缩了相邻轨道的间距。
+\end{enumerate}
+\takeaway
+记住对数换算的快捷关系：误差增长 $10^k$ 倍对应 $\ln(10^k) \approx 2.303\,k$；而每步翻倍对应 $\lambda = \ln 2 \approx 0.693$。
+\end{examplebox}
+
+\FloatBarrier
+
+% ----------------------------------------------------------------------------
+\section[混沌中的秩序、连续时间混沌与奇怪吸引子（○拓展）]{混沌中的秩序、连续时间混沌与奇怪吸引子 \optread[拓展了解]}
+\label{sec:l12-order-and-lorenz}
+% ----------------------------------------------------------------------------
+
+既然混沌系统的长期轨迹不可预测，它和掷骰子产生的纯随机噪声还有区别吗？答案是\textbf{有本质区别}！混沌并非彻底的无序，而是同时拥有“三副面孔”：\textbf{确定性、不可预测性、以及统计与几何上的高度秩序}。
+
+\subsection{秩序一与秩序二：回归图、不变概率密度与“拉伸折叠”}
+
+\begin{enumerate}
+  \item \textbf{秩序一（确定性结构）：回归图（Return Map）}。假设给你两条看上去同样杂乱无章的时间序列（一条来自独立随机抽样，一条来自 $x_{n+1} = 4x_n(1-x_n)$），如何肉眼识破真伪？只需将每一步的值与下一步的值配对，画在 $(x_n, x_{n+1})$ 平面上，即构成\term{回归图}{return map}（图~\ref{fig:l12-return-stretch}(a)）。独立随机抽样没有前后约束，散点会均匀洒满整个单位正方形；而确定性混沌的所有散点都严丝合缝地落在抛物线 $y = 4x(1-x)$ 上！这也证明混沌系统的\textbf{短期预测完全有效}。
+
+  \item \textbf{秩序二（统计可预测性）：不变概率密度（Invariant Density）}。尽管我们无法预测单个种群在第 50 代的确切位置，但如果我们把 200\,000 个初值微小差异的种群云团（如全在 $[0.300, 0.301]$ 内）一起迭代，约 30 步后，这团点云会被拉伸铺满整个 $[0, 1]$ 区间，并收敛到一个\textbf{不再随时间变化的稳定直方图}（不变概率密度 $\rho(x)$）。更奇妙的是，对几乎所有典型初值，\textbf{单条长轨迹访问各区间的频率分布，与大系综的稳态分布完全一致}（遍历性）。对 $r = 4$ 的逻辑斯谛映射，可以精确算出其不变密度为反正弦分布：
+  \begin{equation}
+    \rho(x) = \frac{1}{\pi\sqrt{x(1 - x)}}, \qquad 0 < x < 1.
+    \label{eq:arcsine-density}
+  \end{equation}
+  由此可精确预报“风险概率”：例如种群落入危险低谷区 $x < 0.1$ 的长期时间占比为 $\int_0^{0.1}\rho(x)\,\dd x = \frac{2}{\pi}\arcsin\sqrt{0.1} \approx 20.5\%$。无需掷骰子，确定性混沌自身就能生成可严格预报的统计分布。
+
+  \item \textbf{混沌的几何根源：拉伸与折叠（Stretch and Fold）}。为什么有界系统能持续指数拉大误差而不逃逸到无穷远？图~\ref{fig:l12-return-stretch}(b) 揭示了核心机制：每迭代一步，单峰映射先将区间 $[0, 1]$ 平均\textbf{拉伸}约 $\ee^\lambda = 2$ 倍，再在抛物线顶点处将其\textbf{对折}回 $[0, 1]$ 内。经过 $n$ 步后，复合函数 $f^{(n)}(x_0)$ 拥有 $2^{n-1}$ 个波峰（5 步后即达 16 个波峰），就像揉面团时反复拉长并折叠——原本紧挨着的两粒葡萄干很快被揉到天涯海角，但整块面团始终留在碗中。
+\end{enumerate}
+
+\pbfigpair{figures/L12/L12_p49_f15.png}{回归图（$x_{n+1}$ 对 $x_n$）一眼区分纯随机噪声（左，铺满方形）与确定性混沌（右，严格落在抛物线上）}{figures/L12/L12_p53_f18.png}{拉伸与折叠机制：$f(x) = 4x(1-x)$ 经过 $1, 2, 3, 5$ 步后 $x_n$ 对初值 $x_0$ 的依赖曲线，波峰数按 $2^{n-1}$ 指数倍增}{混沌的确定性指纹与几何发生机制。}{fig:l12-return-stretch}
+
+\subsection{连续时间中的混沌：庞加莱--本迪克松定理与洛伦茨奇怪吸引子}
+
+为什么离散映射在\textbf{一维}（单变量）就能产生混沌，而第 10--11 章中的连续常微分方程在一维、二维都绝无混沌？答案来自二维微分方程的基石定理——\term{庞加莱--本迪克松定理}{Poincar\'e--Bendixson theorem}：
+
+\begin{definition}[庞加莱--本迪克松定理与连续混沌的维度下限]
+在二维相平面上的光滑自治常微分方程组 $\dot{\mathbf{x}} = \mathbf{F}(\mathbf{x})$（$\mathbf{x} \in \mathbb{R}^2$）中，由于解的唯一性，不同轨迹在相空间中\textbf{绝不能相交}。因此，任何被限制在二维有界闭合区域内的轨迹，其长期极限集合（不含奇点或仅含孤立奇点）只能是\textbf{不动点}、\textbf{闭合极限环}或连接不动点的同宿/异宿轨道，\textbf{不可能出现混沌}。
+
+要逃离平面的拓扑牢笼，只有两条路径：
+\begin{enumerate}
+  \item \textbf{离散时间}：跳跃更新（如世代映射）允许状态直接“飞越”他处，一维即可拉伸折叠；
+  \item \textbf{三维及以上连续相空间（$d \ge 3$）}（或含时间延迟 $\tau$ 的无限维延迟微分方程）：三维空间提供了额外的自由度，让连续轨迹可以在\textbf{永不相交}的前提下完成拉伸、扭转与折叠！
+\end{enumerate}
+\end{definition}
+
+1961 年，麻省理工学院气象学家 Edward Lorenz 在重算一个极简三维大气对流方程时，为了省时间，将打印纸上保留三位小数的数值 `0.506` 输回计算机，替代了内存中的 `0.506127`。万分之一量级的截断误差，竟使两条模拟出的“天气”很快面目全非！1963 年，Lorenz 发表了著名的三维耗散系统：
+\begin{equation}
+  \dot{x} = \sigma (y - x), \qquad \dot{y} = x(\rho - z) - y, \qquad \dot{z} = xy - \beta z,
+  \label{eq:lorenz}
+\end{equation}
+典型混沌参数为 $\sigma = 10,\; \rho = 28,\; \beta = 8/3$。计算该向量场的散度：
+\begin{equation}
+  \nabla \cdot \mathbf{F} = \frac{\partial \dot{x}}{\partial x} + \frac{\partial \dot{y}}{\partial y} + \frac{\partial \dot{z}}{\partial z} = -(\sigma + 1 + \beta) = -\frac{41}{3} < 0,
+\end{equation}
+说明三维相空间中的任意初始体积团块都会以 $\ee^{-(\sigma+1+\beta)t}$ 的速率急剧收缩至\textbf{零体积}！然而轨迹又不会停在不动点上（两翼中心均为不稳定焦点），也不构成闭合周期环，而是被永远限制在一个既零体积、又具有无穷层精细自相似分形结构的蝴蝶状薄壳上——这就是混沌的\textbf{秩序三}：\term{奇怪吸引子}{strange attractor}（图~\ref{fig:l12-lorenz-mg}(a)）。你无法预测轨迹在若干圈后究竟处于左翼还是右翼，但你可以精准断言它在两翼停留的长期时间各占 $50\%$。同样，二维耗散映射（如 H\'enon 映射 $x_{n+1} = 1 - 1.4x_n^2 + y_n,\; y_{n+1} = 0.3x_n$）不断放大后呈现“层中有层”的无限精细结构，其维数是一个介于 1 和 2 之间的非整数——\term{分形}{fractal}。
+
+\begin{table}[htbp]
+  \centering
+  \caption{混沌的“三副面孔”及其诊断工具}
+  \label{tab:three-faces}
+  \small
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{面孔} & \textbf{物理含义} & \textbf{诊断与观测手段} \\
+    \midrule
+    确定性（Deterministic） & 下一刻状态由当前状态与规则唯一决定 & 回归图坍缩为低维曲线；短期预报准确 \\
+    不可预测性（Unpredictable） & 微小初值误差按 $\ee^{\lambda n}$ 指数发散 & 李雅普诺夫指数 $\lambda > 0$；有限视界 $n^* \approx \frac{1}{\lambda}\ln\frac{\Delta}{\delta_0}$ \\
+    统计与几何秩序（Orderly） & 典型初值的长期统计频率与吸引子形状一致 & 不变概率密度直方图；零体积分形奇怪吸引子 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\FloatBarrier
+
+% ----------------------------------------------------------------------------
+\section[生命系统中的混沌：面粉甲虫实验与生理动力学疾病（○拓展）]{生命系统中的混沌：面粉甲虫实验与生理动力学疾病 \optread[拓展了解]}
+\label{sec:l12-beetles}
+% ----------------------------------------------------------------------------
+
+\subsection{核心实验故事：面粉罐中的混沌（赤拟谷盗 LPA 模型）}
+
+野外生态数据往往记录太短（30 年仅 30 代）、外部气候与天敌噪声混杂且真实规则未知，因此仅靠观测野外波动始终无法令人信服地证明真实生物种群存在混沌。为了做出决定性检验，Costantino、Desharnais、Cushing 与 Dennis（1997, \textit{Science}; 2001, \textit{Ecological Monographs}）制定了一套堪称物理生物学典范的实验路线：\textbf{选取世代短的实验室模式生物 $\to$ 建立参数可独立测量的机理模型 $\to$ 预先算出分岔图 $\to$ 主动拧动生物学控制旋钮，看真实生物是否按预言步入混沌}。
+
+他们选用的模式生物是体长仅 $3\text{--}4\,\mathrm{mm}$ 的贮粮害虫——\term{赤拟谷盗（面粉甲虫）}{flour beetle, \emph{Tribolium castaneum}}。整群甲虫可养在一小罐面粉里，每隔 2 周过筛计数一次即可完成普查。甲虫的一生分为三个核心阶段（每步为 2 周）：
+\begin{itemize}
+  \item $L_t$：摄食幼虫（larvae），约 2 周发育为非摄食期；
+  \item $P_t$：非摄食阶段（前蛹、蛹与初羽化成虫，简记 pupae），约 2 周羽化为成熟成虫；
+  \item $A_t$：成虫（adults），产卵孵化出新幼虫。
+\end{itemize}
+关键的\textbf{内置时滞负反馈}来自甲虫的\textbf{同类相食（cannibalism）}行为：幼虫与成虫会吃掉虫卵，而成虫还会吃掉蛹！成虫越多，能成功羽化的后代越少。由此建立的三维离散\textbf{LPA 模型}每一项都有清晰的生物学含义：
+\begin{keyformula}[赤拟谷盗三维离散 LPA 模型（Costantino et al., 1997）]
+以两周为一步普查间隔，设 $(L_t, P_t, A_t)$ 为第 $t$ 次普查时的幼虫、蛹与成虫数量：
+\begin{align}
+  L_{t+1} &= b\, A_t\, \ee^{-c_{el} L_t - c_{ea} A_t}, && \text{（成虫产卵率 } b \text{，经幼虫与成虫食卵后的存活率）} \label{eq:lpa-L} \\
+  P_{t+1} &= (1 - \mu_l)\, L_t, && \text{（幼虫逃过自然死亡率 } \mu_l \text{ 进入蛹期）} \label{eq:lpa-P} \\
+  A_{t+1} &= P_t\, \ee^{-c_{pa} A_t} + (1 - \mu_a)\, A_t. && \text{（逃过成虫食蛹的新羽化成虫 + 存活旧成虫）} \label{eq:lpa-A}
+\end{align}
+实验测定基准参数：$b = 10.5,\; c_{el} = 0.017,\; c_{ea} = 0.013,\; \mu_l = 0.20$。实验者在每次两周普查时，通过人工移除或补充成虫，将成虫死亡率固定在 $\mu_a = 0.96$，并将新羽化成虫数精确调控为 $P_t\ee^{-c_{pa}A_t}$，从而把成虫食蛹系数 $c_{pa}$ 变成一个可精密调节的\textbf{分岔旋钮}（共设 7 个 $c_{pa}$ 处理组与 1 个未干预对照组，每组 3 罐，持续追踪 80 周）。
+\end{keyformula}
+
+\pbfig[0.92\linewidth]{figures/L12/L12_p62_f20.png}{赤拟谷盗 LPA 模型在 $\mu_a = 0.96$ 时随食蛹系数 $c_{pa}$ 变化的分岔预言图（红虚线标出 7 个实验处理组：$c_{pa} = 0, 0.05, 0.10, 0.25, 0.35, 0.50, 1.0$）。与逻辑斯谛映射高度相似，系统随旋钮移动交替经历稳态、拟周期环、混沌带（如 $c_{pa}=0.05$ 与 $0.35$）以及镶嵌其间的周期窗口（如 $c_{pa}=0.25$ 的 8-周期与 $c_{pa}=0.50$ 的 3-周期）。}{fig:l12-beetle-bif}
+
+实验结果震撼了生态学界（图~\ref{fig:l12-beetle-bif}）：真实面粉罐中的甲虫种群计数，忠实沿着模型预先算出的分岔图发生了从稳态（对照组，$\lambda \approx -0.05$）$\to$ 拟周期振荡（$c_{pa}=0$）$\to$ 混沌（$c_{pa}=0.05$ 与 $0.35$，其中 $c_{pa}=0.35$ 处 $\lambda \approx +0.10$/两周）$\to$ 周期窗口（$c_{pa}=0.25$ 处 8-周期、$c_{pa}=0.50$ 处 3-周期）的系列跃迁！把 $c_{pa}=0.35$ 处的长期计数画在 $(L, P, A)$ 三维相空间中，散点并非杂乱填满空间，而是聚集在一个薄而折叠的奇怪吸引子上。
+
+然而，面粉甲虫实验同时也揭示了连续确定性模型在生物中的边界——\textbf{甲虫是以整数存在的}！确定性方程可以算出 $L = 37.4$，但瓶子里只能有 $37$ 只或 $38$ 只虫。Henson 等人（2001）发现，在 $c_{pa}=0.35$ 的混沌处理组中，种群偶尔会短暂陷入近似的 6-周期循环，正是源于有限整数格点上的离散化效应。更深层地，哪一颗卵恰好被吃掉、哪一只成虫恰好死去，都伴随着不可避免的\textbf{随机性}——这恰恰引出了下一章（第 13 章）的主角：随机过程与化学主方程。
+
+\begin{examplebox}[课堂练习 12.4：面粉甲虫的定量分析（Beetle numbers）]
+\prob
+基于 LPA 模型 \eqref{eq:lpa-L}--\eqref{eq:lpa-A} 与图~\ref{fig:l12-beetle-bif} 对应的实验参数：
+\begin{enumerate}[label=(\alph*)]
+  \item 当 $\mu_l = 0.20$ 时，有多大比例的幼虫在两周后发育为蛹？当 $\mu_a = 0.96$ 时，有多大比例的成虫能存活过两周？
+  \item 因子 $\ee^{-c_{pa}A}$ 表示蛹未被成虫吃掉的存活比例。若当前有 $A = 10$ 只成虫，分别计算 $c_{pa} = 0.35$ 与 $c_{pa} = 0.05$ 时蛹的存活比例。
+  \item 在固定成虫数 $A$ 下，增大 $c_{pa}$ 如何影响新成虫补充量？对照模型在 $c_{pa} = 0.25, 0.35, 0.50$ 处的预言动力态（分别为 8-周期、混沌、3-周期），动力学复杂度是否随 $c_{pa}$ 单调变化？
+  \item 在 $c_{pa} = 0.35$ 处，模型的李雅普诺夫指数为 $\lambda = 0.10$（每两周普查一次）。若初始计数误差为 $2\%$，而我们能接受的最大预测误差为 $50\%$，最多可以提前多少\textbf{周}做出有效预测？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 幼虫存活化蛹比例为 $1 - \mu_l = 1 - 0.20 = \mathbf{80\%}$；成虫两周存活比例为 $1 - \mu_a = 1 - 0.96 = \mathbf{4\%}$（这意味实验组几乎每两周就更替一代成虫，强化了代际离散反馈）。
+
+  \item 代入 $A = 10$：
+  \begin{itemize}
+    \item 当 $c_{pa} = 0.35$ 时，$\ee^{-0.35 \times 10} = \ee^{-3.5} \approx \mathbf{0.0302}$（仅约 $3.0\%$ 的蛹存活）；
+    \item 当 $c_{pa} = 0.05$ 时，$\ee^{-0.05 \times 10} = \ee^{-0.5} \approx \mathbf{0.6065}$（约 $60.7\%$ 的蛹存活）。
+  \end{itemize}
+
+  \item 增大 $c_{pa}$ 会指数压低成虫补充量 $P_t \ee^{-c_{pa}A_t}$，即加强成虫对下一代的负反馈抑制。但动力态并\textbf{非单调}演变：$c_{pa}=0.25$ 为有序的 8-周期（$\lambda = -0.08$），增大到 $0.35$ 时进入混沌（$\lambda = +0.10$），继续增大到 $0.50$ 时反而重新落入高度有序的 3-周期窗口（$\lambda = -0.09$）！这种“有序与混沌交错”正是单峰非线性分岔图的标志性特征。
+
+  \item 先求可预测的普查步数 $n^*$（$\Delta/\delta_0 = 50\%/2\% = 25$）：
+  \[
+    n^* = \frac{1}{\lambda}\ln\left(\frac{\Delta}{\delta_0}\right) = \frac{\ln 25}{0.10} \approx \frac{3.219}{0.10} \approx 32.2\;\text{次普查}.
+  \]
+  由于每次普查间隔为 2 周，折合时间为
+  \[
+    t_{\mathrm{pred}} = 2 \times 32.2 \approx \mathbf{64.4\;\text{周}} \quad (\text{约 } 1.2\;\text{年}).
+  \]
+\end{enumerate}
+\end{examplebox}
+
+\subsection{从生态系统到医学：生命中的混沌拓展与“细胞为何回避混沌”}
+
+除了面粉甲虫，非线性动力学还在多个尺度的生命系统中留下了清晰印记：
+\begin{enumerate}
+  \item \textbf{浮游生物长期微宇宙（Beninc\`a et al., \textit{Nature} 2008）}：研究者将波罗的海河口的浮游群落（细菌、藻类、轮虫、桡足类等 10 个功能群）置于恒温恒光的 90 升水箱中持续监测 8 年以上，每周计数两次。在完全恒定的外部环境下，群落密度仍表现出持续的无规则起伏，实测李雅普诺夫指数 $\lambda \approx 0.03\text{--}0.07\;\mathrm{day}^{-1}$，对应的种群预报视界仅为 15--30 天——正如天气一样存在内在预测上限。
+  \item \textbf{非线性预报区分混沌与噪声（Sugihara \& May, \textit{Nature} 1990）}：利用相空间延迟重构寻找历史上相似的近邻状态并外推未来。纯测量噪声的预报精度与步长无关（始终很低），而确定性混沌表现为\textbf{短期预报准确度高、但随预报视界拉长而单调衰减}。该方法曾用于区分麻疹（低维混沌特征）与水痘（更偏向季节周期加噪声）的流行病学记录。
+  \item \textbf{活体组织中的倍周期分岔：受迫心肌细胞（Guevara, Glass \& Shrier, \textit{Science} 1981）}：体外培养的鸡胚心肌细胞团块具有自发搏动节律。当施加周期性电脉冲刺激并逐步调节刺激频率时，心肌搏动依次呈现 $1:1$ 锁相、$2:1$ 锁相、交替节律（倍周期分岔）直至不规则混沌搏动——这正是心律失常（cardiac arrhythmia）的非线性动力学雏形。
+  \item \textbf{时滞引发混沌与“动力学疾病”（Mackey \& Glass, \textit{Science} 1977）}：骨髓造血干细胞受外周血细胞浓度的负反馈调控，但细胞从分化到成熟释放入血需要数天的时间延迟 $\tau$。Mackey 与 Glass 提出著名的延迟微分方程：
+  \begin{equation}
+    \frac{\dd x}{\dd t} = \frac{\beta\, x(t - \tau)}{1 + \bigl[x(t - \tau)\bigr]^{10}} - \gamma x(t), \qquad \beta = 0.2\,\mathrm{day}^{-1},\; \gamma = 0.1\,\mathrm{day}^{-1}.
+    \label{eq:mackey-glass}
+  \end{equation}
+  如图~\ref{fig:l12-lorenz-mg}(b) 所示，短延迟（$\tau = 4$ 天）时血细胞浓度保持稳态；延迟加长至 $\tau = 8$ 天时出现规则周期振荡（对应某些慢性粒细胞白血病的周期性血象波动）；延迟进一步增至 $\tau = 17$ 天时系统进入混沌。这提出了极为深刻的医学概念——\term{动力学疾病}{dynamical disease}：病灶未必是某个基因损坏，而可能是一个正常的生理反馈控制回路被推入了异常参数区（如成熟延迟过长）！
+\end{enumerate}
+
+\pbfigpair{figures/L12/L12_p74_f22.png}{三维洛伦茨系统的蝴蝶状奇怪吸引子（$\sigma=10, \rho=28, \beta=8/3$）：轨迹永不相交、永不重复，却终生被束缚在零体积分形薄壳上}{figures/L12/L12_p83_f28.png}{Mackey--Glass 造血延迟负反馈模型：随成熟延迟 $\tau$ 从 4 天增至 8 天、17 天，血细胞水平依次经历稳态、规则周期振荡与混沌（动力学疾病）}{连续时间混沌的两种核心机制：三维以上相空间扭转折叠（左）与无限维时间延迟反馈（右）。}{fig:l12-lorenz-mg}
+
+\begin{physinsight}[为什么细胞内的基因调控网络大多回避混沌？]
+尽管数学上三个相互耦合的基因就足以产生连续混沌，但实证研究表明，自然界的基因调控网络中几乎尚未确认真实的确定性混沌（Zhang et al., 2012）。这背后有三重深刻的物理与进化原因：
+\begin{enumerate}
+  \item \textbf{可靠性选择}：细胞必须准时完成分裂、精确响应分化信号并维持稳态。如果调控网络处于 $\lambda > 0$ 的混沌区，哪怕单次分子随机碰撞（扮演“细胞里的巴西蝴蝶”）都会在数小时内彻底摧毁发育程序的同步性；
+  \item \textbf{强阻尼与低维模块}：细胞内普遍存在快速的 mRNA/蛋白降解与细胞分裂稀释（强阻尼 $\alpha$），有效压缩了相空间体积、抑制了过冲发散；同时进化倾向于将调控网络模块化为 1--3 变量的清晰开关与时钟；
+  \item \textbf{噪声已能廉价提供多样性}：当生物确实需要不可预测的变异时（如免疫逃逸、探索行为、对抗捕食者或细菌风险对冲），低拷贝数分子的随机热涨落（第 13 章）无需复杂非线性耦合即可自然提供变异。
+\end{enumerate}
+\end{physinsight}
+
+\begin{examplebox}[综合实战 12.5：第四次作业选做题 O3——混沌与预测极限（Homework 4 Optional O3）]
+\prob
+如图~\ref{fig:l12-hw4-o3} 所示，左图为三个服从逻辑斯谛映射 $x_{n+1} = r x_n(1 - x_n)$ 的种群时间序列（初值均为 $x_0 = 0.2$），对应的参数为 $r = 2.9,\; 3.3,\; 3.9$（顺序已打乱）。右图为序列 C 对应的映射分别从 $x_0 = 0.3$ 与 $y_0 = 0.3 + 10^{-8}$ 出发时，两轨迹间距 $|x_n - y_n|$ 随世代 $n$ 的演化（半对数坐标）。
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\linewidth,height=0.30\textheight,keepaspectratio]{figures/L13/L13_p85_f16.png}
+  \caption{Homework 4 选做题 O3 原图：三条不同 $r$ 值的逻辑斯谛序列（左）与序列 C 的初值误差指数发散曲线（右）。}
+  \label{fig:l12-hw4-o3}
+\end{figure}
+\begin{enumerate}[label=(\alph*)]
+  \item 将序列 A、B、C 分别与 $r = 2.9,\; 3.3,\; 3.9$ 配对，并指出每条序列的长期动力学行为。
+  \item 正不动点 $x^* = 1 - 1/r$ 处的导数为 $f'(x^*) = 2 - r$。用该公式解释序列 A 与序列 B 的行为（特别是序列 A 是如何趋近不动点的？）。
+  \item 从右图的直线段读取两个世代对应的 $|x_n - y_n|$，估算序列 C 的李雅普诺夫指数 $\lambda$（每代）。两轨迹间距大约在第几代首次超过 $0.1$？
+  \item 若序列 C 对应的种群初始测量误差为 $\delta_0 = 10^{-4}$，在误差不超过 $\Delta = 0.1$ 的要求下可以预测多少代？若将测量精度提高 $100$ 倍，能多预测多少代？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 由左图直接辨识长期行为：
+  \begin{itemize}
+    \item \textbf{序列 A $\leftrightarrow r = 2.9$}：经阻尼交替振荡后收敛于单一稳定不动点（$x^* = 1 - 1/2.9 \approx 0.655$）；
+    \item \textbf{序列 B $\leftrightarrow r = 3.3$}：迅速锁入在约 $0.48$ 与 $0.82$ 之间往复跳动的稳定 \textbf{2-周期循环}；
+    \item \textbf{序列 C $\leftrightarrow r = 3.9$}：在 $(0, 1)$ 内剧烈且永不重复地起伏，属于\textbf{确定性混沌}。
+  \end{itemize}
+
+  \item 代入斜率公式 $f'(x^*) = 2 - r$：
+  \begin{itemize}
+    \item 对\textbf{序列 A}（$r = 2.9$），$f'(x^*) = 2 - 2.9 = -0.9$。因 $|-0.9| < 1$，不动点稳定；又因斜率为负，微扰 $\varepsilon_n \approx (-0.9)^n\varepsilon_0$ 每代反号且以缓慢倍率 $0.9$ 收缩，故序列 A 以\textbf{较慢的阻尼交替振荡}逼近 $x^* \approx 0.655$（在左图中约需 20--30 代才基本平复）。
+    \item 对\textbf{序列 B}（$r = 3.3$），$f'(x^*) = 2 - 3.3 = -1.3$。因 $|-1.3| > 1$，不动点已失稳并排斥邻近轨道；由于 $r = 3.3$ 位于首轮倍周期区间 $(3,\; 1+\sqrt{6}) \approx (3,\; 3.4495)$ 内，系统稳定于 2-周期轨（由 \eqref{eq:2cycle-exact} 算得精确值为 $0.4794$ 与 $0.8236$）。
+  \end{itemize}
+
+  \item 从右图半对数直线段读取两点：在 $n = 0$ 处 $|x_0 - y_0| = 10^{-8}$；在 $n = 20$ 处 $|x_{20} - y_{20}| \approx 1.0 \times 10^{-3}$（或在 $n = 25$ 处约为 $3 \times 10^{-2}$）。由此估算局部有效李雅普诺夫指数：
+  \[
+    \lambda \approx \frac{\ln(10^{-3}/10^{-8})}{20 - 0} = \frac{5\ln 10}{20} \approx \frac{11.51}{20} \approx \mathbf{0.58}\;\text{每代}.
+  \]
+  （注：该有限长单条样本轨的早期斜率略高于 $r=3.9$ 的长时渐近值 $\lambda_\infty \approx 0.494$；使用图上任意合理直线两点读出 $\lambda \in [0.49, 0.60]$ 均属正确。）观察右图纵轴 $10^{-1} = 0.1$ 水平线，散点在第 \textbf{$n \approx 28$ 代}首次越过 $0.1$（精确迭代值为 $|x_{27}-y_{27}| \approx 0.072 < 0.1$，$|x_{28}-y_{28}| \approx 0.164 > 0.1$）。
+
+  \item 采用上面读出的 $\lambda \approx 0.58$（若用长时渐近值 $\lambda \approx 0.50$ 则列于括号内对照），由可预测视界公式 \eqref{eq:horizon}：
+  \[
+    n^* = \frac{1}{\lambda}\ln\left(\frac{0.1}{10^{-4}}\right) = \frac{\ln(10^3)}{\lambda} = \frac{3\ln 10}{\lambda} \approx \frac{6.908}{0.58} \approx \mathbf{12\;\text{代}} \quad (\text{若用 } \lambda=0.50 \text{ 则约 } 14\;\text{代}).
+  \]
+  若测量精度提高 $100$ 倍（$\delta_0 \to \delta_0/100$），新增的可预测步数为：
+  \[
+    \Delta n^* = \frac{\ln 100}{\lambda} = \frac{2\ln 10}{\lambda} \approx \frac{4.605}{0.58} \approx \mathbf{8\;\text{代}} \quad (\text{若用 } \lambda=0.50 \text{ 则约 } 9\;\text{代}).
+  \]
+  可见，百倍精度提升换来的额外预测窗口不过寥寥八九代，再次印证了混沌预测的对数极限。
+\end{enumerate}
+\end{examplebox}
+
+\begin{examtip}[第 12 章复习要点与高频易错辨析]
+\begin{enumerate}
+  \item \textbf{切勿混淆 ODE 与映射的稳定判据}：ODE 是 $f'(x^*) < 0$，映射是 $|f'(x^*)| < 1$！当 $f'(x^*) = -1.3$ 时，ODE 中极其稳定，但在离散映射中却是不稳定的！
+  \item \textbf{切勿混淆“混沌”与“随机”}：混沌由完全确定的方程产生（回归图呈低维曲线、短期可精确预测），只是因 $\lambda > 0$ 而对初值极端敏感；纯随机噪声每一步都是独立抽签，即便精确知道当前状态也无法预测下一步。
+  \item \textbf{注意对数的底数}：李雅普诺夫指数 $\lambda$ 与视界公式 $n^* = \frac{1}{\lambda}\ln(\Delta/\delta_0)$ 均使用\textbf{自然对数 $\ln$}（$\ln 2 \approx 0.693,\; \ln 10 \approx 2.303$）；若在 $\log_{10}$ 坐标图上量取斜率 $s_{10}$，须乘以 $\ln 10 \approx 2.303$ 才得到以 $\ee$ 为底的 $\lambda$。
+  \item \textbf{连续混沌的维数条件}：由庞加莱--本迪克松定理，一维和二维连续自治 ODE 均不能混沌；三维及以上（$d \ge 3$）或含延迟 $\tau$ 的连续系统才可以。
+\end{enumerate}
+\end{examtip}
+
+\begin{chaptersummary}[第 12 章核心脉络与考前自查]
+\begin{itemize}
+  \item \textbf{一条主线}：非重叠世代（内置单代时滞）$\to$ 离散映射 $x_{n+1}=f(x_n)$ 与蛛网图 $\to$ 稳定性 $|f'(x^*)|<1$ $\to$ 倍周期分岔（$r=3$）与费根鲍姆普适常数 $\delta \approx 4.669$ $\to$ 李雅普诺夫指数 $\lambda > 0$ 与对数预测视界 $\to$ 回归图、不变密度、拉伸折叠与三维奇怪吸引子 $\to$ 面粉甲虫 LPA 实验验证与 Mackey--Glass 动力学疾病。
+  \item \textbf{考前自查}：(1) 能否独立画出 $r=2.8$ 与 $r=3.2$ 的蛛网图？(2) 能否手推逻辑斯谛映射 $f'(x^*)=2-r$ 及 Ricker 映射 $f'(1)=1-r$？(3) 能否由半对数误差图准确估算 $\lambda$ 和可预测视界 $n^*$？(4) 能否清晰阐述庞加莱--本迪克松定理、奇怪吸引子及赤拟谷盗实验的设计逻辑？
+\end{itemize}
+\end{chaptersummary}
+
+\FloatBarrier

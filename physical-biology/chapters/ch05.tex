@@ -1,0 +1,892 @@
+% ============================================================================
+% Chapter 5: Protein Sequences, Evolution, and Artificial Intelligence
+% ============================================================================
+\chapter{蛋白质序列、进化与人工智能}
+\label{ch:ch05}
+\chaptersubtitle{Protein Sequences, Evolution, and Artificial Intelligence\quad（对应第 5 讲与作业 2）}
+
+\begin{chapteroverview}[本章导览与学习目标]
+作为第二篇《蛋白质的物理、结构与进化》的收官之章，本章将视角从单个分子的折叠热力学（第 3 章）与三维几何剖析（第 4 章）转向宏大的\textbf{进化序列记录}与\textbf{人工智能革命}。数十亿年的自然选择相当于在生命演化史中开展了规模空前的“突变筛选实验”，而蛋白质序列家族的多序列比对（MSA）正是这份实验记录的忠实档案。本章围绕一条贯穿始终的真实主线——\textbf{大肠杆菌二氢叶酸还原酶}（\textit{E. coli} DHFR，159 个残基，PDB: \texttt{5DFR}），以及作业 2 中的\textbf{腺苷酸激酶}（AdK，UniProt \texttt{P69441}，PDB: \texttt{4AKE}）——系统建立从一维序列推断三维结构与功能的完整理论与算法框架。
+
+\textbf{学习完本章后，你应当能够：}
+\begin{enumerate}
+  \item 辨析序列一致度（identity）、相似度（similarity）与同源性（homology），推导 PAM/BLOSUM 替换打分矩阵的对数优势比（log-odds）公式，并掌握仿射空位罚分与动态规划（Needleman--Wunsch / Smith--Waterman）及 BLAST 的 $E$-value 判读。
+  \item 理解系统发育偏差与序列加权有效深度 $M_{\mathrm{eff}}$，运用香农熵（Shannon entropy）与信息量定量度量序列保守性并解读序列标志图（sequence logo）。
+  \item 阐明共进化（coevolution）的物理基础，理解互信息（MI）为何受传递性间接相关干扰，掌握基于最大熵原理与 Potts 模型的\textbf{直接耦合分析（DCA）}这一逆统计物理方法。
+  \item 比较 AI 时代之前同源建模、穿线法与从头预测三种结构预测范式的适用边界与物理思想。
+  \item 剖析 AlphaFold2（MSA + Evoformer + Structure Module/IPA + Recycling）、AlphaFold3（扩散模型）与蛋白质语言模型（ESM-2/ESMFold）的工作机制，熟练解读 pLDDT、PAE、pTM 与 ipTM 等置信度指标，并理解生成式蛋白质设计（RFdiffusion + ProteinMPNN）及当前 AI 模型的物理局限。
+\end{enumerate}
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 5 章常规考必会重点（总复习第一讲 \S 4：序列比对、保守性与共变）]
+\begin{enumerate}
+  \item \textbf{同源性与序列一致性}：\textbf{同源}指两条序列来自共同祖先（二元是/非命题）；\textbf{序列一致性}是比对中相同残基的比例，解释该比例时必须结合\textbf{比对覆盖长度}判断；演化中许多替换仍能保留整体折叠，因此\textbf{三维结构比一级序列更保守}，序列差别较大时结构比较也能提供同源线索。
+  \item \textbf{多序列比对（MSA）的两个核心读法}：
+  \begin{itemize}
+    \item \textbf{单列看保守性}：所有物种相同的位点提示受强演化约束（如催化中心或结构核心）；只在 V/I/L/M 之间替换则提示允许替换但要求维持\textbf{疏水性质}；
+    \item \textbf{两列看共同变化（共变 / 共进化）}：两列协同替换（如 A/F 与 F/A 大小侧链互补）提示位点间存在协同约束，常对应空间接触，但\textbf{须警惕系统发育（亲缘相近物种整体相似）造成的非接触伪相关}，是否真实接触仍需结合三维结构检查。
+  \end{itemize}
+  \item \textbf{考前省时提示}：本章其余深入专题（BLOSUM 矩阵手算、动态规划算法、香农熵与有效深度 $M_{\mathrm{eff}}$ 计算、DCA Potts 模型与协方差矩阵求逆、经典结构预测范式、AlphaFold2/3 内部架构与 pLDDT/PAE、ESM-2 蛋白语言模型、RFdiffusion/ProteinMPNN 设计及 AdK 作业大案例）在常规期末考中均属\textbf{拓展了解}，考前冲刺可直接略过。
+\end{enumerate}
+\end{mustknowbox}
+
+% ============================================================================
+\section[序列空间、进化记录与序列--结构鸿沟（◆概念）]{序列空间、进化记录与序列--结构鸿沟 \conceptkey[概念背景]}
+\label{sec:ch05-gap}
+% ============================================================================
+
+在第 3 章中，Anfinsen 原理告诉我们：对于多数球状蛋白质而言，一维氨基酸序列在给定生理条件下决定了其三维天然折叠态（自由能最低态）；第 4 章进一步揭示，三维结构比一维序列更为保守——自然界中的蛋白质虽然数以亿计，但已知的整体折叠类型（fold）仅约两千余种。那么，一个极为深刻的问题随之浮现：\textbf{如果我们只手握一条未知蛋白质的氨基酸序列，能否不依赖耗时昂贵的晶体衍射或冷冻电镜实验，仅从序列及其进化家族的历史中“读出”它的三维结构与功能位点？}
+
+\subsection[浩瀚的序列空间与进化的自然筛选（◆概念）]{浩瀚的序列空间与进化的自然筛选 \conceptkey[结构比序列更保守]}
+
+长度为 $L$ 的蛋白质多肽链由 20 种天然氨基酸构成，因此理论上可能存在的序列总数高达
+\begin{equation}
+  \Omega_{\mathrm{seq}} = 20^L.
+  \label{eq:ch05-seq-space}
+\end{equation}
+对于一个中等大小的蛋白质（$L = 100$），理论序列空间规模为 $20^{100} \approx 1.27 \times 10^{130}$，这一数字远远超过可观测宇宙中的原子总数（约 $10^{80}$）。然而，随机拼接的氨基酸序列几乎不可能折叠成稳定、紧致、具有单一自由能漏斗的天然态（第 3 章）。自然界现存的所有蛋白质仅仅占据了浩瀚序列空间中极少数孤立的“可折叠岛屿”（序列家族）。
+
+在数十亿年的物种分化过程中，同一祖先基因在不同生物体内不断积累点突变、插入与缺失。由于天然蛋白质往往仅处于\textbf{边际稳定}（marginal stability，$\Delta G_{\mathrm{fold}} \approx -5 \text{ 至 } -15\,\mathrm{kcal/mol}$），破坏疏水核心堆积、催化活性中心或关键相互作用网络的突变会被纯化选择（purifying selection）淘汰，而维持结构与功能的突变或补偿突变则得以保留。因此，\textbf{现存同源序列的集合本身就是一部由大自然书写的物理约束档案}。
+
+\subsection[序列--结构鸿沟与现代数据格局（○拓展）]{序列--结构鸿沟与现代数据格局 \optread[拓展了解·非必考]}
+
+高通量基因组与宏基因组测序技术的飞速发展，使得已知蛋白质序列的数量呈指数级暴增，而通过 X 射线晶体学、核磁共振（NMR）或冷冻电镜（cryo-EM）解析高分辨实验结构依然需要大量时间、资金与样品制备努力，由此形成了长期困扰结构生物学的\term{序列--结构鸿沟}{sequence--structure gap}：
+\begin{itemize}
+  \item \textbf{序列数据库（UniProt）}：收录的蛋白质序列已超过 $2.5 \times 10^8$ 条，涵盖地球上广泛的物种与宏基因组数据。
+  \item \textbf{实验结构数据库（PDB）}：历经半个多世纪全球结构生物学家的积累，目前仅约 $2.2 \times 10^5 \text{--} 2.5 \times 10^5$ 个实验解析结构，与序列数相差约三个数量级。
+  \item \textbf{预测结构数据库（AlphaFold DB）}：人工智能结构预测将三维结构覆盖度扩展至超过 $2 \times 10^8$ 条蛋白质序列，极大弥合了序列与结构之间的数量鸿沟。
+\end{itemize}
+
+\begin{physinsight}[序列、预测结构与实验结构提供互补信息]
+预测结构数据库的大规模发布并未取代实验结构生物学。序列记录了进化约束，预测模型给出了附带误差估计（置信度）的原子坐标假说，而实验测定则直接检验真实物理环境下的构象、配体复合物、动态分布与催化机制。在现代结构生物学中，计算预测与实验解析形成了紧密闭环——例如，AlphaFold 预测模型已成为 X 射线晶体学分子置换（molecular replacement，第 4 章）和冷冻电镜密度图建模的标准起点。
+\end{physinsight}
+
+本章将以\textbf{大肠杆菌二氢叶酸还原酶}（\textit{E. coli} dihydrofolate reductase，简称 \textbf{DHFR}，长 159 个残基，参考晶体结构 PDB: \texttt{5DFR}，同源家族包含 3629 条序列）作为贯穿全章的实证范例，逐步演示如何从双序列比对走到多序列保守性、共进化接触预测，乃至深度学习建模。
+
+\FloatBarrier
+
+% ============================================================================
+\section[双序列比对、替换打分矩阵与动态规划（同源概念★必会 / 算法○拓展）]{双序列比对、替换打分矩阵与动态规划 \conceptkey[同源与一致性] \optread[矩阵与算法拓展]}
+\label{sec:ch05-alignment}
+% ============================================================================
+
+要解读进化留下的密码，第一步是将两条蛋白质序列放在一起比较，找出它们源自同一祖先的对应位点。在定量分析之前，必须严格区分生物信息学中最容易混淆的三个基本概念。
+
+\begin{definition}[一致度、相似度与同源性]
+\begin{itemize}
+  \item \term{一致度}{identity}：在比对后的对应位点中，两条序列出现\textbf{完全相同}氨基酸的比例（例如 $41\%$）。这是一个可直接计算的\textbf{确定数值}。
+  \item \term{相似度}{similarity}：在一致的基础上，进一步计入\textbf{理化性质相近}的氨基酸替换（例如疏水残基 I 与 L、酸性残基 D 与 E 之间的替换）。它同样是一个数值，但其大小\textbf{依赖于所选用的打分标准}（如替换矩阵）。
+  \item \term{同源性}{homology}：两条蛋白质序列源自共同进化祖先的历史陈述。同源性是一个\textbf{二元的是/非命题}（要么同源，要么不同源），\textbf{绝不能说“两条蛋白有 70\% 同源”}！我们通过测量一致度与相似度，并在统计意义下\textbf{推断}（infer）它们是否同源。
+\end{itemize}
+\end{definition}
+
+\subsection[点阵图与序列比对的直观含义（◆概念）]{点阵图与序列比对的直观含义 \conceptkey[同源性与一致性]}
+
+比较两条序列最直观的视觉工具是\term{点阵图}{dot plot}：将两条序列分别置于横纵坐标轴上，在短滑动窗口（例如 7 个残基）足够相似的坐标处打点。若两条序列同源，图上便会出现清晰的\textbf{主对角线段}；若对角线发生断裂并向旁侧平移，则意味着在演化分歧后其中一条序列发生了\textbf{插入或缺失}（insertion/deletion，合称 \textbf{indel}）。
+
+为了把点阵图中的对应关系转化为逐位点的精确配对，我们执行\term{序列比对}{sequence alignment}：将两条序列上下排布，并在适当位置引入\term{空位}{gap}（用短横线 \texttt{-} 表示），使源自共同祖先的位点纵向对齐。例如：
+\begin{center}
+\texttt{P A W H E A E}\\
+\texttt{| | \phantom{W} | | | |}\\
+\texttt{P A - H E A E}
+\end{center}
+空位在进化上意味着：自最近共同祖先以来，上方序列在此处插入了一个色氨酸（W），或者下方序列丢失了该残基。由于允许插入空位后可能存在天文数字般的比对方案，我们必须建立一套具有统计学和物理依据的\textbf{打分体系}，以衡量残基匹配、替换与空位之间的权衡。
+
+\subsection[替换打分矩阵：PAM 与 BLOSUM62 的对数优势比推导（○拓展）]{替换打分矩阵：PAM 与 BLOSUM62 的对数优势比推导 \optread[拓展了解·非必考]}
+
+在蛋白质进化中，不同氨基酸之间的替换并非等概率发生：用亮氨酸（L）替换异亮氨酸（I）几乎不破坏疏水核心的堆积与化学环境，因此极其常见；而用带负电的天冬氨酸（D）替换庞大的疏水芳香残基色氨酸（W）往往会引发灾难性的结构去稳定化，因此极为罕见。为了定量刻画这种替换偏好，生物信息学家发展出两大经典替换打分矩阵家族：
+\begin{enumerate}
+  \item \textbf{PAM 矩阵}（Point Accepted Mutation，Dayhoff 等，1978）：首先统计亲缘关系极近（一致度 $>85\%$）的同源蛋白中每 100 个残基发生 1 次可接受点突变的转移概率矩阵（PAM1），再假定进化过程满足马尔可夫链，通过矩阵自乘外推至更长进化距离（如 PAM250 对应约 $20\%$ 一致度的远缘同源蛋白）。
+  \item \textbf{BLOSUM 矩阵}（BLOcks SUbstitution Matrix，Henikoff \& Henikoff，1992）：不依赖马尔可夫外推假设，直接从高度可信的保守序列区块（BLOCKS 数据库）中统计观测到的氨基酸配对频率。为避免高度相似的近缘序列主导统计，将一致度高于阈值 $X\%$ 的序列聚类合并为单一权重单元；由此得到的矩阵记为 BLOSUM$X$。其中 \textbf{BLOSUM62}（聚类阈值 $62\%$）已成为通用蛋白序列比对与 BLAST 搜索的黄金标准。
+\end{enumerate}
+
+无论是 PAM 还是 BLOSUM，其数学核心都是统计检验中的\term{对数优势比}{log-odds ratio}。
+
+\begin{keyformula}[BLOSUM 替换打分矩阵的对数优势比公式]
+设在可信同源比对中，氨基酸 $i$ 与 $j$ 配对出现的观测联合概率为 $p_{ij}$（或记作 $q_{ij}$），而在随机独立配对零假设下二者的背景期望概率为 $e_{ij}$。在以\textbf{半比特}（half-bits）为单位的 BLOSUM62 约定下，替换打分定义为：
+\begin{equation}
+  s_{ij} = \operatorname{round}\!\left( 2 \log_2 \frac{p_{ij}}{e_{ij}} \right).
+  \label{eq:ch05-blosum-general}
+\end{equation}
+具体到有序对与无序对的统计约定：
+\begin{itemize}
+  \item \textbf{有序对约定}：记单残基背景频率为 $q_i, q_j$，随机期望 $e_{ij} = q_i q_j$，则
+  \begin{equation}
+    s_{ij} = \operatorname{round}\!\left( 2 \log_2 \frac{p_{ij}}{q_i q_j} \right).
+    \label{eq:ch05-blosum-ordered}
+  \end{equation}
+  \item \textbf{无序对约定}（BLOSUM 原始论文及作业 2 选做题 A 采用）：统计无序配对 $\{a,b\}$ 的观测频率 $q_{ab}$ 时，同种残基随机期望为 $e_{aa} = p_a^2$，而异种残基需同时计入 $(a,b)$ 与 $(b,a)$ 两种排列顺序，故 $e_{ab} = 2 p_a p_b$（$a \neq b$），打分写作 $s_{ab} = \operatorname{round}(2 \log_2(q_{ab}/e_{ab}))$。
+\end{itemize}
+\end{keyformula}
+
+\begin{derivation}[为何打分必须是概率比的对数？——与玻尔兹曼统计力学的深层类比]
+考虑两条无空位对齐的序列 $\bm{x} = (x_1,\dots,x_L)$ 与 $\bm{y} = (y_1,\dots,y_L)$，我们对比两个竞争的统计模型：
+\begin{itemize}
+  \item \textbf{同源模型 $\mathcal{M}$（Match / Related）}：假设各位点独立演化，第 $k$ 对残基 $(x_k, y_k)$ 来自真实同源比对的概率为 $p_{x_k y_k}$，于是整条比对的似然为
+  \[
+    P(\bm{x}, \bm{y} \mid \mathcal{M}) = \prod_{k=1}^{L} p_{x_k y_k}.
+  \]
+  \item \textbf{随机模型 $\mathcal{R}$（Random）}：假设两条序列毫无亲缘关系，残基按背景频率 $q_a$ 独立随机抽取，于是整条比对的似然为
+  \[
+    P(\bm{x}, \bm{y} \mid \mathcal{R}) = \prod_{k=1}^{L} q_{x_k} q_{y_k}.
+  \]
+\end{itemize}
+根据 Neyman--Pearson 统计检验引理，判别两个假设的最优统计量是似然比（likelihood ratio）。对其取对数即可将跨位点的\textbf{概率乘积转化为可加的位点打分之和}：
+\begin{equation}
+  S(\bm{x}, \bm{y}) = \lambda \log_2 \frac{P(\bm{x}, \bm{y} \mid \mathcal{M})}{P(\bm{x}, \bm{y} \mid \mathcal{R})} = \sum_{k=1}^{L} \lambda \log_2 \frac{p_{x_k y_k}}{q_{x_k} q_{y_k}} = \sum_{k=1}^{L} s_{x_k y_k}.
+  \label{eq:ch05-log-odds-sum}
+\end{equation}
+取缩放因子 $\lambda = 2$（即半比特精度）并四舍五入为整数，便兼顾了快速整数运算与足够高的分辨精度。当 $s_{ij} > 0$ 时，$(i,j)$ 配对在同源蛋白中出现的频率高于随机预期；当 $s_{ij} < 0$ 时，该替换在进化中被纯化选择所排斥；当 $s_{ij} = 0$ 时，观测频率恰好与随机偶然相当。
+
+值得注意的是，公式~\eqref{eq:ch05-log-odds-sum} 与第 3 章热力学中的玻尔兹曼关系 $-\Delta F / \kBT = \ln(P_A / P_B)$ 具有完全一致的数学结构：\textbf{对数概率比天然构成了一种广义的“统计势能”}，这一思想将在本章第~\ref{sec:ch05-coevolution} 节的 Potts 模型中再次大放异彩。
+\end{derivation}
+
+图~\ref{fig:ch05-blosum62} 展示了完整的 BLOSUM62 替换打分矩阵热图。图中清晰地呈现出氨基酸理化性质的区块聚类特征：
+\begin{itemize}
+  \item \textbf{主对角线全为正值，但差异悬殊}：为何色氨酸配对 $\mathrm{W\text{--}W}$ 高达 $+11$、半胱氨酸 $\mathrm{C\text{--}C}$ 高达 $+9$，而丙氨酸 $\mathrm{A\text{--}A}$ 仅为 $+4$？这是因为 W（最庞大的芳香残基，背景频率 $p_{\mathrm{W}} \approx 1.3\%$）与 C（可形成二硫键）既极其稀少又承担关键结构角色，一旦在两条序列中同时对齐，远超极小的随机期望 $p_{\mathrm{W}}^2$，因而信息量极大；相反，A 在蛋白质中丰度很高，偶然对齐的概率较大，故对数优势比相对温和。
+  \item \textbf{保守理化区块呈现温和正分}：脂肪族疏水残基（V, L, I, M）、芳香族残基（F, W, Y）、正电荷残基（K, R）以及负电荷残基（D, E）内部互换均可获得正分（例如 $\mathrm{I\text{--}L}=+2$、$\mathrm{D\text{--}E}=+2$、$\mathrm{V\text{--}I}=+3$）。
+  \item \textbf{跨化学类别的极端替换受严厉负罚}：将带电或极性残基与大疏水残基互换（如 $\mathrm{D\text{--}W}=-4$、$\mathrm{L\text{--}D}=-4$、$\mathrm{G\text{--}I}=-4$）会破坏疏水核心或主链空间位阻，打分显著为负。
+\end{itemize}
+
+\pbfig[0.64\linewidth]{figures/L05/L05_p13_f03.png}{BLOSUM62 替换打分矩阵热图（单位：半比特 half-bits）。按理化性质分组排列（疏水、芳香/半胱氨酸、特殊主链 G/P、极性、带电残基），清晰展示对角线高分与同类保守替换的正分区块。}{fig:ch05-blosum62}
+
+\subsection[空位罚分、动态规划与数据库搜索（○拓展）]{空位罚分、动态规划与数据库搜索 \optread[拓展了解·非必考]}
+
+仅有替换矩阵还不足以完成序列比对——如果插入空位毫无代价，任意两条毫无关系的序列都可以通过塞入大量空位强行对齐所有相同字母。因此必须对空位施加罚分。
+
+\paragraph{线性与仿射空位罚分}
+最简单的模型是线性罚分（每个空位固定扣 $g$ 分）。然而在真实的基因演化中，DNA 复制滑移或剪接变异往往在蛋白质表面环区（loop）一次性插入或删除连续的若干个残基，而非在三个独立位置分别引发三次单残基缺失。为此，实用算法普遍采用\term{仿射空位罚分}{affine gap penalty}：
+\begin{equation}
+  \mathrm{penalty}(\ell) = g_{\mathrm{open}} + (\ell - 1)\, g_{\mathrm{ext}},
+  \label{eq:ch05-affine-gap}
+\end{equation}
+其中 $\ell \ge 1$ 为连续空位的长度，$g_{\mathrm{open}}$ 为较高的\textbf{空位开启罚分}（opening penalty），$g_{\mathrm{ext}}$ 为较低的\textbf{空位延伸罚分}（extension penalty）。例如配合 BLOSUM62 时常取 $g_{\mathrm{open}}=11, g_{\mathrm{ext}}=1$：一个长度为 3 的连续空位（\texttt{A W - - - H E}）仅扣 $11 + 2 \times 1 = 13$ 分，而三个分散的长度为 1 的空位（\texttt{A - W - H - E}）则要扣 $3 \times 11 = 33$ 分，从而在数学上鼓励空位聚合成合理的生物学插入/缺失事件。
+
+\paragraph{动态规划：Needleman--Wunsch 与 Smith--Waterman}
+两条长度仅为 100 的序列之间可能的比对方式就超过 $10^{75}$ 种，与第 3 章的 Levinthal 佯谬类似，绝不可能暴力穷举。所幸序列比对满足\textbf{最优子结构性质}：长度为 $(i,j)$ 的前缀最优比对只能以三种方式收尾——要么 $x_i$ 与 $y_j$ 对齐，要么 $x_i$ 对齐空位，要么 $y_j$ 对齐空位。由此得到\textbf{全局比对}（global alignment）的 \textbf{Needleman--Wunsch 动态规划递推方程}（1970）：
+\begin{equation}
+  F(i,j) = \max \begin{cases}
+    F(i-1, j-1) + s(x_i, y_j), & \text{（配对 } x_i \text{ 与 } y_j \text{）}\\
+    F(i-1, j) - g, & \text{（} x_i \text{ 对齐空位）}\\
+    F(i, j-1) - g, & \text{（} y_j \text{ 对齐空位）}
+  \end{cases}
+  \label{eq:ch05-nw}
+\end{equation}
+边界条件为 $F(0,0)=0$、$F(i,0)=-i g$、$F(0,j)=-j g$。从左上角逐行填满 $(L_x+1)\times(L_y+1)$ 矩阵后，右下角即为全局最高分，再沿每一步胜出的指针\textbf{回溯}（traceback）即可还原最优比对，计算复杂度由指数级骤降至多项式级 $\mathcal{O}(L_x L_y)$。例如，用匹配 $+2$、错配 $-1$、空位 $-2$ 比对 \texttt{PAWHE} 与 \texttt{PAHE}，动态规划表右下角给出最高分 $6$，回溯路径恰好对应 \texttt{PAWHE} 对齐 \texttt{PA-HE}。
+
+对于长度相差悬殊、仅共享某一个保守结构域（domain）的多结构域蛋白质，端到端强制全局比对会被非同源区域的高额空位罚分淹没。此时应采用 \textbf{Smith--Waterman 局部比对}（local alignment，1981），其核心改动极其优雅：在递推式~\eqref{eq:ch05-nw} 的 $\max\{\dots\}$ 中增加一个下界 $0$，并将首行首列初始化为 $0$；任何负分片段立即归零重启，最终从全矩阵的最大值处回溯至 $0$ 停止，从而精准锁定最相似的局部保守片段。
+
+\paragraph{数据库快速搜索（BLAST）与统计显著性（$E$-value）}
+即便动态规划已十分高效，将一条查询序列与包含 $10^8$ 条序列的 UniProt 数据库逐一做严格 Smith--Waterman 比对仍然过于缓慢。\textbf{BLAST}（Basic Local Alignment Search Tool，Altschul 等，1990）采用经典的\textbf{“种子--延伸”启发式策略}：先在查询序列中切出短词（word，蛋白通常为 3 肽），快速索引数据库中含相同或高分近邻短词的候选目标，再仅对命中区域向两侧无空位/带空位延伸打分。虽然启发式搜索偶尔会漏掉极微弱的远缘匹配，但速度提升了数个数量级。
+
+BLAST 用\term{期望值}{$E$-value}来评估一条匹配结果的统计显著性：$E$-value 定义为\textbf{在同等规模的随机数据库中，纯靠偶然机会获得不低于当前比对得分的匹配次数的期望值}。
+\begin{itemize}
+  \item 若 $E = 10^{-30}$，意味着随机产生如此高分的概率微乎其微，构成同源关系的极强证据；
+  \item 若 $E = 5$，说明随机数据库中平均会出现 5 次同等得分的巧合，不能据此判断同源。
+\end{itemize}
+
+\subsection[暮光区（Twilight Zone）与双序列比对的物理边界（◆概念）]{暮光区（Twilight Zone）与双序列比对的物理边界 \conceptkey[结构比序列更保守]}
+
+两条同源蛋白不断分歧后，序列一致度持续下降。Rost（1999）的系统分析揭示了一个著名阈值——\term{暮光区}{twilight zone}：
+\begin{itemize}
+  \item 在足够长的比对区域上，若序列一致度高于 $\sim 30\% \text{--} 40\%$，两条蛋白质几乎必然共享相同的三维折叠（fold）；
+  \item 当序列一致度落入 $\sim 20\% \text{--} 25\%$ 以下的\textbf{暮光区}时，仅靠双序列一致度已无法区分真正共享同一折叠的远缘同源物与毫无关系的随机序列。
+\end{itemize}
+如图~\ref{fig:ch05-twilight} 所示，对大肠杆菌 DHFR 家族 3629 条同源序列统计其与参考序列的一致度分布，绝大多数成员分布在 $25\% \text{--} 50\%$ 之间，甚至已有部分家族成员逼近或跌入暮光区——尽管它们的序列已面目全非，但三维结构依然高度保守。这正是为何我们必须从“双序列比较”迈向下一节的“多序列家族统计”。
+
+\pbfig[0.64\linewidth]{figures/L05/L05_p18_f04.png}{大肠杆菌 DHFR 家族 3629 条同源序列与参考序列的一致度分布直方图。阴影区域标示低于 $25\%$ 的暮光区（twilight zone）；DHFR 家族成员尽管在序列上呈现巨大变异，却共享高度保守的三维折叠。}{fig:ch05-twilight}
+
+\begin{examplebox}[课堂练习 5.1：双序列比对打分与空位罚分的进化含义]
+\prob 使用简化的打分规则：匹配（match）$+2$，错配（mismatch）$-1$，每个空位（gap position）$-2$。考察以下两种比对方案：
+\begin{center}
+\begin{tabular}{ll}
+比对 A：\texttt{P A W H E A E} & \qquad 比对 B：\texttt{P A W H E A E} \\
+\phantom{比对 A：}\texttt{P A - H E A E} & \qquad \phantom{比对 B：}\texttt{P A H E A E -}
+\end{tabular}
+\end{center}
+(a) 分别计算比对 A 与比对 B 的总分；(b) 哪一种比对更优？这与你的直觉一致吗？(c) 为什么开启一个空位的代价通常高于单次错配？请结合进化含义思考。
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{计算总分}：
+  \begin{itemize}
+    \item \textbf{比对 A}：P/P、A/A、H/H、E/E、A/A、E/E 共 6 处匹配，W/- 为 1 处空位（注意：空位只计空位罚分，\textbf{切勿再重复算作错配}！），总分为
+    \[
+      S_A = 6 \times (+2) + 1 \times (-2) = +10.
+    \]
+    \item \textbf{比对 B}：仅 P/P、A/A 共 2 处匹配；W/H、H/E、E/A、A/E 为 4 处错配；末尾 E/- 为 1 处空位，总分为
+    \[
+      S_B = 2 \times (+2) + 4 \times (-1) + 1 \times (-2) = -2.
+    \]
+  \end{itemize}
+  \item \textbf{优劣判断}：比对 A（$+10$）远优于比对 B（$-2$），完全符合直觉——在第三位引入一个空位虽然付出了 $-2$ 的代价，却恢复了后续整段保守残基 \texttt{HEAE} 的精确对应。
+  \item \textbf{进化含义与空位罚分}：空位代表演化中发生的一次残基插入或缺失（indel）。若不施加较高罚分，算法会随意插入空位强行凑出虚假匹配。在蛋白质三维结构中，点突变（错配）只需在原骨架位点替换侧链（尤以保守替换容易耐受），而在二级结构核心中插入或删去一个残基往往会破坏主链氢键周期与疏水堆积（虽然表面 loop 区可以容忍一定程度的 indel，不能绝对化断言“所有 indel 都会摧毁蛋白质”）。因此开启一个新空位通常比单次错配受到更严厉的惩罚。
+\end{enumerate}
+
+\takeaway 打分函数是一种统计模型选择而非普适物理能量；计算线性空位总分时切忌将“残基对齐空位”同时计为空位和错配。
+\end{examplebox}
+
+\begin{examplebox}[作业 2 选做题 A：BLOSUM 对数优势比打分计算与符号解释]
+\prob 在可信序列比对的无序氨基酸配对统计中，设给定示意性频率为：
+\[
+  p_{\mathrm{W}} = 0.013, \qquad q_{\mathrm{WW}} = 0.0065, \qquad p_{\mathrm{D}} = 0.05, \qquad q_{\mathrm{DW}} = 0.0003.
+\]
+采用打分公式 $s = 2 \log_2(q/e)$，其中 $\mathrm{W\text{--}W}$ 的随机期望为 $e_{\mathrm{WW}} = p_{\mathrm{W}}^2$，无序异种对 $\mathrm{D\text{--}W}$ 的随机期望为 $e_{\mathrm{DW}} = 2 p_{\mathrm{D}} p_{\mathrm{W}}$。
+(1) 计算两者的打分并四舍五入取整；(2) 结合观测频率与期望频率，解释每个分数的正负号含义。
+
+\sol
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{无序配对期望与 log-odds 计算}：对于异种残基无序对 $\{\mathrm{D}, \mathrm{W}\}$，随机独立抽样时存在 $(\mathrm{D},\mathrm{W})$ 与 $(\mathrm{W},\mathrm{D})$ 两种排列方式，故因子 $2$ 不可或缺。代入数值计算：
+  \begin{align*}
+    e_{\mathrm{WW}} &= p_{\mathrm{W}}^2 = 0.013^2 = 0.000169, \\
+    s_{\mathrm{WW}} &= 2 \log_2\!\left(\frac{0.0065}{0.000169}\right) = 2 \log_2(38.4615) \approx 2 \times 5.2653 = 10.53 \longrightarrow \mathbf{+11}. \\[4pt]
+    e_{\mathrm{DW}} &= 2 p_{\mathrm{D}} p_{\mathrm{W}} = 2 \times 0.05 \times 0.013 = 0.0013, \\
+    s_{\mathrm{DW}} &= 2 \log_2\!\left(\frac{0.0003}{0.0013}\right) = 2 \log_2(0.23077) \approx 2 \times (-2.1155) = -4.23 \longrightarrow \mathbf{-4}.
+  \end{align*}
+  \item \textbf{符号的统计与物理意义}：
+  \begin{itemize}
+    \item \textbf{$\mathrm{W\text{--}W}$ 得正分（$+11$）}：实际观测频率 $q_{\mathrm{WW}}$ 约为随机期望 $e_{\mathrm{WW}}$ 的 $38.46$ 倍（$q/e > 1 \implies \log_2(q/e) > 0$）。这说明在同源蛋白的进化历程中，稀有而体积庞大的色氨酸一旦处于关键结构/功能位点，被强烈保留下来，出现显著富集。
+    \item \textbf{$\mathrm{D\text{--}W}$ 得负分（$-4$）}：实际观测频率 $q_{\mathrm{DW}}$ 仅为随机期望 $e_{\mathrm{DW}}$ 的 $0.231$ 倍（$q/e < 1 \implies \log_2(q/e) < 0$）。亲水带负电的天冬氨酸与极端疏水的色氨酸理化性质截然相反，二者互换通常破坏折叠稳定性，因此在可信比对中显著亏损。
+  \end{itemize}
+\end{enumerate}
+
+\takeaway 注意区分：此处 $+11$ 与 $-4$ 是严格依据题设频率由 log-odds 公式推导所得（恰好与标准 BLOSUM62 表值一致，但作答时绝不可不经计算直接查表填数）；计算异种无序对的随机期望时切勿漏乘对称因子 $2$。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[多序列比对、序列家族与信息熵保守性（单列保守性★必会 / 熵算式○拓展）]{多序列比对、序列家族与信息熵保守性 \mustknow[必会·单列保守性]}
+\label{sec:ch05-msa}
+% ============================================================================
+
+两条序列只给出了进化的一个局部切片。如果我们从基因组数据库中搜集同一蛋白家族成百上千条同源序列，并将它们共同排成一张二维字符矩阵——\term{多序列比对}{multiple sequence alignment, MSA}，每一行代表一个物种中的同源蛋白，而\textbf{每一列则浓缩了自然界在亿万年演化中针对该三维结构位点“试探并允许”的所有氨基酸选择}（图~\ref{fig:ch05-msa}）。
+
+\pbfig[0.92\linewidth]{figures/L05/L05_p21_f05.png}{大肠杆菌 DHFR 家族多序列比对（MSA）示意：展示 3629 条序列中的 14 条在前 60 个位点的对齐情况。深蓝为疏水残基，浅蓝为小/极性残基，红为正电荷，橙为负电荷。可见某些列高度统一，而另一些列存在显著替换与缺口。}{fig:ch05-msa}
+
+\subsection[多序列比对的构建、特征谱与系统发育加权（○拓展）]{多序列比对的构建、特征谱与系统发育加权 \optread[拓展了解·非必考]}
+
+\paragraph{MSA 的构建与隐马尔可夫模型（Profile HMM）}
+将 $N$ 条序列严格推广到 $N$ 维动态规划的时间复杂度为 $\mathcal{O}(L^N)$，完全不可行。主流算法采用两类策略：
+\begin{enumerate}
+  \item \textbf{渐进比对（Progressive alignment，如 Clustal Omega、MAFFT）}：先计算所有序列两两之间的距离，构建一棵引导树（guide tree），再按从最相似到最疏远的顺序沿树自底向上逐级合并比对。
+  \item \textbf{迭代剖面搜索（Iterative search，如 jackhmmer、HHblits）}：先以单条查询序列搜索数据库得到初步 MSA，将其转化为位点特异的\term{剖面隐马尔可夫模型}{profile HMM}（不仅学习每一列 20 种氨基酸的发射概率，还学习每个位点发生插入/缺失的状态转移概率），再以该 HMM 反复搜索数据库。剖面模型对远缘同源物的敏感度远超单序列 BLAST，能够有效穿透暮光区。著名的 \textbf{Pfam} 数据库（现并入 InterPro）即收录了约 $20\,000$ 个蛋白质家族的 MSA 与 profile HMM（请牢记第 4 章的核心辨析：\textbf{家族 $\neq$ 折叠}，许多不同的 Pfam 序列家族可以共享同一种三维 fold）。
+\end{enumerate}
+
+\paragraph{系统发育偏差与序列有效深度 $M_{\mathrm{eff}}$}
+MSA 中的各条序列并非统计独立的随机样本——它们源自一棵\term{系统发育树}{phylogenetic tree}。此外，人类测序项目存在严重的采样偏倚（例如数据库中可能收录了某种常见致病菌的 50 个高度一致的菌株，而某些极端环境微生物仅有一两条记录）。如果对每条序列一视同仁地等权计数，过度采样的分支就会严重扭曲频率估计。
+
+为消除这种系统发育冗余，统计建模中普遍引入\term{序列加权}{sequence weighting}：对第 $n$ 条序列赋予权重
+\begin{equation}
+  w_n = \frac{1}{m_n}, \qquad m_n = \bigl|\{\, n' : \mathrm{identity}(\bm{\sigma}^{(n)}, \bm{\sigma}^{(n')}) \ge \theta \,\}\bigr|,
+  \label{eq:ch05-seq-weight}
+\end{equation}
+通常取相似度聚类阈值 $\theta = 0.80$（即 $80\%$ 一致度）。所有序列权重之和定义为该比对的\term{有效序列数}{effective number of sequences}：
+\begin{equation}
+  M_{\mathrm{eff}} = \sum_{n=1}^{N} w_n.
+  \label{eq:ch05-meff}
+\end{equation}
+例如，大肠杆菌 DHFR 的 MSA 共含 $N = 3629$ 条序列，但加权后的有效深度为 $M_{\mathrm{eff}} \approx 1570$。正如第 1 章的 $\sqrt{N}$ 统计涨落定律所强调的：\textbf{真正决定统计精度的不是表面上的序列总数 $N$，而是相互独立的多样化进化样本数 $M_{\mathrm{eff}}$}。
+
+\subsection[用香农熵与序列标志图度量保守性（保守性◆概念 / 公式○拓展）]{用香农熵与序列标志图度量保守性 \conceptkey[单列保守性] \optread[公式拓展]}
+
+观察图~\ref{fig:ch05-msa} 中的各个纵列：某些列（如第 15 位、第 27 位）几乎清一色是同一种氨基酸，呈现极强\term{保守性}{conservation}；另一些列则五颜六色、变化多端。如何用精确的数学量刻画一列的“保守程度”？信息论中的\term{香农熵}{Shannon entropy}给出了标准答案。
+
+\begin{keyformula}[位点香农熵、信息量与序列标志图高度]
+设 MSA 第 $i$ 列中氨基酸 $a \in \{1,\dots,20\}$ 出现的加权频率为 $p_i(a)$（满足 $\sum_{a=1}^{20} p_i(a)=1$），约定 $0 \log_2 0 = 0$。则第 $i$ 列的香农熵（单位：比特，bits）定义为：
+\begin{equation}
+  H_i = -\sum_{a=1}^{20} p_i(a) \log_2 p_i(a).
+  \label{eq:ch05-shannon}
+\end{equation}
+其物理与信息学边界清晰明了：
+\begin{itemize}
+  \item \textbf{完全保守}：仅出现单一氨基酸（某 $p_i(a_0)=1$），此时 $H_i = 0\,\mathrm{bits}$；
+  \item \textbf{完全随机}：20 种氨基酸均匀出现（$p_i(a)=1/20$），此时 $H_i = \log_2 20 \approx 4.322\,\mathrm{bits}$。
+\end{itemize}
+由此定义第 $i$ 列的\term{信息量（保守度）}{information content / conservation}为进化在该位点所“坚持”的比特数：
+\begin{equation}
+  R_i = \log_2 20 - H_i = \log_2 20 + \sum_{a=1}^{20} p_i(a) \log_2 p_i(a) \in [0, 4.322]\,\mathrm{bits}.
+  \label{eq:ch05-infocontent}
+\end{equation}
+在\term{序列标志图}{sequence logo}中，第 $i$ 列堆叠的总高度等于保守度 $R_i$（若存在空位，常乘以非空位覆盖率 $n_i/N$），而每个氨基酸字母 $a$ 在该列中所占的绘制高度为：
+\begin{equation}
+  h_{i,a} = p_i(a)\, R_i.
+  \label{eq:ch05-logo-height}
+\end{equation}
+\end{keyformula}
+
+\paragraph{一维统计揭示三维活性口袋}
+将由 3629 条 DHFR 序列计算出的逐位点保守度 $R_i$ 映射回大肠杆菌 DHFR 的三维晶体结构（\texttt{5DFR}，见图~\ref{fig:ch05-dhfr-cons}），令人惊叹的几何规律跃然纸上：虽然这些高度保守的残基在一维序列上分散各处——包括紧转角与结合环上的甘氨酸 \texttt{G15, G43, G95, G96}，催化天冬氨酸 \texttt{D27}，以及结合底物叶酸与辅因子 NADPH 的 \texttt{W22, F31, T35, R57}——但它们在三维空间中紧紧簇拥在同一个催化裂隙周围，而可变位点则大多分布在溶剂暴露的表面环区。\textbf{纯粹的一维序列统计量，竟在无需任何晶体学信息的情况下，直接勾勒出了蛋白质的三维功能活性位点！}
+
+\pbfig[0.62\linewidth]{figures/L05/L05_p27_f10.png}{大肠杆菌 DHFR（PDB: \texttt{5DFR}）的序列保守性三维映射。白色表示可变残基，深红表示高度保守残基，棍棒模型突出显示最保守的 8 个位点；它们在三维空间中高度聚集于底物叶酸与辅因子 NADPH 的结合口袋周围。}{fig:ch05-dhfr-cons}
+
+\begin{examplebox}[课堂练习 5.2：香农熵计算与保守性的物理辨析]
+\prob 考虑一个由 100 条序列组成的多序列比对中的三列：
+\begin{itemize}
+  \item 第 1 列：$100 \times \mathrm{A}$；
+  \item 第 2 列：$50 \times \mathrm{A},\; 50 \times \mathrm{G}$；
+  \item 第 3 列：20 种氨基酸各出现 5 次。
+\end{itemize}
+(a) 分别计算这三列的香农熵 $H$（单位：bits）；(b) 哪一列最保守？为何单凭高度保守并不能证明该残基位于催化活性中心？(c) 另设第 4 列为 $50\%\,\mathrm{I} + 50\%\,\mathrm{L}$，第 5 列为 $50\%\,\mathrm{I} + 50\%\,\mathrm{D}$。两列具有相同的香农熵，它们在物理意义上同样保守吗？这揭示了香农熵作为保守性指标的什么局限？
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{逐列计算香农熵}（按连续性约定 $0\log_2 0 = 0$，未出现的氨基酸贡献为零）：
+  \begin{align*}
+    H_1 &= -1 \cdot \log_2 1 = 0\,\mathrm{bits}, \\
+    H_2 &= -\frac{1}{2}\log_2\frac{1}{2} - \frac{1}{2}\log_2\frac{1}{2} = 1\,\mathrm{bit}, \\
+    H_3 &= -20 \times \left(\frac{1}{20}\log_2\frac{1}{20}\right) = \log_2 20 \approx 4.322\,\mathrm{bits}.
+  \end{align*}
+  \item \textbf{保守性解读}：第 1 列最保守（$H_1=0,\; R_1\approx 4.322\,\mathrm{bits}$），第 2 列居中（$R_2\approx 3.322\,\mathrm{bits}$），第 3 列最不保守（$R_3=0$）。\textbf{高度保守只表明该位点承受着强烈的进化约束，但无法单独指明约束的具体原因}：一个残基可能因为承担催化功能而保守，也可能因为紧密的疏水核心堆积、极端的正 $\phi$ 骨架转角几何（如 Gly 的不可替代性）、二硫键交联或别构调节而高度保守。
+  \item \textbf{同熵异质——字母统计的盲区}：第 4 列（I/L）与第 5 列（I/D）均为等概率二元分布，因此香农熵完全相同（$H_4 = H_5 = 1\,\mathrm{bit}$）。然而在物理化学意义上，I 与 L 均是体积相近的脂肪族疏水残基，第 4 列严格保持了局部的疏水环境；而 D 在中性 pH 下带负电荷，与疏水的 I 性质迥异，第 5 列几乎没有维持统一的理化特征。这表明\textbf{标准香农熵仅把 20 种氨基酸当作彼此等价、毫无关系的抽象符号}，忽略了氨基酸之间的理化相似度。若要弥补这一缺陷，需按理化类别归并（reduced alphabet）或结合 BLOSUM 替换打分进行加权保守性评估。
+\end{enumerate}
+
+\takeaway 进化比对反映的是“在自然选择中存活下来的变体集合”，而非对所有可能突变的穷尽实验；同样，可变列也并不必然位于溶剂暴露环区。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[共进化与逆统计物理：从互信息到直接耦合分析（共变概念★必会 / DCA○拓展）]{共进化与逆统计物理：从互信息到直接耦合分析 \mustknow[必会·两列共变] \optread[DCA拓展]}
+\label{sec:ch05-coevolution}
+% ============================================================================
+
+单列保守性可以指出哪些残基“很重要”，却无法直接告诉我们\textbf{哪些远离彼此的残基在三维空间中相互接触}。要从一维序列重建三维折叠拓扑，我们需要把目光从单列频率 $f_i(a)$ 提升至双列联合统计 $f_{ij}(a,b)$——这正是\term{共进化}{coevolution}思想的精髓。
+
+\subsection[补偿突变与互信息（MI）的困境（共变◆概念 / MI公式○拓展）]{补偿突变与互信息（MI）的困境 \conceptkey[共变与伪相关] \optread[MI公式拓展]}
+
+自然界中，花朵与传粉昆虫、捕食者与猎物协同演化；在蛋白质内部，处于空间直接接触的两个残基 $i$ 与 $j$ 同样紧密耦合。假设野生型蛋白中残基 $i$ 带正电（如 Lys），与其在空间紧邻的残基 $j$ 带负电（如 Glu），形成稳定的盐桥。若位点 $i$ 突然突变为负电荷，同性相斥将严重破坏边际稳定的天然态，导致该突变体被淘汰——除非位点 $j$ 同步发生\term{补偿突变}{compensating mutation}（突变为正电荷），恢复静电互补（$\mathrm{K\text{--}E} \to \mathrm{E\text{--}K}$）。类似的互补机制广泛存在于疏水核心的“大体积--小体积”空间互补与氢键配对之中。结果，在多序列比对中，列 $i$ 与列 $j$ 的氨基酸类型就会呈现出\textbf{协同变化}（correlated mutations，Göbel 等，1994）。
+
+度量两列统计相关性最直接的工具是信息论中的\term{互信息}{mutual information, MI}：
+\begin{equation}
+  \mathrm{MI}_{ij} = \sum_{a,b} f_{ij}(a,b) \log_2 \frac{f_{ij}(a,b)}{f_i(a) f_j(b)},
+  \label{eq:ch05-mi}
+\end{equation}
+其中 $f_i(a)$ 为第 $i$ 列出现残基 $a$ 的频率，$f_{ij}(a,b)$ 为第 $i,j$ 两列同时出现残基对 $(a,b)$ 的联合频率。若两列统计独立，则 $f_{ij}(a,b)=f_i(a)f_j(b)$，$\mathrm{MI}_{ij}=0$；知道 $i$ 列残基对预测 $j$ 列残基的帮助越大，$\mathrm{MI}_{ij}$ 越高。
+
+然而，在长达十余年的时间里，直接利用互信息预测蛋白质三维接触的准确率始终徘徊在较低水平。究其根本，除系统发育共遗传噪声外，更致命的物理障碍在于\textbf{相关性沿相互作用链的传递效应（间接相关）}：如图~\ref{fig:ch05-indirect-tikz} 所示，若残基 $A$ 与 $B$ 物理接触、$B$ 与 $C$ 物理接触，即使 $A$ 与 $C$ 在三维空间中相距甚远、毫无直接作用，相关性也会像“流言传播”一样经由 $B$ 传递到 $A$ 与 $C$ 之间，导致 $\mathrm{MI}_{AC}$ 同样偏高，从而产生大量假阳性接触！
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=24mm,
+    res/.style={circle,draw=pbNavy,fill=pbNavyLight,thick,minimum size=10mm,font=\sffamily\bfseries\color{pbNavy}},
+    direct/.style={-{Stealth[length=2.6mm]},{Stealth[length=2.6mm]}-,very thick,pbTeal},
+    indirect/.style={-{Stealth[length=2.4mm]},{Stealth[length=2.4mm]}-,thick,dashed,pbRose},
+    lbl/.style={font=\footnotesize\sffamily}
+  ]
+    % Left panel: Transitive correlation chain
+    \node[res] (A) {$A$};
+    \node[res,right=of A] (B) {$B$};
+    \node[res,right=of B] (C) {$C$};
+    \draw[direct] (A) -- node[above,lbl,color=pbTeal] {直接物理接触} node[below,lbl,color=pbTeal] {$J_{AB} \neq 0$} (B);
+    \draw[direct] (B) -- node[above,lbl,color=pbTeal] {直接物理接触} node[below,lbl,color=pbTeal] {$J_{BC} \neq 0$} (C);
+    \draw[indirect] (A.south) to[bend right=34] node[below,lbl,color=pbRose,align=center] {传递性间接相关：$\mathrm{MI}_{AC} > 0$（假阳性）\\[-1pt]全局 Potts 模型解耦：$J_{AC} \approx 0$（正确排除）} (C.south);
+
+    % Right panel: DHFR top L/2=79 precision bar chart
+    \begin{scope}[xshift=82mm,yshift=-11mm]
+      \draw[->,pbSlate,thick] (0,0) -- (5.0,0) node[right,lbl,color=pbSlate] {方法};
+      \draw[->,pbSlate,thick] (0,0) -- (0,2.7) node[above,lbl,color=pbSlate] {前 $L/2$ 预测准确率};
+      \foreach \y/\t in {0.6/25\%,1.2/50\%,1.8/75\%,2.4/100\%}{
+        \draw[pbRule,thin] (0,\y) -- (4.9,\y);
+        \node[left,lbl,color=pbSlate] at (0,\y) {\t};
+      }
+      % Random 3%
+      \fill[pbSlate!45] (0.55,0) rectangle (1.45,0.072);
+      \node[above,lbl,color=pbSlate] at (1.0,0.09) {\textbf{3\%}};
+      \node[below,lbl,color=pbText] at (1.0,-0.05) {随机猜测};
+      % MI 43%
+      \fill[pbAmber!75] (2.05,0) rectangle (2.95,1.032);
+      \node[above,lbl,color=pbAmber] at (2.5,1.05) {\textbf{43\%}};
+      \node[below,lbl,color=pbText] at (2.5,-0.05) {互信息 MI};
+      % DCA 77%
+      \fill[pbNavy!85] (3.55,0) rectangle (4.45,1.848);
+      \node[above,lbl,color=pbNavy] at (4.0,1.86) {\textbf{77\%}};
+      \node[below,lbl,color=pbText] at (4.0,-0.05) {直接耦合 DCA};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{左：传递性间接相关示意图——局域互信息（MI）无法区分直接接触 $A\text{--}B$、$B\text{--}C$ 与经由 $B$ 传导的间接相关 $A\cdots C$，而全局联合 Potts 模型能够分离出直接耦合 $J_{ij}$。右：在大肠杆菌 DHFR（$L=159,\; M_{\mathrm{eff}}\approx 1570$）上前 $L/2=79$ 对远程预测接触（$C_\beta < 8\,\angstrom,\; |i-j|\ge 6$）的准确率对比。}
+  \label{fig:ch05-indirect-tikz}
+\end{figure}
+
+\subsection[直接耦合分析（DCA）与逆向 Potts 模型（○拓展）]{直接耦合分析（DCA）与逆向 Potts 模型 \optread[拓展了解·非必考]}
+
+统计物理学家于 2009--2011 年引入了一项里程碑式的突破——\term{直接耦合分析}{direct coupling analysis, DCA}（Weigt 等，2009；Morcos 等，2011；Cocco 等，2018）。其核心洞见是：\textbf{不要孤立地逐对考察两个位点，而要为整条序列的所有 $L$ 个位点构建一个全局联合概率分布 $P(\bm{\sigma})$}，将“直接相互作用”与“通过其余 $L-2$ 个位点传递的间接相关”彻底分离。
+
+\begin{keyformula}[最大熵原理与蛋白质序列的 Potts 模型]
+将长度为 $L$ 的对齐序列记为 $\bm{\sigma} = (\sigma_1, \sigma_2, \dots, \sigma_L)$，每个位点有 $q = 21$ 种离散状态（20 种氨基酸加 1 种空位）。在满足观测单点频率 $f_i(a)$ 与双点联合频率 $f_{ij}(a,b)$ 约束的所有分布中，香农熵最大的全局分布具有标准的\textbf{玻尔兹曼--Potts 形式}：
+\begin{equation}
+  P(\bm{\sigma}) = \frac{1}{Z} \exp\!\left( \sum_{i=1}^{L} h_i(\sigma_i) + \sum_{1 \le i < j \le L} J_{ij}(\sigma_i, \sigma_j) \right) = \frac{1}{Z}\, \ee^{-E_{\mathrm{stat}}(\bm{\sigma})},
+  \label{eq:ch05-potts}
+\end{equation}
+其中配分函数 $Z = \sum_{\bm{\sigma}} \ee^{-E_{\mathrm{stat}}(\bm{\sigma})}$ 保证概率归一化，统计能量为
+\begin{equation}
+  E_{\mathrm{stat}}(\bm{\sigma}) = -\sum_{i=1}^{L} h_i(\sigma_i) - \sum_{1 \le i < j \le L} J_{ij}(\sigma_i, \sigma_j).
+  \label{eq:ch05-potts-energy}
+\end{equation}
+模型包含两类清晰的参数：
+\begin{itemize}
+  \item \textbf{局域场 $h_i(\sigma_i)$}：刻画单个位点 $i$ 对各氨基酸的本征偏好（对应\textbf{保守性}）；
+  \item \textbf{直接耦合矩阵 $J_{ij}(\sigma_i, \sigma_j)$}：刻画在固定其余所有位点的条件下，位点 $i$ 与 $j$ 之间的\textbf{直接统计耦合}（对应\textbf{直接物理接触}）。
+\end{itemize}
+\end{keyformula}
+
+\begin{derivation}[从最大熵变分到平均场矩阵求逆：DCA 为何能消除间接相关？]
+\textbf{第一步：最大熵推导 Potts 形式。} 寻找最大化分布熵 $S[P] = -\sum_{\bm{\sigma}} P(\bm{\sigma}) \ln P(\bm{\sigma})$ 的概率分布，同时满足归一化约束 $\sum_{\bm{\sigma}} P(\bm{\sigma}) = 1$ 以及全部一阶、二阶边缘频率匹配条件：
+\[
+  \sum_{\bm{\sigma}} P(\bm{\sigma})\,\delta_{\sigma_i, a} = f_i(a), \qquad
+  \sum_{\bm{\sigma}} P(\bm{\sigma})\,\delta_{\sigma_i, a}\delta_{\sigma_j, b} = f_{ij}(a,b).
+\]
+构造拉格朗日泛函（引入乘子 $\lambda_0, h_i(a), J_{ij}(a,b)$）：
+\begin{align*}
+  \mathcal{L}[P] &= -\sum_{\bm{\sigma}} P(\bm{\sigma})\ln P(\bm{\sigma}) - \lambda_0\!\left(\sum_{\bm{\sigma}} P(\bm{\sigma}) - 1\right) \\
+  &\quad + \sum_{i,a} h_i(a)\!\left(\sum_{\bm{\sigma}} P(\bm{\sigma})\delta_{\sigma_i,a} - f_i(a)\right)
+  + \sum_{i<j,a,b} J_{ij}(a,b)\!\left(\sum_{\bm{\sigma}} P(\bm{\sigma})\delta_{\sigma_i,a}\delta_{\sigma_j,b} - f_{ij}(a,b)\right).
+\end{align*}
+令变分导数 $\partial \mathcal{L} / \partial P(\bm{\sigma}) = 0$，立即解得
+\[
+  \ln P(\bm{\sigma}) = -(1+\lambda_0) + \sum_{i} h_i(\sigma_i) + \sum_{i<j} J_{ij}(\sigma_i, \sigma_j),
+\]
+取指数并令 $Z = \ee^{1+\lambda_0}$，即严格导出式~\eqref{eq:ch05-potts}！传统的统计物理是“正向问题”：已知微观哈密顿量 $E(\bm{\sigma})$，求平衡分布 $P(\bm{\sigma})$；而 DCA 是一个典范的\textbf{逆统计物理问题}（inverse statistical physics）：从进化观测到的序列分布 $P(\bm{\sigma})$ 反推相互作用参数 $\{h_i, J_{ij}\}$。
+
+\textbf{第二步：平均场近似与协方差矩阵求逆的物理直观。} 由于配分函数 $Z$ 涉及 $21^L$ 项求和，精确推断 $J_{ij}$ 计算量极大。在\textbf{平均场 DCA}（mean-field DCA，Morcos 等，2011）近似下，定义连接协方差矩阵（empirical covariance matrix）：
+\begin{equation}
+  C_{ij}(a,b) = f_{ij}(a,b) - f_i(a) f_j(b), \qquad a,b \in \{1,\dots,20\}.
+  \label{eq:ch05-cov}
+\end{equation}
+利用线性响应理论（Plefka 展开一阶近似），直接耦合矩阵恰等于全局协方差矩阵的\textbf{负逆矩阵}（针对非对角块 $i \neq j$）：
+\begin{equation}
+  J_{ij}(a,b) = -\left(\mathbf{C}^{-1}\right)_{ij}(a,b).
+  \label{eq:ch05-mfdca}
+\end{equation}
+这一结果具有极为透彻的线性代数与物理意义：在多元高斯或自旋网络中，协方差矩阵 $\mathbf{C}$ 记录的是包含一切间接路径的\textbf{总相关}，而其逆矩阵（精度矩阵 $\mathbf{C}^{-1}$）的元素则正比于固定其他所有变量后的\textbf{偏相关}（partial correlation）。对于 $A\text{--}B\text{--}C$ 链条，即使 $C_{AC} \neq 0$，全局求逆后 $(\mathbf{C}^{-1})_{AC} = 0$，从而一举滤除传递性假阳性！最终按耦合矩阵 $J_{ij}$ 的 Frobenius 范数（常结合平均乘积修正 APC）对所有残基对排序，排名前列的高耦合对即指示空间直接接触。
+\end{derivation}
+
+\begin{examtip}[$E_{\mathrm{stat}}(\bm{\sigma})$ 不是单构象的物理折叠焓！]
+Potts 模型中的 $E_{\mathrm{stat}}(\bm{\sigma})$ 是一个\textbf{无量纲的统计打分}，综合反映了进化选择压力下的稳定性、功能活性、表达折叠与配体结合等全部适应度约束。它与第 3 章的物理势能 $U(\bm{r})$ 或折叠自由能 $\Delta G_{\mathrm{fold}}$ 存在统计相关性（因此可用于预测突变效应），但\textbf{切不可将其直接等同于某一构象的真实物理能量}。
+\end{examtip}
+
+\subsection[DHFR 实证检验：纯序列重建三维远程接触（○拓展）]{DHFR 实证检验：纯序列重建三维远程接触 \optread[拓展了解·非必考]}
+
+将上述平均场 DCA 与互信息（MI）分别应用于大肠杆菌 DHFR 家族的 MSA（$M_{\mathrm{eff}} \approx 1570$，\textbf{拟合过程完全不使用任何三维结构坐标}），并在已知晶体结构 \texttt{5DFR} 中检验前 $L/2 = 79$ 个远程预测对（接触标准：$C_\beta$ 距离 $< 8\,\angstrom$，甘氨酸用 $C_\alpha$，序列间隔 $|i-j| \ge 6$）。结果如图~\ref{fig:ch05-dhfr-dca} 与图~\ref{fig:ch05-indirect-tikz} 右栏所示：
+\begin{itemize}
+  \item \textbf{随机猜测}仅 $3\%$ 命中；
+  \item \textbf{互信息（MI）}命中率为 $43\%$，且大量错误预测（空心红圈）扎堆出现在高变异的 C 端区域；
+  \item \textbf{直接耦合分析（DCA）}的准确率飙升至 $77\%$（实心蓝点），精准捕捉了贯穿整个蛋白质的核心 $\beta$-折叠片之间的远程接触。
+\end{itemize}
+当把排名前 40 的 DCA 预测接触以连线绘于 \texttt{5DFR} 三维骨架上时（图~\ref{fig:ch05-dhfr-dca}(b)），这些连线将序列上相距几十甚至上百个残基、却在空间上紧邻的中央 $\beta$ 链牢固地“缝合”在一起——而这正是传统从头折叠最难预测的远程拓扑约束。只需几十条准确的远程接触约束，计算机便足以将一条多肽链折叠至接近天然态的拓扑！
+
+\pbfigpair{figures/L05/L05_p38_f17.png}{DHFR 接触图对比：上三角为 DCA，下三角为互信息 MI（灰块为真实接触，实心点为命中，空心点为误判）}{figures/L05/L05_p40_f18.png}{前 40 对 DCA 预测接触映射至 DHFR（\texttt{5DFR}）三维结构，精准连接中央 $\beta$-折叠片间的远程接触}{在未输入任何结构信息的前提下，直接耦合分析（DCA）从大肠杆菌 DHFR 序列家族（$M_{\mathrm{eff}}\approx 1570$）中准确还原三维远程接触网络。}{fig:ch05-dhfr-dca}
+
+2011--2017 年间，DCA 不仅为数千个缺乏实验结构的蛋白质家族构建了首批可靠的三维模型，还被成功推广至\textbf{跨蛋白复合物界面预测}（通过拼接同物种中互作蛋白的 MSA 推断跨链耦合，Hopf 等，2014；Ovchinnikov 等，2017）。然而 DCA 也有一条硬性瓶颈：拟合高达 $\mathcal{O}(L^2 q^2)$ 的耦合参数需要足够深且多样化的多序列比对（通常要求 $M_{\mathrm{eff}}$ 达到数百乃至上千）。一旦面对孤儿蛋白或极浅的 MSA，纯 DCA 便力不从心。
+
+\begin{examplebox}[作业 2 必做题 1(4)：保守性与共进化的本质对比]
+\prob 比较\textbf{保守性（Conservation）}与\textbf{共进化（Coevolution）}：指出二者的一项本质差异，并各举一个具体实例。
+
+\sol
+\textbf{本质差异：}保守性关注同源序列比对中\textbf{单个位点}在进化过程中保持不变（或维持特定理化性质）的程度，反映单点选择压力（对应单列熵 $H_i$ 或 Potts 局域场 $h_i$）；共进化则关注\textbf{两个或多个位点之间}的相关替换模式，即一个位点的突变伴随另一位点的补偿性变异，反映位点间的协同约束（对应互信息 $\mathrm{MI}_{ij}$ 或 Potts 直接耦合 $J_{ij}$）。
+
+\textbf{具体实例：}
+\begin{itemize}
+  \item \textbf{保守性实例}：P-loop NTPase 家族中 Walker A 基序（如大肠杆菌腺苷酸激酶 AdK 的 \texttt{Lys13}）或 DHFR 的催化残基 \texttt{Asp27}，在几乎所有同源序列中被严格保留，以维持底物结合或催化功能。
+  \item \textbf{共进化实例}：在三维空间中形成盐桥的一对带电残基，在演化分支中由 \texttt{Lys--Glu} 同步翻转为 \texttt{Glu--Lys}，单个位点看似可变，但电荷互补关系得以维系。
+\end{itemize}
+\takeaway 务必注意：共进化统计信号既可能来自三维物理接触，也可能源于共同系统发育历史、传递性间接相关或构象别构耦合，因此绝不能将未经解耦的序列相关性直接等同于空间接触。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[人工智能时代之前的结构预测范式（○拓展）]{人工智能时代之前的结构预测范式 \optread[拓展了解·非必考]}
+\label{sec:ch05-classical}
+% ============================================================================
+
+在深度学习席卷结构生物学之前，研究者围绕“如何从氨基酸序列预测三维结构”发展出三大经典技术路线，分别对应不同程度的已知模板信息。
+
+\begin{enumerate}
+  \item \textbf{路线一：同源建模（Homology / Comparative Modeling）}。当查询序列能通过 BLAST 或 HHblits 在 PDB 中找到显著同源的已知结构（称为\textbf{模板}，template），且序列一致度高于 $\sim 30\% \text{--} 40\%$ 时，两条蛋白几乎必然拥有相同的核心骨架。算法将目标序列与模板对齐，直接复制保守核心的主链坐标，再对存在插入/缺失的表面环区（loops）重新建模，最后优化侧链堆积（side-chain packing）并做局部能量最小化。同源建模在近缘蛋白上精度极高，但完全受限于 PDB 中是否存在高一致度模板。
+  \item \textbf{路线二：穿线法 / 折叠识别（Threading / Fold Recognition）}。当序列一致度落入暮光区（$< 25\%$），常规序列比对无法锁定同源模板。此时利用第 4 章的重要事实——自然界已知折叠类型仅有约 2000 种——将目标序列依次“穿入”已知的折叠骨架库中，评估每个残基被置于特定二级结构、溶剂可及度以及残基对空间距离上的适配程度（例如经典方法 I-TASSER）。
+  \item \textbf{路线三：从头预测（\textit{De Novo} / \textit{Ab Initio} Prediction）}。当目标可能代表全新折叠、完全没有可用全局模板时，只能从物理或半经验能量函数出发，在庞大的构象空间中搜索自由能最低态。代表性框架 \textbf{Rosetta} 通过将目标序列切分为 3 肽与 9 肽短片段，从 PDB 中采样局部合理的片段构象，再用蒙特卡罗模拟退火组装并打分。受限于能量函数精度与构象采样复杂度，传统从头预测仅对小型单域蛋白（通常 $< 150$ 个残基）有效；直至引入 DCA 共进化接触约束作为搜索导向后，才首次突破大型无模板蛋白的预测壁垒。
+\end{enumerate}
+
+穿线法与从头预测的核心打分引擎之一是\term{知识基统计势}{knowledge-based statistical potential}（Miyazawa \& Jernigan，1985；Sippl，1990）。其思路与 BLOSUM 和 DCA 一脉相承——\textbf{逆用玻尔兹曼分布}：在大量已知 PDB 结构中统计氨基酸类型 $a,b$ 相距距离 $r$ 出现的观测概率 $P_{\mathrm{obs}}(a,b,r)$，并与无特异相互作用的参考态期望 $P_{\mathrm{ref}}(r)$ 比较，定义有效对势：
+\begin{equation}
+  E_{ab}(r) = -\kBT \ln \frac{P_{\mathrm{obs}}(a,b,r)}{P_{\mathrm{ref}}(r)}.
+  \label{eq:ch05-stat-potential}
+\end{equation}
+疏水核心中频繁接触的残基对（如 L--I）获得负值（低能、有利），而罕见的埋藏同种电荷对获得正值（高能、不利）。同样需要牢记：将统计频率转化为物理能量依赖诸多关于参考态与独立性的隐含假设，其本质仍是统计势能。
+
+\begin{table}[htbp]
+  \centering
+  \caption{AI 时代之前三种经典蛋白质结构预测范式的核心对比}
+  \label{tab:ch05-classical}
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\linewidth}{>{\bfseries\color{pbNavy}}l >{\raggedright\arraybackslash}p{0.21\linewidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.22\linewidth}}
+    \toprule
+    预测范式 & 模板与序列要求 & 核心策略与打分依据 & 典型优势与局限 \\
+    \midrule
+    同源建模 & 需已知同源模板（一致度 $\gtrsim 30\%\text{--}40\%$） & 序列--模板比对 $\to$ 复制保守骨架 $\to$ 重建环区与侧链 & 精度最高、速度快；无近缘模板时失效 \\
+    穿线法 & 无需高一致度（可深入暮光区 $<25\%$） & 将序列穿入 $\sim 2000$ 种已知 fold，用统计势 $E_{ab}(r)$ 评估结构环境适配度 & 可识别远缘同源或共享 fold；无法预测全新折叠 \\
+    从头预测 & 无需全局模板 & 短片段组装（如 Rosetta）+ 物理/统计能量函数构象搜索（可辅以 DCA 接触） & 原则上可发现全新 fold；计算昂贵、传统上限于小蛋白 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{examplebox}[作业 2 必做题 1(5)：同源建模、穿线法与从头预测的对比]
+\prob 比较\textbf{同源建模（Homology modelling）}、\textbf{穿线法（Threading）}与\textbf{从头预测（De novo prediction）}：指出三者之间的本质差异，并各举一个具体实例。
+
+\sol
+\textbf{本质差异：}三者的根本区别在于\textbf{对已知三维结构模板的依赖方式与信息来源}。同源建模依托显著的序列同源性直接复制近缘模板的主链框架；穿线法不要求序列高度相似，而是通过评估序列与候选已知折叠类型的三维结构环境（溶剂暴露、二级结构与统计势）的兼容性来识别共享拓扑；从头预测则不依赖完整的全局同源模板，直接借助局部片段组装与能量打分在构象空间中搜寻低自由能折叠态。
+
+\textbf{具体实例：}
+\begin{itemize}
+  \item \textbf{同源建模}：利用已解析的马肌红蛋白（horse myoglobin）高分辨晶体结构作为模板，通过序列比对预测高度同源的人肌红蛋白三维结构。
+  \item \textbf{穿线法}：当某目标酶在序列上落入暮光区、BLAST 无明显命中时，借助 I-TASSER 等穿线工具将其序列穿入候选 TIM barrel 折叠模板库并识别出相容拓扑。
+  \item \textbf{从头预测}：使用 Rosetta 的片段组装与能量最小化算法，在缺乏全局同源模板的情况下从头预测小型球状蛋白（如 100 残基以内的新折叠蛋白）的三维结构。
+\end{itemize}
+\takeaway 记住“信息递减、难度递增”的梯度：近缘模板（同源建模） $\to$ 折叠库模板（穿线法） $\to$ 无全局模板（从头预测）。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[深度学习革命：AlphaFold2、AlphaFold3 与置信度评估（○拓展）]{深度学习革命：AlphaFold2、AlphaFold3 与置信度评估 \optread[拓展了解·非必考]}
+\label{sec:ch05-alphafold}
+% ============================================================================
+
+\subsection[机器学习基础、盲测准则与 CASP14 的范式跃迁（○拓展）]{机器学习基础、盲测准则与 CASP14 的范式跃迁 \optread[拓展了解·非必考]}
+
+从物理视角看，\term{机器学习}{machine learning}的本质十分直观：构造一个拥有数百万乃至数百亿可调参数 $\bm{\theta}$ 的高度灵活函数 $f_{\bm{\theta}}$，向其展示大量已知的“输入--真值”训练样本，定义度量预测误差的\textbf{损失函数}（loss function），然后沿损失曲面的负梯度方向不断迭代调整参数 $\bm{\theta}$——这一过程被称为\textbf{梯度下降}（gradient descent），在数学上与第 3 章在势能面上寻找局部极小值的能量最小化完全同构。
+
+然而，参数极其庞大的神经网络很容易靠“死记硬背”在训练集上取得近乎完美的分数。因此，检验结构预测模型是否真正学到了普适规律的唯一黄金标准是\textbf{双盲评测}——每两年举办一次的 \textbf{CASP}（Critical Assessment of protein Structure Prediction，见第 4 章）：参赛者只能拿到刚刚由实验解析但尚未向 PDB 公开的蛋白质序列进行预测。
+
+2020 年的 \textbf{CASP14} 成为了计算结构生物学的历史分水岭（图~\ref{fig:ch05-casp14}）。在长达十余年里，全球最优秀团队在困难靶标上的全局距离测试得分（\texttt{GDT\_TS}，满分 100，超过 90 即可认为接近实验原子精度）一直停滞在 $30\text{--}40$ 分；2018 年 DeepMind 的初代 AlphaFold 凭借深度残差网络预测距离分布将成绩拉升至近 $60$ 分；而 2020 年横空出世的 \textbf{AlphaFold2}（Jumper 等，\textit{Nature} 2021）一举将中位 \texttt{GDT\_TS} 推升至约 $92$ 分，实现接近实验精度的端到端三维原子坐标预测！2024 年，诺贝尔物理学奖（Hopfield 与 Hinton，奠定能量景观与神经网络学习基石）与诺贝尔化学奖（Baker 蛋白质设计；Hassabis 与 Jumper 蛋白质结构预测）双双花落这一交叉前沿，背后凝聚的正是玻尔兹曼统计物理、进化多序列比对、共进化理论以及 25 万个实验 PDB 结构的半世纪积淀。
+
+\pbfig[0.54\linewidth]{figures/L05/L05_p50_f23.jpeg}{CASP 历届盲测平均 \texttt{GDT\_TS} 演进（\textit{Nature}）。2020 年 CASP14 上 AlphaFold2 实现阶跃式突破，将预测精度推升至接近实验测定的水平（$>90$ 分）。}{fig:ch05-casp14}
+
+\subsection[AlphaFold2 核心架构：MSA、Evoformer 与结构模块（○拓展）]{AlphaFold2 核心架构：MSA、Evoformer 与结构模块 \optread[拓展了解·非必考]}
+
+AlphaFold2 之所以实现从“接触图预测”到“原子级三维坐标”的质的飞跃，源于其深度融合了\textbf{进化信息、注意力机制与三维欧氏几何等变性}的端到端架构（图~\ref{fig:ch05-af2-arch}）：
+
+\begin{enumerate}
+  \item \textbf{输入与嵌入模块（Input Embedding）}：给定目标序列，首先在大型序列库中检索并构建\textbf{多序列比对（MSA）}，同时在 PDB 中检索可选的\textbf{结构模板}（templates）。网络将输入编码为两条并行的数据流：
+  \begin{itemize}
+    \item \textbf{MSA 表征}（维度 $N_{\mathrm{seq}} \times L \times c_m$）：携带全家族的保守性与共进化变异模式；
+    \item \textbf{残基对表征}（Pair representation，维度 $L \times L \times c_z$）：描述任意两残基 $(i,j)$ 之间的高维几何与相互作用关系，远比 DCA 的二值接触图丰富。
+  \end{itemize}
+  \item \textbf{Evoformer 主干网络（48 个迭代模块）}：AlphaFold2 最核心的创新。在每一个 Evoformer 模块中，MSA 轨道与 Pair 轨道双向对话、协同更新：
+  \begin{itemize}
+    \item \textbf{MSA 轨道}交替执行行方向自注意力（捕捉同一序列中远距残基间的联系，并受 Pair 表征偏置引导）与列方向自注意力（跨同源序列聚合同一位点的进化分布），随后通过外积均值（outer product mean）将共进化信号持续注入 Pair 表征——这本质上是对 Potts/DCA 思想的深度非线性推广；
+    \item \textbf{Pair 轨道}执行\textbf{三角形乘法更新与三角形自注意力}（triangle updates \& attention），强制网络在更新 $(i,j)$ 关系时不断核查所有中间残基 $k$ 构成的三元组 $(i,k,j)$，从而在隐空间中内在地施加三维欧氏空间的\textbf{三角不等式几何一致性}，彻底消除不自洽的虚假几何关系。
+  \end{itemize}
+  \item \textbf{结构模块与不变点注意力（Structure Module \& IPA）}：将主干输出的序列与残基对表征直接转化为三维原子坐标。网络把每个氨基酸的主链 $\mathrm{N\text{--}C_\alpha\text{--}C}$ 抽象为一个三维刚体局部坐标系（rigid frame）$(R_i, \bm{t}_i) \in \mathrm{SE}(3)$，初始全部置于原点（宛如“残基气体”），然后通过\textbf{不变点注意力（Invariant Point Attention, IPA）}在三维空间中迭代旋转与平移这些刚体框架，最终预测所有主链坐标与侧链二面角 $\chi$。由于 IPA 对全局旋转和平移严格等变，模型自然满足物理空间的各向同性对称性。
+  \item \textbf{循环精修（Recycling）}：AlphaFold2 并非只跑一遍前向传播，而是将结构模块输出的三维距离特征与中间表征重新喂回 Evoformer 输入端循环迭代（默认 3 轮），如同反复“审稿微调”，显著提升复杂折叠的局部与全局精度。
+\end{enumerate}
+
+\pbfig[0.90\linewidth]{figures/L05/L05_p90_f38.jpeg}{AlphaFold2 完整架构示意图（DeepMind）。输入序列经遗传数据库搜索生成 MSA 并辅以可选模板，进入 48 层 Evoformer 主干实现序列轨道与残基对轨道的双向注意力协同更新，最后经结构模块（IPA）输出三维原子坐标与逐残基/逐残基对置信度估计。}{fig:ch05-af2-arch}
+
+\begin{physinsight}[注意力权重不等于测量的物理相互作用能]
+自注意力（self-attention）允许模型根据上下文动态学习序列上相距甚远的残基之间的加权关联，从而攻克远程接触难题。但必须保持清醒的物理直觉：某层网络中较高的注意力权重只是特征信息流传递的数学权重，它依赖于网络层数与输入上下文，\textbf{不能直接等同于实验测量的空间接触或物理相互作用势能}。
+\end{physinsight}
+
+\subsection[先看置信度，再看结构：pLDDT、PAE、pTM 与 ipTM（○拓展）]{先看置信度，再看结构：pLDDT、PAE、pTM 与 ipTM \optread[拓展了解·非必考]}
+
+AlphaFold2 最受实验科学家赞誉的设计之一，是它不仅输出原子坐标，还同步给出经过严格校准的误差估计——\textbf{“模型是一个带有误差棒的科学假说，永远要先读置信度，再读三维结构。”}
+
+\begin{definition}[AlphaFold 核心置信度指标体系]
+\begin{enumerate}
+  \item \term{pLDDT}{predicted Local Distance Difference Test}（范围 $0\text{--}100$，逐残基输出，在 AlphaFold DB 的 PDB 文件中\textbf{直接存放在 B-factor 列}）：评估每个残基\textbf{局部结构}（周围 $15\,\angstrom$ 内原子相对距离）与实验真值的预期吻合度。
+  \begin{itemize}
+    \item $\mathrm{pLDDT} > 90$：极高局部置信度，主链与多数侧链构象通常可靠；
+    \item $70 \le \mathrm{pLDDT} \le 90$：主链骨架总体可靠，侧链朝向可能存在偏差；
+    \item $50 \le \mathrm{pLDDT} < 70$：低置信度，解读需格外谨慎；
+    \item $\mathrm{pLDDT} < 50$：极低置信度，常呈现无规“长丝带”状，强烈提示\textbf{内在无序区（IDR）}、柔性连接区或因 MSA 极浅导致的预测困难，\textbf{切勿将其当作真实的伸展构象}。
+  \end{itemize}
+  \item \term{PAE}{Predicted Aligned Error，预测对齐误差}（维度 $L \times L$ 的二维矩阵，单位 \angstrom）：矩阵元素 $\mathrm{PAE}(i,j)$ 表示\textbf{当以第 $j$ 号残基（横轴，aligned residue）的局部刚体坐标系为对齐基准时，第 $i$ 号残基（纵轴，scored residue）三维位置的预期误差}。
+  \begin{itemize}
+    \item 对角线上出现深色低误差方块：表明该结构域内部残基的相对几何关系高度可信；
+    \item 非对角线上出现浅色高误差方块（如 $20\text{--}30\,\angstrom$）：表明两个结构域之间的\textbf{相对位置与空间取向极不确定}——即便两个结构域各自的 pLDDT 全部高于 90，依然不能相信模型给出的域间相对摆放！
+  \end{itemize}
+  \item \term{pTM 与 ipTM}{predicted TM-score \& interface pTM}（范围 $0\text{--}1$，面向整体与多链复合物）：\textbf{pTM} 是对整条模型 TM-score（第 4 章）的预测值，通常 $\mathrm{pTM} > 0.5$ 说明整体折叠拓扑大概率正确；\textbf{ipTM} 专用于评估蛋白质复合物不同亚基之间\textbf{结合界面}的可靠性——经验上 $\mathrm{ipTM} > 0.8$ 为高置信度界面，$< 0.6$ 大概率出错，介于 $0.6\text{--}0.8$ 属于需要实验佐证的灰色区间。
+\end{enumerate}
+\end{definition}
+
+\subsection[AlphaFold3 与全原子扩散模型（○拓展）]{AlphaFold3 与全原子扩散模型 \optread[拓展了解·非必考]}
+
+2024 年发布的 \textbf{AlphaFold3}（Abramson 等，\textit{Nature} 2024）将预测疆域从单一蛋白质与蛋白多聚体一举拓展至\textbf{广义生物分子复合物}——统一建模蛋白质、DNA/RNA 核酸、小分子药物配体、金属离子与翻译后修饰（如磷酸化、糖基化）。
+
+在架构上，AlphaFold3 做出了两项重大革新：其一，大幅精简 MSA 处理模块，强化成对表征主干（\textbf{Pairformer}）；其二，用\textbf{全原子扩散模型}（diffusion module）取代了 AlphaFold2 专用于氨基酸主链刚体框架的 IPA 结构模块。扩散模型的训练与生成逻辑直观而优雅：前向扩散过程逐步向真实原子坐标施加高斯随机噪声，直至结构彻底退化为无序随机点云；神经网络则学习逆向的\textbf{去噪过程}（reverse diffusion），在推理时从纯随机原子坐标云出发，在 Pairformer 提供的化学与进化条件引导下逐步去噪，直接生成全原子三维复合物坐标。
+
+\begin{examtip}[扩散去噪步骤不是真实的分子折叠动力学轨迹！]
+扩散模型从一团混乱噪声点云逐步收敛为清晰三维结构的动画极具视觉震撼力，常被公众误以为“重演了蛋白质折叠过程”。请务必辨析：\textbf{扩散模型的反向去噪仅仅是在数学概率分布中采样的生成步骤，完全不代表真实分子在物理时间轴上的折叠路径或动力学过渡态}。
+\end{examtip}
+
+\begin{examplebox}[作业 2 必做题 3(b)：PAE 图谱判读与多结构域相对取向评估]
+\prob 图~\ref{fig:ch05-hw2-pae} 展示了一个假想 220 残基预测模型的示意性 PAE 图，已知几乎所有残基的 $\mathrm{pLDDT} > 85$。
+\begin{enumerate}
+  \item 该 PAE 图谱提示了蛋白质怎样的结构域架构（architecture）？
+  \item 你能信任残基 1--120 与 121--220 之间的相对空间取向吗？请解释高 pLDDT 为什么能（或不能）解决这一问题。
+  \item 请提出一种实验或计算方法，用以检验这两个区域之间的真实相对排布。
+\end{enumerate}
+
+\sol
+\begin{enumerate}
+  \item \textbf{双模块架构推断}：沿主对角线清晰出现两个深绿色的低 PAE 方块（误差 $< 5\,\angstrom$），分别覆盖残基 $1\text{--}120$ 与 $121\text{--}220$；而两块对应的非对角区域均呈浅色高 PAE（误差约 $20\text{--}28\,\angstrom$）。这强烈支持该蛋白由\textbf{两个内部三维构型各自高度确定的模块（很可能是两个结构域）}构成，但两者之间通过柔性连接肽相连或缺乏稳定的刚性接触界面，因而相对空间定位高度不确定。（审慎起见，单凭 PAE 图不能绝对断定每个模块脱离全链后都能独立自主折叠。）
+  \item \textbf{不可信任域间相对取向，且高 pLDDT 不能解决此问题}：PAE 度量的是“以残基 $j$ 对齐时残基 $i$ 的预期坐标误差”，非对角块高 PAE 直接说明两个结构域之间的相对旋转和平移存在巨大误差。而 \textbf{pLDDT 是严格局域的指标}（仅考察每个残基附近小范围内的原子距离精度）；两块砖头各自雕琢得再精致（高 pLDDT），也无法保证把它们放在一起时的相对朝向正确。因此，多结构域模型必须同时核查 pLDDT 与 PAE。
+  \item \textbf{检验相对排布的实验/计算方案}：
+  \begin{itemize}
+    \item \textbf{跨域多位点 FRET（单分子荧光共振能量转移）}：在结构域 1（1--120）与结构域 2（121--220）上分别选取若干对荧光供体--受体标记位点，实测跨域距离分布并与预测模型比对。多组独立距离约束可唯一区分不同的相对取向，甚至揭示溶液中是否存在多态开合动态（注意：单对距离不足以唯一确定三维相对取向）。
+    \item \textbf{其他等效合理方案}：小角 X 射线散射（SAXS，测定溶液整体包络形状与回转半径 $R_g$）、交联质谱（XL-MS，获取跨域空间邻近残基对约束）、NMR 剩余偶极耦合（RDC，直接测定两结构域主轴间的相对取向张量）或冷冻电镜单颗粒分类等。
+  \end{itemize}
+\end{enumerate}
+\takeaway 牢记“局部看 pLDDT，全局/跨域看 PAE”的黄金法则：高 pLDDT + 高跨域 PAE 是柔性多结构域蛋白的经典指纹。
+\end{examplebox}
+
+\pbfig[0.50\linewidth]{figures/HW2/pae_plot.pdf}{作业 2 必做题 3(b) 配套图：一个假想 220 残基蛋白预测模型的 PAE 矩阵。对角线上 1--120 与 121--220 两个深绿低误差块表明各自内部折叠高度可信，而浅色高误差非对角块（$>20\,\angstrom$）揭示两个结构域间的相对取向不可靠。}{fig:ch05-hw2-pae}
+
+\FloatBarrier
+
+% ============================================================================
+\section[蛋白质语言模型、逆向折叠与生成式设计（○拓展）]{蛋白质语言模型、逆向折叠与生成式设计 \optread[拓展了解·非必考]}
+\label{sec:ch05-plm-design}
+% ============================================================================
+
+\subsection[蛋白质语言模型（ESM-2）与单序列折叠（ESMFold）（○拓展）]{蛋白质语言模型（ESM-2）与单序列折叠（ESMFold） \optread[拓展了解·非必考]}
+
+AlphaFold2 的卓越精度高度依赖于推理阶段检索海量数据库构建高质量 MSA，这不仅耗时耗力，而且面对缺乏已知同源物的宏基因组“孤儿蛋白”或人工从头设计序列时往往捉襟见肘。自然语言处理大模型的崛起启发了另一条截然不同的路径——\term{蛋白质语言模型}{protein language model, pLM}。
+
+其训练任务极度简洁，称为\term{掩码语言建模}{masked language modeling, MLM}：将海量的单条蛋白质氨基酸序列（例如 UniRef 数据库中的数千万条非冗余序列）当作“生命书写的句子”，随机遮盖掉其中约 $15\%$ 的氨基酸（如 \texttt{M K T ? L A V}），要求深度 Transformer 神经网络根据周围上下文预测被遮盖的氨基酸究竟是什么。训练过程\textbf{既不需要构建 MSA，也不给模型看任何三维结构坐标}！
+
+然而，当模型参数规模从数百万扩展至 150 亿（\textbf{ESM-2}，Lin 等，\textit{Science} 2023）时，令人震撼的“物理涌现”发生了（图~\ref{fig:ch05-esm2}）：
+\begin{itemize}
+  \item \textbf{无监督接触图涌现}：仅仅为了把被遮盖的氨基酸“完形填空”猜得更准，ESM-2 不得不学会哪些相隔遥远的位点在三维空间中互相制约。对其自注意力矩阵做简单的线性回归即可直接读出高度准确的蛋白质三维远程接触图，且预测精度随模型参数量（$8\mathrm{M} \to 15\mathrm{B}$）与家族序列丰富度呈系统性对数标度律上升！
+  \item \textbf{单序列三维预测（ESMFold）}：在预训练好的 ESM-2 表征之上接入一个经 PDB 结构数据训练的折叠主干与结构头，即可实现\textbf{仅输入单条序列、完全跳过 MSA 搜索}的原子级三维结构预测。虽然在拥有超深 MSA 的复杂靶标上精度略逊于 AlphaFold2，但 ESMFold 推理速度提升可达 $60$ 倍，一口气完成了对宏基因组超过 $6 \times 10^8$ 条未知蛋白的结构测绘（ESM Metagenomic Atlas）。
+  \item \textbf{零样本突变效应打分（Zero-shot variant scoring）}：利用预训练语言模型输出的条件概率分布，可直接计算任意点突变 $a \to b$ 的对数似然比（Meier 等，2021）：
+  \begin{equation}
+    \mathrm{score}(a \to b) = \log \frac{P(\sigma_i = b \mid \bm{\sigma}_{-i})}{P(\sigma_i = a \mid \bm{\sigma}_{-i})}.
+    \label{eq:ch05-esm-mutation}
+  \end{equation}
+  若得分为负，表明突变体 $b$ 在该进化语境下的合理性低于野生型 $a$，极可能损害稳定性或功能。该方法无需任何实验突变数据集的监督微调，即可在致病突变评估与蛋白质工程中表现优异。
+\end{itemize}
+
+\pbfig[0.88\linewidth]{figures/L05/L05_p61_f30.jpeg}{蛋白质语言模型 ESM-2 的无监督结构涌现与标度律（Lin 等，\textit{Science} 2023）。A：从未见过三维结构的 ESM-2 自注意力图谱直接揭示出真实远程接触（3LYW）；B、C：远程接触准确率（Long Range P@L）随同源序列丰富度及模型参数规模（$8\mathrm{M} \to 15\mathrm{B}$）系统性提升；D、E：模型困惑度（Perplexity）下降与结构预测 TM-score 提升高度同步。}{fig:ch05-esm2}
+
+\begin{examplebox}[作业 2 必做题 1(6)：基于 MSA 的方法与蛋白质语言模型的对比]
+\prob 比较\textbf{基于 MSA 的方法（DCA、AlphaFold2）}与\textbf{蛋白质语言模型（ESM-2、ESMFold）}：指出二者的本质差异（请重点从\textbf{预测时的输入}与\textbf{进化信息的来源}展开），并给出具体实例。
+
+\sol
+\textbf{本质差异：}二者的根本区别在于\textbf{推理预测时的输入形式}以及\textbf{进化信息的获取与存储方式}，而非“语言模型不含进化信息”：
+\begin{itemize}
+  \item \textbf{基于 MSA 的方法}在\textbf{预测时显式输入}针对目标序列实时检索构建的多序列比对（MSA），直接从该家族的对齐列中提取保守性与共进化约束；
+  \item \textbf{蛋白质语言模型}在\textbf{预训练阶段}从海量单条天然蛋白序列中学习跨家族的进化统计规律，并将这些进化知识隐式压缩存储在庞大的神经网络权重参数之中；因此在\textbf{预测时仅需输入单条序列}即可生成上下文表征或直接折叠，无需为目标临时构建 MSA。
+\end{itemize}
+
+\textbf{具体实例：}
+\begin{itemize}
+  \item \textbf{基于 MSA 的方法}：DCA 直接对目标家族 MSA 拟合 Potts 耦合参数 $J_{ij}$ 以推断三维接触；AlphaFold2 将目标序列、MSA 及可选结构模板一并输入 Evoformer 预测三维结构。
+  \item \textbf{蛋白质语言模型}：ESM-2 接收单条氨基酸序列，经掩码预训练权重输出蕴含结构与进化约束的残基表征（并可用于零样本突变打分）；ESMFold 在 ESM-2 表征基础上接续结构训练的折叠模块，由单条序列直接预测原子坐标。
+\end{itemize}
+\takeaway 切忌陷入常见误区——说“ESM-2 不依赖进化信息”。ESM-2 的训练集本身就是全生命界的进化序列数据库，只是它把“在线检索家族 MSA”转换成了“离线预训练参数记忆与泛化”。
+\end{examplebox}
+
+\subsection[逆向折叠与从头蛋白质设计：RFdiffusion 与 ProteinMPNN（○拓展）]{逆向折叠与从头蛋白质设计：RFdiffusion 与 ProteinMPNN \optread[拓展了解·非必考]}
+
+如果说结构预测是在回答正向问题（$\text{序列} \to \text{三维结构}$），那么\term{蛋白质从头设计}{de novo protein design}则将这一箭头彻底倒转——回答\textbf{逆向问题}：给定我们想要实现的全新三维几何形状、对称纳米笼或靶点结合界面，如何从零创造出自然界从未存在过的氨基酸序列，使其在细胞内自发折叠成预定构型并执行功能？
+
+现代生成式 AI 蛋白质设计已形成一条高度模块化的三步标准闭环（图~\ref{fig:ch05-design-tikz}）：
+\begin{enumerate}
+  \item \textbf{骨架生成（Backbone generation，以 RFdiffusion 为代表，Watson 等，2023）}：基于微调自结构预测网络的 $\mathrm{SE}(3)$ 扩散模型，从随机空间噪声出发，在给定的几何约束（如保留特定催化基序、环绕目标抗原结合表位或满足特定点群对称性）下逐步去噪，生成物理合理的新颖三维蛋白主链骨架。
+  \item \textbf{逆向折叠 / 序列设计（Inverse folding，以 ProteinMPNN 为代表，Dauparas 等，2022）}：固定目标三维骨架，将每个残基视作三维图神经网络（GNN）中的节点，使空间上邻近（例如 $C_\alpha$ 距离 $< 9\,\angstrom$）的骨架节点之间沿几何边传递局部距离与朝向消息，最终自回归解码出能够最稳定填满该三维骨架的氨基酸序列。由于折叠映射具有多对一的简并性，ProteinMPNN 可为同一骨架设计出多条彼此序列一致度极低但同样可稳定折叠的新序列。
+  \item \textbf{计算自洽筛查与湿实验验证（Validation）}：将设计的序列送回 AlphaFold2 或 ESMFold 进行正向折叠预测，检验预测结构与设计目标骨架的 RMSD（称为“可设计性”，designability）及置信度 pLDDT/PAE。计算筛查通过后，仍必须回到生物化学湿实验室完成基因合成、表达纯化、圆二色谱/晶体学/冷冻电镜表征及结合活性测定——\textbf{实验永远是蛋白质能否真正折叠并发挥功能的最终裁判}。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=10mm and 13mm,
+    box/.style={rectangle,rounded corners=3pt,draw=pbNavy,fill=pbNavyLight,thick,minimum width=30mm,minimum height=12mm,align=center,font=\small\sffamily},
+    boxT/.style={rectangle,rounded corners=3pt,draw=pbTeal,fill=pbTealLight,thick,minimum width=30mm,minimum height=12mm,align=center,font=\small\sffamily},
+    boxA/.style={rectangle,rounded corners=3pt,draw=pbAmber,fill=pbAmberLight,thick,minimum width=30mm,minimum height=12mm,align=center,font=\small\sffamily},
+    arr/.style={-{Stealth[length=2.6mm]},very thick,pbNavy},
+    arrT/.style={-{Stealth[length=2.6mm]},very thick,pbTeal}
+  ]
+    % Row 1: Forward prediction
+    \node[font=\footnotesize\sffamily\bfseries\color{pbNavy}] (lblF) at (-2.4, 0) {正向预测};
+    \node[box] (S1) at (0.5, 0) {\textbf{一维序列}\\{\scriptsize 单序列 / MSA}};
+    \node[box] (M1) at (4.9, 0) {\textbf{演化与深度学习}\\{\scriptsize DCA / AF2 / ESMFold}};
+    \node[box] (X1) at (9.3, 0) {\textbf{三维结构假说}\\{\scriptsize 坐标 + pLDDT / PAE}};
+    \draw[arr] (S1) -- (M1);
+    \draw[arr] (M1) -- (X1);
+
+    % Row 2: Inverse design
+    \node[font=\footnotesize\sffamily\bfseries\color{pbTeal}] (lblI) at (-2.4, -2.0) {逆向设计};
+    \node[boxT] (B2) at (0.5, -2.0) {\textbf{目标骨架生成}\\{\scriptsize RFdiffusion 约束去噪}};
+    \node[boxT] (P2) at (4.9, -2.0) {\textbf{逆向序列设计}\\{\scriptsize ProteinMPNN 图网络}};
+    \node[boxA] (V2) at (9.3, -2.0) {\textbf{自洽与实验验证}\\{\scriptsize AF2 复核 + 湿实验表征}};
+    \draw[arrT] (B2) -- (P2);
+    \draw[arrT] (P2) -- (V2);
+
+    % Feedback arrow from V2 to X1 concept
+    \draw[->,dashed,pbSlate,thick] (V2.north) -- node[right,font=\scriptsize\sffamily\color{pbSlate}] {正向折叠自洽检验} (X1.south);
+  \end{tikzpicture}
+  \caption{蛋白质正向结构预测与逆向从头设计的对称工作流对比：正向预测由序列经进化模型或深度学习推断三维结构；逆向设计则从功能约束出发，经 RFdiffusion 生成骨架、ProteinMPNN 设计序列，再经正向预测自洽筛查与实验验证形成完整闭环。}
+  \label{fig:ch05-design-tikz}
+\end{figure}
+
+\FloatBarrier
+
+% ============================================================================
+\section[局限性、开放问题与综合实战案例（○拓展）]{局限性、开放问题与综合实战案例 \optread[拓展了解·非必考]}
+\label{sec:ch05-limits-case}
+% ============================================================================
+
+\subsection[当前结构 AI 尚未攻克的物理疆界（○拓展）]{当前结构 AI 尚未攻克的物理疆界 \optread[拓展了解·非必考]}
+
+尽管 AlphaFold2/3 与 ESM 系列重塑了结构生物学，但从物理生物学的严格立场审视，蛋白质折叠与动力学问题远未终结。当前结构预测模型存在五项核心物理局限：
+\begin{enumerate}
+  \item \textbf{构象系综与热力学布居（Conformational populations）}：真实蛋白质在生理条件下常在开放态、闭合态、激活态与非激活态之间动态涨落（第 4 章弹性网络与功能运动）。标准 AlphaFold2 默认仅输出单一静态坐标，往往偏向 PDB 训练集中出现频率更高的构象（如结合配体的闭合态），无法直接给出各替代构象之间的平衡布居比与自由能差 $\Delta G$。尽管诸如 \textbf{AF-Cluster}（Wayment-Steele 等，2024）通过将 MSA 聚类拆分、分别预测，成功对变折叠蛋白 KaiB 复现了两种截然不同的折叠态，但学术界仍在激烈争论这究竟源于模型读懂了不同亚家族的共进化信号，还是从训练集中“回忆”起了已知结构。
+  \item \textbf{点突变与折叠稳定性（Point mutations \& $\Delta\Delta G$）}：将一个埋藏在疏水核心的关键残基突变为带电残基，实验上可能令蛋白质彻底去折叠；然而把突变序列重新输入 AlphaFold2，模型给出的三维结构往往与野生型几乎一模一样、pLDDT 依然高企。原因在于\textbf{AlphaFold2 并不计算真实折叠自由能 $\Delta G_{\mathrm{fold}}$}，一个位点的替换很难撼动整条深层 MSA 所主导的进化模板记忆。
+  \item \textbf{内在无序蛋白与无序区（IDPs / IDRs）}：虽然低 pLDDT 成为识别无序区的有效探测器，但 AlphaFold2 无法生成满足高分子物理标度律的真实动态构象系综。
+  \item \textbf{浅层 MSA 与孤儿蛋白}：当目标蛋白缺乏足够多样化的同源序列（$M_{\mathrm{eff}}$ 极低）时，基于 MSA 的模型精度会显著下降（尽管表现因具体蛋白而异）。
+  \item \textbf{折叠动力学路径（Folding pathway）}：正如第 3 章所区分的，热力学终点（天然态在哪里）与动力学过程（多肽链如何跨越自由能垒在毫秒内避开错误折叠陷阱到达终点）是两个截然不同的物理问题。AlphaFold 预测了终点，却未揭示折叠路径与速率。
+\end{enumerate}
+
+\begin{examplebox}[课堂讨论 5：序列与结构模型究竟学到了什么？]
+\prob 思考以下三个开放性科学问题：
+\begin{enumerate}
+  \item AlphaFold 预测静态结构极其准确，它是否已经在第 3 章的意义上“彻底解决了蛋白质折叠问题（为什么折叠、如何折叠）”？
+  \item 蛋白质语言模型（如 ESM-2）在预训练期间从未见过任何三维结构，却能准确预测残基空间接触。这些结构信息究竟从何而来？
+  \item 要检验一个 AI 模型究竟是“学到了物理规律”还是仅仅“记住了训练样本”，你需要设计并测量什么？
+\end{enumerate}
+
+\sol
+\begin{enumerate}
+  \item \textbf{尚未解决物理意义上的折叠问题}：AlphaFold 在很大程度上攻克了“由序列预测单一静态天然构象”的工程与信息推断难题，但它并不直接提供折叠自由能 $\Delta G_{\mathrm{fold}}$、构象转变的平衡布居、折叠过渡态速率常数 $k_f$ 或微观物理折叠路径。第 3 章的统计热力学、自由能漏斗与分子动力学依然不可替代。
+  \item \textbf{信息来自数十亿年的自然选择约束}：语言模型看似只读了“一维文字”，但这些文本并非随机字符串，而是\textbf{经受了三维折叠稳定性与生物功能严格筛选的存活进化序列}。凡是在三维空间中必须相互接触、配对或避让的残基，都在全生命界的序列语料库中留下了高阶统计关联（保守性与共进化）；大规模掩码预测任务迫使神经网络在权重中重构出决定这些统计约束的隐含三维几何规律。但这同样不意味着模型学到的每个分数都是物理作用能。
+  \item \textbf{面向目标的严格对照测试（单一案例无法定论）}：笼统的“物理 vs. 记忆”之争不能靠某一个成功或失败的个案拍板，而必须根据宣称的预测目标设计严格盲测：
+  \begin{itemize}
+    \item 检验\textbf{结构泛化能力}：测试全新折叠或低序列一致度的留出家族（held-out families）以及全新人工从头设计序列（无任何天然同源物）；
+    \item 检验\textbf{热力学物理理解}：对比模型打分与大量实验实测的点突变稳定性变化 $\Delta\Delta G$ 或深度突变扫描（DMS）功能数据；
+    \item 检验\textbf{构象动力学能力}：测试已知存在多态构象转变（如开合、变折叠）且在训练集中仅有单态结构的体系，检验模型能否复现未见构象及其布居比例。
+  \end{itemize}
+\end{enumerate}
+\end{examplebox}
+
+% ----------------------------------------------------------------------------
+\subsection[综合案例实战：大肠杆菌腺苷酸激酶（AdK）的实验结构、进化保守性与 AlphaFold 对比（○拓展）]{综合案例实战：大肠杆菌腺苷酸激酶（AdK）的实验结构、进化保守性与 AlphaFold 对比 \optread[拓展了解·非必考]}
+\label{subsec:ch05-hw2-adk}
+% ----------------------------------------------------------------------------
+
+为了将第 3--5 章所学的全部概念——实验结构剖析、B-factor、多序列比对、信息熵序列标志图、RMSD/TM-score 叠合度量以及 AlphaFold pLDDT 判读——融会贯通，本节完整呈现作业 2 选做题 B 的研究案例：\textbf{大肠杆菌腺苷酸激酶}（\textit{E. coli} adenylate kinase，简称 \textbf{AdK}；UniProt: \texttt{P69441}，全长 214 个残基），它催化细胞能量稳态中的核心可逆反应 $\mathrm{ATP + AMP \rightleftharpoons 2\,ADP}$，并在催化循环中经历剧烈的结构域开合构象转变。
+
+\begin{examplebox}[作业 2 选做题 B：任务要求与比较口径]
+\prob 选定大肠杆菌腺苷酸激酶（UniProt \texttt{P69441}），完成以下三项定量分析：
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{实验结构与 B-factor}：选取一个 PDB 条目，报告 PDB ID、链号、实验方法与分辨率；展示二级结构与实验 B-factor 分布，并识别一个位置定义较弱的区域。
+  \item \textbf{同源序列与保守性}：比对 20--50 条同源序列并绘制 sequence logo；将 5 个高度保守位点映射至三维结构并阐释其功能与结构位置。
+  \item \textbf{AlphaFold 结构对比}：将 AlphaFold DB 预测模型与同一物种、同一覆盖范围的实验残基严格对齐，报告 $C_\alpha$ RMSD、TM-score 与对齐残基数；比较低 pLDDT 区与高实验 B-factor 区的一致与差异，并给出物理解释。
+\end{enumerate}
+\takeaway 跨数据库比对前必须严格核验\textbf{物种一致、链号一致、成熟链残基编号一一对应}，切记 AlphaFold 在 PDB 文件的 B-factor 列中存放的是 pLDDT（越大越可信），其单调方向与实验 B-factor（越大越柔性/无序）恰恰相反！
+\end{examplebox}
+
+\subsubsection*{(a) 实验结构剖析与 B-factor 分布}
+
+选取大肠杆菌 AdK 未结合配体的\textbf{开放态（apo open state）晶体结构 PDB \texttt{4AKE}}（A 链，Müller 等，\textit{Structure} 1996），其核心实验参数汇总于表~\ref{tab:ch05-adk-exp}，二级结构与逐残基 $C_\alpha$ B-factor 映射见图~\ref{fig:ch05-adk-exp}。
+
+\begin{table}[htbp]
+  \centering
+  \caption{大肠杆菌腺苷酸激酶（AdK）实验晶体结构 \texttt{4AKE} 与 AlphaFold DB 模型核心定量指标汇总}
+  \label{tab:ch05-adk-exp}
+  \small
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{} >{\bfseries\color{pbNavy}}l l | >{\bfseries\color{pbTeal}}l l @{}}
+    \toprule
+    实验结构项目（\texttt{4AKE}） & 实际数据 & AlphaFold 对比指标 & 计算结果 \\
+    \midrule
+    PDB ID 与链号 & \texttt{4AKE}，A 链 & AlphaFold DB 模型 & \texttt{AF-P69441-F1-model\_v6.pdb} \\
+    物种与序列范围 & \textit{E. coli}，\texttt{P69441}（1--214） & 严格对齐 $C_\alpha$ 残基数 & $214 / 214$（$100\%$，无错配） \\
+    实验方法与分辨率 & X 射线衍射，$2.20\,\angstrom$ & 最小二乘 $C_\alpha$ RMSD & $7.20\,\angstrom$ \\
+    $C_\alpha$ B-factor 均值 & $38.07\,\angstrom^2$ & 固定对应优化 TM-score & $0.689$（$d_0 = 5.439\,\angstrom$） \\
+    $C_\alpha$ B-factor 范围 & $6.98\text{--}100.11\,\angstrom^2$ & 最小二乘变换下 TM-score & $0.566$ \\
+    最柔性区域（高 B-factor） & LID 环区残基 127--130 & AF pLDDT 均值 / 最低值 & $95.92$ / $87.88$（第 214 位） \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\pbfig[0.82\linewidth]{figures/HW2/experimental_structure.pdf}{大肠杆菌 AdK 开放态晶体结构（\texttt{4AKE} A 链）同视角 $C_\alpha$ 图。左：二级结构注释（红为 $\alpha$-螺旋类，蓝为 $\beta$-折叠链，灰为环区）；右：按实验 $C_\alpha$ B-factor 由低（蓝）至高（红）着色，标记全链 B-factor 最高的第 128 位（位于 LID 柔性环区）。}{fig:ch05-adk-exp}
+
+定量检查显示，\textbf{第 127--130 位残基的 $C_\alpha$ B-factor 分别高达 $88.63, 100.11, 86.60, 85.80\,\angstrom^2$}，远高于全链均值 $38.07\,\angstrom^2$。它们位于负责盖住 ATP 结合口袋的 \textbf{LID 结构域}的溶剂暴露柔性环区，提示该区段在晶体中存在较强的热运动或构象异质性（同时需严谨指出，实验 B-factor 还受晶体堆积接触与精修模型影响，不能仅凭高 B-factor 武断认定局部完全缺乏电子密度）。
+
+\subsubsection*{(b) 同源序列比对、序列标志图与五个保守位点}
+
+从 UniProtKB 检索细菌中经人工审校（reviewed）的 \texttt{adk} 基因产物（长度 $190\text{--}250\,\mathrm{aa}$），去重并优先选取不同属的代表，以目标序列 \texttt{P69441} 为参考执行全局 Needleman--Wunsch 比对（匹配 $+2$、错配 $-1$、空位 $-3$），筛选目标覆盖率 $\ge 90\%$ 且序列一致度 $\ge 30\%$ 的同源序列，最终获得目标加 30 条同源序列（共 31 条，对目标一致度范围 $38.79\%\text{--}96.26\%$）。将各条对齐投影至参考序列的 214 列，按考虑非空位覆盖率 $n_i/31$ 的公式计算信息量与字母高度：
+\begin{equation}
+  R_i = \frac{n_i}{31}\left(\log_2 20 + \sum_{a=1}^{20} p_a \log_2 p_a\right), \qquad h_{i,a} = p_a R_i,
+  \label{eq:ch05-adk-logo}
+\end{equation}
+绘制得到全长序列标志图（图~\ref{fig:ch05-adk-logo}）。
+
+\pbfig[0.94\linewidth]{figures/HW2/sequence_logo.pdf}{基于 31 条细菌同源序列构建的大肠杆菌 AdK（\texttt{P69441}）全长序列标志图。红线标示选定并映射至三维结构的五个 $100\%$ 严格保守位点（\texttt{Gly10, Gly12, Lys13, Thr15, Arg88}）。}{fig:ch05-adk-logo}
+
+表~\ref{tab:ch05-adk-conserved} 列出了五个在全部 31 条同源序列中呈现 $31/31$ 严格保守的位点。将它们映射至 \texttt{4AKE} 三维骨架（图~\ref{fig:ch05-adk-overlay} 左图），可见 \texttt{Gly10, Gly12, Lys13, Thr15} 四个位点在空间上高度聚拢，共同构成经典的 \textbf{Walker A 磷酸结合环（P-loop）}；而序列上远离的 \texttt{Arg88} 则位于 CORE 结构域的环状连接处并朝向核苷酸结合裂隙——再次印证了进化保守性对三维活性中心的精准定位能力。
+
+\begin{table}[htbp]
+  \centering
+  \caption{大肠杆菌 AdK 五个严格保守位点（$31/31$）的三维结构位置与物理功能解析}
+  \label{tab:ch05-adk-conserved}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\linewidth}{>{\bfseries\color{pbNavy}}l c >{\raggedright\arraybackslash}X}
+    \toprule
+    保守残基 & 观测频率 & 在实验结构（\texttt{4AKE}）中的三维位置与物理功能角色 \\
+    \midrule
+    Gly10 & $31/31$ & 位于富甘氨酸 P-loop 环区，紧邻核苷酸磷酸结合位点；无侧链（仅 H 原子）允许紧凑环几何构象。 \\
+    Gly12 & $31/31$ & 同一 P-loop 环内，紧邻 \texttt{Lys13}，为磷酸结合环提供必要的低位阻主链构象空间。 \\
+    Lys13 & $31/31$ & 位于 P-loop 与短螺旋交界处，是 Walker A 基序中稳定带负电磷酸基团的经典保守正电荷残基。 \\
+    Thr15 & $31/31$ & 位于 P-loop 后端螺旋起始端，其侧链羟基参与局部氢键网络及核苷酸结合微环境（亦涉及 $\mathrm{Mg}^{2+}$ 配位环境）。 \\
+    Arg88 & $31/31$ & 位于 CORE 结构域靠近底物结合裂隙的环状连接处，保守正电荷有利于催化反应中的静电相互作用。 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\pbfig[0.80\linewidth]{figures/HW2/conserved_overlay.pdf}{左：五个严格保守位点映射至 \texttt{4AKE} A 链三维骨架，可见 P-loop 四个位点紧密聚集于底物结合口袋；右：实验开放态结构（蓝，\texttt{4AKE}）与 AlphaFold DB 预测模型（橙，\texttt{AF-P69441-F1}）的全链最小二乘刚体叠合，直观显现 LID 与 NMP 结构域的显著开合位移。}{fig:ch05-adk-overlay}
+
+\subsubsection*{(c) AlphaFold 结构比对、指标解耦与构象转变的物理洞见}
+
+下载 AlphaFold DB 模型 \texttt{AF-P69441-F1-model\_v6.pdb}，逐位点核对残基类型，确认与 \texttt{4AKE} A 链的 214 个 $C_\alpha$ 原子 $100\%$ 严格对应。利用 Kabsch 算法求最佳刚体旋转与平移 $(R, \bm{t})$，按第 4 章定义的标准公式计算 $C_\alpha$ RMSD 与 TM-score（其中长度标度 $d_0 = 1.24(214-15)^{1/3} - 1.8 = 5.439\,\angstrom$）：
+\begin{equation}
+  \mathrm{RMSD} = \sqrt{\frac{1}{214}\sum_{i=1}^{214} d_i^2} = 7.20\,\angstrom, \qquad
+  \mathrm{TM} = \max_{R,\bm{t}} \frac{1}{214}\sum_{i=1}^{214} \frac{1}{1 + \bigl(d_i(R,\bm{t})/d_0\bigr)^2} = 0.689.
+  \label{eq:ch05-adk-rmsd-tm}
+\end{equation}
+逐残基实验 B-factor、AlphaFold pLDDT 以及全链叠合后的 $C_\alpha$ 位移曲线一并绘于图~\ref{fig:ch05-adk-profile}，从中可以提炼出两条极具教学价值的物理结论：
+
+\pbfig[0.94\linewidth]{figures/HW2/confidence_profile.pdf}{大肠杆菌 AdK 逐残基三重剖面对比：实验 $C_\alpha$ B-factor（上）、AlphaFold pLDDT（中，纵轴放大至 80--100）及全链叠合后的逐残基 $C_\alpha$ 位移（下）。浅灰阴影标出可移动的 NMP 结构域（30--59）与 LID 结构域（118--160）。}{fig:ch05-adk-profile}
+
+\begin{physinsight}[高 pLDDT 却出现 $7.20\,\angstrom$ 的大 RMSD？——构象转变而非折叠失败！]
+\begin{enumerate}
+  \item \textbf{实验 B-factor 与 $100 - \mathrm{pLDDT}$ 部分相关，但绝不等价}：二者的逐残基 Pearson 相关系数为 $r = 0.490$。例如，AlphaFold 最低 pLDDT 位点（C 端第 214 位，pLDDT $= 87.88$）的实验 B-factor 确实偏高（$70.26\,\angstrom^2$），而实验最高 B-factor 位点第 128 位（$100.11\,\angstrom^2$）附近也出现 pLDDT 局域低谷（第 130 位 $88.12$）。但另一方面，全链所有残基的 pLDDT 均高于 $87.88$（均值高达 $95.92$），不存在真正低置信度区（$<70$）；且第 143 位的实验 B-factor 高达 $79.53\,\angstrom^2$，pLDDT 却达 $97.06$。这说明 B-factor 衡量晶体中的热涨落与无序度，而 pLDDT 衡量局部几何预测的置信度，二者物理定义不同。
+  \item \textbf{大 RMSD 源于功能性域间开合构象差异}：为何一个几乎全链 $\mathrm{pLDDT} > 90$ 的“超高置信度”模型，与真实晶体结构 \texttt{4AKE} 的全链 RMSD 竟高达 $7.20\,\angstrom$？观察图~\ref{fig:ch05-adk-overlay} 右图与图~\ref{fig:ch05-adk-profile} 下栏便一目了然：\textbf{全链优化 TM-score 达 $0.689$（远高于 $0.5$ 阈值），说明二者的整体折叠拓扑完全正确}；巨大偏差集中在可大幅摆动的两个功能子域——\textbf{NMP 区域（30--59）与 LID 区域（118--160）的局域叠合 RMSD 分别高达 $11.07\,\angstrom$ 和 $11.35\,\angstrom$}，远大于刚性的 CORE 核心区！原因在于 \texttt{4AKE} 捕获的是未结合底物的\textbf{开放态}，而 AlphaFold 模型偏向更紧凑的\textbf{闭合构象}（类似结合抑制剂 $\mathrm{Ap_5A}$ 的闭合晶体结构 \texttt{1AKE}）。这一鲜活案例完美印证了第~\ref{sec:ch05-limits-case} 节的核心洞见：\textbf{即便 AlphaFold 完美预测了每个结构域的局域折叠，单一静态预测也未必复现你所关心的特定功能构象态！}
+\end{enumerate}
+\end{physinsight}
+
+\FloatBarrier
+
+% ============================================================================
+% Chapter Summary
+% ============================================================================
+\begin{chaptersummary}[本章核心脉络与第二篇总览自查]
+本章为第二篇《蛋白质的物理、结构与进化》画上了圆满句号。回望第 3--5 章，三条线索在此交汇成一个有机的科学整体：
+\begin{itemize}
+  \item \textbf{物理定律（第 3 章）}：边际稳定与漏斗形自由能景观，决定了进化只能保留维持天然态的序列与补偿突变；
+  \item \textbf{结构解剖（第 4 章）}：有限的 $\sim 2000$ 种折叠类型、远程接触图与低频功能运动，定义了序列必须满足的几何约束；
+  \item \textbf{进化与 AI（第 5 章）}：从对数优势比替换矩阵（BLOSUM62）、信息熵保守性（$H_i, R_i$）、逆向 Potts 模型直接耦合（DCA），一路演进至融合注意力与几何等变性的 AlphaFold2/3、隐式吸收进化统计的蛋白质语言模型（ESM-2/ESMFold）以及逆向生成设计（RFdiffusion + ProteinMPNN）。
+\end{itemize}
+
+\textbf{考前核心公式与概念自查清单：}
+\begin{enumerate}
+  \item \textbf{概念辨析}：一致度 vs. 相似度 vs. 同源性（绝不说“70\% 同源”）；暮光区（$<25\%$）；保守性 vs. 共进化；同源建模 vs. 穿线法 vs. 从头预测；MSA 方法 vs. 蛋白质语言模型。
+  \item \textbf{核心计算}：无序/有序对 BLOSUM log-odds 打分 $s = \operatorname{round}(2\log_2(q/e))$（异种无序对勿漏因子 2）；双序列打分与仿射空位罚分 $\mathrm{penalty}(\ell)=g_{\mathrm{open}}+(\ell-1)g_{\mathrm{ext}}$；香农熵 $H = -\sum p_a \log_2 p_a$ 与信息量 $R = \log_2 20 - H$；有效序列数 $M_{\mathrm{eff}} = \sum w_n$。
+  \item \textbf{物理思想}：互信息（MI）为何受传递性间接相关误导，以及 Potts 模型 $P(\bm{\sigma}) \propto \exp(\sum h_i + \sum J_{ij})$ / 协方差求逆 $\mathbf{J}=-\mathbf{C}^{-1}$ 如何解耦出直接接触；为何 $E_{\mathrm{stat}}$ 与 $E_{ab}(r)$ 皆为统计势而非单构象物理能量。
+  \item \textbf{AI 模型判读}：熟练协同解读 \textbf{pLDDT}（局部精度，存放在 B-factor 列）与 \textbf{PAE}（跨域相对取向误差），识别“高 pLDDT + 高跨域 PAE”及“高 pLDDT + 构象开合大 RMSD（如 AdK \texttt{4AKE}）”两类经典陷阱，清醒认识当前 AI 在构象布居、点突变 $\Delta\Delta G$、无序区与折叠动力学路径上的局限。
+\end{enumerate}
+\end{chaptersummary}

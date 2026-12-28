@@ -1,0 +1,765 @@
+% ============================================================================
+% Chapter 3: The Physics of Proteins (蛋白质的物理学)
+% ============================================================================
+\chapter{蛋白质的物理学}
+\label{ch:ch03}
+\chaptersubtitle{The Physics of Proteins\;\textbar\;从氨基酸链、非共价相互作用与自由能到折叠漏斗与最小阻挫}
+
+\begin{chapteroverview}
+在第一篇中，我们已经掌握了物理生物学的四把基础工具：以 $\kBT \approx 0.6\,\mathrm{kcal/mol} \approx 4.1\,\mathrm{pN\cdot nm}$ 为标尺的能量量级、决定微观态权重的玻尔兹曼因子 $\ee^{-E/\kBT}$、刻画状态计数的熵与自由能 $F = E - TS$，以及能量景观（attractors 与涨落）的几何视角。从本章起，我们将把这些物理工具聚焦于细胞内最核心的分子机器——\textbf{蛋白质（proteins）}。
+
+2024 年诺贝尔物理学奖（J.\ Hopfield 与 G.\ Hinton，基于能量景观的神经网络与机器学习）与化学奖（D.\ Baker、D.\ Hassabis 与 J.\ Jumper，蛋白质从头设计与 AlphaFold 结构预测）不约而同地汇聚于“蛋白质与能量景观”这一核心交汇点。为了真正理解这些突破背后的物理逻辑，第二篇三章将沿一条清晰的主线展开：
+\begin{itemize}
+  \item \textbf{第 3 章（本章）}：物理能量景观——为什么一条一维氨基酸链能够自发、快速地折叠成唯一的三维结构？
+  \item \textbf{第 4 章}：结构世界——折叠后的三维结构长什么样、如何被实验测定与比较、又如何在天然态谷底运动？
+  \item \textbf{第 5 章}：统计与 AI 景观——进化序列如何记录三维结构的物理约束，人工智能模型又学到了什么？
+\end{itemize}
+
+\textbf{本章核心学习目标与必背方程：}
+\begin{enumerate}
+  \item 掌握 20 种氨基酸的物理化学分类、肽平面刚性与骨架二面角 $(\phi, \psi)$ 的几何意义；
+  \item 从玻尔兹曼分布严格推导宏观态自由能 $F_A = E_A - T S_A$，厘清微观势能 $E(\mathbf{x})$ 与宏观自由能 $F(Q)$ 的本质区别；
+  \item 理解水溶液中氢键、静电屏蔽、范德华力、疏水效应与构象熵的能量账本，掌握蛋白质的\textbf{边际稳定性}与\textbf{冷/热变性}机制；
+  \item 熟练运用两态折叠热力学公式 $K = [N]/[U] = \ee^{-\Delta G_{\mathrm{fold}}/\kBT}$、$f_U = (1+K)^{-1}$ 与熔解温度 $T_m$ 计算突变与温度效应；
+  \item 理解安芬森热力学假说、莱文塔尔悖论、折叠漏斗、最小阻挫原理、过渡态动力学以及错误折叠与分子伴侣的物理机制。
+\end{enumerate}
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 3 章常规考必会重点（方法 2：两态自由能与蛋白折叠）]
+\begin{enumerate}
+  \item \textbf{稳定折叠的弱相互作用与边际稳定性}：主链氢键、疏水核心、盐桥与范德华接触在水中单个净贡献均约 $1\text{--}\text{几}\,\kBT$（共价二硫键 $\gg \kBT$）；大量有利弱接触与巨大的链构象熵损失大数相消，最终使折叠态仅比展开态稳定\textbf{几到十几个 $\kBT$}（边际稳定）。
+  \item \textbf{折叠漏斗 $\neq$ 自由能剖面}：折叠漏斗的纵轴是有效能量（含溶剂贡献、不含链构象熵）、横向宽度代表构象数（熵）；比较宏观态占比必须把两者合成为自由能剖面 $F(Q) = -\kBT\ln P(Q) + C$。
+  \item \textbf{热力学 vs.\ 动力学严格分离}：平衡最终占比只看两态自由能差 $\Delta G$（$p_N/p_U = \ee^{-\Delta G/\kBT}$），折叠快慢看过渡态势垒（$k \propto \ee^{-\Delta G^\ddagger/\kBT}$）；\textbf{仅凭平衡熔解曲线或熔解温度 $T_m$ 不能判断折叠有多快！}
+  \item \textbf{两态问题标准三步法（直击标准样卷应用 2）}：
+  \begin{enumerate}[label=\arabic*)]
+    \item \textbf{写清方向}：明确 $\Delta G = G_F - G_U$（负值利于折叠）；
+    \item \textbf{算概率比}：$r = \dfrac{p_F}{p_U} = \ee^{-\Delta G/\kBT}$；
+    \item \textbf{归一化}：$p_F = \dfrac{r}{1+r}$，$p_U = \dfrac{1}{1+r}$。
+  \end{enumerate}
+  若点突变使 $\Delta G$ 升高 $\kBT\ln 3$，则比值 $r$ 变为原来的 $1/3$。
+  \item \textbf{熔解温度与温度效应}：$\Delta G_{\mathrm{unfold}} = \Delta H - T\Delta S$（或 $\Delta G_{\mathrm{fold}} = \Delta H_{\mathrm{fold}} - T\Delta S_{\mathrm{fold}}$），在 $f_N = f_U = 0.5$ 时 $\Delta G = 0$，得熔解温度 $T_m = \Delta H/\Delta S$。
+\end{enumerate}
+\end{mustknowbox}
+
+% ============================================================================
+\section[蛋白质的化学构造与骨架几何（◆概念）]{蛋白质的化学构造与骨架几何 \conceptkey[概念基础]}
+% ============================================================================
+
+\subsection[从一维序列到三维功能机器（◆概念）]{从一维序列到三维功能机器 \conceptkey[概念背景]}
+
+在活细胞拥挤的微观世界里，几乎所有具体的生命操作都由蛋白质承担：酶（enzymes）以惊人的选择性催化化学反应，通道与泵（channels and pumps）及血红蛋白（haemoglobin）负责跨膜与长程输运，胶原蛋白（collagen）、角蛋白（keratin）与细胞骨架维持力学形态，肌球蛋白（myosin）与驱动蛋白（kinesin）将化学能转化为定向运动，受体（receptors）与抗体（antibodies）则承担信号识别与免疫防御。这些功能迥异的分子呈现出球状、长纤维、跨膜孔道、分子马达等多姿多彩的形态，尺寸跨越约 $2\,\mathrm{nm}$ 至数十纳米。
+
+根据分子生物学的中心法则（$\mathrm{DNA} \to \mathrm{RNA} \to \text{蛋白质}$），核糖体（ribosome）按密码子逐一将氨基酸缩合成一条一维多肽链。然而，核糖体输出物中\textbf{没有任何地方显式写明三维坐标}。令人震撼的是，一条典型的蛋白质仅包含约 $300$ 个氨基酸残基、分子量约 $30\,\mathrm{kDa}$、直径约 $5\,\mathrm{nm}$，在完全由相同 $20$ 种基础构件拼接而成的前提下，长度为 $300$ 的理论序列空间高达
+\begin{equation}
+  20^{300} \approx 10^{390},
+\end{equation}
+远超可观测宇宙的原子总数（约 $10^{80}$）。但在自然界已知的蛋白质结构域中，全部折叠类型却只归属于寥寥数千种（详见第 4 章）。这一巨大反差迫使我们追问：是什么物理规律把一维序列“编译”成精密的三维功能形态？
+
+\subsection[氨基酸构件与物理化学分类（◆概念）]{氨基酸构件与物理化学分类 \conceptkey[疏水 vs.\ 极性]}
+
+\begin{definition}[氨基酸残基与侧链（Amino Acid Residue \& Side Chain）]
+构成天然蛋白质的基本单体是 $\alpha$-氨基酸：其中心为手性碳原子 $\mathrm{C}_\alpha$，共价连接一个氨基（$-\mathrm{NH}_2$）、一个羧基（$-\mathrm{COOH}$）、一个氢原子和一个\term{侧链}{side chain} $R$。除最简单的甘氨酸（Glycine，$R=\mathrm{H}$，无手性镜像对）外，天然蛋白质中的标准手性氨基酸均为 \textbf{L-型氨基酸}。当氨基酸脱水缩合进入多肽链后，每个重复单元称为一个\term{残基}{residue}。
+\end{definition}
+
+所有 $20$ 种标准氨基酸共享完全相同的骨架原子，彼此之间的全部物理化学差异都由侧链 $R$ 承载——换言之，\textbf{骨架提供统一的机械链条，侧链则书写决定折叠密码的“字母”}。图~\ref{fig:ch03-aa20} 展示了全部 $20$ 种标准氨基酸的化学结构，表~\ref{tab:ch03-aa-physics} 则按物理生物学中最核心的相互作用特征——尤其是“\textbf{疏水 vs.\ 极性}”这一主导二分法——对其进行归纳。
+
+\pbfig[0.86\linewidth]{figures/L03/L03_p13_f08.jpeg}{20 种标准氨基酸的化学结构与物理化学分组：带电侧链（上）、极性不带电侧链（中左）、特殊残基（中右）与疏水侧链（下）。}{fig:ch03-aa20}
+
+\begin{table}[htbp]
+  \centering
+  \caption{20 种标准氨基酸按物理性质的五类划分（几乎所有蛋白质折叠物理论证都围绕“疏水 vs.\ 极性”展开）}
+  \label{tab:ch03-aa-physics}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{物理类别} & \textbf{单字母缩写} & \textbf{侧链物理偏好与典型结构角色} \\
+    \midrule
+    疏水（非极性） & \texttt{A V L I M F W} & 排斥水环境；倾向于被埋藏在球状蛋白质的致密疏水核心（hydrophobic core）中。 \\
+    极性不带电 & \texttt{S T N Q Y} & 含羟基、酰胺基等极性基团，易于与水分子或邻近基团形成氢键（注：酪氨酸 \texttt{Y} 兼具芳香环疏水性与酚羟基极性）。 \\
+    碱性（正电） & \texttt{K R H} & 在生理 pH 下，赖氨酸（\texttt{K}）与精氨酸（\texttt{R}）通常带正电；组氨酸（\texttt{H}）的 $\mathrm{p}K_a \approx 6.0$，带电状态对局部 pH 敏感，常充当酶催化酸碱基团。 \\
+    酸性（负电） & \texttt{D E} & 在生理 pH 下带负电；多分布于蛋白质亲水表面，或与正电残基配对形成盐桥（salt bridge）。 \\
+    特殊残基 & \texttt{G P C} & \texttt{G}（甘氨酸）：侧链仅为一个 H，空间位阻极小、骨架极其柔性；\texttt{P}（脯氨酸）：侧链回连骨架 N 形成五元环，造成刚性弯折；\texttt{C}（半胱氨酸）：含巯基（$-\mathrm{SH}$），氧化后可形成共价二硫键（$-\mathrm{S}-\mathrm{S}-$）。 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection[肽键的平面刚性与骨架二面角（◆概念）]{肽键的平面刚性与骨架二面角 \conceptkey[四级结构概念]}
+
+两个氨基酸缩合时，前一个氨基酸的羧基与后一个氨基酸的氨基脱去一分子水，形成\term{肽键}{peptide bond}（$-\mathrm{CO}-\mathrm{NH}-$）。由此串联形成一条具有明确方向性的重复骨架：
+\[
+  \text{N-端（自由氨基）}\;-\mathrm{N}-\mathrm{C}_\alpha-\mathrm{C}-\mathrm{N}-\mathrm{C}_\alpha-\mathrm{C}-\cdots-\;\text{C-端（自由羧基）}.
+\]
+从量子化学共振的角度看，肽键的 $\mathrm{C}-\mathrm{N}$ 键具有部分双键性质（约 $40\%$ 双键成分），导致旋转能垒极高，六个原子（$\mathrm{C}_\alpha^{(i)}, \mathrm{C}^{(i)}, \mathrm{O}^{(i)}, \mathrm{N}^{(i+1)}, \mathrm{H}^{(i+1)}, \mathrm{C}_\alpha^{(i+1)}$）被牢牢锁定在同一平面内，构成刚性平坦的\term{肽平面}{peptide plane}（对应二面角 $\omega \approx 180^\circ$，即反式构型，极少数脯氨酸前为顺式 $\omega \approx 0^\circ$）。
+
+因此，蛋白质主链在机械上可以抽象为\textbf{由柔性铰链连接的一串刚性平板}。每个残基的骨架主要只有两个可自由旋转的单键，分别由两个\term{二面角}{dihedral angles}刻画：
+\begin{itemize}
+  \item $\phi$ 角：围绕 $\mathrm{N}-\mathrm{C}_\alpha$ 单键的扭转角；
+  \item $\psi$ 角：围绕 $\mathrm{C}_\alpha-\mathrm{C}$ 单键的扭转角。
+\end{itemize}
+整条多肽链的三维主链构象在很大程度上可以压缩为一系列 $(\phi_i, \psi_i)$ 角度对（我们将在第 4 章通过拉马钱德兰图详细分析空间位阻对 $(\phi, \psi)$ 的严格筛选）。
+
+习惯上，蛋白质的组织架构按空间尺度分为四个层级（图~\ref{fig:ch03-four-levels}）：\textbf{一级结构}（primary structure，氨基酸线性序列）、\textbf{二级结构}（secondary structure，由骨架氢键稳定的局部规整结构如 $\alpha$ 螺旋与 $\beta$ 折叠）、\textbf{三级结构}（tertiary structure，单条多肽链的完整三维折叠）以及\textbf{四级结构}（quaternary structure，多条亚基链组装形成的功能复合物）。
+
+\pbfig[0.82\linewidth]{figures/L03/L03_p17_f10.jpeg}{蛋白质结构的四个组织层级：从一级氨基酸序列、二级局部结构、三级单链三维折叠到四级多亚基组装（改引自 Lehninger）。}{fig:ch03-four-levels}
+
+\FloatBarrier
+
+% ============================================================================
+\section[微观态、宏观态与蛋白质折叠的热力学（★必会）]{微观态、宏观态与蛋白质折叠的热力学 \mustknow[必会·方法2]}
+% ============================================================================
+
+\subsection[为什么仅靠“最低能量”不足以决定折叠？（★必会）]{为什么仅靠“最低能量”不足以决定折叠？ \mustknow[能量 vs.\ 熵]}
+
+初学蛋白质折叠时，一个常见直觉是：“折叠态形成了大量有利的接触，因此能量更低，蛋白质自然会掉进折叠态。”然而，这一论证忽略了一个致命的竞争对手——\textbf{构象数量}。
+
+折叠态（native state, $N$）的构象高度有序、接触致密，能量很低，但满足这一苛刻几何条件的构象寥寥无几；相反，未折叠态（unfolded state, $U$）虽缺乏有利接触、单个构象的能量较高，但链可以以天文数字般的方式随意扭曲。这就形成了一场典型的统计力学博弈：\textbf{一个极佳的状态 vs.\ 一大群平庸的状态，究竟谁能胜出？}
+
+要定量回答这一问题，我们不能只累加能量，还必须\textbf{计数状态（count states）}。如图~\ref{fig:ch03-counting} 所示的玩具模型：假设有 $8$ 个能量为 $0$ 的未折叠构象（总玻尔兹曼权重为 $8 \times \ee^0 = 8$）和 $1$ 个能量为 $-3\kBT$ 的天然构象（总权重为 $1 \times \ee^{3} \approx 20$）。在这一温度下，单个天然态以 $20:8$ 的总权重战胜了未折叠群落；但如果未折叠构象数暴增至 $100$ 个，或者温度升高使 $\ee^{\varepsilon/\kBT}$ 减小，胜负便会彻底逆转。
+
+\pbfig[0.80\linewidth]{figures/L03/L03_p22_f13.png}{构象计数玩具模型：一个宏观态的平衡概率同时取决于单个构象的能量优势与该宏观态包含的构象数目（熵）。}{fig:ch03-counting}
+
+\subsection[从玻尔兹曼分布到宏观态自由能（★必会）]{从玻尔兹曼分布到宏观态自由能 \mustknow[必会·自由能定义]}
+
+\begin{definition}[微观态（Microstate）与宏观态（Macrostate）]
+类比掷硬币：写出每一次正反面的精确序列（如 \texttt{HTHH}）是一个\textbf{微观态}；而仅统计宏观特征（如“$3$ 个正面”，包含 $4$ 个微观态）则是一个\textbf{宏观态}。对于水溶液中的蛋白质：
+\begin{itemize}
+  \item \textbf{微观态 $\mathbf{x}$}：体系中\emph{所有}原子的精确空间坐标，既包含蛋白质原子，也包含周围每一个水分子与离子的位置；
+  \item \textbf{宏观态 $A$}：满足某一宏观判据的所有微观态的集合，例如“折叠态 $N$”、“未折叠态 $U$”或“形成了一半天然接触的构象集合”。
+\end{itemize}
+\textbf{核心思想：实验观测到的是宏观态，而基本物理定律写在微观态上。}
+\end{definition}
+
+对于任意一个微观态 $\mathbf{x}$，体系的总势能可以通过累加所有成键与非成键相互作用给出：
+\begin{equation}
+  E(\mathbf{x}) = \sum_{\text{bonds}} V_{\text{bond}} + \sum_{\text{angles}} V_{\text{angle}} + \sum_{\text{dihedrals}} V_{\text{dih}} + \sum_{\text{pairs}} V_{\text{non-bonded}}.
+\end{equation}
+注意，$E(\mathbf{x})$ 仅取决于原子坐标 $\mathbf{x}$，\textbf{与温度 $T$ 无关}。当体系处于温度为 $T$ 的热平衡时，任一微观态 $\mathbf{x}$ 出现的概率服从\term{玻尔兹曼分布}{Boltzmann distribution}：
+\begin{equation}
+  P(\mathbf{x}) = \frac{\ee^{-E(\mathbf{x})/\kBT}}{Z}, \qquad Z = \sum_{\text{all }\mathbf{x}} \ee^{-E(\mathbf{x})/\kBT},
+\end{equation}
+其中 $Z$ 为\term{配分函数}{partition function}，起归一化作用。下面我们将微观概率求和，严格导出宏观态的自由能表达式。
+
+\begin{derivation}[由玻尔兹曼分布导出宏观态自由能与相对布居]
+设宏观态 $A$ 是若干微观态组成的集合，其总概率等于集合内全部微观态概率之和：
+\[
+  P(A) = \sum_{\mathbf{x} \in A} P(\mathbf{x}) = \frac{1}{Z} \sum_{\mathbf{x} \in A} \ee^{-E(\mathbf{x})/\kBT}.
+\]
+\textbf{情形一（简并近似）：}若宏观态 $A$ 包含 $\Omega_A$ 个微观态，且它们具有相同的能量 $E_A$，则
+\[
+  P(A) = \frac{\Omega_A \,\ee^{-E_A/\kBT}}{Z} = \frac{\ee^{\ln \Omega_A}\,\ee^{-E_A/\kBT}}{Z} = \frac{\ee^{-(E_A - \kBT \ln \Omega_A)/\kBT}}{Z}.
+\]
+引入玻尔兹曼熵 $S_A = \kB \ln \Omega_A$ 与\term{亥姆霍兹自由能}{Helmholtz free energy} $F_A = E_A - T S_A$，上式可紧凑地写为
+\[
+  P(A) = \frac{\ee^{-F_A/\kBT}}{Z}.
+\]
+\textbf{情形二（一般情形）：}当宏观态 $A$ 内各微观态能量 $E(\mathbf{x})$ 不相同时，定义受限配分函数 $Z_A = \sum_{\mathbf{x} \in A} \ee^{-E(\mathbf{x})/\kBT}$，并直接定义宏观态自由能为
+\[
+  F_A \equiv -\kBT \ln Z_A = -\kBT \ln \left( \sum_{\mathbf{x} \in A} \ee^{-E(\mathbf{x})/\kBT} \right),
+\]
+从而 $P(A) = Z_A / Z = \ee^{-F_A/\kBT} / Z$ 依然严格成立！由此立即得到任意两个宏观态 $A$ 与 $B$ 的平衡概率之比：
+\[
+  \frac{P(A)}{P(B)} = \ee^{-(F_A - F_B)/\kBT} = \ee^{-\Delta F_{AB}/\kBT}.
+\]
+\end{derivation}
+
+\begin{keyformula}[能量与自由能的区分、恒压记号与单位换算]
+\begin{equation}
+  F_A = E_A - T S_A, \qquad S_A = \kB \ln \Omega_A, \qquad \frac{P(A)}{P(B)} = \ee^{-(F_A - F_B)/\kBT}.
+\end{equation}
+在等温等压的水溶液实验中，热力学势应采用\term{吉布斯自由能}{Gibbs free energy} $G = H - TS$（其中\term{焓}{enthalpy} $H = E + PV$）。由于蛋白质折叠前后的体积变化 $\Delta V$ 极小，在常压水溶液中 $P\Delta V$ 项可忽略，故
+\begin{equation}
+  \Delta G_{\mathrm{fold}} \equiv G_N - G_U = \Delta H_{\mathrm{fold}} - T\Delta S_{\mathrm{fold}} \approx \Delta F_{\mathrm{fold}}.
+\end{equation}
+\begin{itemize}
+  \item \textbf{符号约定}：$\Delta G_{\mathrm{fold}} < 0$ 表示天然态自由能更低，有利于折叠；$\Delta G_{\mathrm{fold}} > 0$ 表示有利于去折叠。
+  \item \textbf{单位基准}：单分子能量使用 $\kBT$（$300\,\mathrm{K}$ 时 $\kBT \approx 4.14\,\mathrm{pN\cdot nm}$）；摩尔能量使用 $RT = N_{\mathrm{A}}\kBT$（$R = 1.987 \times 10^{-3}\,\mathrm{kcal\cdot mol^{-1}\cdot K^{-1}}$，$300\,\mathrm{K}$ 时 $RT \approx 0.60\,\mathrm{kcal/mol}$，$330\,\mathrm{K}$ 时 $RT \approx 0.66\,\mathrm{kcal/mol}$）。
+\end{itemize}
+\end{keyformula}
+
+表~\ref{tab:ch03-E-vs-F} 总结了能量 $E$ 与自由能 $F$ 的四个关键差异。请牢记：“\textbf{折叠态是稳定的}”本质上是一个关于\textbf{自由能}的论断，而不是关于单一微观态能量的论断。
+
+\begin{table}[htbp]
+  \centering
+  \caption{微观势能 $E$ 与宏观自由能 $F$ 的核心对比}
+  \label{tab:ch03-E-vs-F}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X X@{}}
+    \toprule
+    \textbf{比较维度} & \textbf{能量 $E$（Energy）} & \textbf{自由能 $F$（Free Energy）} \\
+    \midrule
+    归属对象 & 单一微观态 $\mathbf{x}$ & 宏观态 $A$（大量微观态的集合） \\
+    是否依赖温度 $T$ & 否（仅由原子坐标与力场决定） & 是（显式包含 $-TS$ 项） \\
+    是否计入状态数 & 否 & 是（通过 $S = \kB \ln \Omega$ 计入） \\
+    物理决定权 & 决定哪一个\emph{单一}构型权重最大 & 决定我们在热平衡中\emph{观测}到哪一类宏观态 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection[两态折叠玩具模型与平衡布居（★必会）]{两态折叠玩具模型与平衡布居 \mustknow[必会·两态三步法]}
+
+为了直观把握能量与熵随温度的博弈，考虑最简化的两态计数模型：
+\begin{itemize}
+  \item \textbf{天然态 $N$}：仅包含 $1$ 个微观态，能量为 $-\varepsilon$（$\varepsilon > 0$），故 $S_N = \kB \ln 1 = 0$，自由能 $F_N = -\varepsilon$（与 $T$ 无关）；
+  \item \textbf{未折叠态 $U$}：包含 $\Omega \gg 1$ 个能量均为 $0$ 的微观态，故 $S_U = \kB \ln \Omega$，自由能 $F_U(T) = -\kBT \ln \Omega$（随温度线性下降）。
+\end{itemize}
+两者的自由能差为 $\Delta F_{\mathrm{fold}}(T) = F_N - F_U = -\varepsilon + \kBT \ln \Omega$。当 $F_N = F_U$ 时，体系恰好处于一半折叠、一半展开的\term{熔解温度}{melting temperature} $T_m$：
+\begin{equation}
+  -\varepsilon = -\kBT_m \ln \Omega \quad\Longrightarrow\quad T_m = \frac{\varepsilon}{\kB \ln \Omega}.
+\end{equation}
+当 $T < T_m$ 时，能量优势压倒熵罚，蛋白质折叠；当 $T > T_m$ 时，熵项 $-T S_U$ 占据主导，蛋白质热变性展开。
+
+\begin{examplebox}[天然接触需要多强？（第 3 讲课堂练习 1.1）]
+\prob 使用上述两态计数玩具模型：考虑一条含 $100$ 个残基的多肽链，在未折叠态中每个残基可独立采取 $3$ 种构象，而天然态仅对应唯一构象（能量为 $-\varepsilon$，未折叠态能量为 $0$）。
+\begin{enumerate}[label=(\alph*)]
+  \item 计算未折叠态的微观态数目 $\Omega$ 以及 $\ln \Omega$。
+  \item 若该蛋白质的熔解温度为 $T_m = 330\,\mathrm{K}$，分别以 $\kBT_m$ 和 $\mathrm{kcal/mol}$ 为单位求总接触能 $\varepsilon$（已知 $330\,\mathrm{K}$ 时 $RT_m \approx 0.66\,\mathrm{kcal/mol}$）。
+  \item 平均分摊到每个残基上，这一能量是多少？
+  \item 若某个突变使未折叠链更加柔性（即 $\Omega$ 增大），但不改变 $\varepsilon$，则 $T_m$ 会升高还是降低？请用一句话解释。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item $100$ 个残基各自独立有 $3$ 种构象选择，利用乘法原理并取自然对数：
+  \[
+    \Omega = 3^{100} \approx 5.15 \times 10^{47}, \qquad \ln \Omega = 100 \ln 3 \approx 109.86.
+  \]
+  注意：未折叠宏观态包含这全部 $5.15 \times 10^{47}$ 个构象，而非“一个能量为零的构象”。
+  \item 在熔解温度 $T_m$ 处，两宏观态自由能相等（$F_N = F_U$）：
+  \[
+    -\varepsilon = -\kBT_m \ln \Omega \implies \varepsilon = 109.86\,\kBT_m.
+  \]
+  按题设 $RT_m \approx 0.66\,\mathrm{kcal/mol}$ 换算为摩尔能量：
+  \[
+    \varepsilon_{\mathrm{mol}} \approx 109.86 \times 0.66 \approx 72.5\,\mathrm{kcal/mol}.
+  \]
+  （若改用更精确的气体常数 $R = 1.987 \times 10^{-3}\,\mathrm{kcal\cdot mol^{-1}\cdot K^{-1}}$，则 $RT_m = 0.6557\,\mathrm{kcal/mol}$，得 $\varepsilon_{\mathrm{mol}} \approx 72.0\,\mathrm{kcal/mol}$；二者基于同一物理模型。）
+  \item 除以残基数 $N = 100$，得到每个残基的平均有效稳定化能量：
+  \[
+    \frac{\varepsilon}{100} = (\ln 3)\,\kBT_m \approx 1.10\,\kBT_m, \qquad \frac{\varepsilon_{\mathrm{mol}}}{100} \approx 0.73\,\mathrm{kcal/mol}.
+  \]
+  这代表模型中克服单残基构象熵所需的平均有效能量收益，并非某根具体化学键的实测键能。
+  \item 由 $T_m = \varepsilon / (\kB \ln \Omega)$ 可知，在 $\varepsilon$ 固定时，增大 $\Omega$ 将使\textbf{$T_m$ 降低}。因为未折叠态可供选择的构象增多，增强了体系朝向展开态的熵驱动倾向，从而在更低温度下即可发生去折叠。
+\end{enumerate}
+
+\takeaway 理解此类题目最直观的方式是比较总玻尔兹曼权重：$w_N = \ee^{\varepsilon/\kBT}$ 与 $w_U = \Omega$。低温时 $w_N \gg w_U$；$T = T_m$ 时 $w_N = w_U$；高温时 $w_U > w_N$。切忌将折叠误述为“单靠能量最低选出唯一构象”而忘记对竞争态计数。
+\end{examplebox}
+
+在任意给定温度下，只要已知折叠自由能 $\Delta G_{\mathrm{fold}} = G_N - G_U$，即可直接求出天然态与未折叠态的平衡常数 $K$ 以及各自的平衡布居比例（折叠分数 $f_N$ 与未折叠分数 $f_U$）：
+\begin{keyformula}[两态折叠平衡常数与构象布居]
+\begin{align}
+  K &= \frac{[N]}{[U]} = \ee^{-\Delta G_{\mathrm{fold}}/\kBT}, \\
+  f_N &= \frac{[N]}{[N]+[U]} = \frac{K}{1+K} = \frac{1}{1 + \ee^{\Delta G_{\mathrm{fold}}/\kBT}}, \qquad
+  f_U = \frac{[U]}{[N]+[U]} = \frac{1}{1+K} = \frac{1}{1 + \ee^{-\Delta G_{\mathrm{fold}}/\kBT}}.
+\end{align}
+\end{keyformula}
+
+由于玻尔兹曼因子对自由能呈指数依赖，\textbf{区区几个 $\kBT$ 的自由能差就足以几乎彻底决定分子的宏观状态}：当 $\Delta G_{\mathrm{fold}} = -2\kBT$ 时，$f_N = (1+\ee^{-2})^{-1} \approx 0.88$；当 $\Delta G_{\mathrm{fold}} = -4\kBT$ 时，$f_N \approx 0.98$；当 $\Delta G_{\mathrm{fold}} = -10\kBT$ 时，$f_N \approx 0.99995$。这一高度灵敏的指数开关效应在突变分析中表现得尤为剧烈，下面的课后作业题就是一个经典范例。
+
+\begin{examplebox}[两态折叠的平衡布居与突变效应（HW2 必做题 2）]
+\prob 某两态蛋白质在热平衡时的折叠自由能为 $\Delta G_{\mathrm{fold}} = -6\kBT$。一次点突变使其折叠自由能变为 $-2\kBT$。使用 $K = [N]/[U] = \ee^{-\Delta G_{\mathrm{fold}}/\kBT}$ 与 $f_U = 1/(1+K)$：
+\begin{enumerate}[label=(\alph*)]
+  \item 求突变前的未折叠比例 $f_{U,\mathrm{WT}}$；
+  \item 求突变后的未折叠比例 $f_{U,\mathrm{mut}}$；
+  \item 未折叠比例增大了多少倍？
+\end{enumerate}
+
+\sol 由 $f_U = [U]/([N]+[U]) = 1/(1+K)$，分别代入野生型（WT）与突变体（mut）的折叠自由能：
+\begin{align*}
+  \text{(a)}\quad & K_{\mathrm{WT}} = \ee^{-(-6)} = \ee^6 \approx 403.43, &
+  f_{U,\mathrm{WT}} &= \frac{1}{1 + \ee^6} \approx 0.0024726 = 0.2473\%; \\
+  \text{(b)}\quad & K_{\mathrm{mut}} = \ee^{-(-2)} = \ee^2 \approx 7.3891, &
+  f_{U,\mathrm{mut}} &= \frac{1}{1 + \ee^2} \approx 0.11920 = 11.920\%; \\
+  \text{(c)}\quad & \frac{f_{U,\mathrm{mut}}}{f_{U,\mathrm{WT}}} = \frac{1 + \ee^6}{1 + \ee^2} \approx \frac{404.43}{8.3891} \approx 48.21.
+\end{align*}
+
+\takeaway 一次仅破坏约 $4\kBT$（约 $2.4\,\mathrm{kcal/mol}$，大致相当于破坏一两个弱非共价接触）的点突变，就能使未折叠分子的比例从 $0.25\%$ 飙升至 $11.92\%$——\textbf{增大了约 $48.2$ 倍}（注意区分“增大 $48.2$ 倍”与“增加 $48.2$ 个百分点”！）。在远未饱和极限（$K \gg 1$）下，$f_U \approx \ee^{\Delta G_{\mathrm{fold}}/\kBT}$，因此 $\Delta\Delta G = +4\kBT$ 近似带来 $\ee^4 \approx 54.6$ 倍的增幅；而精确计算由于分母中 $+1$ 的修正给出 $48.21$ 倍。这也直观解释了为何许多仅削弱几个 $\kBT$ 稳定性的致病错义突变会导致严重的蛋白质失活与聚集。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[驱动折叠的相互作用、边际稳定性与温度效应（★必会）]{驱动折叠的相互作用、边际稳定性与温度效应 \mustknow[常规考必会]}
+% ============================================================================
+
+\subsection[以 \texorpdfstring{$\kBT$}{kBT} 为标尺的分子相互作用谱（★必会）]{以 $\kBT$ 为标尺的分子相互作用谱 \mustknow[弱作用量级]}
+
+蛋白质并非存在于真空中，而是浸泡在不断重排的液态水与盐离子海洋里。因此，\textbf{水溶液中决定折叠的永远是两种状态（折叠态 vs.\ 未折叠态）之间的自由能净差，而非真空中孤立化学键的键能}。表~\ref{tab:ch03-forces} 将参与蛋白质折叠的各类相互作用统一放置在 $\kBT$ 标尺上，以便定量比较。
+
+\begin{table}[htbp]
+  \centering
+  \caption{水溶液中蛋白质折叠相关相互作用的典型自由能量级（$\kBT$ 标尺）}
+  \label{tab:ch03-forces}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c X@{}}
+    \toprule
+    \textbf{相互作用类型} & \textbf{典型净强度} & \textbf{物理机制与水溶液中的净效应} \\
+    \midrule
+    范德华接触（单原子对） & $\lesssim 1\,\kBT$ & 瞬时诱导偶极吸引 + 极陡的硬球排斥；核心致密堆积使成百上千个微弱接触累加。 \\
+    氢键（水溶液中净增益） & $\sim 1\text{--}2\,\kBT$ & 真空中 $5\text{--}10\,\kBT$，但水中未折叠链已与水成键，净收益很小；若埋藏极性基团却不成键则罚能极高。 \\
+    盐桥（水溶液中净增益） & $\sim 1\text{--}3\,\kBT$ & 水的高介电常数（$\varepsilon_r \approx 80$）与盐离子德拜屏蔽（$\lambda_{\mathrm{D}} \sim 1\,\mathrm{nm}$）大幅削弱静电力；埋藏电荷需支付去溶剂化代价。 \\
+    疏水埋藏（每个 $\mathrm{CH}_2$） & $\sim 1\text{--}1.5\,\kBT$ & 暴露非极性表面约消耗 $25\,\mathrm{cal\cdot mol^{-1}\cdot \angstrom^{-2}}$；释放水化壳中的有序水分子带来显著自由能收益。 \\
+    构象熵罚（每个残基） & $+1\text{--}2\,\kBT$（不利） & 主链与侧链被固定，每残基自由度由 $\Omega_{\mathrm{res}} \sim 3\text{--}10$ 减至 $1$，百残基链总熵罚达 $100\text{--}200\,\kBT$。 \\
+    共价二硫键（$-\mathrm{S}-\mathrm{S}-$） & 键能 $\sim 100\,\kBT$ & 共价交联“订书钉”；其断裂需共价化学反应，但对折叠自由能的贡献主要体现为降低未折叠态的构象熵。 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+下面逐一剖析这五类核心物理机制：
+
+\paragraph{1.\ 氢键（Hydrogen Bonds）：强键，但水是强力竞争者}
+氢键发生在氢键供体（$\mathrm{N}-\mathrm{H}$ 或 $\mathrm{O}-\mathrm{H}$）与受体（电负性强的 $\mathrm{O}$ 或 $\mathrm{N}$）之间。多肽骨架上的 $\mathrm{N}-\mathrm{H}\cdots\mathrm{O}=\mathrm{C}$ 氢键是构筑 $\alpha$ 螺旋与 $\beta$ 折叠的基石。在真空中，一根氢键的结合能高达 $5\text{--}10\,\kBT$；然而在水中，折叠过程发生的实际上是\textbf{氢键交换反应}：
+\[
+  (\text{蛋白}-\text{水氢键}) + (\text{蛋白}-\text{水氢键}) \;\rightleftharpoons\; (\text{蛋白}-\text{蛋白氢键}) + (\text{水}-\text{水氢键}).
+\]
+反应前后氢键总数几乎不变，只是配对伙伴发生了互换，因此净稳定化收益往往只有 $1\text{--}2\,\kBT$。不过这并不意味着氢键不重要：一旦某个骨架极性基团被埋入疏水核心却\emph{没有}找到氢键伙伴，体系将净损失与水的氢键，承受高达 $5\text{--}8\,\kBT$ 的沉重代价！这正是蛋白质内部必须通过规整的 $\alpha$ 螺旋与 $\beta$ 折叠来“满足所有埋藏骨架氢键”的根本原因。
+
+\paragraph{2.\ 含盐水溶液中的静电相互作用与德拜屏蔽}
+带电侧链（正电 \texttt{K, R} 与负电 \texttt{D, E}）之间遵循库仑定律，但水溶液通过双重机制极大地削弱了静电力：首先，水分子具有极高的相对介电常数（$\varepsilon_r \approx 80$），直接将真空库仑势压缩至 $1/80$；其次，生理盐水中大量自由移动的反离子会自发聚集在带电基团周围，形成反离子云，使静电势按指数衰减（\term{德拜屏蔽}{Debye screening}）：
+\begin{equation}
+  V_{\mathrm{elec}}(r) \propto \frac{q_1 q_2}{4\pi \varepsilon_0 \varepsilon_r r} \exp\!\left(-\frac{r}{\lambda_{\mathrm{D}}}\right),
+\end{equation}
+其中特征屏蔽长度 $\lambda_{\mathrm{D}}$（德拜长度）在生理盐浓度（约 $150\,\mathrm{mM}$ 单价盐）下约为 $0.8\text{--}1\,\mathrm{nm}$。因此，含盐水溶液中的静电相互作用是短程的；邻近异号电荷可形成\term{盐桥}{salt bridge}，但若将孤立电荷强行埋入低介电常数的蛋白内部，失去水化壳的去溶剂化代价极高，故带电残基绝大多数分布于溶剂可及表面。
+
+\paragraph{3.\ 范德华力与致密堆积}
+任意两个非键合原子之间均存在\term{范德华相互作用}{van der Waals interaction}，常以\term{伦纳德-琼斯势}{Lennard-Jones potential}描述：
+\begin{equation}
+  V_{\mathrm{LJ}}(r) = 4\epsilon \left[ \left(\frac{\sigma}{r}\right)^{12} - \left(\frac{\sigma}{r}\right)^{6} \right].
+\end{equation}
+在最佳接触距离（$r = 2^{1/6}\sigma$）处，单对原子的吸引力十分微弱（$\lesssim 1\,\kBT$）；而在 $r < \sigma$ 时，由泡利不相容原理引起的 $r^{-12}$ 排斥项急剧攀升，使原子宛如不可穿透的硬球。一方面，硬球排斥严格禁止了大量主链二面角组合（第 4 章拉氏图）；另一方面，球状蛋白的核心堆积致密程度堪比有机分子晶体（堆积分数约 $0.74$），成千上万对紧密接触的微弱范德华吸引力累加起来，对维持精确构象互补至关重要。
+
+\paragraph{4.\ 疏水效应（The Hydrophobic Effect）：来自水的热力学驱动力}
+液态水是一个动态起伏的三维氢键网络。当一个非极性侧链（如亮氨酸、缬氨酸的烃基）暴露在水中时，它无法与水形成氢键，迫使周围水分子在非极性表面外重新排布，形成更加受限、更有序的笼状氢键壳层。在室温附近，这种水化壳层显著降低了水分子的取向熵（$\Delta S_{\mathrm{water}} < 0$），带来不利的自由能代价——实验测定暴露非极性表面积的自由能代价约为 $25\,\mathrm{cal\cdot mol^{-1}\cdot \angstrom^{-2}}$，折合每埋藏一个亚甲基（$-\mathrm{CH}_2-$）释放约 $1\text{--}1.5\,\kBT$ 的自由能。
+
+当多个疏水侧链聚集在一起并被埋藏进蛋白质内部时，总暴露非极性表面积大幅缩小，原本束缚在表面壳层中的有序水分子被释放回自由体相水中，\textbf{水熵显著增加}。W.\ Kauzmann（1959）与 K.\ A.\ Dill（1990）指出，\textbf{疏水效应是一种源于蛋白-水整体系统的自由能效应，也是水溶性蛋白质折叠最主要的物理驱动力}。它直接造就了球状蛋白“疏水内芯、亲水外壳”的普适建筑原则。
+
+\paragraph{5.\ 二硫键：共价“订书钉”}
+两个半胱氨酸（Cys）的巯基（$-\mathrm{SH}$）在氧化环境下可脱氢形成共价\term{二硫键}{disulfide bond}（$-\mathrm{S}-\mathrm{S}-$）。二硫键多见于分泌到胞外氧化环境中的蛋白质（如胰岛素、抗体、核糖核酸酶 A），而在还原性的细胞质内部较少。需特别区分：打断一根 $\mathrm{S}-\mathrm{S}$ 键需要约 $100\,\kBT$ 的共价化学能量，但它在热力学上对折叠稳定性的贡献并非直接等于键能，而主要是通过共价交联压缩未折叠态的构象空间、降低去折叠熵来实现的。如图~\ref{fig:ch03-disulfide} 所示，若链上存在多个半胱氨酸，过早形成错误的二硫键配对还会将蛋白质锁死在错误折叠态（动力学陷阱）中。
+
+\pbfig[0.54\linewidth]{figures/L03/L03_p42_f14.jpeg}{多肽链中的共价二硫键：正确的天然配对（上）可锁定并稳定三维结构，而错误配对（下）会将链困在错误折叠态中。}{fig:ch03-disulfide}
+
+\subsection[折叠自由能账本与边际稳定性（★必会）]{折叠自由能账本与边际稳定性 \mustknow[边际稳定]}
+
+与上述全部稳定化因素相抗衡的最大阻力，是\textbf{多肽链的构象熵损失（conformational entropy loss）}。在未折叠态中，每个残基的主链与侧链可在 $\Omega_{\mathrm{res}} \sim 3\text{--}10$ 种局部构象间自由摆动；折叠后每个残基几乎被固定在唯一位置，因此每个残基需支付的熵代价约为
+\begin{equation}
+  T\Delta S_{\mathrm{chain,res}} \approx \kBT \ln \Omega_{\mathrm{res}} \approx 1\text{--}2\,\kBT.
+\end{equation}
+由于构象数 $\Omega = \Omega_{\mathrm{res}}^N$ 随链长指数增长，链熵 $S_{\mathrm{chain}} = N\kB \ln \Omega_{\mathrm{res}}$ 与链长 $N$ 成正比。对一条 $100$ 残基的蛋白质而言，仅固定多肽链就需支付高达 $100\text{--}200\,\kBT$ 的自由能账单！
+
+将所有收支并列在一张热力学账本上，我们便会看到蛋白质物理学中最令人惊奇的现象之一：
+\begin{physinsight}[边际稳定性（Marginal Stability）：大数相减的微小净差]
+一方面，疏水埋藏、氢键、范德华堆积与盐桥贡献了高达\textbf{数百 $\kBT$} 的有利自由能；另一方面，多肽链构象熵损失消耗了同样高达\textbf{数百 $\kBT$} 的不利自由能。这两笔巨额收支几乎精确抵消，最终留给一个典型小型球状蛋白质的净折叠稳定性仅有
+\[
+  \Delta G_{\mathrm{fold}} \approx -5 \text{ 至 } -15\,\mathrm{kcal/mol} \approx -10 \text{ 至 } -25\,\kBT,
+\]
+仅仅相当于几根孤立氢键的能量！这一特性称为\term{边际稳定性}{marginal stability}。
+
+边际稳定性具有深远的生物学意义：
+\begin{enumerate}
+  \item \textbf{突变高度敏感}：单个点突变往往足以改变数个 $\mathrm{kcal/mol}$ 的 $\Delta G_{\mathrm{fold}}$，如 HW2 必做题 2 所示，可使未折叠布居扩大数十倍，这是进化选择压与遗传病致病机制的物理根源；
+  \item \textbf{稳定性与功能柔性的平衡}：自然界并不需要“钢筋混凝土般不可摧毁”的蛋白质。许多酶催化、变构调控与细胞周转降解恰恰要求蛋白质在天然态谷底保留适度的结构柔性（第 4 章），过度稳定反而会牺牲催化活性或进化可塑性。
+\end{enumerate}
+\end{physinsight}
+
+\subsection[熔解曲线、热容差与冷变性（\texorpdfstring{$T_m$}{Tm} ★必会 / 冷变性○拓展）]{熔解曲线、热容差与冷变性 \mustknow[$T_m$ 必会] \optread[冷变性拓展]}
+
+在实验中，科学家通过逐步升温并监测天然态 $N$ 与未折叠态 $U$ 差异显著的物理信号——如圆二色谱（circular dichroism，反映二级结构）、色氨酸内源荧光（反映疏水核心暴露）或差示扫描量热法（DSC，直接测量吸热）——来绘制\term{熔解曲线}{melting curve}（$f_N(T)$ 随 $T$ 的变化）。单结构域小蛋白的熔解曲线通常呈陡峭的 S 形跃变，这反映出折叠的\term{协同性}{cooperativity}：由于大量非共价接触相互依赖，整条链倾向于像开关一样整体折叠或整体展开（两态跃迁），在曲线中点 $f_N = 0.5$ 处即得熔解温度 $T_m$（此时 $\Delta G_{\mathrm{fold}}(T_m) = 0$）。
+
+然而，如果考察更宽的温度区间，将发现 $\Delta H$ 与 $\Delta S$ 并非真正的常数——\textbf{蛋白质不仅在高温下会热变性（heat denaturation），在低温下原则上也会发生冷变性（cold denaturation）}！其物理根源正是疏水效应所导致的\textbf{定压热容差 $\Delta C_p$}。
+
+\begin{derivation}[含热容差 $\Delta C_p$ 的吉布斯--亥姆霍兹稳定性曲线与冷变性]
+定义展开过程的热力学量 $\Delta G_{\mathrm{unfold}} \equiv G_U - G_N = -\Delta G_{\mathrm{fold}}$（正值表示天然态稳定）。当蛋白质展开时，原本埋藏在核心中的非极性侧链暴露于水中，迫使周围水分子形成有序水化壳层；升温破坏这些水化壳层需要吸收额外热量，因此展开态的定压热容显著高于天然态：
+\[
+  \Delta C_p \equiv C_{p,U} - C_{p,N} > 0 \quad (\text{典型小蛋白约 } 1\text{--}2\,\mathrm{kcal\cdot mol^{-1}\cdot K^{-1}}).
+\]
+在 $\Delta C_p$ 近似为常数的温度区间内，由热力学关系 $(\partial \Delta H / \partial T)_P = \Delta C_p$ 与 $(\partial \Delta S / \partial T)_P = \Delta C_p / T$，以熔解温度 $T_m$（此处 $\Delta G_{\mathrm{unfold}}(T_m) = 0$，故 $\Delta S_m = \Delta H_m / T_m$）为参考点积分：
+\begin{align*}
+  \Delta H_{\mathrm{unfold}}(T) &= \Delta H_m + \Delta C_p (T - T_m), \\
+  \Delta S_{\mathrm{unfold}}(T) &= \frac{\Delta H_m}{T_m} + \Delta C_p \ln\frac{T}{T_m}.
+\end{align*}
+代入 $\Delta G_{\mathrm{unfold}}(T) = \Delta H_{\mathrm{unfold}}(T) - T\Delta S_{\mathrm{unfold}}(T)$，即得著名的蛋白质稳定性钟形方程：
+\begin{equation}
+  -\Delta G_{\mathrm{fold}}(T) = \Delta G_{\mathrm{unfold}}(T)
+  = \Delta H_m \left(1 - \frac{T}{T_m}\right) + \Delta C_p \left(T - T_m - T\ln\frac{T}{T_m}\right).
+\end{equation}
+对其求一阶与二阶导数：
+\[
+  \frac{\dd \Delta G_{\mathrm{unfold}}}{\dd T} = -\Delta S_{\mathrm{unfold}}(T), \qquad
+  \frac{\dd^2 \Delta G_{\mathrm{unfold}}}{\dd T^2} = -\frac{\Delta C_p}{T} < 0.
+\]
+因为二阶导数恒为负，稳定性曲线呈\textbf{向上凸的钟形（抛物线状）}：在 $T^* = T_m \exp\!\left(-\frac{\Delta H_m}{T_m \Delta C_p}\right)$（通常接近室温）处达到最大稳定性，而在高于 $T_m$ 时发生热变性、在低于某一低温 $T_c$ 时再次跌破零点发生\term{冷变性}{cold denaturation}！物理上，低温时疏水水化反而变得放热且熵罚减弱，使驱动折叠的疏水效应衰减甚至反转。对多数天然蛋白，$T_c$ 位于水的冰点（$273\,\mathrm{K}$）以下，常需借助高压、过冷水或少量变性剂才能在实验中直接观测。
+\end{derivation}
+
+图~\ref{fig:ch03-stability-curve} 用典型小蛋白的参数（$\Delta H_m = 80\,\mathrm{kcal/mol}$，$T_m = 333\,\mathrm{K}$，$\Delta C_p = 1.5\,\mathrm{kcal\cdot mol^{-1}\cdot K^{-1}}$）精确绘制了这一钟形稳定性曲线与对应的熔解曲线。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.46\linewidth,
+      height=5.2cm,
+      xlabel={温度 $T$ ($\mathrm{K}$)},
+      ylabel={稳定性 $-\Delta G_{\mathrm{fold}}$ ($\mathrm{kcal/mol}$)},
+      xmin=220, xmax=350,
+      ymin=-5, ymax=8,
+      axis lines=left,
+      grid=major,
+      grid style={pbRule!60},
+      tick label style={font=\footnotesize},
+      label style={font=\small\sffamily,color=pbNavy},
+    ]
+      % Zero reference line
+      \addplot[dashed,pbSlate,thick,domain=220:350] {0};
+      % Gibbs-Helmholtz stability curve: dHm=80, Tm=333, dCp=1.5
+      \addplot[pbNavy,very thick,samples=120,domain=222:346]
+        {80*(1 - x/333) + 1.5*(x - 333 - x*ln(x/333))};
+      % Shade stable region roughly
+      \node[font=\footnotesize\sffamily,color=pbTeal] at (axis cs:284,6.7) {最大稳定性 ($T^*\!\approx\!284\,\mathrm{K}$)};
+      \node[font=\footnotesize\sffamily,color=pbRose] at (axis cs:234,-2.5) {冷变性};
+      \node[font=\footnotesize\sffamily,color=pbRose] at (axis cs:336,-2.5) {热变性};
+      \draw[pbAmber,fill=pbAmber] (axis cs:333,0) circle (2pt) node[above right,font=\footnotesize,color=pbAmber] {$T_m$};
+      \draw[pbAmber,fill=pbAmber] (axis cs:241.5,0) circle (2pt) node[above left,font=\footnotesize,color=pbAmber] {$T_c$};
+    \end{axis}
+  \end{tikzpicture}\hfill
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.46\linewidth,
+      height=5.2cm,
+      xlabel={温度 $T$ ($\mathrm{K}$)},
+      ylabel={折叠比例 $f_N(T)$},
+      xmin=300, xmax=360,
+      ymin=-0.05, ymax=1.08,
+      axis lines=left,
+      grid=major,
+      grid style={pbRule!60},
+      tick label style={font=\footnotesize},
+      label style={font=\small\sffamily,color=pbNavy},
+    ]
+      % Two-state melting curve near Tm=333 K using dG_unfold / (R*T)
+      \addplot[pbTeal,very thick,samples=120,domain=300:360]
+        {1 / (1 + exp(-(80*(1 - x/333) + 1.5*(x - 333 - x*ln(x/333)))/(0.001987*x)))};
+      \draw[dashed,pbAmber,thick] (axis cs:333,0) -- (axis cs:333,0.5) -- (axis cs:300,0.5);
+      \draw[pbAmber,fill=pbAmber] (axis cs:333,0.5) circle (2.2pt);
+      \node[font=\footnotesize\sffamily,color=pbAmber,above right] at (axis cs:333,0.5) {$T_m = 333\,\mathrm{K},\; f_N = 0.5$};
+      \node[font=\footnotesize\sffamily,color=pbNavy] at (axis cs:314,0.88) {天然态 $N$};
+      \node[font=\footnotesize\sffamily,color=pbRose] at (axis cs:348,0.14) {展开态 $U$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{典型小蛋白（$\Delta H_m = 80\,\mathrm{kcal/mol}$，$T_m = 333\,\mathrm{K}$，$\Delta C_p = 1.5\,\mathrm{kcal\cdot mol^{-1}\cdot K^{-1}}$）的钟形热力学稳定性曲线（左，显示室温附近稳定性极大值及热/冷变性）与高温区协同两态熔解曲线（右）。}
+  \label{fig:ch03-stability-curve}
+\end{figure}
+
+当温度范围足够窄时，常可将 $\Delta H_{\mathrm{fold}}$ 与 $\Delta S_{\mathrm{fold}}$ 局部近似为常数来快速估算热变性行为。
+
+\begin{examplebox}[两态折叠的焓熵竞争与热变性（第 3 讲课堂练习 1.2）]
+\prob 对于一个小型蛋白质，在室温附近近似将 $\Delta H_{\mathrm{fold}}$ 与 $\Delta S_{\mathrm{fold}}$ 视为常数：
+\[
+  \Delta H_{\mathrm{fold}} = -100\,\mathrm{kcal/mol}, \qquad
+  \Delta S_{\mathrm{fold}} = -0.3\,\mathrm{kcal\cdot mol^{-1}\cdot K^{-1}}.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 计算 $300\,\mathrm{K}$ 与 $340\,\mathrm{K}$ 时的 $\Delta G_{\mathrm{fold}}$。
+  \item 在什么温度 $T_m$ 下 $\Delta G_{\mathrm{fold}} = 0$？
+  \item 在 $340\,\mathrm{K}$ 时蛋白质主要处于折叠态还是展开态？此时 $\Delta H$ 与 $-T\Delta S$ 哪一项胜出？进一步估算未折叠比例 $f_U$。
+  \item 用一句话结合“能量（焓）”和“熵”解释为何加热会使蛋白质变性展开。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 代入 $\Delta G_{\mathrm{fold}}(T) = \Delta H_{\mathrm{fold}} - T\Delta S_{\mathrm{fold}}$：
+  \begin{align*}
+    \Delta G_{\mathrm{fold}}(300\,\mathrm{K}) &= -100 - 300 \times (-0.3) = -100 + 90 = -10\,\mathrm{kcal/mol}, \\
+    \Delta G_{\mathrm{fold}}(340\,\mathrm{K}) &= -100 - 340 \times (-0.3) = -100 + 102 = +2\,\mathrm{kcal/mol}.
+  \end{align*}
+  负的 $\Delta G_{\mathrm{fold}}$（$300\,\mathrm{K}$）有利于折叠，正值（$340\,\mathrm{K}$）有利于展开。
+  \item 令 $\Delta G_{\mathrm{fold}}(T_m) = 0$，得
+  \[
+    T_m = \frac{\Delta H_{\mathrm{fold}}}{\Delta S_{\mathrm{fold}}} = \frac{-100}{-0.3} = 333.3\,\mathrm{K} \approx 60.2\,^\circ\mathrm{C}.
+  \]
+  分子与分母同为负号，给出合理的正绝对温度。
+  \item 在 $340\,\mathrm{K}$ 时，焓项 $\Delta H_{\mathrm{fold}} = -100\,\mathrm{kcal/mol}$，而熵罚项 $-T\Delta S_{\mathrm{fold}} = +102\,\mathrm{kcal/mol}$，\textbf{熵项 $-T\Delta S$ 胜出}，蛋白质主要处于未折叠态。使用摩尔气体常数 $R = 1.987 \times 10^{-3}\,\mathrm{kcal\cdot mol^{-1}\cdot K^{-1}}$ 校验平衡布居：
+  \[
+    K = \frac{[N]}{[U]} = \exp\!\left(-\frac{2}{R \times 340}\right) \approx \ee^{-2.96} \approx 0.052, \qquad
+    f_U = \frac{1}{1 + K} \approx \frac{1}{1.052} \approx 0.95.
+  \]
+  即约有 $95\%$ 的分子展开，\textbf{并非 $100\%$ 完全展开}（仍有约 $5\%$ 处于折叠态）。
+  \item 在该模型中，折叠虽能降低体系的焓（能量），却伴随着熵的减少；升高温度会按比例放大熵罚项 $-T\Delta S$ 的权重，最终压倒能量收益而驱动蛋白质去折叠。
+\end{enumerate}
+
+\takeaway \textbf{两大高频易错点}：（1）漏掉 $-T\Delta S$ 中的负号（由于 $\Delta S_{\mathrm{fold}} < 0$，故 $-T\Delta S_{\mathrm{fold}} > 0$ 为正值惩罚）；（2）将摩尔自由能 $\mathrm{kcal/mol}$ 直接除以单分子热能 $\kBT$ 而未换算为 $RT$！同时需注意，这里的 $\Delta S_{\mathrm{fold}}$ 是蛋白-水总系统的热力学熵变，而非单纯多肽链的熵变。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[安芬森实验、胰岛素合成与热力学假说（○拓展）]{安芬森实验、胰岛素合成与热力学假说 \optread[拓展了解·非必考]}
+% ============================================================================
+
+\subsection[核糖核酸酶 A 的可逆复性与二硫键计数（○拓展）]{核糖核酸酶 A 的可逆复性与二硫键计数 \optread[拓展了解·非必考]}
+
+蛋白质究竟是在核糖体合成过程中由外部“模具”强行捏成三维形状的，还是仅凭自身氨基酸序列与热力学定律就能自发折叠？20 世纪 50 至 60 年代，美国生物化学家 Christian B.\ Anfinsen 以牛胰\term{核糖核酸酶 A}{ribonuclease A, RNase A}为对象完成了里程碑式的经典实验（1972 年诺贝尔化学奖）。RNase A 是一条含 $124$ 个残基的单链酶，内部含有 $8$ 个半胱氨酸，天然状态下精确配对形成 $4$ 对二硫键；其切割 RNA 的催化活性可以作为“是否正确折叠”的灵敏读出。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=1.1cm and 1.3cm,
+    box/.style={rectangle,rounded corners=3pt,draw=pbNavy,fill=pbNavyLight,thick,align=center,font=\small\sffamily,minimum width=2.8cm,minimum height=1.05cm,inner sep=5pt},
+    badbox/.style={rectangle,rounded corners=3pt,draw=pbRose,fill=pbRoseLight,thick,align=center,font=\small\sffamily,minimum width=2.8cm,minimum height=1.05cm,inner sep=5pt},
+    goodbox/.style={rectangle,rounded corners=3pt,draw=pbTeal,fill=pbTealLight,thick,align=center,font=\small\sffamily,minimum width=2.8cm,minimum height=1.05cm,inner sep=5pt},
+    arr/.style={-{Stealth[length=2.4mm]},thick,color=pbNavy},
+    lbl/.style={font=\footnotesize\sffamily,color=pbSlate,align=center}
+  ]
+    \node[goodbox] (nat) {\textbf{天然 RNase A}\\$4$ 对天然 $\mathrm{S}-\mathrm{S}$\\$100\%$ 活性};
+    \node[box, right=2.1cm of nat] (unf) {\textbf{完全变性还原态}\\展开无规线团\\$8$ 个自由 $-\mathrm{SH}$\\$0\%$ 活性};
+    \node[goodbox, right=2.3cm of unf, yshift=1.15cm] (ref) {\textbf{自发复性态}\\精确恢复 $4$ 对 $\mathrm{S}-\mathrm{S}$\\$\approx 100\%$ 活性};
+    \node[badbox, right=2.3cm of unf, yshift=-1.15cm] (scr) {\textbf{乱配对态（scrambled）}\\随机锁死错误 $\mathrm{S}-\mathrm{S}$\\$\approx 1\%$ 活性};
+
+    \draw[arr] (nat) -- node[above,lbl]{加入尿素（破坏非共价键）\\与还原剂（打断 $\mathrm{S}-\mathrm{S}$）} (unf);
+    \draw[arr,color=pbTeal] (unf.east) -- ++(0.35,0) |- node[pos=0.75,above,lbl,color=pbTeal]{缓慢透析除去尿素与还原剂\\空气氧化重连 $\mathrm{S}-\mathrm{S}$} (ref.west);
+    \draw[arr,color=pbRose] (unf.east) -- ++(0.35,0) |- node[pos=0.75,below,lbl,color=pbRose]{保留尿素仅除去还原剂\\在变性态下氧化形成 $\mathrm{S}-\mathrm{S}$} (scr.west);
+    \draw[arr,color=pbIndigo,dashed] (scr.north) -- node[right,lbl,color=pbIndigo]{除去尿素 +\\微量还原剂催化重排} (ref.south);
+  \end{tikzpicture}
+  \caption{安芬森核糖核酸酶 A 复性实验的两条经典路径：上路径表明序列可自发引导正确折叠与二硫键配对；下路径表明过早锁定的乱配对态在允许二硫键重排后仍能弛豫至同一天然态。}
+  \label{fig:ch03-anfinsen}
+\end{figure}
+
+如图~\ref{fig:ch03-anfinsen} 所示，实验包含上下两条精妙对照路径：
+\begin{enumerate}
+  \item \textbf{上路径（生理条件自发复性）}：加入高浓度尿素（破坏非共价相互作用）与还原剂 $\beta$-巯基乙醇（打断全部 $4$ 对二硫键），RNase A 完全失活。随后缓慢透析同时除去尿素和还原剂，让多肽链在空气中重新氧化，结果酶活性几乎恢复至\textbf{接近 $100\%$}！
+  \item \textbf{下路径（乱配对与催化重排）}：若在\emph{仍含尿素}的变性状态下先除去还原剂，使二硫键在无规线团中随机形成，再除去尿素，产物被称为“乱配对态（scrambled RNase A）”，残余活性仅约\textbf{$1\%$}。此时只需加入微量还原剂（允许二硫键可逆断裂与重排），乱配对态便会迅速自发重排并几乎完全恢复 $100\%$ 的天然活性。
+\end{enumerate}
+
+为什么乱配对态的活性恰好约为 $1\%$？一个简单的组合计数即可给出精准预言：将 $8$ 个半胱氨酸两两配对形成 $4$ 对二硫键，第 $1$ 个 Cys 有 $7$ 种配对选择，余下第一个自由 Cys 有 $5$ 种选择，依此类推，总配对方式数为双阶乘
+\begin{equation}
+  (2n - 1)!! = 7 \times 5 \times 3 \times 1 = 105 \quad (n = 4).
+\end{equation}
+在完全随机配对时，恰好命中唯一正确天然组合的概率正是 $1/105 \approx 0.95\% \approx 1\%$！反过来，上路径获得接近 $100\%$ 活性雄辩地证明：\textbf{并不是二硫键决定了折叠，而是非共价相互作用率先引导链折叠出天然框架，进而把正确的半胱氨酸拉到彼此身旁，由结构指导化学成键。}
+
+\begin{definition}[安芬森热力学假说（Anfinsen's Thermodynamic Hypothesis / Dogma）]
+在正常的生理环境（特定溶剂、离子强度、pH 与温度）下，蛋白质的天然三维结构对应于整条多肽链的\textbf{全局自由能最低态}，并且该结构完全由其一维\textbf{氨基酸序列}唯一决定（C.\ B.\ Anfinsen, \textit{Science} \textbf{181}, 223, 1973）。
+\end{definition}
+
+请特别留意定义中的两个关键词：\textbf{自由能}（而非单纯势能）与\textbf{环境}（改变温度、pH 或变性剂浓度就会改变自由能最低点）。这一假说的直接推论是：\textbf{原则上，三维结构可以仅从一维氨基酸序列经物理计算推导出来}——这正是困扰学界半个多世纪的“蛋白质折叠问题”。
+
+\subsection[中国科学史里程碑：人工全合成结晶牛胰岛素（1965）（○拓展）]{中国科学史里程碑：人工全合成结晶牛胰岛素（1965） \optread[拓展了解·非必考]}
+
+几乎与安芬森的工作同期，1965 年中国科学院上海生物化学研究所、上海有机化学研究所与北京大学等单位通力协作（钮经义、龚岳亭、邹承鲁、杜雨苍、季爱雪、邢其毅、汪猷等，王志珍院士亦长期致力于胰岛素折叠与分子伴侣研究），在世界上首次实现了具有完全生物活性的\term{结晶牛胰岛素}{crystalline bovine insulin}人工化学全合成（Y.-T.\ Kung et al., \textit{Scientia Sinica} \textbf{14}, 1710, 1965）。
+
+研究团队分别用纯化学方法合成了胰岛素的 A 链（$21$ 个残基）和 B 链（$30$ 个残基），随后在适当氧化条件下将两条人工肽链重组，成功获得了具有天然生物活性与晶体的牛胰岛素。安芬森的 RNase A 复性实验与中国的胰岛素全合成实验殊途同归：前者由“天然蛋白展开再复性”，后者由“纯化学合成肽链从无到有组装”，共同证明了\textbf{在适宜物理化学条件下，氨基酸序列自身携带了形成活性蛋白质所需的信息}。
+
+\begin{examplebox}[RNase A 复性、胰岛素双链重组与胰岛素原（第 3 讲课堂讨论精析）]
+\prob 对比安芬森的 RNase A 复性实验与中国科学家的人工胰岛素 A、B 链重组实验，讨论以下两个问题：
+\begin{enumerate}
+  \item 为什么将分离的胰岛素 A 链与 B 链重新组合形成正确活性分子，比单链 RNase A 复性困难得多？
+  \item 在活细胞内，胰岛素最初是作为一条完整的单链前体——\term{胰岛素原}{proinsulin}（A 链与 B 链中间由 C 肽相连）——合成并折叠的，待二硫键正确形成后才切去 C 肽。为什么这种策略能大幅提高折叠效率？
+\end{enumerate}
+
+\sol
+\begin{enumerate}
+  \item \textbf{单链分子内折叠 vs.\ 双链分子间组装}：RNase A 在整个复性过程中所有残基始终共价连在同一条链上，属于\textbf{分子内}搜索；而分离的胰岛素 A、B 链重组还必须额外克服双分子扩散相遇的平动熵代价与浓度依赖性，更严重的是，自由游离的 A 链和 B 链彼此之间可能发生错误的\textbf{链间错配}（如 $\mathrm{A}-\mathrm{A}$ 二聚体、$\mathrm{B}-\mathrm{B}$ 二聚体及多聚体沉淀聚集），导致正确重组产率远低于单链复性。
+  \item \textbf{胰岛素原与 C 肽的物理作用}：C 肽将未来的 A、B 两段共价拴在同一分子中，大幅提高了两段之间的局部有效浓度，把困难的双分子相遇问题转化为高效的单分子内折叠，从而显著抑制链间错配与聚集，待天然三维构象与 3 对二硫键锁定后再经蛋白酶切去 C 肽。
+\end{enumerate}
+
+\takeaway \textbf{严防一个经典的计数误区！}切勿用“胰岛素 $6$ 个半胱氨酸的配对数比 RNase A 的 $8$ 个多”来解释为何胰岛素更难重组——恰恰相反，对于固定的一对 $\mathrm{A}+\mathrm{B}$ 分子，$6$ 个半胱氨酸的完全配对数仅为 $5 \times 3 \times 1 = 15$ 种，远少于 RNase A 的 $7 \times 5 \times 3 \times 1 = 105$ 种！双链重组的真正困难在于\textbf{浓度、分子间相遇与多链间交叉错配/聚集}，这些因素并未包含在单对分子的 $(2n-1)!!$ 组合数中。此外，人工胰岛素合成证明了在合适条件下能生成活性胰岛素，但该实验本身并未直接测量所有可能产物的全局自由能排序。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[折叠景观、莱文塔尔悖论与折叠动力学（★必会）]{折叠景观、莱文塔尔悖论与折叠动力学 \mustknow[必会·漏斗与动热分离]}
+% ============================================================================
+
+\subsection[从随机游走链到莱文塔尔悖论（◆概念）]{从随机游走链到莱文塔尔悖论 \conceptkey[概念背景]}
+
+安芬森的热力学假说回答了“\textbf{多肽链最终去哪里}”（自由能最低态），却完全没有回答“\textbf{它如何到达那里，以及为何如此迅速}”。就像一个蛇形魔方（snake cube），虽然只有唯一一种折法能拼成立方体，但如果闭着眼睛随机拧动，需要多久才能碰巧拼出？
+
+在未折叠态中，一条含 $N$ 个键长为 $b$ 的独立统计链段在三维空间中近似表现为一个随机游走，其典型尺寸（均方根端到端距或回转半径）满足标度律 $R \sim b\sqrt{N}$（真实多肽链还须计入自回避体积排斥与溶剂相互作用）。折叠态不仅比展开链更加紧致，而且必须精确形成特定的天然接触。1968 年，Cyrus Levinthal 提出了一个震动整个生物物理学界的思想实验：
+
+\begin{physinsight}[莱文塔尔悖论（Levinthal's Paradox, 1968）]
+假设一条 $100$ 个残基的蛋白质，每个残基仅取 $3$ 种离散构象，总构象数为
+\[
+  \Omega = 3^{100} \approx 5.15 \times 10^{47}.
+\]
+即使蛋白质以分子键振动的极限频率（约 $10^{13}\,\mathrm{s}^{-1}$，即每 $100\,\mathrm{fs}$ 尝试一种全新构象）逐一穷举，搜遍全部构象所需时间仍高达
+\[
+  t_{\mathrm{search}} = \frac{5 \times 10^{47}}{10^{13}\,\mathrm{s}^{-1}} = 5 \times 10^{34}\,\mathrm{s} \approx 1.6 \times 10^{27}\,\text{年},
+\]
+比当前宇宙年龄（约 $1.38 \times 10^{10}$ 年）还要漫长 $17$ 个数量级！然而，真实蛋白质在细胞与试管中往往仅需\textbf{微秒（$\upmu\mathrm{s}$）到秒（$\mathrm{s}$）}就能完成折叠。
+
+\textbf{核心结论：蛋白质折叠绝不可能是平坦空间上的盲目随机搜索，物理相互作用必然为搜索过程提供指向天然态的“下坡偏置（downhill bias）”。}正如拼图游戏：若每拼对两块就能微微“咔嗒”一声降低能量，你就无需穷举所有排列，而是可以步步逼近全局最优解。
+\end{physinsight}
+
+\subsection[分子力场与全原子分子动力学模拟（○拓展）]{分子力场与全原子分子动力学模拟 \optread[拓展了解·非必考]}
+
+如果我们想知道物理力究竟如何一步步引导折叠，最直接的计算方法是\term{分子动力学模拟}{molecular dynamics, MD}：先用参数化的\term{力场}{force field}写出势能函数 $E(\mathbf{x})$（包含键长、键角、二面角等成键项，以及范德华与静电等非成键项，参数由量子化学计算与实验拟合确定），再按牛顿第二定律
+\begin{equation}
+  m_i \frac{\dd^2 \mathbf{r}_i}{\dd t^2} = -\nabla_i E(\mathbf{x})
+\end{equation}
+逐步推进每个原子的位置。为了精确积分最快的共价键振动，时间步长必须取 $\Delta t \approx 1\,\mathrm{fs} = 10^{-15}\,\mathrm{s}$。这意味着要模拟一次持续 $\upmu\mathrm{s}$ 至 $\mathrm{ms}$ 的折叠事件，需要对包含水分子在内的约 $10^4$ 个原子迭代 $10^9\text{--}10^{12}$ 步！
+
+2011 年，D.\ E.\ Shaw 团队利用专为分子动力学打造的超级计算机 Anton，首次在全原子显式水模型中对 $12$ 种快折叠小蛋白（$10\text{--}80$ 残基）完成了长达毫秒量级的平衡态模拟（K.\ Lindorff-Larsen et al., \textit{Science} \textbf{334}, 517, 2011），直接观察到多肽链自发反复折叠与展开，模拟结构与实验晶体/NMR 结构的偏差仅 $0.5\text{--}4.8\,\angstrom$（图~\ref{fig:ch03-anton}）。这一成就以“第一性物理计算”验证了安芬森假说，同时也揭示出直接 MD 模拟在大蛋白与慢折叠体系上仍然面临巨大的算力瓶颈。
+
+\pbfig[0.78\linewidth]{figures/L03/L03_p67_f27.jpeg}{专用超算 Anton 全原子分子动力学模拟 12 种快折叠小蛋白的自发折叠结果：红色为实验天然结构，蓝色为模拟折叠结构（Lindorff-Larsen et al., \textit{Science} 2011）。}{fig:ch03-anton}
+
+\subsection[势能面（PES）与自由能面（FES）（★必会）]{势能面（PES）与自由能面（FES） \mustknow[必会·自由能剖面]}
+
+为了从高维原子轨迹中提炼出清晰的物理图像，我们必须严格区分两个核心景观概念：\term{势能面}{potential energy surface, PES} 与\term{自由能面}{free-energy surface, FES}。
+
+\begin{itemize}
+  \item \textbf{势能面 $E(\mathbf{x})$}：定义在全部 $3N$ 维原子坐标空间上的势能“高度”（含水分子时 $N \sim 10^4$，根本无法直接画全；图~\ref{fig:ch03-pes} 为其二维示意）。曲面上的每一个点代表一个\emph{微观态}，山谷对应力学稳定构型，小球沿最陡下降方向滚落即能量最小化。
+  \item \textbf{自由能面 $F(Q)$}：选择一个或两个宏观\term{序参量}{order parameter}（又称\term{反应坐标}{reaction coordinate}）来度量折叠进度。最常用的序参量是\textbf{天然接触分数 $Q$}：
+  \begin{equation}
+    Q(\mathbf{x}) = \frac{\text{构象 }\mathbf{x}\text{ 中已形成的天然接触数}}{\text{天然态中的全部天然接触数}} \in [0, 1]
+  \end{equation}
+  （其他常见反应坐标还有回转半径 $R_g$ 与均方根偏差 $\mathrm{RMSD}$）。将具有相同 $Q$ 值的全部微观态归并为一个宏观态，由平衡态采样的概率分布 $P(Q)$ 即可按定义构造一维自由能剖面：
+  \begin{equation}
+    F(Q) = -\kBT \ln P(Q) + \text{const}.
+  \end{equation}
+\end{itemize}
+例如，若在一条足够长的平衡 MD 轨迹中，多肽链有 $99\%$ 的时间停留在 $Q \approx 1$（折叠态）附近、$1\%$ 的时间停留在 $Q \approx 0$（展开态）附近，则两态自由能差立即可读出为
+\[
+  \Delta F = -\kBT \ln \frac{99}{1} \approx -4.6\,\kBT.
+\]
+
+\pbfig[0.62\linewidth]{figures/L03/L03_p68_f28.jpeg}{二维示意势能面 $E(\mathbf{x})$ 及其等高线投影：每个点代表一个微观构型，势阱对应力学极小值，但不含构象熵与溶剂熵。}{fig:ch03-pes}
+
+表~\ref{tab:ch03-pes-vs-fes} 系统总结了势能面与自由能面的六项本质差异，并紧接给出 HW2 必做题 1.1 的标准辨析。
+
+\begin{table}[htbp]
+  \centering
+  \caption{势能面 $E(\mathbf{x})$ 与自由能面 $F(Q)$ 的全面对比}
+  \label{tab:ch03-pes-vs-fes}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X X@{}}
+    \toprule
+    \textbf{特征维度} & \textbf{势能面（PES）$E(\mathbf{x})$} & \textbf{自由能面（FES）$F(Q)$} \\
+    \midrule
+    自变量 & 全部原子坐标（$3N$ 维） & 一到两个选定的宏观序参量（如 $Q, R_g$） \\
+    单点物理含义 & 单一微观态 $\mathbf{x}$ & 一个宏观态（具有该 $Q$ 值的所有微观态之集合） \\
+    温度依赖性 & 无关 & 显式依赖温度 $T$ \\
+    是否包含熵 & 否 & 是（同时计入链构象熵与溶剂水熵） \\
+    获取方式 & 直接由力场公式逐点计算 & 经平衡采样统计概率：$F(Q) = -\kBT\ln P(Q) + C$ \\
+    对坐标选择的依赖 & 无（仅坐标变换不改变势能值） & 有——选取不同的反应坐标 $Q$ 会得到不同的投影剖面 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{examplebox}[势能面（PES）与自由能面（FES）的本质区别与实例（HW2 必做题 1.1）]
+\prob 简述势能面（potential energy surface, PES）与自由能面（free-energy surface, FES）的一项本质区别，并为两者各举一个具体实例。
+
+\sol 势能面（PES）描述体系处于给定\textbf{微观构型} $\mathbf{r}$ 时的势能 $U(\mathbf{r})$，仅反映原子间的直接力学相互作用；而自由能面（FES）是对所有未显式保留的其余自由度作统计系综平均后的热力学势，例如沿反应坐标 $q$ 定义为 $F(q) = -\kBT \ln p(q) + C$，因而\textbf{同时包含能量与熵（链构象熵及溶剂熵）的贡献}，并显式依赖温度。
+
+\textbf{具体实例}：以丙氨酸二肽（alanine dipeptide）为例——在固定其余全部坐标时，逐点扫描主链二面角 $(\phi, \psi)$ 计算其分子势能，得到的是\textbf{势能面}；而将其置于水溶液中在恒温下进行平衡采样，按 $(\phi, \psi)$ 统计平衡概率分布 $p(\phi, \psi)$ 并换算为 $-\kBT\ln p(\phi, \psi)$，得到的则是\textbf{自由能面}。由于水分子重排与其余自由度的熵贡献，自由能面的全局最低点不必与真空势能面的最低点重合。
+
+\takeaway 自由能面 $F(Q)$ 上的势垒与势阱完全可以由\textbf{熵}造成（例如折叠过渡态的自由能垒往往源于“构象熵先大幅损失，而有利接触能尚未完全补偿”），而不仅仅是势能面上的力学能垒！
+\end{examplebox}
+
+\subsection[两态折叠动力学、过渡态与接触序（★必会）]{两态折叠动力学、过渡态与接触序 \mustknow[必会·热力学 vs.\ 动力学]}
+
+将高维折叠过程投影到天然接触分数 $Q$ 上，一个典型两态小蛋白的自由能剖面 $F(Q)$ 呈现双势阱结构（图~\ref{fig:ch03-fq-profile}）：左侧为未折叠态势阱 $U$（低 $Q$），右侧为天然态势阱 $N$（$Q \approx 1$），两者之间的局域极大值称为\term{过渡态}{transition state, $\ddagger$}。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.68\linewidth,
+      height=5.4cm,
+      xlabel={天然接触分数 $Q$},
+      ylabel={自由能 $F(Q)/\kBT$（示意）},
+      xmin=0, xmax=1,
+      ymin=-4.8, ymax=4.4,
+      axis lines=left,
+      xtick={0,0.2,0.4,0.6,0.8,1.0},
+      ytick={-4,-2,0,2,4},
+      grid=major,
+      grid style={pbRule!60},
+      tick label style={font=\footnotesize},
+      label style={font=\small\sffamily,color=pbNavy},
+    ]
+      % Smooth double-well F(Q) curve with U near Q=0.18 (F~0), TS near Q=0.52 (F~2.8), N near Q=0.88 (F~-3.2)
+      \addplot[pbNavy,very thick,smooth,tension=0.65] coordinates {
+        (0.03, 3.6) (0.09, 1.0) (0.18, 0.0) (0.30, 0.9) (0.42, 2.2) (0.52, 2.8)
+        (0.62, 1.9) (0.74, -0.8) (0.86, -3.2) (0.94, -1.0) (0.98, 2.4)
+      };
+      % Labels for U, N, TS
+      \node[font=\small\sffamily\bfseries,color=pbSlate] at (axis cs:0.18,-0.75) {$U$（展开态）};
+      \node[font=\small\sffamily\bfseries,color=pbTeal] at (axis cs:0.86,-3.95) {$N$（天然态）};
+      \node[font=\small\sffamily\bfseries,color=pbRose] at (axis cs:0.52,3.45) {过渡态 $\ddagger$};
+      % Dashed reference lines
+      \draw[dashed,pbSlate] (axis cs:0.18,0.0) -- (axis cs:0.86,0.0);
+      \draw[dashed,pbRose] (axis cs:0.18,2.8) -- (axis cs:0.52,2.8);
+      % Barrier arrow dF^ddagger
+      \draw[{Stealth[length=2mm]}-{Stealth[length=2mm]},thick,color=pbRose]
+        (axis cs:0.35,0.0) -- node[left,font=\footnotesize,color=pbRose]{$\Delta F^\ddagger$} (axis cs:0.35,2.8);
+      % Stability arrow dF_minima
+      \draw[{Stealth[length=2mm]}-{Stealth[length=2mm]},thick,color=pbTeal]
+        (axis cs:0.70,0.0) -- node[left,font=\footnotesize,color=pbTeal]{$\Delta F_{\mathrm{minima}}$} (axis cs:0.70,-3.2);
+    \end{axis}
+  \end{tikzpicture}
+  \caption{两态蛋白质沿天然接触分数 $Q$ 的一维自由能剖面 $F(Q)$ 示意：势阱 $U$ 与 $N$ 的平衡布居决定热力学稳定性 $\Delta G_{\mathrm{fold}}$，而过渡态自由能垒 $\Delta F^\ddagger$ 控制折叠速率 $k_f \approx k_0 \ee^{-\Delta F^\ddagger/\kBT}$。}
+  \label{fig:ch03-fq-profile}
+\end{figure}
+
+从动力学视角看，折叠速率 $k_f$ 与去折叠速率 $k_u$ 遵循克拉默斯/阿伦尼乌斯热激活定律：
+\begin{equation}
+  k_f \approx k_0 \,\ee^{-\Delta F^\ddagger / \kBT}, \qquad
+  k_u \approx k_0 \,\ee^{-(\Delta F^\ddagger - \Delta G_{\mathrm{fold}}) / \kBT},
+\end{equation}
+其中前置因子 $k_0$ 反映多肽链的局部扩散重排速率（对小蛋白典型量级 $k_0 \sim 10^6\text{--}10^7\,\mathrm{s}^{-1}$，对应约 $0.1\text{--}1\,\upmu\mathrm{s}$ 的“折叠速度极限”）。注意两速率之比恰好自动满足细致平衡关系 $k_f / k_u = \ee^{-\Delta G_{\mathrm{fold}}/\kBT} = K$！
+
+为什么同样大小的小蛋白，有的在微秒级折叠，有的却需要数秒？Plaxco、Simons 与 Baker（1998）发现了一个极具洞察力的几何关联——\term{相对接触序}{relative contact order, RCO}：
+\begin{equation}
+  \mathrm{RCO} = \frac{1}{L N_c} \sum_{(i,j)\in\text{native contacts}} |i - j|,
+\end{equation}
+即天然结构中所有空间接触残基对 $(i,j)$ 的平均序列间距除以链长 $L$。全 $\alpha$ 螺旋蛋白的接触大多发生在序列近邻（$i, i+3$ 与 $i, i+4$），RCO 很小，链段无需跨越漫长空间即可迅速成核折叠；相反，富含长程 $\beta$ 折叠的蛋白必须将序列上相距甚远的链段拉拢到一起，成环熵垒极高（RCO 较大），因而折叠速度往往慢上几个数量级。这表明，\textbf{天然态的拓扑几何本身就在很大程度上控制着折叠动力学}。
+
+\subsection[折叠漏斗、阻挫与最小阻挫原理（★必会）]{折叠漏斗、阻挫与最小阻挫原理 \mustknow[必会·折叠漏斗]}
+
+为了调和莱文塔尔悖论与快速自发折叠的事实，能源景观理论（Energy Landscape Theory，由 Bryngelson、Wolynes、Onuchic、Dill、Chan 等人于 20 世纪 80--90 年代系统建立）提出了著名的\term{折叠漏斗}{folding funnel}图像（图~\ref{fig:ch03-funnel}）：
+\begin{itemize}
+  \item \textbf{纵轴}代表有效势能（包含溶剂水分子的平均效应）；
+  \item \textbf{横向宽度}代表该能量水平下可供探索的构象数目（即链的构象熵 $S_{\mathrm{chain}}$）；
+  \item 顶部宽阔，对应未折叠态的海量高能构象；随着天然接触逐步形成，有效能量降低的同时构象空间迅速收窄，形成一只指向天然态谷底的漏斗。
+\end{itemize}
+与传统“单一固定折叠路径”的化学反应观不同，漏斗理论指出蛋白质可以通过\textbf{无数条并行微路径（parallel pathways）}沿漏斗内壁滑向天然态，从而彻底消解莱文塔尔悖论。而把三维漏斗沿天然接触数 $Q$ 积分压缩成一维剖面 $F(Q)$ 时，尽管有效能量单调下降，但漏斗变窄带来的构象熵损失速率与能量下降速率在中间 $Q$ 处未必完全同步，正是这种微小的“能-熵不完全抵消”催生了图~\ref{fig:ch03-fq-profile} 中的自由能垒 $\Delta F^\ddagger$。
+
+\pbfig[0.48\linewidth]{figures/L03/L03_p72_f30.png}{蛋白质折叠漏斗示意图：纵轴为含溶剂效应的有效能量，横向宽度象征构象熵，有利接触引导无数条并行路径汇聚向天然态谷底（改引自 Dill \& Chan, 1997）。}{fig:ch03-funnel}
+
+然而，并不是任意一条随机氨基酸序列都拥有光滑的折叠漏斗！统计物理学用\term{阻挫}{frustration}来刻画这一差异：想象等边三角形顶点上的三个反铁磁自旋，每对相邻自旋都希望彼此反向排列；无论怎么摆，至多只能满足两条边，第三条边必然冲突无法满足——这就是\textbf{几何阻挫}，它会导致系统存在大量能量相近的简并局域极小值（自旋玻璃行为）。
+
+对于一条\textbf{随机氨基酸序列}，不同的残基对倾向于形成互相冲突的空间接触，使得能量景观崎岖坎坷、布满深邃的局域陷阱（rough funnel，图~\ref{fig:ch03-frustration}b），多肽链极易卡死在错误折叠态中。相反，经过数十亿年自然选择的\textbf{天然蛋白质序列}遵循 Bryngelson 与 Wolynes（1987）提出的\term{最小阻挫原理}{principle of minimal frustration}：天然态中的绝大多数相互作用彼此协同、相互支持，大幅压低了天然态能量并削平了非天然陷阱，从而雕塑出一只整体光滑、仅带轻微凹凸的折叠漏斗（图~\ref{fig:ch03-frustration}a）。值得注意的是，进化塑造光滑漏斗的过程会在同源蛋白质序列中留下可观测的统计印记——这正是第 5 章共进化分析与 AlphaFold 预测的物理根基。
+
+\pbfig[0.78\linewidth]{figures/L03/L03_p76_f33.jpeg}{最小阻挫原理示意：（a）理想光滑折叠漏斗，多条路径迅速滑向天然态 $N$；（b）存在一定阻挫的粗糙漏斗，局域势阱会延缓折叠甚至诱发错误折叠（改引自 Dill \& Chan, 1997）。}{fig:ch03-frustration}
+
+为了检验“光滑漏斗”与“天然拓扑”究竟能解释多少真实折叠机制，物理学家提出了两类影响深远的极简模型：
+\begin{enumerate}
+  \item \textbf{G\={o} 模型（G\={o} Model，乡信广 1983）}：人为规定只有天然结构中相互接触的残基对之间存在吸引力，所有非天然接触仅具空间排斥或无吸引。该模型彻底移除了能量阻挫（完美光滑漏斗），仅保留天然态几何拓扑约束，却惊人地成功复现了众多真实蛋白质的折叠过渡态与路径！这证明\textbf{天然结构本身的接触拓扑很大程度上主导了折叠机制}。
+  \item \textbf{HP 格点模型（HP Lattice Model，Lau \& Dill 1989）}：将 $20$ 种氨基酸极简为两类字母——疏水 \texttt{H} 与极性 \texttt{P}——放置在二维或三维晶格上，每形成一对非序列近邻的 $\mathrm{H}-\mathrm{H}$ 空间接触记能量 $-1$。对短链而言，计算机可以精确枚举全部自回避构象，从而在无任何近似的前提下严格研究折叠热力学、简并度与设计性（designability）。
+\end{enumerate}
+
+\subsection[错误折叠、分子伴侣与淀粉样纤维（○拓展）]{错误折叠、分子伴侣与淀粉样纤维 \optread[拓展了解·非必考]}
+
+尽管自然选择将大多数天然蛋白的景观雕琢得相当光滑，但在细胞内极度拥挤的环境下（大分子总浓度高达 $200\text{--}400\,\mathrm{mg/mL}$），大尺寸、多结构域蛋白质在折叠途中仍可能短暂暴露出疏水片段，或落入粗糙漏斗的局域动力学陷阱而发生\term{错误折叠}{misfolding}。一旦多个尚未完全折叠的分子通过暴露的疏水区相互粘连，就会走向灾难性的\textbf{分子间聚集（aggregation）}。
+
+细胞演化出了精密的蛋白质质量控制系统，其中最核心的是\term{分子伴侣}{molecular chaperones}（如 Hsp70 家族与桶状纳米笼 GroEL/GroES）。从物理学上看，分子伴侣的作用极易被误解：
+\begin{examtip}[分子伴侣并不违背安芬森热力学假说]
+分子伴侣\textbf{绝不是}为底物提供三维折叠蓝图的“模板”，也不改变天然态是热力学自由能最低态的事实。它们扮演的是\textbf{动力学辅助者}的角色：通过暂时结合暴露的疏水片段或将单分子隔离在亲水纳米腔内（阻止分子间聚集），并在必要时消耗 ATP 将困在局域深阱中的错误折叠链重新拉回漏斗高处，给予其再次沿光滑漏斗正确折叠的机会。
+\end{examtip}
+
+当错误折叠与聚集逃脱细胞质量控制时，许多序列迥异的多肽链都能通过主链间广泛的氢键组装成高度有序的交叉 $\beta$ 片层纤维——\term{淀粉样纤维}{amyloid fibrils}（与阿尔茨海默病、帕金森病及朊病毒病密切相关）。在能量景观图景中，高浓度下的淀粉样纤维对应于多分子体系中一个比单体天然态还要深邃的\textbf{分子间自由能深阱}，只是正常生理条件下被极高的成核动力学能垒隔开。这也再次提醒我们：活细胞中的蛋白质稳态是热力学稳定性与动力学壁垒共同维系的精妙平衡。
+
+\begin{chaptersummary}
+\begin{enumerate}
+  \item \textbf{化学与几何骨架}：20 种标准氨基酸共享相同骨架、差异在侧链 $R$（核心二分：疏水 \texttt{A,V,L,I,M,F,W} vs.\ 极性/带电；特殊残基 \texttt{G,P,C}）；肽键呈刚性平面，主链构象由 $(\phi,\psi)$ 二面角序列刻画。
+  \item \textbf{统计热力学核心}：宏观态自由能 $F_A = E_A - T S_A = -\kBT\ln\sum_{\mathbf{x}\in A}\ee^{-E(\mathbf{x})/\kBT}$；恒压水溶液 $\Delta G_{\mathrm{fold}} = G_N - G_U \approx \Delta F_{\mathrm{fold}} < 0$ 有利于折叠。
+  \item \textbf{两态折叠必背公式}：
+  \[
+    K = \frac{[N]}{[U]} = \ee^{-\Delta G_{\mathrm{fold}}/\kBT}, \quad
+    f_N = \frac{K}{1+K}, \quad
+    f_U = \frac{1}{1+K}, \quad
+    T_m = \frac{\Delta H_{\mathrm{fold}}}{\Delta S_{\mathrm{fold}}} = \frac{\varepsilon}{\kB\ln\Omega}\;(\text{玩具模型}).
+  \]
+  \item \textbf{相互作用与边际稳定性}：水溶液中氢键与盐桥受水竞争和德拜屏蔽（$\lambda_{\mathrm{D}} \sim 1\,\mathrm{nm}$），净增益仅 $1\text{--}3\,\kBT$；\textbf{疏水效应}（释放有序水化壳增熵）是主要驱动力；数百 $\kBT$ 的有利作用与数百 $\kBT$ 的链构象熵罚几乎抵消，留下仅 $\sim 10\text{--}25\,\kBT$ 的\textbf{边际稳定性}。热容差 $\Delta C_p > 0$ 导致钟形稳定性曲线与冷/热变性。
+  \item \textbf{安芬森与莱文塔尔}：RNase A 复性与人工牛胰岛素合成证实序列决定天然态（热力学假说）；$3^{100}$ 构象的莱文塔尔悖论由\textbf{折叠漏斗}与\textbf{最小阻挫原理}破解。
+  \item \textbf{景观与动力学}：势能面 $E(\mathbf{x})$（$3N$ 维微观态，无熵）vs.\ 自由能面 $F(Q) = -\kBT\ln P(Q) + C$（宏观序参量，含熵与温度）；折叠速率 $k_f \approx k_0 \ee^{-\Delta F^\ddagger/\kBT}$ 受天然拓扑（相对接触序 RCO）调控。
+\end{enumerate}
+\end{chaptersummary}

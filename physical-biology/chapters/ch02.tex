@@ -1,0 +1,694 @@
+\chapter{复杂性、尺度估计与生物标度律}
+\label{ch:ch02}
+\chaptersubtitle{Complexity, Dimensional Reduction, Orders of Magnitude, and Biological Scaling Laws}
+
+\begin{chapteroverview}
+第 1 章从单个分子的能垒稳定性与宏大演化能量史切入，回答了“生命何以可能”。本章则将镜头推向\textbf{由成千上万相互作用部件组成的整体生命系统}以及\textbf{跨越十个数量级的时空尺度}，系统展开三大主题：
+\begin{enumerate}
+  \item \textbf{作为复杂系统的生命}：沿着金子邦彦（Kunihiko Kaneko）的“普遍生物学”纲领，探讨高维分子网络为何涌现出低维宏观规律（细菌生长律、演化涨落--响应关系），并借助吸引子景观、自组织临界与正负反馈阐释鲁棒性与可塑性的统一；
+  \item \textbf{跨越尺度的数量级估计}：以大肠杆菌（\textit{E. coli}）为“标准尺”建立细胞分子清单与时空直觉，运用量纲分析揭示扩散、分子马达、低雷诺数游泳（扇贝定理）与光学衍射极限的物理法则；
+  \item \textbf{生物标度律与体型天花板}：从伽利略平方--立方律出发，深入剖析克莱伯 $3/4$ 代谢标度律、WBE 分形输运网络模型及其当代学术争论，并定量求解陆地骨骼承重极限与海洋蓝鲸能量收支上限。
+\end{enumerate}
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 2 章常规考必会重点（方法 1：估算与量纲分析 + 概念题 1）]
+\begin{enumerate}
+  \item \textbf{分子数与浓度换算及典型尺度（直击标准样卷概念题 1）}：
+  \[
+    n = c V N_{\mathrm{A}}, \qquad N_{\mathrm{A}} \approx 6\times 10^{23}\,\mathrm{mol}^{-1}, \qquad 1\,\upmu\mathrm{m}^3 = 10^{-18}\,\mathrm{m}^3 = 10^{-15}\,\mathrm{L} = 1\,\mathrm{fL}.
+  \]
+  大肠杆菌（长 $\approx 2\,\upmu\mathrm{m}$、直径 $\approx 1\,\upmu\mathrm{m}$、体积 $\approx 1\,\mathrm{fL}$）内 $1$ 个分子 $\approx 1.7\,\mathrm{nM}$；浓度相同时分子数与体积成正比，分子数相同时体积越大浓度越低。典型尺寸：小分子 $\sim 1\,\mathrm{nm}$、蛋白质 $\sim 5\,\mathrm{nm}$、核糖体 $\sim 20\,\mathrm{nm}$、细菌 $\sim 1\,\upmu\mathrm{m}$、真核细胞 $\sim 10\text{--}20\,\upmu\mathrm{m}$。
+  \item \textbf{几何标度（平方--立方律）}：线尺度放大 $r$ 倍时，面积 $A \propto L^2$（$\times r^2$）、体积 $V \propto L^3$（$\times r^3$）、比表面积 $A/V \propto 1/L$（$\times 1/r$）。
+  \item \textbf{量纲分析三步法求低速球形黏滞阻力（直击标准样卷应用 1）}：列出 $[F]=MLT^{-2}$、$[R]=L$、$[v]=LT^{-1}$、$[\eta]=ML^{-1}T^{-1}$，设 $F = C\eta^a R^b v^c$，分别对比 $M,L,T$ 幂次得 $a=b=c=1$，即 $F = C\eta R v$（球体精确值 $C_{\mathrm{sphere}} = 6\pi$，$\zeta = 6\pi\eta R$）。\textbf{局限}：量纲分析不能给出无量纲常数 $C$，且须把所有相关量列全。
+  \item \textbf{扩散与定向输运}：Einstein 关系 $D = \kBT/\zeta = \kBT/(6\pi\eta R) \propto 1/R$；一维均方位移 $\langle x^2\rangle = 2Dt$、三维 $\langle r^2\rangle = 6Dt$（注意系数 $2$ 与 $6$）；扩散时间 $t_{\mathrm{diff}} \approx L^2/(2D)$（距离加倍时间 $\times 4$）vs.\ 马达时间 $t_{\mathrm{motor}} = L/v$（距离加倍时间 $\times 2$）。
+  \item \textbf{低雷诺数（$\mathrm{Re} = \rho v L/\eta \ll 1$）}：细胞尺度黏滞主导、无惯性滑行，速度由当前瞬时外力决定（$v = F/\zeta$），撤力即停。
+\end{enumerate}
+\end{mustknowbox}
+
+\section[作为复杂系统的生命：从高维网络到低维宏观律（○拓展）]{作为复杂系统的生命：从高维网络到低维宏观律 \optread[拓展了解·非必考]}
+
+\subsection[高维复杂性与低维涌现：普遍生物学纲领（○拓展）]{高维复杂性与低维涌现：普遍生物学纲领 \optread[拓展了解·非必考]}
+
+翻开生物化学代谢图谱，哪怕是最简单的细菌内部也交织着数千种酶催化反应、调控反馈与物质通量，宛如一张令人望而生畏的电路迷宫。然而，当我们把烧瓶中的大肠杆菌放进培养箱测量种群生长曲线时，它的宏观行为却惊人地简洁（图~\ref{fig:ch02_complex}a）：清晰地依次经历\textbf{迟滞期（lag phase）}、\textbf{指数生长期（exponential phase）}、\textbf{稳定期（stationary phase）}与\textbf{衰亡期（death phase）}。在指数生长期，成千上万个分子自由度的集体协同竟然被唯一一个宏观常数——\term{生长速率}{growth rate} $\lambda$——精准概括：
+\begin{equation}
+  N(t) = N_0\,\ee^{\lambda t}.
+  \label{eq:ch02_expgrowth}
+\end{equation}
+
+这引出了复杂系统生物学的核心之问：\textbf{为什么一个拥有数千甚至数万个分子自由度 $X_1, X_2, \dots, X_k$ 的活细胞，其宏观状态变化却往往塌缩到极少数“主模态（major mode）”$\mathbf{W}$ 上？}（图~\ref{fig:ch02_complex}b）这令物理学家立刻联想到经典热力学：一升气体包含 $10^{23}$ 个疯狂碰撞的分子，宏观上却仅需压强 $P$、体积 $V$、温度 $T$ 三个状态变量以及理想气体状态方程即可完整刻画。
+
+\pbfigpair{figures/L02/L02_p08_f03.jpeg}{细菌种群生长曲线：内部数千种生化反应在宏观上凝聚为迟滞、指数、稳定与衰亡四个清晰阶段}{figures/L02/L02_p09_f04.jpeg}{高维分子空间中的降维压缩：细胞状态沿极少数低维“主模态 $\mathbf{W}$”演化（Kaneko \& Furusawa, \textit{Annu. Rev. Biophys.} 2018）}{从微观高维网络到宏观低维描述的涌现（Emergence）。}{fig:ch02_complex}
+
+混沌与复杂系统物理学家金子邦彦（Kunihiko Kaneko）受少年时代科幻小说启发，毕生致力于建立一门\term{普遍生物学}{universal biology}。地球生命只是宇宙中唯一可观测的样本，带有大量演化历史上的偶然烙印；普遍生物学追问的则是：\textbf{不依赖于具体分子细节（如同热力学不依赖于具体气体种类），任何宇宙中的生命都必须遵循哪些普适规律？} 为弥补“只有一个地球样本”的局限，理论模型、人工合成细胞与实验室定向演化实验便充当了检验普适律的“第二样本”。
+
+对比薛定谔（1944）与金子邦彦（当代）的问题意识，可以看到物理生物学视野的演进：薛定谔追问的是\emph{单个遗传分子}如何抵御热噪声、局部有序如何不违背热力学第二定律；金子邦彦则将焦点从单个分子扩展到\emph{整个相互作用网络}——在分裂时，细胞必须整体复制其蛋白质、RNA 与代谢物组成，而不仅仅是复制 DNA。由此产生了一种全新的生命图景：
+
+\begin{definition}[宏观--微观一致性与作为“菜谱”的基因组]
+活细胞是一种\textbf{动态自维持状态}：微观层面的基因、蛋白质与代谢物通过反应网络共同生成宏观细胞态（代谢、生长、分裂）；反过来，宏观细胞态又为微观分子的合成与稀释设定边界条件。两个层级必须维持\term{宏观--微观一致性}{macro--micro consistency}。在这一视角下，基因组不像刻板的工程“蓝图”（blueprint），更像一份\textbf{“菜谱”（recipe）}——最终呈现的表型不仅取决于基因指令，更取决于分子间非线性相互作用、随机噪声以及环境条件。
+\end{definition}
+
+\subsection[细胞的“热力学”：细菌生长律与演化涨落--响应关系（○拓展）]{细胞的“热力学”：细菌生长律与演化涨落--响应关系 \optread[拓展了解·非必考]}
+
+正如热力学用极少数状态方程统摄各种气体，金子邦彦纲领试图在非平衡稳态生长的细胞中寻找关于生长与繁殖、涨落与响应、鲁棒性与适应性的普适定量关系。以下两个里程碑式实验定律生动展现了“细胞热力学”的力量。
+
+\paragraph{定律一：细菌生长律（Scott 等，\textit{Science} 2010）。} 在不同营养品质的培养基中培养大肠杆菌，测量稳态指数生长速率 $\lambda$ 与核糖体蛋白占细胞总蛋白的质量分数 $\phi_R$。实验发现，无论改变何种碳源，两者都呈现极其规整的线性关系（图~\ref{fig:ch02_growthlaw}）。其物理根源一目了然：核糖体是制造细胞内\emph{所有}蛋白质（包括核糖体自身）的机器，细胞要想长得更快，就必须把更大比例的蛋白质组预算投入到核糖体生产线上。
+
+\begin{keyformula}[细菌核糖体分配生长律（Scott et al., 2010）]
+在营养限制的稳态指数生长期，核糖体蛋白质量分数 $\phi_R$ 随生长速率 $\lambda$ 呈线性增长：
+\begin{equation}
+  \phi_R = \phi_R^{(0)} + \frac{\lambda}{\kappa_t},
+  \label{eq:ch02_growthlaw}
+\end{equation}
+其中 $\phi_R^{(0)}$ 为生长趋近于零时的核糖体储备基线，$\kappa_t$ 表征核糖体的有效翻译延伸能力（单位与生长速率 $\lambda$ 相同，为 $\mathrm{h}^{-1}$）。
+\end{keyformula}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.62\linewidth,
+      height=4.8cm,
+      xlabel={生长速率 $\lambda\;(\mathrm{h}^{-1})$},
+      ylabel={核糖体蛋白质量分数 $\phi_R$},
+      xmin=0, xmax=2.1,
+      ymin=0, ymax=0.45,
+      xtick={0,0.5,1.0,1.5,2.0},
+      ytick={0,0.1,0.2,0.3,0.4},
+      grid=major,
+      grid style={dashed, pbRule},
+      axis line style={pbNavy, thick},
+      label style={font=\sffamily\small, color=pbText},
+      tick label style={font=\small},
+    ]
+      % Linear trend phi_R = 0.08 + 0.16 * lambda
+      \addplot[very thick, pbTeal, domain=0.15:1.95] {0.075 + 0.165*x};
+      % Schematic data points
+      \addplot[only marks, mark=*, mark size=2.3pt, color=pbNavy] coordinates {
+        (0.25, 0.115) (0.50, 0.162) (0.78, 0.200) (1.05, 0.252) (1.35, 0.295) (1.65, 0.348) (1.88, 0.386)
+      };
+      % Intercept annotation
+      \draw[dashed, pbSlate] (axis cs:0,0.075) -- (axis cs:0.45,0.075);
+      \node[anchor=west, font=\footnotesize\sffamily, pbAmber] at (axis cs:0.06, 0.042) {基线 $\phi_R^{(0)}$};
+      % Slope annotation
+      \draw[->, thick, pbIndigo] (axis cs:0.85, 0.36) -- (axis cs:1.45, 0.36) node[midway, above, font=\footnotesize\sffamily, pbIndigo] {营养改善 $\to$};
+      \node[anchor=west, font=\footnotesize\sffamily, pbTeal] at (axis cs:1.05, 0.14) {$\phi_R = \phi_R^{(0)} + \lambda/\kappa_t$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{大肠杆菌在营养变化下的线性生长律示意图（据 Scott 等，\textit{Science} 2010）。核糖体蛋白占比 $\phi_R$ 与生长速率 $\lambda$ 呈线性关系，体现细胞资源分配的宏观普适约束。}
+  \label{fig:ch02_growthlaw}
+\end{figure}
+
+\paragraph{定律二：涨落--响应关系与演化速度（Sato, Ito, Yomo \& Kaneko, \textit{PNAS} 2003）。} 先看一个统计力学中的经典预备知识——浸在热浴中的一根劲度系数为 $k$ 的弹簧：
+\begin{itemize}
+  \item \textbf{自发涨落}：由能量均分定理 $\frac{1}{2}k\langle \delta x^2 \rangle = \frac{1}{2}\kBT$，弹簧越软（$k$ 越小），热涨落越大：$\langle \delta x^2 \rangle = \kBT / k$；
+  \item \textbf{外力响应}：施加微小外力 $F$，平衡伸长量为 $\Delta x = F/k$。消去劲度系数 $k$，即得平衡态\term{涨落--耗散关系}{fluctuation--dissipation relation}：
+  \begin{equation}
+    \Delta x = \frac{\langle \delta x^2 \rangle}{\kBT}\,F.
+    \label{eq:ch02_fdr}
+  \end{equation}
+\end{itemize}
+物理直觉极为深刻：\textbf{一根自发抖动越剧烈的弹簧，被外力一推时变形也越大。}
+
+惊人的是，这一关系在远离平衡的生物演化中竟然存在直接对应！Sato 与金子邦彦等人在实验室中对基因型完全相同的克隆细菌施加选择压力（调节参数 $a$），测量荧光表型 $x$ 的群体均值演化速率 $\Delta\langle x \rangle / \Delta a$，并与同代无性克隆群体内由于基因表达噪声引起的表型方差 $\mathrm{Var}(x)$ 进行对比。实验结果发现，\textbf{表型涨落方差越大的性状，在自然选择下的演化速率也越快}：
+\begin{equation}
+  \frac{\Delta \langle x \rangle}{\Delta a} \propto \mathrm{Var}(x).
+  \label{eq:ch02_evo_fdr}
+\end{equation}
+这一发现彻底颠覆了“生物噪声纯属有害干扰”的传统观念——\textbf{涨落（噪声）与可演化性（响应能力）同根同源，噪声本身正是生命适应与演化的原材料。}
+
+\FloatBarrier
+
+\section[吸引子、鲁棒性与可塑性、临界态与反馈调控（○拓展）]{吸引子、鲁棒性与可塑性、临界态与反馈调控 \optread[拓展了解·非必考]}
+
+\subsection[鲁棒性与可塑性的统一：吸引子景观（○拓展）]{鲁棒性与可塑性的统一：吸引子景观 \optread[拓展了解·非必考]}
+
+生命系统面临着一对看似水火不容的矛盾需求：一方面，细胞必须具备\term{鲁棒性}{robustness}，在分子热噪声、基因突变和微小环境波动下稳稳守住正常的生理功能；另一方面，细胞又必须具备\term{可塑性}{plasticity}，在发育信号到来或环境剧变时迅速切换状态、分化出截然不同的细胞类型。同一套分子相互作用网络，如何同时做到“稳如磐石”又“灵动应变”？
+
+非线性动力学中的\term{吸引子}{attractor}概念优雅地化解了这一矛盾。想象一颗小球在起伏的势能山谷中滚动，小球的位置代表细胞的高维状态（基因表达谱）：
+\begin{itemize}
+  \item \textbf{鲁棒性}：小球一旦滚入某个山谷底部（吸引子），施加微小的随机踢动（分子噪声）后，它总会自动滚回谷底；
+  \item \textbf{可塑性}：若遭遇足够强烈的发育信号（跨过山脊势垒），或环境变化导致整个地形发生倾斜，小球就会跃迁进入另一个全新的山谷（另一细胞状态）。
+\end{itemize}
+
+早在 1957 年，发育生物学家康拉德·沃丁顿（Conrad H. Waddington）就以极其形象的\term{沃丁顿表观遗传景观}{Waddington's landscape}描绘了细胞命运决定（图~\ref{fig:ch02_waddington}a）：全能干细胞犹如山顶的小球，随着发育滚落，依次经过分岔山谷，最终落定为神经细胞、肌肉细胞或上皮细胞等稳定终末态——\textbf{同一套基因组，却对应着多个共存的稳定吸引子！} 在现代动力系统分类中（图~\ref{fig:ch02_waddington}b），生物吸引子既可以是收敛到定常浓度的\textbf{点吸引子}（point attractor），也可以是持续振荡的\textbf{周期吸引子}（periodic attractor，如昼夜节律生物钟、细胞分裂周期）；而大扰动或随机涨落则可诱导系统在吸引子之间发生状态切换。
+
+\pbfigpair{figures/L02/L02_p21_f07.jpeg}{沃丁顿表观遗传景观（据 Waddington, 1957）：干细胞 O 沿发育分岔滚落至不同谷底（细胞类型 A1、A2、B1、B2），同一基因组编码多重稳定吸引子}{figures/L02/L02_p22_f08.jpeg}{动力系统吸引子的基本行为（引自 \textit{Nature Reviews Genetics}）：点吸引子与周期吸引子的鲁棒回归、大扰动或随机噪声驱动的吸引子跃迁}{吸引子景观如何将生物系统的鲁棒性与可塑性统一起来。}{fig:ch02_waddington}
+
+在跨越数亿年的演化时间尺度上，生物发育程序的鲁棒性则体现在\textbf{模块化（modularity）}与\textbf{深度保守的核心调控网络}之中。最经典的例证莫过于决定动物从头到尾身体轴线蓝图的\textbf{Hox 基因簇}（图~\ref{fig:ch02_hox}）：从线虫、果蝇、文昌鱼到小鼠与人类，尽管外部形态千差万别，Hox 基因不仅高度同源，甚至在染色体上的排列顺序都与它们在胚胎前后轴上的表达空间顺序严格对应（共线性）。演化发育生物学（evo-devo）表明，正是依托模块化、基因冗余（例如脊椎动物 HoxA--D 四拷贝复制）与反馈调控，生命才能在稳固保住核心身体构架的同时，演化出万千姿彩的物种多样性。
+
+\pbfig[0.74\linewidth]{figures/L02/L02_p23_f09.jpeg}{演化时间尺度上的鲁棒性：Hox 基因簇在线虫、果蝇、文昌鱼以及小鼠与人类中的高度保守性与前后轴共线性排列。}{fig:ch02_hox}
+
+\subsection[相变、临界性与自组织临界（○拓展）]{相变、临界性与自组织临界 \optread[拓展了解·非必考]}
+
+物理系统中存在另一类同时兼具“宏观有序”与“极致灵敏”的奇异状态——\term{临界点}{critical point}。以铁磁体为例，温度低于居里温度 $T_c$ 时原子自旋整齐排列呈现宏观磁性，高于 $T_c$ 时热运动摧毁秩序变为顺磁态；水与水蒸气也在 $374\,^\circ\mathrm{C}$ 的临界点处失去相界。恰好处于临界点 $T = T_c$ 时，系统展现出三大标志性物理特征：
+\begin{enumerate}
+  \item \textbf{巨幅涨落}与\textbf{发散的响应率}（微小外场即可撬动全局改变）；
+  \item \textbf{无标度（scale-free）长程关联}：关联长度发散至整个系统尺寸，局部扰动可瞬间传遍全局；
+  \item 涨落尺度与事件大小服从\textbf{幂律分布（power-law distribution）}，不存在单一特征尺度。
+\end{enumerate}
+
+令人惊叹的是，自然界许多鲜活的生命集体展现出仿佛“自带临界性”的壮观景象。2010 年，意大利物理学家 Cavagna 与乔治·帕里西（Giorgio Parisi，2021 年诺贝尔物理学奖得主）团队在罗马暮色中对数千只椋鸟组成的庞大鸟群进行了高速三维追踪（图~\ref{fig:ch02_starling}）。数据分析表明，鸟群中并无“领头鸟”，但任意两只相距甚远的椋鸟其速度涨落依然高度相关，关联长度随鸟群整体尺寸线性增长——这正是典型的\term{无标度关联}{scale-free correlation}！一旦边缘有几只鸟发现鹰隼并转向，转向波几乎无衰减地瞬间席卷整个鸟群。
+
+\pbfig[0.64\linewidth]{figures/L02/L02_p25_f10.jpeg}{罗马黄昏的椋鸟群（Starling flock）。三维轨迹重建揭示，鸟群的涨落关联长度与整个鸟群尺寸成正比，呈现出无领头者的无标度临界集体响应（Cavagna 等，\textit{PNAS} 2010）。}{fig:ch02_starling}
+
+普通物理系统的相变需要实验员精细调节温度或压强才能正好停在 $T_c$，生物系统没人去拧旋钮，何以接近临界态？1987 年，Per Bak、汤超（Chao Tang）与 Kurt Wiesenfeld 提出了著名的\term{自组织临界}{self-organized criticality, SOC}沙堆模型：一粒一粒缓慢向平面撒沙，沙堆坡度不断变陡直到临界休止角；此后继续撒沙，系统自发触发各种规模的“雪崩”，其大小分布严格服从幂律——系统无需外部微调便自行演化并停留在临界态边缘。此后二十余年间，人们在跨越微观到宏观的众多生物系统中都观测到了疑似临界信号：体外皮层神经元雪崩（Beggs \& Plenz, 2003）、人脑功能磁共振网络（Haimovici 等，2013）、飞虫群（Attanasi 等，2014）、椋鸟群，乃至单个蛋白质分子的天然构象动力学关联（Tang 等，\textit{PRL} 2017）。
+
+\begin{examtip}[对“生物临界假说”的审慎科学态度（Mora \& Bialek, 2011）]
+“生命系统是否普遍处于临界态”固然极具魅力（既有序鲁棒又极度灵敏，且信息可全域通达），但物理学训练要求我们保持清醒与克制：
+\begin{itemize}
+  \item 实验数据在双对数图上呈现近似直线（幂律），\textbf{绝不自动构成临界性的充分证明}——许多非临界随机机制也能产生近似幂律；
+  \item 生物系统总是有限尺寸且观测跨越的数量级有限，有限尺度效应极易造成误判；
+  \item 生物体究竟通过何种具体演化或调控机制把自己“调谐”到临界点，至今仍是活跃的开放前沿。
+\end{itemize}
+\end{examtip}
+
+\subsection[反馈调控：放大与稳态（○拓展）]{反馈调控：放大与稳态 \optread[拓展了解·非必考]}
+
+除了吸引子与临界态，\term{反馈回路}{feedback loop}是复杂生命网络调控动态行为的另一块基石：
+\begin{itemize}
+  \item \textbf{正反馈（Positive feedback）}：放大初始微小变化，驱动系统快速切换或走向失控（例如气候系统中的冰--反照率正反馈：降温 $\to$ 冰雪覆盖扩大 $\to$ 反射更多太阳光 $\to$ 进一步剧烈降温，图~\ref{fig:ch02_feedback}a；细胞中的双稳态基因开关与动作电位爆发亦由正反馈驱动）；
+  \item \textbf{负反馈（Negative feedback）}：抑制偏离、维持\term{稳态}{homeostasis}。一个极具启发性的生态物理寓言是 Watson 与 Lovelock（1983）提出的\textbf{雏菊世界（Daisyworld）}（图~\ref{fig:ch02_feedback}b）：设想一颗行星表面只生长吸收阳光的黑雏菊与反射阳光的白雏菊。当太阳亮度缓慢增强时，更耐热且反光率高的白雏菊占据优势，反射掉多余太阳辐射，从而在极大太阳光度范围内把行星温度自动稳定在适宜生命生存的平台期！这直观展示了生命集体反馈如何调控自身所处的环境（盖亚假说，Gaia hypothesis）。
+\end{itemize}
+
+\pbfigpair{figures/L02/L02_p29_f18.jpeg}{正反馈示例：冰--反照率循环不断放大初始降温扰动}{figures/L02/L02_p29_f19.jpeg}{负反馈示例：雏菊世界（Watson \& Lovelock, 1983）通过黑白雏菊覆盖率消长，在太阳光度上升时将行星温度稳定在平坦平台}{正反馈放大信号与负反馈维持稳态的对比。}{fig:ch02_feedback}
+
+\FloatBarrier
+
+\section[跨越尺度的生物学：数量级估计与“标准尺”（★必会）]{跨越尺度的生物学：数量级估计与“标准尺” \mustknow[必会·方法1]}
+
+\subsection[大肠杆菌“标准尺”与细胞分子清单（★必会）]{大肠杆菌“标准尺”与细胞分子清单 \mustknow[必会·概念题1]}
+
+从 $0.1\,\mathrm{nm}$ 的原子到 $1\,\mathrm{m}$ 的人体，生命现象跨越整整\textbf{十个空间数量级}。物理学家研究陌生复杂系统时，第一件武器往往不是写下庞大的微分方程组，而是做\textbf{数量级估计（order-of-magnitude estimation）}：一个误差在 $2\text{--}3$ 倍以内的粗略估算，往往就足以决定究竟是哪一种物理机制主导局面——例如，一个蛋白能否在细胞周期内扩散到目的地？细胞内是否有足够拷贝数的转录因子？
+
+遵循 \textit{Physical Biology of the Cell} 的经典策略，我们选定研究最透彻的模式生物——\textbf{大肠杆菌（\textit{E. coli}）}——作为衡量整个微观生物世界的\textbf{“标准尺”}（图~\ref{fig:ch02_ecoli}）。
+
+\pbfig[0.44\linewidth]{figures/L02/L02_p34_f21.jpeg}{微观生物世界的“标准尺”：大肠杆菌（引自 PBoC 第 2 版图 2.1）。(A) 表面密布菌毛（pili）与鞭毛（flagella）；(B) 透射电镜截面显示致密的拟核 DNA；(C) 理想化胶囊几何模型：总长约 $2\,\upmu\mathrm{m}$，直径约 $1\,\upmu\mathrm{m}$。}{fig:ch02_ecoli}
+
+大肠杆菌的标准几何与物理参数应当熟记于心：长度 $\approx 2\,\upmu\mathrm{m}$，直径 $\approx 1\,\upmu\mathrm{m}$，体积 $\approx 1\,\upmu\mathrm{m}^3 = 10^{-15}\,\mathrm{L} = 1\,\mathrm{fL}$（飞升），按水的密度估算总质量 $m \approx 1\,\mathrm{pg} = 10^{-12}\,\mathrm{g}$（其中约 $70\%$ 为水、$30\%$ 为干重），在适宜条件下每 $20\text{--}60\,\mathrm{min}$ 分裂一次。细胞内的所有分子大军由一套极简的“化学字母表”（20 种氨基酸、4 种核苷酸、少数脂质与糖类）搭建而成：共价键（$\sim 100\,\kBT$）锁住聚合物序列，非共价弱作用（$\sim 1\text{--}10\,\kBT$）驱动折叠与组装。尽管一根 300 残基的蛋白质拥有 $20^{300} = 10^{300\log_{10} 20} \approx 10^{390}$ 种可能序列（远超可观测宇宙约 $10^{80}$ 个原子的总数），物理折叠约束与演化筛选却让天然蛋白汇聚到仅有约 $10^3$ 种典型空间折叠构型！
+
+\begin{table}[htbp]
+  \centering
+  \caption{物理生物学中必须熟记的典型分子与细胞尺度及质量（$1\,\mathrm{Da} \approx \SI{1.66e-24}{g}$）}
+  \label{tab:ch02_sizes}
+  \renewcommand{\arraystretch}{1.16}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    生物对象 & 典型质量 & 典型线性尺度 \\
+    \midrule
+    水分子（$\mathrm{H_2O}$） & $18\,\mathrm{Da}$ & $0.3\,\mathrm{nm}$ \\
+    氨基酸（平均） & $\sim 110\,\mathrm{Da}$ & $\sim 0.5\,\mathrm{nm}$ \\
+    典型蛋白质（$\sim 300\,\mathrm{aa}$） & $\sim 30\,\mathrm{kDa}\;(\SI{5e-20}{g})$ & $\sim 5\,\mathrm{nm}$ \\
+    核糖体（70S） & $\sim 2.5\,\mathrm{MDa}$ & $\sim 20\,\mathrm{nm}$ \\
+    病毒衣壳 & 数至数十 $\mathrm{MDa}$ & $30\text{--}100\,\mathrm{nm}$ \\
+    大肠杆菌（\textit{E. coli}） & $\sim 1\,\mathrm{pg}$ & $1\text{--}2\,\upmu\mathrm{m}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+根据表~\ref{tab:ch02_sizes}，一个大肠杆菌细胞内约含\textbf{数百万（$\sim 3 \times 10^6$）个蛋白质分子}与\textbf{数百亿个水分子}。尤为关键的是，细胞质绝非稀薄水溶液，而是极度拥挤的“分子浓汤”：大分子浓度高达 $\sim \SI{300}{g/L}$，占据了 $20\%\text{--}30\%$ 的体积，相邻蛋白质之间的平均间距仅有几个纳米（约等于一个蛋白质自身的直径）！这种\term{大分子拥挤}{macromolecular crowding}不仅显著拖慢胞内扩散，还通过第 1 章讨论的排空力增强分子结合。
+
+由大肠杆菌的标准体积 $V = \SI{1}{fL} = 10^{-15}\,\mathrm{L}$，立即导出一条在单细胞定量分析中极其好用的换算口诀：
+\begin{keyformula}[“一分子 $\approx 1\,\mathrm{nM}$”换算律]
+在 $V = \SI{1}{fL} = 10^{-15}\,\mathrm{L}$ 的大肠杆菌体积内，\textbf{单个分子}对应的摩尔浓度为
+\begin{equation}
+  c_1 = \frac{1}{N_{\mathrm{A}} V}
+  = \frac{1}{6.02 \times 10^{23}\,\mathrm{mol^{-1}} \times 10^{-15}\,\mathrm{L}}
+  \approx 1.66 \times 10^{-9}\,\mathrm{M} \approx 1.7\,\mathrm{nM} \sim 1\,\mathrm{nM}.
+  \label{eq:ch02_1nM}
+\end{equation}
+因此：10 个拷贝的调控蛋白 $\approx 10\,\mathrm{nM}$；$10^6$ 个拷贝的小分子代谢物 $\approx 1\,\mathrm{mM}$。
+\end{keyformula}
+
+\subsection[细胞尺度估算实战：课堂核心习题精讲（★必会）]{细胞尺度估算实战：课堂核心习题精讲 \mustknow[必会·估算实战]}
+
+下面四道课堂练习全面锤炼运用标准尺进行几何、质量、基因组与结合平衡估算的功底。
+
+\begin{examplebox}[单分子浓度与靶位点结合占据率（课堂练习 / HW1 复习 2.5）]
+\prob 某转录因子与大肠杆菌 DNA 上特异结合位点的解离常数 $K_d \approx 1\,\mathrm{nM}$。设胞内自由配体浓度为 $c$，单结合位点的平衡占据概率由朗缪尔（Langmuir）公式 $\theta = c/(c + K_d)$ 给出。若细胞内仅有\textbf{1 个拷贝}的该转录因子，它是否已经足以产生显著的调控作用？
+
+\sol 由式~\eqref{eq:ch02_1nM}，在大肠杆菌体积 $V = \SI{1}{fL}$ 中，仅 1 个拷贝对应的有效浓度就高达 $c \approx 1.7\,\mathrm{nM}$。代入结合占据率公式（暂忽略 DNA 非特异吸附以及唯一分子结合后自由浓度消耗的有限粒子效应）：
+\begin{equation*}
+  \theta = \frac{c}{c + K_d} \approx \frac{1.7\,\mathrm{nM}}{1.7\,\mathrm{nM} + 1\,\mathrm{nM}} \approx 0.63 \approx 0.6.
+\end{equation*}
+可见，即便整个细胞里只有\textbf{区区一个分子}，它在超过一半的时间里也能占据靶标位点！
+
+\takeaway 细菌体积微小到惊人的程度，以至于低拷贝数（$1\text{--}10$ 个分子）就已经达到纳摩尔级高浓度——这也正是基因表达中单分子随机噪声如此显著的物理根源。
+\end{examplebox}
+
+\begin{examplebox}[重新审视大肠杆菌的质量估算误差（课堂练习 / PBoC 2.1）]
+\prob 此前我们假设大肠杆菌密度等于水（$\rho_w$）来估算其质量。实际上，细胞内生物大分子的密度约为水的 $1.3$ 倍（$1.3\rho_w$）。设细胞真实总质量 $M$ 中有 $2/3$ 是水、$1/3$ 是大分子。
+请先凭直觉判断：用水的密度近似计算质量，误差更接近 $1\%$、$10\%$ 还是 $30\%$？再通过严格推导算出百分比误差。
+
+\sol
+\textbf{物理直觉：} 只有 $1/3$ 的质量密度偏离水，且偏离幅度为 $0.3/1.3 \approx 23\%$，故总误差量级应为 $\frac{1}{3} \times \frac{0.3}{1.3} \approx 8\%$，显然最接近 $10\%$。
+
+\textbf{定量推导：} 设细胞真实总质量为 $M$，则水的质量为 $\frac{2}{3}M$，大分子的质量为 $\frac{1}{3}M$。假设体积可加，细胞真实体积 $V$ 为
+\begin{equation*}
+  V = \frac{2M/3}{\rho_w} + \frac{M/3}{1.3\rho_w}
+  = \frac{M}{\rho_w}\left(\frac{2}{3} + \frac{1}{3.9}\right)
+  = \frac{M}{\rho_w}(0.6667 + 0.2564)
+  = 0.9231\,\frac{M}{\rho_w}.
+\end{equation*}
+反解出给定测得体积 $V$ 时的真实质量 $M$，并与朴素水密度估算值 $M' = \rho_w V$ 对比：
+\begin{equation*}
+  M = \frac{1}{0.9231}\,\rho_w V \approx 1.083\,\rho_w V = 1.083\,M'.
+\end{equation*}
+因此，若以真实质量 $M$ 为基准，朴素估算 $M'$ 偏低了
+\begin{equation*}
+  \frac{M - M'}{M} = 1 - 0.9231 = 7.7\% \approx 8\%;
+\end{equation*}
+若以朴素估算 $M'$ 为基准，真实质量则比其高出 $(M - M')/M' = 8.3\%$。两者同在约 $8\%$ 左右。
+
+\takeaway 两个核心要点：(1) 体积由质量除以密度相加（不可把密度直接按质量分数加权平均——那是常见陷阱！正确平均的是\textbf{比容} $1/\rho$）；(2) 在物理生物学的数量级估算中，$8\%$ 的修正完全可以忽略，水密度近似非常可靠。
+\end{examplebox}
+
+\begin{examplebox}[微生物：人体内“看不见的多数”？（课堂练习 / PBoC 2.3）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 根据大肠杆菌“标准尺”几何尺寸（总长 $2\,\upmu\mathrm{m}$、直径 $1\,\upmu\mathrm{m}$），推导其表面积 $A \approx 6\,\upmu\mathrm{m}^2$、体积 $V \approx 1\,\upmu\mathrm{m}^3$，用飞升（$\mathrm{fL}$）表示体积并估算其质量。
+  \item 假设人体大肠内栖息着约 $2\text{--}3\,\mathrm{kg}$ 细菌，估算人体内细菌总数；再估算人体自身细胞总数，并将两者对比。
+\end{enumerate}
+
+\sol
+\textbf{(a) 胶囊几何估算：} 将大肠杆菌建模为长为 $L_c = 1\,\upmu\mathrm{m}$、半径 $r = 0.5\,\upmu\mathrm{m}$ 的圆柱体，两端各扣一个半径为 $r = 0.5\,\upmu\mathrm{m}$ 的半球帽（总长 $L_c + 2r = 2\,\upmu\mathrm{m}$）。两个半球恰好拼成完整球体，因此
+\begin{align*}
+  V &= \pi r^2 L_c + \frac{4}{3}\pi r^3
+  = \pi(0.5)^2(1) + \frac{4}{3}\pi(0.5)^3
+  = 0.785 + 0.524 \approx 1.31\,\upmu\mathrm{m}^3 \sim 1\,\upmu\mathrm{m}^3, \\
+  A &= 2\pi r L_c + 4\pi r^2
+  = 2\pi(0.5)(1) + 4\pi(0.5)^2
+  = \pi + \pi \approx 6.28\,\upmu\mathrm{m}^2 \approx 6\,\upmu\mathrm{m}^2.
+\end{align*}
+单位换算：$1\,\upmu\mathrm{m}^3 = (10^{-6}\,\mathrm{m})^3 = 10^{-18}\,\mathrm{m}^3 = 10^{-15}\,\mathrm{L} = 1\,\mathrm{fL}$。按水的密度 $\rho_w = 10^3\,\mathrm{kg/m^3}$，单个细菌质量为 $m \approx \rho_w V \approx 10^3 \times 10^{-18}\,\mathrm{kg} = 10^{-15}\,\mathrm{kg} = 10^{-12}\,\mathrm{g} = 1\,\mathrm{pg}$。
+
+\textbf{(b) 肠道细菌与人体细胞数目对比：} 按题目给定的 $2.5\,\mathrm{kg}$ 肠道细菌总重估算，细菌数量为
+\begin{equation*}
+  N_{\mathrm{bac}} \approx \frac{2.5\,\mathrm{kg}}{10^{-15}\,\mathrm{kg}} = 2.5 \times 10^{15}.
+\end{equation*}
+对于体重约 $70\,\mathrm{kg}$ 的成年人，典型真核细胞体积约为 $V_{\mathrm{euk}} \approx 2000\text{--}10\,000\,\upmu\mathrm{m}^3$（对应单个细胞质量 $m_{\mathrm{euk}} \approx 2\text{--}10\,\mathrm{ng} = (2\text{--}10) \times 10^{-12}\,\mathrm{kg}$），由此估算人体细胞总数为
+\begin{equation*}
+  N_{\mathrm{human}} \approx \frac{70\,\mathrm{kg}}{(2\text{--}10)\times 10^{-12}\,\mathrm{kg}}
+  \approx (0.7\text{--}3.5) \times 10^{13}.
+\end{equation*}
+在题设前提下，细菌数（$\sim 10^{15}$）大约是人体细胞数（$\sim 10^{13}$）的 $10\text{--}100$ 倍。
+
+\takeaway \textbf{重要文献订正（科学估算必须不断对照实测！）：} 2016 年，Sender、Fuchs 与 Milo 在 \textit{PLoS Biology} 上发表了颠覆性的重估研究，指出此前教科书流传的“$10:1$”乃基于过时的 $2\text{--}3\,\mathrm{kg}$ 粗估；实际上人体结肠内的细菌总质量仅约 $\SI{0.2}{kg}$，对应约 $3.8 \times 10^{13}$ 个细菌；而人体自身细胞约为 $3.0 \times 10^{13}$ 个（其中约 $84\%$ 是体积远小于“典型真核细胞”的红细胞，仅约 $100\,\upmu\mathrm{m}^3$）。因此，人体内细菌与人类细胞的真实比例接近 $1:1$！
+\end{examplebox}
+
+\pbfig[0.45\linewidth]{figures/L02/L02_p46_f30.jpeg}{裂解的大肠杆菌及其喷涌而出的环状基因组 DNA 电子显微图。长达 $1.6\,\mathrm{mm}$ 的 DNA 双链被折叠压缩进仅 $2\,\upmu\mathrm{m}$ 长的细菌体内，压缩比高达约 $800$ 倍。}{fig:ch02_dna_spill}
+
+\begin{examplebox}[数字里的遗传学：大肠杆菌基因组定量剖析（课堂练习 / PBoC 4.3）]
+\prob 已知大肠杆菌的基因组 DNA 分子量为 $3.1 \times 10^9\,\mathrm{Da}$，每个碱基对（bp）平均重 $660\,\mathrm{Da}$、沿螺旋轴延伸 $0.34\,\mathrm{nm}$；每 3 个碱基（一个密码子）编码 1 个氨基酸。取 $1\,\mathrm{Da} = \SI{1.66e-24}{g}$，细胞总重 $\SI{1}{pg}$（干重 $\SI{0.3}{pg}$）。
+\begin{enumerate}[label=(\alph*)]
+  \item 基因组 DNA 占大肠杆菌总质量与干重的百分比各是多少？
+  \item 将整条 DNA 拉直后有多长？与细菌体长相比如何？（参见图~\ref{fig:ch02_dna_spill}）
+  \item 若典型蛋白质含 300 个氨基酸，该基因组至多能编码多少种蛋白质？
+  \item 设想某颗外星球生命的密码子由 2 个碱基组成（仍取 4 种碱基），至多可编码多少种氨基酸？
+\end{enumerate}
+
+\sol
+\textbf{(a) 基因组质量占比：} 单套基因组的绝对质量为
+\begin{equation*}
+  m_{\mathrm{DNA}} = 3.1 \times 10^9 \times 1.66 \times 10^{-24}\,\mathrm{g} \approx 5.15 \times 10^{-15}\,\mathrm{g} \approx 5 \times 10^{-15}\,\mathrm{g}.
+\end{equation*}
+占细胞总质量（$10^{-12}\,\mathrm{g}$）的比例为 $\dfrac{5.15 \times 10^{-15}}{10^{-12}} \approx 0.5\%$；占细胞干重（$3 \times 10^{-13}\,\mathrm{g}$）的比例为 $\dfrac{5.15 \times 10^{-15}}{3 \times 10^{-13}} \approx 1.7\%$。（注：快速生长期的大肠杆菌通常正在复制 DNA，平均含约 2 套基因组拷贝，因此实测干重占比约 $3.1\%$，与估算吻合。）
+
+\textbf{(b) DNA 总长度与压缩比：} 基因组碱基对总数为
+\begin{equation*}
+  N_{\mathrm{bp}} = \frac{3.1 \times 10^9\,\mathrm{Da}}{660\,\mathrm{Da/bp}} \approx 4.7 \times 10^6\,\mathrm{bp}.
+\end{equation*}
+拉直后的总轮廓长度为
+\begin{equation*}
+  L_{\mathrm{DNA}} = 4.7 \times 10^6 \times 0.34\,\mathrm{nm} \approx 1.6 \times 10^6\,\mathrm{nm} = 1.6\,\mathrm{mm}.
+\end{equation*}
+与 $2\,\upmu\mathrm{m}$ 长的细菌相比，DNA 长度竟是细胞体长的 $1600 / 2 = \mathbf{800}$ 倍！这解释了为什么原核细胞必须借助超螺旋与拟核相关蛋白将 DNA 高度压缩。
+
+\textbf{(c) 最大可编码蛋白质数目：} 编码一个 300 氨基酸的蛋白需要 $3 \times 300 = 900\,\mathrm{bp}$，故上限为
+\begin{equation*}
+  N_{\mathrm{prot}}^{\max} = \frac{4.7 \times 10^6}{900} \approx 5.2 \times 10^3 \approx 5000\text{ 种}.
+\end{equation*}
+实测大肠杆菌拥有约 $4300$ 个蛋白编码基因，意味着细菌基因组极其紧凑，编码区比例高达约 $88\%$（与人类基因组仅约 $1.5\%$ 为编码区形成鲜明反差）。
+
+\textbf{(d) 外星二联体密码：} 每位有 4 种碱基，长度为 2 的密码子共有 $4^2 = 16$ 种。因此至多可编码 $16$ 种氨基酸——若至少保留 1 个密码子作为翻译终止信号，则至多编码 $15$ 种氨基酸。这再次印证了第 1 章关于地球生命为何必须采用三联体密码（$4^3 = 64 \ge 21$）的计数论证。
+
+\takeaway 只需四步初等乘除，我们就从分子量一路推演出细胞 DNA 的毫米级惊人长度、压缩需求与基因数量上限。
+\end{examplebox}
+
+\begin{examplebox}[数量级估算：细胞需要多少个离子泵与 ATP 消耗（总复习第一讲 \S 2）]
+\prob 假设每秒约有 $6\times 10^5$ 个同种离子漏入细胞。单个离子泵峰值工作时每秒完成约 $50$ 个循环，每个循环排出 $3$ 个该离子并消耗 $1$ 个 ATP。若要维持细胞内该离子总数稳态不变：
+\begin{enumerate}[label=(\alph*)]
+  \item 所有泵全速工作时，至少需要多少个离子泵？若每个泵平均只有一半时间在工作，约需要多少个泵？
+  \item 为维持稳态，该细胞每分钟至少消耗多少个 ATP？若额外配备备用泵，最低 ATP 消耗量会改变吗？
+\end{enumerate}
+
+\sol
+\textbf{(a) 平衡离子通量求泵数目：} 单个泵全速工作时，每秒可排出的离子数为 $50 \times 3 = 150\,\text{个/s}$。为抵消每秒 $6\times 10^5$ 个离子的漏入通量，全速工作所需的最小泵数为
+\begin{equation*}
+  N_{\min} = \frac{6\times 10^5\,\mathrm{s}^{-1}}{150\,\mathrm{s}^{-1}} = 4\times 10^3\text{ 个}.
+\end{equation*}
+若每个泵平均仅有一半时间处于工作状态（占空比 $50\%$），则实际约需 $2 N_{\min} = 8\times 10^3$ 个泵。
+
+\textbf{(b) 核算 ATP 能量消耗：} 总循环速率完全由需要排出的离子总通量决定，即每秒需完成 $(6\times 10^5)/3 = 2\times 10^5$ 个循环（每个循环消耗 $1$ 个 ATP）。换算为每分钟（$60\,\mathrm{s}$），ATP 消耗量为
+\begin{equation*}
+  N_{\mathrm{ATP/min}} = \frac{6\times 10^5}{3} \times 60 = 1.2\times 10^7\text{ 个/min}.
+\end{equation*}
+只要每个循环的化学计量效率（$3\text{ 离子} / 1\text{ ATP}$）保持不变，额外增加备用泵只会分摊工作占空比，\textbf{并不改变完成同一排离子任务的最低 ATP 消耗}。
+
+\takeaway 数量级通量估算三要点：(1) 先统一时间单位（秒与分钟）；(2) 总完成量 $=$ 工作单元数 $\times$ 单元平均速率 $\times$ 工作时间；(3) 已知峰值速率时，需结合实际工作占空比估算真实分子数目。
+\end{examplebox}
+
+除了原核标准尺，真核细胞的体积通常大一至两个数量级：例如出芽酵母（\textit{S. cerevisiae}）直径数微米，体积约为大肠杆菌的 50 倍（且其线粒体网络会随碳源在葡萄糖与甘油间切换而动态重构）。再比如模式多细胞动物秀丽隐杆线虫（\textit{C. elegans}），体长约 $\SI{1}{mm}$、宽约 $\SI{0.1}{mm}$：将其近似为圆柱体，体积 $V = \pi r^2 L \approx \pi (50\,\upmu\mathrm{m})^2 (1000\,\upmu\mathrm{m}) \approx 7.9 \times 10^6\,\upmu\mathrm{m}^3$（约 $7 \times 10^6\,\upmu\mathrm{m}^3$）；成虫共含约 1000 个体细胞，平均每个细胞体积约 $7000\,\upmu\mathrm{m}^3$，等效半径 $r \approx (3V/4\pi)^{1/3} \approx 12\,\upmu\mathrm{m} \sim 10\,\upmu\mathrm{m}$——这恰是典型动物真核细胞（$2000\text{--}10\,000\,\upmu\mathrm{m}^3$）的标准尺寸。
+
+\subsection[生物时间尺度、量纲分析与输运物理学（★必会）]{生物时间尺度、量纲分析与输运物理学 \mustknow[必会·方法1]}
+
+正如空间跨越十个数量级，生命时钟同样在迥异的时间尺度上同步滴答运转：果蝇从受精卵发育到成虫约需 9 天（早期胚胎图式形成仅需数小时）；细菌分裂需数十分钟；细菌游动与翻滚切换在秒级；中心法则的分子机器则以精确速度推进——核糖体翻译速度约 $20\,\mathrm{aa/s}$（合成一个 300 残基的蛋白质约需 $15\,\mathrm{s}$），RNA 聚合酶转录速度约 $50\,\mathrm{nt/s}$（图~\ref{fig:ch02_timescale}）；离子通道开闭在毫秒（$\mathrm{ms}$）级，而高效酶的催化周转可达微秒（$\upmu\mathrm{s}$）级。实验上，我们依靠实时显微直接观测、固定时间点取样、脉冲--追踪标记（pulse--chase）以及产物累积曲线来测定这些时间尺度。
+
+\pbfig[0.74\linewidth]{figures/L02/L02_p52_f37.jpeg}{中心法则的时间尺度（引自 PBoC 第 2 版第 2 章）。(E) 核糖体以约 $20\,\mathrm{aa/s}$ 的速率合成肽链；(F) RNA 聚合酶以约 $50\,\mathrm{nt/s}$ 的速率转录 mRNA。}{fig:ch02_timescale}
+
+要迅速抓住不同时空尺度背后的主导物理规律，物理学家最强大的概念工具是\term{量纲分析}{dimensional analysis}（其严格数学表述为白金汉 $\Pi$ 定理）：任何物理定律两端必须具有完全一致的基本量纲（长度 $[L]$、质量 $[M]$、时间 $[T]$）。例如单摆周期 $T$ 只可能依赖于摆长 $L\;[L]$ 与重力加速度 $g\;[L T^{-2}]$，唯一能拼出时间量纲的组合便是 $T \sim \sqrt{L/g}$（精确解仅差无量纲常数 $2\pi$）。量纲分析虽不定出无量纲前因子，却往往一步锁定最关键的标度律！
+
+\begin{keyformula}[量纲分析三步法：低速黏滞阻力与 Einstein 扩散关系（直击标准样卷应用 1）]
+\textbf{一、低速球形颗粒的黏滞阻力（三步法）：} 半径 $R$ 的囊泡在动力黏度 $\eta$ 的流体中以低速 $v$ 运动，求黏滞阻力 $F$。
+\begin{enumerate}
+  \item \textbf{列量纲}（质量 $M$、长度 $L$、时间 $T$）：$[F]=MLT^{-2}$， $[R]=L$，$[v]=LT^{-1}$，$[\eta]=ML^{-1}T^{-1}$；
+  \item \textbf{设幂次}：$F = C\,\eta^a R^b v^c$（$C$ 为无量纲常数）；
+  \item \textbf{解指数}：对比 $M$ 得 $a=1$；对比 $T$ 得 $-a-c=-2 \Rightarrow c=1$；对比 $L$ 得 $-a+b+c=1 \Rightarrow b=1$。
+\end{enumerate}
+由此得到 $F = C\eta R v$；对球体精确流体力学给出 $C_{\mathrm{sphere}} = 6\pi$，即斯托克斯阻力公式 $F = \zeta v = 6\pi\eta R v$（摩擦系数 $\zeta = 6\pi\eta R$）。\textbf{局限}：量纲分析无法定出无量纲常数 $C$，且要求事先列全所有相关物理量。
+
+\textbf{二、Einstein 扩散关系与均方位移：} 由 $[\kBT/\zeta] = (ML^2T^{-2})/(MT^{-1}) = L^2T^{-1} = [D]$，精确统计力学给出
+\begin{equation}
+  D = \frac{\kBT}{\zeta} = \frac{\kBT}{6\pi\eta R} \propto \frac{1}{R}, \qquad
+  \langle x^2 \rangle = 2Dt\;\text{（一维）}, \qquad
+  \langle r^2 \rangle = 6Dt\;\text{（三维）}.
+  \label{eq:ch02_einstein_msd}
+\end{equation}
+一维横跨距离 $L$ 的扩散时间 $t_{\mathrm{diff}} \approx L^2/(2D)$（距离加倍，时间 $\times 4$），马达定速输运 $t_{\mathrm{motor}} = L/v$（距离加倍，时间 $\times 2$）。低雷诺数下撤去外力后，速度按 $\ee^{-t/\tau}$ 衰减（$\tau = m/\zeta = 2\rho R^2/(9\eta) \sim 2\times 10^{-7}\,\mathrm{s}$），几乎无惯性滑行，速度直接由瞬时外力决定：$v = F/\zeta$。
+\end{keyformula}
+
+\paragraph{1. 扩散时间标度律与分子马达的必然性。} 分子做热布朗运动扩散穿越距离 $x\;[L]$，只涉及扩散系数 $D\;[L^2 T^{-1}]$。唯一具有时间量纲的组合便是著名的\textbf{扩散特征时间标度律}：
+\begin{equation}
+  t_{\mathrm{diff}} \sim \frac{x^2}{D}.
+  \label{eq:ch02_diffusion_time}
+\end{equation}
+细胞质中典型蛋白质的扩散系数约为 $D \approx 10\,\upmu\mathrm{m}^2/\mathrm{s}$。由于时间与距离的\textbf{平方}成正比，表~\ref{tab:ch02_diff} 揭示了一个戏剧性的尺度转折：在微米级的细菌内部，扩散仅需 $0.1\,\mathrm{s}$ 便能走完全程，快如闪电；可一旦尺度放大到 $1\,\mathrm{m}$ 长的运动神经元轴突，靠纯扩散送一个蛋白质竟需要\textbf{三千年}！
+
+\begin{table}[htbp]
+  \centering
+  \caption{蛋白质在细胞质中（$D \approx 10\,\upmu\mathrm{m}^2/\mathrm{s}$）的扩散特征时间 $t \sim x^2/D$}
+  \label{tab:ch02_diff}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}cccc@{}}
+    \toprule
+    输运距离 $x$ & 生物场景 & 扩散时间 $t \sim x^2/D$ & 物理评估 \\
+    \midrule
+    $1\,\upmu\mathrm{m}$ & 横穿大肠杆菌 & $0.1\,\mathrm{s}$ & 极快，无需主动运输 \\
+    $10\,\upmu\mathrm{m}$ & 横穿真核细胞 & $10\,\mathrm{s}$ & 仍然可行 \\
+    $1\,\mathrm{mm}$ & 跨越线虫体长 & $\sim 10^5\,\mathrm{s}\;(\approx 1\text{ 天})$ & 明显偏慢 \\
+    $1\,\mathrm{m}$ & 人体运动神经元轴突 & $\sim 10^{11}\,\mathrm{s}\;(\approx 3000\text{ 年})$ & 彻底失效！ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+因此，长轴突神经元必须放弃被动扩散，转而沿着微管铺设“高速公路”，由驱动蛋白（kinesin）和动力蛋白（dynein）等\textbf{分子马达}消耗 ATP 拖曳囊泡定向行走（图~\ref{fig:ch02_motor}）。分子马达的典型速率 $v \approx 1\,\upmu\mathrm{m/s}$，运动时间与距离呈\textbf{线性}关系 $t_{\mathrm{active}} = x/v$，跨越 $1\,\mathrm{m}$ 仅需 $10^6\,\mathrm{s} \approx 12\text{ 天}$——这又一次印证了第 1 章的母题：\textbf{生命消耗 ATP 自由能来购买速度与方向性。}
+
+\pbfig[0.62\linewidth]{figures/L02/L02_p57_f40.jpeg}{驱动蛋白（kinesin）分子马达消耗 ATP，沿微管轨道拖曳巨大膜囊泡定向行进的三维渲染图，克服了长距离被动扩散的 $x^2$ 时间壁垒。}{fig:ch02_motor}
+
+\begin{examplebox}[巨型拉长大肠杆菌的蛋白总量与扩散困境（课堂练习 / HW1 复习 2.4）]
+\prob 2015 年 Wu 与 Powlowski 报道了一种丝状突变大肠杆菌，体长可达 $L = 750\,\upmu\mathrm{m}$（约为正常 $2\,\upmu\mathrm{m}$ 细菌的数百倍），而宽度仍保持约 $1\,\upmu\mathrm{m}$。假设蛋白密度不变（正常细胞含约 $3 \times 10^6$ 个蛋白）且胞内蛋白扩散系数 $D = 10\,\upmu\mathrm{m}^2/\mathrm{s}$，请估算该巨型细菌的蛋白质总数，以及一个蛋白质从细胞一端扩散到另一端所需的时间，并由此推断其内部结构特征。
+
+\sol
+\textbf{体积与蛋白质总数：} 宽度不变而长度拉长了 $750 / 2 = 375$ 倍，故细胞体积约为正常细胞的 $375$ 倍（$V \approx 375\,\mathrm{fL}$）。若蛋白质浓度不变，胞内蛋白质总数达到
+\begin{equation*}
+  N_{\mathrm{prot}} \approx 375 \times 3 \times 10^6 \approx 1.1 \times 10^9 \sim 10^9\text{ 个}.
+\end{equation*}
+\textbf{端到端扩散时间：} 由扩散时间公式 $t \sim x^2/D$，代入 $x = 750\,\upmu\mathrm{m}$ 与 $D = 10\,\upmu\mathrm{m}^2/\mathrm{s}$：
+\begin{equation*}
+  t_{\mathrm{diff}} \sim \frac{(750\,\upmu\mathrm{m})^2}{10\,\upmu\mathrm{m}^2/\mathrm{s}}
+  = 5.625 \times 10^4\,\mathrm{s} \approx 15.6\,\mathrm{h} \approx 16\,\mathrm{h}.
+\end{equation*}
+\textbf{生物结构推论：} $16$ 小时远远超过大肠杆菌数十分钟的正常分裂周期！如果该丝状细胞只在中央放一套基因组，新转录的 mRNA 和蛋白质根本来不及扩散到两端。因此，这类巨型细菌必须在整条丝状体上\textbf{沿轴线均匀分布大量拟核（多拷贝基因组）}，就地转录翻译，才能维系各区段的局部稳态。
+
+\takeaway 简单的 $x^2/D$ 估算立刻揭示了单细胞尺寸的物理极限：一旦细菌尺度突破数十微米，扩散瓶颈便迫使细胞演化出多核分布或主动输运系统。
+\end{examplebox}
+
+\paragraph{2. 低雷诺数下的生命与扇贝定理。} 当尺度从人类缩小到微米级细菌时，流体力学的游戏规则发生翻天覆地的变化。描述流体运动中\textbf{惯性力与黏滞力之比}的无量纲数称为\term{雷诺数}{Reynolds number}：
+\begin{keyformula}[雷诺数与低雷诺数流体世界（Purcell, 1977）]
+\begin{equation}
+  \mathrm{Re} = \frac{\text{惯性力}}{\text{黏滞力}} = \frac{\rho v L}{\eta},
+  \label{eq:ch02_reynolds}
+\end{equation}
+其中 $\rho$ 为流体密度（水 $\approx 10^3\,\mathrm{kg/m^3}$），$\eta$ 为动力黏度（水 $\approx 10^{-3}\,\mathrm{Pa\cdot s}$），$v$ 和 $L$ 分别为游动者的特征速率与特征尺寸。
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+游动者 & 典型速率与尺度 & 雷诺数 $\mathrm{Re}$ \\
+\midrule
+人类游泳 & $v \sim 1\,\mathrm{m/s},\;L \sim 2\,\mathrm{m}$ & $\sim 10^6$（惯性主导） \\
+鱼类 & $v \sim 0.1\,\mathrm{m/s},\;L \sim 0.1\,\mathrm{m}$ & $\sim 10^4$（惯性主导） \\
+大肠杆菌 & $v \sim 30\,\upmu\mathrm{m/s},\;L \sim 2\,\upmu\mathrm{m}$ & $\sim 10^{-4}$（黏滞绝对主导） \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{keyformula}
+诺贝尔物理学奖得主爱德华·珀塞尔（E. M. Purcell）在 1977 年的传世名篇《低雷诺数下的生命》中生动比喻：对一个 $\mathrm{Re} \sim 10^{-4}$ 的细菌来说，在清水中游泳宛如人类在极其浓稠的沥青或蜂蜜中挣扎。一旦细菌停止划水，惯性几乎为零——它向前滑行的距离还不到一个氢原子的直径（$\sim 0.1\,\angstrom$），立刻原地刹停！
+
+更奇妙的是，低雷诺数斯托克斯（Stokes）流体方程不含时间导数项，具有严格的\textbf{时间反演对称性}。由此导出著名的\term{扇贝定理}{scallop theorem}：在低雷诺数下，游动位移只取决于几何形状变化的\emph{序列}，而与快慢无关！一只只会“张开--合拢”做往复运动（时间反演对称）的微型扇贝，无论合拢得有多猛、张开得有多慢，往前挪了多少就必然退回多少，净位移严格为零。细菌破解扇贝定理的绝招，是演化出由质子梯度驱动的\textbf{旋转螺旋鞭毛}——螺旋顺时针或逆时针旋转在时间反演下并不重合，从而打破时间反演对称性，像开瓶器一样在黏稠流体中钻出净推力。
+
+\paragraph{3. 看清分子的物理极限：从衍射极限到 AlphaFold。} 既然分子尺寸在纳米量级，我们如何用仪器观测它们？根据\term{阿贝衍射极限}{Abbe's diffraction limit}，波长为 $\lambda$ 的可见光显微镜所能分辨的最小两点间距为
+\begin{equation}
+  d \approx \frac{\lambda}{2\,\mathrm{NA}} \approx \frac{500\,\mathrm{nm}}{2 \times 1.4} \approx 200\,\mathrm{nm},
+  \label{eq:ch02_abbe}
+\end{equation}
+其中 $\mathrm{NA}$ 为物镜数值孔径。因此，普通光学显微镜能看清整只大肠杆菌（$1\text{--}2\,\upmu\mathrm{m}$），却完全无法分辨 $20\,\mathrm{nm}$ 的核糖体或 $5\,\mathrm{nm}$ 的蛋白质。为了突破这道光学高墙，人类开启了一场波澜壮阔的六次诺奖级技术接力：\textbf{1953 年} X 射线衍射解析 DNA 双螺旋 $\to$ \textbf{1958 年}解析首个蛋白（肌红蛋白）结构 $\to$ \textbf{1994 年}绿色荧光蛋白（GFP）实现活细胞实时追踪 $\to$ \textbf{2006 年}超分辨荧光显微突破衍射极限 $\to$ \textbf{2013 年}冷冻电镜（cryo-EM）迈入近原子分辨率 $\to$ \textbf{2021 年} AlphaFold 人工智能精准预测蛋白质三维结构（对应 1962、1962、2008、2014、2017、2024 年诺贝尔奖）。
+
+\FloatBarrier
+
+\section[生物标度律：几何平方--立方律（★必会）与克莱伯定律（○拓展）]{生物标度律：从平方--立方律到克莱伯定律}
+
+\subsection[幂律、双对数坐标与伽利略平方--立方律（★必会）]{幂律、双对数坐标与伽利略平方--立方律 \mustknow[必会·几何标度]}
+
+当生物体从微米级细胞跃升为重达百吨的巨兽，它的各项生理特征——骨骼粗细、代谢功率、心率、寿命——如何随体型大小变化？在物理学与生物学中，这类跨数量级的关系常常表现为\term{幂律}{power law}（又称异速生长标度律，allometric scaling）：
+\begin{equation}
+  y = a\,x^b \iff \log y = \log a + b \log x.
+  \label{eq:ch02_powerlaw}
+\end{equation}
+在双对数坐标系（log--log plot）中，幂律表现为一条斜率恰好等于标度指数 $b$ 的直线。
+
+人类历史上第一条生物标度律诞生于 1638 年。伽利略（Galileo Galilei）在《关于两门新科学的对话》中画下了一幅著名的骨骼草图（图~\ref{fig:ch02_galileo_lavoisier}a），一语道破了\term{平方--立方律}{square--cube law}：若把动物的线性尺寸按几何相似放大 $s$ 倍，其截面积与表面积仅增大为 $s^2$ 倍，而体积与体重却暴增为 $s^3$ 倍！因此，要支撑放大 3 倍长度（重量增至 27 倍）的巨兽，骨骼绝不能等比例放大，而必须变得不成比例地粗壮——否则必将在自重下折断。
+
+\pbfigpair{figures/L02/L02_p64_f41.jpeg}{伽利略 1638 年手绘的骨骼标度草图：长度放大 3 倍的骨头必须变得粗壮得多才能承受 $3^3=27$ 倍的体重}{figures/L02/L02_p66_f44.jpeg}{18 世纪末拉瓦锡（Lavoisier）实验室测定静息人体耗氧量与代谢率的铜版画}{生物标度律的历史源头：力学承重的平方--立方律与代谢率的定量测量。}{fig:ch02_galileo_lavoisier}
+
+\subsection[克莱伯定律：为什么代谢率正比于 \texorpdfstring{$M^{3/4}$}{M的3/4次方}？（○拓展）]{克莱伯定律：为什么代谢率正比于 $M^{3/4}$？ \optread[拓展了解·非必考]}
+
+从 18 世纪拉瓦锡通过测量耗氧量（图~\ref{fig:ch02_galileo_lavoisier}b）开启定量生物能量学以来，一个经典问题持续迷住了几代科学家：生物体单位时间消耗的能量称为\term{代谢率}{metabolic rate} $B$（单位：瓦特 $\mathrm{W}$；一名静息成年人 $B \approx \SI{100}{W}$，相当于一盏白炽灯泡）。随着体重 $M$ 增大，基础代谢率 $B$ 究竟遵循何种幂律 $B \propto M^b$？
+
+先检验两个最自然的物理假设：
+\begin{itemize}
+  \item \textbf{假设一（细胞等功率假设，$B \propto M^1$）}：若每克组织以相同速率产热，则 $B \propto M \propto r^3$。但热量只能通过体表散失，表面积仅 $\propto r^2$。一头河马若线性尺寸是小鼠的 50 倍，产热将是小鼠的 $50^3 = 125\,000$ 倍，散热面积却仅有 $50^2 = 2500$ 倍——河马瞬间就会把自己烤熟！故 $b = 1$ 物理上行不通。
+  \item \textbf{假设二（鲁布纳表面积假说，$B \propto M^{2/3}$，Rubner 1883）}：若体表散热是唯一瓶颈，由表面积 $A \propto r^2 = (r^3)^{2/3} \propto M^{2/3}$，应有 $B \propto M^{2/3}$。
+\end{itemize}
+
+然而，真实自然界交出了一份出人意料的答卷！1932 年，马克斯·克莱伯（Max Kleiber）汇总了从十几克的小鼠到数吨重的大象、横跨五个体重数量级的实测数据（图~\ref{fig:ch02_kleiber}），发现在双对数图上所有动物惊人地落在一根斜率非常接近\textbf{$3/4$（$0.75$）}的直线上，而非 $2/3$（$0.67$）！
+
+\begin{keyformula}[克莱伯代谢标度律（Kleiber's Law, 1932）与四分之一幂律族]
+跨越多个体重数量级，生物的基础代谢率 $B$ 与体重 $M$ 近似满足 $3/4$ 幂律：
+\begin{equation}
+  B \propto M^{3/4}, \qquad \text{单位质量比代谢率}\;\frac{B}{M} \propto M^{-1/4}.
+  \label{eq:ch02_kleiber}
+\end{equation}
+由此意味着大型动物在细胞层面极其“节能”：一克大象组织消耗能量的速率仅为小鼠组织的约 $1/20$；但与此同时，其整体代谢率仍高于纯粹表面积律（$M^{2/3}$）的上限（图~\ref{fig:ch02_scaling_compare}）。围绕 $1/4$ 分母，生理学中涌现出一整族\textbf{四分之一幂标度律}：
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+生理量 & 代谢率 $B$ & 心率 $f_{\mathrm{H}}$ & 血液循环时间 & 寿命 $\tau_{\mathrm{life}}$ & 生长速率 & 树高 \\
+\midrule
+质量标度 & $M^{3/4}$ & $M^{-1/4}$ & $M^{1/4}$ & $M^{1/4}$ & $M^{-1/4}$ & $M^{1/4}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{keyformula}
+
+\pbfig[0.68\linewidth]{figures/L02/L02_p69_f47.jpeg}{克莱伯定律的经典实测数据（Kleiber, 1932）：从老鼠到牛、马与大象，横跨五个体重数量级，静息代谢率（瓦特）在双对数坐标下沿斜率为 $3/4$ 的直线排布。}{fig:ch02_kleiber}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{loglogaxis}[
+      width=0.62\linewidth,
+      height=4.8cm,
+      xlabel={归一化体重 $x = M/M_0$},
+      ylabel={归一化代谢率 $y = B/B_0$},
+      xmin=1, xmax=1e4,
+      ymin=1, ymax=1e4,
+      grid=major,
+      grid style={dashed, pbRule},
+      axis line style={pbNavy, thick},
+      label style={font=\sffamily\small, color=pbText},
+      tick label style={font=\small},
+      legend pos=north west,
+      legend style={font=\footnotesize\sffamily, draw=pbRule, fill=white, fill opacity=0.9}
+    ]
+      \addplot[thick, dashed, pbRose, domain=1:1e4] {x};
+      \addlegendentry{等体积产热 $b = 1$}
+      \addplot[very thick, pbNavy, domain=1:1e4] {x^0.75};
+      \addlegendentry{克莱伯定律 $b = 3/4$}
+      \addplot[thick, dotted, pbTeal, domain=1:1e4] {x^(2/3)};
+      \addlegendentry{表面积假说 $b = 2/3$}
+    \end{loglogaxis}
+  \end{tikzpicture}
+  \caption{双对数坐标下三种代谢标度假说的对比：斜率 $b=1$（等体积产热）、$b=3/4$（克莱伯定律）与 $b=2/3$（表面积散热假说）。}
+  \label{fig:ch02_scaling_compare}
+\end{figure}
+
+由上述四分之一幂律族立刻推导出一个浪漫的生物学不变量：哺乳动物一生中的\textbf{总心跳次数}为心率与寿命之积：
+\begin{equation}
+  N_{\mathrm{beats}} = f_{\mathrm{H}} \times \tau_{\mathrm{life}} \propto M^{-1/4} \times M^{1/4} = M^0 \approx 10^9\text{ 次}.
+\end{equation}
+从心跳如鼓的鼩鼱到悠然沉稳的巨鲸，绝大多数哺乳动物一生大约都跳动十亿次心脏（唯独得益于现代医学与社会文明的人类成为显著离群值，一生心跳约 $3 \times 10^9$ 次）！
+
+\subsection[WBE 分形网络理论与“3/4 还是 2/3”的科学争论（○拓展）]{WBE 分形网络理论与“3/4 还是 2/3”的科学争论 \optread[拓展了解·非必考]}
+
+那个神秘的分母“4”（$3/4 = 3/(3+1)$）从何而来？1997 年，物理学家杰弗里·韦斯特（Geoffrey West）与生态学家布朗（James Brown）、恩奎斯特（Brian Enquist）在 \textit{Science} 上提出了著名的\textbf{WBE 分形输运网络模型}。他们指出，三维动物体内并非靠体表扩散供能，而是靠层层分叉的\textbf{类分形资源输运网络}（血管系统、支气管树、植物维管束）将氧气和营养送达每一个三维细胞。该理论仅建立在三条极其精炼的物理假设之上：
+\begin{enumerate}
+  \item \textbf{空间填充性（Space-filling）}：分形网络不断分叉，覆盖并服务于整个三维躯体的每一个角落；
+  \item \textbf{末端单元尺度不变（Invariant terminal units）}：毛细血管的尺寸在小鼠与蓝鲸体内几乎完全相同（由红细胞与扩散物理决定）；
+  \item \textbf{输运能耗最小化（Minimal pumping energy）}：自然选择优化了血管半径分叉律，使心脏泵送流体所需的能量损耗达到极小。
+\end{enumerate}
+这三条假设联立求解，恰好使得分形服务表面积像生活在有效维度 $D_{\mathrm{eff}} = 3 + 1 = 4$ 维空间里一样，直接导出 $B \propto M^{3/4}$ 以及整套四分之一幂律族（包括主动脉半径、心率与寿命标度）。
+
+然而，优秀的物理学家从不把漂亮的理论奉为教条。2001--2010 年间，Dodds 等、White \& Seymour（\textit{PNAS}, 2003）以及 Kolokotrones 等（\textit{Nature}, 2010）对更大规模的哺乳动物数据集进行严格统计重检后发现：体重低于约 $10\,\mathrm{kg}$ 的小型哺乳动物标度指数其实更接近 $2/3$；整体数据在双对数图上并非绝对笔直，而是略微向上弯曲的微凸曲线；此外，鸟类、昆虫、植物与单细胞生物各自呈现不尽相同的标度指数。这为我们留下了宝贵的科学方法论教训：\textbf{标度律是受数据检验的科学假说，而非不容置疑的终极教条。}
+
+\FloatBarrier
+
+\section[生物力学极限与巨型动物的体型天花板（○拓展）]{生物力学极限与巨型动物的体型天花板 \optread[拓展了解·非必考]}
+
+运用本章掌握的平方--立方律与代谢标度律，我们现在可以正面攻克两个引人入胜的物理生物学压轴问题：为什么史上最大的陆生恐龙（如阿根廷龙等蜥脚类）止步于约 80 公吨？而摆脱了重力束缚的海洋霸主蓝鲸，又为何没能长成一座移动的海上冰山，而是止步于约 200 公吨？
+
+在进入骨骼承重计算之前，不妨先欣赏一个由平方--立方律导出的反直觉运动生物力学小推论：
+
+\begin{physinsight}[为什么跳蚤和袋鼠的跳跃高度竟在同一量级？]
+假设不同体型的动物在几何上相似（特征长度 $L$，质量 $M \propto L^3$），且肌肉组织具有相同的最大收缩应力 $\sigma_{\mathrm{m}}$（单位截面积产生的最大拉力，对绝大多数动物肌肉均为常数 $\sim \SI{0.3}{MPa}$）。肌肉截面积 $A_{\mathrm{m}} \propto L^2$，故最大蹬地推力 $F \sim \sigma_{\mathrm{m}} A_{\mathrm{m}} \propto L^2$；蹬地发力行程与腿长成正比 $d \propto L$，因此单次起跳肌肉做的最大机械功为 $W = F d \propto L^3$。由能量守恒 $M g h = W$，起跳最大高度为
+\begin{equation*}
+  h = \frac{W}{M g} \propto \frac{L^3}{L^3} = L^0\;\text{（与体型无关！）}
+\end{equation*}
+因此，忽略空气阻力时，从几毫米的跳蚤到两米高的袋鼠和人类，最大绝对跳跃高度都落在数十分米至一两米的相近量级（跳蚤因空气阻力稍矮，但仍能跳出自身体长上百倍的高度）！
+\end{physinsight}
+
+\begin{examplebox}[陆地生物力学极限：为何恐龙最大止步于约 80 吨？（HW1 选做题 1）]
+\prob 史上最大的陆生动物体重约 $80\,\mathrm{t}$（公吨，$1\,\mathrm{t}=10^3\,\mathrm{kg}$）。假设所有陆生动物几何相似（$M = \rho L^3$，$L$ 为等效特征体长）且骨骼材料性质相同：
+\begin{itemize}
+  \item 骨骼抗压强度 $\sigma_{\max} = \SI{100}{MPa}$，安全系数为 $10$，故容许安全应力 $\sigma_{\mathrm{safe}} = \sigma_{\max}/10$；
+  \item 腿骨总有效承重截面积 $A = \alpha L^2$，取 $\alpha \approx 0.01$；
+  \item 奔跑时的峰值载荷约为 $kMg$，其中动态过载因子 $k \approx 2\text{--}3$；
+  \item 组织平均密度 $\rho \approx 10^3\,\mathrm{kg\,m^{-3}}$，重力加速度 $g \approx 10\,\mathrm{m\,s^{-2}}$。
+\end{itemize}
+\begin{enumerate}[label=(\arabic*)]
+  \item 用 $L$ 表示腿骨承受的应力 $\sigma = kMg/A$，解释它为何阻断体型无限增长；
+  \item 估算陆生动物的极限特征长度 $L_{\max}$ 与极限体重 $M_{\max}$；
+  \item 分析 $M_{\max}$ 对过载因子 $k$ 和截面积系数 $\alpha = 0.01$ 的参数敏感性。
+\end{enumerate}
+
+\sol
+\textbf{(1) 应力的标度律：} 将 $M = \rho L^3$ 与 $A = \alpha L^2$ 代入应力定义，可得
+\begin{equation*}
+  \sigma(L) = \frac{kMg}{A} = \frac{k\rho g L^3}{\alpha L^2} = \frac{k\rho g}{\alpha}\,L.
+\end{equation*}
+对于给定的 $k,\rho,g,\alpha$，骨骼应力严格随特征尺寸线性增长：$\sigma \propto L$。根源正是平方--立方律——体重按 $L^3$ 暴增，承重骨截面积却仅按 $L^2$ 增长，二者的比值（单位骨面积负荷）随体型无情攀升。一旦 $\sigma(L)$ 触及安全应力 $\sigma_{\mathrm{safe}}$，骨骼便无法在既定安全裕度下承受奔跑峰值载荷，从而锁死生长上限。
+
+\textbf{(2) 极限长度与极限质量估算：} 由题设，$\sigma_{\mathrm{safe}} = \dfrac{100\,\mathrm{MPa}}{10} = 10\,\mathrm{MPa} = 10^7\,\mathrm{Pa}$。代入 $\rho = 10^3\,\mathrm{kg\,m^{-3}}$、$g = 10\,\mathrm{m\,s^{-2}}$ 与 $\alpha = 0.01$：
+\begin{equation*}
+  \sigma(L) = \frac{k \times 10^3 \times 10}{0.01}\,L = (10^6 k\,\mathrm{Pa/m})\,L.
+\end{equation*}
+令 $\sigma(L_{\max}) = \sigma_{\mathrm{safe}} = 10^7\,\mathrm{Pa}$，解得极限特征长度与极限质量：
+\begin{equation*}
+  L_{\max} = \frac{\alpha \sigma_{\mathrm{safe}}}{k\rho g} = \frac{10}{k}\,\mathrm{m}, \qquad
+  M_{\max} = \rho L_{\max}^3 = \frac{10^6}{k^3}\,\mathrm{kg} = \frac{1000}{k^3}\,\mathrm{t}.
+\end{equation*}
+取 $k \in [2, 3]$，得到代表性数值表：
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+动态过载因子 $k$ & $2$ & $2.5$ & $3$ \\
+\midrule
+极限等效特征长度 $L_{\max}\;(\mathrm{m})$ & $5.00$ & $4.00$ & $3.33$ \\
+极限体重 $M_{\max}\;(\mathrm{t})$ & $125$ & $64.0$ & $37.0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+模型给出的数量级为 $L_{\max} \sim 3\text{--}5\,\mathrm{m}$、$M_{\max} \sim 40\text{--}125\,\mathrm{t}$，与史上最大蜥脚类恐龙约 $80\,\mathrm{t}$ 的化石估算高度相容！需特别注意：这里的 $L$ 是满足 $M = \rho L^3$ 的\textbf{等效立方体特征长度}，切不可直接拿 $3\text{--}5\,\mathrm{m}$ 去与恐龙从吻端到尾尖二三十米的全长画等号。
+
+\textbf{(3) 参数敏感性分析：} 保留一般符号 $\alpha$ 消去 $L$，写出极限质量的完整解析式：
+\begin{equation*}
+  M_{\max} = \rho\left(\frac{\alpha \sigma_{\mathrm{safe}}}{k\rho g}\right)^3
+  = \frac{\alpha^3 \sigma_{\mathrm{safe}}^3}{k^3 \rho^2 g^3}.
+\end{equation*}
+计算对数弹性（敏感度指数）：
+\begin{equation*}
+  \frac{\partial \ln M_{\max}}{\partial \ln k} = -3, \qquad
+  \frac{\partial \ln M_{\max}}{\partial \ln \alpha} = +3.
+\end{equation*}
+由于出现\textbf{立方放大效应}，上限对参数极其敏感：
+\begin{itemize}
+  \item $k$ 仅增加 $10\%$，$M_{\max}$ 就乘以 $(1.1)^{-3} \approx 0.751$（骤降约 $24.9\%$）；若 $k$ 从 $2$ 增至 $3$，上限乘以 $(2/3)^3 \approx 0.296$，缩水逾七成！这解释了大象与巨型恐龙为何演化出直立柱状肢并放弃高速腾空奔跑（压低 $k$）以换取更大体型；
+  \item $\alpha$（腿骨相对粗细）仅增加 $10\%$，$M_{\max}$ 即乘以 $(1.1)^3 \approx 1.331$（大增 $33.1\%$）。
+\end{itemize}
+
+\takeaway 三次方敏感性提醒我们：简化的几何相似标度模型擅长揭示物理机制与给出正确数量级（数十至上百吨），但不能当作精确预测具体物种最大体重的“神谕”。
+\end{examplebox}
+
+\begin{examplebox}[海洋巨兽的上限：浮力托举下的蓝鲸为何止步于约 200 吨？（HW1 选做题 2）]
+\prob 在海洋中，水的浮力几乎完全抵消了重力，骨骼静态承重不再是瓶颈。那么究竟是什么物理或生态瓶颈把现代蓝鲸的体重上限锁在了约 $200\,\mathrm{t}$？试选定一个核心瓶颈，结合文献构建标度模型，并定量分析其如何设定上限。
+
+\sol
+\textbf{一、核心瓶颈：可获取食物的净能量回报（Ecological Energy ROI）。} 海水浮力虽解除了陆地骨骼枷锁，却不会凭空制造磷虾。蓝鲸等大型须鲸高度依赖高密度磷虾群，通过高能耗的“冲刺吞食（lunge feeding）”在单次潜水中获取海量卡路里。Goldbogen 等人（\textit{Science}, 2019; \textit{Annu. Rev. Ecol. Evol. Syst.}, 2023）对跨越多个数量级的齿鲸与须鲸开展野外生物遥测后指出：须鲸之所以突破陆地限制，得益于滤食带来的超高单次能量回报，但它们所能达到的最大体型最终受限于\textbf{猎物在时空上的可获得性与捕食能量收支平衡}——当体型过大时，搜寻稀疏猎物、游动阻力、下潜与滤食的日均代谢支出终将反超最大摄食收益。
+
+\textbf{二、定量标度模型（能量收支交叉点）：} 以体重 $M$（单位：$\mathrm{kg}$）为自变量，沿用课堂提示的典型标度，设海洋巨兽的日均最大可获取净能量 $P_{\mathrm{in}}^{\max}(M)$ 与维持生存、活动及繁殖的日均能量需求 $P_{\mathrm{need}}(M)$ 分别满足幂律：
+\begin{equation*}
+  P_{\mathrm{in}}^{\max}(M) = a\,M^{0.67}, \qquad
+  P_{\mathrm{need}}(M) = b\,M^{0.75}, \qquad a, b > 0,
+\end{equation*}
+其中前因子 $a$ 吸收了猎物斑块密度、觅食效率与季节分布，前因子 $b$ 吸收了基础代谢、游动与繁殖成本（单位随指数而异）。计算能量收入与支出之比：
+\begin{equation*}
+  \frac{P_{\mathrm{in}}^{\max}(M)}{P_{\mathrm{need}}(M)} = \frac{a}{b}\,M^{0.67 - 0.75} = \frac{a}{b}\,M^{-0.08}.
+\end{equation*}
+随着体重 $M$ 增大，能量收支比以 $-0.08$ 的幂次\textbf{持续单调下降}。维持长期生存与繁殖必须满足 $P_{\mathrm{in}}^{\max} \ge P_{\mathrm{need}}$，两条幂律曲线的交点便给出了生态体型天花板：
+\begin{equation*}
+  M_* = \left(\frac{a}{b}\right)^{\frac{1}{0.75 - 0.67}} = \left(\frac{a}{b}\right)^{12.5}.
+\end{equation*}
+
+\textbf{三、量级校准与物理讨论：} 必须严谨指出，\textbf{仅凭 $0.67$ 与 $0.75$ 两个标度指数本身无法凭空推导出 $200\,\mathrm{t}$！} 决定交点绝对位置的是生态参数比值 $a/b$——而且由于指数高达 $12.5$，$M_*$ 对 $a/b$ 极其敏感（海洋磷虾生产力只需小幅变动，上限便剧烈移动）。若以现代海洋蓝鲸约 $M_* = 200\,\mathrm{t} = 2 \times 10^5\,\mathrm{kg}$ 作为校准点，可反推（采用 $\mathrm{kg}$ 数值单位时）：
+\begin{equation*}
+  \frac{a}{b} = M_*^{0.08} = (2 \times 10^5)^{0.08} \approx 2.655.
+\end{equation*}
+在此校准下，若设想一头巨鲸继续长大到 $M = 2M_*$（$400\,\mathrm{t}$），其收入/支出比即跌破 1，降至 $2^{-0.08} \approx 0.946$（长期 $5.4\%$ 能量赤字）；若长到 $10M_*$（$2000\,\mathrm{t}$），收支比跌至 $10^{-0.08} \approx 0.832$（高达 $16.8\%$ 的持续赤字），根本无法维持正常生长与繁殖。
+
+\textbf{模型边界与局限：} 这一上限本质上是\textbf{受当前海洋生态生产力制约的动态环境上限}，而非一成不变的物种常数；同时 $0.67$ 指数为教学简化标度，现实中须鲸吞食体积还受下颌力学与冲刺时间制约（Goldbogen 等，2019）。归根结底：\textbf{浮力解放了骨骼力学天花板，而海洋资源密度与代谢标度的交叉线阻止了蓝鲸长成山峰。}
+
+\takeaway 对比陆地与海洋两道题，物理生物学思维的精髓跃然纸上：不同物理环境中主导的约束瓶颈会发生切换（陆地：力学平方--立方律；海洋：生态能量标度交叉），且任何幂律模型的绝对上限都离不开对无量纲/有量纲前因子的独立实测校准。
+\end{examplebox}
+
+\FloatBarrier
+
+\begin{chaptersummary}
+\textbf{一、本章核心方程与标度速查：}
+\begin{itemize}
+  \item 细菌指数生长与核糖体分配律：$N(t) = N_0\ee^{\lambda t}$，$\phi_R = \phi_R^{(0)} + \lambda/\kappa_t$；
+  \item 平衡涨落--耗散与演化涨落--响应：$\Delta x = \dfrac{\langle\delta x^2\rangle}{\kBT}F$，$\dfrac{\Delta\langle x\rangle}{\Delta a} \propto \mathrm{Var}(x)$；
+  \item 大肠杆菌标准尺与单分子浓度：$L\approx 2\,\upmu\mathrm{m}$，$d\approx 1\,\upmu\mathrm{m}$，$V\approx 1\,\mathrm{fL}$，$m\approx 1\,\mathrm{pg}$，$1\text{ 分子/}\mathrm{fL} \approx 1.7\,\mathrm{nM}$；
+  \item 扩散特征时间、雷诺数与光学衍射极限：$t_{\mathrm{diff}} \sim x^2/D$，$\mathrm{Re} = \rho v L/\eta$，$d \approx \lambda/(2\,\mathrm{NA}) \approx \SI{200}{nm}$；
+  \item 克莱伯定律与四分之一幂律族：$B \propto M^{3/4}$，$B/M \propto M^{-1/4}$，$f_{\mathrm{H}}\propto M^{-1/4}$，$\tau_{\mathrm{life}}\propto M^{1/4}$，$N_{\mathrm{beats}}\propto M^0$；
+  \item 陆地骨骼与海洋蓝鲸体型天花板：$\sigma = \dfrac{k\rho g}{\alpha}L \implies M_{\max} = \dfrac{\alpha^3\sigma_{\mathrm{safe}}^3}{k^3\rho^2 g^3}$；海洋能量交叉 $M_* = (a/b)^{1/(0.75-0.67)}$。
+\end{itemize}
+\textbf{二、考前自查清单：}
+\begin{enumerate}
+  \item 能否解释细菌内部数千种反应为何在宏观上可降维为极少数主模态与线性生长律，以及噪声为何成为演化的原料？
+  \item 能否用沃丁顿吸引子景观说明鲁棒性与可塑性的统一，并用临界性与正/负反馈解释椋鸟群与雏菊世界？
+  \item 能否不查表默写出大肠杆菌的体积、质量、蛋白数、单分子浓度、DNA 长度及扩散时间估算，并指出“水密度近似”为何是平均比容而非直接平均密度？
+  \item 能否由雷诺数 $\mathrm{Re} \sim 10^{-4}$ 说明扇贝定理，以及细菌为何必须采用旋转螺旋鞭毛？
+  \item 能否对比代谢标度 $b=1, 2/3, 3/4$ 的物理依据、复述 WBE 模型三条假设，并熟练完成陆地骨骼极限与蓝鲸能量极限的定量推导与敏感性分析？
+\end{enumerate}
+\end{chaptersummary}

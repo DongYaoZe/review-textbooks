@@ -1,0 +1,777 @@
+% ============================================================================
+% Chapter 9: How Fast Can a Cell Respond?
+% Rates, Steady States, and Negative Feedback (Lecture 9)
+% ============================================================================
+\chapter[细胞响应有多快：速率、稳态与负反馈（★必会）]{细胞响应有多快：速率、稳态与负反馈 \mustknow[必会·方法5]}
+\label{ch:ch09}
+\chaptersubtitle{How Fast Can a Cell Respond? Rates, Steady States, and Negative Feedback}
+
+\begin{chapteroverview}[本章导览与学习目标]
+在第三篇（第~\ref{ch:ch06}--\ref{ch:ch08}~章）中，我们建立了一套强大的平衡态统计力学框架：自由能最小化、玻尔兹曼分布、解离常数 $K_d$、Hill 函数以及 MWC 协同变构模型。但平衡态理论始终回避了一个对活细胞生死攸关的维度——\textbf{时间（time）}。平衡态只告诉我们系统“最终会落到哪里”，却从不回答“到达那里需要多久”“途中有没有过冲”“信号撤销后如何关闭”。
+
+从本章开始，我们正式步入\textbf{非平衡动力学（non-equilibrium dynamics）}与\textbf{系统生物学（systems biology）}的疆域。带着一个看似简单却极具启发性的暖场问题出发：\emph{一个每 $30\,\mathrm{min}$ 分裂一次的大肠杆菌（E. coli），当环境中突然出现乳糖并开启代谢酶基因时，酶浓度达到最终稳态的一半大约需要多久——$1\,\mathrm{min}$、$30\,\mathrm{min}$ 还是 $5\,\mathrm{h}$？}
+
+\textbf{本章学习目标：}
+\begin{enumerate}
+  \item 掌握一阶常微分方程（ODE）作为“局域变化规则”的物理含义，熟练运用指数松弛、半衰期 $T_{1/2}$、倍增时间 $T_d$、半对数图斜率法以及“稳态加偏离”通用解法。
+  \item 将速率方程应用于分子事件（一级降解、配体-受体结合与解离、两态离子通道开关），深刻理解平衡常数 $K_d = k_{\mathrm{off}}/k_{\mathrm{on}}$ 与松弛速率 $k_{\mathrm{rel}} = k_{\mathrm{on}}c + k_{\mathrm{off}}$ 之间的联系与区别。
+  \item 推导蛋白质“合成–清除”方程 $\dd x/\dd t = \beta - \alpha x$（含降解与生长稀释 $\alpha = \alpha_{\mathrm{deg}} + \ln 2/T_d$），揭示核心反直觉结论：\textbf{简单调控的响应时间 $T_{1/2} = \ln 2/\alpha$ 仅由清除率 $\alpha$ 决定，与合成率 $\beta$ 无关！}
+  \item 通过图解法、阶跃函数精确求解与线性化灵敏度分析，严格证明\textbf{负自动调控（NAR，$X \dashv X$）}如何在不牺牲蛋白稳定性的前提下同时实现\textbf{上升提速}、\textbf{稳态鲁棒性}与\textbf{噪声抑制}，并理解为何“负反馈 + 时间延迟”会诱发振荡。
+\end{enumerate}
+
+\textbf{核心方程速览：}
+\[
+  \frac{\dd x}{\dd t} = \beta - \alpha x,\qquad
+  x_{\mathrm{st}} = \frac{\beta}{\alpha},\qquad
+  \alpha = \alpha_{\mathrm{deg}} + \frac{\ln 2}{T_d},\qquad
+  T_{1/2} = \frac{\ln 2}{\alpha},\qquad
+  \frac{\dd x}{\dd t} = \frac{\beta_0}{1 + (x/K)^n} - \alpha x.
+\]
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 9 章常规考必会重点（方法 5 基础 + 概念题 6、7、8）]
+\begin{enumerate}
+  \item \textbf{收支方程与模型检查三问}：变化率 $=$ 流入 $-$ 流出，写出 $\dot{x} = \beta - \alpha x$，稳态 $x^* = \beta/\alpha$。建模必查三问：（1）每一项代表什么过程？符号是否流入为正、流出为负？（2）各项单位是否同为“浓度/时间”？（3）极端边界是否合理（如 $x = 0$ 时不能继续变为负数）？
+  \item \textbf{稳态 $\neq$ 热力学平衡（直击标准样卷概念题 7）}：稳态虽然满足浓度不变（$\dot{x} = 0$），但存在持续的合成与清除净通量（单位时间流过 $\beta$），活细胞中通常需要持续供能维持，撤去能量就会改变或消失；而热力学平衡中每个过程正反相抵、无净通量、无需持续供能。仅观察到“浓度恒定”无法区分两者，必须测定各过程速率。
+  \item \textbf{一阶衰减与半衰期（直击标准样卷概念题 6）}：停止合成后 $\dot{x} = -\alpha x \Rightarrow x(t) = x_0\ee^{-\alpha t}$；时间常数 $\tau = 1/\alpha$（降至 $1/\ee \approx 0.37$），半衰期 $t_{1/2} = \ln 2/\alpha = \tau\ln 2 \approx 0.7\tau$，\textbf{与初始量无关}；经过 $n$ 个半衰期剩余 $(1/2)^n$。半对数图（$\ln x$ 对 $t$）为斜率 $-\alpha$ 的直线（若非直线，提示存在不止一种清除途径或亚群）。
+  \item \textbf{无反馈响应与降解 $+$ 稀释}：从零开启时 $x(t) = (\beta/\alpha)(1 - \ee^{-\alpha t})$，达到稳态一半的时间 $t_{1/2} = \ln 2/\alpha$ \textbf{只取决于清除率 $\alpha$，与合成率 $\beta$ 无关}（提高 $\beta$ 只抬高平台，不加速响应）。主动降解与生长稀释两种一阶清除速率直接相加：$\alpha = \alpha_{\mathrm{deg}} + \mu$（$\mu = \ln 2/T_d$）。
+  \item \textbf{负反馈与回路符号判断（直击标准样卷概念题 8）}：负反馈在浓度受扰动时使合成率朝相反方向改变，将系统拉回稳态。稳态附近线性化 $\delta\dot{x} = f'(x^*)\delta x$：$f'(x^*) < 0$ 时稳定且恢复时间 $\approx 1/|f'(x^*)|$；因 $f'(x^*) = s'(x^*) - \alpha$ 且 $s'(x^*) < 0$，负反馈同时\textbf{加快恢复速度}并提高对合成率扰动的\textbf{稳健性}。按回路各边符号乘积判断功能：单负反馈维持稳态，负反馈 $+$ 延迟可振荡，正反馈可产生双稳与记忆。
+\end{enumerate}
+\end{mustknowbox}
+
+% ============================================================================
+\section[变化的数学语言：速率方程与指数松弛（★必会·◆概念）]{变化的数学语言：速率方程与指数松弛 \mustknow[必会·半衰期]\conceptkey[概念题6]}
+\label{sec:ch09-math}
+% ============================================================================
+
+活细胞从未处于热力学平衡态：它在不断摄取营养、合成大分子、分裂增殖并对外界光、化学信号与激素做出实时响应。生命体中不同动力学过程横跨超过八个数量级的时间尺度，如表~\ref{tab:ch09-timescales}~所示。
+
+\begin{table}[htbp]
+  \centering
+  \caption{细胞内典型物理与生物学过程的特征时间尺度（据 Milo \& Phillips, \textit{Cell Biology by the Numbers}, 2015）。}
+  \label{tab:ch09-timescales}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{生物学过程} & \textbf{典型时间尺度} & \textbf{主导物理机制} \\
+    \midrule
+    离子通道开放/关闭 & $\sim 1\,\mathrm{ms}$ & 构象势垒热激活跃迁 \\
+    配体结合/解离 & $\mathrm{ms} \text{--} \mathrm{s}$ & 扩散碰撞与非共价键断裂 \\
+    单个细菌基因转录 & $\sim 1\,\mathrm{min}$ & RNA 聚合酶延伸（$\sim 50\,\mathrm{nt/s}$） \\
+    细菌 mRNA 寿命 & $2 \text{--} 5\,\mathrm{min}$ & 核糖核酸酶（RNase）主动降解 \\
+    细菌细胞周期 $T_d$ & $20 \text{--} 60\,\mathrm{min}$ & 生长稀释的天然时钟 \\
+    哺乳动物蛋白质寿命 & $1 \text{--} 2\,\mathrm{days}$ & 蛋白酶体/溶酶体周转与缓慢稀释 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{微分方程作为变化规则与斜率场}
+
+代数方程（如 $x^2 - 3x + 2 = 0$）寻找的是几个孤立的数值，而\term{常微分方程}{ordinary differential equation, ODE} 寻找的是一整条随时间演化的函数轨迹 $x(t)$。其最简单的一维自治形式写作
+\begin{equation}
+  \dot{x} \equiv \frac{\dd x}{\dd t} = f(x).
+  \label{eq:ch09-ode-general}
+\end{equation}
+自然界往往直接告诉我们“此刻变化有多快、朝哪个方向变”，而不是直接给出最终轨迹。只要知道了\textbf{变化规则} $f(x)$ 与\textbf{初始条件} $x(0)$，系统全部的确定性未来便唯一锁定。取足够小的时间步长 $\Delta t$，一步步向前推进：
+\begin{equation}
+  x(t + \Delta t) \approx x(t) + f\bigl(x(t)\bigr)\,\Delta t,
+  \label{eq:ch09-euler}
+\end{equation}
+这就是数值求解微分方程最基础的\term{欧拉法}{Euler's method}。
+
+在动笔解析求解之前，我们甚至可以直接“看见”解的几何形态：在 $(t, x)$ 平面上的每一点画出一条斜率为 $\dot{x} = f(x)$ 的短线段，即构成\term{斜率场}{slope field}。任何一条真实解曲线 $x(t)$ 在经过平面上每一点时，都必须与该点的短线段相切。以\term{牛顿冷却定律}{Newton's law of cooling} $\dot{T} = -k(T - T_{\mathrm{room}})$ 为例（图~\ref{fig:ch09-slopefield}），当 $T > T_{\mathrm{room}}$ 时斜率为负，曲线向下滑落；当 $T < T_{\mathrm{room}}$ 时斜率为正，曲线向上攀升；在 $T = T_{\mathrm{room}}$ 处斜率为零。无论初始是滚烫的热咖啡还是冰镇饮料，它们沿着同一片斜率场最终都会汇入同一室温终点。
+
+\pbfig[0.68\linewidth]{figures/L09/L09_p13_f02.png}{牛顿冷却定律 $\dot{T} = -0.25\,\mathrm{min}^{-1}\,(T - 20\,^\circ\mathrm{C})$ 的斜率场与三条不同初温的积分轨迹。高于室温时斜率向下，低于室温时斜率向上，所有轨迹均指数趋近同一稳态 $T^* = 20\,^\circ\mathrm{C}$。}{fig:ch09-slopefield}
+
+\subsection{最简线性规则：指数增长、指数衰减与半对数图}
+
+生命科学中最常出现的一阶线性规则是“变化率正比于当前量”：
+\begin{equation}
+  \frac{\dd x}{\dd t} = a x \quad\Longrightarrow\quad x(t) = x_0\,\ee^{at},
+  \label{eq:ch09-exp}
+\end{equation}
+其中系数 $a$ 的量纲为 $[\text{时间}]^{-1}$。当 $a = r > 0$ 时对应营养充足时的细菌指数增殖；当 $a = -k < 0$ 时对应分子降解、放射性衰变或药物清除。指数函数 $\ee^{at}$ 是唯一一个导数正比于自身的函数，由此定义出三个贯穿全书的特征时间尺度：
+
+\begin{definition}[特征时间常数、半衰期与倍增时间]
+\begin{itemize}
+  \item \textbf{指数时间常数（time constant）}：对于衰减过程 $x(t) = x_0\ee^{-kt}$，定义 $\tau \equiv 1/k$。经过一个时间常数 $\tau$ 后，物理量下降至初始值的 $\ee^{-1} \approx 36.8\%$。
+  \item \textbf{半衰期（half-life）}：满足 $x(T_{1/2}) = x_0/2$ 的时间，由 $\ee^{-k T_{1/2}} = 1/2$ 解得
+    \[
+      T_{1/2} = \frac{\ln 2}{k} = \tau \ln 2 \approx \frac{0.693}{k}.
+    \]
+    经过 $n$ 个半衰期后，剩余比例恰好为 $2^{-n}$。
+  \item \textbf{倍增时间（doubling time）}：对于指数增长 $N(t) = N_0\ee^{rt}$，数量翻倍所需时间为 $T_d = \ln 2 / r$；经过 $n$ 次倍增后，种群规模变为 $2^n N_0$（例如大肠杆菌每 $20\,\mathrm{min}$ 分裂一次，$10\,\mathrm{h}$ 即 $30$ 代后单细胞增殖为 $2^{30} \approx 10^9$ 个细胞，恰好是一管过夜培养液的典型密度）。
+\end{itemize}
+\end{definition}
+
+在实验数据分析中，判断一个过程是否服从纯指数规律最直观的武器是\term{半对数图}{semi-log plot}：对 $x(t) = x_0 \ee^{-kt}$ 两边取自然对数，得
+\begin{equation}
+  \ln x(t) = \ln x_0 - k t.
+  \label{eq:ch09-semilog}
+\end{equation}
+纵轴取对数、横轴保持线性时，指数曲线立即拉直为斜率为 $-k$ 的直线！在以 $10$ 为底的常用对数坐标纸上，有一个极为顺手的\textbf{心算口诀}：直接读出纵坐标下降一个数量级（变为 $1/10$）所需的时间 $t_{10}$，由 $\ee^{-k t_{10}} = 10^{-1}$ 得
+\begin{equation}
+  k = \frac{\ln 10}{t_{10}} \approx \frac{2.303}{t_{10}},\qquad T_{1/2} = \frac{\ln 2}{\ln 10}\,t_{10} \approx 0.301\,t_{10}.
+  \label{eq:ch09-tenfold}
+\end{equation}
+
+\begin{derivation}[通用解法：稳态加偏离（Equilibrium Plus Deviation）]
+考虑带有常数项的一阶线性方程，例如牛顿冷却定律 $\dot{T} = -k(T - T_{\mathrm{room}})$ 或后文的蛋白动力学 $\dot{x} = \beta - \alpha x$。不必每次死记积分公式，只需严格执行四步“咖啡法则”：
+\begin{enumerate}
+  \item \textbf{寻找不动点（稳态）}：令导数为零 $\dot{T} = 0$，得稳态值 $T^* = T_{\mathrm{room}}$。
+  \item \textbf{定义偏离量}：设 $y(t) \equiv T(t) - T^*$。由于 $T^*$ 是常数，$\dot{y} = \dot{T}$。
+  \item \textbf{化归为齐次指数方程}：代入原方程得 $\dot{y} = -k y$，其精确解立即可写为 $y(t) = y_0 \ee^{-kt}$，其中 $y_0 = T_0 - T^*$。
+  \item \textbf{代回原变量}：得到任意初值 $T_0$ 下的精确通解
+    \[
+      T(t) = T_{\mathrm{room}} + (T_0 - T_{\mathrm{room}})\,\ee^{-kt}.
+    \]
+\end{enumerate}
+这套“\textbf{先找不动点，再看偏离量的指数衰减}”思想不仅通杀本章所有线性方程，也是第~\ref{ch:ch10}--\ref{ch:ch11}~章分析非线性系统局域稳定性的核心引擎。
+\end{derivation}
+
+\begin{examtip}[笔算必背的对数与指数基准值]
+在无计算器的笔试与课堂估算中，牢记以下六个基准值可瞬间完成 90\% 的动力学计算：
+\[
+  \ee^{-1} \approx 0.37,\quad \ee^{-2} \approx 0.14,\quad \ee^{-3} \approx 0.05,\quad \ee^{-4.6} \approx 0.01,\quad \ln 2 \approx 0.693,\quad \ln 10 \approx 2.303.
+\]
+特别地，达到稳态的 $90\%$ 需要 $t_{90\%} = \ln 10 / k \approx 3.32\,T_{1/2}$；达到 $95\%$ 约需 $3\tau \approx 4.32\,T_{1/2}$。
+\end{examtip}
+
+\begin{examplebox}[课堂练习 9.1：指数增长、冷却与半对数读图（Lecture 9 Slide 16）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 某种药物在体内的消除半衰期为 $4\,\mathrm{h}$。给药 $12\,\mathrm{h}$ 后体内还剩多少比例？一天（$24\,\mathrm{h}$）后呢？
+  \item 一种细菌每 $20\,\mathrm{min}$ 分裂一次。从单个细菌出发，经过 $4\,\mathrm{h}$ 后共有多少个细胞？
+  \item 一杯 $90\,^\circ\mathrm{C}$ 的咖啡置于 $20\,^\circ\mathrm{C}$ 的房间中，冷却速率常数 $k = 0.25\,\mathrm{min}^{-1}$。求 $4\,\mathrm{min}$ 与 $8\,\mathrm{min}$ 后的咖啡温度。
+  \item 在半对数图上，某蛋白质水平在 $23\,\mathrm{min}$ 内下降了一个数量级（变为原来的 $1/10$）。求其衰减速率 $k$ 与半衰期 $T_{1/2}$。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 经过 $12\,\mathrm{h}$ 恰好历经 $n = 12/4 = 3$ 个半衰期，剩余比例为
+    \[
+      \left(\frac{1}{2}\right)^3 = \frac{1}{8} = 12.5\%.
+    \]
+    经过 $24\,\mathrm{h}$ 历经 $n = 24/4 = 6$ 个半衰期，剩余比例为
+    \[
+      \left(\frac{1}{2}\right)^6 = \frac{1}{64} \approx 1.56\%.
+    \]
+  \item $4\,\mathrm{h} = 240\,\mathrm{min}$，共经历 $n = 240/20 = 12$ 次倍增，故细胞总数为
+    \[
+      N(4\,\mathrm{h}) = 1 \times 2^{12} = 4096 \text{ 个细胞}.
+    \]
+  \item 特征时间常数 $\tau = 1/k = 1/0.25 = 4\,\mathrm{min}$，初始温差 $T_0 - T_{\mathrm{room}} = 90 - 20 = 70\,^\circ\mathrm{C}$。利用通解 $T(t) = 20 + 70\,\ee^{-t/\tau}$：
+    \begin{align*}
+      T(4\,\mathrm{min}) &= 20 + 70\,\ee^{-1} \approx 20 + 70 \times 0.368 \approx 45.8\,^\circ\mathrm{C},\\
+      T(8\,\mathrm{min}) &= 20 + 70\,\ee^{-2} \approx 20 + 70 \times 0.135 \approx 29.5\,^\circ\mathrm{C}.
+    \end{align*}
+  \item 由十倍衰减时间 $t_{10} = 23\,\mathrm{min}$ 及公式~\eqref{eq:ch09-tenfold}：
+    \[
+      k = \frac{\ln 10}{23\,\mathrm{min}} \approx \frac{2.303}{23\,\mathrm{min}} \approx 0.10\,\mathrm{min}^{-1},
+    \]
+    对应半衰期为
+    \[
+      T_{1/2} = \frac{\ln 2}{k} \approx \frac{0.693}{0.10\,\mathrm{min}^{-1}} \approx 6.9\,\mathrm{min}.
+    \]
+\end{enumerate}
+
+\takeaway 熟练用整数倍的 $T_{1/2}$、$\tau$ 与 $t_{10}$ 替代繁琐的指数计算，是物理生物学快速定量估算的基本功。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[分子过程的速率方程：降解、结合与离子通道（★必会·◆概念）]{分子过程的速率方程：降解、结合与离子通道 \mustknow[必会·收支与平衡]\conceptkey[概念题7]}
+\label{sec:ch09-molecular}
+% ============================================================================
+
+光滑的常微分方程如何从微观随机的单个分子碰撞中涌现？本节将“速率方程”直接对接到第三篇熟悉的三大分子系统：分子降解、配体-受体结合与两态离子通道。
+
+\subsection{微观随机跃迁与宏观一级衰减}
+
+考察单个 mRNA 或被泛素标记待降解的蛋白质分子：在任意极短时间间隔 $\Delta t$ 内，只要该分子此刻依然完整，它被酶切摧毁的概率恒为 $k\Delta t$（无记忆性）。每条单分子轨迹都是在某个随机时刻突然从 $1$ 跌落到 $0$ 的阶跃函数。然而，当细胞内存在大量独立分子 $N$ 时，在 $\Delta t$ 时间内平均消失的分子数为 $\Delta N \approx -k N \Delta t$，除以 $\Delta t$ 取极限便得到宏观确定性的\term{一级反应}{first-order reaction} 衰减方程：
+\begin{equation}
+  \frac{\dd N}{\dd t} = -k N \quad\Longrightarrow\quad N(t) = N_0\,\ee^{-kt}.
+  \label{eq:ch09-firstorder}
+\end{equation}
+分子数较多时，确定性指数曲线精确描述群体均值；当拷贝数极少时，单分子的随机涨落将不可忽略——这正是第~\ref{ch:ch13}~章随机主方程的主题。
+
+若系统同时存在恒定流入（合成率 $\beta$）与一级流出（清除率 $\alpha x$），按质量守恒做简单的“记账（bookkeeping：净变化 $=$ 流入 $-$ 流出）”，就得到贯穿本章的\textbf{核心骨架方程}：
+\begin{equation}
+  \frac{\dd x}{\dd t} = \underbrace{\beta}_{\text{合成}} - \underbrace{\alpha x}_{\text{清除}}.
+  \label{eq:ch09-backbone}
+\end{equation}
+这宛如一个同时开着进水龙头与排水口的浴缸：水位 $x$ 越高，水压越大、排水越快（$\alpha x$），直至排水速率与进水速率 $\beta$ 精准持平于稳态水位 $x_{\mathrm{st}} = \beta/\alpha$。
+
+\begin{examtip}[高频概念辨析：稳态（Steady State）$\neq$ 热力学平衡（Thermal Equilibrium）]
+面对“测得某胞内蛋白浓度长期恒定，能否判断其处于热力学平衡？”（标准样卷概念题 7），务必从以下四个维度作答：
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  \textbf{对比维度} & \textbf{非平衡稳态（Steady State）} & \textbf{热力学平衡（Equilibrium）} \\
+  \midrule
+  浓度随时间变化 & 不变（$\dot{x}=0$） & 不变 \\
+  净通量 & 可以不为零（每分钟有 $\beta$ 流过系统） & 每个元过程正反相抵（细致平衡） \\
+  能量供给 & 活细胞内通常需持续供能（如 ATP） & 不需要持续供能 \\
+  撤去供能后 & 稳态改变或崩溃消失 & 保持不变 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+因此，\textbf{仅凭“浓度恒定”不足以区分稳态与平衡，必须进一步测定各合成与清除过程的速率（通量）}。同时，写完任何收支方程 $\dot{x} = \beta - \alpha x$ 后，务必习惯性做\textbf{检查三问}：（1）每项对应何种过程、正负号对不对？（2）各项单位是否一致（如均为 $\mathrm{nM/min}$）？（3）极端情形是否合理（如 $x=0$ 时 $\dot{x}=\beta \ge 0$，浓度不会跌成负数）？
+\end{examtip}
+
+\subsection{配体-受体结合动力学：$K_d$ 是两个速率之比}
+
+考虑第~\ref{ch:ch07}~章研究过的可逆结合反应：
+\[
+  \mathrm{L} + \mathrm{R} \underset{k_{\mathrm{off}}}{\overset{k_{\mathrm{on}}}{\rightleftharpoons}} \mathrm{LR}.
+\]
+配体 $\mathrm{L}$ 与受体 $\mathrm{R}$ 必须相遇才能结合，根据质量作用定律，结合速率正比于两者浓度之积 $k_{\mathrm{on}}[\mathrm{L}][\mathrm{R}]$（其中 $k_{\mathrm{on}}$ 量纲为 $\mathrm{M}^{-1}\mathrm{s}^{-1}$）；而复合物 $\mathrm{LR}$ 的解离是单分子自发事件，速率为 $k_{\mathrm{off}}[\mathrm{LR}]$（$k_{\mathrm{off}}$ 量纲为 $\mathrm{s}^{-1}$）。因此复合物浓度满足
+\begin{equation}
+  \frac{\dd [\mathrm{LR}]}{\dd t} = k_{\mathrm{on}}[\mathrm{L}][\mathrm{R}] - k_{\mathrm{off}}[\mathrm{LR}].
+  \label{eq:ch09-binding-ode}
+\end{equation}
+令 $\dd [\mathrm{LR}]/\dd t = 0$，立即得到热力学平衡条件：
+\begin{equation}
+  K_d \equiv \frac{[\mathrm{L}]_{\mathrm{eq}}[\mathrm{R}]_{\mathrm{eq}}}{[\mathrm{LR}]_{\mathrm{eq}}} = \frac{k_{\mathrm{off}}}{k_{\mathrm{on}}}.
+  \label{eq:ch09-kd-ratio}
+\end{equation}
+这一关系深刻揭示了平衡态与动力学的桥梁：\textbf{平衡解离常数 $K_d$ 本质上是解离速率与结合速率的比值}。
+
+更进一步，若游离配体浓度 $[\mathrm{L}] = c$ 维持恒定（例如配体远过量），设受体的结合占据概率为 $p(t) = [\mathrm{LR}]/[\mathrm{R}]_{\mathrm{tot}}$，则空置概率为 $1-p(t)$，式~\eqref{eq:ch09-binding-ode}~化为
+\begin{equation}
+  \frac{\dd p}{\dd t} = k_{\mathrm{on}} c\,(1 - p) - k_{\mathrm{off}} p = \underbrace{k_{\mathrm{on}} c}_{\beta_{\mathrm{eff}}} - \underbrace{(k_{\mathrm{on}} c + k_{\mathrm{off}})}_{\alpha_{\mathrm{eff}}} p.
+  \label{eq:ch09-pbound-ode}
+\end{equation}
+它与骨架方程~\eqref{eq:ch09-backbone}~同构！直接套用“稳态加偏离”法则，得到稳态占据率与松弛速率（图~\ref{fig:ch09-binding}）：
+\begin{keyformula}[配体结合的平衡占据率与动力学松弛速率]
+\begin{equation}
+  p_{\mathrm{st}} = \frac{k_{\mathrm{on}} c}{k_{\mathrm{on}} c + k_{\mathrm{off}}} = \frac{c}{c + K_d},\qquad
+  k_{\mathrm{rel}} = k_{\mathrm{on}} c + k_{\mathrm{off}},\qquad
+  \tau_{\mathrm{rel}} = \frac{1}{k_{\mathrm{on}} c + k_{\mathrm{off}}}.
+  \label{eq:ch09-binding-sol}
+\end{equation}
+若初始未结合（$p(0) = 0$），则 $p(t) = p_{\mathrm{st}}\bigl(1 - \ee^{-k_{\mathrm{rel}} t}\bigr)$。
+\end{keyformula}
+
+\pbfig[0.64\linewidth]{figures/L09/L09_p25_f07.png}{配体-受体结合动力学（$k_{\mathrm{on}} = 10^7\,\mathrm{M}^{-1}\mathrm{s}^{-1}$，$k_{\mathrm{off}} = 0.1\,\mathrm{s}^{-1}$，$K_d = 10\,\mathrm{nM}$）。提高配体浓度 $c$ 不仅抬升平衡占据率 $p_{\mathrm{st}} = c/(c+K_d)$，而且显著加快趋近平衡的松弛速率 $k_{\mathrm{rel}} = k_{\mathrm{on}} c + k_{\mathrm{off}}$。}{fig:ch09-binding}
+
+\begin{physinsight}[配体越多为何平衡越快？以及低浓度下的速率极限]
+仔细观察式~\eqref{eq:ch09-binding-sol}~中的松弛速率 $k_{\mathrm{rel}} = k_{\mathrm{on}} c + k_{\mathrm{off}}$：
+\begin{itemize}
+  \item 当配体浓度很高（$c \gg K_d$）时，$k_{\mathrm{rel}} \approx k_{\mathrm{on}} c$，高浓度配体频繁轰击受体，系统极快达到高占据平衡；
+  \item 当配体浓度极低（$c \ll K_d$）时，$k_{\mathrm{rel}} \approx k_{\mathrm{off}}$，此时即使最终占据率很低，达到平衡的时间仍由复合物的\textbf{平均驻留时间} $\tau_{\mathrm{res}} = 1/k_{\mathrm{off}}$ 决定！也就是说，亲和力极强（$k_{\mathrm{off}}$ 极小）的药物或转录因子在低浓度下可能需要数分钟甚至数小时才能真正建立平衡。
+\end{itemize}
+\end{physinsight}
+
+\subsection{两态离子通道：平衡定比值，动力学定大小}
+
+将同样的方法施加于第~\ref{ch:ch08}~章的两态离子通道（关闭态 $\mathrm{C}$ 与开放态 $\mathrm{O}$）：
+\[
+  \mathrm{C} \underset{k_-}{\overset{k_+}{\rightleftharpoons}} \mathrm{O}.
+\]
+设通道处于开放态的概率为 $p(t)$，则满足
+\begin{equation}
+  \frac{\dd p}{\dd t} = k_+(1 - p) - k_- p = k_+ - (k_+ + k_-)p.
+  \label{eq:ch09-channel-ode}
+\end{equation}
+由此立刻得到：
+\begin{itemize}
+  \item \textbf{稳态开放概率}：$\popen = \dfrac{k_+}{k_+ + k_-} = \dfrac{1}{1 + k_-/k_+}$。与第~\ref{ch:ch08}~章的玻尔兹曼分布 $\popen = \bigl(1 + \ee^{\Delta\varepsilon/\kBT}\bigr)^{-1}$ 对照，必然满足\term{细致平衡条件}{detailed balance}：
+    \begin{equation}
+      \frac{k_+}{k_-} = \ee^{-\Delta\varepsilon/\kBT},\qquad \Delta\varepsilon \equiv \varepsilon_{\mathrm{open}} - \varepsilon_{\mathrm{closed}}.
+      \label{eq:ch09-detailed-balance}
+    \end{equation}
+  \item \textbf{宏观松弛速率}：$k_{\mathrm{rel}} = k_+ + k_-$（两个方向速率之\emph{和}，而不是差！），松弛时间 $\tau_{\mathrm{rel}} = 1/(k_+ + k_-)$。
+  \item \textbf{单通道驻留时间分布}：一旦通道打开，其关闭速率恒为 $k_-$，因此单次开放持续时间服从指数分布 $P(t_{\mathrm{open}}) = k_-\ee^{-k_- t_{\mathrm{open}}}$，\textbf{平均开放时间}为 $\langle t_{\mathrm{open}}\rangle = 1/k_-$（在单钠通道膜片钳实验中，Keller 等人 1986 年直接测得电压越高平均开放时间越长，从 $1.2\,\mathrm{ms}$ 增至 $8.0\,\mathrm{ms}$）。
+\end{itemize}
+
+这里浮现出全书最重要的统一洞见之一：\textbf{平衡态统计力学只固定正逆速率的比值（$k_+/k_-$），动力学演化还必须知道速率本身的绝对大小（$k_+ + k_-$）}。两个具有完全相同自由能差 $\Delta\varepsilon$ 的通道，可以一个在微秒级闪电切换、另一个在秒级缓慢蠕动。
+
+\begin{examplebox}[课堂练习 9.2：转录因子结合与离子通道动力学（Lecture 9 Slide 24）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 某转录因子与 DNA 结合的速率常数为 $k_{\mathrm{on}} = 10^7\,\mathrm{M}^{-1}\mathrm{s}^{-1}$，$k_{\mathrm{off}} = 0.01\,\mathrm{s}^{-1}$。求其解离常数 $K_d$，以及一个已结合的转录因子平均能在 DNA 位点上停留多久？
+  \item 若该转录因子的游离浓度为 $c = 1\,\mathrm{nM}$，该位点被占据的时间比例是多少？系统趋近平衡的松弛时间 $\tau_{\mathrm{rel}}$ 是多少？
+  \item 某离子通道的开放速率为 $k_+ = 200\,\mathrm{s}^{-1}$，关闭速率为 $k_- = 50\,\mathrm{s}^{-1}$。求稳态开放概率 $\popen$、平均开放时间 $\langle t_{\mathrm{open}}\rangle$ 以及宏观松弛时间 $\tau_{\mathrm{rel}}$。
+  \item 结合第~\ref{ch:ch08}~章的知识，求该离子通道开放态与关闭态的能量差 $\Delta\varepsilon = \varepsilon_{\mathrm{open}} - \varepsilon_{\mathrm{closed}}$（以 $\kBT$ 为单位）。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 由 $K_d = k_{\mathrm{off}}/k_{\mathrm{on}}$ 得
+    \[
+      K_d = \frac{0.01\,\mathrm{s}^{-1}}{10^7\,\mathrm{M}^{-1}\mathrm{s}^{-1}} = 10^{-9}\,\mathrm{M} = 1\,\mathrm{nM}.
+    \]
+    已结合分子以恒定速率 $k_{\mathrm{off}}$ 解离，平均停留时间（驻留时间）为
+    \[
+      \langle t_{\mathrm{bound}}\rangle = \frac{1}{k_{\mathrm{off}}} = \frac{1}{0.01\,\mathrm{s}^{-1}} = 100\,\mathrm{s}.
+    \]
+  \item 当 $c = 1\,\mathrm{nM} = K_d$ 时，占据比例恰好为一半：
+    \[
+      p_{\mathrm{st}} = \frac{c}{c + K_d} = \frac{1}{1+1} = 0.5.
+    \]
+    松弛速率为 $k_{\mathrm{rel}} = k_{\mathrm{on}} c + k_{\mathrm{off}} = (10^7\,\mathrm{M}^{-1}\mathrm{s}^{-1})(10^{-9}\,\mathrm{M}) + 0.01\,\mathrm{s}^{-1} = 0.02\,\mathrm{s}^{-1}$，故松弛时间为
+    \[
+      \tau_{\mathrm{rel}} = \frac{1}{k_{\mathrm{rel}}} = \frac{1}{0.02\,\mathrm{s}^{-1}} = 50\,\mathrm{s}.
+    \]
+  \item 对两态离子通道：
+    \begin{align*}
+      \popen &= \frac{k_+}{k_+ + k_-} = \frac{200}{200 + 50} = 0.80,\\
+      \langle t_{\mathrm{open}}\rangle &= \frac{1}{k_-} = \frac{1}{50\,\mathrm{s}^{-1}} = 0.02\,\mathrm{s} = 20\,\mathrm{ms},\\
+      \tau_{\mathrm{rel}} &= \frac{1}{k_+ + k_-} = \frac{1}{250\,\mathrm{s}^{-1}} = 0.004\,\mathrm{s} = 4\,\mathrm{ms}.
+    \end{align*}
+    注意区分：单通道平均开放时间仅取决于\textbf{离开开放态}的速率 $k_-$（$20\,\mathrm{ms}$），而宏观开放概率的松弛时间由正逆速率之\textbf{和} $k_+ + k_-$ 决定（$4\,\mathrm{ms}$），总是更短！
+  \item 由细致平衡关系 $k_+/k_- = \ee^{-\Delta\varepsilon/\kBT}$ 得
+    \[
+      \Delta\varepsilon = -\kBT \ln\!\left(\frac{k_+}{k_-}\right) = -\kBT \ln\!\left(\frac{200}{50}\right) = -\kBT \ln 4 = -2\ln 2\,\kBT \approx -1.39\,\kBT.
+    \]
+    开放态能量比关闭态低约 $1.39\,\kBT$，因此平衡时通道大部分时间处于开放状态。
+\end{enumerate}
+
+\takeaway 务必牢记两组易混概念的区分：（1）$K_d = k_{\mathrm{off}}/k_{\mathrm{on}}$ 是比值，而 $k_{\mathrm{rel}} = k_{\mathrm{on}} c + k_{\mathrm{off}}$ 是加和；（2）单通道平均开放时间是 $1/k_-$，宏观松弛时间是 $1/(k_+ + k_-)$。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[系统生物学语言与蛋白质响应时间的核心悖论（★必会）]{系统生物学语言与蛋白质响应时间的核心悖论 \mustknow[必会·降解与稀释]}
+\label{sec:ch09-response}
+% ============================================================================
+
+\subsection{基因调控电路的抽象语言与 Hill 输入函数}
+
+基因组测序为我们提供了生命体的“零件清单”，但细胞的功能（开关、计时、适应、振荡）并非来自单个基因，而是涌现于基因之间的调控网络。在\term{系统生物学}{systems biology} 中，我们用一个节点代表一个基因及其编码的蛋白质产物，用带箭头的连线（$X \to Y$）表示\term{激活蛋白}{activator} $X$ 促进 $Y$ 的转录，用平头短杠（$X \dashv Y$）表示\term{阻遏蛋白}{repressor} $X$ 抑制 $Y$ 的转录（图~\ref{fig:ch09-motifs}）。当一条调控路径绕回自身时，便形成了\term{反馈回路}{feedback loop}；在真实基因网络中反复出现、远高于随机概率的小电路模块称为\term{网络模体}{network motif}。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Latex,
+    gene/.style={circle,draw=pbNavy,fill=pbNavyLight,thick,minimum size=9.5mm,font=\sffamily\bfseries\color{pbNavy}},
+    act/.style={->,thick,pbTeal,line width=1.1pt},
+    rep/.style={-|,thick,pbRose,line width=1.1pt},
+    lbl/.style={font=\footnotesize\sffamily\color{pbSlate},align=center}
+  ]
+    % 1. Simple activation
+    \node[gene] (x1) at (0,0) {$X$};
+    \node[gene] (y1) at (1.8,0) {$Y$};
+    \draw[act] (x1) -- (y1);
+    \node[lbl] at (0.9,-1.05) {(a) 简单激活\\$X \to Y$};
+
+    % 2. Simple repression
+    \node[gene] (x2) at (3.9,0) {$X$};
+    \node[gene] (y2) at (5.7,0) {$Y$};
+    \draw[rep] (x2) -- (y2);
+    \node[lbl] at (4.8,-1.05) {(b) 简单阻遏\\$X \dashv Y$};
+
+    % 3. Negative autoregulation (NAR)
+    \node[gene] (x3) at (8.2,0) {$X$};
+    \draw[rep] (x3.north east) .. controls (9.2,1.15) and (7.2,1.15) .. (x3.north west);
+    \node[lbl] at (8.2,-1.05) {(c) 负自动调控（NAR）\\$X \dashv X$（本章核心）};
+
+    % 4. Positive autoregulation (PAR)
+    \node[gene] (x4) at (11.6,0) {$X$};
+    \draw[act] (x4.north east) .. controls (12.6,1.15) and (10.6,1.15) .. (x4.north west);
+    \node[lbl] at (11.6,-1.05) {(d) 正自动调控（PAR）\\$X \to X$（第 10 章）};
+  \end{tikzpicture}
+  \caption{系统生物学中四种最基本的转录调控电路符号：箭头（$\to$）表示激活，平头杠（$\dashv$）表示阻遏。约 $40\%$ 的大肠杆菌转录因子采用图~(c) 所示的负自动调控模体。}
+  \label{fig:ch09-motifs}
+\end{figure}
+
+利用第~\ref{ch:ch07}--\ref{ch:ch08}~章推导过的结合位点占据概率，转录因子 $X$ 对靶基因转录速率 $\beta(X)$ 的定量控制通常由 \textbf{Hill 输入函数}刻画：
+\begin{equation}
+  \beta_{\mathrm{act}}(X) = \beta_0\,\frac{(X/K)^n}{1 + (X/K)^n},\qquad
+  \beta_{\mathrm{rep}}(X) = \beta_0\,\frac{1}{1 + (X/K)^n},
+  \label{eq:ch09-hill-input}
+\end{equation}
+其中 $\beta_0$ 为最大转录速率，$K$ 为半数效应浓度（激活系数或阻遏系数），$n$ 为反映协同性的 Hill 系数（$n$ 越大，曲线在 $X = K$ 附近越接近阶跃式的“全或无”开关）。在实验上，研究者早年通过比色法（例如利用 $\beta$-半乳糖苷酶切割 ONPG 生成黄色产物）测量群体均值，如今则普遍在目标启动子下游融合绿色荧光蛋白（GFP），直接实时追踪活的单细胞内基因表达动态。
+
+分析任意一个生物电路，我们始终追问三个核心问题：（1）\textbf{稳态（steady state）}落在何处？（2）\textbf{响应时间（response time）}有多快？（3）\textbf{鲁棒性（robustness）}有多强（参数漂移 $2$ 倍时输出变化多少）？
+
+\subsection{蛋白质浓度动力学：降解与生长稀释}
+
+现在回到本章开篇的暖场问题：当乳糖突然出现，大肠杆菌开启 \textit{lac} 基因后，酶蛋白浓度 $X(t)$（以参考细胞体积计的等效分子浓度）遵循合成–清除方程：
+\begin{equation}
+  \frac{\dd X}{\dd t} = \beta - \alpha X,\qquad \alpha = \alpha_{\mathrm{deg}} + \alpha_{\mathrm{dil}}.
+  \label{eq:ch09-protein-ode}
+\end{equation}
+这里最容易被初学者忽略的关键物理项是\textbf{清除速率 $\alpha$ 包含两个独立机制}：
+\begin{enumerate}
+  \item \textbf{主动降解（active degradation）} $\alpha_{\mathrm{deg}} = \ln 2 / T_{\mathrm{deg}}$：蛋白质被蛋白酶（如细菌的 ClpXP 或真核细胞的蛋白酶体）切碎销毁。
+  \item \textbf{生长稀释（dilution by cell growth）} $\alpha_{\mathrm{dil}} = \ln 2 / T_d$：即使一个蛋白质分子\emph{完全不被降解}（化学上极其稳定），只要细胞体积以倍增时间 $T_d$ 指数生长 $V(t) = V_0 \ee^{gt}$（$g = \ln 2/T_d$），在没有新合成时分子总数 $N$ 守恒，胞内浓度必然按
+    \[
+      X(t) = \frac{N}{V(t)} = \frac{N}{V_0}\,\ee^{-gt} = X_0\,\ee^{-\alpha_{\mathrm{dil}} t}
+    \]
+    指数下降！在细胞对称分裂的瞬间，$N$ 与 $V$ 同时减半，因此\textbf{浓度 $X = N/V$ 是连续跨越分裂时刻的}，而在单条谱系中拷贝数 $N$ 呈锯齿状阶跃下降。连续方程~\eqref{eq:ch09-protein-ode}~精确平滑掉了生长与分裂周期的细节，表明\textbf{细胞生长本身为所有胞内蛋白设定了一个无法回避的最低清除速率下限 $\alpha \ge \alpha_{\mathrm{dil}} = \ln 2/T_d$}。
+\end{enumerate}
+
+\begin{derivation}[简单调控的精确解析解与响应时间定理]
+求解 $\dd X/\dd t = \beta - \alpha X$（$\beta, \alpha$ 为正常数，初值 $X(0) = X_0$）：
+\begin{enumerate}
+  \item \textbf{稳态}：令 $\dd X/\dd t = 0$，得唯一稳态 $X_{\mathrm{st}} = \beta/\alpha$。当 $X < X_{\mathrm{st}}$ 时合成大于清除（$\dot{X} > 0$）；当 $X > X_{\mathrm{st}}$ 时清除大于合成（$\dot{X} < 0$），故 $X_{\mathrm{st}}$ 全局稳定。
+  \item \textbf{精确通解}：令偏离量 $y(t) = X(t) - X_{\mathrm{st}}$，则 $\dot{y} = -\alpha y \Rightarrow y(t) = (X_0 - X_{\mathrm{st}})\ee^{-\alpha t}$，于是
+    \begin{equation}
+      X(t) = X_{\mathrm{st}} + (X_0 - X_{\mathrm{st}})\,\ee^{-\alpha t}.
+      \label{eq:ch09-protein-general}
+    \end{equation}
+  \item \textbf{开启过程（Switch ON）}：从 $X_0 = 0$ 出发，在 $t=0$ 时刻开启基因至合成率 $\beta$：
+    \[
+      X_{\mathrm{ON}}(t) = X_{\mathrm{st}}\bigl(1 - \ee^{-\alpha t}\bigr).
+    \]
+    定义\term{响应时间}{response time} $T_{1/2}$ 为浓度上升至新稳态一半所需时间，即 $X_{\mathrm{ON}}(T_{1/2}) = \frac{1}{2} X_{\mathrm{st}}$：
+    \[
+      1 - \ee^{-\alpha T_{1/2}} = \frac{1}{2} \quad\Longrightarrow\quad \ee^{-\alpha T_{1/2}} = \frac{1}{2} \quad\Longrightarrow\quad T_{1/2} = \frac{\ln 2}{\alpha}.
+    \]
+  \item \textbf{关闭过程（Switch OFF）}：从 $X_0 = X_{\mathrm{st}}$ 出发，在 $t=0$ 时刻切断合成（$\beta \to 0$）：
+    \[
+      X_{\mathrm{OFF}}(t) = X_{\mathrm{st}}\,\ee^{-\alpha t},
+    \]
+    下降到稳态一半所需时间同样为 $T_{1/2} = \ln 2/\alpha$！
+\end{enumerate}
+\end{derivation}
+
+\begin{physinsight}[核心反直觉结论：水平与速度由两个不同的旋钮控制！]
+这一简洁的推导揭示了一个令许多初学者大吃一惊的物理事实（图~\ref{fig:ch09-knobs}）：
+\begin{itemize}
+  \item \textbf{在简单恒定调控下，响应时间 $T_{1/2} = \ln 2/\alpha$ 完全独立于合成速率 $\beta$！}为什么把启动子强度 $\beta$ 提高 10 倍，到达“新稳态一半”的时间却一丝不变？因为 $\beta$ 翻倍的同时，最终目标水位 $X_{\mathrm{st}} = \beta/\alpha$ 也同步翻倍——虽然初始上升斜率变陡了一倍，但你需要爬升的目标高度也高了一倍，两者精确抵消！
+  \item \textbf{暖场问题的最终答案（图~\ref{fig:ch09-warmup-ans}）}：大肠杆菌中绝大多数代谢酶（如 LacZ）在细胞周期尺度上非常稳定（$\alpha_{\mathrm{deg}} \approx 0$），因此 $\alpha = \alpha_{\mathrm{dil}} = \ln 2/T_d$，代入响应时间公式得
+    \[
+      T_{1/2} = \frac{\ln 2}{\ln 2 / T_d} = T_d = 30\,\mathrm{min} \text{（整整一个细胞周期！）}.
+    \]
+    而若想达到稳态的 $90\%$，更是需要 $3.32$ 个细胞周期（约 $100\,\mathrm{min}$）！同理，当乳糖消失后，稳定酶只能依靠细胞分裂被缓慢稀释，关闭同样需要一个细胞周期。反之，若蛋白被赋予 $5\,\mathrm{min}$ 的主动降解半衰期，总清除速率变为 $\alpha = \ln 2(1/30 + 1/5) = 7\ln 2/30\,\mathrm{min}^{-1}$，响应时间骤降至 $T_{1/2} = 30/7 \approx 4.3\,\mathrm{min}$。
+\end{itemize}
+\end{physinsight}
+
+\pbfig[0.86\linewidth]{figures/L09/L09_p43_f14.png}{简单调控的两个独立旋钮（圆点标记各曲线达到 $X_{\mathrm{st}}/2$ 的时刻 $T_{1/2}$）。左图：固定 $\alpha=1$ 改变 $\beta$，稳态水平成比例抬升，但响应时间 $T_{1/2} = \ln 2/\alpha$ 完全不变。右图：固定 $\beta=1$ 增大 $\alpha$，响应时间缩短，但稳态水平也随之压低。}{fig:ch09-knobs}
+
+\pbfig[0.68\linewidth]{figures/L09/L09_p44_f15.png}{暖场问题的定量解答（细胞周期 $T_d = 30\,\mathrm{min}$，纵轴已按各自稳态归一化）。稳定蛋白（深蓝）无论开启还是关闭，半响应时间均等于一个细胞周期 $30\,\mathrm{min}$；半衰期 $5\,\mathrm{min}$ 的不稳定蛋白（红棕）双向响应均加快至约 $4.3\,\mathrm{min}$。}{fig:ch09-warmup-ans}
+
+\subsection{速度的能量代价与两步级联（mRNA $\to$ 蛋白质）}
+
+既然主动降解能把响应速度提高 $7$ 倍，为什么细胞不把所有蛋白都做成短寿命的？答案在于\textbf{热力学能量代价}。如果想保持相同的功能稳态浓度 $X_{\mathrm{st}} = \beta/\alpha$，把清除速率 $\alpha$ 提高 $7$ 倍，就必须同步把合成速率 $\beta = \alpha X_{\mathrm{st}}$ 也提高 $7$ 倍——蛋白以 $7$ 倍速度疯狂合成，又以 $7$ 倍速度疯狂销毁！合成一个 $300$ 个氨基酸的典型蛋白大约消耗 $4 \times 300 = 1200$ 个 ATP 等价物，因此这种“无效周转循环（futile cycle）”极其昂贵。
+
+这精准解释了自然界中蛋白质寿命的分工模式（Schwanh\"{a}usser 等人 2011 年对小鼠成纤维细胞的蛋白质组定量显示：蛋白质中位半衰期长达 $\approx 46\,\mathrm{h}$，mRNA 中位半衰期 $\approx 9\,\mathrm{h}$，细胞周期 $\sim 24\,\mathrm{h}$）：\textbf{管家蛋白与代谢酶}为了省能被设计成高度稳定，而需要快速切换的\textbf{转录因子、信号蛋白与细胞周期蛋白（cyclins）}则不惜耗能被刻意设计为短寿命不稳定蛋白。
+
+真实基因表达还包含转录与翻译两个串联步骤：
+\begin{equation}
+  \frac{\dd m}{\dd t} = \beta_m - \alpha_m m,\qquad
+  \frac{\dd x}{\dd t} = \beta_p m - \alpha x.
+  \label{eq:ch09-twostage}
+\end{equation}
+
+\begin{derivation}[两步级联方程（mRNA 与蛋白质）的精确解析解]
+设 $t=0$ 时基因开启，$m(0)=0,\; x(0)=0$，且 $\alpha_m \neq \alpha$。第一步直接得 mRNA 演化：
+\[
+  m(t) = m_{\mathrm{st}}\bigl(1 - \ee^{-\alpha_m t}\bigr),\qquad m_{\mathrm{st}} = \frac{\beta_m}{\alpha_m}.
+\]
+将其代入蛋白方程，整理为一阶线性非齐次 ODE：
+\[
+  \frac{\dd x}{\dd t} + \alpha x = \beta_p m_{\mathrm{st}}\bigl(1 - \ee^{-\alpha_m t}\bigr).
+\]
+两边同乘积分因子 $\ee^{\alpha t}$ 并从 $0$ 积分到 $t$：
+\begin{align*}
+  \ee^{\alpha t} x(t) &= \beta_p m_{\mathrm{st}} \int_0^t \bigl(\ee^{\alpha s} - \ee^{(\alpha - \alpha_m)s}\bigr)\,\dd s \\
+  &= \beta_p m_{\mathrm{st}} \left[\frac{\ee^{\alpha t} - 1}{\alpha} - \frac{\ee^{(\alpha - \alpha_m)t} - 1}{\alpha - \alpha_m}\right].
+\end{align*}
+记最终蛋白稳态为 $x_{\mathrm{st}} = \dfrac{\beta_p m_{\mathrm{st}}}{\alpha} = \dfrac{\beta_p \beta_m}{\alpha \alpha_m}$，两边同除以 $\ee^{\alpha t}$ 化简得
+\begin{equation}
+  \frac{x(t)}{x_{\mathrm{st}}} = 1 - \frac{\alpha_m \ee^{-\alpha t} - \alpha \ee^{-\alpha_m t}}{\alpha_m - \alpha}.
+  \label{eq:ch09-twostage-sol}
+\end{equation}
+\textbf{物理极限分析（时间尺度分离）}：细菌中 mRNA 降解远快于蛋白稀释（$\alpha_m \gg \alpha$，例如 $T_{1/2,m} = 3\,\mathrm{min}$ vs $T_d = 30\,\mathrm{min}$）。当 $t \gg 1/\alpha_m$ 后，$\ee^{-\alpha_m t}$ 迅速衰减为零，式~\eqref{eq:ch09-twostage-sol}~退化为
+\[
+  \frac{x(t)}{x_{\mathrm{st}}} \approx 1 - \frac{\alpha_m}{\alpha_m - \alpha}\,\ee^{-\alpha t} \approx 1 - \ee^{-\alpha(t - \tau_m)}, \qquad \tau_m \equiv \frac{1}{\alpha_m}.
+\]
+可见：（1）\textbf{最慢的步骤（$\alpha$）主导长时间松弛速率}；（2）快步骤（mRNA 积累）在曲线起点引入一个特征滞后 $\tau_m = 1/\alpha_m$，使蛋白响应时间从 $30\,\mathrm{min}$ 略微延后至约 $35\,\mathrm{min}$（图~\ref{fig:ch09-twostage}），并且起点切线斜率为零（呈轻微 S 形抬头）。
+\end{derivation}
+
+\pbfig[0.64\linewidth]{figures/L09/L09_p47_f16.png}{两步表达模型（mRNA 半衰期 $3\,\mathrm{min}$，稳定蛋白倍增时间 $30\,\mathrm{min}$）。mRNA 在几分钟内迅速饱和，稳定蛋白的整体爬升节奏仍由最慢的稀释步决定，但受 mRNA 积累延迟影响，半响应时间由 $30\,\mathrm{min}$ 延至约 $35\,\mathrm{min}$。}{fig:ch09-twostage}
+
+\begin{examplebox}[课堂练习 9.3：不同细胞中的蛋白响应时间与周转权衡（Lecture 9 Slides 42--43）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 处于缓慢生长状态的大肠杆菌每 $60\,\mathrm{min}$ 分裂一次。若开启一个稳定蛋白的基因，求其响应时间 $T_{1/2}$ 以及达到稳态 $90\%$ 所需时间 $t_{90\%}$。
+  \item 同一细菌中，若某蛋白具有 $10\,\mathrm{min}$ 的主动降解半衰期，求其总清除速率 $\alpha$ 与响应时间 $T_{1/2}$。
+  \item 为了让 (b) 中的不稳定蛋白维持与 (a) 中稳定蛋白相同的稳态浓度，其合成速率 $\beta$ 必须提高多少倍？
+  \item 一个人类细胞每 $24\,\mathrm{h}$ 分裂一次，其中某蛋白的降解半衰期为 $46\,\mathrm{h}$。求其响应时间 $T_{1/2}$，并判断它主要由降解还是稀释主导？
+  \item \textbf{延伸思考}：既然主动降解如此耗能，除了摧毁蛋白质之外，细胞还有什么更快、更省能的办法瞬间“关闭”一个蛋白质的活性？（提示：回顾第~\ref{ch:ch08}~章）
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 稳定蛋白仅靠稀释清除，$\alpha = \alpha_{\mathrm{dil}} = \ln 2 / 60\,\mathrm{min}^{-1}$，故
+    \[
+      T_{1/2} = T_d = 60\,\mathrm{min}.
+    \]
+    达到稳态的 $90\%$ 要求 $1 - \ee^{-\alpha t_{90\%}} = 0.9 \Rightarrow \ee^{-\alpha t_{90\%}} = 0.1$，因此
+    \[
+      t_{90\%} = \frac{\ln 10}{\alpha} = \frac{\ln 10}{\ln 2}\,T_d \approx 3.32 \times 60\,\mathrm{min} \approx 199\,\mathrm{min} \approx 3.3\,\mathrm{h}.
+    \]
+  \item 总清除速率为降解与稀释之和：
+    \[
+      \alpha = \alpha_{\mathrm{deg}} + \alpha_{\mathrm{dil}} = \frac{\ln 2}{10\,\mathrm{min}} + \frac{\ln 2}{60\,\mathrm{min}} = \frac{7\ln 2}{60\,\mathrm{min}} \approx 0.0809\,\mathrm{min}^{-1}.
+    \]
+    因此响应时间为
+    \[
+      T_{1/2} = \frac{\ln 2}{\alpha} = \frac{60}{7}\,\mathrm{min} \approx 8.57\,\mathrm{min}.
+    \]
+    （记住调和求和捷径：$T_{1/2}^{-1} = T_{\mathrm{deg}}^{-1} + T_d^{-1} \Rightarrow T_{1/2} = \dfrac{T_{\mathrm{deg}} T_d}{T_{\mathrm{deg}} + T_d} = \dfrac{10\times 60}{70} \approx 8.57\,\mathrm{min}$！）
+  \item 维持 $X_{\mathrm{st}} = \beta/\alpha$ 不变要求 $\beta \propto \alpha$，因此合成速率必须提高
+    \[
+      \frac{\beta_{(b)}}{\beta_{(a)}} = \frac{\alpha_{(b)}}{\alpha_{(a)}} = \frac{7\ln 2 / 60}{\ln 2 / 60} = 7 \text{ 倍}.
+    \]
+  \item 直接套用半衰期调和公式：
+    \[
+      T_{1/2} = \frac{T_{\mathrm{deg}}\,T_d}{T_{\mathrm{deg}} + T_d} = \frac{46 \times 24}{46 + 24}\,\mathrm{h} = \frac{1104}{70}\,\mathrm{h} \approx 15.8\,\mathrm{h}.
+    \]
+    比较两项清除速率：$\alpha_{\mathrm{dil}}/\alpha_{\mathrm{deg}} = T_{\mathrm{deg}}/T_d = 46/24 \approx 1.92$，可见稀释贡献约占 $66\%$，主动降解约占 $34\%$，因此主要由\textbf{生长稀释}主导（但在不分裂的终末分化细胞如神经元中，$\alpha_{\mathrm{dil}} = 0$，降解成为唯一清除途径）。
+  \item 细胞可以采用\textbf{翻译后修饰与变构调控}（如磷酸化/去磷酸化、小分子变构抑制剂结合、蛋白定位隔离或可逆二聚化），在毫秒到秒级瞬间改变蛋白构象与活性而无需破坏肽键，仅消耗 1 分子 ATP（而非重新合成所需的上千个 ATP）。这也是为什么 \textit{lac} 代谢酶可以是稳定的（环境中的糖变化相对缓慢，且可被下游变构反馈调节），而核心决策型转录因子常需兼顾短寿命或快速变构开关。
+\end{enumerate}
+
+\takeaway 牢记“有效半衰期调和公式” $T_{1/2}^{-1} = T_{\mathrm{deg}}^{-1} + T_d^{-1}$：较短的那个时间尺度总是主导总清除速率！
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[负自动调控（NAR）：提速、鲁棒性与延迟振荡（★必会·◆概念）]{负自动调控（NAR）：提速、鲁棒性与延迟振荡 \mustknow[必会·负反馈]\conceptkey[概念题8]}
+\label{sec:ch09-nar}
+% ============================================================================
+
+上一节留下了一个极具工程挑战性的悬念：\emph{能否在\textbf{不改变蛋白稳定性}（即固定清除率 $\alpha$、不花 $7$ 倍冤枉钱维持高周转）的前提下，让稳定蛋白的上升响应速度大幅加快？}
+
+答案是肯定的，且自然界在大肠杆菌中将这一方案部署在了约 $40\%$ 的转录因子上——这就是\term{负自动调控}{negative autoregulation, NAR}（$X \dashv X$），即蛋白质 $X$ 结合到自身基因的启动子上抑制自身转录。正如恒温器通过“过热就关暖气、过冷就开暖气”实现室温的\term{稳态维持}{homeostasis}，负自动调控的动力学方程为
+\begin{equation}
+  \frac{\dd x}{\dd t} = \frac{\beta_0}{1 + (x/K)^n} - \alpha x.
+  \label{eq:ch09-nar-ode}
+\end{equation}
+尽管右侧第一项是非线性的 Hill 抑制函数，但结合图解法与两个极简的数学极限，我们能够将它的三大优势剖析得一清二楚。
+
+\subsection{图解法看稳态：单调递减曲线与直线必有唯一交点}
+
+将方程~\eqref{eq:ch09-nar-ode}~拆为合成速率曲线 $P(x) = \beta_0/[1 + (x/K)^n]$ 与清除速率直线 $R(x) = \alpha x$，画在同一张坐标系中（图~\ref{fig:ch09-nar-pair}(a)）。由于 $P(x)$ 从 $P(0) = \beta_0 > 0$ 出发严格单调递减趋近于 $0$，而 $R(x) = \alpha x$ 从原点出发严格单调递增趋向无穷大，两条曲线\textbf{必然且仅能相交一次}！交点 $x_{\mathrm{st}}$ 左侧 $P > R$（$\dot{x} > 0$，向右推进），右侧 $P < R$（$\dot{x} < 0$，向左回拉），因此负自动调控\textbf{永远存在唯一且全局稳定的稳态}。
+
+\pbfigpair{figures/L09/L09_p54_f17.png}{合成曲线与清除直线交点确定唯一稳态（无反馈与 NAR 调至相同 $x_{\mathrm{st}}$）}{figures/L09/L09_p57_f20.png}{稳态水平对合成速率 $\beta$ 涨落的敏感性对比（NAR 显著缓冲参数波动）}{负自动调控（NAR，$n=2$）的稳态图解与鲁棒性优势。当最大合成率 $\beta$ 翻倍时，无反馈基因的稳态蛋白水平严格翻倍（$2.0\times$），而强负反馈基因仅上升约 $1.28\times$。}{fig:ch09-nar-pair}
+
+\subsection{优势一：加速上升响应（“全油门起步，临门急刹车”）}
+
+为什么负反馈能让稳定蛋白的上升速度加快数倍？图~\ref{fig:ch09-nar-pair}(a) 已经给出了直观秘诀：为了让 NAR 最终停在与简单调控相同的稳态 $x_{\mathrm{st}}$，NAR 必须配备一个\textbf{远强于简单调控的强启动子}（$\beta_0 \gg \beta_{\mathrm{simple}} = \alpha x_{\mathrm{st}}$）。基因刚刚开启时（$x \approx 0$），胞内尚无阻遏蛋白，强启动子开足马力以超高合成速率 $\beta_0$ 狂飙；当 $x$ 逼近目标值 $x_{\mathrm{st}}$ 时，积累起来的 $X$ 迅速结合自身启动子“踩下刹车”，将合成速率精准压低到 $\alpha x_{\mathrm{st}}$ 稳稳停靠！
+
+\begin{derivation}[精确推导一：强负反馈阶跃极限下的提速公式]
+为获得完全解析的定量表达式，考虑高协同性阶跃逻辑极限（$n \to \infty$），此时 Hill 抑制函数化为分段常数：
+\[
+  P(x) = \begin{cases} \beta_0, & x < K, \\ 0, & x > K, \end{cases}
+\]
+其中要求强启动子条件 $\beta_0 > \alpha K$（否则永远达不到阈值 $K$）。稳态自动锁定在阈值处 $x_{\mathrm{st}} = K$。
+\begin{enumerate}
+  \item 在上升阶段（$0 \le x < K$），蛋白以恒定强速率 $\beta_0$ 合成：
+    \[
+      \frac{\dd x}{\dd t} = \beta_0 - \alpha x \quad\Longrightarrow\quad x(t) = \frac{\beta_0}{\alpha}\bigl(1 - \ee^{-\alpha t}\bigr).
+    \]
+  \item 令 $x(T_{1/2}^{\mathrm{NAR}}) = \dfrac{1}{2}x_{\mathrm{st}} = \dfrac{K}{2}$，解出半响应时间：
+    \[
+      1 - \ee^{-\alpha T_{1/2}^{\mathrm{NAR}}} = \frac{\alpha K}{2\beta_0}
+      \quad\Longrightarrow\quad
+      T_{1/2}^{\mathrm{NAR}} = -\frac{1}{\alpha}\ln\!\left(1 - \frac{\alpha K}{2\beta_0}\right).
+    \]
+  \item 在强负反馈极限 $\beta_0 \gg \alpha K$ 下，利用泰勒展开 $-\ln(1 - u) \approx u$，得到极为简洁的近似式：
+    \begin{equation}
+      T_{1/2}^{\mathrm{NAR}} \approx \frac{K}{2\beta_0} = \frac{1}{2\ln 2}\left(\frac{\alpha K}{\beta_0}\right) T_{1/2}^{\mathrm{simple}}.
+      \label{eq:ch09-nar-speedup}
+    \end{equation}
+\end{enumerate}
+\textbf{定量检验}：当最大合成率 $\beta_0$ 是维持稳态所需合成率 $\alpha K$ 的 $10$ 倍时（$\beta_0/(\alpha K) = 10$），上式给出 $T_{1/2}^{\mathrm{NAR}} \approx \dfrac{1}{20\ln 2} T_{1/2}^{\mathrm{simple}} \approx \dfrac{1}{13.9}\,T_{1/2}^{\mathrm{simple}}$（阶跃极限）；在更温和的 $n=2$ Hill 函数下（图~\ref{fig:ch09-nar-onoff}），提速约为 $7\times$；Rosenfeld、Elowitz 与 Alon（2002）在大肠杆菌活体实验中实测负自动调控将上升响应时间缩短了约 $5$ 倍！
+\end{derivation}
+
+图~\ref{fig:ch09-nar-tikz}~直观对比了阶跃极限下 NAR 与简单调控的精确解析曲线：简单调控的响应曲线呈指数平缓渐近，而强 NAR 在到达目标前近乎直线狂飙，到达 $x_{\mathrm{st}} = K$ 后瞬间平顶刹停。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.76\linewidth,
+      height=5.6cm,
+      xlabel={无量纲时间 $\alpha t$},
+      ylabel={归一化蛋白浓度 $x(t)/x_{\mathrm{st}}$},
+      xmin=0, xmax=3.6,
+      ymin=0, ymax=1.12,
+      axis lines=left,
+      grid=major,
+      grid style={dashed,pbRule!70},
+      legend pos=south east,
+      legend style={font=\footnotesize\sffamily,draw=pbRule,fill=white,fill opacity=0.92},
+      label style={font=\small\sffamily\color{pbNavy}},
+      tick label style={font=\footnotesize\sffamily}
+    ]
+      % Simple regulation: 1 - exp(-t)
+      \addplot[domain=0:3.6,samples=120,pbNavy,very thick] {1 - exp(-x)};
+      \addlegendentry{简单调控：$1 - \ee^{-\alpha t}$，$T_{1/2}=\ln 2/\alpha \approx 0.69/\alpha$}
+
+      % Strong NAR step limit (beta0/(alpha K) = 5): reaches 1 at -ln(1-0.2)=0.2231
+      \addplot[domain=0:0.22314,samples=60,pbRose,very thick] {5*(1 - exp(-x))};
+      \addlegendentry{强 NAR 阶跃极限（$\beta_0=5\alpha K$）：$T_{1/2}\approx 0.105/\alpha$}
+      \addplot[domain=0.22314:3.6,samples=10,pbRose,very thick,forget plot] {1};
+
+      % Half-max dashed line
+      \addplot[domain=0:3.6,samples=2,pbSlate,dotted,thick,forget plot] {0.5};
+
+      % Mark T1/2 points
+      \addplot[only marks,mark=*,mark size=2.6pt,pbNavy,forget plot] coordinates {(0.6931,0.5)};
+      \addplot[only marks,mark=*,mark size=2.6pt,pbRose,forget plot] coordinates {(0.1054,0.5)};
+
+      % Annotations
+      \draw[->,pbTeal,thick] (0.693,0.44) -- (0.14,0.44) node[midway,below,font=\scriptsize\sffamily\color{pbTeal}] {加速约 $6.6\times$};
+      \node[font=\scriptsize\sffamily\color{pbSlate},anchor=west] at (axis cs:2.55,0.54) {$x/x_{\mathrm{st}}=0.5$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{阶跃逻辑极限下负自动调控（NAR，取 $\beta_0 = 5\alpha K$）与简单调控在相同稳态与相同清除速率 $\alpha$ 下的上升动力学精确对比。NAR 在初始阶段以 $5$ 倍斜率线性攀升，抵达阈值 $x_{\mathrm{st}} = K$ 后迅速自我刹车。}
+  \label{fig:ch09-nar-tikz}
+\end{figure}
+
+需要特别警惕一个高频考点：\textbf{负自动调控只加速“开启（ON）”过程，不能加速“关闭（OFF）”过程！}如图~\ref{fig:ch09-nar-onoff}~右图所示，一旦上游信号撤销、启动子完全关闭（合成率归零），无论有无负反馈，蛋白都只能服从同一条纯清除方程 $\dot{x} = -\alpha x$，下降半衰期完全相同。唯有提高蛋白降解速率，才能同时加快下降过程。
+
+\pbfig[0.92\linewidth]{figures/L09/L09_p56_f19.png}{负自动调控的开启与关闭不对称性（相同稳态、相同清除率 $\alpha$）。左图（ON）：NAR 凭借高初始合成率大幅缩短上升响应时间；右图（OFF）：一旦基因彻底关闭，两者服从相同的 $\dot{x} = -\alpha x$，下降轨迹完全重合。}{fig:ch09-nar-onoff}
+
+\subsection{优势二与三：稳态鲁棒性、局域线性化与噪声抑制}
+
+除了提速，负自动调控还赋予稳态卓越的\term{鲁棒性}{robustness}。细胞内的最大合成速率 $\beta_0$ 极易受到 RNA 聚合酶数量、核糖体丰度、基因拷贝数与环境温度波动的干扰。我们可以用微积分精确量化 NAR 对参数扰动的抑制能力：
+
+\begin{derivation}[精确推导二：NAR 的局域线性化松弛率与对数灵敏度]
+考察方程 $\dot{x} = f(x) \equiv P(x) - \alpha x$，其中 $P(x) = \dfrac{\beta_0}{1 + (x/K)^n}$，稳态满足 $P(x^*) = \alpha x^*$。
+\begin{enumerate}
+  \item \textbf{局域线性化（恢复速率）}：在稳态附近作微小扰动 $x = x^* + \delta x$，一阶泰勒展开得 $\dd(\delta x)/\dd t = f'(x^*)\,\delta x$。计算导数：
+    \[
+      P'(x^*) = -\beta_0\,\frac{n (x^*/K)^{n-1} (1/K)}{\bigl[1 + (x^*/K)^n\bigr]^2}
+      = -\underbrace{\frac{\beta_0}{1 + (x^*/K)^n}}_{P(x^*) = \alpha x^*} \cdot \frac{n}{x^*}\,\frac{(x^*/K)^n}{1 + (x^*/K)^n}
+      = -\alpha\,n\,\theta^*,
+    \]
+    其中定义无量纲阻遏占据分数 $\theta^* \equiv \dfrac{(x^*/K)^n}{1 + (x^*/K)^n} \in (0, 1)$。由此得到局域有效恢复速率：
+    \begin{equation}
+      \alpha_{\mathrm{eff}} \equiv |f'(x^*)| = \alpha - P'(x^*) = \alpha\,(1 + n\theta^*).
+      \label{eq:ch09-nar-alphaeff}
+    \end{equation}
+    显然 $\alpha_{\mathrm{eff}} > \alpha$：在强阻遏区（$x^* \gg K \Rightarrow \theta^* \approx 1$），局域纠偏速率被放大了 $(1 + n)$ 倍！
+  \item \textbf{稳态对参数 $\beta_0$ 的对数灵敏度（鲁棒性）}：对稳态方程 $\alpha x^* \bigl[1 + (x^*/K)^n\bigr] = \beta_0$ 两边取全微分（保持 $\alpha, K$ 不变）：
+    \[
+      \alpha \left[1 + (n+1)(x^*/K)^n\right] \dd x^* = \dd\beta_0.
+    \]
+    两边除以 $\beta_0 = \alpha x^* [1 + (x^*/K)^n]$，立即得到相对变化率之比（对数灵敏度）：
+    \begin{equation}
+      S_{\beta_0}^{x^*} \equiv \frac{\dd \ln x^*}{\dd \ln \beta_0} = \frac{1 + (x^*/K)^n}{1 + (n+1)(x^*/K)^n} = \frac{1}{1 + n\theta^*}.
+      \label{eq:ch09-nar-sensitivity}
+    \end{equation}
+\end{enumerate}
+\textbf{物理含义}：无反馈时 $n = 0$，灵敏度 $S = 1$（$\beta_0$ 翻倍，$x^*$ 严格翻倍）；强负反馈时 $\theta^* \approx 1$，有 $x^* \approx K(\beta_0/\alpha K)^{1/(n+1)}$，灵敏度压缩为 $S \approx 1/(n+1)$！以 $n=2$ 为例，$S \approx 1/3$，当 $\beta_0$ 翻倍（$2\times$）时，稳态仅变化 $2^{1/3} \approx 1.26\times$（完美解释图~\ref{fig:ch09-nar-pair}(b) 中模拟给出的 $1.28\times$！）。同理，细胞内分子数随机涨落引起的噪音也会被反馈回路主动压平——Becskei 与 Serrano（2000, \textit{Nature}）在大肠杆菌中构建自阻遏合成基因电路，首次在实验上证实负自动调控显著降低了细胞间的蛋白表达离散度。
+\end{derivation}
+
+\subsection{负反馈的隐忧：当存在时间延迟}
+
+负反馈是否完美无缺？想想你在酒店洗澡时调节冷热水的经历：拧向热水后，水管传输需要几秒延迟；你以为还不够热就继续猛拧，结果滚烫的水突然冲出，你慌忙拧向冷水，几秒后又被冰得打颤——温度陷入剧烈震荡！
+
+细胞内的基因表达同样存在不可避免的时间延迟 $\tau_{\mathrm{delay}}$（转录延伸、翻译、折叠与入核转运均需时间），此时阻遏作用响应的是 $\tau_{\mathrm{delay}}$ 之前的蛋白浓度：
+\begin{equation}
+  \frac{\dd x(t)}{\dd t} = \frac{\beta_0}{1 + \bigl[x(t - \tau_{\mathrm{delay}})/K\bigr]^n} - \alpha x(t).
+  \label{eq:ch09-delay-nar}
+\end{equation}
+如图~\ref{fig:ch09-delay}~所示，随着延迟 $\tau_{\mathrm{delay}}$ 增大，单调上升的曲线首先变成带\textbf{过冲（overshoot）}的阻尼振铃（$\tau_{\mathrm{delay}} = 8\,\mathrm{min}$），当反馈增益与延迟超过临界阈值后，稳态失稳并演化为\textbf{持续振荡（sustained oscillation）}（$\tau_{\mathrm{delay}} = 25\,\mathrm{min}$）。“\textbf{足够强的负反馈 $+$ 时间延迟 $\Rightarrow$ 生物振荡器}”——这正是我们在第~\ref{ch:ch11}~章剖析昼夜节律钟与阻遏振荡器的核心机制！
+
+\pbfig[0.64\linewidth]{figures/L09/L09_p59_f21.png}{带时间延迟的负自动调控动力学模拟。无延迟（绿色）单调高速趋近稳态；中等延迟（$8\,\mathrm{min}$，金色）产生过冲与阻尼振荡；足够长的延迟（$25\,\mathrm{min}$，红棕）则使系统丧失稳态稳定性，转变为周期性的持续振荡。}{fig:ch09-delay}
+
+\begin{examplebox}[课堂练习 9.4：用图解法分析负自动调控（Lecture 9 Slide 53）]
+\prob
+对于一个自阻遏基因，在同一张图上画出合成速率曲线 $P(x) = \dfrac{\beta}{1 + (x/K)^2}$ 与清除速率直线 $R(x) = \alpha x$。
+\begin{enumerate}[label=(\alph*)]
+  \item 标出稳态点 $x^*$，并在横轴两侧画出流向箭头。该稳态是稳定的吗？
+  \item 若将 $\beta$ 翻倍（整条合成曲线纵向拉伸至 $2$ 倍），标出新稳态。稳态浓度翻倍了吗？与无反馈基因对比。
+  \item 若将 $\alpha$ 翻倍（清除直线斜率变陡为 $2$ 倍），稳态如何移动？
+  \item 一条随 $x$ 严格递减的合成曲线，能否与一条过原点的上升直线 $\alpha x$ 相交超过一次？请记住这个结论，留待第~\ref{ch:ch10}~章使用！
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 交点 $x^*$ 满足 $P(x^*) = R(x^*)$。在 $x < x^*$ 区域，$P(x) > R(x)$，故 $\dot{x} > 0$，横轴箭头\textbf{向右}指向 $x^*$；在 $x > x^*$ 区域，$P(x) < R(x)$，故 $\dot{x} < 0$，横轴箭头\textbf{向左}指向 $x^*$。两侧箭头均汇向 $x^*$，因此它是\textbf{全局稳定稳态}。
+  \item 将 $P(x)$ 纵向拉伸 $2$ 倍后，交点向右上方移动，但\textbf{新稳态远小于 $2x^*$！}原因在于：当 $x$ 增大时，下降的曲线 $P(x)$ 自动“压低了高度”，在到达 $2x^*$ 之前就已经提前与直线 $\alpha x$ 相交。由式~\eqref{eq:ch09-nar-sensitivity}，在强阻遏极限（$x^* \gg K$）下，$x^* \propto \beta^{1/3}$，$\beta$ 翻倍仅使 $x^*$ 增至约 $2^{1/3} \approx 1.26$ 倍；而无反馈基因（水平合成线）的稳态 $x_{\mathrm{st}} = \beta/\alpha$ 严格翻倍至 $2.0$ 倍。
+  \item 将清除直线斜率 $\alpha$ 翻倍后，直线变陡，与递减曲线 $P(x)$ 的交点向左移动（稳态降低），但同样由于负反馈的缓冲作用，降幅小于一半（强阻遏极限下 $x^* \propto \alpha^{-1/3}$，仅降至约 $2^{-1/3} \approx 0.79$ 倍，而非无反馈时的 $0.50$ 倍）。
+  \item \textbf{绝对不能！}令差函数 $f(x) = P(x) - \alpha x$。因为 $P'(x) \le 0$ 且 $-\alpha < 0$，故在全部 $x \ge 0$ 上严格满足 $f'(x) = P'(x) - \alpha < 0$。一个严格单调递减的连续函数最多只能穿过零点一次（且由于 $f(0) = \beta > 0$、$\lim_{x\to\infty} f(x) = -\infty$，由介值定理必有且仅有一个正根）。这也提前预告了第~\ref{ch:ch10}~章的中心定理：\textbf{想要产生多个稳态（生物开关），必须打破单调递减性——必须引入正反馈！}
+\end{enumerate}
+
+\takeaway “合成曲线 vs 清除直线”图解法不仅能一眼读出稳态个数与稳定性，还能不经复杂计算直接定性判断参数漂移后的鲁棒性。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[跨尺度拓展与综合实战（○拓展）]{跨尺度拓展与综合实战 \optread[综合拓展]}
+\label{sec:ch09-tour}
+% ============================================================================
+
+本章建立的“流入–流出、特征时间尺度、负反馈稳态”这三把钥匙，可以瞬间打开生命科学与日常生活中的众多看似毫无关联的现象：
+
+\begin{enumerate}
+  \item \textbf{药代动力学与咖啡因平台（图~\ref{fig:ch09-caffeine}）}：成年人肝脏清除咖啡因的半衰期约为 $T_{1/2} \approx 5\,\mathrm{h}$（典型范围 $3\text{--}7\,\mathrm{h}$）。每喝一杯含 $D = 100\,\mathrm{mg}$ 咖啡因的咖啡，体内水平瞬间跃升 $100\,\mathrm{mg}$，随后按一级方程 $\dot{x} = -\alpha x$ 指数衰减。每日规律饮用三杯（早 8:00、午 12:00、下午 16:00），体内咖啡因既不会无限累积也不会归零，而是在两天内进入一个峰值为 $\approx 190\,\mathrm{mg}$ 的周期稳态平台——临床医生正是用同一套公式设计抗生素与慢性病药物的给药剂量与间隔。
+  \item \textbf{血糖的双向负反馈稳态}：进食后血糖升高，胰腺 $\beta$ 细胞分泌\textbf{胰岛素}促使肌肉与肝脏摄取葡萄糖；空腹时血糖下降，胰腺 $\alpha$ 细胞分泌\textbf{胰高血糖素}促使肝脏释放糖原。两条方向相反的负反馈回路共同将人体血糖锚定在 $4\text{--}6\,\mathrm{mM}$ 设定点附近，餐后约 $2\,\mathrm{h}$ 即可回落基线。糖尿病的本质正是这一负反馈环路的断裂。
+  \item \textbf{酶动力学的饱和非线性（第~\ref{ch:ch10}~章预告）}：在米氏酶促反应 $\mathrm{E} + \mathrm{S} \rightleftharpoons \mathrm{ES} \to \mathrm{E} + \mathrm{P}$ 中，假定中间复合物 $\mathrm{ES}$ 处于准稳态（时间尺度分离），反应速率呈饱和双曲线 $v = V_{\max}[\mathrm{S}]/(K_M + [\mathrm{S}])$——底物稀少时近似线性，底物充足时所有酶分子满载而趋于上限 $V_{\max}$。这种饱和性是生物非线性动力学的根源之一。
+  \item \textbf{单细胞转录爆发（第~\ref{ch:ch13}~章预告）}：单分子荧光计数（Golding 等人 2005；Zenklusen 等人 2008）显示，活的大肠杆菌内单个基因的 mRNA 并非平滑渗出，而是长时间静默后突然爆发产生 $2\text{--}3$ 个分子。我们本章所写的光滑方程 $\dot{x} = \beta - \alpha x$ 准确刻画的是成千上万个细胞的系综平均，而单细胞层面的离散涨落将在第~\ref{ch:ch13}~章用化学主方程彻底厘清。
+\end{enumerate}
+
+\pbfig[0.72\linewidth]{figures/L09/L09_p64_f22.png}{咖啡因在体内的周期性给药动力学模拟（消除半衰期 $5\,\mathrm{h}$，每日 8:00、12:00、16:00 各摄入 $100\,\mathrm{mg}$）。杯与杯之间呈纯指数衰减，经过约两天后系统收敛至峰值为 $\approx 190\,\mathrm{mg}$ 的稳定周期平台。}{fig:ch09-caffeine}
+
+\begin{examplebox}[期末实战例题 9.5：NAR 定量灵敏度与周期给药稳态计算]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 某细菌转录因子采用负自动调控 $\dot{x} = \dfrac{\beta_0}{1 + (x/K)^2} - \alpha x$（$n=2$），已知无量纲启动子强度 $\beta_0 / (\alpha K) = 10$。试验证其稳态 $x^* = 2K$，并精确计算：（i）该稳态附近的局域有效恢复速率 $\alpha_{\mathrm{eff}}/\alpha$；（ii）稳态对最大合成率 $\beta_0$ 的对数灵敏度 $S_{\beta_0}^{x^*}$；（iii）若 $\beta_0$ 发生 $+10\%$ 的微小波动，稳态 $x^*$ 近似变化百分之几？
+  \item 一名患者每隔固定时间间隔 $\Delta t = 6\,\mathrm{h}$ 口服一次剂量为 $D = 200\,\mathrm{mg}$ 的药物，该药物在体内的消除半衰期为 $T_{1/2} = 6\,\mathrm{h}$。假定吸收瞬间完成，求长期规律服药后体内药量的\textbf{稳态峰值} $M_{\max}$ 与\textbf{稳态谷值} $M_{\min}$。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 将 $x^* = 2K$ 代入稳态方程 $\alpha x^* \bigl[1 + (x^*/K)^2\bigr] = \beta_0$：
+    \[
+      \text{左端} = \alpha (2K)\,(1 + 2^2) = 10\,\alpha K = \beta_0 = \text{右端},\quad \text{得证！}
+    \]
+    此时阻遏占据分数为
+    \[
+      \theta^* = \frac{(x^*/K)^2}{1 + (x^*/K)^2} = \frac{4}{1 + 4} = 0.80.
+    \]
+    \begin{itemize}
+      \item[(i)] 代入式~\eqref{eq:ch09-nar-alphaeff}，局域有效恢复速率为
+        \[
+          \frac{\alpha_{\mathrm{eff}}}{\alpha} = 1 + n\theta^* = 1 + 2 \times 0.80 = 2.60,
+        \]
+        即微小扰动的纠偏速率是无反馈蛋白的 $2.6$ 倍。
+      \item[(ii)] 代入式~\eqref{eq:ch09-nar-sensitivity}，对数灵敏度为
+        \[
+          S_{\beta_0}^{x^*} = \frac{1}{1 + n\theta^*} = \frac{1}{2.60} \approx 0.385.
+        \]
+      \item[(iii)] 当 $\Delta\beta_0/\beta_0 = +10\%$ 时，稳态的相对变化仅为
+        \[
+          \frac{\Delta x^*}{x^*} \approx S_{\beta_0}^{x^*}\,\frac{\Delta\beta_0}{\beta_0} \approx 0.385 \times 10\% \approx +3.85\%,
+        \]
+        不到无反馈系统（$+10\%$）的十分之四。
+    \end{itemize}
+  \item 每次给药间隔恰好等于一个半衰期（$\Delta t = T_{1/2} = 6\,\mathrm{h}$），因此每个间隔结束时体内残留比例因子为 $r = \ee^{-\alpha \Delta t} = 2^{-\Delta t / T_{1/2}} = 1/2$。
+    长期进入周期稳态后，给药刚结束时的峰值 $M_{\max}$ 经过 $\Delta t$ 衰减为谷值 $M_{\min} = r M_{\max}$，紧接着加上新一剂 $D$ 必须恰好回到峰值：
+    \[
+      M_{\max} = D + r M_{\max} \quad\Longrightarrow\quad M_{\max} = \frac{D}{1 - r} = \frac{200\,\mathrm{mg}}{1 - 1/2} = 400\,\mathrm{mg},
+    \]
+    而下一次服药前的稳态谷值为
+    \[
+      M_{\min} = r M_{\max} = \frac{1}{2} \times 400\,\mathrm{mg} = 200\,\mathrm{mg}.
+    \]
+    （这与无穷等比级数 $D(1 + r + r^2 + \cdots) = D/(1-r)$ 完全一致！）
+\end{enumerate}
+
+\takeaway 对数灵敏度 $S_{\beta_0}^{x^*} = (1 + n\theta^*)^{-1}$ 与有效松弛速率放大倍数 $\alpha_{\mathrm{eff}}/\alpha = 1 + n\theta^*$ 互为倒数——反馈增益越强，系统对扰动越迟钝、纠偏越迅速，这正是控制论中负反馈的黄金定律。
+\end{examplebox}
+
+\begin{chaptersummary}[本章核心脉络与考前自查]
+\begin{itemize}
+  \item \textbf{一条骨架方程}：$\dot{x} = \beta - \alpha x$，稳态 $x_{\mathrm{st}} = \beta/\alpha$，通解 $x(t) = x_{\mathrm{st}} + (x_0 - x_{\mathrm{st}})\ee^{-\alpha t}$，响应时间 $T_{1/2} = \ln 2/\alpha$。
+  \item \textbf{两个清除来源}：$\alpha = \alpha_{\mathrm{deg}} + \ln 2/T_d$；稳定蛋白受限于生长稀释，响应时间等于细胞周期 $T_d$。
+  \item \textbf{平衡与动力学之桥}：$K_d = k_{\mathrm{off}}/k_{\mathrm{on}}$ 仅定比值，松弛速率 $k_{\mathrm{rel}} = k_{\mathrm{on}}c + k_{\mathrm{off}}$（通道为 $k_+ + k_-$）决定快慢。
+  \item \textbf{负自动调控（NAR）四大结论}：（1）唯一全局稳定稳态；（2）强启动子 + 自我刹车显著加快\textbf{上升}速度，但不加快\textbf{关闭}速度；（3）稳态对参数波动的对数灵敏度压低至 $(1 + n\theta^*)^{-1}$；（4）存在显著时间延迟时会从单调趋近转变为过冲乃至持续振荡。
+  \item \textbf{通往第~\ref{ch:ch10}~章的伏笔}：负反馈的递减合成曲线只能与清除直线相交一次。如果把自阻遏（$X \dashv X$）换成自激活（$X \to X$），合成曲线与清除直线将能相交三次——由此诞生生物开关与细胞记忆！
+\end{itemize}
+\end{chaptersummary}

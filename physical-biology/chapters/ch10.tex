@@ -1,0 +1,723 @@
+% ============================================================================
+% Chapter 10: All or None — Switches, Cellular Memory, and the lac Operon
+% Nonlinear 1D Dynamics, Positive Feedback & Bifurcations (Lecture 10)
+% ============================================================================
+\chapter[全或无：开关、细胞记忆与乳糖操纵子（★必会）]{全或无：开关、细胞记忆与乳糖操纵子 \mustknow[必会·方法5进阶]}
+\label{ch:ch10}
+\chaptersubtitle{All or None: Nonlinear Dynamics, Bistable Switches, and Cellular Memory}
+
+\begin{chapteroverview}[本章导览与学习目标]
+第~\ref{ch:ch09}~章留给我们的线性方程 $\dot{x} = \beta - \alpha x$ 虽然优雅，却天生存在三个根本局限：它永远只有\textbf{唯一稳态}、永远平滑指数趋近、并且输出严格与输入成正比（输入翻倍则输出翻倍）。然而，活细胞每天都在做出线性方程绝对无法胜任的壮举：做出“全或无（all-or-none）”的二元决策（分裂或休眠、分化成肝细胞或神经元）；在诱导信号消失后依然长期\textbf{记忆（remember）}自己曾经见过的历史；在环境参数平滑越过阈值时发生断崖式的状态跳变。
+
+这一切的秘密，都藏在\textbf{非线性规则（nonlinear rules）}与\textbf{正反馈（positive feedback）}的结合之中。本章的一幅核心图像贯穿始终：\emph{将合成速率曲线与清除速率直线画在同一张图上——每一个交点都是一个不动点，交点之间的流向箭头告诉我们谁稳、谁不稳；当曲线从递减变成 S 形递增时，交点可以从一个裂变成三个，生物开关与细胞记忆由此诞生！}
+
+\textbf{本章学习目标：}
+\begin{enumerate}
+  \item 掌握一维非线性微分方程 $\dot{x} = f(x)$ 的\textbf{相线（phase line）}图解法、局域线性化斜率判据（$f'(x^*) < 0$ 稳定，$f'(x^*) > 0$ 不稳定）与动力学势能景观 $V(x)$。
+  \item 理解\textbf{分岔（bifurcation）}、\textbf{鞍结分岔（saddle-node bifurcation）}、临界点（tipping point）与\textbf{临界慢化（critical slowing down）}的精确数学机制。
+  \item 从几何与解析两方面\textbf{严格证明为何无协同性（$n = 1$）的正自动调控无法产生双稳态}，明确构成双稳开关的三大必要条件：正反馈 $+$ 超敏感非线性（$n > 1$）$+$ 参数匹配。
+  \item 深入剖析分子生物学与系统生物学的巅峰范式——大肠杆菌\textbf{乳糖操纵子（\textit{lac} operon）}：从 Monod 的二次生长、Jacob--Monod 调控逻辑、Novick--Weiner 的全或无记忆、LacY 透酶正反馈最小模型到 Ozbudak 等人的单细胞双峰实验。
+\end{enumerate}
+
+\textbf{核心方程速览：}
+\begin{gather*}
+  \dot{x} = f(x) = -\frac{\dd V}{\dd x},\qquad
+  \dot{y} \approx f'(x^*) y, \\
+  \dot{x} = \beta_0 + \beta\,\frac{x^n}{K^n + x^n} - \alpha x,\qquad
+  \frac{\dd y}{\dd t} = \alpha\!\left[\varepsilon + (1 - \varepsilon)\frac{(sy)^2}{1 + (sy)^2} - y\right].
+\end{gather*}
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 10 章常规考必会重点（方法 5 进阶：正反馈开关与记忆）]
+\begin{enumerate}
+  \item \textbf{一维非线性图解四步法（直击标准样卷应用 5）}：（1）在同一坐标系画出合成曲线 $s(x)$ 与清除直线 $\alpha x$；（2）找出全部交点即稳态 $x^*$；（3）在交点分割出的每个区间内比较两条线谁高——合成高于清除（$\dot{x} > 0$）画向右箭头，清除高于合成（$\dot{x} < 0$）画向左箭头；（4）两侧箭头均指向交点为\textbf{稳定}（$f'(x^*) < 0$，实心点），两侧背离为\textbf{不稳定}（$f'(x^*) > 0$，空心点，它是两个吸引域的分界阈值！）。
+  \item \textbf{判断稳定性的规范答题话术}：考场判稳切忌只写“稳定”二字，务必交代扰动两侧的速率符号——“略低于稳态时合成大于清除，$\dot{x} > 0$，浓度上升；略高于稳态时清除大于合成，$\dot{x} < 0$，浓度下降，故该稳态稳定”。
+  \item \textbf{正反馈产生双稳的必要条件}：当 Hill 系数 $n = 1$ 时，合成曲线处处向下弯（严格凹函数），与过原点的清除直线最多只有一个正交点，\textbf{绝不可能双稳}；必须同时具备正反馈、$n \ge 2$ 的 S 形曲线（协同性）以及清除斜率落在合适窗口内的参数匹配，才会出现三个交点。
+  \item \textbf{鞍结分岔、滞回（细胞记忆）与易错红线}：随参数连续变化，清除直线与合成曲线相切时（$f(x^*) = 0$ 且 $f'(x^*) = 0$），一对稳定/不稳定态碰撞湮灭，且临界点附近恢复变慢；同一输入参数对应两个稳定态、系统归宿取决于历史路径，即\textbf{滞回（细胞记忆）}。特别注意：\textbf{切勿把非平衡反馈系统的“势谷”当成热力学自由能去套 Boltzmann 因子算占比！}
+\end{enumerate}
+\end{mustknowbox}
+
+% ============================================================================
+\section[一维非线性动力学、相线与势能景观（★必会）]{一维非线性动力学、相线与势能景观 \mustknow[必会·相线四步法]}
+\label{sec:ch10-1d}
+% ============================================================================
+
+生物系统中的非线性主要来源于三类普遍的物理化学限制：资源或空间有限引发的\textbf{逻辑斯谛抑制} $rN(1 - N/K)$、酶或受体有限位点导致的\textbf{米氏饱和} $x/(K + x)$，以及多聚体协同结合产生的 \textbf{Hill 超敏感性} $x^n/(K^n + x^n)$。我们先从最经典的生态与微生物生长故事切入，建立分析任意一维非线性系统的通用几何工具。
+
+\subsection{逻辑斯谛方程与相线分析法}
+
+烧瓶中的细菌在营养充沛时按 $\dot{N} = rN$ 指数增长；但随着食物耗尽、代谢废物累积，增长率逐渐受限，最终停在\term{环境容纳量}{carrying capacity} $K$。比利时数学家 Verhulst（1838）写出了同时融合这两种行为的最简非线性方程——\term{逻辑斯谛方程}{logistic equation}：
+\begin{equation}
+  \frac{\dd N}{\dd t} = r N\!\left(1 - \frac{N}{K}\right).
+  \label{eq:ch10-logistic}
+\end{equation}
+
+\begin{derivation}[逻辑斯谛方程的精确解析求解]
+当 $0 < N < K$ 时分离变量，并用部分分式拆项：
+\[
+  \frac{\dd N}{N(1 - N/K)} = \left(\frac{1}{N} + \frac{1/K}{1 - N/K}\right)\dd N = r\,\dd t.
+\]
+两边从 $t=0$（初值 $N_0$）积分至时刻 $t$：
+\[
+  \ln\!\left(\frac{N}{K - N}\right) - \ln\!\left(\frac{N_0}{K - N_0}\right) = r t
+  \quad\Longrightarrow\quad
+  \frac{N}{K - N} = \frac{N_0}{K - N_0}\,\ee^{rt}.
+\]
+反解 $N(t)$，即得著名的 S 形生长曲线：
+\begin{equation}
+  N(t) = \frac{K}{1 + \left(\dfrac{K}{N_0} - 1\right)\ee^{-rt}}.
+  \label{eq:ch10-logistic-sol}
+\end{equation}
+这条曲线自然展现出微生物实验室每日可见的三个阶段：（1）$N \ll K$ 时近似指数增长；（2）$N = K/2$ 时达到 S 曲线拐点，净增速最大（$rK/4$）；（3）$N \to K$ 时进入平台期。而且即使起始密度 $N_0 > K$，种群也会自动缩减回 $K$。
+\end{derivation}
+
+绝大多数生物非线性微分方程根本写不出像式~\eqref{eq:ch10-logistic-sol}~这样漂亮的解析解——幸运的是，我们\textbf{完全不需要解出 $x(t)$ 就能看穿所有初值的最终命运！}这就是动力系统大师 Strogatz 推崇备至的\term{相线}{phase line} 几何法（图~\ref{fig:ch10-phaseline}）：
+
+\begin{keyformula}[一维相线法与局域线性化稳定性判据]
+对于任意一维光滑自治方程 $\dot{x} = f(x)$，将变化率 $f(x)$ 对状态 $x$ 作图（注意横轴是 $x$，不是时间 $t$！）：
+\begin{enumerate}
+  \item \textbf{不动点（fixed point）}：曲线与横轴的交点 $f(x^*) = 0$，此处速率为零、系统静止。
+  \item \textbf{相线流向}：在 $f(x) > 0$ 的区间，$x$ 随时间增大，在横轴上画\textbf{向右}箭头；在 $f(x) < 0$ 的区间，$x$ 随时间减小，画\textbf{向左}箭头。
+  \item \textbf{稳定性斜率判据}：在不动点 $x^*$ 附近作微小偏离 $y(t) \equiv x(t) - x^*$，一阶泰勒展开得
+    \begin{equation}
+      \dot{y} = f(x^* + y) \approx \underbrace{f(x^*)}_{=0} + f'(x^*)\,y
+      \quad\Longrightarrow\quad
+      y(t) = y_0\,\ee^{f'(x^*) t}.
+      \label{eq:ch10-linearization}
+    \end{equation}
+    因此：
+    \begin{itemize}
+      \item $f'(x^*) < 0$（曲线自上而下穿过横轴，两侧箭头向内汇合）：\textbf{稳定不动点（stable，实心点）}，扰动以\textbf{恢复速率 $|f'(x^*)|$} 指数衰减；
+      \item $f'(x^*) > 0$（曲线自下而上穿过横轴，两侧箭头向外逃离）：\textbf{不稳定不动点（unstable，空心点）}，哪怕极微小的扰动也会指数放大。
+    \end{itemize}
+\end{enumerate}
+\end{keyformula}
+
+对逻辑斯谛方程检验斜率法则：$f'(N) = r(1 - 2N/K)$。在 $N^* = 0$ 处 $f'(0) = r > 0$（不稳定：只要放进一个细菌，种群就会逃离零点）；在 $N^* = K$ 处 $f'(K) = -r < 0$（稳定：任何扰动都以速率 $r$ 指数恢复至 $K$）。这再次印证了物理学的统一之美——正如第~\ref{ch:ch06}~章“每个势能极小值附近都是一根弹簧”，\textbf{每个光滑不动点附近都是一条第~\ref{ch:ch09}~章的线性指数方程，恢复速率 $|f'(x^*)|$ 就是那里的有效清除率 $\alpha$！}
+
+\pbfig[0.64\linewidth]{figures/L10/L10_p10_f02.png}{逻辑斯谛方程 $\dot{N} = rN(1 - N/K)$ 的相线分析。$N^* = 0$ 处斜率为正（空心点，不稳定），$N^* = K$ 处斜率为负（实心点，稳定），$0 < N < K$ 区间内速率为正、箭头向右推进，一眼即可预判全部初值的演化归宿。}{fig:ch10-phaseline}
+
+\subsection{动力学势能景观：在糖浆中滚落的小球}
+
+我们还可以将一维系统 $\dot{x} = f(x)$ 赋予一幅极具直觉的力学图像：定义一个\term{动力学势能函数}{dynamical potential landscape} $V(x)$，使其负导数恰好等于变化率：
+\begin{equation}
+  \frac{\dd x}{\dd t} = f(x) = -\frac{\dd V(x)}{\dd x}
+  \qquad\Longleftrightarrow\qquad
+  V(x) = -\int f(x)\,\dd x.
+  \label{eq:ch10-potential}
+\end{equation}
+因为 $\dd V/\dd t = (\dd V/\dd x)\dot{x} = -(\dd V/\dd x)^2 \le 0$，系统沿着 $V(x)$ 永远严格“下坡”（过阻尼极限下在黏稠糖浆中滚动的小球，没有惯性，绝不会冲过谷底）：\textbf{势谷（$V''(x^*) = -f'(x^*) > 0$）对应稳定不动点，山顶（$V''(x^*) < 0$）对应不稳定不动点}。如果势能景观存在两个被山脊隔开的深谷（例如图~\ref{fig:ch10-landscape} 右侧的 $\dot{x} = x - x^3$，$V(x) = -\frac{1}{2}x^2 + \frac{1}{4}x^4$），系统就拥有了\term{双稳态}{bistability}！
+
+\pbfig[0.86\linewidth]{figures/L10/L10_p13_f03.png}{速率函数 $f(x)$（上行）与动力学势能景观 $V(x)$（下行）的精确对应。左：$\dot{x} = -x$ 对应单谷抛物线 $V(x) = \frac{1}{2}x^2$，唯一稳态；右：$\dot{x} = x - x^3$ 对应双阱势 $V(x) = -\frac{1}{2}x^2 + \frac{1}{4}x^4$，两个势谷为稳定态（$x^* = \pm 1$），中间山顶 $x^* = 0$ 为不稳定的分水岭阈值。}{fig:ch10-landscape}
+
+\begin{examtip}[必考概念辨析：动力学景观 $V(x)$ vs 热力学自由能景观 $F(x)$]
+我们在第~\ref{ch:ch03}~章（蛋白质折叠漏斗）、第~\ref{ch:ch06}~章（光镊中的微球）与第~\ref{ch:ch08}~章（离子通道）都见过势能景观。但本章的 $V(x)$ 与它们有一个本质区别：
+\begin{itemize}
+  \item 第三篇的能量景观是\textbf{热力学平衡态自由能}，由分子间相互作用与热熵决定，热涨落允许系统在各势谷间按玻尔兹曼权重往返遍历。
+  \item 本章的 $V(x)$ 是\textbf{非平衡驱动系统的有效动力学势}，由持续消耗 ATP 的合成速率减去清除速率构造而成。在确定性方程中（忽略分子噪声），小球滚入某个势谷后便永久停留在那里，不会自发翻越山脊。
+\end{itemize}
+\end{examtip}
+
+\begin{examplebox}[课堂练习 10.1：生态学中的 Allee 效应与灭绝阈值（Lecture 10 Slide 12）]
+\prob
+许多动物需要群体合作（如集体捕猎、寻找配偶或抵御天敌），当种群密度低于某个临界值 $A$ 时反而难以繁衍并走向衰退。其动力学可用带 \textbf{Allee 效应}的方程描述：
+\[
+  \dot{N} = f(N) = r N\!\left(\frac{N}{A} - 1\right)\!\left(1 - \frac{N}{K}\right),\qquad 0 < A < K.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 求出全部三个不动点。
+  \item 分析 $\dot{N}$ 随 $N$ 变化的符号（提示：检验 $N = A/2$ 与 $N = (A+K)/2$ 处的正负），并说明相线上的箭头方向。
+  \item 哪几个不动点是稳定的？哪些初始种群能够存续，哪些注定灭绝？
+  \item \textbf{保护生物学启示}：为什么一个野外尚存数百只个体的濒危物种，在动力学上可能早已“注定灭绝”？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 令 $f(N) = 0$，立即得到三个非负不动点：
+    \[
+      N_1^* = 0,\qquad N_2^* = A,\qquad N_3^* = K.
+    \]
+  \item 观察三因子在各个区间内的符号（$r > 0$）：
+    \begin{itemize}
+      \item 当 $0 < N < A$（如 $N = A/2$）：$N > 0$，$\frac{N}{A} - 1 < 0$，$1 - \frac{N}{K} > 0$，故 $\dot{N} < 0$，相线箭头\textbf{向左}指向 $0$；
+      \item 当 $A < N < K$（如 $N = (A+K)/2$）：三因子全为正，故 $\dot{N} > 0$，相线箭头\textbf{向右}指向 $K$；
+      \item 当 $N > K$：$1 - \frac{N}{K} < 0$，前两项为正，故 $\dot{N} < 0$，相线箭头\textbf{向左}指向 $K$。
+    \end{itemize}
+  \item 从箭头汇合/发散关系（或直接验证导数：$f'(0) = -r < 0$，$f'(A) = r(1 - A/K) > 0$，$f'(K) = -r(K/A - 1) < 0$）可知：
+    \begin{itemize}
+      \item \textbf{稳定不动点}：$N_1^* = 0$（灭绝态）与 $N_3^* = K$（健康承载态）——这是一个典型的\textbf{双稳态}系统；
+      \item \textbf{不稳定不动点}：$N_2^* = A$（临界灭绝阈值）。
+    \end{itemize}
+    凡是初始种群满足 $N_0 > A$ 者，最终都将增长并稳定在环境容纳量 $K$；凡是 $N_0 < A$ 者，都会不可逆地滑向灭绝 $N = 0$。
+  \item 保护生物学启示：即使物种表面上还有几百只存活个体（$N_0 > 0$），只要栖息地破碎化或过度捕猎使其密度跌破了 Allee 临界阈值 $A$（例如难以相遇交配或无法形成防御群体），系统就已经越过了势能景观的“山脊”落入灭绝势谷，即便此刻完全停止捕猎，种群仍会自动萎缩至彻底消失！
+\end{enumerate}
+
+\takeaway 三次多项式右侧是构造双稳态的最简数学原型：两个稳定态中间必然夹着一个作为“分水岭”的不稳定阈值态。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[分岔、临界点与临界慢化（★必会）]{分岔、临界点与临界慢化 \mustknow[必会·鞍结分岔]}
+\label{sec:ch10-bifurcation}
+% ============================================================================
+
+现实世界中的环境参数（捕捞强度、温度、外界糖浓度）并非一成不变。当某个控制参数平滑改变时，相线上的不动点不仅会缓慢移动，甚至可能在某个临界值处突然“无中生有”或“两两湮灭”——这种不动点个数或稳定性发生\textbf{定性突变}的现象，称为\term{分岔}{bifurcation}。
+
+\subsection{渔业捕捞模型与鞍结分岔}
+
+假设一片海域的鱼群遵循逻辑斯谛增长，同时渔船以恒定年捕捞量 $H$（吨/年）进行捕捞：
+\begin{equation}
+  \frac{\dd N}{\dd t} = r N\!\left(1 - \frac{N}{K}\right) - H.
+  \label{eq:ch10-fishery}
+\end{equation}
+将抛物线形的自然净增长率 $G(N) = rN(1 - N/K)$（顶点在 $N = K/2$，最大高度为 $rK/4$）与水平捕捞线 $H$ 画在同一张图上（图~\ref{fig:ch10-fishery} 左图），我们一眼就能追踪捕捞量 $H$ 逐渐增大时的戏剧性演变：
+
+\begin{derivation}[渔业模型的鞍结分岔与临界慢化精确推导]
+令 $\dot{N} = 0$，整理为关于 $N$ 的二次方程：
+\[
+  \frac{r}{K} N^2 - r N + H = 0.
+\]
+利用求根公式直接解得两个正不动点：
+\begin{equation}
+  N_{\pm}^*(H) = \frac{K}{2}\left(1 \pm \sqrt{1 - \frac{4H}{rK}}\right)
+  = \frac{K}{2}\left(1 \pm \sqrt{1 - \frac{H}{H_c}}\right),\qquad
+  H_c \equiv \frac{rK}{4}.
+  \label{eq:ch10-fishery-roots}
+\end{equation}
+\begin{enumerate}
+  \item \textbf{当 $0 < H < H_c$ 时}：存在两个正不动点。上支 $N_+^* > K/2$ 满足 $f'(N_+^*) = r(1 - 2N_+^*/K) = -r\sqrt{1 - H/H_c} < 0$，是\textbf{稳定渔业存量}；下支 $N_-^* < K/2$ 满足 $f'(N_-^*) = +r\sqrt{1 - H/H_c} > 0$，是\textbf{不稳定崩溃阈值}（一旦鱼群跌破 $N_-^*$，自然再生赶不上捕捞，渔业彻底崩溃）。
+  \item \textbf{当 $H = H_c = rK/4$ 时}：水平线与抛物线恰好相切于顶点 $N_c = K/2$，稳定态与不稳定态迎面相撞、合二为一！
+  \item \textbf{当 $H > H_c$ 时}：根号内为负，无实数交点！在全部 $N \ge 0$ 上恒有 $\dot{N} < 0$，鱼群在有限时间内断崖式跌至零。
+\end{enumerate}
+这种“一个稳定不动点与一个不稳定不动点随参数移动而碰撞湮灭”的机制称为\term{鞍结分岔}{saddle-node bifurcation}（又称折叠分岔，fold bifurcation），$H_c$ 被称为系统的\term{临界点}{tipping point}。
+
+更惊人的是检验稳定分支上的\textbf{局域恢复速率}：
+\begin{equation}
+  |f'(N_+^*)| = r\sqrt{1 - \frac{H}{H_c}} \xrightarrow{\;H \to H_c^-\;} 0.
+  \label{eq:ch10-csd}
+\end{equation}
+随着捕捞量逼近临界点 $H_c$，不仅鱼群距离下方的崩溃阈值越来越近，而且势谷变得越来越平坦，遭受同样一次小扰动（如寒潮）后系统恢复平衡的时间 $\tau_{\mathrm{rec}} = 1/|f'(N_+^*)| \propto (H_c - H)^{-1/2}$ 趋于无穷大！这就是著名的\term{临界慢化}{critical slowing down}（图~\ref{fig:ch10-csd}）。
+\end{derivation}
+
+\pbfig[0.92\linewidth]{figures/L10/L10_p16_f04.png}{恒定捕捞渔业模型的图解（左）与分岔图（右，$r = K = 1$）。随着捕捞率 $H$ 逼近临界点 $H_c = rK/4$，稳定存量（绿实线）与崩溃阈值（红虚线）在 $N^*/K = 0.5$ 处合并湮灭（鞍结分岔）；一旦 $H$ 越过 $H_c$，看似依然丰沛的渔业资源瞬间崩塌归零。}{fig:ch10-fishery}
+
+\pbfig[0.90\linewidth]{figures/L10/L10_p56_f19.png}{临界慢化预警信号（$r = K = 1$）。左图：稳定态的局域恢复速率 $|f'(N_+^*)| = \sqrt{1 - 4H}$ 在临界点 $H_c = 0.25$ 处断崖式归零；右图：施加相同幅度的微小扰动，越接近临界点（$H = 0.245$），系统爬回稳态的速度越慢。这一预警信号已在酵母菌群体崩溃实验（Dai 等人 2012, \textit{Science}）中被精确验证。}{fig:ch10-csd}
+
+\begin{physinsight}[如何阅读任意一张分岔图（Bifurcation Diagram）？]
+分岔图将\textbf{控制参数}画在横轴，\textbf{不动点位置}画在纵轴（约定：\textbf{实线 $=$ 稳定态，虚线 $=$ 不稳定阈值}）。读图只需三步：（1）选定当前参数值，画一条竖直垂线；（2）读出垂线与曲线的所有交点；（3）实线交点就是系统能够长期栖息的稳态，虚线交点则是分隔不同稳态的危险边界。1992 年加拿大纽芬兰鳕鱼渔场在看似尚可捕捞的年份突然崩溃且数十年未能恢复，正是人类忽视鞍结分岔临界点的惨痛生态教训。
+\end{physinsight}
+
+\begin{examplebox}[课堂练习 10.2：渔业捕捞的定量计算与崩溃警示（Lecture 10 Slide 15）]
+\prob
+某鱼群的环境容纳量为 $K = 10^6$ 吨，内禀增长率 $r = 0.4\,\mathrm{yr}^{-1}$，按 $\dot{N} = rN(1 - N/K) - H$ 演化。
+\begin{enumerate}[label=(\alph*)]
+  \item 可持续的最大年捕捞量 $H_c$ 是多少？它对应的鱼群存量 $N_c$ 是多少？
+  \item 若将年捕捞量设定为 $H = 0.75\,H_c$，求出两个不动点，并指出哪一个是崩溃阈值。
+  \item 在 (b) 的条件下，某年遭遇极端气候使稳定存量突然死去一半。鱼群还能自行恢复吗？
+  \item 管理者看到当前鱼群依然庞大，决定“再稍微提高一点捕捞配额”。请结合分岔图解释此举的致命风险。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 由式~\eqref{eq:ch10-fishery-roots}，最大可持续捕捞量（MSY）与对应临界存量为
+    \[
+      H_c = \frac{rK}{4} = \frac{0.4 \times 10^6}{4} = 1.0 \times 10^5\,\text{吨/年},\qquad
+      N_c = \frac{K}{2} = 5.0 \times 10^5\,\text{吨}.
+    \]
+  \item 当 $H = 0.75\,H_c = 7.5 \times 10^4\,\text{吨/年}$ 时，$\sqrt{1 - H/H_c} = \sqrt{1 - 0.75} = \sqrt{0.25} = 0.5$，代入求根公式得
+    \begin{align*}
+      N_+^* &= \frac{10^6}{2}(1 + 0.5) = 7.5 \times 10^5\,\text{吨（稳定存量）},\\
+      N_-^* &= \frac{10^6}{2}(1 - 0.5) = 2.5 \times 10^5\,\text{吨（不稳定崩溃阈值）}.
+    \end{align*}
+  \item 灾害使存量减半至 $N_{\text{灾后}} = \frac{1}{2} N_+^* = 3.75 \times 10^5\,\text{吨}$。因为
+    \[
+      3.75 \times 10^5\,\text{吨} > N_-^* = 2.5 \times 10^5\,\text{吨},
+    \]
+    灾后种群仍位于崩溃阈值之上（$\dot{N} > 0$），因此\textbf{能够自行恢复}回 $7.5 \times 10^5\,\text{吨}$！但若捕捞量更高（例如 $H = 0.96\,H_c$，此时 $N_+^* = 6\times 10^5$、$N_-^* = 4\times 10^5$），同样损失一半（跌至 $3\times 10^5 < 4\times 10^5$）就会直接越过阈值导致彻底灭绝。
+  \item 在分岔图~\ref{fig:ch10-fishery}~上，临近 $H_c$ 之前，稳定存量仍高达 $K/2$（满载的一半），表面上鱼群显得非常“健康”。但上支曲线在 $H_c$ 处呈竖直切线（斜率趋于 $-\infty$），这意味着微小的配额上调不仅可能直接跨过 $H_c$ 引发不可逆塌方，还会让临界阈值 $N_-^*$ 迅速逼近 $N_+^*$ 并伴随临界慢化，令渔场对任何自然波动都失去缓冲余地。
+\end{enumerate}
+
+\takeaway 鞍结分岔最阴险的特征在于“\textbf{崩溃前夕的静默}”：稳态水平还维持在很高的数值（$K/2$），真正的危险藏在逐渐逼近的不稳定阈值和趋零的恢复速率 $|f'(N_+^*)|$ 之中。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[正反馈、超敏感性与双稳态的数学条件（★必会·应用5）]{正反馈、超敏感性与双稳态的数学条件 \mustknow[必会·应用5核心]}
+\label{sec:ch10-bistability}
+% ============================================================================
+
+在日常生活中，正反馈（输出强化自身变化）比比皆是：话筒凑近音箱发出的刺耳啸叫（直到功放饱和才停下）、一颗熟香蕉释放乙烯催熟一整串水果、以及伤口处凝血酶级联放大迅速形成血栓。表~\ref{tab:ch10-neg-vs-pos}~浓缩了正、负反馈在动力学与生物学功能上的全面对照。
+
+\begin{table}[htbp]
+  \centering
+  \caption{负反馈（第~\ref{ch:ch09}~章）与正反馈（本章）的系统动力学对比。}
+  \label{tab:ch10-neg-vs-pos}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{特征维度} & \textbf{负反馈（Negative feedback）} & \textbf{正反馈（Positive feedback）} \\
+    \midrule
+    输出对变化的作用 & 抵抗自身偏离 & 放大并强化自身偏离 \\
+    稳态个数 & 永远唯一 & 一个或多个（可双稳） \\
+    典型动力学功能 & 稳态维持、响应提速、鲁棒、降噪 & 信号放大、全或无开关、记忆、滞后 \\
+    加入时间延迟后 & 过冲、持续振荡（第~\ref{ch:ch11}~章） & 延缓开关翻转速度 \\
+    环路符号法则 & 环路中阻遏（$\dashv$）个数为\textbf{奇数} & 环路中阻遏（$\dashv$）个数为\textbf{偶数} \\
+    经典例子 & 恒温器、血糖调节、$X \dashv X$ & 凝血、\textit{lac} 操纵子、$X \to X$、$U \dashv V \dashv U$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+特别记住极其实用的\textbf{环路符号法则（Sign rule for loops）}：沿着一条闭合调控环路数一遍其中阻遏箭头（$\dashv$）的个数——\textbf{偶数个阻遏（含 0 个）就是正反馈，奇数个阻遏就是负反馈}！例如两个互相阻遏的基因（$U \dashv V \dashv U$，“敌人的敌人就是朋友”）包含 $2$ 个阻遏，等价于正反馈，构成合成生物学著名的\term{拨动开关}{toggle switch}（图~\ref{fig:ch10-topologies}）。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Latex,
+    nodebox/.style={rounded corners=4pt,draw=pbNavy,fill=pbNavyLight,thick,minimum width=1.4cm,minimum height=0.72cm,font=\sffamily\bfseries\small\color{pbNavy}},
+    act/.style={->,thick,pbTeal,line width=1.15pt},
+    rep/.style={-|,thick,pbRose,line width=1.15pt},
+    lbl/.style={font=\footnotesize\sffamily\color{pbSlate},align=center}
+  ]
+    % (a) Positive autoregulation
+    \node[nodebox] (x) at (0,0) {$X$};
+    \draw[act] (x.north east) .. controls (1.1,1.15) and (-1.1,1.15) .. (x.north west);
+    \node[lbl] at (0,-1.1) {(a) 正自动调控\\$0$ 个 $\dashv$（偶数）$\Rightarrow$ 正反馈};
+
+    % (b) Double-negative toggle switch
+    \node[nodebox] (u) at (4.0,0.4) {$U$};
+    \node[nodebox] (v) at (6.4,0.4) {$V$};
+    \draw[rep] (u.north east) to[bend left=24] (v.north west);
+    \draw[rep] (v.south west) to[bend left=24] (u.south east);
+    \node[lbl] at (5.2,-1.1) {(b) 双向阻遏拨动开关\\$2$ 个 $\dashv$（偶数）$\Rightarrow$ 正反馈};
+
+    % (c) lac operon hidden loop
+    \node[nodebox,minimum width=1.7cm] (y) at (9.6,0.7) {LacY 透酶};
+    \node[nodebox,minimum width=1.7cm] (ind) at (12.4,0.7) {胞内诱导物};
+    \node[nodebox,minimum width=1.7cm] (laci) at (11.0,-0.45) {LacI 阻遏};
+    \draw[act] (y) -- node[above,font=\scriptsize\sffamily\color{pbTeal}]{泵入} (ind);
+    \draw[rep] (ind) -- (laci);
+    \draw[rep] (laci) -- (y);
+    \node[lbl] at (11.0,-1.25) {(c) \textit{lac} 操纵子隐蔽回路\\$2$ 个 $\dashv$（偶数）$\Rightarrow$ 正反馈};
+  \end{tikzpicture}
+  \caption{三种产生双稳态开关的核心正反馈拓扑结构。依据环路符号法则，(b) 中的双负拨动开关与 (c) 中的 \textit{lac} 操纵子均含偶数（2 个）阻遏步骤，在动力学上均等效于正反馈。}
+  \label{fig:ch10-topologies}
+\end{figure}
+
+\subsection{为什么 $n = 1$ 永远无法造出开关？严格解析与图解证明}
+
+考虑最简正自动调控基因（$X \to X$）：蛋白 $X$ 激活自身启动子，同时存在微弱的本底渗漏表达 $\beta_0 \ge 0$ 与线性清除 $\alpha x$：
+\begin{equation}
+  \frac{\dd x}{\dd t} = \underbrace{\beta_0 + \beta\,\frac{x^n}{K^n + x^n}}_{P(x)\;\text{合成曲线}} - \underbrace{\alpha x}_{R(x)\;\text{清除直线}}.
+  \label{eq:ch10-par}
+\end{equation}
+正反馈本身是否就足以制造双稳态开关？\textbf{不是！}我们需要给出一个既清晰又无懈可击的数学证明：
+
+\begin{derivation}[严格证明：无协同性（$n = 1$）的正自动调控绝对不可能双稳]
+令式~\eqref{eq:ch10-par}~中 Hill 系数 $n = 1$，考察合成函数 $P(x) = \beta_0 + \beta \dfrac{x}{K + x}$（定义域 $x \ge 0$，参数 $\beta, K, \alpha > 0,\; \beta_0 \ge 0$）。连续求一阶与二阶导数：
+\begin{align*}
+  P'(x) &= \beta\,\frac{K}{(K + x)^2} > 0,\\
+  P''(x) &= -\frac{2\beta K}{(K + x)^3} < 0 \qquad (\forall\, x \ge 0).
+\end{align*}
+\textbf{几何证明（严格凹性）}：由于 $P''(x) < 0$ 在整个非负半轴恒成立，合成曲线 $P(x)$ 是一条\textbf{严格向上凸（凹函数，concave）}的双曲线，斜率从起点开始一路单调递减，绝无拐点。设差函数 $f(x) = P(x) - \alpha x$，则 $f''(x) = P''(x) < 0$ 亦严格为负。由微积分罗尔定理推论，一个二阶导数恒负的函数最多只能有两个零点！
+\begin{itemize}
+  \item \textbf{情形一（有渗漏 $\beta_0 > 0$）}：$f(0) = \beta_0 > 0$，而 $x \to \infty$ 时 $f(x) \to -\infty$。若 $f(x)$ 在 $x > 0$ 上有两个零点，则中间必有某点斜率由负转正，与 $f'' < 0$（斜率严格递减）矛盾！因此\textbf{有且仅有一个正不动点}（全局稳定，图~\ref{fig:ch10-one-or-three}~左图），系统只是一个平滑连续的“调光旋钮（dimmer）”，绝不是开关！
+  \item \textbf{情形二（无渗漏 $\beta_0 = 0$）}：此时 $f(0) = 0$ 是一个平凡不动点，另有最多一个正不动点 $x^* = \beta/\alpha - K$（当 $\beta/\alpha > K$ 时存在）。但检查斜率：若 $\beta/\alpha > K$，则 $f'(0) = \beta/K - \alpha > 0$（$0$ 变为不稳定！），仅有 $x^*$ 稳定；若 $\beta/\alpha \le K$，则仅有 $0$ 稳定。无论参数如何调节，\textbf{稳定态永远只有一个}！
+\end{itemize}
+
+\textbf{对比 $n > 1$（超敏感 S 形曲线）}：计算一般 $n > 1$ 时的二阶导数：
+\[
+  P''(x) = \frac{n\beta K^n x^{n-2}}{(K^n + x^n)^3}\Bigl[(n - 1)K^n - (n + 1)x^n\Bigr].
+\]
+当 $n > 1$ 时，$P''(x)$ 在正半轴上恰好存在一个\textbf{拐点（inflection point）}：
+\begin{equation}
+  x_{\mathrm{inf}} = K\left(\frac{n - 1}{n + 1}\right)^{1/n} > 0.
+  \label{eq:ch10-inflection}
+\end{equation}
+在 $x < x_{\mathrm{inf}}$ 处 $P'' > 0$（曲线加速上翘），在 $x > x_{\mathrm{inf}}$ 处 $P'' < 0$（曲线趋于饱和）。正是这个\textbf{先弯向上、再弯向下}的 S 形曲线（\term{超敏感性}{ultrasensitivity}），使得清除直线 $\alpha x$ 得以在合适的斜率窗口内\textbf{三次穿透合成曲线}（图~\ref{fig:ch10-one-or-three}~右图与图~\ref{fig:ch10-concavity-tikz}）：低值稳定态（OFF）、中间不稳定阈值（threshold）与高值稳定态（ON）！
+\end{derivation}
+
+\pbfig[0.92\linewidth]{figures/L10/L10_p25_f06.png}{正自动调控的关键图解（渗漏 $\beta_0 = 0.05$，$K = 0.5$）。左图（$n = 1$）：无协同性的双曲线处处向下弯折，无论如何调节直线斜率都只能相交一次（无开关）；右图（$n = 4$）：S 形超敏感曲线与清除直线相交三次，形成 OFF（稳定）、threshold（不稳定）与 ON（稳定）的典型双稳态开关。}{fig:ch10-one-or-three}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.72\linewidth,
+      height=5.4cm,
+      xlabel={蛋白水平 $x/K$},
+      ylabel={速率（无量纲）},
+      xmin=0, xmax=2.3,
+      ymin=0, ymax=1.22,
+      axis lines=left,
+      grid=major,
+      grid style={dashed,pbRule!65},
+      legend pos=south east,
+      legend style={font=\footnotesize\sffamily,draw=pbRule,fill=white,fill opacity=0.92},
+      label style={font=\small\sffamily\color{pbNavy}},
+      tick label style={font=\footnotesize\sffamily}
+    ]
+      % S-shaped Hill production curve (n=4, leak=0.06)
+      \addplot[domain=0:2.3,samples=160,pbRose,very thick] {0.06 + 1.0*(x^4)/(1 + x^4)};
+      \addlegendentry{S 形合成曲线 $P(x)$（$n=4$）}
+
+      % Critical tangent lines (saddle-node boundaries)
+      \addplot[domain=0:2.3,samples=2,pbSlate,dashed,thick] {0.82*x};
+      \addlegendentry{上/下切线边界（鞍结分岔）}
+      \addplot[domain=0:2.3,samples=2,pbSlate,dashed,thick,forget plot] {0.32*x};
+
+      % Bistable removal line
+      \addplot[domain=0:2.3,samples=2,pbNavy,very thick] {0.56*x};
+      \addlegendentry{双稳窗口内清除线 $\alpha x$}
+
+      % Three intersections (approximate visually/numerically for 0.06+x^4/(1+x^4)=0.56x)
+      \addplot[only marks,mark=*,mark size=2.8pt,pbTeal,forget plot] coordinates {(0.107,0.06) (1.83,1.025)};
+      \addplot[only marks,mark=*,mark size=2.8pt,fill=white,draw=pbRose,thick,forget plot] coordinates {(0.85,0.476)};
+
+      \node[font=\scriptsize\sffamily\bfseries\color{pbTeal},anchor=south west] at (axis cs:0.12,0.08) {OFF};
+      \node[font=\scriptsize\sffamily\bfseries\color{pbRose},anchor=south east] at (axis cs:0.82,0.52) {阈值};
+      \node[font=\scriptsize\sffamily\bfseries\color{pbTeal},anchor=south east] at (axis cs:1.80,1.05) {ON};
+      \node[font=\scriptsize\sffamily\color{pbSlate},anchor=west] at (axis cs:1.38,1.13) {$\alpha_{\max}$（切点）};
+      \node[font=\scriptsize\sffamily\color{pbSlate},anchor=west] at (axis cs:1.72,0.53) {$\alpha_{\min}$（切点）};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{S 形合成曲线形成双稳态的几何条件：清除直线 $\alpha x$ 必须夹在两条切线斜率 $\alpha_{\min} < \alpha < \alpha_{\max}$ 之间。当 $\alpha$ 增大触及 $\alpha_{\max}$ 或减小触及 $\alpha_{\min}$ 时，直线与曲线相切（$P'(x^*) = \alpha$），一对稳定/不稳定交点合并消失，发生鞍结分岔。}
+  \label{fig:ch10-concavity-tikz}
+\end{figure}
+
+由此总结出构造生物开关的\textbf{三大必要条件}：（1）\textbf{正反馈}（保证合成随 $x$ 递增）；（2）\textbf{超敏感非线性 $n > 1$}（可来自多聚体协同结合、多步磷酸化或酶级联放大）；（3）\textbf{恰当的参数匹配}（清除直线必须穿过 S 形中段，如图~\ref{fig:ch10-concavity-tikz} 所示；渗漏过大或清除过快/过慢均退化为单稳态）。
+
+\begin{definition}[双稳态、记忆与滞后（核心三概念）]
+\begin{itemize}
+  \item \textbf{双稳态（Bistability）}：在\textbf{完全相同的外部条件与参数下}，系统同时存在两个稳定稳态（OFF 与 ON）。细胞此刻处于哪一态，取决于它的初始状态。
+  \item \textbf{记忆（Memory）}：一个短暂的脉冲信号将细胞推过不稳定阈值后，即便该信号彻底撤走，细胞仍锁定在 ON 态不再回落——系统的当前状态“铭记”了过去的经历。
+  \item \textbf{滞后（Hysteresis）}：由两个鞍结分岔共同围成。把开关从 OFF 推向 ON 所需的上行阈值信号 $s_{\mathrm{ON}}$，严格大于让开关从 ON 跌回 OFF 所需的下行阈值信号 $s_{\mathrm{OFF}}$（$s_{\mathrm{ON}} > s_{\mathrm{OFF}}$），上升路径与下降路径分离成一条闭合回线。就像墙上的机械电灯开关：你必须用力推过中点才会“啪”地跳变，松手后它牢牢停在新位置，不会因为手轻微抖动就闪烁不止。
+\end{itemize}
+\end{definition}
+
+\begin{examplebox}[总复习精选例题（HW4 C1）：由三条清除线确定不动点、吸引域与双峰直方图]
+\prob
+如图~\ref{fig:ch10-hw4-c1}(a) 所示，给出了某自激活基因的 S 形合成速率曲线 $f(x)$ 与三条不同斜率的清除直线 $\alpha x$（标记为 I、II、III）。
+\begin{enumerate}[label=(\alph*)]
+  \item 对每条清除线，系统分别有几个不动点？大致位于什么位置？
+  \item 对清除线 II，哪些不动点稳定、哪些不稳定？写出规范的判稳理由，并在 $x$ 轴上画出完整的相线方向箭头。
+  \item 将等量的两组细胞分别置于清除线 II 的两个稳定态附近。在分子噪声较弱、绝大多数细胞尚未跨过阈值发生切换之前进行单细胞测量，定性画出群体蛋白水平的直方图。
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[>=Stealth]
+    % Panel (a): Rate curves with lines I, II, III
+    \begin{axis}[
+      name=rateplot,
+      width=0.52\linewidth,
+      height=4.7cm,
+      xlabel={蛋白水平 $x$},
+      ylabel={速率},
+      xmin=0, xmax=2.3,
+      ymin=0, ymax=1.22,
+      axis lines=left,
+      grid=major,
+      grid style={dashed,pbRule!60},
+      label style={font=\footnotesize\sffamily\color{pbNavy}},
+      tick label style={font=\scriptsize\sffamily}
+    ]
+      % S-curve tuned to intersect line II (0.8x) at ~0.1, 0.37, 1.2; line I (0.51x) at ~2.0; line III (1.5x) at ~0.05
+      \addplot[domain=0:2.3,samples=160,pbNavy,very thick] {0.074 + 0.97*(x^3)/(0.55^3 + x^3)};
+      \addplot[domain=0:2.25,samples=2,pbTeal,thick,dashed] {0.51*x};
+      \addplot[domain=0:1.52,samples=2,pbRose,very thick] {0.80*x};
+      \addplot[domain=0:0.81,samples=2,pbAmber,thick,dotted] {1.50*x};
+
+      % Intersections for Line II
+      \addplot[only marks,mark=*,mark size=2.3pt,pbRose] coordinates {(0.10,0.08) (1.20,0.96)};
+      \addplot[only marks,mark=*,mark size=2.3pt,fill=white,draw=pbRose,thick] coordinates {(0.37,0.296)};
+      % Intersections for Line I and III
+      \addplot[only marks,mark=*,mark size=2.0pt,pbTeal] coordinates {(2.01,1.025)};
+      \addplot[only marks,mark=*,mark size=2.0pt,pbAmber] coordinates {(0.05,0.075)};
+
+      \node[font=\scriptsize\sffamily\bfseries\color{pbNavy}] at (axis cs:1.82,0.88) {$f(x)$};
+      \node[font=\scriptsize\sffamily\bfseries\color{pbTeal}] at (axis cs:2.12,1.14) {线 I};
+      \node[font=\scriptsize\sffamily\bfseries\color{pbRose}] at (axis cs:1.45,1.14) {线 II};
+      \node[font=\scriptsize\sffamily\bfseries\color{pbAmber}] at (axis cs:0.86,1.14) {线 III};
+    \end{axis}
+    \node[font=\footnotesize\sffamily\bfseries\color{pbNavy}] at (3.2, -1.25) {(a) 合成曲线与三条清除线 I、II、III};
+
+    % Panel (b): Top = Phase line for Line II; Bottom = Bimodal histogram
+    \begin{scope}[xshift=7.8cm, yshift=2.65cm]
+      \node[font=\scriptsize\sffamily\bfseries\color{pbRose}] at (2.1, 0.52) {线 II 的相线（实心稳、空心不稳）};
+      \draw[->, thick, pbNavy] (0,0) -- (4.4,0) node[right, font=\scriptsize\sffamily] {$x$};
+      % Arrows on phase line
+      \draw[->, very thick, pbTeal] (0.04,0) -- (0.28,0);
+      \draw[->, very thick, pbAmber] (1.12,0) -- (0.58,0);
+      \draw[->, very thick, pbTeal] (1.52,0) -- (2.95,0);
+      \draw[->, very thick, pbAmber] (4.15,0) -- (3.42,0);
+      % Fixed points: 0.1 -> 0.42, 0.37 -> 1.32, 1.2 -> 3.22
+      \fill[pbRose] (0.42,0) circle (2.6pt) node[below=3pt, font=\scriptsize] {$0.1$};
+      \fill[white, draw=pbRose, thick] (1.32,0) circle (2.6pt) node[below=3pt, font=\scriptsize] {$0.37$};
+      \fill[pbRose] (3.22,0) circle (2.6pt) node[below=3pt, font=\scriptsize] {$1.2$};
+    \end{scope}
+
+    \begin{axis}[
+      at={(7.8cm, 0cm)},
+      width=0.38\linewidth,
+      height=2.6cm,
+      xlabel={蛋白水平 $x$},
+      ylabel={细胞数},
+      xmin=0, xmax=1.6,
+      ymin=0, ymax=1.15,
+      ytick=\empty,
+      axis lines=left,
+      label style={font=\scriptsize\sffamily\color{pbNavy}},
+      tick label style={font=\scriptsize\sffamily}
+    ]
+      % Bimodal distribution centered at 0.1 and 1.2
+      \addplot[domain=0:1.6,samples=140,pbNavy,thick,fill=pbNavyLight]
+        {0.92*exp(-((x-0.11)/0.075)^2) + 0.85*exp(-((x-1.20)/0.11)^2)} \closedcycle;
+      \draw[dashed, pbRose, thick] (axis cs:0.37,0) -- (axis cs:0.37,0.95);
+      \node[font=\tiny\sffamily\color{pbRose},anchor=west] at (axis cs:0.39,0.82) {阈值 $0.37$};
+    \end{axis}
+    \node[font=\footnotesize\sffamily\bfseries\color{pbNavy}] at (10.0, -1.25) {(b) 线 II 的相线与双峰单细胞直方图};
+  \end{tikzpicture}
+  \caption{HW4 C1 完整图解：(a) 同一 S 形合成曲线与三条清除线的交点演变；(b) 双稳清除线 II 对应的相线吸引域与弱噪声下的双峰单细胞分布。}
+  \label{fig:ch10-hw4-c1}
+\end{figure}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 逐条读出清除直线与合成曲线 $f(x)$ 的交点个数与位置：
+    \begin{itemize}
+      \item \textbf{线 I（最平缓，清除最慢）}：仅在 $x \approx 2.0$ 处有 \textbf{$1$ 个不动点}（高表达单稳态）。
+      \item \textbf{线 II（斜率适中）}：有 \textbf{$3$ 个不动点}，分别位于 $x \approx 0.1$、$x \approx 0.37$ 与 $x \approx 1.2$。
+      \item \textbf{线 III（最陡峭，清除最快）}：仅在 $x \approx 0.05$ 附近有 \textbf{$1$ 个不动点}（低表达单稳态）。
+    \end{itemize}
+  \item 对清除线 II，从 $x = 0$ 向右逐区间比较 $f(x)$ 与 $\alpha_{\mathrm{II}} x$ 谁高：
+    \begin{itemize}
+      \item $0 < x < 0.1$：合成高于清除（$\dot{x} > 0$），箭头\textbf{向右}；
+      \item $0.1 < x < 0.37$：清除高于合成（$\dot{x} < 0$），箭头\textbf{向左}；
+      \item $0.37 < x < 1.2$：合成高于清除（$\dot{x} > 0$），箭头\textbf{向右}；
+      \item $x > 1.2$：清除高于合成（$\dot{x} < 0$），箭头\textbf{向左}。
+    \end{itemize}
+    因此：\textbf{$x \approx 0.1$ 与 $x \approx 1.2$ 两侧箭头均指向交点（略低时合成 $>$ 清除使浓度上升，略高时清除 $>$ 合成使浓度下降），故为两个稳定态}；\textbf{$x \approx 0.37$ 两侧箭头背离交点，故为不稳定稳态}，它充当两个吸引域的分界线（$x < 0.37$ 流入低态 $0.1$，$x > 0.37$ 流入高态 $1.2$），如图~\ref{fig:ch10-hw4-c1}(b) 上方所示。
+  \item 在噪声较弱、细胞尚未发生跨势垒切换之前，最初置于 $0.1$ 附近的半数细胞聚集在 $0.1$ 附近形成窄峰，最初置于 $1.2$ 附近的另半数细胞聚集在 $1.2$ 附近形成窄峰；而不稳定阈值 $x \approx 0.37$ 附近的排斥区几乎没有细胞，因此直方图呈现清晰的\textbf{双峰分布}（图~\ref{fig:ch10-hw4-c1}(b) 下方）。
+\end{enumerate}
+
+\takeaway 这道题把一维图解四步法、相线吸引域与单细胞双峰分布串联成一条完整答题链——考场遇到类似图形题，先按“逐区间比高低”定好箭头，再按箭头自然写出稳定性与双峰峰位，绝不会出错。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[经典范式：大肠杆菌乳糖操纵子（lac Operon）（★必会）]{经典范式：大肠杆菌乳糖操纵子（\textit{lac} Operon） \mustknow[必会·滞回记忆]}
+\label{sec:ch10-lac}
+% ============================================================================
+
+上述抽象的非线性数学理论并非纸上谈兵，它的第一个活体杰作正是分子生物学的开山圣杯——大肠杆菌的\textbf{乳糖操纵子（\textit{lac} operon）}。
+
+\subsection{从 Monod 二次生长到 Jacob--Monod 逻辑门}
+
+生活于哺乳动物肠道中的大肠杆菌（长约 $2\,\upmu\mathrm{m}$）面临变幻莫测的食谱：有时富含葡萄糖，有时出现乳糖，有时空无一物。合成一套全天候待命的代谢酶太耗费能量，大肠杆菌必须按需精准开启基因。1941 年，Jacques Monod 在博士论文中发现：将大肠杆菌培养在葡萄糖与乳糖的混合培养基中，细菌生长曲线呈现奇特的两段指数期，中间隔着一段停滞平台——称为\term{二次生长}{diauxie}（图~\ref{fig:ch10-diauxie}）。大肠杆菌总是优先吃光效率最高的葡萄糖，直到葡萄糖耗尽后才暂停生长，花时间合成消化乳糖的酶，再进入第二轮生长！
+
+\pbfig[0.64\linewidth]{figures/L10/L10_p32_f08.png}{大肠杆菌在葡萄糖与乳糖混合培养基中的二次生长（diauxie）曲线（半对数坐标）。细菌先指数消耗葡萄糖，葡萄糖耗尽后出现一段延迟停滞期以开启 \textit{lac} 基因合成代谢酶，随后进入第二段乳糖指数生长期。}{fig:ch10-diauxie}
+
+经过二十年的经典遗传学突变体分析（$\textit{lacI}^-$ 突变导致持续表达 $\Rightarrow \textit{lacI}$ 编码反式阻遏蛋白；$\textit{lacO}^c$ 突变仅使同一条 DNA 链上的基因持续表达 $\Rightarrow O$ 是顺式 DNA 结合位点），Fran\c{c}ois Jacob 与 Jacques Monod 于 1961 年提出荣获 1965 年诺贝尔奖的\textbf{操纵子模型}：
+\begin{itemize}
+  \item \textbf{操纵子结构}：单个启动子（P）与操纵序列（O）共同控制一条多顺反子 mRNA，同步编码三个蛋白——\textbf{LacZ}（$\beta$-半乳糖苷酶，裂解乳糖并生成天然诱导物异乳糖 allolactose）、\textbf{LacY}（乳糖透酶，嵌于细胞膜上将胞外乳糖主动泵入胞内）和 LacA（次要作用）。
+  \item \textbf{与非逻辑门（AND-NOT）}：启动子同时整合两个信号——\textbf{乳糖存在}（异乳糖结合四聚体阻遏蛋白 LacI 使其脱离操纵序列 $O$）\textbf{且葡萄糖缺失}（低葡萄糖 $\Rightarrow$ 高 cAMP $\Rightarrow$ 激活蛋白 CAP--cAMP 协助 RNA 聚合酶结合启动子）。其真值表如表~\ref{tab:ch10-lac-logic}~所示，完满解释了二次生长现象。
+  \item \textbf{惊人的分子定量（PBoC Sec.~19.2.5）}：每个大肠杆菌细胞内约有 $\sim 1000$ 个 RNA 聚合酶、$\sim 1000$ 个 CAP 蛋白，却仅仅只有约\textbf{$\sim 10$ 个 LacI 四聚体}！依靠一个四聚体同时抓牢三个操纵位点（主位点 $O_1$ 与辅助位点 $O_2, O_3$）形成 \textbf{DNA 成环（DNA looping）}，区区 10 个分子就能实现高达约 $1000$ 倍的强力转录抑制！
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{\textit{lac} 操纵子启动子的双信号逻辑门真值表（仅在“有乳糖 AND 无葡萄糖”时全面开启）。}
+  \label{tab:ch10-lac-logic}
+  \small
+  \begin{tabular}{@{}ccc@{}}
+    \toprule
+    \textbf{乳糖（Lactose）} & \textbf{葡萄糖（Glucose）} & \textbf{\textit{lac} 基因表达状态} \\
+    \midrule
+    无 & 有 & 关闭（OFF，LacI 牢牢阻遏） \\
+    无 & 无 & 关闭（OFF，LacI 阻遏） \\
+    有 & 有 & 极低（Low，缺乏 CAP--cAMP 激活） \\
+    有 & 无 & \textbf{全面开启（ON）} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{隐蔽的正反馈回路、Novick--Weiner 实验与最小数学模型}
+
+为了定量研究 \textit{lac} 开关而不被细菌吃掉乳糖干扰实验，科学家使用不被代谢的\term{安慰诱导物}{gratuitous inducer}——例如 \textbf{IPTG} 与 \textbf{TMG}，它们能像异乳糖一样结合并解除 LacI 阻遏，同时胞外浓度保持恒定。一个看似不起眼的运输细节彻底改变了整个系统的动力学：与乳糖一样，\textbf{TMG 必须依靠膜蛋白 LacY 透酶才能高效进入细胞}！于是，如图~\ref{fig:ch10-topologies}(c) 所示，一个隐蔽的正反馈环路闭合了：
+\[
+  \text{LacY 透酶} \longrightarrow \text{胞内 TMG} \dashv \text{LacI 阻遏蛋白} \dashv \textit{lacY}\text{ 基因}.
+\]
+环路包含\textbf{两个阻遏}（偶数 $\Rightarrow$ 正反馈）！而且 LacI 结合诱导物与 DNA 阻遏具有显著协同性（有效 Hill 系数 $n \ge 2$）。开关的两大原料齐备了！
+
+早在 1957 年，Novick 与 Weiner 就用恒化器与 TMG 观察到了震动学界的\textbf{全或无诱导与细胞记忆}：在中等 TMG 浓度下，虽然整个菌群的平均酶活在多代之内缓慢爬升，但将单细胞分离克隆检测发现，每个细菌要么\textbf{彻底开启（ON）}、要么\textbf{彻底关闭（OFF）}，平均值的缓慢爬升仅仅是越来越多细胞陆续“翻过阈值跳到 ON 态”的结果！更奇妙的是，先把细胞在高 TMG 中完全诱导，再转移到低浓度的“维持液（maintenance concentration）”中，细胞竟然在长达数十代分裂中始终牢牢保持诱导状态；而原先未诱导的细胞放入完全相同的维持液中，却始终保持关闭——\textbf{相同环境、两种细胞，命运由历史决定！}
+
+\begin{derivation}[\textit{lac} 操纵子一维最小无量纲模型的构建]
+设 $Y$ 为胞内 LacY 透酶浓度，$I$ 为胞内诱导物 TMG 浓度，$S$ 为实验者固定的胞外 TMG 浓度。LacY 的动力学满足
+\[
+  \frac{\dd Y}{\dd t} = \beta_{\max}\,h(I) - \alpha Y,
+\]
+其中清除率 $\alpha = \ln 2/T_d$ 主要来自稳定的生长稀释，$h(I) = \varepsilon + (1 - \varepsilon)\dfrac{(I/K_I)^n}{1 + (I/K_I)^n}$ 为包含微弱渗漏 $\varepsilon$（如 $\varepsilon = 0.02$）的相对转录速率（取有效协同指数 $n = 2$ 作为说明性最小模型）。
+
+\textbf{时间尺度分离降维}：小分子 TMG 的跨膜转运平衡远快于蛋白质 LacY 的生长稀释，因此可假定胞内诱导物浓度随时处于准稳态，且在未饱和摄取区内近似正比于透酶数与胞外浓度之积：
+\[
+  I \simeq q S Y.
+\]
+引入无量纲变量：以最大稳态透酶水平 $Y_{\max} = \beta_{\max}/\alpha$ 归一化蛋白浓度 $y \equiv Y/Y_{\max} \in [0, 1]$，定义无量纲胞外诱导物参数 $s \equiv q S Y_{\max} / K_I$，于是 $I/K_I \simeq s y$。代入动力学方程，立即得到优雅的一维无量纲 \textit{lac} 开关模型：
+\begin{equation}
+  \frac{\dd y}{\dd t} = \alpha\!\left[\varepsilon + (1 - \varepsilon)\frac{(sy)^2}{1 + (sy)^2} - y\right].
+  \label{eq:ch10-lac-model}
+\end{equation}
+注意，这里外控参数 $s$ 直接放大横坐标 $sy$，因此调高 $s$ 会使 S 形合成曲线整体向左压缩（提前抬头）。
+\end{derivation}
+
+图~\ref{fig:ch10-lac-pair}~完整展示了式~\eqref{eq:ch10-lac-model}~的图解与分岔行为：
+\begin{itemize}
+  \item 低诱导物（$s = 1.5$，绿线）：S 曲线起跳太晚，仅在 $y \approx \varepsilon \approx 0.02$ 处有唯一交点（仅 OFF 态）。
+  \item 中等诱导物（$s = 2.6$，金线）：曲线三次穿过对角线 $y$，同时拥有 OFF（稳）、阈值（不稳）与 ON（稳）三个不动点！
+  \item 高诱导物（$s = 4.5$，红线）：S 曲线极早抬头，仅在 $y \approx 1$ 处有唯一交点（仅 ON 态）。
+\end{itemize}
+扫过全部 $s$ 值绘出的分岔图（图~\ref{fig:ch10-lac-pair}(b)）清晰划出了双稳滞后窗口 $1.96 < s < 3.60$：从 OFF 态出发缓慢提高 $s$，细胞直到越过上临界点 $s_{\mathrm{ON}} = 3.60$ 才陡然跃迁至 ON 态；随后再调低 $s$，细胞紧紧咬住 ON 分支不放，直到跌破下临界点 $s_{\mathrm{OFF}} = 1.96$ 才骤然跌回 OFF 态！图~\ref{fig:ch10-lac-memory}~进一步展示了双稳窗口内（$s = 2.78$）不同初始 LacY 水平的演化轨迹：凡起始高于不稳定阈值者自动爬向 ON 态，低于阈值者自动滑回 OFF 态。
+
+\pbfigpair{figures/L10/L10_p42_f11.png}{不同胞外诱导物 $s$ 下合成曲线与清除直线 $y$ 的交点演变}{figures/L10/L10_p43_f12.png}{\textit{lac} 开关的分岔图与滞后回线（双稳区间 $1.96 < s < 3.60$）}{大肠杆菌 \textit{lac} 操纵子最小模型的图形求解与滞后分岔图。一对鞍结分岔（$s_{\mathrm{OFF}} \approx 1.96$ 与 $s_{\mathrm{ON}} \approx 3.60$）精准界定了历史依赖的细胞记忆区间。}{fig:ch10-lac-pair}
+
+\pbfig[0.64\linewidth]{figures/L10/L10_p44_f13.png}{同一维持诱导物浓度（$s = 2.78$）下 11 条不同初始 LacY 水平的演化轨迹。红色虚线代表不稳定不动点（势能山脊）：昨天被诱导过的细胞携带着大量残余 LacY，起点高于阈值，于是牢牢停留在 ON 态实现跨代记忆。}{fig:ch10-lac-memory}
+
+\subsection{单细胞实验验证：Ozbudak 等人（2004）与“均值骗局”}
+
+2004 年，Ozbudak、Thattai、Lim、Shraiman 与 van Oudenaarden 在 \textit{Nature} 发表了里程碑式的单细胞定量验证：他们在 \textit{lac} 启动子下接入 GFP 荧光报告基因，用流式细胞仪逐一测量成千上万个活菌的荧光强度，并设计了严密的\textbf{双历史对照实验}（一组预先在无 TMG 中培养，另一组预先在高 TMG 中诱导，再同时转入完全相同的中间浓度 TMG，等待普通瞬态松弛完毕后对比荧光分布）。
+
+\pbfig[0.92\linewidth]{figures/L10/L10_p47_f14.png}{3000 个存在约 $25\%$ 细胞间表达差异的单细胞群体分布模拟（重现 Ozbudak 等人 2004 实验特征）。上行：未诱导历史；下行：预诱导历史。中列处于同一中间诱导物浓度，两组却呈现出截然不同的双峰比例（$14\%$ ON vs $92\%$ ON）——直接确证滞后记忆。}{fig:ch10-singlecell}
+
+实验结果（图~\ref{fig:ch10-singlecell}）揭示了两条至关重要的系统生物学准则：
+\begin{enumerate}
+  \item \textbf{务必测量单细胞，群体均值会掩盖“全或无”开关}：由于细胞间存在约 $25\%$ 的参数涨落，每个细胞的翻转阈值略有不同。当你把整管细菌磨碎测平均值时，随 TMG 增加看到的是一条平滑渐变的曲线；但在单细胞层面，分布清晰裂成 OFF 与 ON 两个截然分明的峰！
+  \item \textbf{单张双峰快照本身不足以证明滞后双稳态}：仅看到一次双峰分布，也可能是由于异质性或极慢的基因切换。唯有在\textbf{等待瞬态充分衰减后，依然观测到两条截然不同的历史路径（低历史 vs 高历史）产生不同的稳态分布}，且敲除 LacY 正反馈后双稳态彻底消失，才构成滞后与细胞记忆的铁证！
+\end{enumerate}
+
+\begin{examplebox}[课堂练习 10.3：读懂 \textit{lac} 开关分岔图与进化意义探讨（Lecture 10 Slides 43--44）]
+\prob
+利用图~\ref{fig:ch10-lac-pair}(b) 中 \textit{lac} 模型的分岔图（双稳区间为 $1.96 < s < 3.60$）：
+\begin{enumerate}[label=(\alph*)]
+  \item 将预先在无诱导物中培养的菌群放入 $s = 3$ 的培养基，细胞处于 ON 还是 OFF 态？如果菌群预先在 $s = 5$ 中培养过，再转入 $s = 3$ 呢？
+  \item 从 OFF 态出发，缓慢分步改变诱导物浓度：$s = 1 \to 2 \to 3 \to 4 \to 3 \to 2 \to 1$（每步等待稳态建立）。写出每一步的细胞状态。
+  \item 细胞正在 $s = 3$ 处于 ON 态。如果你把所有诱导物瞬间全部撤走（$s = 0$），但持续时间\textbf{远短于一个细胞周期}，随后立刻恢复到 $s = 3$，细胞会怎样？如果撤走诱导物持续\textbf{好几个细胞周期}呢？（提示：LacY 仅靠生长稀释清除。）
+  \item 如果某突变导致 LacI 结合诱导物丧失协同性（Hill 系数变为 $n = 1$），双稳区会发生什么变化？
+  \item \textbf{生物学意义讨论}：细菌为什么可能偏爱“全或无开关 $+$ 记忆 $+$ 群体异质性”，而不是平滑的渐变响应？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item $s = 3$ 恰好落在双稳区 $(1.96, 3.60)$ 内。无诱导历史出发的细胞起始 LacY 极低（低于阈值），保持 \textbf{OFF}；而在 $s = 5$ 预诱导过的细胞携带高浓度 LacY（高于阈值），转入 $s = 3$ 后牢牢保持 \textbf{ON}。
+  \item 沿着滞后回线逐点追踪：
+    \begin{itemize}
+      \item $s = 1$：OFF（单稳 OFF 区）；
+      \item $s = 2$：OFF（进入双稳区下支，尚未越过 $s_{\mathrm{ON}} = 3.60$）；
+      \item $s = 3$：OFF（仍在下支）；
+      \item $s = 4$：\textbf{ON}（越过 $s_{\mathrm{ON}} = 3.60$，跳上上支）；
+      \item $s = 3$：\textbf{ON}（退回双稳区，因滞后锁在上支）；
+      \item $s = 2$：\textbf{ON}（仍在 $s_{\mathrm{OFF}} = 1.96$ 之上，继续锁在上支！）；
+      \item $s = 1$：OFF（跌破 $s_{\mathrm{OFF}} = 1.96$，跌回下支）。
+    \end{itemize}
+    完整状态序列为：\textbf{OFF $\to$ OFF $\to$ OFF $\to$ ON $\to$ ON $\to$ ON $\to$ OFF}。注意 $s = 2$ 与 $s = 3$ 在去程与回程的状态截然相反！
+  \item \textbf{短时间撤除（$\Delta t \ll T_d$）}：由于 LacY 是稳定蛋白，只能靠细胞生长缓慢稀释（$T_{1/2} = T_d$），短暂撤除期间 $y$ 几乎来不及下降，仍远高于 $s = 3$ 对应的不稳定阈值（由图~\ref{fig:ch10-lac-pair}(b) 可见约在 $y \approx 0.1$ 附近）。因此恢复 $s = 3$ 后，细胞迅速弹回 \textbf{ON 态}——这赋予细胞极强的抗短暂信号中断能力！\\
+    \textbf{多代撤除（$\Delta t \gg T_d$）}：经历数个细胞周期后，LacY 经多次对半稀释跌破阈值（例如 $4$ 代后剩余 $1/16 \approx 0.06 < 0.1$）。此时再回到 $s = 3$，细胞起点已落入 OFF 势谷，于是\textbf{忘记了历史，彻底转入 OFF 态}！
+  \item 当 $n = 1$ 时，由本节严格证明，合成曲线严格向上凸（无拐点），与清除直线至多只有一个稳定交点，因此\textbf{双稳区完全消失（宽度缩为零）}，开关退化为单调平滑的渐变响应，滞后与记忆荡然无存。
+  \item 从进化适应角度看，三点优势相辅相成：（1）\textbf{全或无效率}：合成转运+代谢通路是一笔高昂固定投资，“半套酶系统”既浪费 ATP 又抢不到足够底物，要么全力投入、要么干脆不造；（2）\textbf{记忆缓冲}：肠道中食物团块忽断忽续，依靠 LacY 滞后记忆，细胞不会因为几分钟的乳糖断档就白白关闭整套刚建好的生产线；（3）\textbf{群体押注（bet-hedging）}：在中等且不可预测的环境中，让一部分子代处于 ON、一部分处于 OFF，无论下一刻环境是富糖还是无糖，整个克隆谱系总有成员抢占先机。（注：真实天然乳糖会被 LacZ 迅速消耗，野生型在天然乳糖下的双稳性比 TMG 弱得多，其在自然肠道中的双稳程度至今仍是活跃研究课题。）
+\end{enumerate}
+
+\takeaway 细胞记忆并非永恒不变，它的物理载体是缓慢稀释的稳定蛋白（LacY），因此记忆擦除的特征时间尺度自然由细胞周期 $T_d$ 设定！
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[同一思想的跨系统巡礼与综合实战（○拓展）]{同一思想的跨系统巡礼与综合实战 \optread[拓展应用]}
+\label{sec:ch10-tour}
+% ============================================================================
+
+“正反馈 $+$ 非线性 $\Rightarrow$ 双稳开关、滞后记忆与临界点”是一套跨越微生物、发育生物学、神经科学与生态学的普适物理规律：
+
+\begin{enumerate}
+  \item \textbf{合成拨动开关（Toggle Switch，Gardner, Cantor \& Collins 2000, \textit{Nature}）}：与下一章的阻遏振荡器发表在同年同期 \textit{Nature}，共同宣告了\textbf{合成生物学（synthetic biology）}的诞生。作者在大肠杆菌质粒上构建了两个互相阻遏的基因（图~\ref{fig:ch10-topologies}(b)），仅需施加一个短暂的化学或热脉冲即可将细胞从状态 A 永久翻转为状态 B，撤去信号后细胞跨越世代牢记新状态；在临界阈值附近同样观测到清晰的双峰单细胞分布。我们将在第~\ref{ch:ch11}~章的二维相平面上重新审视它的完整动力学。
+  \item \textbf{细胞命运决定与表观遗传景观（Waddington 1957）}：发育生物学家 Waddington 将干细胞的分化比作小球滚下随发育信号不断分叉的山谷（图~\ref{fig:ch10-waddington}）。分子机制正是两套主调控转录因子的双向阻遏——例如造血祖细胞中的 \textbf{PU.1}（髓系命运）与 \textbf{GATA1}（红系命运）互相抑制，构成一个生物拨动开关！一旦细胞跌入某一深谷，即使最初的诱导激素消失，分化命运也会被终生牢记；想把体细胞推回多能干细胞的山顶，需要极其强烈的外部推动（如山中伸弥发现的四个重编程因子 OSKM）。
+  \item \textbf{非洲爪蟾卵母细胞成熟的“均值骗局”（Ferrell \& Machleder 1998, \textit{Science}）}：孕酮诱导蛙卵成熟由 MAPK 激酶级联与正反馈驱动。如果把一整批卵母细胞捣碎测平均值，MAPK 活性随孕酮浓度呈平缓渐变；但逐个检测单枚卵细胞却发现每枚卵要么完全未激活、要么 $100\%$ 全面成熟——因为卵细胞成熟容不得“半成熟”的中间废品！这与 \textit{lac} 操纵子的单细胞双峰实验异曲同工。
+\end{enumerate}
+
+\pbfig[0.86\linewidth]{figures/L10/L10_p54_f17.png}{Waddington 表观遗传景观的动力学诠释。早期单一发育势谷随着上游发育信号缓慢改变参数发生分岔，分裂为两个被势垒隔开的稳定深谷（命运 A 与命运 B），锁定细胞谱系记忆。}{fig:ch10-waddington}
+
+\begin{examplebox}[期末实战例题 10.4：正自动调控双稳阈值的精确解析求解]
+\prob
+考虑无本底渗漏、Hill 系数 $n = 2$ 的正自动调控基因动力学方程：
+\[
+  \frac{\dd x}{\dd t} = f(x) = \beta\,\frac{x^2}{K^2 + x^2} - \alpha x,\qquad \beta, K, \alpha > 0.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 引入无量纲变量 $u = x/K$ 与无量纲控制参数 $\gamma = \beta/(\alpha K)$，写出无量纲方程，并求全部非负不动点。
+  \item 严格求出发生\textbf{鞍结分岔}（从单稳变为双稳）的精确临界参数 $\gamma_c$，以及临界点处的新生不动点 $u_c$。
+  \item 当 $\gamma = 2.5$ 时，求全部三个不动点的精确数值，并用导数判据逐一判定其稳定性，同时计算每个稳定态的局域恢复速率 $|f'(x^*)|/\alpha$。
+  \item 证明当 $\gamma \to \gamma_c^+$ 时，ON 态的局域恢复速率按 $(\gamma - \gamma_c)^{1/2}$ 趋于零（临界慢化）。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 代入 $x = K u$，将方程两边除以 $\alpha K$ 并引入无量纲时间 $\tilde{t} = \alpha t$：
+    \[
+      \frac{\dd u}{\dd \tilde{t}} = g(u) \equiv \gamma\,\frac{u^2}{1 + u^2} - u.
+    \]
+    令 $g(u) = 0$，提出公因子 $u$：
+    \[
+      u\left(\frac{\gamma u}{1 + u^2} - 1\right) = 0.
+    \]
+    因此首先恒有一个平凡不动点 $u_0^* = 0$；其余正不动点满足二次方程
+    \[
+      u^2 - \gamma u + 1 = 0
+      \quad\Longrightarrow\quad
+      u_{\pm}^* = \frac{\gamma \pm \sqrt{\gamma^2 - 4}}{2}.
+    \]
+  \item 判别式 $\Delta = \gamma^2 - 4 \ge 0$ 当且仅当 $\gamma \ge 2$。因此精确的鞍结分岔临界点为
+    \[
+      \gamma_c = 2 \qquad\text{即}\qquad \frac{\beta}{\alpha K} = 2,
+    \]
+    此时两个正不动点在此合并诞生于
+    \[
+      u_c = \frac{2}{2} = 1 \qquad (x_c = K).
+    \]
+    当 $\gamma < 2$ 时，仅有唯一稳态 $u_0^* = 0$（OFF）；当 $\gamma > 2$ 时，出现三个不动点：$u_0^* = 0$（OFF，稳）、$u_-^*$（阈值，不稳）与 $u_+^*$（ON，稳）——系统进入双稳态！
+  \item 当 $\gamma = 2.5 = 5/2$ 时，$\sqrt{\gamma^2 - 4} = \sqrt{6.25 - 4} = \sqrt{2.25} = 1.5$，三个不动点精确为
+    \[
+      u_0^* = 0,\qquad
+      u_-^* = \frac{2.5 - 1.5}{2} = 0.5,\qquad
+      u_+^* = \frac{2.5 + 1.5}{2} = 2.0.
+    \]
+    计算无量纲导数 $g'(u) = \dfrac{2\gamma u}{(1 + u^2)^2} - 1$（且注意 $|f'(x^*)|/\alpha = |g'(u^*)|$）：
+    \begin{itemize}
+      \item 在 $u_0^* = 0$ 处：$g'(0) = -1 < 0 \Rightarrow$ \textbf{稳定（OFF）}，恢复速率 $|f'(0)|/\alpha = 1$；
+      \item 在 $u_-^* = 0.5$ 处：$g'(0.5) = \dfrac{5 \times 0.5}{(1 + 0.25)^2} - 1 = \dfrac{2.5}{1.5625} - 1 = 1.6 - 1 = +0.6 > 0 \Rightarrow$ \textbf{不稳定（阈值）}；
+      \item 在 $u_+^* = 2.0$ 处：$g'(2.0) = \dfrac{5 \times 2.0}{(1 + 4)^2} - 1 = \dfrac{10}{25} - 1 = -0.6 < 0 \Rightarrow$ \textbf{稳定（ON）}，恢复速率 $|f'(2K)|/\alpha = 0.6$。
+    \end{itemize}
+  \item 对任意 $\gamma > 2$，利用不动点满足 $1 + (u_+^*)^2 = \gamma u_+^*$，化简 ON 态导数：
+    \[
+      g'(u_+^*) = \frac{2\gamma u_+^*}{(\gamma u_+^*)^2} - 1 = \frac{2}{\gamma u_+^*} - 1.
+    \]
+    将 $u_+^* = \frac{1}{2}(\gamma + \sqrt{\gamma^2 - 4})$ 代入，设 $\gamma = 2 + \delta$（$\delta \to 0^+$），则 $\sqrt{\gamma^2 - 4} \approx 2\sqrt{\delta}$，故 $u_+^* \approx 1 + \sqrt{\delta}$，$\gamma u_+^* \approx 2(1 + \sqrt{\delta})$，从而
+    \[
+      |g'(u_+^*)| = 1 - \frac{2}{\gamma u_+^*} \approx 1 - \frac{1}{1 + \sqrt{\delta}} \approx \sqrt{\delta} = \sqrt{\gamma - \gamma_c} \xrightarrow{\;\gamma \to \gamma_c^+\;} 0.
+    \]
+    在鞍结分岔临界点附近，恢复速率严格呈现普适的平方根临界慢化标度律！
+\end{enumerate}
+
+\takeaway 熟练运用无量纲化（$u = x/K,\; \gamma = \beta/(\alpha K)$）能瞬间把看似繁杂的多参数基因方程化简为单参数标准型，直接解析锁定分岔边界与稳定性！
+\end{examplebox}
+
+\begin{chaptersummary}[本章核心脉络与考前自查]
+\begin{itemize}
+  \item \textbf{一维相线法则}：画 $\dot{x} = f(x)$ 对 $x$ 的图像；零点即不动点，斜率 $f'(x^*) < 0$ 稳定（恢复速率 $|f'(x^*)|$），$f'(x^*) > 0$ 不稳定；等价于在动力学势能 $V(x) = -\int f(x)\,\dd x$ 中滚落，势谷稳、山顶不稳。
+  \item \textbf{分岔与临界慢化}：控制参数越过鞍结分岔点（如渔业 $H_c = rK/4$）时，一对稳定/不稳定态合并湮灭引发断崖式崩溃；临界点前夕出现恢复速率 $|f'(x^*)| \to 0$ 的临界慢化预警。
+  \item \textbf{双稳开关三要素}：正反馈（环路含偶数个 $\dashv$）$+$ 超敏感非线性（严格证明 $n=1$ 因 $P'' < 0$ 绝无双稳，必须 $n > 1$）$+$ 清除直线穿过 S 曲线中段。
+  \item \textbf{\textit{lac} 操纵子与单细胞实验}：LacY 泵入诱导物解除 LacI 阻遏构成双负正反馈回路，在中等诱导物区间产生双稳态、滞后回线与跨代记忆；必须通过\textbf{单细胞双历史对照实验}（Ozbudak 2004）才能确证滞后而非均值假象。
+  \item \textbf{通往第~\ref{ch:ch11}~章的伏笔}：一维直线上的点只能向左或向右，永远不能掉头循环。想要制造出生物钟与捕食者–猎物周期，我们必须跃出直线，踏入二维相平面！
+\end{itemize}
+\end{chaptersummary}

@@ -1,0 +1,973 @@
+% ============================================================================
+% Chapter 13: Probability That Flows (Lecture 13)
+% ============================================================================
+\chapter[流动的概率：马尔可夫链、主方程与细胞噪声（★必会）]{流动的概率：马尔可夫链、主方程与细胞噪声 \mustknow[必会·方法7]}
+\label{ch:ch13}
+\label{ch:stochastic}
+\chaptersubtitle{Probability That Flows: Markov Chains, the Master Equation, and Noise in the Cell（对应 Lecture 13）}
+
+\begin{chapteroverview}[本章导览与学习目标]
+在第 9--11 章中，我们把细胞内的 mRNA 与蛋白质浓度视为平滑连续的实数，用常微分方程（ODE）精准刻画了合成、降解、双稳态开关与生物钟。然而，真实细胞是一个极其微小的化学反应器：大肠杆菌中许多基因的 mRNA 平均每细胞仅有 $0.05\text{--}5$ 个拷贝（Taniguchi et al., 2010），而细胞膜上单个离子通道更是只能在“关闭（C）”与“打开（O）”两种状态间随机跳变。在低拷贝数极限下，单分子反应何时发生充满偶然，确定性 ODE 彻底失效！
+
+但是，如果我们把无数个独立通道或数千个基因完全相同的细胞放在一起观察，就会发现惊人的秩序：\textbf{单个分子的未来无法预测，但系统处于各个状态的“概率分布”却服从精确、线性、完全确定的演化方程}——概率就像流体一样在状态之间流动！本章作为全书动力学篇（第四篇）的收官之章，将第 9--12 章的特征值、稳态与弛豫思想统一到随机过程框架下：
+\begin{enumerate}
+  \item \textbf{偶然性的数学语言}：掌握泊松分布（$\mathrm{CV} = 1/\sqrt{\mu},\; F = 1$）、速率与概率的本质区分、指数等待时间及其无记忆性，以及泊松计数过程。
+  \item \textbf{离散时间马尔可夫链}：理解马尔可夫无记忆假设、列随机转移矩阵 $T$、稳态特征向量（$\lambda_1 = 1$）与瞬态记忆衰减模态（$|\lambda_2| < 1$），辨析遍历链、周期链与吸收态。
+  \item \textbf{化学主方程（CME）与两态精确解}：由 $\Delta t \to 0$ 极限导出主方程 $\dot{\mathbf{p}} = K\mathbf{p}$（“流入减流出”与概率守恒），完整手推两态开关（离子通道/启动子/持留菌）的稳态占据率、弛豫速率 $k_+ + k_-$ 与稳态跃迁通量。
+  \item \textbf{分子计数与生灭过程}：从生灭主方程严格证明均值服从第 9 章 ODE、辨析细致平衡与非平衡循环通量、解析导出稳态泊松分布，并掌握精确随机模拟的 Gillespie 算法（SSA）。
+  \item \textbf{基因表达噪声与调控}：精通 Elowitz 双色报告实验的内外在噪声正交分解、两态电报模型与转录爆发（超泊松 $F = 1 + b > 1$）、负反馈降噪（亚泊松 $F < 1$）及正反馈双峰稀有跃迁。
+  \item \textbf{噪声的生物学功能与全篇综合}：剖析单通道隐藏态、细菌持留菌风险对冲（bet-hedging）与噬菌体 $\lambda$ 命运抉择，并完成第 9--13 章动力学大综合。
+\end{enumerate}
+
+\smallskip
+\textbf{\color{pbNavy}描述生物变化的“四象限统一框架”：}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  \textbf{追踪对象} & \textbf{离散时间（按步演化）} & \textbf{连续时间（按速率演化）} \\
+  \midrule
+  状态本身（确定性） & 迭代映射 $x_{n+1} = f(x_n)$（第 12 章） & 常微分方程 $\dot{\mathbf{x}} = \mathbf{F}(\mathbf{x})$（第 9--11 章） \\
+  状态概率（随机性） & 马尔可夫链 $\mathbf{p}_{n+1} = T\,\mathbf{p}_n$（本章） & 化学主方程 $\dot{\mathbf{p}} = K\,\mathbf{p}$（本章） \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 13 章常规考必会重点（方法 7：随机切换、主方程与细胞噪声）]
+\begin{enumerate}
+  \item \textbf{Markov 无记忆假设与指数停留时间}：未来跳转只取决于当前态，推出单个状态的停留时间服从指数分布 $S(t) = \ee^{-kt}$、平均停留时间 $\langle\tau\rangle = 1/k$。若实测某状态的停留时间在半对数坐标中不是直线（如先陡后缓），说明该宏观状态内藏多个隐藏子态（如 $C_1, C_2$）。
+  \item \textbf{离散转移矩阵 vs 连续速率矩阵}：离散步 $\bm{p}_{n+1} = T\bm{p}_n$（$T$ 每列和为 $1$，\textbf{切勿忘补留在原态的对角元}）；连续时间 $\dot{\bm{p}} = K\bm{p}$（$K$ 每列和为 $0$）；短时间步联系为 $T \approx I + K\Delta t$。速率 $k$ 有单位 $\mathrm{s}^{-1}$ 且可以大于 $1$，不是概率（$k\Delta t$ 仅在 $k\Delta t \ll 1$ 时近似概率，精确跳转概率为 $1 - \ee^{-k\Delta t}$）。
+  \item \textbf{两态主方程（直击标准样卷应用 7）}：$\dot{p}_B = k_+(1 - p_B) - k_- p_B$（流入项务必乘 $1 - p_B$！）。记住三条黄金口诀：\textbf{稳态占比看速率比} $p_B^* = \dfrac{k_+}{k_+ + k_-}$；\textbf{群体恢复速率看速率之和} $k_+ + k_-$（时间常数 $\tau = 1/(k_+ + k_-)$）；\textbf{稳态每秒切换/活化次数} $= N(1 - p_B^*)k_+ = N p_B^* k_-$。若两速率同时加倍：稳态比例不变，切换通量加倍、群体恢复加快！
+  \item \textbf{竞争离开与两种概率辨析}：多条独立离开途径总离开速率相加 $k_1 + k_2$，平均停留 $1/(k_1+k_2)$，经由途径 $1$ 离开的分支比为 $k_1/(k_1+k_2)$。读题务必区分“\textbf{$t$ 时刻处于 $B$}”（$P_1(t)$，允许离开再返回）与“\textbf{整个 $[0, t]$ 从未离开 $B$}”（$P_2(t) = \ee^{-k_- t}$）。
+  \item \textbf{衔接平衡统计（第 7--8 章）}：热平衡两态满足 $k_+/k_- = \ee^{-\Delta G/\kBT}$；可逆结合满足 $K_d = k_{\mathrm{off}}/k_{\mathrm{on}}$。$\Delta G$ 与 $K_d$ 只确定速率比值——$K_d$ 完全相同的两个受体，停留时间 $1/k_{\mathrm{off}}$ 与响应快慢可截然不同！
+  \item \textbf{生灭主方程与细胞噪声}：生灭主方程 $\to$ 均值精确满足 $\dd\langle n\rangle/\dd t = \beta - \alpha\langle n\rangle$，稳态服从泊松分布（$\mathrm{Var} = \langle n\rangle$，$\mathrm{CV} = 1/\sqrt{\langle n\rangle}$，$\mathrm{Fano} = 1$，零拷贝概率 $p_0 = \ee^{-\lambda}$）；成批几何爆发使 $\mathrm{Fano} = 1 + b > 1$（超泊松）；均值相同不代表单细胞分布相同。
+\end{enumerate}
+\end{mustknowbox}
+
+% ----------------------------------------------------------------------------
+\section[偶然性的数学语言：泊松分布、速率与等待时间（★必会）]{偶然性的数学语言：泊松分布、速率与等待时间 \mustknow[必会·指数停留与泊松]}
+\label{sec:l13-chance}
+% ----------------------------------------------------------------------------
+
+设想一个大肠杆菌细胞内某种 mRNA 的平均拷贝数只有 $\mu = 5$，每个分子的合成与降解都发生在随机瞬间。基因完全相同的两个姐妹细胞，不可能恰好都拥有 5 个拷贝——有的细胞可能有 8 个，有的只有 2 个，甚至有相当比例的细胞在某一时刻拥有 \textbf{0 个拷贝}！为了定量刻画这种微观偶然性，我们首先需要建立描述计数与等待时间的概率工具箱。
+
+\subsection{随机变量、随机过程与噪声指标}
+
+一个\term{随机变量}{random variable} $n$ 的单次观测结果不可预测，但其各取值的概率构成\term{概率分布}{probability distribution} $P(n)$，满足归一化条件 $\sum_n P(n) = 1$。我们常用以下四个核心统计量刻画其中心与离散程度：
+\begin{align}
+  \text{均值（期望）：} & \quad \mu = \langle n \rangle = \sum_n n\, P(n), \\
+  \text{方差与标准差：} & \quad \sigma^2 = \bigl\langle (n - \langle n \rangle)^2 \bigr\rangle = \langle n^2 \rangle - \langle n \rangle^2, \qquad \sigma = \sqrt{\sigma^2}, \\
+  \text{变异系数（相对涨落）：} & \quad \mathrm{CV} = \frac{\sigma}{\langle n \rangle}, \label{eq:cv-def} \\
+  \text{法诺因子（Fano factor）：} & \quad F = \frac{\sigma^2}{\langle n \rangle}. \label{eq:fano-def}
+\end{align}
+其中，无量纲的\term{变异系数}{coefficient of variation, CV}度量涨落相对于均值的百分比大小；而\term{法诺因子}{Fano factor} $F$ 则是衡量计数分布是否偏离标准泊松基准（$F = 1$）的“试金石”：$F > 1$ 为\textbf{超泊松（super-Poissonian）}，$F < 1$ 为\textbf{亚泊松（sub-Poissonian）}。
+
+当随机状态随时间 $t \ge 0$ 演化时，它构成一个\term{随机过程}{stochastic process} $X(t)$。例如，单个离子通道的状态 $X(t) \in \{C, O\}$：某一次具体记录到的随机折线 $x(t)$ 称为一条\term{样本轨道}{trajectory / realization}；而在时刻 $t$ 通道处于打开状态的概率 $p_O(t) = \Pr[X(t) = O]$ 构成瞬时\term{系综分布}{distribution}。若同时观察 $M$ 个相互独立的相同通道，在时刻 $t$ 打开的通道比例 $M_O(t)/M$ 会随 $M$ 增大而逼近确定函数 $p_O(t)$。
+
+\subsection{泊松分布与低拷贝数大噪声}
+
+\begin{derivation}[从二项分布到泊松分布（Poisson Distribution）及其数字特征]
+假设在一段观测时间内存在 $N$ 个相互独立的微小机会窗口，每个窗口中发生一次事件（如合成一个 mRNA、发生一次点突变或探测到一个光子）的概率为 $q$，则总事件数 $n$ 服从二项分布：
+\begin{equation}
+  P(n) = \binom{N}{n} q^n (1 - q)^{N-n} = \frac{N(N-1)\cdots(N-n+1)}{n!}\,\left(\frac{\mu}{N}\right)^n \left(1 - \frac{\mu}{N}\right)^{N-n},
+\end{equation}
+其中令平均事件数 $\mu = Nq$ 保持固定。考虑“机会极多、单次极稀罕”的极限（$N \to \infty,\; q \to 0,\; Nq = \mu$ 固定）：
+\begin{itemize}
+  \item $\frac{N(N-1)\cdots(N-n+1)}{N^n} = 1\cdot\left(1-\frac{1}{N}\right)\cdots\left(1-\frac{n-1}{N}\right) \longrightarrow 1$；
+  \item $\left(1 - \frac{\mu}{N}\right)^N \longrightarrow \ee^{-\mu}$，且 $\left(1 - \frac{\mu}{N}\right)^{-n} \longrightarrow 1$。
+\end{itemize}
+由此即得\term{泊松分布}{Poisson distribution}：
+\begin{equation}
+  P(n) = \frac{\mu^n\,\ee^{-\mu}}{n!}, \qquad n = 0, 1, 2, \dots
+  \label{eq:poisson}
+\end{equation}
+
+\textbf{均值、方差与法诺因子的直接验证：}
+\begin{align}
+  \langle n \rangle &= \sum_{n=0}^{\infty} n\,\frac{\mu^n \ee^{-\mu}}{n!} = \mu\,\ee^{-\mu}\sum_{n=1}^{\infty}\frac{\mu^{n-1}}{(n-1)!} = \mu\,\ee^{-\mu}\ee^{\mu} = \mu, \\
+  \langle n(n-1) \rangle &= \sum_{n=2}^{\infty} n(n-1)\,\frac{\mu^n \ee^{-\mu}}{n!} = \mu^2\,\ee^{-\mu}\sum_{n=2}^{\infty}\frac{\mu^{n-2}}{(n-2)!} = \mu^2.
+\end{align}
+因此 $\langle n^2 \rangle = \langle n(n-1)\rangle + \langle n\rangle = \mu^2 + \mu$，立得方差、法诺因子与变异系数：
+\begin{equation}
+  \sigma^2 = \langle n^2 \rangle - \langle n \rangle^2 = \mu, \qquad F = \frac{\sigma^2}{\mu} = 1, \qquad \mathrm{CV} = \frac{\sigma}{\mu} = \frac{1}{\sqrt{\mu}}.
+  \label{eq:poisson-stats}
+\end{equation}
+\end{derivation}
+
+图~\ref{fig:l13-poisson} 鲜明揭示了细胞分子世界的铁律——\textbf{“小数目天然高噪声”}：因为相对涨落遵循 $1/\sqrt{\mu}$ 标度律，当 mRNA 均值只有 $\mu = 0.5$ 时，$\mathrm{CV} = 141\%$ 且有 $P(0) = \ee^{-0.5} \approx 61\%$ 的细胞完全空缺；当 $\mu = 5$ 时，$\mathrm{CV} = 1/\sqrt{5} \approx 45\%$，空缺细胞仍占 $\ee^{-5} \approx 0.67\%$；只有当分子拷贝数达到 $\mu = 500$ 以上时，$\mathrm{CV}$ 才降至 $4.5\%$，确定性 ODE 才成为良好近似。
+
+\pbfig[0.92\linewidth]{figures/L13/L13_p11_f02.png}{均值分别为 $\mu = 0.5,\; 3,\; 20$ 的泊松分布。随着平均拷贝数增大，分布由严重右偏（大量零拷贝细胞）逐渐趋向对称钟形，且相对涨落 $\mathrm{CV} = 1/\sqrt{\mu}$ 从 $1.41$ 降至 $0.22$。}{fig:l13-poisson}
+
+\subsection{速率不是概率：指数等待时间与泊松计数过程}
+
+学习随机动力学时，最常见也最致命的概念错误就是把\textbf{跃迁速率（rate）}$k$ 当成概率。速率 $k$ 的量纲是 $[\text{时间}^{-1}]$（如 $\mathrm{s}^{-1}$ 或 $\mathrm{min}^{-1}$），它度量的是事件发生的\textbf{瞬时倾向强度}：在极短时间窗口 $[t, t+\Delta t]$ 内（前提是此前事件尚未发生），事件发生的条件概率为
+\begin{equation}
+  \Pr(t \le \tau < t + \Delta t \mid \tau \ge t) = k\,\Delta t + o(\Delta t).
+  \label{eq:rate-def}
+\end{equation}
+注意 $P \approx k\Delta t$ \textbf{仅当 $k\Delta t \ll 1$ 时近似成立}！若 $k = 2\,\mathrm{s}^{-1}$ 且时间窗口取 $t = 1\,\mathrm{s}$，乘积 $kt = 2 > 1$，显然根本不是概率！
+
+\begin{derivation}[恒定速率导出指数等待时间与无记忆性]
+设事件首次发生的随机等待时间为 $\tau$，定义\term{存活函数}{survival function} $S(t) = \Pr(\tau > t)$（即到时刻 $t$ 为止事件仍未发生的概率，初值 $S(0) = 1$）。若事件在 $[0, t+\Delta t]$ 内未发生，则必须先在 $[0, t]$ 内未发生，且在随后的极短区间 $[t, t+\Delta t]$ 内依然未发生（条件概率为 $1 - k\Delta t + o(\Delta t)$）：
+\begin{equation}
+  S(t + \Delta t) = S(t)\bigl(1 - k\,\Delta t\bigr) + o(\Delta t).
+\end{equation}
+移项除以 $\Delta t$ 并令 $\Delta t \to 0$，立即得到一阶线性微分方程：
+\begin{equation}
+  \frac{\dd S}{\dd t} = -k\, S, \qquad S(0) = 1 \implies S(t) = \ee^{-kt}.
+  \label{eq:survival}
+\end{equation}
+由此得到在有限时间 $[0, t]$ 内至少发生一次事件的精确概率、等待时间概率密度函数（PDF）以及平均等待时间：
+\begin{align}
+  \Pr(\tau \le t) &= 1 - S(t) = 1 - \ee^{-kt} \in [0, 1), \\
+  f_\tau(t) &= -\frac{\dd S}{\dd t} = k\,\ee^{-kt} \quad (t \ge 0), \label{eq:exp-pdf} \\
+  \langle \tau \rangle &= \int_0^{\infty} t\, k\,\ee^{-kt}\,\dd t = \frac{1}{k}.
+\end{align}
+\textbf{无记忆性（Memoryless Property）的直接证明：}若已经等待了时间 $s$ 仍未发生，则还需继续等待超过 $t$ 的条件概率为
+\begin{equation}
+  \Pr(\tau > s + t \mid \tau > s) = \frac{\Pr(\tau > s + t)}{\Pr(\tau > s)} = \frac{\ee^{-k(s+t)}}{\ee^{-ks}} = \ee^{-kt} = \Pr(\tau > t).
+  \label{eq:memoryless}
+\end{equation}
+指数等待时间完全“不记仇”：一个已经存活了 10 分钟的 mRNA 分子，在下一分钟内降解的概率与刚诞生 1 秒钟的新生分子完全相同！
+\end{derivation}
+
+若某类独立事件以恒定速率 $k$ 持续不断发生（互不相交时间段内的计数相互独立），则时间段 $[0, t]$ 内的总事件数 $N(t)$ 构成\term{泊松过程}{Poisson process}：相邻两次事件的时间间隔为相互独立、速率为 $k$ 的指数分布，而累计计数 $N(t)$ 精确服从均值为 $\mu = kt$ 的泊松分布：
+\begin{equation}
+  \Pr\bigl[N(t) = n\bigr] = \frac{(kt)^n\,\ee^{-kt}}{n!}, \qquad \langle N(t) \rangle = \mathrm{Var}\bigl[N(t)\bigr] = kt.
+\end{equation}
+
+\begin{examplebox}[课堂练习 13.1：用数字感知偶然性（Chance by numbers）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 某基因在细胞内的 mRNA 拷贝数服从均值 $\mu = 4$ 的泊松分布。计算 $P(0)$、$P(1)$、标准差 $\sigma$ 以及变异系数 $\mathrm{CV}$。
+  \item 另一个低表达基因的 mRNA 均值为 $\mu = 0.5$（泊松分布）。完全没有该 mRNA 的细胞占比是多少？拥有 $2$ 个及以上拷贝的细胞占比是多少？
+  \item 某种 mRNA 的半衰期为 $T_{1/2} = 2\,\mathrm{min}$。求其降解速率 $k$。某一个特定拷贝在 $6\,\mathrm{min}$ 后依然存活的概率是多少？若初始存在 $10$ 个独立拷贝，$6\,\mathrm{min}$ 后平均还剩多少个？
+  \item 某事件以恒定速率 $k = 2\,\mathrm{s}^{-1}$ 发生。估算它在未来 $0.01\,\mathrm{s}$ 内发生的概率，并计算它在 $1\,\mathrm{s}$ 内至少发生一次的精确概率。为什么 $kt$ 对任意时间间隔不能直接当作概率？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 代入 $\mu = 4$ 到泊松公式 \eqref{eq:poisson} 与 \eqref{eq:poisson-stats}：
+  \begin{align*}
+    P(0) &= \ee^{-4} \approx \mathbf{0.0183}\;(1.83\%), & P(1) &= 4\,\ee^{-4} \approx \mathbf{0.0733}\;(7.33\%), \\
+    \sigma &= \sqrt{\mu} = \sqrt{4} = \mathbf{2}, & \mathrm{CV} &= \frac{\sigma}{\mu} = \frac{2}{4} = \mathbf{0.50}\;(50\%).
+  \end{align*}
+
+  \item 对 $\mu = 0.5$：
+  \begin{align*}
+    P(0) &= \ee^{-0.5} \approx \mathbf{0.6065}\;(60.7\%), \\
+    P(n \ge 2) &= 1 - P(0) - P(1) = 1 - \ee^{-0.5} - 0.5\,\ee^{-0.5} = 1 - 1.5\,\ee^{-0.5} \approx \mathbf{0.0902}\;(9.0\%).
+  \end{align*}
+
+  \item 由半衰期公式 $T_{1/2} = \frac{\ln 2}{k}$ 得降解速率：
+  \[
+    k = \frac{\ln 2}{2\,\mathrm{min}} \approx \frac{0.693}{2} \approx \mathbf{0.347\,\mathrm{min}^{-1}}.
+  \]
+  因 $6\,\mathrm{min} = 3\,T_{1/2}$，单个分子存活 $6\,\mathrm{min}$ 的概率为 $S(6) = \ee^{-6k} = (1/2)^3 = \mathbf{0.125}\;(12.5\%)$。由期望线性性，初始 $10$ 个独立拷贝在 $6\,\mathrm{min}$ 后的期望剩余数为 $10 \times 0.125 = \mathbf{1.25}$ 个。
+
+  \item 在短间隔 $\Delta t = 0.01\,\mathrm{s}$ 内，$k\Delta t = 2 \times 0.01 = 0.02 \ll 1$，故发生概率约为 $P \approx k\Delta t = \mathbf{0.02}$（精确值 $1-\ee^{-0.02} = 0.0198$）。在 $t = 1\,\mathrm{s}$ 内，至少发生一次的精确概率为
+  \[
+    P(\tau \le 1) = 1 - \ee^{-2 \times 1} = 1 - \ee^{-2} \approx \mathbf{0.865}.
+  \]
+  乘积 $kt$ 代表的是区间 $[0, t]$ 内的\textbf{平均发生次数}（可以任意大，如此处 $kt = 2 > 1$），未扣除“同一时间段内发生多次”的重叠计数，因此不能直接作为上限为 $1$ 的事件概率。
+\end{enumerate}
+\end{examplebox}
+
+\FloatBarrier
+
+% ----------------------------------------------------------------------------
+\section[离散时间马尔可夫链：转移矩阵与特征模态（★必会）]{离散时间马尔可夫链：转移矩阵与特征模态 \mustknow[必会·转移矩阵]}
+\label{sec:l13-markov}
+% ----------------------------------------------------------------------------
+
+现在考虑离散时间步 $n = 0, 1, 2, \dots$ 上在有限个离散状态间随机跳跃的系统（如具有三种构象 $A, B, C$ 的蛋白质，或按采样步观测的开/闭离子通道）。
+
+\subsection{马尔可夫性质与列随机转移矩阵}
+
+\begin{definition}[马尔可夫性质与离散时间马尔可夫链]
+设 $X_n$ 表示第 $n$ 步时系统所处的状态。若下一刻的状态分布\textbf{只取决于当前状态，而与到达当前状态的全部历史路径无关}，即满足
+\begin{equation}
+  \Pr(X_{n+1} = i \mid X_n = j,\; X_{n-1}, \dots, X_0) = \Pr(X_{n+1} = i \mid X_n = j),
+  \label{eq:markov-prop}
+\end{equation}
+则称该过程具有\term{马尔可夫性质}{Markov property}，构成一条\term{离散时间马尔可夫链}{discrete-time Markov chain}。
+
+遵循本课程标准约定，定义一步\term{转移矩阵}{transition matrix} $T$ 的元素为：
+\begin{equation}
+  T_{ij} = \Pr(X_{n+1} = i \mid X_n = j) \qquad (\text{列索引 } j = \text{出发态，行索引 } i = \text{目标态}).
+\end{equation}
+因为从任意出发态 $j$ 出发，下一步必然落入某个状态，故 $T$ 是\textbf{列随机矩阵}——每一列元素非负且列和恒等于 $1$：
+\begin{equation}
+  \sum_i T_{ij} = 1 \quad (\forall j).
+\end{equation}
+将时刻 $n$ 的状态概率分布写作列向量 $\mathbf{p}_n = (p_1(n), p_2(n), \dots)^{\mathsf{T}}$，则由全概率公式，一步演化就是一次\textbf{线性矩阵乘法}：
+\begin{equation}
+  p_i(n+1) = \sum_j T_{ij}\, p_j(n) \iff \mathbf{p}_{n+1} = T\,\mathbf{p}_n \implies \mathbf{p}_n = T^n\,\mathbf{p}_0.
+  \label{eq:markov-update}
+\end{equation}
+\end{definition}
+
+\begin{examtip}[列向量约定与行向量约定的换算提示]
+本课程与物理文献统一采用\textbf{列向量右乘约定}：$\mathbf{p}_{n+1} = T\mathbf{p}_n$（$T$ 每列和为 $1$，稳态满足 $T\mathbf{p}^* = \mathbf{p}^*$），这与线性 ODE $\dot{\mathbf{p}} = K\mathbf{p}$ 无缝衔接。许多概率论教科书则使用\textbf{行向量左乘约定}：$\bm{\pi}_{n+1} = \bm{\pi}_n P$（$P = T^{\mathsf{T}}$ 每行和为 $1$，稳态满足 $\bm{\pi}^* P = \bm{\pi}^*$）。两者互为转置，完全等价，读题时务必先看清矩阵是“列和为 1”还是“行和为 1”！
+\end{examtip}
+
+以课件中的三态蛋白质为例（状态 $A, B, C$）：
+\begin{equation}
+  T = \begin{pmatrix}
+    0.6 & 0.2 & 0.1 \\
+    0.3 & 0.5 & 0.2 \\
+    0.1 & 0.3 & 0.7
+  \end{pmatrix}.
+  \label{eq:3state-T}
+\end{equation}
+若 $n=0$ 时确定处于态 $A$（$\mathbf{p}_0 = (1, 0, 0)^{\mathsf{T}}$），则 1 步后 $\mathbf{p}_1 = T\mathbf{p}_0 = (0.6, 0.3, 0.1)^{\mathsf{T}}$（恰为 $T$ 的第一列）；2 步后由 $A$ 到达 $C$ 的概率 $(T^2)_{CA}$ 等于遍历所有中间态路径的概率之和：$A\!\to\!A\!\to\!C$（$0.6 \times 0.1$）$+$ $A\!\to\!B\!\to\!C$（$0.3 \times 0.3$）$+$ $A\!\to\!C\!\to\!C$（$0.1 \times 0.7$）$= 0.22$——\textbf{沿路径相乘、跨路径相加}，这正是矩阵乘法的概率直观！
+
+\subsection{稳态分布、特征值谱与记忆消退}
+
+如图~\ref{fig:l13-markov-conv}(a) 所示，无论三态蛋白最初处于 $A$、$B$ 还是 $C$，大约经过 10 步后，概率向量全部收敛到同一个\term{稳态分布}{stationary distribution} $\mathbf{p}^* \approx (0.265, 0.324, 0.412)^{\mathsf{T}}$。用线性代数语言来说，稳态分布满足
+\begin{equation}
+  T\,\mathbf{p}^* = \mathbf{p}^*, \qquad \sum_i p_i^* = 1,
+  \label{eq:markov-steady}
+\end{equation}
+即 $\mathbf{p}^*$ 是转移矩阵 $T$ 对应于\textbf{特征值 $\lambda_1 = 1$} 的归一化右特征向量！
+
+\begin{physinsight}[为什么 $T$ 必然有 $\lambda_1 = 1$ 且所有特征值满足 $|\lambda_k| \le 1$？]
+\begin{enumerate}
+  \item \textbf{为何 $\lambda_1 = 1$ 必存在？}由于 $T$ 的每一列元素之和为 $1$，全 1 行向量 $\mathbf{1}^{\mathsf{T}} = (1, 1, \dots, 1)$ 满足 $\mathbf{1}^{\mathsf{T}} T = \mathbf{1}^{\mathsf{T}}$（即 $T^{\mathsf{T}}\mathbf{1} = \mathbf{1}$）。矩阵与其转置拥有完全相同的特征值集合，故 $\lambda_1 = 1$ 必为 $T$ 的特征值。
+  \item \textbf{为何绝无 $|\lambda_k| > 1$？}概率分量恒被限制在 $[0, 1]$ 之间、总和恒为 $1$，任何模态都不可能随步数 $n$ 无限指数爆炸，因此所有特征值必满足 $|\lambda_k| \le 1$。
+  \item \textbf{其余特征值 $\lambda_2, \lambda_3, \dots$ 的物理含义：记忆消退速率！}将初始分布按 $T$ 的特征向量展开：
+  \begin{equation}
+    \mathbf{p}_n = T^n \mathbf{p}_0 = \mathbf{p}^* + c_2 \lambda_2^n \mathbf{v}_2 + c_3 \lambda_3^n \mathbf{v}_3 + \cdots.
+    \label{eq:markov-modes}
+  \end{equation}
+  只要 $|\lambda_k| < 1$（$k \ge 2$），所有偏离稳态的瞬态模态都会指数衰减。衰减最慢的主次特征值 $\lambda_2$ 决定了系统“遗忘初值”的特征步数：
+  \begin{equation}
+    |\lambda_2|^n = \ee^{-n/n_{\mathrm{mem}}} \implies n_{\mathrm{mem}} = -\frac{1}{\ln|\lambda_2|}.
+  \end{equation}
+  在三态例 \eqref{eq:3state-T} 中，$\lambda_1 = 1,\; \lambda_2 \approx 0.541,\; \lambda_3 \approx 0.259$，故记忆每经过 $-1/\ln 0.541 \approx 1.6$ 步衰减为 $1/\ee$（图~\ref{fig:l13-markov-conv}(b) 左）。若环路存在偏置净流（如 $A\to B\to C\to A$ 占优），$T$ 会出现共轭复特征值 $\lambda = r\,\ee^{\pm \mathrm{i}\theta}$（$r < 1$），导致概率分布以螺旋衰减的方式在各态间过冲循环（图~\ref{fig:l13-markov-conv}(b) 右）。
+  \item \textbf{遍历态、周期态与吸收态}：
+  \begin{itemize}
+    \item \textbf{不可约非周期（遍历，ergodic）链}：任意两态互通且无刚性周期节律（如有自环 $T_{ii}>0$），存在唯一 $\mathbf{p}^*$, 且任意初态必收敛至 $\mathbf{p}^*$；单条无限长轨道在各态停留的时间占比也等于 $\mathbf{p}^*$（\textbf{稳态 $\neq$ 静止}，个体仍在不停跳变）。
+    \item \textbf{周期链（periodic）}：例如每步必然翻转的二态矩阵 $T = \begin{psmallmatrix}0 & 1\\ 1 & 0\end{psmallmatrix}$，特征值为 $\lambda_1 = 1, \lambda_2 = -1$；尽管 $(1/2, 1/2)^{\mathsf{T}}$ 是稳态，但从 $(1, 0)^{\mathsf{T}}$ 出发将在 $(1,0)$ 与 $(0,1)$ 间永不收敛地交替翻转。
+    \item \textbf{吸收态（absorbing state）}：若某态一旦进入便永不离开（$T_{aa} = 1$，如物种灭绝态或细胞凋亡态），所有能到达吸收态的概率最终都会汇入吸收态；若存在多个不互通的吸收态，特征值 $\lambda = 1$ 会出现重根，最终命运取决于初始条件。
+  \end{itemize}
+\end{enumerate}
+\end{physinsight}
+
+\pbfigpair{figures/L13/L13_p23_f03.png}{三态马尔可夫链 \eqref{eq:3state-T} 从 $A, B, C$ 三个不同初态出发，均在约 10 步内收敛至同一稳态 $\mathbf{p}^* = (0.265, 0.324, 0.412)^{\mathsf{T}}$}{figures/L13/L13_p26_f05.png}{左：总变差距离 $\sum_i|p_i(n)-p_i^*|$ 按 $\lambda_2^n = 0.541^n$ 指数衰减；右：带单向偏置的三态环路具有复特征值 $\lambda = 0.4 \pm 0.26\mathrm{i}$，引发阻尼旋转过冲}{离散马尔可夫链的稳态收敛与非稳态特征模态演化。}{fig:l13-markov-conv}
+
+\begin{examplebox}[课堂练习 13.2 暨 Homework 4 (A5, B2)：手算马尔可夫链]
+\prob
+\textbf{【第一部分：课堂练习】}
+\begin{enumerate}[label=(\alph*)]
+  \item 对三态矩阵 \eqref{eq:3state-T}，从态 $B$（$\mathbf{p}_0 = (0,1,0)^{\mathsf{T}}$）出发计算 $\mathbf{p}_1$ 与 $\mathbf{p}_2$；并验证 $\mathbf{p}^* = (0.2647, 0.3235, 0.4118)^{\mathsf{T}}$ 满足 $T\mathbf{p}^* = \mathbf{p}^*$（检验第 $B, C$ 行）。
+  \item 考虑一般两态链 $T = \begin{pmatrix} 1-a & b \\ a & 1-b \end{pmatrix}$（$0 < a, b < 1$）。证明其特征值为 $\lambda_1 = 1$ 与 $\lambda_2 = 1 - a - b$，并求稳态 $\mathbf{p}^*$。当 $a = 0.1,\; b = 0.3$ 时，记忆衰减为 $1/\ee$ 需要多少步？当 $a = b = 0.9$ 时，$\lambda_2$ 为何值？从 $\mathbf{p}_0 = (1, 0)^{\mathsf{T}}$ 出发，第二分量如何演化？
+\end{enumerate}
+\textbf{【第二部分：Homework 4 Part A5 \& Part B2】}
+\begin{enumerate}[label=(\alph*), resume]
+  \item \textbf{(HW4 A5)} 两个遵循同一两态马尔可夫模型的离子通道此刻都处于关闭态，其中一个刚关闭了 1 步，另一个已经连续关闭了 10 步。它们在下一步打开的概率相同吗？为什么？
+  \item \textbf{(HW4 B2)} 某离子通道每步中：关闭态以 $0.20$ 概率打开，打开态以 $0.40$ 概率关闭。以列向量 $(C, O)^{\mathsf{T}}$ 为序：写出转移矩阵 $T$；从关闭态出发求第 1 步和第 2 步的打开概率（并列出第 2 步以打开结束的两条路径）；求稳态打开概率 $p_O^*$ 并解释稳态下单个通道是否停止跳变。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 从态 $B$ 出发，$\mathbf{p}_1$ 即 $T$ 的第二列：$\mathbf{p}_1 = (0.2, 0.5, 0.3)^{\mathsf{T}}$。再左乘 $T$：
+  \[
+    \mathbf{p}_2 = T\mathbf{p}_1 = \begin{pmatrix} 0.6(0.2)+0.2(0.5)+0.1(0.3) \\ 0.3(0.2)+0.5(0.5)+0.2(0.3) \\ 0.1(0.2)+0.3(0.5)+0.7(0.3) \end{pmatrix} = \begin{pmatrix} 0.25 \\ 0.37 \\ 0.38 \end{pmatrix}.
+  \]
+  验证稳态：行 $B$ 为 $0.3(0.2647) + 0.5(0.3235) + 0.2(0.4118) = 0.0794 + 0.1618 + 0.0824 = 0.3236 \approx p_B^*$；行 $C$ 为 $0.1(0.2647) + 0.3(0.3235) + 0.7(0.4118) = 0.0265 + 0.0971 + 0.2883 = 0.4119 \approx p_C^*$（精确分数为 $\mathbf{p}^* = (9/34, 11/34, 14/34)^{\mathsf{T}}$）。
+
+  \item 对两态矩阵 $T = \begin{psmallmatrix} 1-a & b \\ a & 1-b \end{psmallmatrix}$，迹 $\mathrm{tr}(T) = 2 - a - b$，行列式 $\det(T) = (1-a)(1-b) - ab = 1 - a - b$。特征多项式为
+  \[
+    \lambda^2 - (2 - a - b)\lambda + (1 - a - b) = (\lambda - 1)\bigl(\lambda - (1 - a - b)\bigr) = 0,
+  \]
+  立得 $\mathbf{\lambda_1 = 1,\; \lambda_2 = 1 - a - b}$。稳态满足 $(1-a)p_1^* + b p_2^* = p_1^* \implies a p_1^* = b p_2^*$，结合 $p_1^* + p_2^* = 1$ 得
+  \[
+    \mathbf{p}^* = \left(\frac{b}{a+b},\; \frac{a}{a+b}\right)^{\mathsf{T}}.
+  \]
+  \begin{itemize}
+    \item 当 $a=0.1, b=0.3$ 时，$\lambda_2 = 1 - 0.4 = 0.6$，衰减步数 $n_{\mathrm{mem}} = -\frac{1}{\ln 0.6} \approx \mathbf{1.96\;\text{步}}$。
+    \item 当 $a=b=0.9$ 时，$\lambda_2 = 1 - 1.8 = \mathbf{-0.8}$。稳态为 $(0.5, 0.5)^{\mathsf{T}}$；从 $\mathbf{p}_0=(1,0)^{\mathsf{T}}$ 出发，$p_2(n) = 0.5 - 0.5(-0.8)^n$，依次取 $0,\; 0.90,\; 0.18,\; 0.756,\; \dots$，由于 $\lambda_2 < 0$，第二分量以\textbf{阻尼正负交替}的方式围绕 $0.5$ 收敛！
+  \end{itemize}
+
+  \item \textbf{完全相同。}因为马尔可夫假设规定下一刻的转移概率只取决于\textbf{当前所处的状态}，而与系统在当前状态停留了多久的历史完全无关（无记忆性）。
+
+  \item 令 $a = 0.20,\; b = 0.40$，得转移矩阵（含停留在原态的概率 $0.80$ 与 $0.60$）：
+  \[
+    T = \begin{pmatrix} 0.80 & 0.40 \\ 0.20 & 0.60 \end{pmatrix}.
+  \]
+  从关闭态 $\mathbf{p}_0 = (1, 0)^{\mathsf{T}}$ 出发：
+  \begin{itemize}
+    \item 1 步后：$\mathbf{p}_1 = T\mathbf{p}_0 = (0.80,\; 0.20)^{\mathsf{T}}$，故 $p_O(1) = \mathbf{0.20}$。
+    \item 2 步后：结束于打开态 $O$ 的两条路径为 $C\!\to\!C\!\to\!O$（概率 $0.80 \times 0.20 = 0.16$）与 $C\!\to\!O\!\to\!O$（概率 $0.20 \times 0.60 = 0.12$），相加得 $p_O(2) = 0.16 + 0.12 = \mathbf{0.28}$。
+    \item 稳态打开概率：$p_O^* = \frac{a}{a+b} = \frac{0.20}{0.20 + 0.40} = \mathbf{1/3 \approx 0.333}$。稳态绝不意味着单个通道冻结静止：单个通道仍在持续随机开闭，只是在群体层面上每步从 $C$ 打开的期望比例（$0.20 \times 2/3 = 2/15$）恰好等于从 $O$ 关闭的期望比例（$0.40 \times 1/3 = 2/15$），使宏观打开占比保持恒定。
+  \end{itemize}
+\end{enumerate}
+\end{examplebox}
+
+\FloatBarrier
+
+% ----------------------------------------------------------------------------
+\section[从离散步到连续速率：化学主方程与两态动力学（★必会·应用7）]{从离散步到连续速率：化学主方程与两态动力学 \mustknow[必会·应用7核心]}
+\label{sec:l13-master}
+% ----------------------------------------------------------------------------
+
+真实细胞中的分子构象切换与化学反应并不会按节拍器等间隔发生，而是可以在连续时间 $t$ 的\textbf{任意瞬间}触发。怎样把离散马尔可夫链 $\mathbf{p}_{n+1} = T\mathbf{p}_n$ 推广到连续时间？答案就是将时间步长取极限 $\Delta t \to 0$，从而得到非平衡统计物理与随机生物学的核心方程——\term{主方程（化学主方程）}{master equation / chemical master equation, CME}。
+
+\subsection{主方程的严格推导：概率如流体般守恒}
+
+\begin{derivation}[从短时转移矩阵导出化学主方程 $\dot{\mathbf{p}} = K\mathbf{p}$]
+\textbf{第一步：以两态离子通道（$C \xrightleftharpoons[k_-]{k_+} O$）为例。}设打开速率为 $k_+$，关闭速率为 $k_-$（单位均为 $\mathrm{time}^{-1}$）。在极短时间 $[t, t+\Delta t]$ 内（$k_+\Delta t, k_-\Delta t \ll 1$），发生两次及以上跳变的概率为 $O(\Delta t^2)$ 可忽略，故短时转移矩阵为：
+\begin{equation}
+  T(\Delta t) = \begin{pmatrix} 1 - k_+\Delta t & k_-\Delta t \\ k_+\Delta t & 1 - k_-\Delta t \end{pmatrix} + O(\Delta t^2) = I + K\,\Delta t + O(\Delta t^2),
+\end{equation}
+其中\term{速率矩阵（生成元）}{rate matrix / generator}为
+\begin{equation}
+  K = \lim_{\Delta t \to 0} \frac{T(\Delta t) - I}{\Delta t} = \begin{pmatrix} -k_+ & k_- \\ k_+ & -k_- \end{pmatrix}.
+  \label{eq:2state-K}
+\end{equation}
+写出打开概率的短时记账等式：
+\[
+  p_O(t + \Delta t) = p_O(t)(1 - k_-\Delta t) + p_C(t)(k_+\Delta t) + O(\Delta t^2).
+\]
+将 $p_O(t)$ 移至左侧，除以 $\Delta t$ 并令 $\Delta t \to 0$，立得两态主方程：
+\begin{equation}
+  \frac{\dd p_O}{\dd t} = \underbrace{k_+\, p_C}_{\text{流入}} - \underbrace{k_-\, p_O}_{\text{流出}}, \qquad \frac{\dd p_C}{\dd t} = k_-\, p_O - k_+\, p_C.
+  \label{eq:2state-me}
+\end{equation}
+
+\textbf{第二步：推广至任意多态系统。}设 $k_{ij} \ge 0$（$i \neq j$）表示从状态 $j$ 跃迁至状态 $i$ 的速率，则对任意状态 $i$ 做“流入减流出”概率记账，即得\textbf{一般主方程}：
+\begin{equation}
+  \frac{\dd p_i}{\dd t} = \sum_{j \neq i} \Bigl(\underbrace{k_{ij}\, p_j}_{\text{从 } j \text{ 流入 } i} - \underbrace{k_{ji}\, p_i}_{\text{从 } i \text{ 流出至 } j}\Bigr) \iff \dot{\mathbf{p}} = K\,\mathbf{p},
+  \label{eq:general-me}
+\end{equation}
+其中非对角元 $K_{ij} = k_{ij}\;(i \neq j)$ 为流入速率，对角元 $K_{ii} = -\sum_{j \neq i} k_{ji}$ 为离开态 $i$ 的总流出速率的负值。\textbf{每一列元素之和恒为零}（$\sum_i K_{ij} = 0$），严格保证了总概率守恒：
+\begin{equation}
+  \frac{\dd}{\dd t}\sum_i p_i(t) = \sum_i \sum_j K_{ij} p_j = \sum_j \Bigl(\sum_i K_{ij}\Bigr) p_j = 0.
+\end{equation}
+
+\textbf{第三步：离散与连续的精确桥梁——矩阵指数。}将有限时间 $t$ 分为 $m$ 个极短步长 $\delta t = t/m$，取 $m \to \infty$ 极限：
+\begin{equation}
+  T(t) = \lim_{m \to \infty}\left(I + K\,\frac{t}{m}\right)^m = \ee^{Kt}, \qquad \mathbf{p}(t) = \ee^{Kt}\,\mathbf{p}(0).
+  \label{eq:matrix-exp}
+\end{equation}
+因此，$K$ 的每个特征值 $\lambda_K$ 与有限步转移矩阵 $T(t)$ 的特征值 $\lambda_T$ 满足一一映射 $\lambda_T = \ee^{\lambda_K t}$：稳态对应 $\lambda_K = 0 \leftrightarrow \lambda_T = 1$；衰减模态对应 $\mathrm{Re}\,\lambda_K < 0 \leftrightarrow |\lambda_T| < 1$！
+\end{derivation}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[>=Stealth, font=\small]
+    % Panel (a): Two-state switch
+    \begin{scope}[xshift=-4.7cm]
+      \node[above, font=\sffamily\bfseries\color{pbNavy}] at (0, 1.35) {(a) 两态随机开关（离子通道/启动子）};
+      \node[circle, draw=pbNavy, fill=pbNavyLight, thick, minimum size=1.1cm, font=\bfseries\color{pbNavy}] (C) at (-1.5, 0) {$C$};
+      \node[circle, draw=pbTeal, fill=pbTealLight, thick, minimum size=1.1cm, font=\bfseries\color{pbTeal}] (O) at (1.5, 0) {$O$};
+      \draw[->, thick, pbTeal, bend left=24] (C) to node[above, font=\footnotesize] {$k_+$（打开）} (O);
+      \draw[->, thick, pbRose, bend left=24] (O) to node[below, font=\footnotesize] {$k_-$（关闭）} (C);
+      \node[below, font=\scriptsize\color{pbSlate}] at (-1.5, -0.7) {关闭 / OFF};
+      \node[below, font=\scriptsize\color{pbSlate}] at (1.5, -0.7) {打开 / ON};
+      \node[below, font=\footnotesize\color{pbIndigo}] at (0, -1.35) {$\dot{p}_O = k_+ p_C - k_- p_O,\; \tau = \dfrac{1}{k_+ + k_-}$};
+    \end{scope}
+
+    % Panel (b): 1D Birth-death Markov chain
+    \begin{scope}[xshift=2.6cm]
+      \node[above, font=\sffamily\bfseries\color{pbNavy}] at (1.8, 1.35) {(b) 分子计数的一维生灭链（$\emptyset \xrightarrow{\beta} m \xrightarrow{\alpha} \emptyset$）};
+      \node[circle, draw=pbNavy, fill=pbNavyLight, thick, minimum size=0.82cm, font=\bfseries\color{pbNavy}] (s0) at (-1.8, 0) {$0$};
+      \node[circle, draw=pbNavy, fill=pbNavyLight, thick, minimum size=0.82cm, font=\bfseries\color{pbNavy}] (s1) at (-0.1, 0) {$1$};
+      \node[circle, draw=pbNavy, fill=pbNavyLight, thick, minimum size=0.82cm, font=\bfseries\color{pbNavy}] (s2) at (1.6, 0) {$2$};
+      \node[font=\bfseries\color{pbSlate}] (dots1) at (2.8, 0) {$\cdots$};
+      \node[circle, draw=pbTeal, fill=pbTealLight, thick, minimum size=0.82cm, font=\bfseries\color{pbTeal}] (sn) at (4.0, 0) {$n$};
+      \node[font=\bfseries\color{pbSlate}] (dots2) at (5.2, 0) {$\cdots$};
+
+      \draw[->, thick, pbTeal, bend left=25] (s0) to node[above, font=\scriptsize] {$\beta$} (s1);
+      \draw[->, thick, pbAmber, bend left=25] (s1) to node[below, font=\scriptsize] {$1\alpha$} (s0);
+
+      \draw[->, thick, pbTeal, bend left=25] (s1) to node[above, font=\scriptsize] {$\beta$} (s2);
+      \draw[->, thick, pbAmber, bend left=25] (s2) to node[below, font=\scriptsize] {$2\alpha$} (s1);
+
+      \draw[->, thick, pbTeal, bend left=22] (s2) to node[above, font=\scriptsize] {$\beta$} (dots1);
+      \draw[->, thick, pbAmber, bend left=22] (dots1) to node[below, font=\scriptsize] {$3\alpha$} (s2);
+
+      \draw[->, thick, pbTeal, bend left=22] (dots1) to node[above, font=\scriptsize] {$\beta$} (sn);
+      \draw[->, thick, pbAmber, bend left=22] (sn) to node[below, font=\scriptsize] {$n\alpha$} (dots1);
+
+      \draw[->, thick, pbTeal, bend left=22] (sn) to node[above, font=\scriptsize] {$\beta$} (dots2);
+      \draw[->, thick, pbAmber, bend left=22] (dots2) to node[below, font=\scriptsize] {$(n+1)\alpha$} (sn);
+
+      \node[below, font=\footnotesize\color{pbIndigo}] at (1.8, -1.25) {状态 $n$ 处：流入 $\beta p_{n-1} + (n+1)\alpha p_{n+1}$，流出 $(\beta + n\alpha) p_n$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{生物物理中最核心的两类连续时间马尔可夫状态转移图。(a) 两态随机开关（离子通道、启动子、持留菌）；(b) 恒定合成率 $\beta$ 与线性降解率 $\alpha n$ 构成的一维生灭链，稳态精确服从泊松分布。}
+  \label{fig:l13-markov-tikz}
+\end{figure}
+
+\subsection{两态主方程的精确解析解与关键物理直觉}
+
+\begin{derivation}[两态主方程的精确求解：稳态、弛豫速率与稳态跃迁通量]
+在两态方程 \eqref{eq:2state-me} 中利用概率守恒 $p_C(t) = 1 - p_O(t)$，消去 $p_C$ 即得单个一阶线性 ODE：
+\begin{equation}
+  \frac{\dd p_O}{\dd t} = k_+(1 - p_O) - k_- p_O = k_+ - (k_+ + k_-)\, p_O.
+  \label{eq:2state-reduced}
+\end{equation}
+这在形式上与第 9 章的基本生产-降解方程 $\dot{x} = \beta - \alpha x$ \textbf{完全一致}！直接读出全部解析结果：
+\begin{enumerate}
+  \item \textbf{稳态占据率（令 $\dot{p}_O = 0$）}：
+  \begin{equation}
+    p_O^* = \frac{k_+}{k_+ + k_-}, \qquad p_C^* = 1 - p_O^* = \frac{k_-}{k_+ + k_-}.
+    \label{eq:2state-ss}
+  \end{equation}
+  注意 $p_O^*/p_C^* = k_+/k_-$；若两态处于热平衡，则由玻尔兹曼分布 $k_+/k_- = \ee^{-\Delta G/\kBT}$，将动力学与第 8 章平衡统计力学无缝统一！
+  \item \textbf{精确时间演化与弛豫速率}：
+  \begin{equation}
+    p_O(t) = p_O^* + \bigl(p_O(0) - p_O^*\bigr)\,\ee^{-(k_+ + k_-)t}, \qquad \tau = \frac{1}{k_+ + k_-}.
+    \label{eq:2state-sol}
+  \end{equation}
+  也可以直接求速率矩阵 $K$（式 \eqref{eq:2state-K}）的特征值：迹 $\mathrm{tr}(K) = -(k_+ + k_-)$，行列式 $\det(K) = 0$，故两特征值为
+  \begin{equation}
+    \lambda_1 = 0 \quad (\text{对应稳态}), \qquad \lambda_2 = -(k_+ + k_-) \quad (\text{对应弛豫}).
+  \end{equation}
+  \textbf{一个深刻的直觉惊喜}：群体占据率的弛豫速率是两个方向速率之\textbf{和} $k_+ + k_-$，比单独打开（$k_+$）或单独关闭（$k_-$）都要\textbf{更快}！因为无论当前 $p_O$ 偏高还是偏低，正向与逆向两条跃迁通道都在协同把分布推回 $p_O^*$。
+  \item \textbf{稳态跃迁通量（Steady-State Transition Flux）}：在稳态下，虽然 $\dot{p}_O = 0$，但单位时间内从 $C \to O$ 与从 $O \to C$ 的单向跃迁通量相等且非零：
+  \begin{equation}
+    J^* = k_+\, p_C^* = k_-\, p_O^* = \frac{k_+ k_-}{k_+ + k_-}.
+    \label{eq:2state-flux}
+  \end{equation}
+  它的倒数 $1/J^* = 1/k_+ + 1/k_-$ 恰等于通道完成一次完整“关闭停留 + 打开停留”循环的平均周期！
+\end{enumerate}
+\end{derivation}
+
+\pbfig[0.94\linewidth]{figures/L13/L13_p36_f06.png}{两态离子通道（$k_+ = 1\,\mathrm{ms}^{-1},\; k_- = 3\,\mathrm{ms}^{-1}$）的单分子与群体视角。左：三条单通道随机电报轨迹；中：全部从关闭出发的 $1$ 个、$20$ 个与 $2000$ 个通道的打开比例，随通道数增多精确收敛至主方程曲线（红虚线，$p_O^* = 0.25$，$\tau = 0.25\,\mathrm{ms}$）；右：单次打开停留时间严格服从均值 $1/k_- = 0.33\,\mathrm{ms}$ 的指数分布。}{fig:l13-channel}
+
+\begin{examtip}[高频辨析：“一直保持打开”与“在时刻 $t$ 恰好处于打开”]
+假设 $t = 0$ 时离子通道处于打开态（如 $k_+ = 1\,\mathrm{ms}^{-1},\; k_- = 3\,\mathrm{ms}^{-1}$），务必区分两个极易混淆的问题：
+\begin{itemize}
+  \item \textbf{问题 1：通道在 $[0, t]$ 期间从未关闭过（一直保持打开）的概率是多少？}这是首次关闭等待时间 $\tau > t$ 的存活概率，\textbf{只与离开速率 $k_-$ 有关}：$\Pr(\text{一直打开}) = \ee^{-k_- t}$（在 $t=0.5\,\mathrm{ms}$ 时为 $\ee^{-1.5} \approx 0.22$）。
+  \item \textbf{问题 2：通道在时刻 $t$ 这一瞬间处于打开态的概率 $p_O(t)$ 是多少？}通道完全可能中途关闭过一次或多次、之后又重新打开！它由主方程解 \eqref{eq:2state-sol} 给出：$p_O(t) = p_O^* + (1 - p_O^*)\ee^{-(k_+ + k_-)t}$（在 $t=0.5\,\mathrm{ms}$ 时为 $0.25 + 0.75\ee^{-2} \approx 0.35 > 0.22$）。
+\end{itemize}
+因此，只要 $k_+ > 0$ 且 $t > 0$，必有 $p_O(t) > \ee^{-k_- t}$——二者之差正是“中途关闭并重新打开”的那些样本路径所贡献的概率！
+\end{examtip}
+
+表~\ref{tab:ode-vs-me} 与表~\ref{tab:mc-vs-me} 将主方程与确定性 ODE、离散马尔可夫链做了系统对照，帮助你一键打通全书的线性模态分析。
+
+\begin{table}[htbp]
+  \centering
+  \caption{确定性常微分方程（ODE）与化学主方程（Master Equation）的系统类比}
+  \label{tab:ode-vs-me}
+  \small
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{比较维度} & \textbf{确定性 ODE（第 9--11 章）} & \textbf{主方程（本章）} \\
+    \midrule
+    演化方程 & $\dot{\mathbf{x}} = \mathbf{F}(\mathbf{x})$（常为非线性） & $\dot{\mathbf{p}} = K\,\mathbf{p}$（\textbf{永远是线性的！}） \\
+    稳态 / 不动点 & $\mathbf{F}(\mathbf{x}^*) = \mathbf{0}$ & $K\,\mathbf{p}^* = \mathbf{0}$（特征值 $\lambda_1 = 0$） \\
+    局部线性化矩阵 & 雅可比矩阵 $J$，特征值 $\lambda$ & 速率矩阵 $K$ 本身，特征值 $\lambda$ \\
+    稳定性与弛豫时间 & $\mathrm{Re}\,\lambda < 0$；$\tau = 1/|\mathrm{Re}\,\lambda|$ & 有限不可约链 $\mathrm{Re}\,\lambda_k < 0\;(k \ge 2)$；$\tau = 1/|\mathrm{Re}\,\lambda_2|$ \\
+    复特征值意义 & 阻尼螺旋或持续极限环振荡 & 概率分布的阻尼环流（不会永续振荡） \\
+    守恒律 & 一般无 & 概率守恒 $\sum_i p_i = 1$（$K$ 每列和为 $0$） \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{离散时间马尔可夫链与连续时间主方程的对照}
+  \label{tab:mc-vs-me}
+  \small
+  \renewcommand{\arraystretch}{1.20}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{特征} & \textbf{离散马尔可夫链} $\mathbf{p}_{n+1} = T\,\mathbf{p}_n$ & \textbf{连续主方程} $\dot{\mathbf{p}} = K\,\mathbf{p}$ \\
+    \midrule
+    矩阵列含义 & 从某态出发的一步去向概率 & 从某态出发的跃迁速率（单位 $\mathrm{time}^{-1}$） \\
+    概率守恒条件 & $T$ 每列之和 $= 1$ & $K$ 每列之和 $= 0$ \\
+    稳态条件 & $T\mathbf{p}^* = \mathbf{p}^*$（$\lambda_1 = 1$） & $K\mathbf{p}^* = \mathbf{0}$（$\lambda_1 = 0$） \\
+    瞬态衰减因子 & $\lambda^n$（$|\lambda| < 1$） & $\ee^{\lambda t}$（$\mathrm{Re}\,\lambda < 0$） \\
+    精确联系 & \multicolumn{2}{c}{$T(\Delta t) = \ee^{K\Delta t} = I + K\Delta t + O(\Delta t^2)$} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{examplebox}[课堂练习 13.3 暨 Homework 4 (C2)：手推主方程与实时开关]
+\prob
+\textbf{【第一部分：课堂练习】}
+\begin{enumerate}[label=(\alph*)]
+  \item 两态过程 $A \to B$ 速率为 $2\,\mathrm{s}^{-1}$，$B \to A$ 速率为 $1\,\mathrm{s}^{-1}$。写出速率矩阵 $K$，核验列和，求出稳态 $\mathbf{p}^*$、两个特征值及弛豫时间 $\tau$。
+  \item 对 (a) 取短步近似 $T_{\mathrm{approx}} = I + K\Delta t$（$\Delta t = 0.01\,\mathrm{s}$），求其特征值，并与精确值 $\ee^{\lambda_K \Delta t}$ 比较。
+  \item 某离子通道含两个关闭态：$C_1 \xrightleftharpoons[b]{a} C_2 \xrightleftharpoons[d]{c} O$。按“流入减流出”写出三个状态的主方程以及 $3 \times 3$ 速率矩阵 $K$，核验各列之和为零。
+  \item 用一句话解释：为什么稳态特征值对 $T$ 是 $1$，而对 $K$ 却是 $0$？
+\end{enumerate}
+\textbf{【第二部分：Homework 4 Part C2——实时开关】}
+\begin{enumerate}[label=(\alph*), resume]
+  \item \textbf{(HW4 C2)} 某通道打开速率 $k_+ = 20\,\mathrm{s}^{-1}$，关闭速率 $k_- = 80\,\mathrm{s}^{-1}$，且在 $t = 0$ 时处于\textbf{打开态}。求：(i) $p_O(t)$ 的主方程、稳态 $p_O^*$ 及弛豫时间 $\tau$；(ii) 在 $t = 10\,\mathrm{ms}$ 瞬间通道处于打开态的概率；(iii) 通道在前 $10\,\mathrm{ms}$ 内\textbf{一直保持打开}的概率；(iv) 哪一个更大？请描述导致两者差异的一类样本路径。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 以 $(p_A, p_B)^{\mathsf{T}}$ 为序，速率矩阵为
+  \[
+    K = \begin{pmatrix} -2 & 1 \\ 2 & -1 \end{pmatrix}.
+  \]
+  列和：第一列 $-2+2=0$，第二列 $1-1=0$，守恒成立。稳态满足 $-2p_A^* + p_B^* = 0$ 与 $p_A^* + p_B^* = 1 \implies \mathbf{p}^* = (1/3,\; 2/3)^{\mathsf{T}}$。特征值为 $\lambda_1 = 0$ 与 $\lambda_2 = \mathrm{tr}(K) = -(2+1) = \mathbf{-3\,\mathrm{s}^{-1}}$；弛豫时间 $\tau = 1/3 \approx \mathbf{0.333\,\mathrm{s}}$。
+
+  \item $T_{\mathrm{approx}} = I + 0.01 K$ 的特征值为 $1 + 0.01\lambda_K$，即 $\mathbf{1}$ 与 $1 - 0.03 = \mathbf{0.9700}$；而精确值 $\ee^{\lambda_K \Delta t}$ 为 $\ee^0 = 1$ 与 $\ee^{-0.03} \approx \mathbf{0.9704}$，二阶误差仅 $4.5 \times 10^{-4}$。
+
+  \item 按“流入减流出”逐态记账（顺序 $C_1, C_2, O$）：
+  \begin{align*}
+    \dot{p}_{C_1} &= b\,p_{C_2} - a\,p_{C_1}, \\
+    \dot{p}_{C_2} &= a\,p_{C_1} + d\,p_O - (b + c)\,p_{C_2}, \\
+    \dot{p}_O &= c\,p_{C_2} - d\,p_O.
+  \end{align*}
+  写成矩阵形式 $\dot{\mathbf{p}} = K\mathbf{p}$：
+  \[
+    K = \begin{pmatrix} -a & b & 0 \\ a & -(b+c) & d \\ 0 & c & -d \end{pmatrix}.
+  \]
+  核验三列之和：$(-a+a) = 0$，$(b - b - c + c) = 0$，$(d - d) = 0$，全部精确为零！
+
+  \item 因为 $T$ 描述的是\textbf{新旧概率之比}（稳态不变要求“乘以 $1$”：$T\mathbf{p}^* = 1\cdot\mathbf{p}^*$），而 $K$ 描述的是\textbf{概率的变化率}（稳态不变要求“导数为 $0$”：$K\mathbf{p}^* = 0\cdot\mathbf{p}^*$），且由 $T(\Delta t) = \ee^{K\Delta t}$ 知 $\ee^0 = 1$。
+
+  \item \textbf{(HW4 C2)} 已知 $k_+ = 20\,\mathrm{s}^{-1},\; k_- = 80\,\mathrm{s}^{-1},\; p_O(0) = 1,\; t = 10\,\mathrm{ms} = 0.01\,\mathrm{s}$：
+  \begin{enumerate}[label=(\roman*)]
+    \item 主方程 $\dot{p}_O = 20(1 - p_O) - 80 p_O = 20 - 100 p_O$。稳态 $p_O^* = \frac{20}{20+80} = \mathbf{0.20}$；弛豫时间 $\tau = \frac{1}{k_+ + k_-} = \frac{1}{100\,\mathrm{s}^{-1}} = \mathbf{0.01\,\mathrm{s} = 10\,\mathrm{ms}}$。
+    \item 解得 $p_O(t) = 0.20 + (1 - 0.20)\ee^{-100t} = 0.20 + 0.80\,\ee^{-100t}$。代入 $t = 0.01\,\mathrm{s}$：
+    \[
+      p_O(10\,\mathrm{ms}) = 0.20 + 0.80\,\ee^{-1} \approx 0.20 + 0.80 \times 0.3679 \approx \mathbf{0.494}.
+    \]
+    \item 前 $10\,\mathrm{ms}$ 内一直保持打开即关闭等待时间 $\tau_{\mathrm{close}} > 0.01\,\mathrm{s}$：
+    \[
+      \Pr(\text{一直打开}) = \ee^{-k_- t} = \ee^{-80 \times 0.01} = \ee^{-0.8} \approx \mathbf{0.449}.
+    \]
+    \item \textbf{$p_O(10\,\mathrm{ms}) \approx 0.494$ 更大}（比 $0.449$ 高出约 $0.045$）。造成差异的典型路径是：通道在 $t = 3\,\mathrm{ms}$ 时关闭，但在 $t = 7\,\mathrm{ms}$ 时又重新打开，从而在 $t = 10\,\mathrm{ms}$ 瞬间仍被观测为打开态，但它并没有全程保持打开。
+  \end{enumerate}
+\end{enumerate}
+\end{examplebox}
+
+\begin{examplebox}[总复习精选例题（Final Review §7）：两种概率辨析与单分子亮/暗闪烁轨迹估速率]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{两种观察对应不同的概率}：设两态可逆切换系统 $A \xrightleftharpoons[k_-]{k_+} B$ 满足 $k_+ = k_- = 1\,\mathrm{s}^{-1}$，分子在 $t = 0$ 时处于 $B$ 态。分别写出并对比以下两个概率随时间 $t$ 的解析表达式及其 $t \to \infty$ 极限：(i) 末时刻 $t$ 恰好处于 $B$ 态的概率 $P_1(t)$；(ii) 整个区间 $[0, t]$ 内\textbf{从未离开} $B$ 态的概率 $P_2(t)$。
+  \item \textbf{单分子可逆闪烁轨迹估计速率}：如图~\ref{fig:ch13-blinking} 所示，记录了一个荧光分子在“暗态”与“亮态”之间可逆闪烁的 $16\,\mathrm{s}$ 单分子轨迹（从 $t = 0$ 刚进入暗态开始，到 $t = 16\,\mathrm{s}$ 再次进入暗态结束，共包含 3 个完整周期：暗态依次持续 $2\,\mathrm{s}, 1\,\mathrm{s}, 3\,\mathrm{s}$；亮态依次持续 $4\,\mathrm{s}, 3\,\mathrm{s}, 3\,\mathrm{s}$）。
+    \begin{enumerate}[label=(\roman*)]
+      \item 按时间统计计算亮态时间占比；
+      \item 假设各态停留时间服从指数分布，按“离开次数除以总停留时间”估计暗$\to$亮与亮$\to$暗两个跃迁速率 $\hat{k}_{\text{暗}\to\text{亮}}$ 和 $\hat{k}_{\text{亮}\to\text{暗}}$；
+      \item 若实验仪器时间分辨有限，漏掉了极短的闪烁事件，平均停留时间的估计值会偏大还是偏小？
+    \end{enumerate}
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[>=Stealth, x=0.68cm, y=1.15cm]
+    % Axes
+    \draw[->, thick, pbNavy] (0,0) -- (16.8,0) node[right, font=\footnotesize\sffamily] {时间（$\mathrm{s}$）};
+    \draw[->, thick, pbNavy] (0,0) -- (0,1.45);
+    \node[left, font=\footnotesize\sffamily\color{pbSlate}] at (-0.1,0.18) {暗};
+    \node[left, font=\footnotesize\sffamily\color{pbTeal}] at (-0.1,1.0) {亮};
+    \foreach \t in {0,2,4,6,8,10,12,14,16} {
+      \draw[pbSlate] (\t,0) -- (\t,-0.08) node[below, font=\scriptsize\sffamily] {\t};
+    }
+    % Trace: Dark [0,2] (2s), Bright [2,6] (4s), Dark [6,7] (1s), Bright [7,10] (3s), Dark [10,13] (3s), Bright [13,16] (3s), drops to Dark at 16
+    \draw[pbRose, very thick]
+      (0,0.18) -- (2,0.18) -- (2,1.0) -- (6,1.0) -- (6,0.18) -- (7,0.18)
+      -- (7,1.0) -- (10,1.0) -- (10,0.18) -- (13,0.18) -- (13,1.0) -- (16,1.0) -- (16,0.18);
+    % Duration labels
+    \node[font=\scriptsize\sffamily\color{pbSlate}] at (1,0.42) {$2\,\mathrm{s}$};
+    \node[font=\scriptsize\sffamily\color{pbTeal}] at (4,1.22) {$4\,\mathrm{s}$};
+    \node[font=\scriptsize\sffamily\color{pbSlate}] at (6.5,0.42) {$1\,\mathrm{s}$};
+    \node[font=\scriptsize\sffamily\color{pbTeal}] at (8.5,1.22) {$3\,\mathrm{s}$};
+    \node[font=\scriptsize\sffamily\color{pbSlate}] at (11.5,0.42) {$3\,\mathrm{s}$};
+    \node[font=\scriptsize\sffamily\color{pbTeal}] at (14.5,1.22) {$3\,\mathrm{s}$};
+  \end{tikzpicture}
+  \caption{单分子可逆亮/暗闪烁的 $16\,\mathrm{s}$ 轨迹示意图（3 个完整周期，暗态共 $6\,\mathrm{s}$、亮态共 $10\,\mathrm{s}$）。}
+  \label{fig:ch13-blinking}
+\end{figure}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 对两态主方程 $\dot{p}_B = k_+(1 - p_B) - k_- p_B$，稳态 $p_B^* = \frac{1}{1+1} = \frac{1}{2}$，群体恢复速率 $k_+ + k_- = 2\,\mathrm{s}^{-1}$，初值 $p_B(0) = 1$：
+    \begin{enumerate}[label=(\roman*)]
+      \item \textbf{末时刻 $t$ 处于 $B$（中途离开又返回也算）}：
+        \[
+          P_1(t) = p_B(t) = \frac{1}{2} + \left(1 - \frac{1}{2}\right)\ee^{-2t} = \frac{1}{2} + \frac{1}{2}\ee^{-2t} \xrightarrow{\;t \to \infty\;} \frac{1}{2}.
+        \]
+      \item \textbf{整个 $[0, t]$ 从未离开 $B$（存活概率）}：
+        \[
+          P_2(t) = \ee^{-k_- t} = \ee^{-t} \xrightarrow{\;t \to \infty\;} 0.
+        \]
+    \end{enumerate}
+    恒有 $P_1(t) \ge P_2(t)$，多出的概率来自“离开 $B$ 进入 $A$ 后又在 $t$ 之前跳回 $B$”的所有轨迹。
+  \item
+    \begin{enumerate}[label=(\roman*)]
+      \item 暗态总停留时间 $T_{\text{暗}} = 2 + 1 + 3 = 6\,\mathrm{s}$，亮态总停留时间 $T_{\text{亮}} = 4 + 3 + 3 = 10\,\mathrm{s}$，总观测时长 $16\,\mathrm{s}$。亮态时间占比为
+        \[
+          \frac{T_{\text{亮}}}{T_{\text{总}}} = \frac{10}{16} = 62.5\%.
+        \]
+        在遍历稳态下，长记录的时间占比趋近稳态概率 $p_{\text{亮}}^*$。
+      \item 3 个完整周期中共发生 3 次“暗$\to$亮”离开与 3 次“亮$\to$暗”离开，由指数停留时间的极大似然估计（离开次数 $/$ 总停留时间）：
+        \[
+          \hat{k}_{\text{暗}\to\text{亮}} = \frac{3}{6\,\mathrm{s}} = 0.5\,\mathrm{s}^{-1},\qquad
+          \hat{k}_{\text{亮}\to\text{暗}} = \frac{3}{10\,\mathrm{s}} = 0.3\,\mathrm{s}^{-1}.
+        \]
+        （核对：由此算得的稳态亮态占比 $\frac{0.5}{0.5+0.3} = \frac{5}{8} = 62.5\%$，与时间占比自洽！）
+      \item 若仪器分辨限漏掉了极短的停留事件（且可能将相邻两段同态事件合并成一段），短事件被排除，因此测得的\textbf{平均停留时间会系统性偏大}（估计速率偏小）；此外仅 3 个周期的短记录本身也存在显著抽样误差。
+    \end{enumerate}
+\end{enumerate}
+
+\takeaway 遇到单分子轨迹估速率题，直接记牢“\textbf{计时与计数}”口诀：时间占比估稳态概率 $p_i^*$，离开次数除以该态总停留时间估离开速率 $\hat{k}_i$！
+\end{examplebox}
+
+\FloatBarrier
+
+% ----------------------------------------------------------------------------
+\section[分子计数：生灭过程、细致平衡与 Gillespie 算法（★必会）]{分子计数：生灭过程、细致平衡与 Gillespie 算法 \mustknow[必会·生灭与泊松]}
+\label{sec:l13-birth-death}
+% ----------------------------------------------------------------------------
+
+现在我们将主方程应用于细胞内最核心的分子计数问题——\textbf{组成型基因表达（constitutive gene expression）}：一个基因以恒定速率 $\beta$ 一次合成一个 mRNA 分子（出生：$n \to n+1$），而每个 mRNA 分子以独立速率 $\alpha$ 降解（当存在 $n$ 个分子时，总降解速率为 $\alpha n$，死亡：$n \to n-1$），即一维\term{生灭过程}{birth--death process}（图~\ref{fig:l13-markov-tikz}(b)）：
+\[
+  \emptyset \xrightarrow{\;\beta\;} m \xrightarrow{\;\alpha\;} \emptyset.
+\]
+
+\subsection{生灭主方程与第 9 章 ODE 的本质}
+
+设 $p_n(t)$ 表示时刻 $t$ 细胞内恰好拥有 $n$ 个 mRNA 分子的概率（$n = 0, 1, 2, \dots$）。对任意状态 $n$ 按“流入减流出”记账：可以从 $n-1$ 经一次合成流入（通量 $\beta p_{n-1}$），也可以从 $n+1$ 经一次降解流入（通量 $\alpha(n+1)p_{n+1}$）；而离开状态 $n$ 的两条出口是合成（速率 $\beta$）或降解（速率 $\alpha n$）。因此得\textbf{生灭主方程}：
+\begin{keyformula}[组成型基因表达的生灭化学主方程]
+\begin{equation}
+  \frac{\dd p_n}{\dd t} = \underbrace{\beta\, p_{n-1} + \alpha(n+1)\, p_{n+1}}_{\text{流入}} - \underbrace{(\beta + \alpha n)\, p_n}_{\text{流出}}, \qquad n = 0, 1, 2, \dots
+  \label{eq:bd-cme}
+\end{equation}
+并约定边界条件 $p_{-1}(t) \equiv 0$。特别地，在空细胞态 $n = 0$ 处不可能发生降解，方程简化为：
+\begin{equation}
+  \frac{\dd p_0}{\dd t} = \alpha\, p_1 - \beta\, p_0.
+  \label{eq:bd-p0}
+\end{equation}
+\end{keyformula}
+
+\begin{derivation}[证明一：生灭过程的均值精确服从第 9 章确定性 ODE]
+将生灭主方程 \eqref{eq:bd-cme} 两端同乘以 $n$ 并对所有 $n = 0, 1, 2, \dots$ 求和：
+\begin{equation}
+  \frac{\dd \langle n \rangle}{\dd t} = \sum_{n=0}^{\infty} n\,\dot{p}_n = \beta\sum_{n=1}^{\infty} n\,p_{n-1} + \alpha\sum_{n=0}^{\infty} n(n+1)\,p_{n+1} - \beta\sum_{n=0}^{\infty} n\,p_n - \alpha\sum_{n=0}^{\infty} n^2\,p_n.
+\end{equation}
+在第一项中令指标平移 $m = n - 1$（$n = m + 1$），在第二项中令 $m = n + 1$（$n = m - 1$）：
+\begin{align}
+  \frac{\dd \langle n \rangle}{\dd t} &= \beta\sum_{m=0}^{\infty} (m+1)\,p_m + \alpha\sum_{m=1}^{\infty} (m-1)m\,p_m - \beta\sum_{n=0}^{\infty} n\,p_n - \alpha\sum_{n=0}^{\infty} n^2\,p_n \nonumber \\
+  &= \beta\sum_{m=0}^{\infty} p_m - \alpha\sum_{m=0}^{\infty} m\,p_m = \beta - \alpha\,\langle n \rangle.
+  \label{eq:bd-mean-ode}
+\end{align}
+这正是第 9 章的经典动力学方程 $\dot{x} = \beta - \alpha x$！原来，第 9 章的确定性 ODE 实际上是\textbf{大量相同细胞系综平均拷贝数 $\langle n(t) \rangle$ 的精确演化方程}，它以速率 $\alpha$ 弛豫至稳态均值 $\langle n \rangle^* = \beta/\alpha$。
+
+\textbf{重要提醒}：之所以这里均值方程完全封闭且精确，是因为跃迁速率 $\beta$ 与 $\alpha n$ 至多是 $n$ 的\textbf{线性函数}。一旦引入非线性调控（如希尔函数反馈 $\beta(n)$），因为 $\langle f(n) \rangle \neq f(\langle n \rangle)$，确定性 ODE 就只是大拷贝数下的近似！
+\end{derivation}
+
+\subsection{细致平衡、非平衡循环通量与稳态泊松分布的精确推导}
+
+在求解稳态分布 $p_n^*$ 之前，必须辨析非平衡统计物理中一对极其核心的概念：\term{稳态（Stationarity）}{stationarity}与\term{细致平衡（Detailed Balance）}{detailed balance}。
+\begin{itemize}
+  \item \textbf{稳态（全局平衡）}：仅要求每个状态的总流入等于总流出（$\dot{p}_i = 0$）。在含有闭合环路的反应网络中（例如单向循环 $A \xrightarrow{k=1} B \xrightarrow{k=1} C \xrightarrow{k=1} A$），尽管 $p_A^* = p_B^* = p_C^* = 1/3$ 保持稳态不变，但每条边上都持续奔涌着非零的\textbf{净循环概率通量} $J^* = 1/3$！这种非平衡定态（NESS）打破了时间反演对称性，必须持续消耗自由能（如 ATP 水解）并不断产生正的\textbf{熵产生率（entropy production）}。
+  \item \textbf{细致平衡（逐对通量平衡）}：要求任意一对相连状态 $(i, j)$ 之间的正反概率流\textbf{分别精确抵消}：$k_{ij} p_j^* = k_{ji} p_i^*$，即每条连边上的净概率流 $J_{j\to i}^* = 0$。这是更强的条件，也是热力学平衡态的充要标志。
+\end{itemize}
+
+幸运的是，一维生灭链 $0 \rightleftharpoons 1 \rightleftharpoons 2 \rightleftharpoons \cdots$ 是一个\textbf{无环树状拓扑}，因此任何可归一化的稳态都\textbf{必然自动满足细致平衡}！我们可以从最左端的空态 $n = 0$ 出发，像多米诺骨牌一样把稳态分布精确推出来：
+
+\begin{derivation}[证明二：生灭主方程的精确稳态解为泊松分布]
+在稳态下（$\dot{p}_n^* = 0$），先考察 $n = 0$ 处的方程 \eqref{eq:bd-p0}：
+\begin{equation}
+  0 = \alpha\, p_1^* - \beta\, p_0^* \implies \beta\, p_0^* = \alpha\, p_1^*.
+\end{equation}
+再考察 $n = 1$ 处的主方程：$0 = (\beta p_0^* - \alpha p_1^*) + (\alpha\cdot 2 p_2^* - \beta p_1^*)$。由于第一括号已为零，立得 $\beta p_1^* = 2\alpha p_2^*$！用数学归纳法沿链逐级推进，即得任意相邻两态之间的\textbf{逐对通量平衡关系}：
+\begin{equation}
+  \beta\, p_{n-1}^* = \alpha n\, p_n^* \implies p_n^* = \frac{\mu}{n}\, p_{n-1}^*, \qquad \text{其中 } \mu \equiv \frac{\beta}{\alpha}.
+  \label{eq:bd-recursion}
+\end{equation}
+反复递推 $n$ 次，把所有 $p_n^*$ 均用 $p_0^*$ 表示：
+\begin{equation}
+  p_n^* = \frac{\mu}{n}\cdot\frac{\mu}{n-1}\cdots\frac{\mu}{1}\, p_0^* = \frac{\mu^n}{n!}\, p_0^*.
+\end{equation}
+最后利用概率归一化条件 $\sum_{n=0}^{\infty} p_n^* = 1$ 及指数泰勒级数 $\sum_{n=0}^{\infty} \frac{\mu^n}{n!} = \ee^{\mu}$，定出空细胞概率 $p_0^*$：
+\begin{equation}
+  p_0^* \sum_{n=0}^{\infty}\frac{\mu^n}{n!} = p_0^*\,\ee^{\mu} = 1 \implies p_0^* = \ee^{-\mu}.
+\end{equation}
+代入回通式，圆满导出组成型基因表达的精确稳态分布——\textbf{泊松分布}：
+\begin{equation}
+  p_n^* = \frac{\mu^n\,\ee^{-\mu}}{n!}, \qquad \mu = \frac{\beta}{\alpha}, \qquad \sigma^2 = \mu, \qquad F = 1, \qquad \mathrm{CV} = \frac{1}{\sqrt{\mu}} = \sqrt{\frac{\alpha}{\beta}}.
+  \label{eq:bd-poisson}
+\end{equation}
+进一步可以证明，该生灭速率矩阵 $K$ 的全部特征值为 $\lambda_k = 0,\; -\alpha,\; -2\alpha,\; -3\alpha,\; \dots$：均值以速率 $\alpha$ 弛豫（对应第 9 章 $T_{1/2} = \ln 2/\alpha$）；若均值已达稳态，方差则以 $2\alpha$ 更快弛豫。
+\end{derivation}
+
+\subsection{精确模拟单个细胞：Gillespie 随机模拟算法（SSA）}
+
+化学主方程精确描述了整个群体的概率分布，但当体系包含多物种或非线性反馈时，往往难以写出解析解。1976--1977 年，Daniel Gillespie 提出了一种无需时间离散近似、严格等价于化学主方程的蒙特卡洛轨迹生成法——\term{Gillespie 随机模拟算法}{Gillespie Stochastic Simulation Algorithm, SSA}。
+
+以生灭过程为例，在当前时刻 $t$ 拥有 $n$ 个分子时，两条反应通道的瞬时倾向速率（propensities）分别为出生速率 $a_1 = \beta$ 与死亡速率 $a_2 = \alpha n$，总离开速率为 $a_0 = a_1 + a_2 = \beta + \alpha n$。Gillespie 算法只需循环执行四步：
+\begin{enumerate}
+  \item 计算当前各反应通道的倾向速率 $a_1, a_2, \dots, a_M$ 及其总和 $a_0 = \sum_j a_j$；
+  \item 抽取第一个均匀随机数 $u_1 \in (0, 1)$，生成下一次反应的精确指数等待时间：$\tau = -\frac{1}{a_0}\ln u_1$；
+  \item 抽取第二个均匀随机数 $u_2 \in (0, 1)$，按权重 $a_j / a_0$ 随机决定究竟发生了哪一条反应（对生灭过程，若 $u_2 < \beta/(\beta + \alpha n)$ 则发生出生 $n \leftarrow n+1$，否则发生死亡 $n \leftarrow n-1$）；
+  \item 更新时间 $t \leftarrow t + \tau$ 与分子数 $n$，返回第 1 步直至达到终止时间。
+\end{enumerate}
+
+图~\ref{fig:l13-gillespie} 展示了 $\beta = 2\,\mathrm{min}^{-1},\; \alpha = 0.1\,\mathrm{min}^{-1}$ 的 Gillespie 模拟结果：单个细胞的 mRNA 拷贝数围绕平滑的 L9 均值曲线剧烈上下跳动，而 $t = 100\,\mathrm{min}$ 时 4000 个独立细胞的快照直方图与理论泊松分布（$\mu = 20,\; \sigma^2 = 20,\; \mathrm{CV} = 0.22$）丝丝入扣！
+
+\pbfig[0.92\linewidth]{figures/L13/L13_p48_f07.png}{生灭过程的 Gillespie 精确随机模拟（$\beta = 2\,\mathrm{min}^{-1},\; \alpha = 0.1\,\mathrm{min}^{-1}$）。左：三个独立单细胞的随机阶梯轨道围绕第 9 章 ODE 均值曲线（红线）涨落；右：$t = 100\,\mathrm{min}$ 时 4000 个细胞的拷贝数直方图精确吻合 $\mu = \beta/\alpha = 20$ 的泊松理论曲线。}{fig:l13-gillespie}
+
+\begin{examplebox}[课堂练习 13.4 暨 Homework 4 (B3)：分子计数生灭计算]
+\prob
+\textbf{【第一部分：课堂练习】}
+\begin{enumerate}[label=(\alph*)]
+  \item 某 mRNA 以 $\beta = 0.5\,\mathrm{min}^{-1}$ 的速率合成，半衰期为 $T_{1/2} = 7\,\mathrm{min}$。计算降解速率 $\alpha$、稳态平均拷贝数 $\mu$、标准差 $\sigma$、变异系数 $\mathrm{CV}$ 以及完全没有该 mRNA 的细胞占比 $P(0)$。
+  \item 若合成速率 $\beta$ 翻倍（$\alpha$ 不变），$\mathrm{CV}$ 变为原来的多少倍？若要将 $\mathrm{CV}$ 压缩为原来的 $1/10$，稳态均值需要发生怎样的变化？
+  \item 单独写出 $p_0$ 的主方程，解释为什么没有 $\beta p_{-1}$ 这一项；并由通量平衡说明为什么合成越快，$p_1^*/p_0^* = \beta/\alpha$ 越大。
+\end{enumerate}
+\textbf{【第二部分：Homework 4 Part B3——计数 mRNA】}
+\begin{enumerate}[label=(\alph*), resume]
+  \item \textbf{(HW4 B3)} 转录以 $\beta = 2\,\mathrm{min}^{-1}$ 逐个合成 mRNA，每个拷贝以半衰期 $3.5\,\mathrm{min}$ 独立降解。求：(i) $\alpha$ 与稳态比值 $p_1^*/p_0^*$；(ii) 稳态均值、方差、$\mathrm{CV}$ 与空细胞概率；(iii) 若将 $\beta$ 和 $\alpha$ 同时缩小为原来的 $1/10$，哪些稳态统计量保持不变？均值弛豫时间如何变化？(iv) 若实验测得真实法诺因子 $F = 4$，请给出一种能解释该偏离的生物学机制。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 降解速率 $\alpha = \frac{\ln 2}{7\,\mathrm{min}} \approx \frac{0.6931}{7} \approx \mathbf{0.0990\,\mathrm{min}^{-1}}$。稳态泊松参数为：
+  \begin{align*}
+    \mu &= \frac{\beta}{\alpha} = \frac{0.5}{0.0990} \approx \mathbf{5.05}, & \sigma &= \sqrt{\mu} \approx \mathbf{2.25}, \\
+    \mathrm{CV} &= \frac{1}{\sqrt{\mu}} \approx \mathbf{0.445}\;(44.5\%), & P(0) &= \ee^{-5.05} \approx \mathbf{0.0064}\;(0.64\%).
+  \end{align*}
+
+  \item 因 $\mathrm{CV} = 1/\sqrt{\mu} = \sqrt{\alpha/\beta}$，合成率 $\beta$ 翻倍使 $\mathrm{CV}$ 变为原来的 $\mathbf{1/\sqrt{2} \approx 0.707}$ 倍。欲使 $\mathrm{CV}$ 减小为原来的 $1/10$，平均拷贝数 $\mu$ 必须暴增至原来的 $\mathbf{10^2 = 100}$ 倍——这就是细胞用高拷贝数压制噪声的高昂能量代价！
+
+  \item 空态 $n=0$ 的主方程为 $\dot{p}_0 = \alpha p_1 - \beta p_0$。因分子数不能为负（不存在 $n=-1$ 态），故没有 $\beta p_{-1}$ 项。稳态下 $\dot{p}_0 = 0 \implies p_1^*/p_0^* = \beta/\alpha$：合成越快（$\beta$ 越大），空细胞越迅速地被填充至 $n=1$，使单位时间内离开 $n=0$ 的概率流增大，因此必须有更高的 $p_1^*$ 才能靠降解流把概率送回 $n=0$。
+
+  \item \textbf{(HW4 B3)}
+  \begin{enumerate}[label=(\roman*)]
+    \item $\alpha = \frac{\ln 2}{3.5\,\mathrm{min}} \approx \mathbf{0.198\,\mathrm{min}^{-1}}$；由 $\dot{p}_0 = \alpha p_1 - \beta p_0 = 0$ 得 $p_1^*/p_0^* = \beta/\alpha = \frac{2}{0.198} \approx \mathbf{10.10}$。
+    \item 稳态为泊松分布：均值 $\mu = \mathbf{10.10}$，方差 $\sigma^2 = \mathbf{10.10}$，$\mathrm{CV} = 1/\sqrt{10.10} \approx \mathbf{0.315}\;(31.5\%)$，空细胞概率 $p_0^* = \ee^{-10.10} \approx \mathbf{4.1 \times 10^{-5}}$。
+    \item 若 $\beta, \alpha$ 同时缩小 10 倍，比值 $\mu = \beta/\alpha$ \textbf{完全不变}，因此\textbf{整个稳态泊松分布（均值、方差、$\mathrm{CV}$、法诺因子、$p_0^*$）全部不变}！但动力学时间尺度被拉长：均值弛豫时间 $\tau = 1/\alpha$（及半响应时间 $\ln 2/\alpha$）\textbf{增大为原来的 10 倍}。
+    \item 实测法诺因子 $F = 4 > 1$（超泊松），最典型的机理是\textbf{转录爆发（transcriptional bursting）}：启动子在活性 ON 与非活性 OFF 态之间随机切换，每次短暂开启时成批产生若干个 mRNA，使 $F = 1 + b > 1$（此外细胞间共享的外在噪声也会抬高 $F$）。
+  \end{enumerate}
+\end{enumerate}
+\end{examplebox}
+
+\begin{examplebox}[总复习精选例题（L13 课堂热身）：mRNA 拷贝数与最后一个分子消失的平均等待时间]
+\prob
+某细菌中一种 mRNA 的稳态平均拷贝数为 $\langle n\rangle = 5$，每个分子的产生与降解均独立发生在随机时刻（简单生灭过程）。
+\begin{enumerate}[label=(\alph*)]
+  \item 两个基因完全相同的姐妹细胞都会恰好拥有 $5$ 个拷贝吗？观察 $100$ 个细胞时，拷贝数大致分布在怎样的范围内？
+  \item 大约有多少比例的细胞可能一个拷贝也没有？这在生物学上为何可能至关重要？
+  \item 若细胞内起初有 $10$ 个该 mRNA 拷贝，随后立即停止合成（$\beta = 0$），每个拷贝的平均存活时间为 $2\,\mathrm{min}$。最后一个拷贝何时消失？能否给出一个确切时刻？请计算\textbf{最后一个拷贝消失的平均等待时间}。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{不会。}简单生灭过程的稳态服从均值 $\lambda = 5$ 的泊松分布，标准差为 $\sigma = \sqrt{5} \approx 2.2$。观察 $100$ 个基因相同的细胞时，绝大多数细胞的拷贝数散布在 $\lambda \pm 2\sigma$（约 $1\text{--}9$ 个）之间，少数细胞为 $0$ 个或超过 $10$ 个。
+  \item 零拷贝概率为
+    \[
+      p_0 = \ee^{-\lambda} = \ee^{-5} \approx 0.0067 \approx 0.7\%,
+    \]
+    在 $100$ 个细胞中大约有 $1$ 个细胞暂时完全没有该 mRNA。这段时间内该细胞无法翻译对应蛋白质；如果它编码某种关键存活蛋白（如抗生素抗药酶或应急修复蛋白），这一小部分细胞的命运就会与同胞截然不同。
+  \item \textbf{不能给出确切时刻！}每个拷贝的寿命服从均值为 $\tau = 2\,\mathrm{min}$（降解速率 $\alpha = 1/\tau = 0.5\,\mathrm{min}^{-1}$）的独立指数分布，因此最后一个分子消失的时刻本身是随机变量。\\
+    利用“\textbf{多条独立离开途径速率相加}”计算平均总等待时间：当还剩 $n$ 个独立分子时，\textbf{第一个}分子降解离开的总速率为 $n\alpha$，因此从 $n$ 个降到 $n-1$ 个的平均等待时间为 $\frac{1}{n\alpha} = \frac{2}{n}\,\mathrm{min}$。由于总用时等于各阶段用时之和，由期望线性性直接相加：
+    \begin{align*}
+      \langle T_{\text{last}}\rangle &= \sum_{n=1}^{10} \frac{1}{n\alpha} = 2\left(\frac{1}{10} + \frac{1}{9} + \frac{1}{8} + \cdots + \frac{1}{2} + 1\right)\,\mathrm{min} \\
+      &\approx 2 \times 2.929\,\mathrm{min} \approx 5.9\,\mathrm{min} \approx 6\,\mathrm{min}.
+    \end{align*}
+    注意一个饶有趣味的随机直觉：最初 $10$ 个分子时，每 $0.2\,\mathrm{min}$ 就会迅速降解掉 $1$ 个；但\textbf{最后一个分子“等得最久”}——当只剩它孤零零 $1$ 个时，平均还要再等整整 $2\,\mathrm{min}$（独占整个清零过程的三分之一时长！）。
+\end{enumerate}
+
+\takeaway 这道经典热身题巧妙打通了泊松涨落（$p_0 = \ee^{-\lambda}$）、指数无记忆性与竞争离开速率（$n$ 个独立分子中第一个离开的速率为 $n\alpha$）三大核心工具！
+\end{examplebox}
+
+\FloatBarrier
+
+% ----------------------------------------------------------------------------
+\section[基因表达噪声：双色报告实验、转录爆发与反馈调控（★必会·爆发与噪声）]{基因表达噪声：双色报告实验、转录爆发与反馈调控 \mustknow[必会·CV与Fano]}
+\label{sec:l13-gene-noise}
+% ----------------------------------------------------------------------------
+
+既然泊松定律已预言基因完全相同的细胞必然存在涨落，实验上我们该如何将“单个基因自身掷骰子的随机性”与“细胞整体环境差异（体积、RNA 聚合酶与核糖体数量、细胞周期阶段）”区分开来？
+
+\subsection{内在噪声与外在噪声：Elowitz 双色报告实验}
+
+2002 年，Elowitz、Levine、Siggia 与 Swain 在 \textit{Science} 发表了细胞噪声领域的奠基实验：他们在同一个大肠杆菌基因组上对称插入了\textbf{两个完全相同的启动子}，分别驱动青色荧光蛋白（CFP，强度记为 $c$）与黄色荧光蛋白（YFP，强度记为 $y$）的表达。其精妙的物理思想在于：
+\begin{itemize}
+  \item \textbf{外在噪声（Extrinsic Noise）}：来源于两个基因共享的细胞内全局环境涨落（如聚合酶/核糖体多寡、细胞大小）。它同时同向推动两个荧光蛋白，使散点沿对角线 $c = y$ 拉长（图~\ref{fig:l13-twocolor} 左）。
+  \item \textbf{内在噪声（Intrinsic Noise）}：来源于每个基因各自独立的随机生化反应（启动子结合、转录起始、mRNA 与蛋白降解的随机时刻）。它使同一细胞内的青色与黄色荧光强弱失配，使散点沿\textbf{垂直于对角线}的方向扩散（图~\ref{fig:l13-twocolor} 右）。
+\end{itemize}
+
+\pbfig[0.88\linewidth]{figures/L13/L13_p53_f09.png}{Elowitz 双色荧光报告实验的散点图原理（每点代表一个单细胞，横纵坐标分别归一化至各自均值）。左：外在噪声主导（$\eta_{\mathrm{ext}} = 0.35 \gg \eta_{\mathrm{int}} = 0.07$），细胞分布沿对角线拉长；右：内在噪声主导（$\eta_{\mathrm{int}} = 0.26 \gg \eta_{\mathrm{ext}} = 0.04$），散点垂直于对角线呈圆云状弥散。}{fig:l13-twocolor}
+
+\begin{derivation}[双色报告噪声的正交分解公式（Elowitz et al., 2002）]
+设匹配的双色报告信号 $c, y$ 具有相同的统计均值与方差：$\langle c \rangle = \langle y \rangle = \mu$，$\langle c^2 \rangle = \langle y^2 \rangle$，且在给定细胞全局状态下两基因的内在反应相互独立。定义归一化内在与外在噪声平方：
+\begin{equation}
+  \eta_{\mathrm{int}}^2 \equiv \frac{\bigl\langle (c - y)^2 \bigr\rangle}{2\mu^2}, \qquad \eta_{\mathrm{ext}}^2 \equiv \frac{\langle cy \rangle - \langle c \rangle\langle y \rangle}{\mu^2} = \frac{\mathrm{Cov}(c, y)}{\mu^2}.
+  \label{eq:elowitz-noise}
+\end{equation}
+直接将两者相加，验证它们精确构成总相对方差 $\eta_{\mathrm{tot}}^2 = \mathrm{CV}^2$ 的正交分解：
+\begin{align}
+  \eta_{\mathrm{int}}^2 + \eta_{\mathrm{ext}}^2 &= \frac{\langle c^2 \rangle - 2\langle cy \rangle + \langle y^2 \rangle}{2\mu^2} + \frac{\langle cy \rangle - \mu^2}{\mu^2} \nonumber \\
+  &= \frac{2\langle c^2 \rangle - 2\langle cy \rangle + 2\langle cy \rangle - 2\mu^2}{2\mu^2} = \frac{\langle c^2 \rangle - \mu^2}{\mu^2} = \frac{\sigma_c^2}{\mu^2} = \eta_{\mathrm{tot}}^2.
+\end{align}
+这里 $\eta_{\mathrm{int}}^2$ 分母中的因子 $2$ 至关重要：因为 $c - y$ 包含了两个独立报告基因各自的内在方差之和，除以 $2$ 才准确还原单个基因的内在噪声平方！
+\end{derivation}
+
+\subsection{转录爆发（两态电报模型）与超泊松噪声}
+
+通过活细胞 MS2--GFP 标记或固定细胞单分子荧光原位杂交（smFISH），生物学家直接数出了单个细胞里的 mRNA 分子数，却发现一个普遍现象：无论是细菌还是哺乳动物细胞，mRNA 的稳态法诺因子往往\textbf{显著大于 1}（例如大肠杆菌中典型值 $F \approx 4$，Golding et al., 2005）！
+
+原因在于，真实基因的启动子并非始终保持恒定速率 $\beta$ 开启，而是在\textbf{关闭态（OFF）}与\textbf{激活态（ON）}之间随机切换——这就是\term{两态电报模型}{two-state telegraph model}：
+\[
+  \mathrm{OFF} \xrightleftharpoons[\;k_{\mathrm{off}}\;]{\;k_{\mathrm{on}}\;} \mathrm{ON} \xrightarrow{\;k_{\mathrm{tx}}\;} \mathrm{ON} + m, \qquad m \xrightarrow{\;\alpha\;} \emptyset.
+\]
+当启动子关闭很快、开启很罕见（$k_{\mathrm{off}} \gg k_{\mathrm{on}}, \alpha$）时，启动子绝大多数时间沉默，偶尔打开极短的随机时间（平均时长 $1/k_{\mathrm{off}}$），在此瞬间“机关枪式”倾泻出一批 mRNA 分子，称为一次\term{转录爆发}{transcriptional burst}！
+
+\begin{derivation}[爆发极限下的几何分布与超泊松法诺因子 $F = 1 + b$]
+每次启动子处于 ON 态时，下一次发生的事件要么是转录出一个 mRNA（速率 $k_{\mathrm{tx}}$），要么是启动子关闭结束本次爆发（速率 $k_{\mathrm{off}}$）。因此，每产出 1 个分子后继续产出的概率为 $q = \frac{k_{\mathrm{tx}}}{k_{\mathrm{tx}} + k_{\mathrm{off}}}$，而关闭停止的概率为 $1 - q = \frac{k_{\mathrm{off}}}{k_{\mathrm{tx}} + k_{\mathrm{off}}}$。由此可知，单次爆发产出的 mRNA 数目 $B$ 服从\textbf{几何分布}：
+\begin{equation}
+  P(B = m) = q^m (1 - q), \qquad m = 0, 1, 2, \dots
+\end{equation}
+其平均爆发规模（mean burst size）为
+\begin{equation}
+  b = \langle B \rangle = \frac{q}{1 - q} = \frac{k_{\mathrm{tx}}}{k_{\mathrm{off}}}, \qquad \langle B^2 \rangle = b + 2b^2.
+\end{equation}
+若爆发以频率 $k_{\mathrm{on}}$ 独立到达、每个 mRNA 以速率 $\alpha$ 独立降解，则稳态均值与方差为（复合泊松/负二项分布结果）：
+\begin{equation}
+  \mu = \frac{k_{\mathrm{on}}\, b}{\alpha}, \qquad \sigma^2 = \mu\,(1 + b) \implies \mathbf{F = \frac{\sigma^2}{\mu} = 1 + b > 1}.
+  \label{eq:burst-fano}
+\end{equation}
+可见，当每次平均爆发 $b = 5$ 个 mRNA 时，即便把稳态均值精准调成与恒定转录完全相同的 $\mu = 20$，法诺因子也会从 $1.0$ 猛增至 $1 + 5 = 6.0$，拷贝数分布大幅展宽并出现长右尾（图~\ref{fig:l13-burst}）！
+\end{derivation}
+
+\pbfig[0.92\linewidth]{figures/L13/L13_p55_f10.png}{恒定转录与转录爆发的对比（两者稳态均值均为 $\mu = 20$）。爆发模型取平均爆发规模 $b = 5$、爆发频率 $0.4\,\mathrm{min}^{-1}$：单细胞轨道呈现剧烈的脉冲式尖峰与指数回落，群体分布大幅展宽，法诺因子由 $1.0$ 跃升至 $1 + b = 6.0$。}{fig:l13-burst}
+
+\subsection{反馈回路如何重塑细胞噪声}
+
+将第 9--10 章的两大核心调控基序（负反馈与正反馈）放入随机主方程框架，它们对噪声展现出截然相反的塑造力（图~\ref{fig:l13-feedback-noise}）：
+\begin{enumerate}
+  \item \textbf{负自调控压制噪声（亚泊松，$F < 1$）}：在自抑制基因中，合成速率随拷贝数下降（如 $\beta(n) = \frac{4}{1 + (n/20)^2}\,\mathrm{min}^{-1}$）。分子偏多时立刻减产、偏少时立刻增产，不仅如第 9 章所述加快了响应速度，更像减震器一样把拷贝数牢牢箍在均值附近！图~\ref{fig:l13-feedback-noise}(a) 显示，在相同均值 $\mu \approx 20$ 下，负反馈将 $\mathrm{CV}$ 从 $0.22$ 降至 $0.16$，法诺因子压低至 $F \approx 0.5 < 1$（\textbf{亚泊松}）。Becskei 与 Serrano（\textit{Nature}, 2000）在大肠杆菌中首次用工程化自抑制回路实验证实了这一降噪效应。
+  \item \textbf{正反馈 + 噪声 = 双峰分布与稀有随机切换}：在双稳态自激活基因中（如合成速率 $3 + \frac{30\,n^4}{15^4 + n^4}$，降解速率 $n$，对应第 10 章的确定性双稳开关），确定性 ODE 预言系统一旦落入高态或低态就会永世停留。但在化学主方程中，由于速率矩阵不可约，系统只有\textbf{唯一一个双峰稳态分布} $p_n^*$（图~\ref{fig:l13-feedback-noise}(b)）！罕见的连续分子涨落终将把细胞推过不稳定阈值势垒，实现低态与高态之间的\textbf{稀有随机跃迁}。此时速率矩阵 $K$ 拥有一个绝对值极小的非零特征值（此处 $\lambda_2 = -0.014\alpha$，比降解速率慢约 $70$ 倍）——\textbf{极小的 $|\lambda_2|$ 定量刻画了细胞记忆的有限寿命} $\tau_{\mathrm{mem}} = 1/|\lambda_2|$：记忆虽长，却非永恒！
+\end{enumerate}
+
+\pbfigpair{figures/L13/L13_p56_f11.png}{负自调控压缩拷贝数分布：相同均值 $\mu \approx 20$ 下，$\mathrm{CV}$ 由 $0.22$ 降至 $0.16$，$F$ 降至 $0.5$（亚泊松）}{figures/L13/L13_p57_f12.png}{正自激活 + 随机涨落：单个细胞在低态与高态间稀有跳变，稳态呈双峰分布，次大特征值 $|\lambda_2| = 0.014\alpha$ 决定记忆寿命}{反馈网络对基因表达稳态概率分布的相反重塑。}{fig:l13-feedback-noise}
+
+\begin{examplebox}[课堂练习 13.5：噪声的定量计算（Noise in numbers）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 在某双色报告实验中，测得 $\langle c \rangle = \langle y \rangle = 100$，$\langle (c - y)^2 \rangle = 200$，$\langle cy \rangle - \langle c \rangle\langle y \rangle = 900$。计算 $\eta_{\mathrm{int}}$ 与 $\eta_{\mathrm{ext}}$，判断哪种噪声占主导，并检验 $\eta_{\mathrm{int}}$ 是否与均值 $100$ 的泊松过程一致。
+  \item 在几何爆发模型中，若平均爆发规模 $b = 4$ 且稳态 mRNA 均值 $\mu = 20$，估算其法诺因子 $F$ 与变异系数 $\mathrm{CV}$，并与相同均值的恒定转录（泊松）比较。
+  \item 解释在图~\ref{fig:l13-feedback-noise} 的两个反馈模拟中，合成速率如何依赖拷贝数 $n$，以及为何这分别使稳态直方图变窄或分裂为双峰。
+  \item 在图~\ref{fig:l13-feedback-noise}(b) 的自激活开关中，$\lambda_2 = -0.014$（以降解速率 $\alpha$ 为单位）。若蛋白质平均寿命 $1/\alpha = 1\,\mathrm{h}$，该细胞的记忆大约能维持多久？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 代入 Elowitz 公式 \eqref{eq:elowitz-noise}（$\mu^2 = 100^2 = 10\,000$）：
+  \begin{align*}
+    \eta_{\mathrm{int}}^2 &= \frac{200}{2 \times 10\,000} = 0.01 \implies \eta_{\mathrm{int}} = \mathbf{0.10}\;(10\%), \\
+    \eta_{\mathrm{ext}}^2 &= \frac{900}{10\,000} = 0.09 \implies \eta_{\mathrm{ext}} = \mathbf{0.30}\;(30\%).
+  \end{align*}
+  显然\textbf{外在噪声占主导}（贡献了总方差 $\eta_{\mathrm{tot}}^2 = 0.10$ 的 $90\%$）。对于均值 $\mu = 100$ 的标准泊松过程，$\mathrm{CV} = 1/\sqrt{100} = 0.10$，故实测 $\eta_{\mathrm{int}} = 0.10$ 与泊松极限\textbf{完全一致}。
+
+  \item 由公式 \eqref{eq:burst-fano}，几何爆发的法诺因子为 $F = 1 + b = 1 + 4 = \mathbf{5}$；方差 $\sigma^2 = F\mu = 5 \times 20 = 100$，标准差 $\sigma = 10$，故
+  \[
+    \mathrm{CV}_{\mathrm{burst}} = \frac{\sigma}{\mu} = \frac{10}{20} = \mathbf{0.50}\;(50\%).
+  \]
+  相比之下，相同均值 $\mu = 20$ 的恒定转录（泊松）仅有 $F = 1$、$\mathrm{CV}_{\mathrm{Poisson}} = 1/\sqrt{20} \approx 0.224\;(22.4\%)$——爆发使相对涨落放大了 $\sqrt{5} \approx 2.24$ 倍！
+
+  \item 负反馈中合成率 $\beta(n)$ 随 $n$ 单调递减，产生指向均值的额外恢复力，压缩两侧尾部的概率使直方图更尖锐窄小（亚泊松）；正反馈中合成率呈 S 型随 $n$ 急剧攀升，与线性降解线 $\alpha n$ 产生两个稳定交点，形成两个有效势阱，使概率密度分别聚集在低拷贝与高拷贝两个峰附近。
+
+  \item 实际次大特征值大小为 $|\lambda_2| = 0.014\,\alpha = 0.014\,\mathrm{h}^{-1}$，故特征记忆/切换时间尺度为
+  \[
+    \tau_{\mathrm{mem}} = \frac{1}{|\lambda_2|} = \frac{1}{0.014}\,\mathrm{h} \approx \mathbf{71\,\mathrm{h}} \quad (\text{约 } 3\;\text{天}).
+  \]
+  由此可见，即使单个蛋白的寿命只有 $1$ 小时，借助正反馈势垒，细胞仍能将表型记忆锁存数十小时（几十个细胞世代）之久！
+\end{enumerate}
+\end{examplebox}
+
+\FloatBarrier
+
+% ----------------------------------------------------------------------------
+\section[随机性的生物学功能与全篇动力学大综合（○拓展·全篇串联）]{随机性的生物学功能与全篇动力学大综合 \optread[案例与综合]}
+\label{sec:l13-bio-tour}
+% ----------------------------------------------------------------------------
+
+噪声在细胞中究竟是必须清除的“缺陷（bug）”，还是进化巧妙利用的“功能（feature）”？答案是\textbf{两者皆是}：在精确计时（细胞周期分裂）或精细空间发育中，噪声是有害的，细胞通过提高拷贝数与引入负反馈予以压制；但在多变莫测的自然环境中，噪声恰恰为生命提供了宝贵的生存策略！
+
+\subsection{跨越尺度的三个随机生物学经典案例}
+
+\begin{enumerate}
+  \item \textbf{单离子通道停留时间揭示隐藏态（Neher \& Sakmann, 1976；1991 年诺贝尔奖）}：膜片钳技术首次记录到单个离子通道的随机电报电流。如果通道只有一个关闭态（$C \rightleftharpoons O$），则关闭停留时间必须服从单一指数分布（半对数图呈一条直线）。但实验测得的关闭停留时间分布常常呈弯曲的多指数衰减！这恰恰证明通道内部存在\textbf{多个肉眼不可见的隐藏关闭构象}（如 $C_1 \rightleftharpoons C_2 \to O$），关闭态停留时间分布的各指数衰减斜率，精确对应于关闭态子速率矩阵的负特征值（例如课件中的 $5.5\,\mathrm{ms}^{-1}$ 与 $0.18\,\mathrm{ms}^{-1}$）。
+
+  \item \textbf{双斜率杀菌曲线与细菌风险对冲（Balaban et al., \textit{Science} 2004）}：向细菌培养液加入致死抗生素时，存活菌数随时间并非呈单一指数骤降，而是呈现标志性的\textbf{双相（双斜率）杀菌曲线}（图~\ref{fig:l13-persisters}）：最初几小时绝大多数正常生长细胞被迅速杀死（快斜率 $\sim 2\,\mathrm{h}^{-1}$），随后约 $10^{-4}$ 比例的幸存者以极慢速率衰减（慢斜率 $\sim 0.02\,\mathrm{h}^{-1}$）。单细胞显微追踪发现，这些幸存的\term{持留菌}{persisters}并非发生了抗药基因突变，而是在抗生素来临之前，群体中就有一小部分正常细胞经由随机开关自发转入了缓慢休眠表型（$N \rightleftharpoons P$）。两态线性速率方程的两个负特征值直接给出了两条可测量的衰减斜率！这是一种经典的进化\term{风险对冲策略}{bet-hedging}：尽管在顺境下牺牲了极少数个体的生长速度，却确保整个克隆群体在突发灾难（抗生素）下不致全军覆没。
+
+  \item \textbf{噪声驱动命运抉择：噬菌体 $\lambda$ 的裂解--溶原开关}：当 $\lambda$ 噬菌体感染大肠杆菌后，面临两种截然不同的命运——疯狂复制并裂解宿主（\textbf{裂解，lysis}，Cro 蛋白胜出），或将自身 DNA 整合入宿主染色体潜伏休眠（\textbf{溶原，lysogeny}，CI 阻遏蛋白胜出）。其核心控制回路正是一个由 CI 与 Cro 相互抑制构成的双稳态拨动开关（第 10--11 章）。在完全相同的感染条件下，低拷贝数转录噪声如同抛硬币一般随机决定每个细胞的命运（感染复数 MOI 越高越偏向溶原）；一旦落入溶原态，高势垒使自发逃逸率低于 $10^{-8}$ 次/分裂——真可谓\textbf{“一枚带长期记忆的分子硬币”}！
+\end{enumerate}
+
+\pbfig[0.62\linewidth]{figures/L13/L13_p64_f14.png}{细菌在抗生素中的双相杀菌曲线（两态随机切换模型：正常细胞杀灭率 $2\,\mathrm{h}^{-1}$，持留菌杀灭率 $0.02\,\mathrm{h}^{-1}$，复苏切换率 $0.05\,\mathrm{h}^{-1}$）。半对数坐标下的两条直线斜率直接对应两态速率矩阵的两个负特征值，揭示了细胞利用随机表型切换实现风险对冲的生存智慧。}{fig:l13-persisters}
+
+\subsection{第四篇（第 9--13 章）系统生物学动力学大综合}
+
+回顾整个第四篇（第 9--13 章），看似五花八门的生物动力学现象——蛋白周转、双稳记忆、滞后效应、生物钟、混沌爆发与细胞噪声——其实全部围绕着同一个核心问题展开：\textbf{微小偏离如何增长或衰减？有多快？}表~\ref{tab:part4-lambda} 汇总了“特征值 $\lambda$”如何作为一根金线贯穿全篇，而图~\ref{fig:l13-sysbio-map} 则将四大核心设计基序浓缩于一张全景图谱之中。
+
+\begin{table}[htbp]
+  \centering
+  \caption{特征值 $\lambda$ 贯穿第四篇（第 9--13 章）生物动力学的统一含义}
+  \label{tab:part4-lambda}
+  \small
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{章节} & \textbf{$\lambda$ 的数学身份} & \textbf{$\lambda$ 揭示的物理行为} & \textbf{代表性生物系统} \\
+    \midrule
+    第 9 章 & 衰减指数 $-\alpha$（$\ee^{-\alpha t}$） & 响应时间 $T_{1/2} = \ln 2 / \alpha$ & 蛋白合成与降解稀释 \\
+    第 10 章 & 不动点导数 $f'(x^*)$ & $<0$ 稳定；$=0$ 鞍结分岔临界点 & \textit{lac} 操纵子双稳开关 \\
+    第 11 章 & 二维雅可比矩阵特征值 & $\mathrm{Re}\,\lambda$ 定稳定；$\mathrm{Im}\,\lambda$ 定振荡频率 & 捕食者--猎物、细胞周期钟 \\
+    第 12 章 & 李雅普诺夫指数 $\lambda$ & $<0$ 周期/稳态；$>0$ 混沌与预测视界 & 逻辑斯谛映射、面粉甲虫 \\
+    第 13 章 & 矩阵 $T$ 或 $K$ 的特征值 & $1$ 或 $0$ 定稳态；其余模态定遗忘/切换速度 & 离子通道、mRNA、持留菌 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[>=Stealth, font=\small,
+    motif/.style={draw=pbNavy, fill=pbNavyLight, rounded corners=4pt, thick, minimum width=2.4cm, minimum height=0.85cm, align=center, font=\sffamily\bfseries\color{pbNavy}},
+    outcome/.style={draw=pbTeal, fill=pbTealLight, rounded corners=4pt, thick, minimum width=4.0cm, minimum height=0.85cm, align=center, font=\footnotesize\color{pbText}},
+    combo/.style={draw=pbAmber, fill=pbAmberLight, rounded corners=4pt, thick, minimum width=4.4cm, minimum height=0.85cm, align=center, font=\footnotesize\color{pbText}}
+  ]
+    \node[motif] (nf) at (-3.8, 1.3) {负反馈\\[-2pt]{\scriptsize Negative Feedback}};
+    \node[motif] (pf) at (-3.8, -1.3) {正反馈\\[-2pt]{\scriptsize Positive Feedback}};
+
+    \node[outcome] (o1) at (1.0, 2.2) {\textbf{更快、更鲁棒、更安静}\\响应加速、抗参数扰动、亚泊松降噪（L9, L13）};
+    \node[combo] (o2) at (1.2, 0.5) {\textbf{过冲、持续振荡与混沌}\\负反馈 + 时滞 $\Rightarrow$ 生物钟 / 动力学疾病（L11, L12）};
+    \node[outcome] (o3) at (1.0, -0.8) {\textbf{双稳开关、细胞记忆与滞后}\\鞍结分岔、不可逆细胞命运锁定（L10）};
+    \node[combo] (o4) at (1.2, -2.3) {\textbf{双峰分布、稀有跃迁与风险对冲}\\正反馈 + 噪声 $\Rightarrow$ 持留菌、噬菌体 $\lambda$（L13）};
+
+    \draw[->, thick, pbTeal] (nf.east) -- (o1.west);
+    \draw[->, thick, pbAmber] (nf.east) -- node[below, sloped, font=\scriptsize\bfseries\color{pbAmber}] {$+$ 时滞} (o2.west);
+    \draw[->, thick, pbTeal] (pf.east) -- (o3.west);
+    \draw[->, thick, pbAmber] (pf.east) -- node[below, sloped, font=\scriptsize\bfseries\color{pbAmber}] {$+$ 噪声} (o4.west);
+
+    % Brace for combining both feedbacks
+    \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, pbIndigo] (-5.25, 1.3) -- (-5.25, -1.3) node[midway, left=6pt, align=center, font=\scriptsize\color{pbIndigo}] {\textbf{正负耦合}\\[1pt]张弛振荡器\\细胞周期（L11）};
+  \end{tikzpicture}
+  \caption{系统生物学调控网络设计原则全景图：负反馈与正反馈各自叠加时间延迟、分子噪声或相互耦合，涌现出生命体的全部核心动力学功能。}
+  \label{fig:l13-sysbio-map}
+\end{figure}
+
+\begin{examtip}[第 13 章复习要点与高频易错辨析]
+\begin{enumerate}
+  \item \textbf{速率 $k$ vs 概率 $P$}：$k$ 有量纲 $[\text{time}^{-1}]$，短时间内 $P \approx k\Delta t$（仅当 $k\Delta t \ll 1$）；有限时间内首次发生概率永远是 $1 - \ee^{-kt}$，存活概率是 $\ee^{-kt}$。
+  \item \textbf{矩阵列和守恒检验}：写完任何转移矩阵 $T$ 务必检查\textbf{每列和 $= 1$}；写完任何速率矩阵 $K$ 务必检查\textbf{每列和 $= 0$}，这是考场 3 秒钟自查低级失误的神器！
+  \item \textbf{两态弛豫速率是之和 $k_+ + k_-$}：千万别误写成单向速率 $k_-$ 或 $k_+$；同时区分全程保持打开 $\ee^{-k_- t}$ 与瞬时打开概率 $p_O(t)$。
+  \item \textbf{三类基因表达噪声的法诺因子口诀}：恒定生灭（泊松）$F = 1$；转录爆发（几何规模 $b$）$F = 1 + b > 1$（超泊松）；负自调控 $F < 1$（亚泊松）。
+  \item \textbf{稳态 $\neq$ 平衡态、稳态 $\neq$ 静止}：无环一维生灭链的稳态自动满足细致平衡；带环路的稳态可以携带非零循环通量（需持续耗能）；即使在稳态下，单个通道或单个细胞仍在不停随机跳变。
+\end{enumerate}
+\end{examtip}
+
+\begin{chaptersummary}[第 13 章核心脉络与考前自查]
+\begin{itemize}
+  \item \textbf{一条主线}：低拷贝数大涨落（泊松 $\mathrm{CV} = 1/\sqrt{\mu}$、指数等待时间）$\to$ 离散马尔可夫链（$\mathbf{p}_{n+1} = T\mathbf{p}_n$，$\lambda_1=1$ 稳态，$|\lambda_2|$ 记忆衰减）$\to$ 连续主方程（$\dot{\mathbf{p}} = K\mathbf{p}$，流入减流出，两态精确解 $\tau = 1/(k_+ + k_-)$）$\to$ 生灭主方程（均值 $=$ L9 ODE、稳态 $=$ 泊松、Gillespie 精确模拟）$\to$ 基因噪声（Elowitz 双色分解、转录爆发 $F=1+b$、正负反馈重塑分布）$\to$ 单通道隐藏态、持留菌风险对冲与第四篇动力学大一统。
+  \item \textbf{考前自查}：(1) 能否由两态主方程独立推出 $p_O^*$、$\tau = 1/(k_+ + k_-)$ 及稳态通量 $J^*$？(2) 能否由生灭主方程用通量平衡递推导出精确泊松分布，并证明 $\dot{\langle n \rangle} = \beta - \alpha\langle n \rangle$？(3) 能否根据双色报告数据准确计算 $\eta_{\mathrm{int}}$ 与 $\eta_{\mathrm{ext}}$ 并判断主导噪声？(4) 能否解释为什么细胞持留菌杀菌曲线呈双斜率，以及自激活开关中极小 $|\lambda_2|$ 的物理意义？
+\end{itemize}
+\end{chaptersummary}
+
+\FloatBarrier

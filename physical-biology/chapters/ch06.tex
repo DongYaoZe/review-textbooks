@@ -1,0 +1,694 @@
+% ============================================================================
+% Chapter 6: Equilibrium — Energy, Entropy, and Free Energy
+% ============================================================================
+\chapter{平衡态：能量、熵与自由能}
+\label{ch:ch06}
+\label{ch:equilibrium}
+\chaptersubtitle{Chapter 6 · Equilibrium: Energy, Entropy, and Free Energy\quad（对应第\,6\,讲，PBoC 第\,5\,章）}
+
+\begin{chapteroverview}
+在前面几章讨论蛋白质折叠、弹性网络模型和序列统计势时，我们反复提及“自由能极小”“熵”“热能标度 $\kBT$”以及“平衡态”等概念，但尚未从统计物理的第一性原理对其作出严格定义。本章正式建立物理生物学的平衡态热力学与统计力学基石，回答四个核心问题：
+\begin{enumerate}
+  \item 活细胞持续消耗能量、处于远离平衡的状态，为什么平衡态理论在分子与细胞尺度上仍然如此有效？
+  \item 热能标度 $\kBT$ 为何是生命世界的天然能量标尺？为何纳米尺度的生物大分子同时受确定性作用力与热涨落支配？
+  \item 微观态与宏观态如何区分？为什么“熵就是计数”（$S = \kB \ln W$），且恒温系统为何极小化自由能 $F = E - TS$ 而非能量 $E$？
+  \item 当能量与熵相互竞争时，如何产生诸如光镊热校准、高分子弹性、渗透压、排空力与疏水效应等典型生物物理现象？
+\end{enumerate}
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 6 章常规考必会重点（方法 2 \& 3：自由能、势阱与热涨落 + 概念题 4）]
+\begin{itemize}
+  \item \textbf{微观态、宏观态与自由能判据}：熵即对数计数 $S = \kB\ln\Omega$（或 $S = \kB\ln W$）；恒温定容体系极小化亥姆霍兹自由能 $F = E - TS$，恒温恒压体系极小化吉布斯自由能 $G = H - TS$（自发过程满足 $\Delta G < 0$；先写清 $\Delta G$ 方向，且区分每分子用 $\kBT \approx 4.1\,\mathrm{pN\cdot nm}$ 与每摩尔用 $RT \approx 2.5\,\mathrm{kJ/mol}$）。
+  \item \textbf{两态自由能与外力做功}：恒力 $F$ 使伸长态（L）相对缩短态（S）额外获得机械功 $F\Delta x$，两态平衡概率比为 $\dfrac{p_L}{p_S} = \ee^{-(\Delta G_0 - F\Delta x)/(\kBT)}$（膜张力门控替换为 $\tau\Delta A$）；能量与熵竞争决定相变中点 $T_m = \Delta H/\Delta S$；自由能每变化 $\kBT\ln 10 \approx 2.3\,\kBT$，概率比改变 $10$ 倍。
+  \item \textbf{活细胞何时可用平衡模型（准平衡近似）}：只要所关注的内部快过程（如构象互变、配体结合）弛豫时间远短于外部条件变化时间，且不存在 ATP 驱动的持续净环流，即可用平衡概率描述该快子系统。
+  \item \textbf{谷底谐振近似与热涨落（直击标准样卷概念题 4 与应用 3 基础）}：势阱极小值附近 $U(x) \approx \frac{1}{2}\kappa(x - x_0)^2$，回复力 $F = -\kappa(x - x_0)$；位置分布 $p(x) \propto \ee^{-\kappa x^2/(2\kBT)}$，能量均分 $\frac{1}{2}\kappa\langle x^2\rangle = \frac{1}{2}\kBT \implies \mathrm{Var}(x) = \kBT/\kappa$（方差 $\propto 1/\kappa$，标准差 $\propto 1/\sqrt{\kappa}$）。\textbf{热平衡下微球并非静止，不变的是位置概率分布！}
+  \item \textbf{恒力偏移与涨落--响应关系}：势阱中施加恒力 $F$ 后，平均位置移至 $\langle x\rangle = F/\kappa$，而方差保持 $\mathrm{Var}(x) = \kBT/\kappa$ 不变；联立得 $\mathrm{Var}(x) = \kBT\langle x\rangle / F$（不施外力，仅测自发热涨落即可标定光镊刚度 $\kappa$）。
+\end{itemize}
+\end{mustknowbox}
+
+\section[热力学回顾与生命世界的天然能量标度 {[★必会]}]{热力学回顾与生命世界的天然能量标度\mustknow[必会·能标换算]}
+\label{sec:ch06_thermo_review}
+
+生物学背景的读者常常将热力学视作一连串孤立的公式。然而，在物理生物学中，整个平衡态理论可以浓缩为一句话：\textbf{一个孤立系统总是自发演化到概率最大的宏观态}。本章及后续两章的所有核心结论——温度的定义、自由能极小化、玻尔兹曼分布、化学势与配体结合定律——都从这一个基本原理自然推导而出。
+
+\subsection{系统、环境与能量守恒}
+
+在分析任何物理或生物过程之前，必须首先划定边界，区分我们所研究的\term{系统}{system}与其余一切构成的热力学\term{环境}{surroundings}（图~\ref{fig:ch06_sys_env}）。按照边界允许交换的物理量，热力学系统分为三类：
+\begin{itemize}
+  \item \term{孤立系统}{isolated system}：边界绝热、刚性且不可渗透，既不与外界交换能量，也不交换物质。整个宇宙，或者“小系统 $+$ 巨大热浴”构成的复合体系，均可作为孤立系统处理。
+  \item \term{封闭系统}{closed system}：可与环境交换能量（热量或功），但物质粒子数固定。例如浸没在恒温水浴中的密封试管，或研究蛋白质构象变化时将蛋白质与周围水分子视为恒温容器。
+  \item \term{开放系统}{open system}：既交换能量，又交换物质。活细胞是最典型的开放系统，它不断摄取营养、排出代谢废物并耗散热能；而在第\,\ref{ch:two_state}\,章中，与周围溶液交换配体的单个受体蛋白也被处理为开放小系统。
+\end{itemize}
+
+\pbfig[0.72\linewidth]{figures/L06/L06_p08_f01.png}{孤立系统（左）与置于巨大热浴中的封闭系统（右）示意图。封闭系统可与热浴交换能量，但二者合在一起仍构成绝热、刚性、不可渗透的孤立复合系统（改编自 PBoC 第\,2\,版图\,5.30）。}{fig:ch06_sys_env}
+
+\term{热力学第一定律}{first law of thermodynamics}表述能量守恒：系统内能 $E$ 的变化等于外界输入系统的热量 $Q$ 与外界对系统所做的功 $W$ 之和，
+\begin{equation}
+  \Delta E = Q + W.
+  \label{eq:ch06_first_law}
+\end{equation}
+例如，一颗在碗壁释放的玻璃弹珠沿碗壁来回滚动，最终静止在碗底：其重力势能先转化为动能，再通过摩擦耗散为使碗与空气略微升温的热量，总能量严格守恒。但第一定律只规定了“哪些过程在能量上是被允许的”，却没有回答“过程朝哪个方向进行”——为何碗底静止的弹珠不会自发吸收碗的热量重新滚回碗边？回答方向性问题需要引入熵与热力学第二定律。
+
+\subsection[生命的天然能量标尺：热能 $\kBT$ {[★必会]}]{生命的天然能量标尺：热能 $\kBT$\mustknow}
+
+在宏观力学中我们习惯使用焦耳（$\mathrm{J}$），在化学中常用 $\mathrm{kcal/mol}$ 或 $\mathrm{kJ/mol}$，而在分子与细胞尺度上，最自然、最具物理直觉的能量单位是\term{热能标度}{thermal energy scale} $\kBT$，其中玻尔兹曼常数 $\kB = 1.380649 \times 10^{-23}\,\mathrm{J/K}$。在室温（$T \approx 298\text{--}300\,\mathrm{K}$）下，必须烂熟于心的换算关系为：
+\begin{keyformula}[室温下的天然能量单位 $\kBT$]
+\begin{equation}
+  \kBT \approx 4.1\,\mathrm{pN\cdot nm} = 4.1 \times 10^{-21}\,\mathrm{J}
+  \approx 0.6\,\mathrm{kcal/mol} \approx 2.5\,\mathrm{kJ/mol} \approx 25\,\mathrm{meV}.
+  \label{eq:ch06_kbt}
+\end{equation}
+其中 $1\,\mathrm{pN\cdot nm} = 10^{-12}\,\mathrm{N} \times 10^{-9}\,\mathrm{m} = 10^{-21}\,\mathrm{J}$。乘以阿伏伽德罗常数 $N_{\mathrm{A}} = 6.022 \times 10^{23}\,\mathrm{mol}^{-1}$ 即得摩尔热能 $RT = N_{\mathrm{A}}\kBT \approx 2.48\,\mathrm{kJ/mol} \approx 0.593\,\mathrm{kcal/mol}$。
+\end{keyformula}
+
+为什么 $\kBT$ 在生物学中如此核心？图~\ref{fig:ch06_energy_ladder} 与图~\ref{fig:ch06_energy_scales} 给出了深刻答案。水中单个氢键的净稳定能仅约 $2\,\kBT$（真空中约 $8\,\kBT$），热涨落随时可能将其打断或重组；细胞内水解一分子 ATP 释放的自由能约 $20\,\kBT$，正好驱动分子马达完成纳米步进；绿光光子（$2.3\,\mathrm{eV}$）能量约 $90\,\kBT$，足以触发光合作用与视觉光异构化；而维持生物大分子共价骨架的 $\mathrm{C\text{-}C}$ 共价键键能高达 $140\text{--}150\,\kBT$，在室温下几乎不可能被热扰动自发打断。
+
+\pbfig[0.78\linewidth]{figures/L06/L06_p10_f02.png}{以 $\kBT$ 为标尺的生物能量谱（对数坐标，室温 $300\,\mathrm{K}$）。浅色阴影标示了“软生物物理”的能量区间（约 $1\text{--}30\,\kBT$）：非共价弱相互作用在此区间内可逆形成与解离，既保证结构特异性又允许动态调控。}{fig:ch06_energy_ladder}
+
+\pbfig[0.74\linewidth]{figures/L06/L06_p11_f03.png}{不同物理相互作用的能量随空间尺度的标度律。弯曲杆的弹性能、带电球壳的静电能以及量子限域电子的结合能都在纳米尺度（$10^{-9}\,\mathrm{m}$）附近与水平红线所示的热能 $\kBT \approx 4 \times 10^{-21}\,\mathrm{J}$ 相交（改编自 PBoC 第\,2\,版图\,5.1，原据 Phillips \& Quake, \textit{Phys. Today}, 2006）。}{fig:ch06_energy_scales}
+
+\begin{physinsight}[为何生命机器演化在纳米尺度？]
+观察图~\ref{fig:ch06_energy_scales}：弯曲细杆的弹性能、球壳静电能随尺寸增大而急剧上升，而量子限域能随尺寸增大而下降，所有这些能量标度恰好都在 $1\,\mathrm{nm}$ 左右与室温热能 $\kBT$ 交汇。这正是蛋白质、核酸与分子马达（尺寸 $1\text{--}100\,\mathrm{nm}$）所处的神奇窗口——在这里，确定性机械力、化学键合能与热噪声的量级相当。分子机器既能凭借足够高的势垒维持自身共价结构稳定，又能借力热涨落实现构象切换与可逆组装。
+\end{physinsight}
+
+\begin{examplebox}[课堂练习 6.1：生物能量的快速量级估算（L6 Ex 1.1）]
+\prob 取室温下 $\kBT \approx 4.1\,\mathrm{pN\cdot nm} \approx 0.6\,\mathrm{kcal/mol} \approx 2.5\,\mathrm{kJ/mol}$，完成下列估算：
+\begin{enumerate}[label=(\alph*)]
+  \item 水中氢键的典型能量为 $1\text{--}3\,\mathrm{kcal/mol}$，合多少 $\kBT$？
+  \item 细胞内 ATP 水解自由能约 $50\,\mathrm{kJ/mol}$，合多少 $\kBT$？
+  \item 驱动蛋白（kinesin）停滞力约为 $F = 6\,\mathrm{pN}$，每步步长 $d = 8\,\mathrm{nm}$。单步克服此力所做的名义机械功 $W = Fd$ 为多少 $\kBT$？与单分子 ATP 水解能量相比如何？
+  \item 抛掷 4 枚均匀硬币，出现“2 正 2 反”的微观态数 $W = 6$，对应的无量纲熵 $S/\kB$ 是多少？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item $\dfrac{1\text{--}3\,\mathrm{kcal/mol}}{0.6\,\mathrm{kcal/mol}} \approx 2\text{--}5\,\kBT$。这表明单个氢键仅比热涨落略大，可被热运动反复打开与闭合，但数十个氢键协同即可稳定整个蛋白质折叠态。
+  \item $\dfrac{50\,\mathrm{kJ/mol}}{2.5\,\mathrm{kJ/mol}} = 20\,\kBT$。
+  \item 机械功为 $W = F d = 6\,\mathrm{pN} \times 8\,\mathrm{nm} = 48\,\mathrm{pN\cdot nm}$，换算为热能单位：
+  \[
+    \frac{W}{\kBT} = \frac{48\,\mathrm{pN\cdot nm}}{4.1\,\mathrm{pN\cdot nm}} \approx 11.7 \approx 12\,\kBT,
+  \]
+  略大于单个 ATP 水解自由能（$\approx 20\,\kBT$）的一半。需注意，此处仅是停滞力与名义步长乘积的能标比较，并不直接等同于处于停滞态（净速度为零）时马达的热力学效率。
+  \item 由玻尔兹曼熵公式 $S = \kB \ln W$，得 $S/\kB = \ln 6 \approx 1.79 \approx 1.8$。
+\end{enumerate}
+\takeaway 熟练在 $\mathrm{pN\cdot nm}$、$\mathrm{kcal/mol}$、$\mathrm{kJ/mol}$ 与 $\kBT$ 之间切换，是物理生物学定量估算的基本功。特别注意单位：$1\,\mathrm{pN\cdot nm} = 10^{-21}\,\mathrm{J}$，无需反复换算到焦耳再除回。
+\end{examplebox}
+
+\FloatBarrier
+\section[活细胞中的平衡态：非平衡稳态与时间尺度分离 {[◆概念]}]{活细胞中的平衡态：非平衡稳态与时间尺度分离\conceptkey[概念题高频]}
+\label{sec:ch06_ness_timescale}
+
+在展开数学推导之前，必须直面物理生物学中最著名的“悖论”：一个正在生长分裂的细菌不断摄取葡萄糖、合成大分子、维持跨膜离子梯度并消耗 ATP，它显然存在持续的物质流与能量耗散，绝非处于热力学平衡。那么，为什么《细胞的物理生物学》（PBoC）以及本课程的核心章节几乎处处使用平衡态统计力学来定量预测细胞内分子行为？
+
+\subsection{热力学平衡态与非平衡稳态}
+
+首先必须严格区分两个看似都“随时间不变”的状态：
+\begin{definition}[平衡态（Equilibrium）与非平衡稳态（NESS）]
+\begin{itemize}
+  \item \term{热力学平衡态}{thermodynamic equilibrium}：系统的所有宏观物理量不随时间变化，且所有可逆微观过程满足\term{细致平衡}{detailed balance}——系统内部及系统与外界之间不存在任何净物质通量或净能量通量，维持该状态不需要持续的能量输入。例如一个密闭绝热容器内混合均匀的气体，或装满水、进出水口均关闭的水槽。
+  \item \term{非平衡稳态}{non-equilibrium steady state, NESS}：系统的宏观量（如细胞密度、代谢物浓度、离子浓度）在时间上也保持恒定，但这种“恒定”依赖持续的外部输入与输出，系统内部存在非零的净物质流或能量耗散流。例如恒定进水、恒定出水以保持液位不变的水槽，或者恒化器中持续供料、等速稀释的细菌培养体系。活细胞作为一个整体必然处于非平衡稳态——一旦停止摄取能量，它便滑向热力学平衡，即死亡。
+\end{itemize}
+\end{definition}
+
+\subsection[时间尺度分离与准平衡近似 {[◆概念]}]{时间尺度分离与准平衡近似\conceptkey}
+
+破解“活细胞为何可用平衡态描述”这一悖论的钥匙，在于生命过程横跨十余个数量级的\term{时间尺度分离}{separation of time scales}：
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+物理/生物过程 & 典型特征时间 & 相对细胞周期的平衡性 \\
+\midrule
+共价键伸缩振动（如 $\mathrm{C\text{-}C}$ 键） & $\sim 10\,\mathrm{fs}$ ($10^{-14}\,\mathrm{s}$) & 极快弛豫，时刻局域热平衡 \\
+蛋白质侧链旋转、水合层重排 & $\sim \mathrm{ps}\text{--}\mathrm{ns}$ & 快速平衡 \\
+小分子酸碱质子化、小蛋白快速折叠 & $\sim \mu\mathrm{s}\text{--}\mathrm{ms}$ & 相对细胞生长处于准平衡 \\
+配体结合/解离、离子通道开闭 & $\sim \mu\mathrm{s}\text{--}\mathrm{ms}$ & 相对生理信号变化常处于准平衡 \\
+转录翻译、代谢调控、细菌分裂周期 & $\sim \mathrm{min}\text{--}\mathrm{h}$ & 慢过程，驱动整个系统处于 NESS \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\pbfig[0.78\linewidth]{figures/L06/L06_p27_f07.png}{化学反应 $A \rightleftharpoons B \to C$ 中的时间尺度分离（改编自 PBoC 第\,2\,版图\,5.6）。(A) 当可逆步骤 $A \rightleftharpoons B$ 远快于不可逆消耗步骤 $B \to C$ 时，经过短暂弛豫后，比值 $[A]/[B]$ 迅速锁定在其平衡常数附近，即便产物 $C$ 仍在缓慢生成，子系统 $\{A, B\}$ 仍可用\textbf{前置平衡}（准平衡）精确描述；(B) 当各步速率相当时，不存在时间尺度分离，无法使用平衡态近似。}{fig:ch06_pre_eq}
+
+如图~\ref{fig:ch06_pre_eq} 所示，考察级联反应 $A \xrightleftharpoons[k_-]{k_+} B \xrightarrow{k_c} C$。若 $k_+, k_- \gg k_c$，则在 $B \to C$ 尚未显著消耗 $B$ 的短暂时间内，$A$ 与 $B$ 已完成无数次往返转换并迅速达到 $[B]/[A] \approx k_+/k_- = K_{\mathrm{eq}}$。尽管整个反应链持续向 $C$ 推进，但只要我们关注的是**相对于慢环境变化足够快的局部子系统**，就可以在瞬时外场或瞬时浓度下将其视为处于\term{准平衡态}{quasi-equilibrium}（或\term{局域平衡}{local equilibrium}）。这正是本课程对机械平衡（微管顶推细胞膜、光镊捕获）与化学平衡（蛋白质折叠、氨基酸滴定、配体结合、离子通道门控）系统运用平衡态统计力学的正当性所在。
+
+\begin{examplebox}[课堂讨论 6.1 与 HW3 A1：平衡态、非平衡稳态与时间尺度分离]
+\prob （综合 L6 课堂讨论与作业 HW3 Part A1）
+\begin{enumerate}[label=(\arabic*)]
+  \item 辨析\textbf{平衡态}与\textbf{非平衡稳态}的含义及本质区别。
+  \item 下列哪些过程可以合理地近似为平衡态？请指出其中的“快过程”以及它是相对于哪一个“慢过程”而言足够快的：
+  \begin{enumerate}[label=\roman*.]
+    \item 血液流经肺部毛细血管（停留约 $1\,\mathrm{s}$）时，$\mathrm{O}_2$ 与血红蛋白的结合；
+    \item 每 $30\,\mathrm{min}$ 分裂一次的细菌体内，一个 60 残基小蛋白的折叠与展开；
+    \item 恒化器中持续供料、排出菌液且菌密度保持恒定的细菌培养体系（以及细菌自身的生长）；
+    \item 水解 ATP 并持续收缩的肌纤维。
+  \end{enumerate}
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{概念辨析}：平衡态中系统的所有宏观量不随时间改变，且系统内部与边界处均无净物质流或净能量通量，维持平衡态无需消耗外部能量；非平衡稳态中宏观量同样恒定，但其恒定性依靠持续的能量/物质输入与输出维系，内部存在非零的净通量与熵产生。
+  \item \textbf{四个生物情景的时间尺度判定}：
+  \begin{enumerate}[label=\roman*.]
+    \item \textbf{可近似为局域平衡}。$\mathrm{O}_2$ 与血红蛋白结合与解离的弛豫时间为微秒至毫秒量级（$\mu\mathrm{s}\text{--}\mathrm{ms}$），远短于红细胞流经肺毛细血管及局部氧分压变化的时间（$\sim 1\,\mathrm{s}$）。因此氧合比例能迅速跟踪局部氧分压，使第\,\ref{ch:two_state}\,章用平衡结合曲线描述血红蛋白成为可能。
+    \item \textbf{可近似为平衡态}。60 残基小蛋白的折叠/展开时间通常在微秒到秒量级，远快于细菌 $30\,\mathrm{min}$ 的细胞分裂周期，因此在细胞稳态期内折叠态与展开态布居接近热力学平衡。
+    \item \textbf{非平衡稳态（不可视作平衡态）}。细菌生长本身正是被营养代谢驱动的慢过程；恒化器中细菌不断消耗底物、合成生物量并随稀释液被移出，存在持续的净物质流与能量耗散。尽管细菌内部的某些快结合事件可作准平衡近似，整个培养体系绝非热力学平衡。
+    \item \textbf{整体为非平衡过程，但局部快步骤可作准平衡}。肌纤维收缩由 ATP 水解（$\Delta G \approx -20\,\kBT < 0$）持续驱动做功，整体远离平衡；但循环中的个别快速子步骤（如核苷酸或肌球蛋白与肌动蛋白的瞬时结合）若远快于机械步进速率，可局域地按前置平衡处理。
+  \end{enumerate}
+\end{enumerate}
+\takeaway 回答“能否用平衡态建模”时，切忌只答“能/不能”，必须明确点出\textbf{快过程的弛豫时间}与\textbf{慢过程（环境变化或耗散驱动）的时间尺度}之比。
+\end{examplebox}
+
+\FloatBarrier
+\section[微观态、宏观态、熵与热力学第二定律 {[★必会]}]{微观态、宏观态、熵与热力学第二定律\mustknow[必会·方法2]}
+\label{sec:ch06_entropy_second_law}
+
+热力学之所以在宏观上呈现确定性、在单分子尺度上呈现涨落，根源在于统计计数。下面我们从最简单的抛硬币与格点模型出发，严格建立熵、温度与自由能的数学体系。
+
+\subsection{微观态、宏观态与多重度 $W$}
+
+以抛掷 $N=4$ 枚均匀硬币为例。给出每一枚硬币各自的正反面序列（如 \texttt{HHTT}、\texttt{HTHT}），称为一个\term{微观态}{microstate}；而只统计“总共有多少枚正面朝上”，则定义了一个\term{宏观态}{macrostate}。对应于同一个宏观态所包含的微观态总数称为该宏观态的\term{多重度}{multiplicity}（或热力学概率），记作 $W$：
+\begin{center}
+\begin{tabular}{@{}clc@{}}
+\toprule
+宏观态（正面数 $n$） & 所包含的微观态 & 多重度 $W = \binom{4}{n}$ \\
+\midrule
+$0$ & \texttt{TTTT} & $1$ \\
+$1$ & \texttt{HTTT}, \texttt{THTT}, \texttt{TTHT}, \texttt{TTTH} & $4$ \\
+$2$ & \texttt{HHTT}, \texttt{HTHT}, \texttt{HTTH}, \texttt{THHT}, \texttt{THTH}, \texttt{TTHH} & $6$ \\
+$3$ & \texttt{HHHT}, \texttt{HHTH}, \texttt{HTHH}, \texttt{THHH} & $4$ \\
+$4$ & \texttt{HHHH} & $1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+统计力学最根本的公设——\term{等概率原理}{principle of equal a priori probabilities}——指出：对于一个孤立系统，在给定总能量与约束条件下，所有可及的微观态出现的概率完全相等。因此，某个宏观态出现的概率正比于它的多重度 $W$。
+
+当硬币总数 $N$ 从 $4$ 增大到 $100$、$10^4$ 乃至一滴水中的分子数 $N \sim 10^{21}$ 时，二项分布 $P(n) = 2^{-N}\binom{N}{n}$ 的相对峰宽按 $1/\sqrt{N}$ 急剧收窄：
+\begin{equation}
+  \frac{\sigma_n}{N} = \frac{1}{2\sqrt{N}}.
+  \label{eq:ch06_sqrtN}
+\end{equation}
+当 $N \sim 10^{21}$ 时，相对涨落仅 $\sim 10^{-11}$，最概然宏观态几乎占据了全部概率权重——这正是宏观热力学定律看起来“绝对确定”的原因。相反，单个蛋白质、单个离子通道或单段 DNA 并非宏观大数系统，其热涨落完全不可忽略，而这正是第\,\ref{ch:boltzmann}\,章与第\,\ref{ch:two_state}\,章的研究核心。
+
+\subsection{玻尔兹曼熵公式与热力学第二定律}
+
+多重度 $W$ 随粒子数呈指数爆炸（例如仅 100 枚硬币在 50 正面时 $W \approx 1.0 \times 10^{29}$）。更重要的是，若将两个相互独立的子系统合并为一个复合系统，总多重度是二者多重度的\textbf{乘积}：$W_{\mathrm{tot}} = W_1 W_2$。为了构造一个具有\textbf{可加性}（广延性）的态函数，玻尔兹曼对 $W$ 取对数，定义了统计力学中最著名的公式之一：
+
+\begin{keyformula}[玻尔兹曼熵公式与热力学第二定律]
+\begin{equation}
+  S = \kB \ln W.
+  \label{eq:ch06_boltzmann_entropy}
+\end{equation}
+对两个独立子系统，$W = W_1 W_2 \implies S = \kB \ln(W_1 W_2) = S_1 + S_2$，熵满足可加性。
+\par\smallskip
+\textbf{热力学第二定律}：孤立系统在自发演化过程中，总熵永不减少，即
+\begin{equation}
+  \Delta S_{\mathrm{isolated}} \ge 0.
+  \label{eq:ch06_second_law}
+\end{equation}
+系统总是趋向并停留在多重度 $W$ 最大（从而熵 $S$ 最大）的平衡宏观态。
+\end{keyformula}
+
+\begin{examtip}[破除迷思：熵的精确含义不是笼统的“混乱度”]
+科普读物常将熵比喻为“无序”或“混乱度”。在定性直觉上这有时有用，但容易引起误解（例如液晶向列相转变或疏水塌缩时，空间上看似“有序化”实则对应总微观态数增加）。在物理生物学中，请始终牢记熵的唯一精确定义：\textbf{熵就是对数计数}——衡量系统在给定宏观约束下可供选择的微观排列方式的数量。热力学第二定律也并非某种神秘的“新基本力”，而纯粹是压倒性的统计概率：气体分子均匀混合的微观排列方式比全部挤在容器一侧的方式多出无法想象的倍数。
+\end{examtip}
+
+\subsection{温度的统计定义与热平衡条件}
+
+为什么热量总是从高温物体流向低温物体？考虑由隔板隔开的两个子系统 $1$ 和 $2$，二者合起来构成一个总能量 $E_{\mathrm{tot}} = E_1 + E_2$ 固定的孤立系统，隔板允许热量通过（可交换能量）。复合系统的总熵为
+\[
+  S_{\mathrm{tot}}(E_1) = S_1(E_1) + S_2(E_{\mathrm{tot}} - E_1).
+\]
+孤立系统达到热平衡时，总熵对能量分配 $E_1$ 取极大值：
+\begin{equation}
+  \frac{\partial S_{\mathrm{tot}}}{\partial E_1}
+  = \frac{\partial S_1}{\partial E_1} + \frac{\partial S_2}{\partial E_2}\frac{\partial E_2}{\partial E_1}
+  = \frac{\partial S_1}{\partial E_1} - \frac{\partial S_2}{\partial E_2} = 0
+  \implies \left(\frac{\partial S_1}{\partial E_1}\right)_{V_1,N_1} = \left(\frac{\partial S_2}{\partial E_2}\right)_{V_2,N_2}.
+  \label{eq:ch06_thermal_eq}
+\end{equation}
+由此引出绝对\term{温度}{temperature}的统计力学定义：
+\begin{equation}
+  \frac{1}{T} \equiv \left(\frac{\partial S}{\partial E}\right)_{V,N}.
+  \label{eq:ch06_temp_def}
+\end{equation}
+于是热平衡条件自动等价于 $T_1 = T_2$。从物理意义上看，$1/T$ 刻画了“向系统注入一小份能量时，其熵增长的快慢”：低温物体的 $1/T$ 大（注入能量能带来剧烈的熵增），高温物体的 $1/T$ 小（失掉同样能量损失的熵很少），因此热量自发从高温流向低温时，总熵必然增加 $\Delta S_{\mathrm{tot}} = (1/T_{\mathrm{cold}} - 1/T_{\mathrm{hot}})\Delta Q > 0$。
+
+同样的方法可以推广到一切热力学平衡：若允许隔板移动以交换体积 $V$，最大化总熵导出压强相等 $p_1 = p_2$（其中 $p/T = (\partial S/\partial V)_{E,N}$）；若允许粒子跨膜交换，最大化总熵则导出化学势相等 $\mu_1 = \mu_2$（第\,\ref{ch:boltzmann}\,章）。\textbf{热力学中所有“平衡时某强度量相等”的判据，本质上都源于孤立复合系统的总熵最大化}。
+
+\subsection[恒温热浴与自由能极小化原理 {[★必会]}]{恒温热浴与自由能极小化原理\mustknow}
+
+生命活动几乎都在恒定温度（水环境热浴）下进行，蛋白质、核酸或细胞器都不是孤立系统，而是浸没在庞大溶剂热浴中的封闭或开放子系统。此时如何仅用“系统自身”的状态函数来判断自发演化方向？下面我们给出自由能极小化原理的严格推导。
+
+\begin{derivation}[由孤立复合系统总熵极大导出亥姆霍兹自由能 $F = E - TS$ 极小]
+将恒温恒容的封闭系统（下标 $\mathrm{sys}$）与其所接触的巨大恒温热浴（下标 $\mathrm{res}$，温度恒为 $T$）合并为一个孤立复合系统。二者总能量守恒，故当系统内能改变 $\Delta E_{\mathrm{sys}}$ 时，热浴的能量变化为 $\Delta E_{\mathrm{res}} = -\Delta E_{\mathrm{sys}}$。
+\begin{enumerate}
+  \item 由温度定义 $\partial S_{\mathrm{res}}/\partial E_{\mathrm{res}} = 1/T$，因热浴极其庞大、温度 $T$ 不变，热浴的熵变精确为：
+  \[
+    \Delta S_{\mathrm{res}} = \frac{\Delta E_{\mathrm{res}}}{T} = -\frac{\Delta E_{\mathrm{sys}}}{T}.
+  \]
+  \item 根据热力学第二定律，孤立复合系统的总熵不能减少：
+  \[
+    \Delta S_{\mathrm{tot}} = \Delta S_{\mathrm{sys}} + \Delta S_{\mathrm{res}}
+    = \Delta S_{\mathrm{sys}} - \frac{\Delta E_{\mathrm{sys}}}{T} \ge 0.
+  \]
+  \item 两边同乘以 $-T$（因 $T > 0$，不等号反向），定义\term{亥姆霍兹自由能}{Helmholtz free energy} $F \equiv E_{\mathrm{sys}} - T S_{\mathrm{sys}}$，即得：
+  \begin{equation}
+    \Delta F = \Delta E_{\mathrm{sys}} - T \Delta S_{\mathrm{sys}} = -T \Delta S_{\mathrm{tot}} \le 0.
+    \label{eq:ch06_helmholtz_min}
+  \end{equation}
+\end{enumerate}
+因此，恒温恒容封闭系统的一切自发过程都使 $F$ 减小，平衡态对应于 $F$ 的极小值。自由能极小化并非独立的新定律，它正是“从系统自身视角看到的热力学第二定律”。
+\end{derivation}
+
+若系统同时处于恒温恒压环境（如试管与活细胞中的水溶液反应，外界压强 $p$ 恒定），热浴同时充当体积储库，类似推导给出\term{吉布斯自由能}{Gibbs free energy}的极小化判据：
+\begin{equation}
+  G = H - TS = E + pV - TS, \qquad \Delta G \le 0 \quad (\text{恒温恒压}).
+  \label{eq:ch06_gibbs}
+\end{equation}
+在凝聚态与水溶液中，生物过程的体积变化极小（$p\Delta V \ll \Delta E$），因此在本课程的绝大多数分子问题中 $F \approx G$，二者在数值与物理趋势上几乎无差别。
+
+从 $F = E - TS$ 的结构中，我们可以一眼看清自然界最核心的拔河比赛——\textbf{能量与熵的竞争}：
+\begin{itemize}
+  \item \textbf{低温极限（能量胜出）}：$T$ 很小，$TS$ 项权重微弱，系统倾向于停留在最低能量的有序态（冰晶、折叠态蛋白质、与受体牢固结合的配体）。
+  \item \textbf{高温极限（熵胜出）}：$T$ 很大，$-TS$ 项占主导，系统宁可付出能量代价也要散布到数量庞大的微观态中（液态水、展开的蛋白质无规线团、游离配体）。这正解释了第\,3\,章中蛋白质在超过熔解温度 $T_m$ 时发生热变性展开的原因：$T\Delta S$ 超过了 $\Delta H$。
+\end{itemize}
+
+\begin{examplebox}[HW3 Part A2：能量 $E$ 与自由能 $F = E - TS$ 的本质区别]
+\prob （作业 HW3 Part A2）辨析\textbf{能量}与\textbf{自由能}。为什么恒温恒容的封闭系统在平衡时极小化 $F = E - TS$ 而不是 $E$？请结合\textbf{疏水效应}或\textbf{蛋白质折叠}给出具体说明。
+\sol
+\textbf{概念与区别}：内能 $E$ 仅衡量系统自身所含的机械与微观相互作用能量，而亥姆霍兹自由能 $F = E - TS$ 同时权衡了系统的能量 $E$ 与微观态多重度对应的熵 $S$。对于与恒温热浴接触的恒容封闭系统，系统与热浴构成的总孤立系统满足 $\Delta S_{\mathrm{tot}} = \Delta S_{\mathrm{sys}} - \Delta E_{\mathrm{sys}}/T = -\Delta F/T \ge 0$。当系统放热（$\Delta E_{\mathrm{sys}} < 0$）时热浴熵增；而当系统自身微观态增多（$\Delta S_{\mathrm{sys}} > 0$）时系统熵增。系统只有同时平衡自身熵变与引起的热浴熵变，才能使宇宙总熵最大化，这等价于极小化 $F = E - TS$。
+\par\smallskip
+\textbf{生物实例}：以\textbf{蛋白质折叠与疏水效应}为例。多肽链从大量构象折叠成单一天然结构时，蛋白质自身构象熵显著降低（$\Delta S_{\mathrm{chain}} < 0$），这从链本身看是熵不利的；然而，当疏水侧链被埋藏到蛋白质核心内部、减少与水的接触面积时，原本在疏水表面被迫高度取向排列的水合层水分子被释放回体相水中，使溶剂水的熵大幅增加（$\Delta S_{\mathrm{water}} > 0$）。折叠能否自发进行，取决于“蛋白质 $+$ 溶剂”整体自由能 $\Delta F = \Delta E - T(\Delta S_{\mathrm{chain}} + \Delta S_{\mathrm{water}})$ 是否小于零，而非仅仅看蛋白质自身势能是否降低。
+\takeaway 凡是讨论恒温生物过程（折叠、结合、相分离），绝不可只谈“能量更低所以更稳定”，必须将热浴熵变（对应 $\Delta E/T$）与系统/溶剂熵变（对应 $\Delta S$）合并写入 $\Delta F$（或 $\Delta G$）。
+\end{examplebox}
+
+\FloatBarrier
+\section[力学平衡与核心案例：光镊中的微球 {[★必会]}]{力学平衡与核心案例：光镊中的微球\mustknow[必会·方法3]}
+\label{sec:ch06_optical_trap}
+
+在引入自由能之后，我们先看一个直观的力学平衡问题，并观察热涨落如何无缝接入经典力学——这就是单分子生物物理学的标志性实验工具：\term{光镊}{optical tweezers}。
+
+\subsection[势能极小化与“每个势阱底部都是一根弹簧” {[★必会]}]{势能极小化与“每个势阱底部都是一根弹簧”\mustknow}
+
+对于一维保守力场中的质点，势能 $U(x)$ 与作用力 $F(x)$ 的关系为
+\begin{equation}
+  F(x) = -\frac{\dd U}{\dd x}.
+  \label{eq:ch06_force_potential}
+\end{equation}
+作用力始终指向势能下降最快的方向。力学平衡点满足净力为零，即一阶导数 $U'(x_{\mathrm{eq}}) = 0$。若二阶导数 $U''(x_{\mathrm{eq}}) > 0$，则该点为势能极小值，偏离一点后恢复力将其推回，称为\term{稳定平衡}{stable equilibrium}；若 $U''(x_{\mathrm{eq}}) < 0$，则为势能极大值，对应\term{不稳定平衡}{unstable equilibrium}。
+
+利用泰勒展开（Taylor series），任何光滑势能函数 $U(x)$ 在其稳定极小值 $x_0$ 附近作微小偏移 $\Delta x = x - x_0$ 时，由于 $U'(x_0) = 0$，都有：
+\begin{keyformula}[谐振子近似（Harmonic Approximation）与黑塞矩阵]
+\begin{equation}
+  U(x_0 + \Delta x) \approx U(x_0) + \frac{1}{2} \underbrace{U''(x_0)}_{k} (\Delta x)^2,
+  \label{eq:ch06_taylor_spring}
+\end{equation}
+其中有效劲度系数 $k = U''(x_0) > 0$ 即为势阱底部的曲率。无论真实相互作用多么复杂（化学共价键、光镊光场势、折叠态蛋白势阱），微小偏离的能量代价一律呈现二次型 $\frac{1}{2}k(\Delta x)^2$——\textbf{每一个势能极小值在局部都是一根弹簧}（图~\ref{fig:ch06_lj_spring}）。
+\par\smallskip
+在多维构象空间中，二阶导数推广为对称的\term{黑塞矩阵}{Hessian matrix} $H_{ij} = \partial^2 U / (\partial x_i \partial x_j)$：
+\begin{equation}
+  U(\bm{x}_0 + \Delta\bm{x}) \approx U(\bm{x}_0) + \frac{1}{2} \Delta\bm{x}^{\mathsf{T}} \bm{H} \Delta\bm{x}.
+  \label{eq:ch06_hessian}
+\end{equation}
+这正是第\,4\,章中弹性网络模型（ENM）将蛋白质天然态附近势能展开为弹簧网络的数学来源。
+\end{keyformula}
+
+\pbfig[0.66\linewidth]{figures/L06/L06_p38_f12.png}{Lennard-Jones 化学键势能 $U(x)$（实线）及其在平衡键长 $x_0$ 处的二次谐振子近似 $U(x_0) + \frac{1}{2}k(x-x_0)^2$（虚线）。在势能极小值附近，任何光滑势阱均等效于劲度系数 $k = U''(x_0)$ 的线性弹簧。}{fig:ch06_lj_spring}
+
+\subsection[光镊测力原理与热涨落校准 {[★必会]}]{光镊测力原理与热涨落校准\mustknow[必会·概念4/应用3]}
+
+光镊由 Arthur Ashkin 发明（2018 年诺贝尔物理学奖）：通过高数值孔径物镜将激光高度聚焦，折射率高于水的微米级介质微球（直径约 $1\,\mu\mathrm{m}$）会受到光梯度力牵引，被捕获在光强最高的焦点附近。由谐振子近似，微球偏离焦点的势能可写为 $U_{\mathrm{trap}}(x) = \frac{1}{2}k_{\mathrm{trap}} x^2$。
+
+若将一根单链或双链 DNA、或分子马达拴在微球上，对其施加恒定外拉力 $F$（就像在竖直弹簧末端挂上重物 $mg$ 一样），包含“加载装置”势能的总势能为：
+\begin{equation}
+  U(x) = \frac{1}{2} k_{\mathrm{trap}} x^2 - F x.
+  \label{eq:ch06_trap_load}
+\end{equation}
+令 $\dd U/\dd x = k_{\mathrm{trap}} x_{\mathrm{eq}} - F = 0$，得新的平衡位置：
+\begin{equation}
+  x_{\mathrm{eq}} = \frac{F}{k_{\mathrm{trap}}}.
+  \label{eq:ch06_trap_xeq}
+\end{equation}
+由此可见，只要预先知道光镊刚度 $k_{\mathrm{trap}}$ 并用显微镜精确追踪微球中心偏移 $x_{\mathrm{eq}}$，就能直接读出单分子皮牛（$\mathrm{pN} = 10^{-12}\,\mathrm{N}$）量级的作用力：驱动蛋白和肌球蛋白的停滞力在几 $\mathrm{pN}$ 量级，噬菌体向衣壳内包装 DNA 的推力可达 $\sim 50\,\mathrm{pN}$。
+
+\pbfig[0.82\linewidth]{figures/L06/L06_p41_f14.png}{光镊中被捕获微球的实验布朗涨落（改编自 PBoC 第\,2\,版图\,5.15）。(A) 以 50 帧/秒拍摄的微球视频序列；(B) 连续追踪得到的质心轨迹在平衡中心（绿点）附近不断随机抖动。}{fig:ch06_bead_jiggle}
+
+然而，显微镜下的微球从不会像宏观碗底的弹珠一样静止在 $x=0$！水分子持续不断的随机碰撞使微球做剧烈的\term{布朗运动}{Brownian motion}（图~\ref{fig:ch06_bead_jiggle}）。此时“平衡态”的含义不再是位置静止不动，而是\textbf{微球位置的概率分布不再随时间变化}。根据下一章将由玻尔兹曼分布严格证明的\term{能量均分定理}{equipartition theorem}，热平衡下每一个二次型自由度平均携带 $\frac{1}{2}\kBT$ 的热能：
+\begin{equation}
+  \left\langle \frac{1}{2} k_{\mathrm{trap}} x^2 \right\rangle = \frac{1}{2}\kBT
+  \quad\Longrightarrow\quad
+  \langle x^2 \rangle = \frac{\kBT}{k_{\mathrm{trap}}}, \qquad
+  k_{\mathrm{trap}} = \frac{\kBT}{\langle x^2 \rangle}.
+  \label{eq:ch06_equipartition_trap}
+\end{equation}
+这是一个极为精妙的实验技巧：无需对微球施加任何已知外力，只需在无负载下录像记录微球自发抖动的均方位移 $\langle x^2 \rangle$，即可利用式~\eqref{eq:ch06_equipartition_trap} 反向精准标定光镊刚度 $k_{\mathrm{trap}}$（原子力显微镜微悬臂梁的校准同理）。
+
+进一步地，当施加恒定外力 $F$ 时，对式~\eqref{eq:ch06_trap_load} 配平方可得
+\[
+  U(x) = \frac{1}{2}k_{\mathrm{trap}}\left(x - \frac{F}{k_{\mathrm{trap}}}\right)^2 - \frac{F^2}{2k_{\mathrm{trap}}}.
+\]
+这表明：在谐振子势阱中，\textbf{恒定外力只平移分布中心}（$\langle x \rangle = F/k_{\mathrm{trap}}$），不改变势阱曲率与分布方差（$\mathrm{Var}(x) = \kBT/k_{\mathrm{trap}}$）；\textbf{增大刚度 $k_{\mathrm{trap}}$ 使分布变窄}（标准差 $\propto 1/\sqrt{k_{\mathrm{trap}}}$）；\textbf{升高温度 $T$ 使分布变宽}（标准差 $\propto \sqrt{T}$）。此外，平衡分布宽度只取决于 $\kBT/k_{\mathrm{trap}}$，与微球的质量和流体黏度无关（黏度仅影响涨落弛豫的快慢）。
+
+将外力线性响应读数（$k_{\mathrm{trap}} = F/\langle x \rangle$）与无外力自发涨落读数（$k_{\mathrm{trap}} = \kBT/\mathrm{Var}(x)$）联立消去刚度 $k_{\mathrm{trap}}$（亦常记作 $\kappa$），即得统计物理中极为深刻的\term{涨落--响应关系}{fluctuation--response relation}：
+\begin{equation}
+  \mathrm{Var}(x) = \kBT\,\frac{\langle x \rangle}{F}.
+  \label{eq:ch06_fluctuation_response}
+\end{equation}
+柔软的系统既更容易被外力拉动，其自发的热涨落幅度也必然更大——因此无需施加任何外力，只要测出自发位置方差，就能定量预知系统对外力的力学响应并标定光镊刚度。
+
+\begin{examplebox}[课堂练习 6.2 与 6.3：光镊力学估算与热涨落校准（L6 Ex 1.2 \& 1.3）]
+\prob \textbf{练习 6.2（光镊中的力与能量）}：设光镊刚度 $k_{\mathrm{trap}} = 0.05\,\mathrm{pN/nm}$，取 $\kBT \approx 4.1\,\mathrm{pN\cdot nm}$。
+\begin{enumerate}[label=(\alph*)]
+  \item 一根 DNA 将微球拉离中心 $20\,\mathrm{nm}$，拉力 $F$ 为多大？
+  \item 此时光镊势阱中储存了多少弹性能？以 $\kBT$ 为单位表示。
+  \item 若驱动蛋白以停滞力 $6\,\mathrm{pN}$ 牵拉该微球，微球偏离中心多远？
+  \item 将 (b) 的结果与 $\kBT$ 比较，这提示我们在无外力时微球会表现出什么行为？
+\end{enumerate}
+\textbf{练习 6.3（利用热涨落校准光镊）}：无外力下测得另一台光镊中微球位置的均方根涨落为 $\sqrt{\langle x^2 \rangle} = 5\,\mathrm{nm}$。
+\begin{enumerate}[label=(\alph*)]
+  \item 求该光镊的刚度 $k_{\mathrm{trap}}$。
+  \item 用该光镊测量分子马达，微球被拉出 $30\,\mathrm{nm}$，马达施加的力是多少？
+  \item 若将激光功率加倍（使 $k_{\mathrm{trap}}$ 加倍），微球的均方根涨落如何变化？
+\end{enumerate}
+\sol
+\textbf{练习 6.2}：
+\begin{enumerate}[label=(\alph*)]
+  \item $F = k_{\mathrm{trap}} x = 0.05\,\mathrm{pN/nm} \times 20\,\mathrm{nm} = 1.0\,\mathrm{pN}$。
+  \item $U = \frac{1}{2}k_{\mathrm{trap}} x^2 = \frac{1}{2} \times 0.05 \times 20^2\,\mathrm{pN\cdot nm} = 10\,\mathrm{pN\cdot nm} \approx \dfrac{10}{4.1}\,\kBT \approx 2.4\,\kBT$。
+  \item $x = F/k_{\mathrm{trap}} = 6 / 0.05 = 120\,\mathrm{nm}$。
+  \item 拉动 $20\,\mathrm{nm}$ 所储能量仅约 $2.4\,\kBT$，与热能同量级！事实上，无外力时微球因热运动产生的均方位移为 $\langle x^2 \rangle = \kBT/k_{\mathrm{trap}} = 4.1/0.05 = 82\,\mathrm{nm}^2$，均方根抖动高达 $\sqrt{82} \approx 9.1\,\mathrm{nm}$。因此单分子光镊实验中热涨落绝不能忽略。
+\end{enumerate}
+\textbf{练习 6.3}：
+\begin{enumerate}[label=(\alph*)]
+  \item 由能量均分定理，$k_{\mathrm{trap}} = \kBT / \langle x^2 \rangle = 4.1\,\mathrm{pN\cdot nm} / (5\,\mathrm{nm})^2 = 0.164\,\mathrm{pN/nm} \approx 0.16\,\mathrm{pN/nm}$。
+  \item $F = k_{\mathrm{trap}} x = 0.164 \times 30 \approx 4.9\,\mathrm{pN}$。
+  \item 因 $\sqrt{\langle x^2 \rangle} = \sqrt{\kBT / k_{\mathrm{trap}}} \propto k_{\mathrm{trap}}^{-1/2}$，刚度加倍后，均方根涨落缩小为原来的 $1/\sqrt{2}$，即 $5 / \sqrt{2} \approx 3.5\,\mathrm{nm}$。
+\end{enumerate}
+\takeaway 能量均分校准 $k = \kBT/\langle x^2 \rangle$ 将微观热噪声转化为高精度标尺；同时请记住方差 $\langle x^2 \rangle \propto T/k$，标准差（均方根位移）$\propto \sqrt{T/k}$。
+\end{examplebox}
+
+\begin{examplebox}[HW3 Optional O1：化学键是一根极硬的弹簧（PBoC Problem 5.3）]
+\prob （作业 HW3 Optional O1）考虑一个 $\mathrm{C\text{-}C}$ 共价键：键能 $E \approx 150\,\kBT$，平衡键长 $r_0 \approx 0.15\,\mathrm{nm}$。已知 $1\,\mathrm{u} = 1.66 \times 10^{-27}\,\mathrm{kg}$，$\kBT = 4.1 \times 10^{-21}\,\mathrm{J}$。
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{量纲分析}：仅用能量 $E$、长度 $r_0$ 与质量 $m$，构造一个量纲为 $1/\text{时间}$ 的物理量，并代入碳原子质量 $m = 12\,\mathrm{u}$ 估算其数值。
+  \item \textbf{Lennard-Jones 势模型}：$V(r) = a/r^{12} - b/r^6$。分步完成：(i) 令 $V'(r_0) = 0$，用 $a$ 和 $r_0$ 表示 $b$；(ii) 令势阱深度 $V(r_0) = -E$，求出 $a$ 和 $b$；(iii) 证明平衡点处的有效劲度系数 $k = V''(r_0) = 72E/r_0^2$，并换算为 $\mathrm{N/m}$；(iv) 用两个碳原子的约化质量 $\mu = 6\,\mathrm{u}$ 计算角频率 $\omega = \sqrt{k/\mu}$ 与振动周期 $T_{\mathrm{osc}} = 2\pi/\omega$。
+  \item \textbf{分子动力学模拟时间步长}：全原子蛋白质模拟每个最快振动周期通常需要约 10 个时间步。求所需时间步长 $\Delta t$，并计算模拟 $1\,\mu\mathrm{s}$ 需要多少时间步？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 因 $[E] = ML^2 T^{-2}$，故 $[E/(m r_0^2)] = T^{-2}$，具有逆时间量纲的组合为 $\sqrt{E/(m r_0^2)}$。代入
+  \begin{gather*}
+    E = 150 \times 4.1 \times 10^{-21}\,\mathrm{J} = 6.15 \times 10^{-19}\,\mathrm{J}, \qquad
+    r_0 = 1.5 \times 10^{-10}\,\mathrm{m}, \\
+    m = 12 \times 1.66 \times 10^{-27}\,\mathrm{kg} = 1.992 \times 10^{-26}\,\mathrm{kg},
+  \end{gather*}
+  得特征频率量级：
+  \[
+    \sqrt{\frac{E}{m r_0^2}}
+    = \sqrt{\frac{6.15 \times 10^{-19}}{(1.992 \times 10^{-26})(1.5 \times 10^{-10})^2}}
+    \approx 3.70 \times 10^{13}\,\mathrm{s}^{-1}.
+  \]
+  \item \textbf{Lennard-Jones 势的二阶泰勒展开}：
+  \begin{enumerate}[label=(\roman*)]
+    \item 求一阶导数并令其为零：
+    \[
+      V'(r) = -\frac{12a}{r^{13}} + \frac{6b}{r^7}, \qquad
+      V'(r_0) = 0 \implies b = \frac{2a}{r_0^6}.
+    \]
+    \item 代入 $V(r_0) = -E$：
+    \[
+      -E = \frac{a}{r_0^{12}} - \frac{2a}{r_0^{12}} = -\frac{a}{r_0^{12}}
+      \implies a = E r_0^{12}, \qquad b = 2 E r_0^6.
+    \]
+    \item 求二阶导数得势阱底部曲率：
+    \[
+      V''(r) = \frac{156a}{r^{14}} - \frac{42b}{r^8}, \qquad
+      k = V''(r_0) = \frac{156 E}{r_0^2} - \frac{84 E}{r_0^2} = \frac{72 E}{r_0^2}.
+    \]
+    代入数值：
+    \[
+      k = \frac{72 \times 6.15 \times 10^{-19}\,\mathrm{J}}{(1.5 \times 10^{-10}\,\mathrm{m})^2}
+      = 1.968 \times 10^3\,\mathrm{N/m}.
+    \]
+    \item 两碳原子相对振动的约化质量 $\mu = \dfrac{m_1 m_2}{m_1 + m_2} = 6\,\mathrm{u} = 9.96 \times 10^{-27}\,\mathrm{kg}$，故
+    \[
+      \omega = \sqrt{\frac{k}{\mu}}
+      = \sqrt{\frac{1.968 \times 10^3}{9.96 \times 10^{-27}}}
+      \approx 4.45 \times 10^{14}\,\mathrm{rad/s}, \qquad
+      T_{\mathrm{osc}} = \frac{2\pi}{\omega} \approx 1.41 \times 10^{-14}\,\mathrm{s} = 14.1\,\mathrm{fs}.
+    \]
+  \end{enumerate}
+  \item 取 $\Delta t \approx T_{\mathrm{osc}}/10 \approx 1.4\,\mathrm{fs}$（实际全原子 MD 常约束 $\mathrm{C\text{-}H}$ 键后取 $1\text{--}2\,\mathrm{fs}$）。模拟 $1\,\mu\mathrm{s} = 10^{-6}\,\mathrm{s}$ 所需的步数为：
+  \[
+    N_{\mathrm{steps}} = \frac{10^{-6}\,\mathrm{s}}{1.41 \times 10^{-15}\,\mathrm{s}} \approx 7.1 \times 10^8 \text{ 步（约 7 亿步）}.
+  \]
+\end{enumerate}
+\takeaway 这一精妙的推导同时串联了三大核心思想：(1) 任何势阱底部均可二次展开为弹簧；(2) 共价键高达 $2000\,\mathrm{N/m}$ 的刚度决定了其飞秒（$\mathrm{fs}$）级振动周期；(3) 这正是时间尺度分离的另一面——极快的原子键振动严格卡死了全原子分子动力学模拟的时间步长瓶颈！
+\end{examplebox}
+
+\FloatBarrier
+\section[熵即计数：DNA 格点模型与斯特林近似 {[○拓展]}]{熵即计数：DNA 格点模型与斯特林近似\optread[深入推导·理解思想]}
+\label{sec:ch06_lattice_entropy}
+
+前文在定性上说明了 $S = \kB \ln W$，现在我们把计数工具应用到分子生物学中最具代表性的\term{格点模型}{lattice model}中。这个模型不仅是本章的基石，也将在第\,\ref{ch:boltzmann}\,章推导出化学势 $\mu(c)$ 与配体结合曲线。
+
+\subsection{蛋白质在 DNA 上的排列计数与斯特林近似}
+
+设一段 DNA 拥有 $\Omega$ 个等价的非特异性结合位点，现有 $N$ 个全同蛋白质分子结合上去，每个位点至多容纳一个蛋白质，且所有排列具有相同能量。从 $\Omega$ 个位点中选出 $N$ 个放置全同蛋白质，其排列数（多重度）为二项式系数：
+\begin{equation}
+  W(N; \Omega) = \binom{\Omega}{N} = \frac{\Omega!}{N! (\Omega - N)!}.
+  \label{eq:ch06_binomial_W}
+\end{equation}
+分子 $\Omega!/(\Omega-N)!$ 表示依次安放 $N$ 个带编号蛋白质的方案数；由于蛋白质是全同不可分辨的，互换它们的编号给出完全相同的微观态，故须除以 $N!$。例如大肠杆菌基因组约有 $\Omega \approx 5 \times 10^6$ 个非特异性位点，仅仅 $N = 10$ 个 Lac 阻遏蛋白分子就拥有 $W \approx 3 \times 10^{60}$ 种排列方式！
+
+为了对庞大的阶乘取对数并转化为可微分的光滑函数，我们使用\term{斯特林近似}{Stirling's approximation}：
+\begin{derivation}[斯特林近似与格点混合熵的严格推导]
+\textbf{第一步：斯特林近似}。将 $\ln N! = \sum_{n=1}^{N} \ln n$ 近似为连续积分：
+\begin{equation}
+  \ln N! \approx \int_1^N \ln x\,\dd x = \big[x\ln x - x\big]_1^N \approx N\ln N - N.
+  \label{eq:ch06_stirling}
+\end{equation}
+（更高阶精度包含修正项 $\frac{1}{2}\ln(2\pi N)$。即使仅取首两项，$N=10$ 时相对误差约 $14\%$，$N=100$ 时降至 $0.9\%$，对宏观粒子数误差可忽略。）
+\par\smallskip
+\textbf{第二步：格点模型混合熵}。将式~\eqref{eq:ch06_stirling} 代入 $S = \kB \ln W = \kB[\ln \Omega! - \ln N! - \ln(\Omega - N)!]$：
+\begin{align*}
+  \frac{S}{\kB}
+  &\approx (\Omega \ln \Omega - \Omega) - (N \ln N - N) - \big[(\Omega - N)\ln(\Omega - N) - (\Omega - N)\big] \\
+  &= \Omega \ln \Omega - N \ln N - (\Omega - N)\ln(\Omega - N).
+\end{align*}
+注意到所有线性项 $-\Omega + N + (\Omega - N) = 0$ 精确抵消！引入位点\term{占据分数}{fractional occupancy} $c = N/\Omega \in [0, 1]$，将 $\Omega \ln \Omega$ 拆写为 $N \ln \Omega + (\Omega - N)\ln \Omega$ 并合并对数项，即得：
+\begin{equation}
+  S(c) = -\kB \Omega \big[ c \ln c + (1 - c)\ln(1 - c) \big].
+  \label{eq:ch06_lattice_entropy}
+\end{equation}
+\end{derivation}
+
+\pbfig[0.82\linewidth]{figures/L06/L06_p51_f17.png}{格点模型的多重度分布与单位位点熵。左：$\Omega = 20$ 时多重度 $W(N)$ 在半填充 $N=10$ 处达到极大值 $184\,756$；右：精确计算的 $S/(\Omega\kB)$（$\Omega=20$ 与 $\Omega=200$）随 $\Omega$ 增大迅速收敛到斯特林近似普适曲线 $-[c\ln c + (1-c)\ln(1-c)]$，峰值在 $c=1/2$ 处取 $\ln 2 \approx 0.693$。}{fig:ch06_stirling_entropy}
+
+式~\eqref{eq:ch06_lattice_entropy} 是整个统计物理与信息论中最具普适性的形式之一（图~\ref{fig:ch06_stirling_entropy}）：它在全空（$c=0$）和全满（$c=1$）处均为零（只有唯一一种排列），在半满（$c=1/2$）处达到极大值 $S/\Omega = \kB \ln 2$。凡是二元选择问题（占据/空闲、结合/游离、开态/闭态），都会反复出现这一熵函数。
+
+\subsection{稀溶液极限：$\ln c$ 的微观起源}
+
+在细胞内的典型溶液或 DNA 结合场景中，绝大多数格点都是空置的，即处于\term{稀极限}{dilute limit} $c = N/\Omega \ll 1$。利用泰勒展开 $\ln(1 - c) \approx -c$，有 $(1-c)\ln(1-c) \approx -c$，代入式~\eqref{eq:ch06_lattice_entropy} 即得：
+\begin{equation}
+  S \approx -\kB \Omega \big( c\ln c - c \big) = -\kB N (\ln c - 1).
+  \label{eq:ch06_dilute_entropy}
+\end{equation}
+每个分子所分摊的平动/混合熵约为 $-\kB \ln c$（因为 $c < 1$，所以 $-\ln c > 0$）：\textbf{溶液越稀，每个分子可探索的格点越多，平动熵越高}。将浓度稀释 $10$ 倍，每个分子获得的熵为 $\kB \ln 10 \approx 2.3\,\kB$。这正是下一章化学势 $\mu = \mu_0 + \kBT \ln(c/c_0)$ 以及化学中一切 $\ln(\text{浓度})$ 项的纯粹统计来源！
+
+\begin{examplebox}[课堂练习 6.4：格点计数、斯特林近似与混合熵（L6 Ex 1.4）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 一段 DNA 有 $\Omega = 6$ 个结合位点，结合了 $N = 3$ 个全同蛋白。共有多少种排列方式？$S/\kB$ 为多少？
+  \item 用斯特林近似 $\ln N! \approx N\ln N - N$ 估算 $\Omega = 100, N = 50$ 时的 $\ln W$，并与精确值 $\ln W = 66.8$ 比较误差来源。
+  \item 用公式 $S/(\Omega\kB) = -[c\ln c + (1-c)\ln(1-c)]$ 计算 $c = 0.5$ 与 $c = 0.1$ 时的每格点无量纲熵。
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item $W = \dbinom{6}{3} = \dfrac{6!}{3!\,3!} = 20$，故 $S/\kB = \ln 20 \approx 3.00$。
+  \item 斯特林估算：
+  \[
+    \ln W \approx (100\ln 100 - 100) - 2(50\ln 50 - 50) = 100\ln\frac{100}{50} = 100\ln 2 \approx 69.3.
+  \]
+  相比精确值 $66.8$ 偏高约 $3.7\%$（约 $4\%$）。若计入斯特林下一阶修正项 $+\frac{1}{2}\ln(2\pi N)$，修正量为
+  \[
+    \frac{1}{2}\ln(200\pi) - 2 \cdot \frac{1}{2}\ln(100\pi) = \frac{1}{2}\ln\frac{2}{100\pi} \approx -2.53,
+  \]
+  修正后 $69.31 - 2.53 \approx 66.78 \approx 66.8$，与精确值高度吻合！
+  \item 当 $c = 0.5$ 时：$S/(\Omega\kB) = -2 \times 0.5\ln 0.5 = \ln 2 \approx 0.693$；
+  当 $c = 0.1$ 时：$S/(\Omega\kB) = -(0.1\ln 0.1 + 0.9\ln 0.9) = 0.2303 + 0.0948 \approx 0.325$。
+\end{enumerate}
+\takeaway 熟练掌握 $W = \binom{\Omega}{N}$ 与式~\eqref{eq:ch06_lattice_entropy}；记住 $\ln 2 \approx 0.693$ 与 $\ln 10 \approx 2.303$ 这两个高频对数值。
+\end{examplebox}
+
+\FloatBarrier
+\section[自由能的定量实战：能量与熵的博弈 {[★必会]}]{自由能的定量实战：能量与熵的博弈\mustknow[必会·方法2]}
+\label{sec:ch06_free_energy_competition}
+
+在进入多粒子格点自由能求导之前，我们先用一个极其清晰的\textbf{单分子格点吸附模型}直击“能量收益补偿熵损失”的本质。
+
+\begin{examplebox}[总复习经典例题：能量与熵的竞争——表面 2 格点 vs 溶液 8 格点吸附模型]
+\prob 考虑单个分子在固体表面与溶液之间的格点吸附模型：表面有 $2$ 个等价格点，每个格点能量为 $-u$（$u > 0$）；溶液中有 $8$ 个等价格点，每个格点能量为 $0$。分子每次只占据一个格点。
+\begin{enumerate}[label=(\alph*)]
+  \item 写出表面宏观态与溶液宏观态的总统计权重 $w_s$、$w_b$，并求分子占据表面的平衡概率 $p_s$。
+  \item 分析低温极限（$u \gg \kBT$）与高温极限（$u \ll \kBT$）下 $p_s$ 的渐近值。
+  \item 求表面与溶液两类状态等概率（$p_s = 1/2$）时的吸附能阈值 $u$，并从熵损失与能量收益的角度说明其物理意义。
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 同一类宏观态中的各个格点对应互斥的微观态，因此统计权重直接相加：
+  \[
+    w_s = 2\,\ee^{u/(\kBT)}, \qquad w_b = 8 \times \ee^{0} = 8.
+  \]
+  归一化即得表面占据概率：
+  \[
+    p_s = \frac{w_s}{w_s + w_b} = \frac{2\,\ee^{u/(\kBT)}}{2\,\ee^{u/(\kBT)} + 8} = \frac{1}{1 + 4\,\ee^{-u/(\kBT)}}.
+  \]
+  \item 低温极限（$u/(\kBT) \to +\infty$）：$\ee^{-u/(\kBT)} \to 0$，能量优势主导，$p_s \to 1$；高温极限（$u/(\kBT) \to 0$）：$\ee^{-u/(\kBT)} \to 1$，全部 $10$ 个格点近似等概率出现，$p_s \to \dfrac{1}{1+4} = \dfrac{2}{10} = 0.2$。
+  \item 两类状态等概率（$p_s = 1/2$）等价于总权重相等 $w_s = w_b$，即 $4\,\ee^{-u/(\kBT)} = 1$，解得：
+  \[
+    u = \kBT \ln 4 \approx 1.39\,\kBT.
+  \]
+  \textbf{物理意义}：分子从 $8$ 个溶液格点转入 $2$ 个表面格点时，微观态多重度缩减为原来的 $1/4$，损失了 $\Delta S = \kB\ln(2/8) = -\kB\ln 4$ 的构型熵；吸附提供的能量收益 $u$ 必须刚好补偿这一熵损失（$u = T|\Delta S| = \kBT\ln 4$），表面与溶液两类宏观态才能势均力敌。
+\end{enumerate}
+\takeaway 同一宏观态包含的等价互斥微观态权重直接相加（多重性）；写两态比值时，先写出 $r = w_s/w_b = \frac{1}{4}\ee^{u/(\kBT)}$ 再归一化 $p_s = r/(1+r)$，既不容易丢系数，又能一眼看清 $\Delta F = -u + \kBT\ln 4$ 的能量--熵竞争结构！
+\end{examplebox}
+
+现在把能量和熵放到同一个多粒子舞台上。设 $\Omega$ 个等价结合位点中有比例 $c = N/\Omega$ 被占据，在固定外界溶液储库条件下，每占据一个位点的有效能量代价（已计入将分子从溶液移出的代价，下一章将显式拆解）为 $\varepsilon$。那么系统的总能量为 $E = \Omega c \varepsilon$（若 $\varepsilon < 0$，能量希望 $c \to 1$ 全部占满），而构型熵为式~\eqref{eq:ch06_lattice_entropy}（熵希望 $c \to 1/2$ 半满）。
+
+\begin{derivation}[由极小化格点自由能导出费米型占据分数 $c^*$]
+单位格点的有效自由能为：
+\begin{equation}
+  \frac{F(c)}{\Omega} = c\varepsilon + \kBT\big[c\ln c + (1-c)\ln(1-c)\big].
+  \label{eq:ch06_lattice_free_energy}
+\end{equation}
+为求平衡占据分数 $c^*$，对 $c$ 求一阶导数并令其为零：
+\[
+  \frac{\dd (F/\Omega)}{\dd c} = \varepsilon + \kBT\big[(\ln c + 1) - (\ln(1-c) + 1)\big]
+  = \varepsilon + \kBT \ln\frac{c}{1 - c} = 0.
+\]
+移项求解即得：
+\begin{equation}
+  \frac{c^*}{1 - c^*} = \ee^{-\varepsilon / \kBT}
+  \quad\Longleftrightarrow\quad
+  c^* = \frac{1}{1 + \ee^{\varepsilon / \kBT}}.
+  \label{eq:ch06_fermi_occupancy}
+\end{equation}
+进一步检查二阶导数：$\dfrac{\dd^2 (F/\Omega)}{\dd c^2} = \kBT\left(\dfrac{1}{c} + \dfrac{1}{1-c}\right) > 0$，确证 $c^*$ 必然是全局极小值。
+\end{derivation}
+
+\pbfig[0.82\linewidth]{figures/L06/L06_p59_f20.png}{能量 $E/\Omega$（蓝线）与熵项 $-TS/\Omega$（绿线）的竞争共同决定自由能 $F/\Omega$（红线）的极小值位置 $c^*$。左：结合能较强（$\varepsilon = -2\,\kBT$）时能量占优势，平衡占据率达 $88\%$；右：结合能较弱（$\varepsilon = -0.5\,\kBT$）时熵拉力显著，极小值向半填充 $0.5$ 回撤至 $62\%$。}{fig:ch06_energy_vs_entropy}
+
+图~\ref{fig:ch06_energy_vs_entropy} 直观地展示了 $F = E - TS$ 的妥协机制：即便 $\varepsilon < 0$ 使结合在能量上有利，只要 $T > 0$，由于 $c \to 1$ 附近 $\ln(1-c) \to -\infty$，完全填满会损失无穷大的边际熵，因此平衡占据率 $c^*$ 永远严格小于 $1$。同时，请留意式~\eqref{eq:ch06_fermi_occupancy} 左边的比值 $c^*/(1-c^*) = \ee^{-\varepsilon/\kBT}$——\textbf{占据态与空置态的概率之比恰好是一个玻尔兹曼因子}，这直接预告了下一章的玻尔兹曼分布！
+
+在化学反应中，同样的逻辑给出沿反应进度 $\xi$ 变化的吉布斯自由能曲线 $G(\xi)$：$\Delta G < 0$ 时反应正向自发进行，$\Delta G > 0$ 时逆向进行，而化学平衡点位于曲线谷底 $\Delta G = 0$（而非反应物完全耗尽的终点）。更一般地，如果空间各处热力学势不均匀（温度梯度、浓度梯度或化学势梯度 $\dd\mu/\dd x \neq 0$），系统就会产生宏观通量（热流、菲克扩散流 $J \propto -\dd\mu/\dd x$）来抹平梯度；而活细胞恰恰通过消耗代谢能量主动维持跨膜离子梯度和远非平衡的 $[\mathrm{ATP}]/[\mathrm{ADP}]$ 比例，作为驱动生命活动的“能量电池”。
+
+\begin{examplebox}[课堂练习 6.5：谁赢得这场拔河？（L6 Ex 1.5）]
+\prob 已知平衡占据分数 $c^* = \dfrac{1}{1 + \ee^{\varepsilon/\kBT}}$。
+\begin{enumerate}[label=(\alph*)]
+  \item 计算 $\varepsilon = -5\,\kBT, -2\,\kBT, 0, +2\,\kBT$ 对应的 $c^*$。
+  \item 当 $\varepsilon = 0$ 时能量不起任何作用，为什么此时 $c^* = 1/2$？
+  \item 保持 $\varepsilon = -1.2\,\mathrm{kcal/mol}$ 不变，将温度从 $300\,\mathrm{K}$ 升高到 $360\,\mathrm{K}$，$c^*$ 上升还是下降？请定量验证并解释物理原因。
+  \item 描述 $c^*$ 随 $\varepsilon/\kBT$ 变化的曲线形状，它与本课程前后哪些曲线同形？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 代入公式：
+  \begin{itemize}
+    \item $\varepsilon = -5\,\kBT$：$c^* = (1 + \ee^{-5})^{-1} = (1 + 0.00674)^{-1} \approx 0.993$；
+    \item $\varepsilon = -2\,\kBT$：$c^* = (1 + \ee^{-2})^{-1} \approx 0.881$；
+    \item $\varepsilon = 0$：$c^* = (1 + 1)^{-1} = 0.500$；
+    \item $\varepsilon = +2\,\kBT$：$c^* = (1 + \ee^{2})^{-1} \approx 0.119$。
+  \end{itemize}
+  \item 当 $\varepsilon = 0$ 时，自由能退化为 $F = -TS$。极小化 $F$ 等价于极大化构型熵 $S$，而格点排列数在半满 $c = 1/2$ 时最大，故 $c^* = 1/2$。
+  \item 室温 $300\,\mathrm{K}$ 时 $RT \approx 0.596\,\mathrm{kcal/mol}$，$\varepsilon/\kBT \approx -2.01$，$c^* \approx 0.882$；升温至 $360\,\mathrm{K}$ 时 $RT \approx 0.715\,\mathrm{kcal/mol}$，$\varepsilon/\kBT \approx -1.68$，$c^* \approx 0.843$。\textbf{$c^*$ 下降}：升高温度放大了 $F = E - TS$ 中熵项的权重，把占据率从高占据态拉向熵最大的半填充 $1/2$。
+  \item $c^*(\varepsilon/\kBT)$ 是一条从 $1$ 平滑下降到 $0$、在 $\varepsilon = 0$ 处穿过 $1/2$ 的\textbf{S 型曲线}（Sigmoid / 费米函数）。这与第\,3\,章的两态蛋白质热折叠曲线、第\,\ref{ch:boltzmann}\,章对数浓度坐标下的单点结合曲线以及第\,\ref{ch:two_state}\,章的离子通道开放概率曲线在数学上完全同形。
+\end{enumerate}
+\takeaway 记住 $\varepsilon = -2\,\kBT \to 88\%$、$\varepsilon = -5\,\kBT \to 99.3\%$ 的快速量级感，以及升温总把两态占据率推向 $1/2$ 的普遍规律。
+\end{examplebox}
+
+\FloatBarrier
+\section[熵力与同一原理的生物物理巡礼 {[○拓展]}]{熵力与同一原理的生物物理巡礼\optread}
+\label{sec:ch06_entropic_forces}
+
+在经典力学中，力来自势能梯度 $f = -\partial E/\partial x$。但在恒温热浴中，广义热力学力来自\textbf{自由能梯度}：
+\begin{equation}
+  f = -\left(\frac{\partial F}{\partial x}\right)_T = -\left(\frac{\partial E}{\partial x}\right)_T + T\left(\frac{\partial S}{\partial x}\right)_T.
+  \label{eq:ch06_entropic_force_def}
+\end{equation}
+哪怕相互作用内能完全不随坐标 $x$ 变化（$\partial E/\partial x = 0$），只要改变 $x$ 会减少系统的微观态数目（$\partial S/\partial x < 0$），系统就会产生一个抵抗该形变的宏观测得力 $f_{\mathrm{entropic}} = T(\partial S/\partial x)_T$，称为\term{熵力}{entropic force}。熵力不是假想的“虚力”，它能拉弯光镊、压迫细胞壁、推动蛋白质折叠和驱动大分子组装。
+
+\subsection[四大典型熵力机制 {[○拓展]}]{四大典型熵力机制\optread}
+
+\subsubsection{1. 高分子与 DNA 的熵弹性（一维自由连接链）}
+
+为什么拉长一根橡皮筋或一条长链双链 DNA（如光镊单分子拉伸实验所测）需要施加持续的拉力，即使在低力区并没有拉长任何共价键？因为卷曲状态的构象数目远远多于伸直状态！
+
+\begin{derivation}[一维自由连接高分子链（FJC）的熵弹性定律]
+考虑一条由 $N$ 段长度为 $a$ 的刚性链节组成的一维自由连接链，每段链节可等能量地朝右（$+$，共 $N_+$ 段）或朝左（$-$，共 $N_- = N - N_+$ 段）取向，总内能 $E = 0$。链的端到端距离为 $L = (N_+ - N_-)a$，于是
+\[
+  N_+ = \frac{N + L/a}{2}, \qquad N_- = \frac{N - L/a}{2}.
+\]
+该宏观伸长量 $L$ 对应的构象多重度为 $W(L) = \dfrac{N!}{N_+! N_-!}$。令 $c = N_+/N = \frac{1}{2}(1 + L/Na)$，直接套用式~\eqref{eq:ch06_lattice_entropy} 的斯特林熵公式，得链的自由能 $F(L) = -T S(L)$：
+\[
+  F(L) = N\kBT \left[ \frac{1 + L/Na}{2}\ln\frac{1 + L/Na}{2} + \frac{1 - L/Na}{2}\ln\frac{1 - L/Na}{2} \right].
+\]
+将链拉长至 $L$ 所需施加的外拉力为 $f_{\mathrm{ext}} = \left(\dfrac{\partial F}{\partial L}\right)_T$：
+\begin{equation}
+  f_{\mathrm{ext}} = \frac{\kBT}{2a}\ln\frac{1 + L/(Na)}{1 - L/(Na)}
+  = \frac{\kBT}{a}\operatorname{arctanh}\!\left(\frac{L}{Na}\right)
+  \quad\Longleftrightarrow\quad
+  L(f_{\mathrm{ext}}) = N a \tanh\!\left(\frac{f_{\mathrm{ext}} a}{\kBT}\right).
+  \label{eq:ch06_1d_fjc}
+\end{equation}
+在微小伸长极限（$L \ll Na$）下，展开 $\operatorname{arctanh}(u) \approx u$，得到\textbf{胡克定律形式的熵弹簧}：
+\begin{equation}
+  f_{\mathrm{ext}} \approx \left(\frac{\kBT}{N a^2}\right) L, \qquad k_{\mathrm{entropic}} = \frac{\kBT}{N a^2}.
+  \label{eq:ch06_entropic_spring}
+\end{equation}
+（在三维自由连接链中，几何投影使劲度系数变为 $k_{\mathrm{3D}} = 3\kBT/(N a^2)$。）注意其最惊人的推论：\textbf{熵弹簧的刚度正比于绝对温度 $T$}！加热一根绷紧的橡皮筋，它会回缩变硬而非变软，这是熵弹性区别于普通金属键能弹性的铁证。
+\end{derivation}
+
+\subsubsection{2. 疏水效应（Hydrophobic Effect）}
+
+油滴与水为何自动分层？蛋白质的非极性侧链为何自发埋藏到折叠核心，脂质双分子层为何在水中自发闭合形成细胞膜？这同样并非因为油分子之间存在某种超强的“亲油吸引力”，而是水的氢键网络熵在幕后推动！
+
+\pbfig[0.64\linewidth]{figures/L06/L06_p70_f26.png}{体相水中单个水分子的四面体氢键取向计数（改编自 PBoC 第\,2\,版图\,5.28，原据 Dill \& Bromberg 2011）。正四面体有 4 个顶点，水分子的两个氢键供体指向其中任意 2 个顶点，共有 $\binom{4}{2} = 6$ 种等价氢键取向。}{fig:ch06_hydrophobic_water}
+
+如图~\ref{fig:ch06_hydrophobic_water} 所示，在四面体配位模型中，体相水中的每个水分子可将两根 $\mathrm{O\text{-}H}$ 键指向 4 个四面体方向中的任意 2 个，共有 $\binom{4}{2} = 6$ 种氢键取向方式。然而，一旦该水分子紧邻一个无法形成氢键的非极性（疏水）溶质表面，至少有 1 个四面体方向被油性分子阻断，剩下的 3 个方向中只能选出 $\binom{3}{2} = 3$ 种不浪费氢键的取向！于是，处于疏水溶质第一水合层的每个水分子都遭受了熵损失：
+\begin{equation}
+  \Delta S_{\text{per water}} = \kB \ln 3 - \kB \ln 6 = -\kB \ln 2,
+  \qquad
+  \Delta F_{\mathrm{hyd}} \approx n\,\kBT \ln 2,
+  \label{eq:ch06_hydrophobic_cost}
+\end{equation}
+其中 $n$ 是接触疏水表面的受限水分子总数（正比于疏水暴露表面积）。当两个油滴或两条蛋白质的疏水斑块合并在一起时，暴露给水的总表面积减小，大量受限水分子被“解放”回体相，恢复全部 6 种取向，水合熵大幅增加，总自由能下降——这就表现为疏水基团之间强大的有效吸引力。
+
+\subsubsection{3. 渗透压与排空力（Osmotic Pressure \& Depletion Force）}
+
+另外两种在拥挤细胞质中无处不在的熵力同样源于构型计数：
+\begin{itemize}
+  \item \term{渗透压}{osmotic pressure}：用只允许水分子通过、阻挡溶质大分子的半透膜隔开纯水与浓度为 $c$ 的溶液。溶质稀释带来的混合熵使水倾向于向溶液侧净流入；为维持平衡，溶液侧必须建立高出纯水侧的静水压 $\Pi = c\kBT$（范特霍夫定律，第\,\ref{ch:boltzmann}\,章将由化学势相等严格推导）。细胞内约 $100\,\mathrm{mM}$ 溶质即可产生数个大气压的膨胀压，直接决定细菌细胞壁与机械敏感通道（第\,\ref{ch:two_state}\,章）的演化设计。
+  \item \term{排空力}{depletion force}（Asakura--Oosawa 效应）：细胞质中挤满了大量小分子与大分子拥挤剂（crowders，半径 $r$）。由于空间位阻，每个大球（如蛋白质复合物或细胞器，半径 $R$）周围存在一层厚 $r$ 的“排空区”，拥挤剂质心无法进入。当两个大球相互靠拢时，它们的排空区发生重叠，从而把重叠体积 $\Delta V_{\mathrm{overlap}}$ 释放给拥挤剂自由运动！拥挤剂平动熵增加 $\Delta S \approx \kB c_{\mathrm{crowder}} \Delta V_{\mathrm{overlap}}$，等效于在两个大球之间产生幅度为 $\Delta F \approx -\kBT c_{\mathrm{crowder}} \Delta V_{\mathrm{overlap}}$ 的纯熵吸引作用，推动细胞内大分子复合物与无膜细胞器的组装。
+\end{itemize}
+
+\subsection[物理生物学巡礼：同一套平衡态思想的五个经典应用 {[○拓展]}]{物理生物学巡礼：同一套平衡态思想的五个经典应用\optread}
+
+纵观 PBoC 第\,5\,章的众多实例，尽管生物系统千差万别，其背后的物理骨架完全一致。读者在分析任何新系统时，只需连续追问三个问题：\textbf{哪一条概念？极小化（或计数）了什么？实验上测什么？}
+\begin{enumerate}
+  \item \textbf{快过程先达平衡——氨基酸酸碱滴定}：质子与甘氨酸羧基/氨基的结合解离在微秒以内完成，因此在任何 $\mathrm{pH}$ 测量下都精确处于平衡，其电荷滴定曲线就是两个彼此分离的 S 型占据函数 $c^*$ 的叠加。
+  \item \textbf{势阱极小值即弹簧——宏观梁的杨氏模量}：固体由无数处于势阱底部的原子键弹簧串并联构成，宏观弹性模量 $E_{\mathrm{Young}} \sim k/a_0$ 直接联系微观键刚度 $k = U''(r_0)$ 与原子间距 $a_0$。
+  \item \textbf{几何形状是自由能极小值——红细胞形态演化}：在固定细胞膜面积与体积约束下，极小化双层膜的弯曲弹性能并调节内外叶面积差，即可定量再现真实红细胞从杯形（stomatocyte）、双凹盘形（discocyte）到棘刺形（echinocyte）的完整形态序列。
+  \item \textbf{熵能产生力——疏水效应与油水相分离}：无需油-油直接吸引，仅凭释放受限水分子的取向熵即可驱动蛋白质核心塌缩与脂双层组装。
+  \item \textbf{自由能降落驱动代谢通量——糖酵解通路}（图~\ref{fig:ch06_glycolysis}）：从葡萄糖到丙酮酸的 10 步反应中，大多数步骤的细胞内实际自由能差 $\Delta G \approx 0$（处于近平衡态，方向可逆），但有 3 个关键激酶步骤出现陡峭的 $\Delta G \ll 0$ 瀑布式跌落（实质不可逆），正是这些自由能降落整体驱动了单向代谢通量与 ATP 净产出——\textbf{局域近平衡，全局非平衡稳态}的完美写照。
+\end{enumerate}
+
+\pbfig[0.62\linewidth]{figures/L06/L06_p72_f28.png}{糖酵解十步反应在细胞实际浓度下的自由能剖面（改编自 PBoC 第\,2\,版图\,5.5B，原据 Mathews 等 2000）。大多数中间步骤近乎平坦（$\Delta G \approx 0$，局域接近平衡），而己糖激酶、磷酸果糖激酶与丙酮酸激酶三步出现剧烈自由能下降，锁定整体反应方向并驱动非平衡稳态通量。}{fig:ch06_glycolysis}
+
+\begin{chaptersummary}[第\,6\,章核心脉络与考前自查]
+\begin{itemize}
+  \item \textbf{能量标尺}：$\kBT \approx 4.1\,\mathrm{pN\cdot nm} \approx 0.6\,\mathrm{kcal/mol} \approx 2.5\,\mathrm{kJ/mol} \approx 25\,\mathrm{meV}$；纳米尺度的生物大分子处在确定性力与热噪声交汇的窗口。
+  \item \textbf{平衡与稳态}：平衡态无净通量、无需供能；活细胞整体是 NESS，但依靠\textbf{时间尺度分离}，快于环境变化的局部子过程可作准平衡处理。
+  \item \textbf{熵、温度与自由能}：$S = \kB \ln W$；孤立系统 $\Delta S \ge 0$；$1/T = (\partial S/\partial E)_{V,N}$；恒温热浴中极小化 $F = E - TS$（恒压为 $G = H - TS$），等价于复合孤立系统的总熵最大化。
+  \item \textbf{谐振子与光镊}：势阱极小点 $U'=0, U''=k>0$ 局部均为弹簧；光镊在恒力下偏移 $x_{\mathrm{eq}} = F/k$，且凭热涨落均分定理 $\langle x^2 \rangle = \kBT/k$ 实现无外力校准。
+  \item \textbf{格点计数与熵力}：由 $\binom{\Omega}{N}$ 与斯特林近似得混合熵 $S = -\kB\Omega[c\ln c + (1-c)\ln(1-c)]$；稀极限给出 $\ln c$；极小化格点自由能得 $c^* = (1+\ee^{\varepsilon/\kBT})^{-1}$；熵梯度直接产生高分子熵弹性、疏水效应、渗透压与排空力。
+\end{itemize}
+\end{chaptersummary}

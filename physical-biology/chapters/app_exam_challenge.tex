@@ -1,0 +1,762 @@
+\chapter{物理生物学导论挑战性考试样卷与详尽解析}
+\chaptersubtitle{Appendix B: Challenge Exam Sample Paper \& Complete Worked Solutions (Lectures 1--13)}
+
+\begin{chapteroverview}[本附录导览与挑战性考试特点]
+本附录完整收录南京大学《物理生物学导论》（第 1--13 讲）\textbf{挑战性考试学生样卷}的全部 6 道综合大题及原图，提供逐问严密推导、\textbf{精确读图坐标说明}、笔算近似核对，并为第 4(3) 题（滞后分岔图）与第 6(3) 题（持留菌 vs. 耐药突变体存活曲线对比图）绘制标准规范的作答示意图。
+
+与常规样卷相比，挑战性考试更侧重\textbf{从真实生物学背景自主建模、多维度尺度估算、图谱精读与物理机制深层阐释}（6 选 4，每题 25 分，满分 100 分）。全卷 6 题精准横跨全书四大板块：尺度与扩散（第 1 题）、蛋白质热力学（第 2 题）、协同变构与生理适应（第 3 题）、双稳滞后与噪声（第 4 题）、负反馈振荡与去相干（第 5 题）、以及随机表型切换与临床给药策略（第 6 题）。
+\end{chapteroverview}
+
+\begin{tcolorbox}[
+  pbboxbase,
+  colback=pbNavyLight!60!white,
+  colframe=pbNavy,
+  coltitle=white,
+  colbacktitle=pbNavy,
+  title={物理生物学导论挑战性考试（学生样卷，第 1--13 讲）\;\textbar\;原卷作答说明}
+]
+\textbf{作答说明}：全卷共 6 题，每题 25 分，选做 4 题，满分 100 分，请在答题纸上注明所选题号。须根据背景材料自行建立模型并写出推导；\textbf{读图须写出读数；作图须标明坐标轴和关键数值。}
+
+本卷计算均可笔算完成。可能用到的数值：
+\[
+\ln 2 \approx 0.7,\quad \ln 3 \approx 1.1,\quad \ln 10 \approx 2.3,\quad
+\ee \approx 2.7,\quad \ee^2 \approx 7.4,\quad \ee^3 \approx 20,
+\]
+\[
+\sqrt{2} \approx 1.4,\quad \sqrt{3} \approx 1.73,\quad \sqrt{5} \approx 2.2,\quad \sqrt{10} \approx 3.2;
+\]
+$x$ 很小时 $\ln(1+x) \approx x$，$\ee^{-x} \approx 1 - x$。中间结果可保留 $\ee$、$\ln$、根号等解析形式，估算结果保留 1--2 位有效数字。
+\end{tcolorbox}
+
+% ============================================================================
+\section{第 1 题：突触中的神经递质（估算，25 分）}
+% ============================================================================
+
+\begin{examplebox}[挑战题 1：突触中的神经递质（25 分）]
+\prob \textbf{背景}：神经元之间通过化学突触传递信号（图~\ref{fig:chal_q1}）。突触前末梢中的囊泡近似为半径 $20\,\mathrm{nm}$ 的球，内装浓度约 $100\,\mathrm{mM}$ 的谷氨酸。神经冲动到达后，囊泡与细胞膜融合，把谷氨酸释放到宽约 $20\,\mathrm{nm}$ 的突触间隙；谷氨酸扩散到对面的突触后膜，与那里的受体结合。突触后膜上受体集中的区域近似为半径 $0.2\,\upmu\mathrm{m}$ 的圆盘。谷氨酸的扩散系数约为 $D = 300\,\upmu\mathrm{m^2\cdot s^{-1}}$，受体只有一个结合位点，解离常数约为 $K_d = 0.5\,\mathrm{mM}$。已知 $N_{\mathrm{A}} \approx 6 \times 10^{23}\,\mathrm{mol^{-1}}$，$1\,\upmu\mathrm{m^3} = 10^{-15}\,\mathrm{L}$，$4\pi/3 \approx 4$。
+\begin{enumerate}
+  \item[(1)] 估算一个囊泡中谷氨酸分子的数目。（6 分）
+  \item[(2)] 用 $t \approx L^2/(2D)$ 估算谷氨酸穿过突触间隙所需的时间。从冲动到达突触前末梢到突触后出现反应约需 $0.5\,\mathrm{ms}$。扩散是不是这一延迟的主要来源？（6 分）
+  \item[(3)] 设一个囊泡释放的谷氨酸均匀分布在半径 $0.2\,\upmu\mathrm{m}$、高 $20\,\mathrm{nm}$ 的圆柱形间隙中。求谷氨酸浓度和受体的占据概率。（6 分）
+  \item[(4)] 谷氨酸会沿间隙向四周扩散。用平面内的 $\langle r^2\rangle = 4Dt$ 估算它离开半径 $0.2\,\upmu\mathrm{m}$ 区域所需的时间。若突触间隙宽 $200\,\mathrm{nm}$ 而不是 $20\,\mathrm{nm}$，（3）中的浓度和占据概率变为多少？据此说明突触间隙为什么很窄。（7 分）
+\end{enumerate}
+
+\begin{center}
+  \tcbox[colback=white,colframe=pbRule,boxrule=0.4pt,arc=2pt,boxsep=3pt]{%
+    \includegraphics[width=0.44\linewidth]{figures/exams/chal_q1_synapse.png}%
+  }
+  \captionof{figure}{挑战题 1 原图：化学突触囊泡释放与 $20\,\mathrm{nm}$ 突触间隙结构示意图。}
+  \label{fig:chal_q1}
+\end{center}
+
+\sol
+统一换算长度单位为微米（$\upmu\mathrm{m}$）：$R = 20\,\mathrm{nm} = 0.02\,\upmu\mathrm{m} = 2 \times 10^{-2}\,\upmu\mathrm{m}$，间隙宽度 $L = h = 20\,\mathrm{nm} = 0.02\,\upmu\mathrm{m}$，受体区半径 $r = 0.2\,\upmu\mathrm{m}$。
+
+\medskip
+\textbf{（1）单个囊泡中谷氨酸分子数 $N$：}
+囊泡体积为
+\[
+V_{\text{囊}} = \frac{4}{3}\pi R^3 \approx 4 \times (2 \times 10^{-2}\,\upmu\mathrm{m})^3 = 4 \times 8 \times 10^{-6}\,\upmu\mathrm{m^3} = 3.2 \times 10^{-5}\,\upmu\mathrm{m^3}.
+\]
+利用 $1\,\upmu\mathrm{m^3} = 10^{-15}\,\mathrm{L}$，换算为升：
+\[
+V_{\text{囊}} \approx 3.2 \times 10^{-20}\,\mathrm{L}.
+\]
+已知谷氨酸浓度 $c_{\text{囊}} = 100\,\mathrm{mM} = 0.1\,\mathrm{mol\cdot L^{-1}}$，故单个囊泡内的分子数为：
+\begin{align*}
+N &= c_{\text{囊}} \, V_{\text{囊}} \, N_{\mathrm{A}}
+\approx (0.1\,\mathrm{mol\cdot L^{-1}}) \times (3.2 \times 10^{-20}\,\mathrm{L}) \times (6 \times 10^{23}\,\mathrm{mol^{-1}}) \\
+&= 1920 \approx 1.9 \times 10^3 \text{（或约 }2 \times 10^3\text{ 个）}.
+\end{align*}
+（注：若用精确 $\pi = 3.1416$ 与 $N_{\mathrm{A}} = 6.022 \times 10^{23}\,\mathrm{mol^{-1}}$，得 $N \approx 2.02 \times 10^3$ 个，两者在 2 位有效数字内完全吻合。）
+
+\medskip
+\textbf{（2）跨突触间隙扩散时间与延迟来源判断：}
+代入 $L = 0.02\,\upmu\mathrm{m}$ 与 $D = 300\,\upmu\mathrm{m^2\cdot s^{-1}}$：
+\[
+t_{\text{跨}} \approx \frac{L^2}{2D} = \frac{(2 \times 10^{-2}\,\upmu\mathrm{m})^2}{2 \times 300\,\upmu\mathrm{m^2\cdot s^{-1}}}
+= \frac{4 \times 10^{-4}}{600}\,\mathrm{s}
+= \frac{2}{3} \times 10^{-6}\,\mathrm{s} \approx 0.67\,\upmu\mathrm{s} \text{（约 }0.7\,\upmu\mathrm{s}\text{）}.
+\]
+将 $t_{\text{跨}} \approx 0.67\,\upmu\mathrm{s}$ 与总突触延迟 $t_{\text{总}} \approx 0.5\,\mathrm{ms} = 500\,\upmu\mathrm{s}$ 对比：
+\[
+\frac{t_{\text{跨}}}{t_{\text{总}}} \approx \frac{0.67\,\upmu\mathrm{s}}{500\,\upmu\mathrm{s}} \approx 1.3 \times 10^{-3} \text{（仅约 }0.1\%\text{）}.
+\]
+因此，\textbf{扩散不是突触延迟的主要来源}（扩散耗时比总延迟小近三个数量级）。突触延迟主要来自突触前膜电压门控 $\mathrm{Ca}^{2+}$ 通道开放、$\mathrm{Ca}^{2+}$ 内流触发囊泡停靠融合与胞吐（exocytosis），以及突触后膜受体构象变化与通道打开等生化步骤。
+
+\medskip
+\textbf{（3）突触间隙中的谷氨酸浓度与受体占据概率：}
+\begin{itemize}
+  \item \textbf{方法一（体积比法，消去 $\pi$ 误差最小）}：谷氨酸总量守恒，释放前后浓度之比等于体积的反比：
+  \[
+  c_{\text{隙}} = c_{\text{囊}} \cdot \frac{V_{\text{囊}}}{V_{\text{柱}}}
+  = c_{\text{囊}} \cdot \frac{\frac{4}{3}\pi R^3}{\pi r^2 h}
+  = 100\,\mathrm{mM} \times \frac{\frac{4}{3}(0.02)^3}{(0.2)^2 \times 0.02}
+  = 100\,\mathrm{mM} \times \frac{4}{3} \times \left(\frac{0.02}{0.2}\right)^2
+  = \frac{4}{3}\,\mathrm{mM} \approx 1.3\,\mathrm{mM}.
+  \]
+  （\textit{方法二核对}：直接用 $V_{\text{柱}} = \pi r^2 h \approx 3.14 \times 0.04 \times 0.02\,\upmu\mathrm{m^3} \approx 2.5 \times 10^{-3}\,\upmu\mathrm{m^3} = 2.5 \times 10^{-18}\,\mathrm{L}$ 及 $N \approx 1920$，得 $c_{\text{隙}} = \frac{1920}{6\times 10^{23} \times 2.5\times 10^{-18}} \approx 1.28\,\mathrm{mM} \approx 1.3\,\mathrm{mM}$，完全一致！）
+  \item \textbf{单结合位点受体占据概率}：由 Langmuir 结合公式（$K_d = 0.5\,\mathrm{mM}$）：
+  \[
+  \pbound = \frac{c_{\text{隙}}}{c_{\text{隙}} + K_d}
+  = \frac{4/3}{4/3 + 1/2}
+  = \frac{8}{8 + 3} = \frac{8}{11} \approx 0.73 \text{（约 }73\%\text{）}.
+  \]
+  （若代入 $c_{\text{隙}} \approx 1.3\,\mathrm{mM}$，得 $\frac{1.3}{1.3 + 0.5} \approx 0.72$，保留两位有效数字为 $0.72\text{--}0.73$。）
+\end{itemize}
+
+\medskip
+\textbf{（4）侧向逃逸时间、加宽间隙后的变化及突触间隙狭窄的物理原因：}
+\begin{itemize}
+  \item \textbf{侧向离开半径 $r = 0.2\,\upmu\mathrm{m}$ 区域的时间}：由二维扩散 $\langle r^2\rangle = 4Dt_{\text{侧}}$ 得
+  \[
+  t_{\text{侧}} \approx \frac{r^2}{4D} = \frac{(0.2\,\upmu\mathrm{m})^2}{4 \times 300\,\upmu\mathrm{m^2\cdot s^{-1}}}
+  = \frac{0.04}{1200}\,\mathrm{s} = \frac{1}{3} \times 10^{-4}\,\mathrm{s} \approx 33\,\upmu\mathrm{s} \text{（约 }30\,\upmu\mathrm{s}\text{）}.
+  \]
+  可见 $t_{\text{侧}} \approx 33\,\upmu\mathrm{s} \gg t_{\text{跨}} \approx 0.67\,\upmu\mathrm{s}$，这保证谷氨酸迅速抵达突触后膜并在受体区停留几十微秒，从而有充足机会结合并激活受体；同时几十微秒后又会迅速扩散稀释，便于信号及时终止以迎接下一次神经冲动。
+  \item \textbf{若突触间隙加宽 10 倍（$h' = 200\,\mathrm{nm}$）}：
+  圆柱体积增大 10 倍，故间隙内谷氨酸浓度下降为原来的 $1/10$：
+  \[
+  c'_{\text{隙}} = \frac{c_{\text{隙}}}{10} = \frac{4}{30}\,\mathrm{mM} \approx 0.13\,\mathrm{mM}.
+  \]
+  此时受体占据概率暴跌至：
+  \[
+  p'_{\mathrm{bound}} = \frac{c'_{\text{隙}}}{c'_{\text{隙}} + K_d}
+  = \frac{4/30}{4/30 + 1/2} = \frac{4}{4 + 15} = \frac{4}{19} \approx 0.21 \text{（约 }21\%\text{）}.
+  \]
+  （此外，跨膜扩散时间 $t_{\text{跨}} \propto L^2$ 还会增大 $10^2 = 100$ 倍至约 $67\,\upmu\mathrm{s}$，甚至超过侧向逃逸时间 $33\,\upmu\mathrm{s}$，意味着大量递质在到达突触后膜前就已向四周漏失！）
+  \item \textbf{突触间隙为何必须很窄（约 $20\,\mathrm{nm}$）}：
+  \begin{enumerate}
+    \item \textbf{维持高局部浓度以高效激活受体}：单囊泡仅含约 $2000$ 个分子，只有把释放体积压缩在极窄间隙中，才能使局部浓度 $c_{\text{隙}} \approx 1.3\,\mathrm{mM}$ 高于 $K_d = 0.5\,\mathrm{mM}$，实现 $>70\%$ 的高占据率；若间隙加宽，稀释效应使 $c \ll K_d$，信号大幅衰减。
+    \item \textbf{压缩跨间隙扩散时间并防止侧向串扰（spillover）}：因为 $t_{\text{跨}} \propto L^2$，极窄间隙保证了 $t_{\text{跨}} \ll t_{\text{侧}}$，递质几乎垂直精准命中对面的突触后受体区，避免向侧方扩散泄露到邻近突触造成神经信号串扰。
+  \end{enumerate}
+\end{itemize}
+\takeaway 对应第 1--2 章（尺度估算、“生物学中的数”与扩散标度 $t \sim L^2/D$）及第 7 章（单点结合 Langmuir 曲线）。注意第 (3) 问的“体积比消去 $\pi$”技巧：用比例法 $\frac{\frac{4}{3}\pi R^3}{\pi r^2 h}$ 不仅大幅减少笔算量，而且彻底避免中间四舍五入误差！
+\end{examplebox}
+
+\FloatBarrier
+% ============================================================================
+\section{第 2 题：嗜热菌的蛋白怎样耐高温（25 分）}
+% ============================================================================
+
+\begin{examplebox}[挑战题 2：嗜热菌的蛋白怎样耐高温（25 分）]
+\prob \textbf{背景}：温泉中的嗜热菌，其蛋白在 $80\,^\circ\mathrm{C}$ 仍保持折叠，而常温细菌的同源蛋白在 $50\,^\circ\mathrm{C}$ 左右就会变性；两者的三维结构几乎相同。按两态模型，记去折叠自由能 $\Delta G_u = G_{\mathrm{U}} - G_{\mathrm{F}} = \Delta H - T\Delta S$，$\Delta H$、$\Delta S$ 为去折叠的焓变和熵变，本题视为与温度无关；未折叠比例为 $1/(1 + \ee^{\Delta G_u/(RT)})$，$\Delta G_u$ 比 $RT$ 大几倍时近似为 $\ee^{-\Delta G_u/(RT)}$。取 $310\,\mathrm{K}$ 时 $RT \approx 2.5\,\mathrm{kJ\cdot mol^{-1}}$，$353\,\mathrm{K}$ 时 $RT \approx 2.9\,\mathrm{kJ\cdot mol^{-1}}$。图~\ref{fig:chal_q2} 为两种蛋白的未折叠比例随温度的变化（实线：常温菌；虚线：嗜热菌）。常温菌蛋白的 $\Delta H = 400\,\mathrm{kJ\cdot mol^{-1}}$。
+\begin{enumerate}
+  \item[(1)] 从图中读出两种蛋白的熔解温度 $T_m$（未折叠比例为 $1/2$ 的温度）。求常温菌蛋白的 $\Delta S$。设两种蛋白的 $\Delta S$ 相同，求嗜热菌蛋白的 $\Delta H$。多出的焓相当于多少个 $5\,\mathrm{kJ\cdot mol^{-1}}$ 的氢键？（6 分）
+  \item[(2)] 求常温菌蛋白在 $37\,^\circ\mathrm{C}$（$310\,\mathrm{K}$）时的 $\Delta G_u$、$\Delta G_u/(RT)$ 和未折叠比例。$\Delta G_u$ 约为 $\Delta H$ 的百分之几？（6 分）
+  \item[(3)] 某突变在常温菌蛋白中新增一个氢键，使 $\Delta H$ 增加 $5\,\mathrm{kJ\cdot mol^{-1}}$，$\Delta S$ 不变。求新的 $T_m$ 和 $310\,\mathrm{K}$ 下的未折叠比例。为什么一个弱相互作用就能明显改变稳定性？（6 分）
+  \item[(4)] 求嗜热菌蛋白在自身生长温度 $353\,\mathrm{K}$ 和在 $310\,\mathrm{K}$ 下的 $\Delta G_u/(RT)$，并与常温菌蛋白在 $310\,\mathrm{K}$ 时比较。许多嗜热菌的酶在常温下活性很低，结合构象涨落提出一种可能的解释。（7 分）
+\end{enumerate}
+
+\begin{center}
+  \tcbox[colback=white,colframe=pbRule,boxrule=0.4pt,arc=2pt,boxsep=3pt]{%
+    \includegraphics[width=0.48\linewidth]{figures/exams/chal_q2_melting.png}%
+  }
+  \captionof{figure}{挑战题 2 原图：常温菌蛋白（实线）与嗜热菌同源蛋白（虚线）的未折叠比例随绝对温度 $T$ 的变化（热变性熔解曲线）。}
+  \label{fig:chal_q2}
+\end{center}
+
+\sol
+\textbf{（1）读图求 $T_m$、$\Delta S$、嗜热菌 $\Delta H$ 及等效氢键数：}
+\begin{itemize}
+  \item \textbf{精确读图}：在图~\ref{fig:chal_q2} 纵轴“未折叠比例 $= 0.5$”处作水平线，与两条 S 形熔解曲线相交，读得横坐标：
+  \begin{itemize}
+    \item 常温菌蛋白（蓝实线）：$T_{m,\text{常}} = 320\,\mathrm{K}$（约 $47\,^\circ\mathrm{C}$）；
+    \item 嗜热菌蛋白（红虚线）：$T_{m,\text{嗜}} = 360\,\mathrm{K}$（约 $87\,^\circ\mathrm{C}$）。
+  \end{itemize}
+  \item \textbf{常温菌蛋白的去折叠熵变 $\Delta S$}：在熔解温度 $T_m$ 处，未折叠比例为 $1/2$，意味着 $\Delta G_u(T_m) = \Delta H - T_m \Delta S = 0$，即 $T_m = \Delta H/\Delta S$。代入 $\Delta H_{\text{常}} = 400\,\mathrm{kJ\cdot mol^{-1}}$ 与 $T_{m,\text{常}} = 320\,\mathrm{K}$：
+  \[
+  \Delta S = \frac{\Delta H_{\text{常}}}{T_{m,\text{常}}} = \frac{400\,\mathrm{kJ\cdot mol^{-1}}}{320\,\mathrm{K}} = 1.25\,\mathrm{kJ\cdot mol^{-1}\cdot K^{-1}}.
+  \]
+  \item \textbf{嗜热菌蛋白的去折叠焓变 $\Delta H_{\text{嗜}}$ 与等效氢键数}：由两蛋白 $\Delta S$ 相同，得
+  \[
+  \Delta H_{\text{嗜}} = T_{m,\text{嗜}}\,\Delta S = 360\,\mathrm{K} \times 1.25\,\mathrm{kJ\cdot mol^{-1}\cdot K^{-1}} = 450\,\mathrm{kJ\cdot mol^{-1}}.
+  \]
+  嗜热菌比常温菌多出的去折叠焓为
+  \[
+  \Delta\Delta H = \Delta H_{\text{嗜}} - \Delta H_{\text{常}} = 450 - 400 = 50\,\mathrm{kJ\cdot mol^{-1}}.
+  \]
+  每个氢键按 $5\,\mathrm{kJ\cdot mol^{-1}}$ 计，相当于多出
+  \[
+  n_{\text{H}} = \frac{50}{5} = 10 \text{ 个氢键}.
+  \]
+  （这揭示了惊人的结构事实：无需改变蛋白质的整体三维折叠，只需在表面或疏水核多出区区约 10 个氢键或数对盐桥，就能把熔解温度抬高 $40\,\mathrm{K}$！）
+\end{itemize}
+
+\medskip
+\textbf{（2）常温菌蛋白在 $310\,\mathrm{K}$ 时的稳定性与边缘稳定性计算：}
+利用 $\Delta G_u(T) = \Delta H - T\Delta S = \Delta S\,(T_m - T)$，在 $T = 310\,\mathrm{K}$ 时：
+\[
+\Delta G_{u,\text{常}}(310\,\mathrm{K}) = 400 - 310 \times 1.25 = 1.25 \times (320 - 310) = 12.5\,\mathrm{kJ\cdot mol^{-1}}.
+\]
+无量纲稳定性（已知 $310\,\mathrm{K}$ 时 $RT \approx 2.5\,\mathrm{kJ\cdot mol^{-1}}$）：
+\[
+\frac{\Delta G_{u,\text{常}}(310\,\mathrm{K})}{RT} = \frac{12.5}{2.5} = 5.0.
+\]
+由于 $\Delta G_u/(RT) = 5 \gg 1$，未折叠比例用指数近似与参考值 $\ee^2 \approx 7.4,\; \ee^3 \approx 20$ 笔算：
+\[
+p_{\mathrm{U}} \approx \ee^{-5} = \frac{1}{\ee^2 \cdot \ee^3} \approx \frac{1}{7.4 \times 20} = \frac{1}{148} \approx 6.8 \times 10^{-3} \text{（约 }0.68\%\text{）}
+\]
+（精确公式 $1/(1 + \ee^5) \approx 6.69 \times 10^{-3} \approx 0.67\%$）。
+
+$\Delta G_u$ 占 $\Delta H$ 的百分比为：
+\[
+\frac{\Delta G_u}{\Delta H} = \frac{12.5}{400} = 0.03125 \approx 3.1\%.
+\]
+（即超过 $96.8\%$ 的去折叠焓变被构象熵变 $T\Delta S = 387.5\,\mathrm{kJ\cdot mol^{-1}}$ 抵消，这正是著名的\textbf{焓--熵补偿}与蛋白质的\textbf{边缘稳定性}！）
+
+\medskip
+\textbf{（3）新增一个氢键的突变体及其稳定性机制：}
+新去折叠焓为 $\Delta H' = 400 + 5 = 405\,\mathrm{kJ\cdot mol^{-1}}$，$\Delta S = 1.25\,\mathrm{kJ\cdot mol^{-1}\cdot K^{-1}}$ 不变：
+\begin{itemize}
+  \item 新的熔解温度：
+  \[
+  T'_m = \frac{\Delta H'}{\Delta S} = \frac{405}{1.25} = 324\,\mathrm{K} \quad\text{（升高了 }4\,\mathrm{K}\text{）}.
+  \]
+  \item $310\,\mathrm{K}$ 时的去折叠自由能：
+  \[
+  \Delta G'_u(310\,\mathrm{K}) = \Delta G_u + 5 = 12.5 + 5 = 17.5\,\mathrm{kJ\cdot mol^{-1}}, \qquad
+  \frac{\Delta G'_u}{RT} = \frac{17.5}{2.5} = 7.0.
+  \]
+  \item $310\,\mathrm{K}$ 下的未折叠比例：
+  \[
+  p'_{\mathrm{U}} \approx \ee^{-7} = \ee^{-5} \cdot \ee^{-2} \approx \frac{6.8 \times 10^{-3}}{7.4} \approx 9.1 \times 10^{-4} \text{（约 }0.09\%\text{）}.
+  \]
+  （仅增加 1 个氢键，未折叠比例就骤降为原来的 $1/\ee^2 \approx 1/7.4$，稳定性提升逾 7 倍！）
+\end{itemize}
+\textbf{为什么一个弱相互作用就能明显改变稳定性？}
+有两个叠加放大原因：（a）\textbf{焓--熵大数相消（边缘稳定性）}：$\Delta H = 400\,\mathrm{kJ\cdot mol^{-1}}$ 与 $T\Delta S = 387.5\,\mathrm{kJ\cdot mol^{-1}}$ 几乎完全抵消，净自由能 $\Delta G_u$ 仅有 $12.5\,\mathrm{kJ\cdot mol^{-1}}$；因此区区 $5\,\mathrm{kJ\cdot mol^{-1}}$ 的单个氢键虽只占总焓的 $1.25\%$，却使净稳定性 $\Delta G_u$ 猛增 $40\%$（增加 $2RT$）；（b）\textbf{玻尔兹曼指数敏感性}：未折叠比例按 $p_{\mathrm{U}} \approx \ee^{-\Delta G_u/(RT)}$ 随自由能指数变化，$\Delta G_u$ 增加 $2RT$ 直接将未折叠比例压低 $\ee^2 \approx 7.4$ 倍。
+
+\medskip
+\textbf{（4）嗜热菌蛋白在 $353\,\mathrm{K}$ 与 $310\,\mathrm{K}$ 的稳定性对比及常温低活性解释：}
+\begin{itemize}
+  \item 在自身生长温度 $T = 353\,\mathrm{K}$（$80\,^\circ\mathrm{C}$，$RT \approx 2.9\,\mathrm{kJ\cdot mol^{-1}}$）：
+  \[
+  \Delta G_{u,\text{嗜}}(353\,\mathrm{K}) = \Delta S\,(T_{m,\text{嗜}} - 353) = 1.25 \times (360 - 353) = 8.75\,\mathrm{kJ\cdot mol^{-1}},
+  \]
+  \[
+  \frac{\Delta G_{u,\text{嗜}}(353\,\mathrm{K})}{RT} = \frac{8.75}{2.9} \approx 3.0.
+  \]
+  \item 在常温 $T = 310\,\mathrm{K}$（$37\,^\circ\mathrm{C}$，$RT \approx 2.5\,\mathrm{kJ\cdot mol^{-1}}$）：
+  \[
+  \Delta G_{u,\text{嗜}}(310\,\mathrm{K}) = \Delta S\,(T_{m,\text{嗜}} - 310) = 1.25 \times (360 - 310) = 62.5\,\mathrm{kJ\cdot mol^{-1}},
+  \]
+  \[
+  \frac{\Delta G_{u,\text{嗜}}(310\,\mathrm{K})}{RT} = \frac{62.5}{2.5} = 25.
+  \]
+  \item \textbf{与常温菌蛋白在 $310\,\mathrm{K}$ 比较}：
+  \begin{itemize}
+    \item 各自在\textbf{自身生理生长温度}下，嗜热菌蛋白的 $\Delta G_u/(RT) \approx 3.0$ 与常温菌蛋白的 $\Delta G_u/(RT) = 5.0$ 处于同一较低量级（“\textbf{对应态原则}”，均维持在仅数个 $RT$ 的边缘稳定区间）；
+    \item 但在\textbf{常温 $310\,\mathrm{K}$}下，嗜热菌蛋白的 $\Delta G_u/(RT) = 25$ 是常温菌蛋白（$5.0$）的 \textbf{5 倍}，处于“过度稳定”状态。
+  \end{itemize}
+  \item \textbf{结合构象涨落解释嗜热酶在常温下活性很低}：
+  酶催化并不是刚体锁钥碰撞，而需要蛋白质骨架与活性位点在热涨落驱动下发生一定幅度的\textbf{构象涨落（conformational fluctuations / breathing）}，以结合底物、稳定过渡态并释放产物。嗜热菌酶在 $353\,\mathrm{K}$ 时热能充足且稳定性仅 $\sim 3\,RT$，柔性恰到好处；但降温至 $310\,\mathrm{K}$ 后，其自由能阱过深（$\Delta G_u \approx 25\,RT$），额外的氢键/盐桥把结构“冻得过硬”，热涨落能量不足以克服构象重排与催化过渡态的能垒，导致催化活性大幅下降。这体现了蛋白质进化中普遍存在的\textbf{稳定性--柔性（活性）权衡（stability--flexibility / activity tradeoff）}。
+\end{itemize}
+\takeaway 对应第 3 章（蛋白质折叠热力学、焓--熵补偿、边缘稳定性）与第 4 章（构象动态与催化功能）。第 (4) 问的“对应态原则（corresponding states）”是物理生物学的经典洞见：进化不是把蛋白质做得越稳越好，而是把它在\emph{工作温度}下的 $\Delta G_u$ 精细调谐到 $3\text{--}10\,RT$，以兼顾结构完整性与催化柔性。
+\end{examplebox}
+
+\FloatBarrier
+% ============================================================================
+\section{第 3 题：肌红蛋白与血红蛋白：谁来运氧（25 分）}
+% ============================================================================
+
+\begin{examplebox}[挑战题 3：肌红蛋白与血红蛋白：谁来运氧（25 分）]
+\prob \textbf{背景}：血红蛋白存在于红细胞中，负责把氧从肺运往组织，它有四个相互协同的氧结合位点，饱和度近似为 $Y_{\mathrm{Hb}} = P^3/(P^3 + P_{50}^3)$，$P_{50} = 20\,\mathrm{mmHg}$（$P$ 为氧分压）；肌红蛋白存在于肌肉细胞中，负责储存氧，只有一个结合位点，$Y_{\mathrm{Mb}} = P/(P + 2\,\mathrm{mmHg})$。图~\ref{fig:chal_q3} 为两者的饱和曲线（实线：血红蛋白；虚线：肌红蛋白）。肺泡的氧分压约为 $100\,\mathrm{mmHg}$；静息时组织约为 $30\,\mathrm{mmHg}$，剧烈运动时肌肉中可降到约 $20\,\mathrm{mmHg}$。血液每流经一次组织所释放的氧，以“肺中饱和度减去组织中饱和度”计。
+\begin{enumerate}
+  \item[(1)] 求血红蛋白在 $100$、$30$、$20\,\mathrm{mmHg}$ 下的饱和度，以及静息和剧烈运动时每次循环释放的氧占总携氧量的比例。（6 分）
+  \item[(2)] 求肌红蛋白在同样氧分压下的饱和度。假如血液用肌红蛋白运氧，静息和运动时各释放多少？对照图中两条曲线的形状，说明协同结合对运氧的意义。（6 分）
+  \item[(3)] 从图中指出血红蛋白饱和度变化最快的大致氧分压范围，以及肌红蛋白在多大的氧分压下就已接近饱和。剧烈运动时（$20\,\mathrm{mmHg}$）肌肉中的氧会向哪种蛋白转移？局部氧分压降到 $2\,\mathrm{mmHg}$ 时，肌红蛋白的饱和度是多少？肌红蛋白在肌肉中起什么作用？（6 分）
+  \item[(4)] 在高海拔地区，肺泡氧分压降到约 $60\,\mathrm{mmHg}$。求剧烈运动时血红蛋白每次循环释放的氧，并与海平面比较。适应高海拔后，红细胞中的 2,3-二磷酸甘油酸增多，使血红蛋白的 $P_{50}$ 增大到 $30\,\mathrm{mmHg}$（指数 3 不变）。重新计算 $60\,\mathrm{mmHg}$ 和 $20\,\mathrm{mmHg}$ 下的饱和度与释放比例，说明这种变化对运氧是有利还是不利。（7 分）
+\end{enumerate}
+
+\begin{center}
+  \tcbox[colback=white,colframe=pbRule,boxrule=0.4pt,arc=2pt,boxsep=3pt]{%
+    \includegraphics[width=0.48\linewidth]{figures/exams/chal_q3_hemoglobin.png}%
+  }
+  \captionof{figure}{挑战题 3 原图：血红蛋白（实线，$n = 3,\; P_{50} = 20\,\mathrm{mmHg}$）与肌红蛋白（虚线，$n = 1,\; P_{50} = 2\,\mathrm{mmHg}$）的氧结合饱和曲线。}
+  \label{fig:chal_q3}
+\end{center}
+
+\sol
+\textbf{（1）血红蛋白的饱和度与每次循环释氧比例（$P_{50} = 20\,\mathrm{mmHg}$）：}
+将公式化为无量纲比值形式 $Y_{\mathrm{Hb}} = \frac{(P/P_{50})^3}{(P/P_{50})^3 + 1}$，笔算极为简洁：
+\begin{itemize}
+  \item 肺泡（$P = 100\,\mathrm{mmHg},\; P/P_{50} = 5$）：
+  \[
+  Y_{\mathrm{Hb}}(100) = \frac{5^3}{5^3 + 1} = \frac{125}{126} \approx 0.992 \text{（约 }99\%\text{）}.
+  \]
+  \item 静息组织（$P = 30\,\mathrm{mmHg},\; P/P_{50} = 3/2$）：
+  \[
+  Y_{\mathrm{Hb}}(30) = \frac{(3/2)^3}{(3/2)^3 + 1} = \frac{27}{27 + 8} = \frac{27}{35} \approx 0.771 \text{（约 }77\%\text{）}.
+  \]
+  \item 剧烈运动肌肉（$P = 20\,\mathrm{mmHg},\; P/P_{50} = 1$）：
+  \[
+  Y_{\mathrm{Hb}}(20) = \frac{1^3}{1^3 + 1} = \frac{1}{2} = 0.500 \text{（}50\%\text{）}.
+  \]
+\end{itemize}
+由此求得血红蛋白每次循环释放的氧占总携氧量的比例：
+\begin{itemize}
+  \item 静息时：$\Delta Y_{\mathrm{Hb}}^{\text{静息}} = Y_{\mathrm{Hb}}(100) - Y_{\mathrm{Hb}}(30) \approx 0.992 - 0.771 = 0.221$（约 \textbf{$22\%$}）；
+  \item 剧烈运动时：$\Delta Y_{\mathrm{Hb}}^{\text{运动}} = Y_{\mathrm{Hb}}(100) - Y_{\mathrm{Hb}}(20) \approx 0.992 - 0.500 = 0.492$（约 \textbf{$49\%$}）。
+\end{itemize}
+
+\medskip
+\textbf{（2）肌红蛋白的饱和度对比及协同结合的意义：}
+代入 $Y_{\mathrm{Mb}} = \frac{P}{P + 2}$：
+\begin{itemize}
+  \item $P = 100\,\mathrm{mmHg}$：$Y_{\mathrm{Mb}}(100) = \frac{100}{102} = \frac{50}{51} \approx 0.980$（约 $98\%$）；
+  \item $P = 30\,\mathrm{mmHg}$：$Y_{\mathrm{Mb}}(30) = \frac{30}{32} = \frac{15}{16} = 0.9375 \approx 0.94$（约 $94\%$）；
+  \item $P = 20\,\mathrm{mmHg}$：$Y_{\mathrm{Mb}}(20) = \frac{20}{22} = \frac{10}{11} \approx 0.909$（约 $91\%$）。
+\end{itemize}
+假如血液改用肌红蛋白运氧，每次循环释氧比例仅为：
+\begin{itemize}
+  \item 静息时：$\Delta Y_{\mathrm{Mb}}^{\text{静息}} = 0.980 - 0.938 = 0.042$（仅约 \textbf{$4.3\%$}）；
+  \item 剧烈运动时：$\Delta Y_{\mathrm{Mb}}^{\text{运动}} = 0.980 - 0.909 = 0.071$（仅约 \textbf{$7.1\%$}）。
+\end{itemize}
+\textbf{对照图~\ref{fig:chal_q3} 曲线形状说明协同结合的生理意义}：
+肌红蛋白是非协同单点结合，曲线呈\textbf{双曲线（hyperbolic）}，它在高氧分压下虽能满载，但在生理组织氧分压（$20\text{--}30\,\mathrm{mmHg}$）下仍死死抓着超过 $90\%$ 的氧不放，无法有效卸氧（若强行把非协同蛋白的 $P_{50}$ 调高到 $20\,\mathrm{mmHg}$，则肺中仅饱和 $100/120 = 83\%$，静息释放仍仅 $23\%$ 且运动仅 $33\%$）。而血红蛋白的\textbf{正协同结合}把曲线塑造成\textbf{S 形（sigmoidal）}：在肺部高氧区（$60\text{--}100\,\mathrm{mmHg}$）接近平坦满载平台，在组织氧分压区（$20\text{--}40\,\mathrm{mmHg}$）出现陡峭下跌坡，从而同时实现“\textbf{在肺中高效装氧、在组织中灵敏大批量卸氧}”，运氧效率比肌红蛋白高出 $5\text{--}7$ 倍！
+
+\medskip
+\textbf{（3）图谱区间读数与肌红蛋白在肌肉中的功能：}
+\begin{itemize}
+  \item \textbf{读图}：
+  \begin{itemize}
+    \item 血红蛋白（蓝实线）饱和度变化最快的陡峭区大致在 \textbf{$10\text{--}35\,\mathrm{mmHg}$}（或 $15\text{--}30\,\mathrm{mmHg}$，以 $P_{50} = 20\,\mathrm{mmHg}$ 为中心；精确拐点为 $P_{\text{拐}} = P_{50}\left(\frac{n-1}{n+1}\right)^{1/n} = 20 \cdot (1/2)^{1/3} \approx 16\,\mathrm{mmHg}$）；
+    \item 肌红蛋白（红虚线）在极低氧分压下迅速攀升，到 \textbf{$15\text{--}20\,\mathrm{mmHg}$} 时饱和度就已超过 $90\%$，接近饱和。
+  \end{itemize}
+  \item \textbf{剧烈运动时（$20\,\mathrm{mmHg}$）氧的转移方向}：此时 $Y_{\mathrm{Mb}}(20) \approx 91\% \gg Y_{\mathrm{Hb}}(20) = 50\%$，肌红蛋白对氧的亲和力远高于血红蛋白，因此氧将从\textbf{血红蛋白转移给肌红蛋白}（从血液进入肌细胞）。
+  \item \textbf{$P = 2\,\mathrm{mmHg}$ 时的肌红蛋白饱和度及其功能}：代入公式得 $Y_{\mathrm{Mb}}(2) = \frac{2}{2 + 2} = \mathbf{0.50}$（$50\%$）。因此，肌红蛋白在肌肉中扮演\textbf{氧储存库（应急缓冲池）与胞内氧转运中介}的角色：日常与一般运动时高效“接盘”来自血红蛋白的氧气储存起来，唯有当剧烈运动导致肌细胞局部氧分压骤降至接近 $2\,\mathrm{mmHg}$ 的极端缺氧时，肌红蛋白才迅速释放储备氧供给线粒体呼吸。
+\end{itemize}
+
+\medskip
+\textbf{（4）高海拔（$P_{\text{肺}} = 60\,\mathrm{mmHg}$）与 2,3-BPG 调节的定量分析：}
+\begin{itemize}
+  \item \textbf{初上高海拔（$P_{50} = 20\,\mathrm{mmHg}$ 不变）}：
+  \begin{itemize}
+    \item 肺泡（$P = 60\,\mathrm{mmHg},\; P/P_{50} = 3$）：$Y_{\mathrm{Hb}}(60) = \frac{3^3}{3^3 + 1} = \frac{27}{28} \approx 0.964$（$96\%$）；
+    \item 运动肌肉（$P = 20\,\mathrm{mmHg}$）：$Y_{\mathrm{Hb}}(20) = 0.500$（$50\%$）；
+    \item 每次循环释氧比例：$\Delta Y_1 = \frac{27}{28} - \frac{1}{2} = \frac{13}{28} \approx \mathbf{0.464}$（约 \textbf{$46\%$}）。
+    \item 与海平面（$49.2\%$）比较：尽管肺泡氧分压暴跌了 $40\%$，但由于 $60\,\mathrm{mmHg}$ 仍处于 S 形曲线的高位平台区，释氧量仅略微下降了约 $2.8$ 个百分点，体现了 S 形曲线对供氧波动的\textbf{缓冲鲁棒性}！
+  \end{itemize}
+  \item \textbf{适应高海拔后（2,3-BPG 增多使 $P_{50} = 30\,\mathrm{mmHg}$，饱和曲线右移）}：
+  \begin{itemize}
+    \item 肺泡（$P = 60\,\mathrm{mmHg},\; P/P_{50} = 2$）：
+    \[
+    Y'_{\mathrm{Hb}}(60) = \frac{2^3}{2^3 + 1} = \frac{8}{9} \approx 0.889 \text{（约 }89\%\text{）}.
+    \]
+    \item 运动肌肉（$P = 20\,\mathrm{mmHg},\; P/P_{50} = 2/3$）：
+    \[
+    Y'_{\mathrm{Hb}}(20) = \frac{(2/3)^3}{(2/3)^3 + 1} = \frac{8}{8 + 27} = \frac{8}{35} \approx 0.229 \text{（约 }23\%\text{）}.
+    \]
+    \item 每次循环释氧比例：
+    \[
+    \Delta Y_2 = \frac{8}{9} - \frac{8}{35} = \frac{280 - 72}{315} = \frac{208}{315} \approx \mathbf{0.660} \text{（约 }66\%\text{）}.
+    \]
+  \end{itemize}
+  \item \textbf{结论：这种变化对运氧显著有利。} 虽然降低亲和力（$P_{50}$ 增大）使肺部装氧饱和度小幅下降了约 $7.5\%$（从 $96.4\%$ 降至 $88.9\%$），但因为曲线右移后 $20\,\mathrm{mmHg}$ 落在了陡峭下降段底部，肌肉中的卸氧彻底得多（残留饱和度从 $50\%$ 大幅降至 $22.9\%$，多释放了 $27\%$），两者相抵使净释氧比例从 $46.4\%$ 跃升至 $66.0\%$（甚至超过了海平面水平！）。
+\end{itemize}
+\takeaway 对应第 8 章（Hill 方程与 MWC 协同变构模型）。2,3-BPG 优先结合并稳定血红蛋白的去氧 T 态（tense state），增大 MWC 变构常数 $L$，等效地增大表观 $P_{50}$ 使曲线右移——这是统计力学调控生理适应的教科书级范例。
+\end{examplebox}
+
+\FloatBarrier
+% ============================================================================
+\section{第 4 题：乳糖操纵子的“全或无”诱导（25 分）}
+% ============================================================================
+
+\begin{examplebox}[挑战题 4：乳糖操纵子的“全或无”诱导（25 分）]
+\prob \textbf{背景}：大肠杆菌的 \textit{lac} 操纵子编码乳糖透过酶 LacY 等蛋白。诱导物进入细胞需要 LacY，而胞内诱导物又解除阻遏、促进 LacY 的合成，构成正反馈。Novick 和 Weiner 用一种不被代谢的诱导物发现：在中等诱导物浓度下，有的细胞完全诱导，有的完全未诱导；已经诱导的细胞转到较低浓度中仍能维持诱导。简化模型：$y$ 为无量纲的 LacY 水平，$u$ 为胞外诱导物浓度，胞内诱导物正比于 $uy$。$uy < 4$ 时合成速率为 $1$，$uy \ge 4$ 时为 $6$；清除速率为 $y$。时间以清除时间为单位，约为一个细胞周期。图~\ref{fig:chal_q4} 为 $u = 2$ 时的合成速率（实线）与清除速率（虚线）。
+\begin{enumerate}
+  \item[(1)] 从图中读出 $u = 2$ 时的稳态，并判断稳定性。再分别求低表达稳态 $y^* = 1$ 和高表达稳态 $y^* = 6$ 存在的条件（用 $u$ 表示），找出两者同时存在的 $u$ 区间。（6 分）
+  \item[(2)] 甲组细胞从未接触诱导物，乙组先在 $u = 5$ 中充分诱导，再把两组都转移到 $u = 2$ 中。各组长期处于哪个稳态？再把乙组转移到 $u = 0.5$，$y$ 从 $6$ 降到 $2$ 需要多长时间？（6 分）
+  \item[(3)] 画出稳态 $y^*$ 随 $u$ 变化的示意图，并用箭头标出 $u$ 缓慢增大和缓慢减小时细胞状态的变化。对照菌株中 LacY 由组成型启动子表达，胞内诱导物正比于 $2u$，不随 $y$ 变化，合成规则和清除同上。求它的诱导阈值，说明它有没有滞后现象。（6 分）
+  \item[(4)] 实际细胞中 $y$ 存在随机涨落。$u = 3.5$ 和 $u = 1$ 时，处于低表达态的细胞要被误触发到高表达态，$y$ 至少需要涨到多少？相对涨落各是多大？据此说明在双稳区间的哪一侧，未诱导细胞更容易自发转换。（7 分）
+\end{enumerate}
+
+\begin{center}
+  \tcbox[colback=white,colframe=pbRule,boxrule=0.4pt,arc=2pt,boxsep=3pt]{%
+    \includegraphics[width=0.46\linewidth]{figures/exams/chal_q4_lac.png}%
+  }
+  \captionof{figure}{挑战题 4 原图：$u = 2$ 时 \textit{lac} 操纵子正反馈阈值模型的合成速率（实线）与清除速率（虚线）。}
+  \label{fig:chal_q4}
+\end{center}
+
+\sol
+模型的动力学方程为：
+\[
+\frac{\dd y}{\dd t} = s(uy) - y, \qquad
+s(uy) = \begin{cases} 1, & uy < 4 \iff y < 4/u, \\ 6, & uy \ge 4 \iff y \ge 4/u. \end{cases}
+\]
+其中跳变阈值位置为 $y_{\mathrm{th}}(u) = 4/u$。
+
+\medskip
+\textbf{（1）$u = 2$ 时的稳态分析与双稳区间求解：}
+\begin{itemize}
+  \item \textbf{读图与稳定性（$u = 2$）}：此时阈值 $y_{\mathrm{th}} = 4/2 = 2$。由图~\ref{fig:chal_q4}，合成速率（蓝实线）与清除速率（红虚线）交于两个稳态：\textbf{$y_1^* = 1$}（低表达态）和 \textbf{$y_2^* = 6$}（高表达态）。
+  \begin{itemize}
+    \item 在 $y_1^* = 1$ 附近：$y \in (0, 1)$ 时合成 $1 > y$（$\dot{y} > 0$，右移）；$y \in (1, 2)$ 时合成 $1 < y$（$\dot{y} < 0$，左移），故 $y_1^* = 1$ \textbf{稳定}。
+    \item 在 $y_2^* = 6$ 附近：$y \in [2, 6)$ 时合成 $6 > y$（$\dot{y} > 0$，右移）；$y > 6$ 时合成 $6 < y$（$\dot{y} < 0$，左移），故 $y_2^* = 6$ \textbf{稳定}。
+    \item （注：$y_{\mathrm{th}} = 2$ 是两个吸引盆之间的不稳定分界阈值。）
+  \end{itemize}
+  \item \textbf{稳态存在条件与双稳区间}：
+  \begin{itemize}
+    \item 低表达稳态 $y^* = 1$ 存在，当且仅当该点满足合成速率为 $1$ 的条件 $u y^* < 4$，即
+    \[
+    u \cdot 1 < 4 \iff u < 4 \quad\text{（且 }u \ge 0\text{）}.
+    \]
+    \item 高表达稳态 $y^* = 6$ 存在，当且仅当该点满足合成速率为 $6$ 的条件 $u y^* \ge 4$，即
+    \[
+    u \cdot 6 \ge 4 \iff u \ge \frac{4}{6} = \frac{2}{3} \approx 0.67.
+    \]
+    \item 取两者的交集，得到低、高稳态同时存在的\textbf{双稳区间}为：
+    \[
+    \frac{2}{3} \le u < 4.
+    \]
+  \end{itemize}
+\end{itemize}
+
+\medskip
+\textbf{（2）历史依赖（滞后效应）与弛豫时间计算：}
+\begin{itemize}
+  \item \textbf{转移至 $u = 2$ 后的长期稳态}：
+  \begin{itemize}
+    \item \textbf{甲组}：从未接触诱导物，初始处于 $y(0) = 1$。转入 $u = 2$ 后，由于 $1 < y_{\mathrm{th}}(2) = 2$，处于低表达稳态的吸引盆内，故长期保持在\textbf{低表达稳态 $y^* = 1$}；
+    \item \textbf{乙组}：先在 $u = 5 > 4$ 中充分诱导（此时仅有唯一稳态 $y^* = 6$），故转入 $u = 2$ 时初始状态为 $y(0) = 6 > y_{\mathrm{th}}(2) = 2$，处于高表达吸引盆内，因此长期维持在\textbf{高表达稳态 $y^* = 6$}。
+  \end{itemize}
+  两组在完全相同的环境 $u = 2$ 下呈现截然不同的表型，正是双稳态的\textbf{历史依赖性（细胞记忆）}。
+  \item \textbf{乙组转入 $u = 0.5$ 后从 $y = 6$ 降至 $y = 2$ 的时间}：
+  当 $u = 0.5 < 2/3$ 时，即使在初始高点 $y = 6$，也有 $uy = 0.5 \times 6 = 3 < 4$，因此整个衰减过程中合成速率始终为 $1$！动力学方程简化为线性一阶常微分方程：
+  \[
+  \frac{\dd y}{\dd t} = 1 - y, \qquad y(0) = 6.
+  \]
+  解得：
+  \[
+  y(t) = 1 + (6 - 1)\ee^{-t} = 1 + 5\ee^{-t}.
+  \]
+  令 $y(t) = 2$：
+  \[
+  1 + 5\ee^{-t} = 2 \implies \ee^{-t} = \frac{1}{5} \implies t = \ln 5 = \ln\left(\frac{10}{2}\right) = \ln 10 - \ln 2.
+  \]
+  利用卷首参考值 $\ln 10 \approx 2.3,\; \ln 2 \approx 0.7$，得：
+  \[
+  t \approx 2.3 - 0.7 = 1.6 \text{ 个时间单位（约 }1.6\text{ 个细胞周期）}.
+  \]
+  （精确值 $\ln 5 \approx 1.609$，笔算与精确值误差小于 $0.6\%$！）
+\end{itemize}
+
+\medskip
+\textbf{（3）滞后分岔示意图与组成型对照菌株分析：}
+稳态 $y^*$ 随胞外诱导物浓度 $u$ 变化的\textbf{滞后分岔图}（hysteresis loop）如图~\ref{fig:chal_q4_ans} 所示：
+\begin{itemize}
+  \item 当 $u$ 从 $0$ 缓慢增大时，细胞沿下支 $y^* = 1$ 水平右行，直至越过上临界点 $u = 4$ 才突然向上跃迁到高表达态 $y^* = 6$；
+  \item 当 $u$ 从高浓度缓慢减小时，细胞沿上支 $y^* = 6$ 水平左行，直到跌破下临界点 $u = 2/3$ 才突然向下跌回低表达态 $y^* = 1$。
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}
+  \begin{axis}[
+    width=0.72\linewidth,
+    height=6.2cm,
+    axis lines=left,
+    xlabel={胞外诱导物浓度 $u$},
+    ylabel={稳态 LacY 水平 $y^*$},
+    xmin=0, xmax=5.2,
+    ymin=0, ymax=7.2,
+    xtick={0, 0.667, 2, 4, 5},
+    xticklabels={$0$, $\frac{2}{3}$, $2$, $4$, $5$},
+    ytick={0, 1, 2, 4, 6},
+    grid=major,
+    grid style={pbRule!55!white},
+    label style={font=\small\sffamily,color=pbNavy},
+    tick label style={font=\small},
+    clip=false
+  ]
+    % Shaded bistable region
+    \fill[pbAmberLight,opacity=0.75] (axis cs:0.667,0) rectangle (axis cs:4,7);
+    \node[font=\footnotesize\sffamily,color=pbAmber] at (axis cs:2.35,6.65) {双稳区间（$\frac{2}{3} \le u < 4$）};
+
+    % Vertical guide lines
+    \draw[dashed,pbSlate!60!white,line width=0.6pt] (axis cs:0.667,0) -- (axis cs:0.667,6);
+    \draw[dashed,pbSlate!60!white,line width=0.6pt] (axis cs:4,0) -- (axis cs:4,6);
+
+    % Unstable threshold branch y_th = 4/u
+    \addplot[domain=0.667:4, samples=80, dashed, pbSlate, line width=1.1pt] {4/x};
+    \node[font=\footnotesize,color=pbSlate,anchor=south west] at (axis cs:1.55,2.75) {不稳定阈值 $y_{\mathrm{th}} = 4/u$};
+
+    % Lower stable branch y*=1 (0 <= u < 4)
+    \addplot[domain=0:4, samples=2, pbNavy, line width=2.2pt] {1};
+    \node[circle,draw=pbNavy,fill=white,inner sep=1.8pt,line width=1pt] at (axis cs:4,1) {};
+    \node[font=\footnotesize\sffamily,color=pbNavy,anchor=north] at (axis cs:2.3,0.92) {低表达稳态 $y^*=1$};
+
+    % Upper stable branch y*=6 (u >= 2/3)
+    \addplot[domain=0.667:5.1, samples=2, pbTeal, line width=2.2pt] {6};
+    \node[circle,draw=pbTeal,fill=pbTeal,inner sep=1.8pt] at (axis cs:0.667,6) {};
+    \node[font=\footnotesize\sffamily,color=pbTeal,anchor=south] at (axis cs:4.55,6.12) {高表达稳态 $y^*=6$};
+
+    % Arrows for increasing u (red/rose)
+    \draw[-{Stealth[length=6pt]}, pbRose, line width=1.2pt] (axis cs:1.3,1.28) -- (axis cs:3.2,1.28);
+    \node[font=\scriptsize\sffamily,color=pbRose,anchor=south] at (axis cs:2.25,1.28) {$u$ 缓慢增大};
+    \draw[-{Stealth[length=6pt]}, pbRose, line width=1.2pt] (axis cs:4.14,1.3) -- (axis cs:4.14,5.7);
+    \node[font=\scriptsize\sffamily,color=pbRose,anchor=west] at (axis cs:4.20,3.5) {向上跃迁};
+
+    % Arrows for decreasing u (indigo)
+    \draw[-{Stealth[length=6pt]}, pbIndigo, line width=1.2pt] (axis cs:3.4,5.72) -- (axis cs:1.5,5.72);
+    \node[font=\scriptsize\sffamily,color=pbIndigo,anchor=north] at (axis cs:2.55,5.68) {$u$ 缓慢减小};
+    \draw[-{Stealth[length=6pt]}, pbIndigo, line width=1.2pt] (axis cs:0.52,5.7) -- (axis cs:0.52,1.3);
+    \node[font=\scriptsize\sffamily,color=pbIndigo,anchor=east,align=right] at (axis cs:0.46,3.5) {向下\\跃迁};
+  \end{axis}
+\end{tikzpicture}
+\captionof{figure}{第 4(3) 题标准作答示意图：稳态 $y^*$ 随胞外诱导物浓度 $u$ 的双稳态分岔与滞后环（实线为稳定分支，虚线 $y_{\mathrm{th}}=4/u$ 为不稳定分界阈值）。}
+\label{fig:chal_q4_ans}
+\end{center}
+
+\textbf{组成型对照菌株分析}：
+此时胞内诱导物正比于 $2u$，不再依赖于 $y$，即正反馈环被切断。合成速率为
+\[
+s(2u) = \begin{cases} 1, & 2u < 4 \iff u < 2, \\ 6, & 2u \ge 4 \iff u \ge 2. \end{cases}
+\]
+对于任意给定的 $u$，稳态 $y^* = s(2u)$ 都是\textbf{唯一}的：$u < 2$ 时唯一稳态 $y^* = 1$；$u \ge 2$ 时唯一稳态 $y^* = 6$。因此：
+\begin{itemize}
+  \item 该对照菌株的诱导阈值为 \textbf{$u_c = 2$}；
+  \item 它\textbf{没有滞后现象}（因为切断正反馈后不存在双稳态，无论 $u$ 增大还是减小，状态都在同一阈值 $u_c = 2$ 处可逆切换）。
+\end{itemize}
+
+\medskip
+\textbf{（4）随机涨落引起的自发转换：}
+处于低表达稳态 $y^* = 1$ 的细胞要越过分界阈值被误触发到高表达态，其 $y$ 值至少须涨落至阈值 $y_{\mathrm{th}} = 4/u$；所需相对涨落为 $\frac{y_{\mathrm{th}} - y^*}{y^*} = y_{\mathrm{th}} - 1$。
+\begin{itemize}
+  \item 当 $u = 3.5$ 时：
+  \[
+  y_{\mathrm{th}} = \frac{4}{3.5} = \frac{8}{7} \approx 1.14, \qquad
+  \text{相对涨落} = \frac{8/7 - 1}{1} = \frac{1}{7} \approx 0.14 \text{（仅约 }14\%\text{）}.
+  \]
+  \item 当 $u = 1$ 时：
+  \[
+  y_{\mathrm{th}} = \frac{4}{1} = 4, \qquad
+  \text{相对涨落} = \frac{4 - 1}{1} = 3 \text{（高达 }300\%\text{）}.
+  \]
+\end{itemize}
+\textbf{结论}：在双稳区间的\textbf{高 $u$ 一侧（靠近上边界 $u = 4$）}，低表达稳态与不稳定阈值 $y_{\mathrm{th}} = 4/u$ 的距离（有效势垒高度）迅速收窄，微小的随机涨落（例如 $u = 3.5$ 时仅需 $14\%$）就足以把细胞推过分界线，因此未诱导细胞在靠近 $u = 4$ 的一侧最容易自发转换到高表达态。
+\takeaway 对应第 10 章（双稳态、滞后环与 \textit{lac} 操纵子实验）及第 13 章（随机涨落与越垒转换）。高阶直觉：分岔图中的虚线 $y_{\mathrm{th}} = 4/u$ 就是两态之间“分水岭”的高度——越靠近分岔点 $u = 4$，分水岭离下支越近，抗噪声能力（鲁棒性）越弱。
+\end{examplebox}
+
+\FloatBarrier
+% ============================================================================
+\section{第 5 题：DNA 损伤后的 p53 脉冲（25 分）}
+% ============================================================================
+
+\begin{examplebox}[挑战题 5：DNA 损伤后的 p53 脉冲（25 分）]
+\prob \textbf{背景}：DNA 损伤后，转录因子 p53 被激活，诱导修复和细胞周期停滞等基因。p53 促进 Mdm2 的表达，而 Mdm2 促使 p53 降解，构成负反馈环。设 $x$、$y$ 分别为 p53 和 Mdm2 的无量纲浓度，简化模型为
+\[
+\frac{\dd x}{\dd t} = 1 - a xy, \qquad \frac{\dd y}{\dd t} = x - y.
+\]
+第一式中 $1$ 为 p53 的恒定合成，$axy$ 为 Mdm2 介导的降解；第二式中 Mdm2 由 p53 诱导合成，并以速率 $y$ 降解。正常时 $a = 1$；DNA 损伤后 p53 被修饰，不易被 Mdm2 识别，$a$ 降为 $0.25$。用荧光报告蛋白追踪单个细胞时，研究者看到 p53 和 Mdm2 以一串脉冲的形式出现（图~\ref{fig:chal_q5}），脉冲高度相当恒定，损伤越重脉冲越多。
+\begin{enumerate}
+  \item[(1)] 求正常时（$a = 1$）和损伤后（$a = 0.25$）的稳态。损伤后 p53 的稳态升高为原来的几倍？（6 分）
+  \item[(2)] 损伤刚发生时 $(x, y) = (1, 1)$，以及之后某一时刻 $(x, y) = (3, 2.5)$，分别求两者的瞬时变化率（取 $a = 0.25$），说明 p53 与 Mdm2 各自怎样变化。（6 分）
+  \item[(3)] 从图中读出相邻 p53 脉冲的间隔，以及 Mdm2 峰值落后于 p53 峰值的时间。由模型中 $y$ 的方程说明：为什么 Mdm2 的峰值出现在 p53 已经开始下降之后？（6 分）
+  \item[(4)] 每个细胞的脉冲高度基本不变，可持续十几小时，但对大量细胞取平均得到的是很快衰减的振荡。设两个细胞同时起振，周期分别为 $5\,\mathrm{h}$ 和 $6\,\mathrm{h}$，经过多长时间两者的相位相差半个周期？说明群体平均为什么衰减，以及由群体平均推断单个细胞的动力学时应注意什么。（7 分）
+\end{enumerate}
+
+\begin{center}
+  \tcbox[colback=white,colframe=pbRule,boxrule=0.4pt,arc=2pt,boxsep=3pt]{%
+    \includegraphics[width=0.52\linewidth]{figures/exams/chal_q5_p53.png}%
+  }
+  \captionof{figure}{挑战题 5 原图：DNA 损伤后单细胞内 p53（蓝实线）与 Mdm2（红虚线）浓度的脉冲时间序列。}
+  \label{fig:chal_q5}
+\end{center}
+
+\sol
+\textbf{（1）稳态求解与倍数比较：}
+令 $\dd x/\dd t = 0$ 且 $\dd y/\dd t = 0$（浓度非负 $x^*, y^* > 0$）：
+\[
+\begin{cases}
+  x^* - y^* = 0 \implies y^* = x^*,\\
+  1 - a x^* y^* = 1 - a(x^*)^2 = 0 \implies x^* = y^* = \dfrac{1}{\sqrt{a}}.
+\end{cases}
+\]
+代入两种条件：
+\begin{itemize}
+  \item 正常时（$a = 1$）：$(x_0^*, y_0^*) = \left(\frac{1}{\sqrt{1}}, \frac{1}{\sqrt{1}}\right) = \mathbf{(1, 1)}$；
+  \item DNA 损伤后（$a = 0.25 = 1/4$）：$(x_1^*, y_1^*) = \left(\frac{1}{\sqrt{0.25}}, \frac{1}{\sqrt{0.25}}\right) = \mathbf{(2, 2)}$。
+\end{itemize}
+因此，损伤后 p53 的稳态浓度升高为原来的 $\frac{x_1^*}{x_0^*} = \frac{2}{1} = \mathbf{2}$ \textbf{倍}。
+
+\medskip
+\textbf{（2）瞬时变化率与变化方向（$a = 0.25$）：}
+\begin{itemize}
+  \item 损伤刚发生时 $(x, y) = (1, 1)$：
+  \[
+  \frac{\dd x}{\dd t} = 1 - 0.25 \times 1 \times 1 = +0.75 > 0, \qquad
+  \frac{\dd y}{\dd t} = 1 - 1 = 0.
+  \]
+  此时 \textbf{p53 迅速上升}（因降解减弱、合成大于降解），而 \textbf{Mdm2 瞬时变化率为零}（尚未启动上升，需待 p53 升高后才被带动增加）。
+  \item 之后某时刻 $(x, y) = (3, 2.5)$：
+  \[
+  \frac{\dd x}{\dd t} = 1 - 0.25 \times 3 \times 2.5 = 1 - 1.875 = -0.875 < 0, \qquad
+  \frac{\dd y}{\dd t} = 3 - 2.5 = +0.5 > 0.
+  \]
+  此时 \textbf{p53 开始下降}（因累积的 Mdm2 浓度很高，加速了 p53 降解），但 \textbf{Mdm2 仍在继续上升}（因为此时 p53 浓度仍高于 Mdm2）。
+\end{itemize}
+
+\medskip
+\textbf{（3）图谱精确读数与相位滞后机制：}
+\begin{itemize}
+  \item \textbf{精确读图}（图~\ref{fig:chal_q5}）：
+  \begin{itemize}
+    \item p53（蓝实线）的四个脉冲峰值分别位于 $t = 2,\; 8,\; 14,\; 20\,\mathrm{h}$（峰值高度约 $2.5$），故相邻 p53 脉冲的间隔（振荡周期）为 \textbf{$T = 6\,\mathrm{h}$}；
+    \item Mdm2（红虚线）的四个峰值分别位于 $t = 3,\; 9,\; 15,\; 21\,\mathrm{h}$（峰值高度约 $1.9$），故 Mdm2 峰值落后于 p53 峰值的时间为 \textbf{$\Delta t = 1\,\mathrm{h}$}。
+  \end{itemize}
+  \item \textbf{由 $\dd y/\dd t = x - y$ 解释为何 Mdm2 峰值出现在 p53 已开始下降之后}：
+  由方程 $\frac{\dd y}{\dd t} = x - y$ 可知，Mdm2 的增减仅取决于当前 $x$ 与 $y$ 的大小关系：只要 $x > y$，就有 $\dd y/\dd t > 0$，Mdm2 继续增长；Mdm2 达到峰值（极大值）的条件是 $\dd y/\dd t = 0$，即 \textbf{$y = x$}。
+  当 p53 刚刚攀升到峰值 $x_{\max}$ 时，由于 Mdm2 的诱导合成落后一步，此时仍有 $y < x_{\max}$，因此 $\dd y/\dd t = x - y > 0$——这意味着在 p53 越过峰值开始回落的一段时间内，只要还满足 $x(t) > y(t)$，Mdm2 就会继续上升，直至下降中的 p53 曲线与上升中的 Mdm2 曲线相交（$x = y$），Mdm2 才达到峰值！（读者可直接核对图~\ref{fig:chal_q5}：每一轮蓝实线的下降沿恰好精准穿过红虚线的最高峰！）
+\end{itemize}
+
+\medskip
+\textbf{（4）细胞间周期异质性导致的群体去相干（dephasing）：}
+\begin{itemize}
+  \item \textbf{相位差半个周期的时间}：设两细胞周期分别为 $T_1 = 5\,\mathrm{h}$ 与 $T_2 = 6\,\mathrm{h}$，经过时间 $t$ 后各自经历的周期数分别为 $t/T_1$ 与 $t/T_2$。相位相差半个周期（$\Delta\phi = \pi$）满足：
+  \[
+  \frac{t}{T_1} - \frac{t}{T_2} = \frac{1}{2}
+  \implies t\left(\frac{1}{5} - \frac{1}{6}\right) = \frac{1}{2}
+  \implies \frac{t}{30} = \frac{1}{2}
+  \implies t = \mathbf{15\,\mathrm{h}}.
+  \]
+  （核验：$15\,\mathrm{h}$ 时，细胞 1 完成了 $15/5 = 3$ 个周期，位于波峰；细胞 2 完成了 $15/6 = 2.5$ 个周期，恰好位于波谷，两者完全反相！）
+  \item \textbf{群体平均为何快速衰减}：在真实细胞群体中，虽然每个单细胞都在做等幅持续振荡，但由于基因表达的随机噪声和细胞异质性，不同细胞的振荡周期略有差异（如 $5\text{--}6\,\mathrm{h}$）。起振初期（DNA 损伤同步触发）大家相位一致，群体平均信号振幅很大；但经过 $2\text{--}3$ 个周期（约 $15\,\mathrm{h}$）后，不同细胞的相位逐渐失步分散（\textbf{去相干 / dephasing}），波峰与波谷相互抵消，导致群体平均曲线呈现“阻尼衰减振荡”的假象，最终趋于一个恒定平台。
+  \item \textbf{由群体平均推断单细胞动力学时的注意事项}：
+  \textbf{切忌将群体平均的动力学直接等同于单细胞动力学！} 群体平均会掩盖单细胞层面的两类关键特征：（1）\textbf{去相干假象}：把单细胞的持续等幅脉冲误判为阻尼衰减振荡；（2）\textbf{双峰/全或无假象}：把第 4 题中双稳群体的“高/低双峰分布”平均成看似连续渐变的“中间浓度”。因此，研究振荡、开关与随机脉冲时必须借助单细胞时间序列追踪（如活细胞荧光成像）来检验。
+\end{itemize}
+\takeaway 对应第 11 章（二维负反馈振荡与 p53--Mdm2 脉冲）及第 13 章（单细胞随机性与群体异质性）。这道题取材自 Uri Alon 与 Galit Lahav 团队关于 p53“数字脉冲编码（digital pulses）”的里程碑实验，深刻阐释了为何现代物理生物学高度重视单细胞测量。
+\end{examplebox}
+
+\FloatBarrier
+% ============================================================================
+\section{第 6 题：杀不完的细菌：持留菌（25 分）}
+% ============================================================================
+
+\begin{examplebox}[挑战题 6：杀不完的细菌：持留菌（25 分）]
+\prob \textbf{背景}：用高浓度抗生素处理一个敏感的细菌培养物时，存活比例往往先快速下降，然后长时间停在一个很低的平台上。把平台期存活的细菌重新培养，后代对同一抗生素仍然敏感，再处理时又出现同样的曲线。这些“持留菌”不是耐药突变体，而是暂时处于休眠的表型状态：它们几乎不生长，而抗生素主要杀伤正在生长的细胞。简化模型：细胞处于正常态 $\mathrm{N}$ 或持留态 $\mathrm{P}$；处理期间 $\mathrm{N}$ 以速率 $k$ 被杀死，$\mathrm{P}$ 不被杀死，两态之间的切换可忽略。图~\ref{fig:chal_q6} 为测得的存活比例 $S(t)$（对数坐标，$t = 0$ 时为 $1$）。
+\begin{enumerate}
+  \item[(1)] 设处理开始时持留菌比例为 $f$，写出 $S(t)$ 的表达式。从图中估计 $f$ 和 $k$，说明用了哪些数据点。（6 分）
+  \item[(2)] 不加抗生素时，细胞以速率 $a$ 从 $\mathrm{N}$ 切换到 $\mathrm{P}$，以速率 $b$ 从 $\mathrm{P}$ 切换回 $\mathrm{N}$。忽略两类细胞的生长差异，写出持留态比例 $q$ 的主方程，求稳态比例。已知 $b = 0.1\,\mathrm{h^{-1}}$，以（1）中的 $f$ 作为稳态比例，估算 $a$。（6 分）
+  \item[(3)] 有同学认为平台期的细菌是耐药突变体。若真是如此，把平台期细菌重新培养后再处理，$S(t)$ 会是什么样子？在答题纸上把它与图中的曲线画在一起，说明“重新培养再处理”的实验怎样区分这两种可能。（6 分）
+  \item[(4)] 停药后，持留菌以速率 $b$ 苏醒为正常态。停药 $10\,\mathrm{h}$ 后，原有持留菌中有多大比例已经苏醒？要使 $90\%$ 苏醒需多久？有人提出“间歇给药”：停药一段时间让持留菌苏醒，再次给药。说明停药间隔太短或太长各有什么问题。（7 分）
+\end{enumerate}
+
+\begin{center}
+  \tcbox[colback=white,colframe=pbRule,boxrule=0.4pt,arc=2pt,boxsep=3pt]{%
+    \includegraphics[width=0.48\linewidth]{figures/exams/chal_q6_persister.png}%
+  }
+  \captionof{figure}{挑战题 6 原图：高浓度抗生素处理下细菌存活比例 $S(t)$ 的半对数杀菌曲线（双相杀菌动力学）。}
+  \label{fig:chal_q6}
+\end{center}
+
+\sol
+\textbf{（1）双相存活曲线表达式与读图估计 $f$、$k$：}
+\begin{itemize}
+  \item \textbf{表达式推导}：在 $t = 0$ 时，正常态比例为 $N(0) = 1 - f$，持留态比例为 $P(0) = f$。抗生素处理期间两态切换可忽略，正常细胞按一阶动力学指数死亡 $N(t) = (1 - f)\ee^{-kt}$，持留菌不被杀死 $P(t) = f$。故总存活比例为：
+  \[
+  S(t) = N(t) + P(t) = (1 - f)\ee^{-kt} + f.
+  \]
+  \item \textbf{读图估计 $f$ 与 $k$（明确标出所用数据点）}：
+  \begin{itemize}
+    \item \textbf{估计 $f$（使用平台期数据点）}：由图~\ref{fig:chal_q6}，当 $t$ 较大（如 \textbf{$t = 5\,\mathrm{h}$ 与 $t = 6\,\mathrm{h}$}）时，$(1-f)\ee^{-kt} \to 0$，数据点稳定在水平平台 $S(5) \approx S(6) = 10^{-3}$，因此
+    \[
+    f \approx 10^{-3} \quad\text{（即 }0.1\%\text{）}.
+    \]
+    \item \textbf{估计 $k$（使用早期快速指数下降段数据点）}：在 $t$ 较小时，$(1-f)\ee^{-kt} \gg f$ 且 $1 - f \approx 1$，故 $S(t) \approx \ee^{-kt}$。取 \textbf{$t = 0\,\mathrm{h}$ 处 $S(0) = 1$} 与 \textbf{$t = 1\,\mathrm{h}$ 处 $S(1) \approx 10^{-1}$}（也可进一步用 $t = 2\,\mathrm{h}$ 处 $S(2) \approx 1.1\times 10^{-2}$，扣除 $f = 10^{-3}$ 后 $S(2) - f \approx 10^{-2}$ 交叉验证）：每经过 $1\,\mathrm{h}$，正常菌存活比例下降为原来的 $1/10$，即
+    \[
+    \ee^{-k \cdot 1\,\mathrm{h}} \approx 10^{-1} \implies k \approx \frac{\ln 10}{1\,\mathrm{h}} \approx \mathbf{2.3\,\mathrm{h^{-1}}}.
+    \]
+    （交叉核验所有数据点：$t=3\,\mathrm{h}$ 时 $S(3) = 0.999\times 10^{-3} + 10^{-3} \approx 2.0\times 10^{-3}$；$t=4\,\mathrm{h}$ 时 $S(4) \approx 1.1\times 10^{-3}$，与原图 7 个蓝点逐一精确吻合！）
+  \end{itemize}
+\end{itemize}
+
+\medskip
+\textbf{（2）表型切换主方程与进入持留态速率 $a$：}
+不加抗生素时，细胞在 $\mathrm{N}$（比例 $1 - q$）与 $\mathrm{P}$（比例 $q$）之间以速率 $a$（$\mathrm{N} \to \mathrm{P}$）和 $b$（$\mathrm{P} \to \mathrm{N}$）随机切换，故持留态比例 $q(t)$ 的两态主方程为：
+\[
+\frac{\dd q}{\dd t} = a(1 - q) - bq.
+\]
+令 $\dd q/\dd t = 0$，得稳态持留菌比例：
+\[
+q^* = \frac{a}{a + b}.
+\]
+已知 $b = 0.1\,\mathrm{h^{-1}}$ 且 $q^* = f = 10^{-3} \ll 1$，解得：
+\[
+a = \frac{f}{1 - f}\,b \approx f b = 10^{-3} \times 0.1\,\mathrm{h^{-1}} = \mathbf{10^{-4}\,\mathrm{h^{-1}}}.
+\]
+（即每个正常生长细胞平均需约 $10^4\,\mathrm{h}$ 才自发进入一次持留态，是一个低概率的随机表型切换事件。）
+
+\medskip
+\textbf{（3）持留菌 vs. 耐药突变体的重培养实验对比图与区分原理：}
+若平台期存活的细菌是\textbf{遗传耐药突变体（resistant mutant）}，其耐药性编码在 DNA 突变中且可稳定遗传给所有子代。因此将其重新培养后，整个新菌群几乎全由耐药菌构成；再次施加相同抗生素时，细菌几乎不被杀死，$S(t)$ 曲线将\textbf{始终停留在接近 $S = 1$ 的高位水平线附近}，不再出现剧烈的初始下降段。
+
+反之，若平台期细菌是\textbf{表型持留菌（persister）}，它们与野生型基因完全相同；在无药培养基中重新培养时，持留菌苏醒并大量繁殖，群体按第 (2) 问的主方程重新建立起 $q^* = f = 10^{-3}$ 的稳态比例。再次加药时，$99.9\%$ 的正常后代被迅速杀灭，存活曲线\textbf{完全重现原先的双相曲线}（图~\ref{fig:chal_q6_ans}）。因此，“\textbf{挑取存活菌 $\to$ 无药重培养 $\to$ 再次加药测 $S(t)$}”通过检验抗性是否\textbf{可稳定遗传给整个后代群体}，能够一锤定音地区分表型持留与遗传耐药。
+
+\begin{center}
+\begin{tikzpicture}
+  \begin{semilogyaxis}[
+    width=0.68\linewidth,
+    height=6.0cm,
+    axis lines=left,
+    xlabel={抗生素处理时间 $t\ (\mathrm{h})$},
+    ylabel={存活比例 $S(t)$},
+    xmin=0, xmax=6.4,
+    ymin=0.0005, ymax=1.8,
+    xtick={0,1,2,3,4,5,6},
+    ytick={0.001, 0.01, 0.1, 1},
+    yticklabels={$10^{-3}$, $10^{-2}$, $10^{-1}$, $1$},
+    grid=major,
+    grid style={pbRule!55!white},
+    label style={font=\small\sffamily,color=pbNavy},
+    tick label style={font=\small},
+    legend style={at={(0.98,0.62)},anchor=east,font=\footnotesize\sffamily,draw=pbRule,fill=white}
+  ]
+    % Resistant mutant curve (stays near 1)
+    \addplot[pbRose, line width=2pt, dashed, mark=square*, mark size=2.2pt, mark options={solid,fill=pbRose}] coordinates {
+      (0, 1.0) (1, 0.98) (2, 0.96) (3, 0.95) (4, 0.94) (5, 0.93) (6, 0.92)
+    };
+    \addlegendentry{若为耐药突变体（重培养后再处理）}
+
+    % Persister curve (reproduces original biphasic curve)
+    \addplot[pbNavy, line width=1.8pt, mark=*, mark size=2.3pt] coordinates {
+      (0, 1.0) (1, 0.1009) (2, 0.0110) (3, 0.0020) (4, 0.0011) (5, 0.00101) (6, 0.00100)
+    };
+    \addlegendentry{持留菌（原曲线 / 重培养后再处理）}
+
+    % Annotations
+    \draw[dotted, pbTeal, line width=0.9pt] (axis cs:0,0.001) -- (axis cs:6.2,0.001);
+    \node[font=\footnotesize,color=pbTeal,anchor=south east] at (axis cs:6.2,0.00115) {平台 $f \approx 10^{-3}$};
+    \node[font=\footnotesize,color=pbRose,anchor=north east] at (axis cs:6.1,0.82) {$S(t) \approx 1$（可遗传耐药）};
+  \end{semilogyaxis}
+\end{tikzpicture}
+\captionof{figure}{第 6(3) 题标准作答示意图：平台期存活菌经“重新培养再处理”后的半对数存活曲线对比——表型持留菌重现双相杀菌曲线（蓝实线），遗传耐药突变体则维持在 $S(t) \approx 1$ 附近（红虚线）。}
+\label{fig:chal_q6_ans}
+\end{center}
+
+\medskip
+\textbf{（4）停药苏醒比例、$90\%$ 苏醒时间及“间歇给药”策略的权衡：}
+停药后，持留菌以一级速率 $b = 0.1\,\mathrm{h^{-1}}$ 苏醒，尚未苏醒的比例按 $\ee^{-bt}$ 衰减，故经过时间 $t$ 后\textbf{已经苏醒的比例}为：
+\[
+F_{\text{醒}}(t) = 1 - \ee^{-bt}.
+\]
+\begin{itemize}
+  \item \textbf{停药 $10\,\mathrm{h}$ 后已苏醒的比例}：此时 $bt = 0.1\,\mathrm{h^{-1}} \times 10\,\mathrm{h} = 1$，利用参考值 $\ee \approx 2.7$：
+  \[
+  F_{\text{醒}}(10\,\mathrm{h}) = 1 - \ee^{-1} \approx 1 - \frac{1}{2.7} = \frac{1.7}{2.7} \approx \mathbf{0.63} \text{（约 }63\%\text{）}.
+  \]
+  （精确值 $1 - \ee^{-1} \approx 0.632$。）
+  \item \textbf{使 $90\%$ 持留菌苏醒所需的时间}：令 $1 - \ee^{-bt_{90}} = 0.90 \implies \ee^{-bt_{90}} = 0.10 = 10^{-1}$，取对数得：
+  \[
+  b\,t_{90} = \ln 10 \implies t_{90} = \frac{\ln 10}{b} \approx \frac{2.3}{0.1\,\mathrm{h^{-1}}} = \mathbf{23\,\mathrm{h}}.
+  \]
+  \item \textbf{“间歇给药（pulsed dosing）”中停药间隔过短或过长的问题}：
+  \begin{enumerate}
+    \item \textbf{停药间隔太短}（$t_{\text{停}} \ll 1/b = 10\,\mathrm{h}$）：绝大多数持留菌还没来得及苏醒成敏感的正常态，再次给药时它们仍处于休眠保护状态，\textbf{杀菌效率极低}，难以彻底清除残余持留菌；
+    \item \textbf{停药间隔太长}（$t_{\text{停}}$ 远大于苏醒后正常菌的倍增时间）：虽然持留菌已充分苏醒，但苏醒后的正常菌在无药期间会\textbf{快速指数繁殖反弹}，不仅导致感染复发加重，而且新扩增的大菌群还会按速率 $a$ \textbf{重新生成一批新的持留菌}（甚至增加产生真正耐药突变体的概率），令下一轮给药前功尽弃。
+  \end{enumerate}
+  因此，最优的间歇给药方案必须在“让足够多持留菌苏醒”与“阻止正常菌大幅反弹及再生持留菌”之间寻找定量平衡窗口。
+\end{itemize}
+\takeaway 对应第 13 章（两态随机表型切换、生物对冲 bet-hedging 与化学主方程）。持留菌策略本质上是细菌在不可预测的致命压力下采取的\textbf{演化赌注对冲（bet-hedging）}：平时牺牲极小比例（$0.1\%$）的增长潜力换取灾难中的种群存续，这一物理视角直接启发了定量药理学中的脉冲给药设计。
+\end{examplebox}

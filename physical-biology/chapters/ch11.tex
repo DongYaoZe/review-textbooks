@@ -1,0 +1,766 @@
+% ============================================================================
+% Chapter 11: Clocks and Cycles
+% Two Variables, the Phase Plane, and Biological Oscillators (Lecture 11)
+% ============================================================================
+\chapter[时钟与循环：二维相平面与生物振荡（★必会）]{时钟与循环：二维相平面与生物振荡 \mustknow[必会·方法6]}
+\label{ch:ch11}
+\chaptersubtitle{Clocks and Cycles: Two-Dimensional Phase Planes and Biological Oscillators}
+
+\begin{chapteroverview}[本章导览与学习目标]
+生命充满了律动：神经元毫秒级的动作电位脉冲、每秒跳动一次的心脏起搏器、小时尺度的 p53 抑癌脉冲与细胞周期、24 小时精准走时的昼夜节律钟、乃至加拿大北方森林中每 10 年一轮回的雪鞋兔与加拿大猞猁种群兴衰。
+
+然而，上一章的一维相线却对这一切无能为力——\textbf{任何光滑的一维自治常微分方程 $\dot{x} = f(x)$ 在数学上绝对无法产生持续振荡！}要让系统周而复始地运转，我们必须引入第二个耦合变量，从一维直线跃升至\textbf{二维相平面（phase plane）}。
+
+\textbf{本章学习目标：}
+\begin{enumerate}
+  \item 严格理解一维自治 ODE 无法振荡的几何原因，掌握二维耦合系统 $\dot{\mathbf{x}} = A\mathbf{x}$ 的矩阵表示、\textbf{特征值与特征向量（eigenvalues \& eigenvectors）}以及复特征值 $\lambda = \sigma \pm i\omega$ 与旋转振荡的对应关系。
+  \item 熟练运用\textbf{迹–行列式判别图（trace--determinant diagram）}对全部六类二维线性不动点（稳定/不稳定结点、鞍点、稳定/不稳定焦点、中心）进行分类，掌握非线性二维系统的\textbf{零增长线（nullclines）$\to$ 不动点 $\to$ 雅可比矩阵（Jacobian）}标准分析流程。
+  \item 完整推导 \textbf{Lotka--Volterra 捕食者–猎物模型}的不动点、小振幅振荡周期 $T = 2\pi/\sqrt{ac}$、守恒量与反直觉的\textbf{Volterra 原理}，并深刻辨析保守\textbf{中心（center）}与鲁棒\textbf{稳定极限环（stable limit cycle）}及 \textbf{Hopf 分岔}的本质差异。
+  \item 掌握活细胞构建生物钟的两大普适设计蓝图——\textbf{延迟负反馈（阻遏振荡器、昼夜节律钟、p53 脉冲）}与\textbf{弛豫振荡器（快正反馈 $+$ 慢负反馈，如细胞周期）}，并统览系统生物学的经典\textbf{网络模体}（含前馈环持续性检测器、二维拨动开关鞍点分水岭与趋化积分反馈）。
+\end{enumerate}
+
+\textbf{核心方程速览：}
+\[
+  \dot{\mathbf{x}} = A\mathbf{x},\qquad
+  \lambda^2 - \tau\lambda + \Delta = 0,\qquad
+  \text{二维稳定} \iff \tau < 0 \text{ 且 } \Delta > 0,\qquad
+  T_{\mathrm{LV}} = \frac{2\pi}{\sqrt{ac}}.
+\]
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 11 章常规考必会重点（方法 6：二维相平面、零增长线与振荡）]
+\begin{enumerate}
+  \item \textbf{二维相平面与零增长线（Nullcline）}：系统状态是平面上的点 $(x, y)$，速度箭头是 $(\dot{x}, \dot{y})$。在 $\dot{x} = 0$ 零增长线上速度严格\textbf{竖直}，在 $\dot{y} = 0$ 零增长线上速度严格\textbf{水平}——\textbf{零增长线上的点一般不是稳态，仍在移动！两条零增长线的交点（两式同时为零）才是稳态。}
+  \item \textbf{区域符号拼流场（直击标准样卷应用 6）}：零增长线把相平面划分为若干区域，在每个区域代入一个具体测试点计算 $(\dot{x}, \dot{y})$ 的正负号，即可拼出完整流场与绕行方向。“一个量下降时另一个量仍可上升”并不矛盾，因为两分量由各自收支决定；守恒检查时内部转化项在总量方程中互相抵消。
+  \item \textbf{为何一维自治方程不能振荡}：在 $\dot{x} = f(x)$ 中每个 $x$ 处的速度符号唯一确定，轨迹只能单调运动、无法往返。要产生持续振荡，至少需要\textbf{第二个变量}、\textbf{时间延迟}或\textbf{外部周期驱动}。
+  \item \textbf{捕食者–猎物错峰、极限环与延迟负反馈}：Lotka--Volterra 模型在 $(x, y)$ 相平面上\textbf{逆时针绕行}，对应时间序列上猎物先达峰、捕食者滞后约四分之一周期。必须区分\textbf{中性闭轨}（振幅取决于初值，受扰后换到另一圈不恢复）与\textbf{吸引极限环}（振幅和周期由系统自身决定，受扰后能恢复，生物钟所需）。带延迟的负反馈（如三步环路 $x \to y \to z \dashv x$）会产生依次错峰的脉冲，但能否持续振荡还取决于延迟长度与抑制陡峭程度。
+  \item \textbf{常规考深度把握}：上述相平面读图、零增长线、区域符号与振荡机制为常规考必会；第~\ref{sec:ch11-linear2d}~节的矩阵特征值代数、雅可比矩阵计算与 Hopf 分岔定量判据属于深化拓展与挑战题加分利器。
+\end{enumerate}
+\end{mustknowbox}
+
+% ============================================================================
+\section[为何一维自治系统无法振荡？从直线走向相平面（★必会·应用6）]{为何一维自治系统无法振荡？从直线走向相平面 \mustknow[必会·相平面与零增长线]}
+\label{sec:ch11-why2d}
+% ============================================================================
+
+\subsection{一维自治 ODE 的单调性禁令}
+
+为什么第~\ref{ch:ch10}~章的一维光滑自治方程 $\dot{x} = f(x)$ 只能产生单调趋近或双稳开关，却永远无法持续往复振荡？证明出奇地简洁：
+
+假设某条轨迹 $x(t)$ 能够周期振荡。既然它从某个低值上升到高值后再折返低值，它就必须至少两次经过中间某个状态点 $x_0$：一次向上穿过（要求此刻速度 $\dot{x} = f(x_0) > 0$），另一次向下穿过（要求此刻速度 $\dot{x} = f(x_0) < 0$）。但 $f(x)$ 是单值函数，在同一个位置 $x_0$ 处速度不可能既大于零又小于零！因此，\textbf{一维直线上的点只能一直向左走或一直向右走，永远不能掉头返回}。（注：第~\ref{ch:ch09}~章末的延迟微分方程因依赖过去状态 $x(t-\tau)$ 实质是无穷维系统，第~\ref{ch:ch12}~章的离散迭代映射因跳跃步进可以跨过不动点——它们打破了“光滑一维自治 ODE”的前提。）
+
+要想在常微分方程中实现往复循环，系统必须拥有\textbf{第二个状态变量}，用来“记住此刻我们正朝哪个方向运动”：在荡秋千时，它是速度 $v = \dot{x}$；在生态系统中，它是捕食者数量 $L$；在基因电路中，它是第二个相互作用的蛋白质 $Y$。两个耦合变量的动力学写成
+\begin{equation}
+  \dot{x} = f(x, y),\qquad \dot{y} = g(x, y).
+  \label{eq:ch11-2d-general}
+\end{equation}
+这里的关键词是\textbf{耦合（coupling）}：每个变量的变化率都依赖于另一个变量，无法把 $x$ 单独拆出来求解。
+
+\subsection{状态向量、相平面与 $2\times 2$ 相互作用矩阵}
+
+将两个状态打包成列向量 $\mathbf{x} = \begin{pmatrix} x \\ y \end{pmatrix}$，系统在任意时刻的状态就是\term{相平面}{phase plane} $(x, y)$ 上的一个点，而速度向量 $\dot{\mathbf{x}} = \begin{pmatrix} \dot{x} \\ \dot{y} \end{pmatrix}$ 定义了平面上每一点处的矢量箭头（矢量场）。随着时间流逝，点沿着箭头滑动描绘出一条\term{相轨迹}{trajectory}。由常微分方程解的存在唯一性定理，\textbf{在光滑自治系统中，任意两条不同的相轨迹永远不会相交}（除在不动点处汇合外），而相平面上一条\textbf{闭合回线}恰好对应时间轴上永不停歇的周期振荡！
+
+最简单的耦合规则是线性矩阵方程：
+\begin{equation}
+  \frac{\dd}{\dd t}\begin{pmatrix} x \\ y \end{pmatrix}
+  = \begin{pmatrix} a & b \\ c & d \end{pmatrix} \begin{pmatrix} x \\ y \end{pmatrix}
+  \qquad\Longleftrightarrow\qquad
+  \dot{\mathbf{x}} = A\mathbf{x}.
+  \label{eq:ch11-linear-matrix}
+\end{equation}
+矩阵 $A$ 并非枯燥的数字方阵，它就是一张\textbf{带有定量权重的生物调控网络图}：
+\begin{itemize}
+  \item 对角元 $a, d$ 代表各变量的\textbf{自身反馈}（在基因回路中通常为负，即降解与稀释 $-\alpha$）；
+  \item 非对角元 $b$ 代表 $y$ 对 $x$ 变化率的作用，$c$ 代表 $x$ 对 $y$ 变化率的作用——它们的正负号正是系统生物学里的激活箭头（$+$）与阻遏短杠（$-$）！
+\end{itemize}
+为了浓缩矩阵 $A$ 的全部动力学灵魂，定义两个不变量：
+\begin{equation}
+  \text{迹（trace）：}\;\tau \equiv \mathrm{tr}(A) = a + d,\qquad
+  \text{行列式（determinant）：}\;\Delta \equiv \det(A) = ad - bc.
+  \label{eq:ch11-trace-det}
+\end{equation}
+
+\begin{physinsight}[热传导热身：两杯相互接触的茶如何解耦？]
+将一杯 $80\,^\circ\mathrm{C}$ 的热茶与一杯 $20\,^\circ\mathrm{C}$ 的凉茶紧贴放置，热量按温差以速率 $k$ 从高温流向低温：
+\[
+  \frac{\dd}{\dd t}\begin{pmatrix} T_1 \\ T_2 \end{pmatrix}
+  = \begin{pmatrix} -k & k \\ k & -k \end{pmatrix} \begin{pmatrix} T_1 \\ T_2 \end{pmatrix}.
+\]
+虽然 $T_1$ 与 $T_2$ 紧密耦合，但只要把两式相加与相减，奇迹立刻发生：
+\begin{align*}
+  \frac{\dd}{\dd t}(T_1 + T_2) &= 0 && \text{（总热能守恒，平均温度 $\bar{T} = 50\,^\circ\mathrm{C}$ 永不变）},\\
+  \frac{\dd}{\dd t}(T_1 - T_2) &= -2k(T_1 - T_2) && \text{（温差以 $2k$ 指数衰减）}.
+\end{align*}
+原本纠缠的二维问题瞬间拆成了两个独立的一维问题！寻找这种“永不混合的天然组合方向”，正是下一节\textbf{特征值与特征向量}的核心使命。
+\end{physinsight}
+
+\begin{examplebox}[总复习精选例题（Final Review §4）：二维前体–产物通量守恒模型]
+\prob
+在固定细胞体积内，以分子数计量前体 $x$ 与产物 $y$。外部以恒定输入通量 $J$ 补给前体 $x$；每消耗一个前体 $x$ 经一阶反应（速率常数 $k > 0$）生成一个产物 $y$；产物 $y$ 再以一阶速率常数 $\gamma > 0$ 被清除，如图~\ref{fig:ch11-precursor} 所示。
+\begin{enumerate}[label=(\alph*)]
+  \item 写出 $(x, y)$ 的耦合速率方程及总量 $x + y$ 的变化率方程，验证内部转化项在总量方程中如何抵消，并求稳态 $(x^*, y^*)$。
+  \item 设 $J = 6\,\text{个/min}$，$k = 2\,\mathrm{min}^{-1}$，$\gamma = 1\,\mathrm{min}^{-1}$。求系统处于状态 $(x, y) = (2, 5)$ 时的速度向量 $(\dot{x}, \dot{y})$ 与总量净变化率，并解释为何此刻产物 $y$ 虽多却在减少、前体 $x$ 却在增加。
+  \item 若某一时刻恰好满足总量不变（$\dd(x+y)/\dd t = 0$），系统是否一定处于稳态？
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[>=Stealth, font=\small,
+    box/.style={rounded corners=4pt, draw=pbNavy, fill=pbNavyLight, thick, minimum width=1.9cm, minimum height=0.8cm, font=\sffamily\bfseries\color{pbNavy}}
+  ]
+    \node[box] (x) at (0,0) {前体 $x$};
+    \node[box, draw=pbTeal, fill=pbTealLight, text=pbTeal] (y) at (4.2,0) {产物 $y$};
+    \draw[->, very thick, pbNavy] (-2.3,0) -- (x.west) node[midway, above, font=\footnotesize\bfseries] {$J$};
+    \draw[->, very thick, pbIndigo] (x.east) -- (y.west) node[midway, above, font=\footnotesize\bfseries] {$kx$};
+    \draw[->, very thick, pbRose] (y.east) -- (6.6,0) node[midway, above, font=\footnotesize\bfseries] {$\gamma y$};
+  \end{tikzpicture}
+  \caption{二维前体–产物串联通量模型：内部转化 $kx$ 对前体是流出、对产物是等量流入，在总量方程中精确抵消。}
+  \label{fig:ch11-precursor}
+\end{figure}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 按“流入减流出”分别写出两个变量的收支方程：
+    \[
+      \dot{x} = J - k x,\qquad \dot{y} = k x - \gamma y.
+    \]
+    两式直接相加，内部转化项 $-kx$ 与 $+kx$ 精确抵消（转化只搬运分子数、不增减总数），得总量方程：
+    \[
+      \frac{\dd(x + y)}{\dd t} = J - \gamma y.
+    \]
+    稳态要求\textbf{两式同时为零}：由 $\dot{x} = 0$ 得 $x^* = J/k$；由 $\dot{y} = 0$ 得 $\gamma y^* = k x^* = J \implies y^* = J/\gamma$。
+  \item 代入 $J = 6\,\text{个/min}$、$k = 2\,\mathrm{min}^{-1}$、$\gamma = 1\,\mathrm{min}^{-1}$ 及 $(x, y) = (2, 5)$：
+    \[
+      \dot{x} = 6 - 2 \times 2 = +2\,\text{个/min} > 0,\qquad
+      \dot{y} = 2 \times 2 - 1 \times 5 = -1\,\text{个/min} < 0,
+    \]
+    总量净变化率为 $\dd(x + y)/\dd t = \dot{x} + \dot{y} = 6 - 5 = +1\,\text{个/min}$（每分钟净增 $1$ 个分子）。此刻产物 $y = 5$ 虽大于前体 $x = 2$，但输入产物的转化通量（$kx = 4$）小于产物的清除通量（$\gamma y = 5$），故产物减少；而前体的外部输入（$J = 6$）大于转化输出（$kx = 4$），故前体增加——这正是二维系统中“一个量上升、另一个量下降”由各自收支决定的直观体现。
+  \item \textbf{不一定！}总量不变仅要求 $y = J/\gamma$（例如上例中取 $y = 6$ 但 $x = 1 \neq x^* = 3$，此时 $\dot{x} = +4,\; \dot{y} = -4$），总量虽恒定，但分子仍在系统内部持续从产物净重新分配回前体，只有当 $\dot{x} = 0$ 且 $\dot{y} = 0$ 同时成立时系统才处于稳态。
+\end{enumerate}
+
+\takeaway 守恒检查是核对多变量模型方程是否写错的利器（内部交换项一正一负必抵消）；而找稳态永远记住铁律：\textbf{必须所有变量的变化率同时为零，缺一不可！}
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[特征值、复数振荡与二维不动点完整分类（○进阶·零增长线★必会）]{特征值、复数振荡与二维不动点完整分类 \optread[进阶·矩阵代数]\mustknow[零增长线必会]}
+\label{sec:ch11-linear2d}
+% ============================================================================
+
+\subsection{特征模式与特征方程}
+
+大多数向量被矩阵 $A$ 乘过后既旋转又伸缩，但存在特殊的非零方向 $\mathbf{v}$ 仅被纯伸缩一个标量倍数 $\lambda$：
+\begin{equation}
+  A\mathbf{v} = \lambda \mathbf{v}.
+  \label{eq:ch11-eig}
+\end{equation}
+这里 $\mathbf{v}$ 称为\term{特征向量}{eigenvector}，$\lambda$ 称为\term{特征值}{eigenvalue}。如果系统恰好从特征方向 $\mathbf{x}(0) = \mathbf{v}$ 出发，则 $\dot{\mathbf{x}} = A\mathbf{x} = \lambda\mathbf{x}$，速度永远平行于位移本身，轨迹牢牢锁在这条直线上并化归为第~\ref{ch:ch09}~章的一维指数解 $\mathbf{x}(t) = \ee^{\lambda t}\mathbf{v}$！对于一般的二维系统（具有两个线性无关特征向量 $\mathbf{v}_1, \mathbf{v}_2$），任意初值的精确通解就是这两个独立\term{本征模式}{eigenmode} 的线性叠加：
+\begin{equation}
+  \mathbf{x}(t) = c_1\,\ee^{\lambda_1 t}\mathbf{v}_1 + c_2\,\ee^{\lambda_2 t}\mathbf{v}_2,
+  \label{eq:ch11-general-sol}
+\end{equation}
+其中常数 $c_1, c_2$ 由初值 $\mathbf{x}(0) = c_1\mathbf{v}_1 + c_2\mathbf{v}_2$ 唯一确定。当 $t \to \infty$ 时，\textbf{实部最大的特征值对应的慢模式（或增长最快模式）主导系统的长期行为}（回想第~\ref{ch:ch04}~章弹性网络模型中的蛋白质简正模式，正是高维矩阵的特征向量！）。
+
+\begin{derivation}[二维特征方程与韦达定理]
+方程 $(A - \lambda I)\mathbf{v} = \mathbf{0}$ 存在非零解的充要条件是系数矩阵行列式为零：
+\[
+  \det(A - \lambda I) = \det\begin{pmatrix} a - \lambda & b \\ c & d - \lambda \end{pmatrix}
+  = (a - \lambda)(d - \lambda) - bc = \lambda^2 - (a + d)\lambda + (ad - bc) = 0.
+\]
+代入迹 $\tau = a + d$ 与行列式 $\Delta = ad - bc$，即得极为优美的\textbf{特征二次方程}：
+\begin{equation}
+  \lambda^2 - \tau\lambda + \Delta = 0
+  \quad\Longrightarrow\quad
+  \lambda_{1,2} = \frac{\tau \pm \sqrt{\tau^2 - 4\Delta}}{2}.
+  \label{eq:ch11-char-eq}
+\end{equation}
+由一元二次方程根与系数的关系（韦达定理），立即得到两条铁律：
+\begin{equation}
+  \lambda_1 + \lambda_2 = \tau,\qquad \lambda_1\lambda_2 = \Delta.
+  \label{eq:ch11-vieta}
+\end{equation}
+对两杯茶的矩阵 $A = \begin{pmatrix} -k & k \\ k & -k \end{pmatrix}$，$\tau = -2k,\; \Delta = 0$，方程 $\lambda^2 + 2k\lambda = 0$ 立得 $\lambda_1 = 0$（特征向量 $(1,1)^\mathsf{T}$，总和守恒）与 $\lambda_2 = -2k$（特征向量 $(1,-1)^\mathsf{T}$，温差以速率 $2k$ 衰减）。
+\end{derivation}
+
+\begin{examplebox}[课堂练习 11.1：手算二维矩阵的特征值与模式演化（Lecture 11 Slide 16）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $A = \begin{pmatrix} -2 & 1 \\ 1 & -2 \end{pmatrix}$。计算 $\tau$、$\Delta$ 与两个特征值，并验证 $\mathbf{v}_1 = (1, 1)^\mathsf{T}$ 与 $\mathbf{v}_2 = (1, -1)^\mathsf{T}$ 是它的特征向量。
+  \item 在 (a) 中，若从 $\mathbf{x}(0) = (1, 0)^\mathsf{T}$ 出发，经过较长时间后哪个模式依然可见？它以多快的速率衰减？
+  \item 设 $B = \begin{pmatrix} 0 & 1 \\ -4 & 0 \end{pmatrix}$。计算 $\tau$ 与 $\Delta$，尝试开平方根时会发生什么？
+  \item 两个互相阻遏的基因在线性化后给出 $A = \begin{pmatrix} -1 & -2 \\ -2 & -1 \end{pmatrix}$（对角线为降解）。求特征值，并判断该不动点是否稳定？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 迹 $\tau = (-2) + (-2) = -4$，行列式 $\Delta = (-2)(-2) - 1\times 1 = 3$。特征方程 $\lambda^2 + 4\lambda + 3 = (\lambda + 1)(\lambda + 3) = 0$，解得 $\lambda_1 = -1,\; \lambda_2 = -3$。验证特征向量：
+    \[
+      A\begin{pmatrix} 1 \\ 1 \end{pmatrix} = \begin{pmatrix} -1 \\ -1 \end{pmatrix} = (-1)\begin{pmatrix} 1 \\ 1 \end{pmatrix},\qquad
+      A\begin{pmatrix} 1 \\ -1 \end{pmatrix} = \begin{pmatrix} -3 \\ 3 \end{pmatrix} = (-3)\begin{pmatrix} 1 \\ -1 \end{pmatrix}.
+    \]
+  \item 将初值分解到两个特征方向：
+    \[
+      \begin{pmatrix} 1 \\ 0 \end{pmatrix} = \frac{1}{2}\begin{pmatrix} 1 \\ 1 \end{pmatrix} + \frac{1}{2}\begin{pmatrix} 1 \\ -1 \end{pmatrix}
+      \quad\Longrightarrow\quad
+      \mathbf{x}(t) = \frac{1}{2}\ee^{-t}\begin{pmatrix} 1 \\ 1 \end{pmatrix} + \frac{1}{2}\ee^{-3t}\begin{pmatrix} 1 \\ -1 \end{pmatrix}.
+    \]
+    由于 $\ee^{-3t}$ 比 $\ee^{-t}$ 衰减快得多，长时间后仅剩对称模式 $\mathbf{v}_1 = (1,1)^\mathsf{T}$ 清晰可见，它以速率 $|\lambda_1| = 1$ 衰减（轨迹沿 $(1,1)$ 方向滑入原点）。
+  \item 对 $B$：$\tau = 0$，$\Delta = 0 - (-4) = 4$。特征方程为 $\lambda^2 + 4 = 0$，判别式 $\tau^2 - 4\Delta = -16 < 0$，开平方出现\textbf{负数开方}——由此自然引出纯虚数特征值 $\lambda = \pm 2i$（对应永不衰减的纯旋转振荡！）。
+  \item 对双向阻遏矩阵：$\tau = -2$，$\Delta = (-1)(-1) - (-2)(-2) = 1 - 4 = -3 < 0$。特征方程 $\lambda^2 + 2\lambda - 3 = (\lambda - 1)(\lambda + 3) = 0$，解得
+    \[
+      \lambda_1 = +1 > 0,\qquad \lambda_2 = -3 < 0.
+    \]
+    因为存在正特征值 $\lambda_1 = +1$（对应反对称模式 $(1, -1)^\mathsf{T}$，一个基因升高同时另一个基因降低），该对称不动点是\textbf{不稳定}的（一个鞍点！）——这正是拨动开关对称态失稳、分裂出“$U$ 胜”与“$V$ 胜”双稳态的线性动力学根源！
+\end{enumerate}
+
+\takeaway 看到 $\Delta < 0$ 根本不用算根，由 $\lambda_1\lambda_2 = \Delta < 0$ 立刻断定两实根一正一负，必为不稳定的鞍点！
+\end{examplebox}
+
+\subsection{复特征值、欧拉公式与过阻尼分子的振荡困境}
+
+当判别式 $\tau^2 - 4\Delta < 0$ 时，实矩阵 $A$ 产生一对共轭复特征值 $\lambda = \sigma \pm i\omega$（其中 $\sigma = \tau/2$，$\omega = \sqrt{\Delta - \tau^2/4} > 0$）。借助数学史上最瑰丽的\term{欧拉公式}{Euler's formula} $\ee^{i\theta} = \cos\theta + i\sin\theta$，复指数演化自然分解为\textbf{幅值包络}与\textbf{匀速旋转}之积：
+\begin{equation}
+  \ee^{(\sigma + i\omega)t} = \underbrace{\ee^{\sigma t}}_{\text{幅值包络}} \cdot \underbrace{\bigl(\cos\omega t + i\sin\omega t\bigr)}_{\text{周期旋转}}.
+  \label{eq:ch11-euler}
+\end{equation}
+\textbf{读谱铁律}：\textbf{实部 $\sigma$ 决定增长或衰减}（$\sigma < 0$ 向内衰减，$\sigma > 0$ 向外发散，$\sigma = 0$ 等幅维持）；\textbf{虚部 $\omega$ 决定振荡快慢}，振荡周期严格为
+\begin{equation}
+  T = \frac{2\pi}{\omega}.
+  \label{eq:ch11-period}
+\end{equation}
+
+经典力学中的阻尼弹簧振子 $m\ddot{x} = -\kappa x - b\dot{x}$ 是检验这条铁律的绝佳范例：引入速度 $v = \dot{x}$，单条二阶方程化为二维一阶方程组（$\omega_0^2 = \kappa/m,\; \gamma = b/m$）：
+\[
+  \frac{\dd}{\dd t}\begin{pmatrix} x \\ v \end{pmatrix}
+  = \begin{pmatrix} 0 & 1 \\ -\omega_0^2 & -\gamma \end{pmatrix}\begin{pmatrix} x \\ v \end{pmatrix}
+  \quad\Longrightarrow\quad
+  \tau = -\gamma,\;\; \Delta = \omega_0^2,\;\; \lambda = -\frac{\gamma}{2} \pm \sqrt{\frac{\gamma^2}{4} - \omega_0^2}.
+\]
+\begin{itemize}
+  \item $\gamma = 0$（无摩擦理想单摆）：纯虚根 $\pm i\omega_0$，等幅永动；
+  \item $0 < \gamma < 2\omega_0$（欠阻尼，吉他弦/秋千）：共轭复根 $\sigma < 0$，阻尼振荡衰减；
+  \item $\gamma = 2\omega_0$（临界阻尼，汽车减震器）：重实根 $-\omega_0$，无过冲最快回正；
+  \item $\gamma > 2\omega_0$（过阻尼，浸在厚油中的闭门器）：两负实根，缓慢蠕动归位。
+\end{itemize}
+\textbf{深刻物理生物学启示}：细胞内的生物大分子全部浸泡在低雷诺数的黏稠水环境中，处于极端的\textbf{过阻尼（overdamped）}状态（第~\ref{ch:ch06}~章中的微球毫无惯性）。因此，\textbf{生物钟绝对不可能像机械钟摆那样靠“质量惯性”摆动，而必须依靠生化反馈回路与持续消耗能量（ATP）来驱动振荡！}
+
+\subsection{六类线性相图与迹–行列式（$\tau$--$\Delta$）统一判别图}
+
+由韦达定理 $\lambda_1 + \lambda_2 = \tau$ 与 $\lambda_1\lambda_2 = \Delta$，二维线性系统不动点的全部拓扑类型完全由 $(\tau, \Delta)$ 平面上的位置与抛物线 $\Delta = \tau^2/4$ 唯一划定（图~\ref{fig:ch11-six-portraits}、图~\ref{fig:ch11-td-map} 及图~\ref{fig:ch11-hopf-tikz}）：
+
+\begin{keyformula}[二维线性不动点完整分类与稳定性判据]
+\begin{enumerate}
+  \item \textbf{$\Delta < 0$（下半平面）}：两实根异号（$\lambda_1 > 0 > \lambda_2$）$\Rightarrow$ \textbf{鞍点（saddle）}，沿一条特征方向流入、沿另一条流出，\textbf{永远不稳定}。
+  \item \textbf{$0 < \Delta < \tau^2/4$（抛物线下方、上半平面）}：两同号不等实根 $\Rightarrow$ \textbf{结点（node）}；其中 $\tau < 0$ 为\textbf{稳定结点}，$\tau > 0$ 为\textbf{不稳定结点}。
+  \item \textbf{$\Delta > \tau^2/4$（抛物线上方）}：共轭复根 $\sigma \pm i\omega$（$\sigma = \tau/2$）$\Rightarrow$
+    \begin{itemize}
+      \item $\tau < 0$：\textbf{稳定焦点（stable spiral）}，螺旋盘旋汇入不动点；
+      \item $\tau > 0$：\textbf{不稳定焦点（unstable spiral）}，螺旋向外发散；
+      \item $\tau = 0$（正纵轴）：纯虚根 $\pm i\sqrt{\Delta} \Rightarrow$ \textbf{中心（center）}，嵌套闭合轨道。
+    \end{itemize}
+\end{enumerate}
+\textbf{二维渐近稳定性充要条件（必背！）}：
+\begin{equation}
+  \text{不动点渐近稳定} \iff \mathrm{Re}(\lambda_1) < 0 \text{ 且 } \mathrm{Re}(\lambda_2) < 0 \iff \tau < 0 \;\text{ 且 }\; \Delta > 0.
+  \label{eq:ch11-2d-stability}
+\end{equation}
+\end{keyformula}
+
+\pbfig[0.86\linewidth]{figures/L11/L11_p27_f06.png}{二维线性常微分方程的六类基本相图（虚线标出实特征向量方向）。上行（实特征值）：稳定结点、鞍点、不稳定结点；下行（复/纯虚特征值）：稳定焦点、中心、不稳定焦点。}{fig:ch11-six-portraits}
+
+\pbfig[0.68\linewidth]{figures/L11/L11_p28_f07.png}{二维线性系统不动点的迹–行列式（$\tau$--$\Delta$）统一分类图。第二象限（$\tau < 0, \Delta > 0$）为全部稳定区；抛物线 $\Delta = \tau^2/4$ 分隔无振荡结点与旋转焦点；下半平面 $\Delta < 0$ 恒为鞍点。}{fig:ch11-td-map}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[>=Latex]
+    % Left panel: tau-Delta plane with Hopf crossing
+    \begin{scope}[xshift=0cm]
+      \fill[pbTealLight] (-2.6,0) rectangle (0,2.8);
+      \fill[pbRoseLight] (0,0) rectangle (2.6,2.8);
+      \fill[pbNavyLight] (-2.6,-1.2) rectangle (2.6,0);
+      \draw[->,thick,pbNavy] (-2.7,0) -- (2.8,0) node[right,font=\footnotesize\sffamily] {$\tau$};
+      \draw[->,thick,pbNavy] (0,-1.3) -- (0,3.0) node[above,font=\footnotesize\sffamily] {$\Delta$};
+      \draw[pbNavy,very thick,domain=-2.45:2.45,samples=80] plot (\x, {0.42*\x*\x});
+      \draw[pbAmber,line width=1.8pt] (0,0) -- (0,2.75);
+      \node[font=\scriptsize\sffamily\color{pbTeal}] at (-1.2,2.2) {稳定焦点};
+      \node[font=\scriptsize\sffamily\color{pbRose}] at (1.2,2.2) {不稳定焦点};
+      \node[font=\scriptsize\sffamily\color{pbTeal}] at (-2.0,0.48) {稳定结点};
+      \node[font=\scriptsize\sffamily\color{pbRose}] at (2.0,0.48) {不稳定结点};
+      \node[font=\scriptsize\sffamily\color{pbNavy}] at (0,-0.65) {鞍点（$\Delta < 0$）};
+      \node[font=\scriptsize\sffamily\color{pbSlate}] at (2.3,1.5) {$\Delta = \tau^2/4$};
+      % Hopf bifurcation arrow crossing tau=0 at Delta > 0
+      \draw[->,pbIndigo,ultra thick] (-0.95,1.55) -- (0.95,1.55);
+      \fill[pbAmber] (0,1.55) circle (2.6pt);
+      \node[font=\scriptsize\sffamily\bfseries\color{pbIndigo},below] at (0,1.45) {Hopf 分岔};
+      \node[font=\footnotesize\sffamily\bfseries\color{pbNavy}] at (0,-1.65) {(a) 参数跨越 $\tau = 0\,(\Delta > 0)$ 触发 Hopf 分岔};
+    \end{scope}
+
+    % Right panel: Complex eigenvalue plane
+    \begin{scope}[xshift=7.4cm,yshift=0.8cm]
+      \fill[pbTealLight] (-2.3,-1.6) rectangle (0,1.7);
+      \fill[pbRoseLight] (0,-1.6) rectangle (2.3,1.7);
+      \draw[->,thick,pbNavy] (-2.4,0) -- (2.5,0) node[right,font=\footnotesize\sffamily] {$\mathrm{Re}(\lambda)=\sigma$};
+      \draw[->,thick,pbNavy] (0,-1.7) -- (0,1.9) node[above,font=\footnotesize\sffamily] {$\mathrm{Im}(\lambda)=\omega$};
+      \node[font=\scriptsize\sffamily\color{pbTeal}] at (-1.25,1.38) {衰减稳定区};
+      \node[font=\scriptsize\sffamily\color{pbRose}] at (1.25,1.38) {发散失稳区};
+      % Pair of eigenvalues crossing imaginary axis
+      \draw[->,pbIndigo,very thick] (-0.9,0.85) -- (0.9,0.85);
+      \draw[->,pbIndigo,very thick] (-0.9,-0.85) -- (0.9,-0.85);
+      \fill[pbTeal] (-0.9,0.85) circle (2.4pt) (-0.9,-0.85) circle (2.4pt);
+      \fill[pbAmber] (0,0.85) circle (2.6pt) (0,-0.85) circle (2.6pt);
+      \fill[pbRose] (0.9,0.85) circle (2.4pt) (0.9,-0.85) circle (2.4pt);
+      \node[font=\scriptsize\sffamily\color{pbAmber},right] at (0.06,1.08) {$+i\omega_c$};
+      \node[font=\scriptsize\sffamily\color{pbAmber},right] at (0.06,-1.08) {$-i\omega_c$};
+      \node[font=\footnotesize\sffamily\bfseries\color{pbNavy}] at (0,-2.45) {(b) 复平面上共轭特征值横穿虚轴};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Hopf 分岔的几何机制：当控制参数变化使一对共轭复特征值 $\lambda = \sigma \pm i\omega$ 从左半平面横穿虚轴进入右半平面（即 $\tau$ 由负变正而 $\Delta > 0$）时，原本稳定的焦点失稳，在非线性饱和制约下催生出初始周期为 $T_c = 2\pi/\omega_c$ 的稳定极限环。}
+  \label{fig:ch11-hopf-tikz}
+\end{figure}
+
+\subsection[非线性二维系统的四步标准分析流程（★零增长线必会）]{非线性二维系统的四步标准分析流程 \mustknow[零增长线与区域符号必会]}
+
+对于任意光滑非线性二维系统 $\dot{x} = f(x, y),\; \dot{y} = g(x, y)$，直接将第~\ref{ch:ch10}~章“放大镜线性化”推广至二维：
+\begin{enumerate}
+  \item \textbf{画零增长线（Nullclines）}：画出满足 $\dot{x} = f(x,y) = 0$ 的曲线（其上箭头严格竖直）与满足 $\dot{y} = g(x,y) = 0$ 的曲线（其上箭头严格水平）。
+  \item \textbf{找不动点}：两条零增长线的交点 $(x^*, y^*)$ 满足 $\dot{x} = \dot{y} = 0$。
+  \item \textbf{算雅可比矩阵（Jacobian Matrix）}：将 $f, g$ 在 $(x^*, y^*)$ 处作一阶二元泰勒展开，微小偏离 $(\delta x, \delta y)^\mathsf{T}$ 满足 $\frac{\dd}{\dd t}\binom{\delta x}{\delta y} = J^*\binom{\delta x}{\delta y}$，其中
+    \begin{equation}
+      J(x, y) = \begin{pmatrix}
+        \dfrac{\partial f}{\partial x} & \dfrac{\partial f}{\partial y} \\[8pt]
+        \dfrac{\partial g}{\partial x} & \dfrac{\partial g}{\partial y}
+      \end{pmatrix},\qquad
+      J^* = J(x^*, y^*).
+      \label{eq:ch11-jacobian}
+    \end{equation}
+  \item \textbf{读判别图}：计算 $J^*$ 的迹 $\tau$ 与行列式 $\Delta$，按图~\ref{fig:ch11-td-map}~立即判定局部动力学类型！（唯一需要留心的边界情形是 $\tau = 0, \Delta > 0$ 的非双曲中心：对于一般非线性系统，纯虚特征值本身不足以保证非线性轨道一定闭合，必须结合守恒量或高阶项进一步判断。）
+\end{enumerate}
+
+\begin{examplebox}[课堂练习 11.2：雅可比矩阵分类与相图速绘（Lecture 11 Slide 24）]
+\prob
+已知四个二维系统在某不动点处的雅可比矩阵如下：
+\[
+  J_1 = \begin{pmatrix} -1 & 0 \\ 0 & -3 \end{pmatrix},\quad
+  J_2 = \begin{pmatrix} 1 & 2 \\ 2 & 1 \end{pmatrix},\quad
+  J_3 = \begin{pmatrix} -1 & -4 \\ 1 & -1 \end{pmatrix},\quad
+  J_4 = \begin{pmatrix} 0 & -2 \\ 2 & 0 \end{pmatrix}.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 列出每个矩阵的 $\tau$、$\Delta$、判别式 $\tau^2 - 4\Delta$、特征值及不动点类型。
+  \item 对焦点（spiral）情形，精确求出其振荡周期 $T$ 以及振幅收缩的指数衰减速率。
+  \item 分析并描述 $J_2$ 与 $J_4$ 的相平面轨迹几何形态（含方向与特征直线）。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 逐一计算 $\tau = a+d$、$\Delta = ad - bc$ 与特征值 $\lambda_{1,2} = \frac{1}{2}(\tau \pm \sqrt{\tau^2 - 4\Delta})$，汇总如下表：
+    \begin{center}
+    \small
+    \begin{tabular}{@{}cccccc@{}}
+      \toprule
+      \textbf{矩阵} & $\tau$ & $\Delta$ & $\tau^2 - 4\Delta$ & \textbf{特征值 $\lambda_{1,2}$} & \textbf{不动点类型} \\
+      \midrule
+      $J_1$ & $-4$ & $3$ & $+4 > 0$ & $-1,\; -3$ & \textbf{稳定结点}（Stable node） \\
+      $J_2$ & $+2$ & $-3$ & $+16 > 0$ & $+3,\; -1$ & \textbf{鞍点}（Saddle，不稳定） \\
+      $J_3$ & $-2$ & $5$ & $-16 < 0$ & $-1 \pm 2i$ & \textbf{稳定焦点}（Stable spiral） \\
+      $J_4$ & $0$ & $4$ & $-16 < 0$ & $\pm 2i$ & \textbf{中心}（Center，中性稳定） \\
+      \bottomrule
+    \end{tabular}
+    \end{center}
+  \item $J_3$ 为稳定焦点，$\lambda = \sigma \pm i\omega = -1 \pm 2i$，因此：
+    \begin{itemize}
+      \item 振荡角频率 $\omega = 2$，振荡周期 $T = \dfrac{2\pi}{\omega} = \dfrac{2\pi}{2} = \pi$；
+      \item 振幅包络按 $\ee^{\sigma t} = \ee^{-t}$ 衰减，即衰减速率为 $|\sigma| = 1$（特征衰减时间 $\tau_{\mathrm{decay}} = 1$，每转一圈振幅缩小至 $\ee^{-\pi} \approx 4.3\%$）。
+    \end{itemize}
+  \item \textbf{$J_2$（鞍点）相图特征}：求特征向量得 $\lambda_1 = +3$ 对应不稳定特征直线 $\mathbf{v}_1 = (1, 1)^\mathsf{T}$（沿第一、三象限对角线\textbf{向外}发散），$\lambda_2 = -1$ 对应稳定特征直线 $\mathbf{v}_2 = (1, -1)^\mathsf{T}$（沿第二、四象限对角线\textbf{向内}流入）；其余轨迹呈双曲线族，先沿着 $y = -x$ 逼近原点，再折转沿着 $y = x$ 逃离。\\
+    \textbf{$J_4$（中心）相图特征}：方程为 $\dot{x} = -2y,\; \dot{y} = 2x$，显然 $x\dot{x} + y\dot{y} = 0 \Rightarrow x^2 + y^2 = R^2$，相轨迹是以原点为圆心的同心圆族！检验正 $x$ 轴上一点 $(1, 0)$ 处的速度向量：$(\dot{x}, \dot{y}) = (0, +2)$ 竖直向上，因此所有圆轨均作\textbf{逆时针}匀速旋转，周期 $T = 2\pi/2 = \pi$。
+\end{enumerate}
+
+\takeaway 判断螺旋或中心是顺时针还是逆时针旋转，根本不用背公式：在坐标轴上随便挑一个测试点（如 $(1, 0)$）代入 $(\dot{x}, \dot{y})$ 看箭头向上还是向下，一秒立判！
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[捕食者–猎物动力学：Lotka--Volterra 模型与极限环（★必会·应用6）]{捕食者–猎物动力学：Lotka--Volterra 模型与极限环 \mustknow[必会·应用6核心]}
+\label{sec:ch11-lv}
+% ============================================================================
+
+\subsection{百年毛皮记录与 Lotka--Volterra 方程}
+
+19 世纪以来，加拿大哈德逊湾公司（Hudson's Bay Company）连续一个多世纪详尽记录了每年向猎人收购的雪鞋兔（snowshoe hare）与加拿大猞猁（Canada lynx）毛皮数量（图~\ref{fig:ch11-fur}）。生态学家惊奇地发现：两个物种的种群呈现出极其鲜明的 \textbf{9--10 年周期性兴衰循环}，且在相平面 $(H, L)$ 上清晰绕出闭合环路，\textbf{猞猁峰值总是滞后于野兔峰值}！
+
+无独有偶，第一次世界大战期间亚得里亚海渔业几乎停摆，意大利海洋生物学家 Umberto D'Ancona 统计鱼市记录后却发现一个反直觉的谜题：停捕之后，鲨鱼、鳐鱼等\textbf{捕食性鱼类的占比反而从约 $10\%$ 飙升到了 $25\%$ 以上}！他向岳父——著名数学家 Vito Volterra 求助。Volterra（1926）与美国生物物理学家 Alfred Lotka（1925）各自独立写下了数学生物学史上最著名的二维非线性方程——\term{Lotka--Volterra 模型}{Lotka--Volterra model}：
+\begin{equation}
+  \begin{aligned}
+    \dot{H} &= \underbrace{a H}_{\text{野兔繁殖}} - \underbrace{b H L}_{\text{被猞猁捕食}}, \\
+    \dot{L} &= \underbrace{d H L}_{\text{捕食增殖}} - \underbrace{c L}_{\text{猞猁自然死亡}},
+  \end{aligned}
+  \label{eq:ch11-lv}
+\end{equation}
+其中 $H$ 为猎物（野兔）数量，$L$ 为捕食者（猞猁）数量，交叉项 $HL$ 类似第~\ref{ch:ch09}~章的质量作用碰撞率 $k_{\mathrm{on}}[\mathrm{L}][\mathrm{R}]$，表示相遇频率正比于两者数量之积。
+
+\pbfig[0.94\linewidth]{figures/L11/L11_p33_f08.png}{百年生态振荡实测数据（PBoC Fig.~19.49C--E）。(C) 哈德逊湾公司雪鞋兔与加拿大猞猁的 9--10 年兴衰时间序列，捕食者峰值紧随猎物之后；(D) 同一数据投影到 $(H, L)$ 相平面呈明显的逆时针循环；(E) Gause（1934）在实验室草履虫与酵母菌微生态中测得的捕食振荡相轨。}{fig:ch11-fur}
+
+\begin{derivation}[Lotka--Volterra 模型的完整四步相平面解析与守恒量证明]
+严格执行上一节的非线性二维标准流程（图~\ref{fig:ch11-lv-pair}）：
+\begin{enumerate}
+  \item \textbf{零增长线与共存不动点}：
+    \begin{itemize}
+      \item $\dot{H} = H(a - bL) = 0 \implies H = 0$ 或水平直线 $L = a/b$（在直线下方 $L < a/b$ 时 $\dot{H} > 0$ 箭头向右；上方 $\dot{H} < 0$ 箭头向左）；
+      \item $\dot{L} = L(dH - c) = 0 \implies L = 0$ 或竖直直线 $H = c/d$（在直线右侧 $H > c/d$ 时 $\dot{L} > 0$ 箭头向上；左侧 $\dot{L} < 0$ 箭头向下）。
+    \end{itemize}
+    除平凡灭绝态 $(0, 0)$（鞍点：无猞猁时野兔沿 $H$ 轴指数增长，无野兔时猞猁沿 $L$ 轴指数灭亡）外，两条非平凡零增长线交于唯一\textbf{共存不动点}：
+    \[
+      H^* = \frac{c}{d},\qquad L^* = \frac{a}{b}.
+    \]
+    四象限矢量方向依次为\textbf{右 $\to$ 上 $\to$ 左 $\to$ 下}，轨迹严格\textbf{逆时针循环}！
+  \item \textbf{雅可比矩阵与小振幅周期}：对 $f = aH - bHL$ 与 $g = dHL - cL$ 求偏导：
+    \[
+      J(H, L) = \begin{pmatrix} a - bL & -bH \\ dL & dH - c \end{pmatrix}
+      \xrightarrow{\;(H^*, L^*) = (c/d,\; a/b)\;}
+      J^* = \begin{pmatrix} 0 & -bc/d \\ ad/b & 0 \end{pmatrix}.
+    \]
+    计算迹与行列式：$\tau = 0$，$\Delta = 0 - (-bc/d)(ad/b) = ac > 0$！由此立得纯虚特征值与小振幅振荡周期：
+    \begin{equation}
+      \lambda = \pm i\sqrt{ac},\qquad T = \frac{2\pi}{\sqrt{ac}}.
+      \label{eq:ch11-lv-period}
+    \end{equation}
+    多么令人拍案叫绝：小振荡周期仅由\textbf{猎物出生率 $a$ 与捕食者死亡率 $c$ 的几何平均 $\sqrt{ac}$ 决定}，完全独立于捕食与转化效率 $b, d$！
+  \item \textbf{精确守恒量（为什么它是真正的非线性中心）}：将两方程相除消去时间 $\dd t$：
+    \[
+      \frac{\dd L}{\dd H} = \frac{L(dH - c)}{H(a - bL)}
+      \quad\Longrightarrow\quad
+      \left(\frac{a}{L} - b\right)\dd L = \left(d - \frac{c}{H}\right)\dd H.
+    \]
+    两边直接积分，发现函数
+    \begin{equation}
+      E(H, L) \equiv d H - c\ln H + b L - a\ln L = \text{常数}
+      \label{eq:ch11-lv-conserved}
+    \end{equation}
+    沿任意轨迹严格守恒（$\dd E/\dd t = 0$）！因为 $E(H, L)$ 在 $(H^*, L^*)$ 处有严格极小值，其等值线是一族严丝合缝的闭合环路，从而严格证明了 Lotka--Volterra 在整个第一象限内都是\textbf{保守中心（center）}。
+\end{enumerate}
+\end{derivation}
+
+\pbfigpair{figures/L11/L11_p37_f09.png}{零增长线、共存不动点 $(25, 10)$ 与四条嵌套逆时针闭合相轨}{figures/L11/L11_p38_f10.png}{对应的时间序列（捕食者峰值约滞后猎物六分之一周期）}{Lotka--Volterra 模型模拟（$a = 1,\; b = 0.1,\; c = 0.5,\; d = 0.02$）。小振荡线性预测周期 $T = 2\pi/\sqrt{0.5} \approx 8.9$，与大振幅非线性模拟周期 $9.3$ 高度吻合。}{fig:ch11-lv-pair}
+
+\subsection{Volterra 原理：为何停捕反而让鲨鱼大增？}
+
+现在我们可以用两行微积分完美破解 D'Ancona 的一战鱼市之谜！将第二个方程 $\dot{L} = (dH - c)L$ 两边除以 $L$，得 $\frac{\dd}{\dd t}\ln L = dH - c$。对任意闭合周期轨道在一个完整周期 $T$ 内取时间平均：
+\[
+  \frac{1}{T}\int_0^T \frac{\dd(\ln L)}{\dd t}\,\dd t = \frac{\ln L(T) - \ln L(0)}{T} = 0
+  \quad\Longrightarrow\quad
+  d\langle H\rangle - c = 0 \quad\Longrightarrow\quad \langle H\rangle = \frac{c}{d} = H^*.
+\]
+同理对 $\frac{\dd}{\dd t}\ln H = a - bL$ 积分得 $\langle L\rangle = a/b = L^*$。也就是说，\textbf{无论轨道振幅多大，一个周期内猎物与捕食者的时间平均值严格等于共存不动点！}
+
+现在加入不分青红皂白同时捕杀两个物种的捕捞（或广谱杀虫剂），死亡率均为 $f > 0$，等价于将参数替换为 $a \to a - f$ 与 $c \to c + f$：
+\begin{keyformula}[Volterra 原理（Volterra's Principle）]
+\begin{equation}
+  \langle H\rangle = \frac{c + f}{d} \;\;(\text{猎物平均数\textbf{上升}！}),\qquad
+  \langle L\rangle = \frac{a - f}{b} \;\;(\text{捕食者平均数\textbf{下降}！}).
+  \label{eq:ch11-volterra}
+\end{equation}
+\textbf{物理直觉}：无差别捕杀对本来就处于食物链顶端、增长慢的捕食者打击更大；捕食压力减轻后，繁殖飞快的猎物反而因祸得福！因此一战期间停止捕鱼（$f \downarrow$）反而大幅抬高了捕食性鱼类的比例。
+\end{keyformula}
+
+\subsection{模型的脆弱性与稳定极限环（Hopf 分岔）}
+
+Lotka--Volterra 模型优雅至极，却存在一个致命的结构缺陷：\textbf{它的“中心”轨道太脆弱了！}从图~\ref{fig:ch11-lv-pair}(a) 可见，每个初值对应一条独立轨道，振幅永远记住过去的历史；一旦受外界轻推，振幅便永久改变。更致命的是，只要给野兔加上极其现实的环境容纳量限制 $\dot{H} = aH(1 - H/K) - bHL$，雅可比矩阵的迹立刻从 $0$ 变为负值 $\tau = -aH^*/K < 0$，所有闭合振荡瞬间塌缩成\textbf{阻尼焦点}、归于死寂！
+
+大自然中的真实时钟与生态循环（如稳定的 10 年兔–猞猁周期）需要的是对扰动免疫的\textbf{自持节律}。在捕食者–猎物模型中，除了野兔受食物限制外，捕食者也有“吃饱极限”——\textbf{Holling II 型饱和功能反应} $q(H) = \dfrac{m H}{h + H}$（与米氏酶动力学同形！），构成经典的 \textbf{Rosenzweig--MacArthur 模型}：
+\begin{equation}
+  \dot{H} = r H\!\left(1 - \frac{H}{K}\right) - \frac{m H}{h + H}\,L,\qquad
+  \dot{L} = e\,\frac{m H}{h + H}\,L - \mu L.
+  \label{eq:ch11-rm}
+\end{equation}
+当环境容纳量 $K$ 足够富饶时（生态学中著名的“富集悖论”），共存不动点的迹 $\tau$ 由负穿零变正（发生图~\ref{fig:ch11-hopf-tikz} 所示的\term{Hopf 分岔}{Hopf bifurcation}），中心的不动点变为不稳定焦点向外排斥，而外围轨迹受资源上限向内压缩——内外夹击之下，所有轨迹（无论从圈内还是圈外出发）全部汇入同一条孤立的闭合轨道，这就是\term{稳定极限环}{stable limit cycle}（图~\ref{fig:ch11-limitcycle}）！
+
+\pbfig[0.92\linewidth]{figures/L11/L11_p43_f12.png}{含猎物资源限制与捕食者饱和的 Rosenzweig--MacArthur 模型（$r=1, K=3, m=h=1, e=0.6, \mu=0.25$）。左图：三条截然不同的初始轨迹（包括紧邻内部不稳定焦点的绿线与极远外围的红线）最终全部吸引到同一条孤立的稳定极限环上；右图：自动收敛至恒定振幅与恒定周期的自持节律。}{fig:ch11-limitcycle}
+
+图~\ref{fig:ch11-three-osc}~用一次“突发扰动（push）”直观定格了三类振荡的根本区别：
+\begin{itemize}
+  \item \textbf{阻尼振荡（稳定焦点）}：受扰后振荡衰减，最终死回静止不动点；
+  \item \textbf{保守中心（Lotka--Volterra）}：受扰后永久跳到另一条不同振幅的轨道，记不住固有振幅——是糟糕的时钟；
+  \item \textbf{稳定极限环}：受扰后迅速自行修复回\textbf{完全相同的固有振幅与周期}（仅可能留下相位偏移）——这才是活细胞生物钟的真正数学骨架！
+\end{itemize}
+
+\pbfig[0.95\linewidth]{figures/L11/L11_p44_f13.png}{三类振荡在 $t = 8$ 时刻遭受同等突发径向扰动后的响应对比。唯有右侧的\textbf{稳定极限环}能自动恢复原始振幅与周期，具备充当生物时钟所需的鲁棒性。}{fig:ch11-three-osc}
+
+值得一提的是，二维光滑自治相平面遵循一条宏伟的拓扑禁令——\term{庞加莱–本迪克松定理}{Poincar\'e--Bendixson theorem}：由于相轨迹永不相交，任何有界二维自治轨迹若不趋近于不动点，就必然趋近于一条周期轨道（极限环）！换言之，\textbf{二维连续自治 ODE 绝对不可能出现混沌（chaos）}；想要看到混沌，必须走向三维连续系统、延迟方程，或下一章（第~\ref{ch:ch12}~章）的一维离散迭代映射！
+
+\begin{examplebox}[课堂练习 11.3：雪鞋兔–猞猁定量计算与“杀虫剂悖论”（Lecture 11 Slides 39--40）]
+\prob
+考虑 Lotka--Volterra 模型，参数取 $a = 1\,\mathrm{yr}^{-1}$（野兔出生率）、$c = 0.4\,\mathrm{yr}^{-1}$（猞猁死亡率）、$b = 0.02$、$d = 0.01$（单位：每只动物每年）。
+\begin{enumerate}[label=(\alph*)]
+  \item 求共存不动点 $(H^*, L^*)$。
+  \item 写出该处的雅可比矩阵 $J^*$ 及其特征值，计算小振幅振荡周期 $T$，并与哈德逊湾百年毛皮记录的 9--10 年周期对比。
+  \item 若猎人每年无差别捕杀两个物种各 $10\%$（$f = 0.1\,\mathrm{yr}^{-1}$），野兔和猞猁的周期平均数量各如何变化？
+  \item 在以猎物为横轴的相平面上，轨迹逆时针旋转。请直接从相线箭头解释为什么捕食者峰值必然出现在猎物峰值之后。
+  \item \textbf{拓展讨论（杀虫剂悖论）}：1888 年加州柑橘园成功引入澳洲瓢虫控制吹绵蚧虫害；几十年后农夫喷洒广谱杀虫剂 DDT（同时毒杀害虫与瓢虫）。用 Volterra 原理预测害虫数量发生了什么？并给出农艺建议。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 共存不动点为
+    \[
+      H^* = \frac{c}{d} = \frac{0.4}{0.01} = 40,\qquad
+      L^* = \frac{a}{b} = \frac{1}{0.02} = 50.
+    \]
+  \item 代入 $J^* = \begin{pmatrix} 0 & -bc/d \\ ad/b & 0 \end{pmatrix} = \begin{pmatrix} 0 & -b H^* \\ d L^* & 0 \end{pmatrix}$：
+    \[
+      J^* = \begin{pmatrix} 0 & -0.02 \times 40 \\ 0.01 \times 50 & 0 \end{pmatrix}
+      = \begin{pmatrix} 0 & -0.8 \\ 0.5 & 0 \end{pmatrix}.
+    \]
+    得 $\tau = 0$，$\Delta = (-)(-0.8)(0.5) = 0.4 = ac$，特征值为
+    \[
+      \lambda = \pm i\sqrt{0.4} \approx \pm 0.632\,i\,\mathrm{yr}^{-1}.
+    \]
+    小振幅振荡周期为
+    \[
+      T = \frac{2\pi}{\sqrt{0.4}} \approx \frac{6.283}{0.632} \approx 9.93\,\mathrm{yr},
+    \]
+    与哈德逊湾百年毛皮数据实测的 9--10 年周期惊人吻合！（注：Krebs 等人 1995 年在育空地区的 8 年围栏实验表明，真实森林中野兔周期同时受冬季食物短缺与捕食双重驱动，数学模型的真正价值在于提炼核心机制并指明关键野外实验。）
+  \item 加入无差别捕杀 $f = 0.1\,\mathrm{yr}^{-1}$ 后，由 Volterra 原理~\eqref{eq:ch11-volterra}：
+    \begin{align*}
+      \langle H\rangle_{\text{新}} &= \frac{c + f}{d} = \frac{0.4 + 0.1}{0.01} = 50 \quad (\text{由 } 40 \text{ \textbf{上升} } +25\%),\\
+      \langle L\rangle_{\text{新}} &= \frac{a - f}{b} = \frac{1 - 0.1}{0.02} = 45 \quad (\text{由 } 50 \text{ \textbf{下降} } -10\%).
+    \end{align*}
+  \item 当猎物 $H$ 抵达自身峰值（轨道最右侧）时，轨道切线竖直向上，必然穿过水平零增长线 $\dot{H} = 0$（此时 $L = L^*$）；但此刻 $H = H_{\max} > H^* = c/d$，位于竖直零增长线右侧，因此 $\dot{L} > 0$——\textbf{猎物见顶的那一刻，捕食者正以最快速度继续增长！}直到猎物被吃得回落到 $H = H^*$ 时，捕食者才抵达自身最高峰（轨道最顶端）。因此捕食者峰值必然滞后于猎物约四分之一周期。
+  \item \textbf{杀虫剂悖论解答}：历史真实发生的一幕正如 Volterra 原理所预言——喷洒广谱 DDT 反而引发了\textbf{吹绵蚧害虫的报复性大爆发}！这是因为广谱药剂在按比例杀伤天敌（瓢虫）的同时，摧毁了压制害虫繁殖的主要制动器（模型中隐含的关键假设是害虫主要由天敌控制而非资源上限）。给农夫的科学建议：停用广谱杀虫剂，改用\textbf{仅针对害虫的特异性防治}或\textbf{保护/增殖天敌的生物防治}（提高天敌转化效率 $d$ 或降低天敌死亡率 $c$）。
+\end{enumerate}
+
+\takeaway Lotka--Volterra 虽然忽略了资源饱和，却仅凭两行方程便抓住了“捕食滞后”与“Volterra 原理”两条颠覆直觉的生态规律，堪称物理生物学极简建模的典范。
+\end{examplebox}
+
+\FloatBarrier
+
+% ============================================================================
+\section[细胞如何制造时钟？生物振荡器与网络模体（★必会·延迟负反馈）]{细胞如何制造时钟？生物振荡器与网络模体 \mustknow[必会·延迟负反馈]}
+\label{sec:ch11-clocks}
+% ============================================================================
+
+从毫秒级神经元放电到 24 小时昼夜节律（表~\ref{tab:ch11-rhythms}），虽然分子零件千差万别，但活细胞制造稳定极限环时钟的核心配方高度统一——几乎全部归结为\textbf{两大经典蓝图}。
+
+\begin{table}[htbp]
+  \centering
+  \caption{生命体系中跨尺度的典型生物节律及其核心反馈机制。}
+  \label{tab:ch11-rhythms}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{生物节律} & \textbf{典型周期} & \textbf{核心反馈回路机制} \\
+    \midrule
+    神经元动作电位脉冲 & $\sim 1\text{--}10\,\mathrm{ms}$ & 离子通道：快正反馈（$\mathrm{Na}^+$）$+$ 慢负反馈（$\mathrm{K}^+$） \\
+    心脏起搏细胞搏动 & $\sim 1\,\mathrm{s}$ & 膜离子通道耦合弛豫振荡 \\
+    酵母糖酵解振荡 & 分钟级 & 磷酸果糖激酶别构反馈 \\
+    NF-$\kappa$B 与 p53--Mdm2 脉冲 & 小时级 & 转录负反馈回路（响应 DNA 损伤） \\
+    真核细胞周期 & 小时--天 & Cdk1/cyclin 开关（快正）$+$ APC/C（慢负） \\
+    昼夜节律生物钟 & $\sim 24\,\mathrm{h}$ & 转录–翻译延迟负反馈（PER/TIM，2017 诺贝尔奖） \\
+    捕食者–猎物 / 传染病流行 & 年--十年 & 种群尺度延迟负反馈 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{配方一：带延迟的负反馈（阻遏振荡器与昼夜节律钟）}
+
+第~\ref{ch:ch09}~章已经预告：单步即时负自动调控（$X \dashv X$）只会单调奔向稳态。但如果负反馈环路中串联多个生化步骤（例如转录 $\to$ 翻译 $\to$ 磷酸化 $\to$ 入核，或串联多个阻遏基因），每增加一步就引入一次相位延迟，高维雅可比矩阵的一对共轭复特征值就有可能跨越虚轴进入右半平面（Hopf 分岔），诞生持续振荡（图~\ref{fig:ch11-clocks-pair}(a)）！
+
+\begin{itemize}
+  \item \textbf{阻遏振荡器（Repressilator，Elowitz \& Leibler 2000, \textit{Nature}）}：与拨动开关同期登上 \textit{Nature} 的合成生物学双子星！作者将三个阻遏基因首尾相连排成一环（$\mathrm{LacI} \dashv \mathrm{TetR} \dashv \lambda\mathrm{CI} \dashv \mathrm{LacI}$，图~\ref{fig:ch11-motifs-tikz}(a)）。环路包含 $3$ 个阻遏（奇数 $\Rightarrow$ 负反馈），同时三步级联天然自带充足延迟，结果活体大肠杆菌内的 GFP 荧光每约 $150\,\mathrm{min}$ 规律闪烁一次——甚至长于细菌自身的细胞周期！（图~\ref{fig:ch11-clocks-pair}(b)；2016 年 Potvin-Trottier 等人优化参数后实现了跨越数百代的超高精度持续走时。）
+  \item \textbf{昼夜节律生物钟（Circadian Clock）}：Konopka 与 Benzer（1971）在果蝇中筛出改变 24 小时周期的 \textit{period} 突变体（短周期 $19\,\mathrm{h}$、长周期 $28\,\mathrm{h}$ 或节律丧失）。Hall、Rosbash 与 Young（2017 年诺贝尔生理学或医学奖）阐明其核心正是 Goodwin 型多步延迟负反馈：PER 蛋白缓慢合成、积累并入核抑制自身基因转录，随后被降解，完成约 $24\,\mathrm{h}$ 的精准极限环，清晨光线则每日校准其相位。
+  \item \textbf{p53--Mdm2 脉冲}：面对 DNA 双链断裂损伤，抑癌蛋白 p53 激活其自身抑制因子 Mdm2 的转录，Mdm2 再促进 p53 泛素化降解，构成经典的延迟负反馈脉冲振荡器，使细胞通过脉冲\textbf{次数}而非脉冲高度来编码损伤严重程度。
+\end{itemize}
+
+\pbfigpair{figures/L11/L11_p51_f14.png}{串联 $1, 2, 3$ 步的延迟负反馈链（Hill $n=10$）：1 步单调，2 步阻尼振铃，3 步失稳形成自持振荡}{figures/L11/L11_p52_f15.png}{Elowitz--Leibler 阻遏振荡器（$\mathrm{LacI} \dashv \mathrm{TetR} \dashv \lambda\mathrm{CI} \dashv \mathrm{LacI}$）三蛋白依次轮流攀峰的极限环模拟}{生物时钟配方一：多步延迟负反馈。注意仅有步骤数还不够，还必须配合足够陡峭的非线性 Hill 系数与恰当的衰减时间尺度才能使复特征值跨过虚轴。}{fig:ch11-clocks-pair}
+
+\subsection{配方二：弛豫振荡器（快正反馈开关 $+$ 慢负反馈）}
+
+如果把第~\ref{ch:ch10}~章的\textbf{快速双稳态开关}（自激活蛋白 $A$）与一个\textbf{缓慢的负反馈抑制子}（蛋白 $R$，被 $A$ 缓慢诱导产生、反过来抑制或降解 $A$）耦合起来，就得到生命界最坚韧、波形如脉冲尖峰般锐利的时钟——\term{弛豫振荡器}{relaxation oscillator}（图~\ref{fig:ch11-motifs-tikz}(b) 与图~\ref{fig:ch11-relax}）：
+\begin{enumerate}
+  \item 激活子 $A$ 凭借快正反馈瞬间“啪”地跳上 ON 态（沿 N 形零增长线右支）；
+  \item 高水平 $A$ 缓慢诱导抑制子 $R$ 积累，迫使系统沿右支缓慢上爬，直至冲过 N 形拐点；
+  \item 失去稳定右支后，$A$ 瞬间雪崩跌回 OFF 态（跳到左支）；
+  \item 失去 $A$ 的驱动后，$R$ 缓慢降解回落，系统沿左支滑过下拐点，再次跳回 ON 态，周而复始！
+\end{enumerate}
+
+这一机制完美驱动了\textbf{真核细胞周期}（蛙卵提取物在试管中甚至不需要细胞核就能每 $30\,\mathrm{min}$ 规律执行一次有丝分裂周期）：细胞周期蛋白（cyclin B）持续合成，通过 Cdc25/Wee1 正反馈回路使 Cdk1 激酶断崖式全开（触发有丝分裂），随后活性 Cdk1 缓慢激活降解复合物 APC/C 一举摧毁 cyclin（负反馈）令系统复位。Pomerening、Sontag 与 Ferrell（2003）在实验上证实：一旦破坏正反馈环路，强劲的细胞周期振荡立刻退化为微弱的阻尼振荡！
+
+\pbfig[0.86\linewidth]{figures/L11/L11_p53_f16.png}{弛豫振荡器（快自激活子 $+$ 慢抑制子，PBoC Fig.~19.51）。(A) 相平面上呈现特征性的 N 形激活子零增长线，轨迹沿两支缓慢爬行并在上下膝点处闪电横跳；(B) 时间序列展现尖锐、易调且高度鲁棒的脉冲节律。}{fig:ch11-relax}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    >=Latex,
+    gene/.style={circle,draw=pbNavy,fill=pbNavyLight,thick,minimum size=9.2mm,font=\sffamily\bfseries\footnotesize\color{pbNavy}},
+    act/.style={->,thick,pbTeal,line width=1.15pt},
+    rep/.style={-|,thick,pbRose,line width=1.15pt},
+    lbl/.style={font=\footnotesize\sffamily\color{pbSlate},align=center}
+  ]
+    % (a) Repressilator ring
+    \node[gene] (laci) at (0.8,1.15) {LacI};
+    \node[gene] (tetr) at (2.15,-0.25) {TetR};
+    \node[gene] (ci) at (-0.55,-0.25) {$\lambda$CI};
+    \draw[rep] (laci) to[bend left=18] (tetr);
+    \draw[rep] (tetr) to[bend left=18] (ci);
+    \draw[rep] (ci) to[bend left=18] (laci);
+    \node[lbl] at (0.8,-1.35) {(a) 阻遏振荡器（配方一）\\$3$ 个 $\dashv$（奇数 $+$ 延迟）};
+
+    % (b) Relaxation oscillator
+    \node[gene] (A) at (5.3,0.45) {$A$};
+    \node[gene] (R) at (7.5,0.45) {$R$};
+    \draw[act] (A.north west) .. controls (4.4,1.65) and (6.2,1.65) .. (A.north east);
+    \draw[act] (A.north east) to[bend left=22] node[above,font=\scriptsize\sffamily\color{pbTeal}]{慢激活} (R.north west);
+    \draw[rep] (R.south west) to[bend left=22] node[below,font=\scriptsize\sffamily\color{pbRose}]{抑制/降解} (A.south east);
+    \node[lbl] at (6.4,-1.35) {(b) 弛豫振荡器（配方二）\\快正反馈 $+$ 慢负反馈};
+
+    % (c) Coherent Feed-Forward Loop (C1-FFL with AND gate)
+    \node[gene] (X) at (11.2,1.15) {$X$};
+    \node[gene] (Y) at (10.1,-0.25) {$Y$};
+    \node[gene] (Z) at (12.3,-0.25) {$Z$};
+    \draw[act] (X) -- (Y);
+    \draw[act] (X) -- (Z);
+    \draw[act] (Y) -- (Z);
+    \node[font=\scriptsize\sffamily\bfseries\color{pbIndigo}] at (11.2,-0.62) {AND 门};
+    \node[lbl] at (11.2,-1.35) {(c) 一致性前馈环（C1-FFL）\\持续性检测器（滤除短噪声脉冲）};
+  \end{tikzpicture}
+  \caption{系统生物学中三大经典多基因动力学模体的布线图：(a) 阻遏振荡器（三基因负反馈环）；(b) 弛豫振荡器（自激活开关耦合慢负反馈）；(c) 带“与（AND）”逻辑的一致性前馈环（无反馈环路，专司信号滤波与延迟确认）。}
+  \label{fig:ch11-motifs-tikz}
+\end{figure}
+
+\subsection{网络模体全景：前馈环、二维拨动开关与积分完美适应}
+
+纵览第~\ref{ch:ch09}--\ref{ch:ch11}~章，演化在大肠杆菌与酵母的数百个转录基因网络中反复重用了极少数功能专一的\term{网络模体}{network motifs}（Milo \& Alon 2002），汇集于表~\ref{tab:ch11-motifs}~中。在收官之前，我们特别聚焦三个极具启发性的经典系统：
+
+\begin{table}[htbp]
+  \centering
+  \caption{第~\ref{ch:ch09}--\ref{ch:ch11}~章核心基因调控网络模体与动力学功能总览。}
+  \label{tab:ch11-motifs}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{网络模体} & \textbf{核心数学特征} & \textbf{生物学功能} \\
+    \midrule
+    负自动调控（$X \dashv X$） & 唯一稳态，$|f'| > \alpha$ & 加速上升响应、提升鲁棒性、降噪（第~\ref{ch:ch09}~章） \\
+    正自动调控（$X \to X, n>1$） & S 曲线三次相交 & 双稳开关、滞后与细胞记忆（第~\ref{ch:ch10}~章） \\
+    双向阻遏拨动开关（$U \dashv V \dashv U$） & 两稳定结点 $+$ 一鞍点分水岭 & 细胞命运互斥锁定（第~\ref{ch:ch10}--\ref{ch:ch11}~章） \\
+    三基因阻遏环 / 弛豫环 & 复特征值跨虚轴（Hopf 分岔） & 稳定极限环生物钟（本章） \\
+    一致性前馈环（C1-FFL，AND 门） & 双路径叠加，$Y$ 积累设门槛 & 持续性检测器：过滤短暂虚假脉冲（本章） \\
+    积分负反馈（细菌趋化） & $\dot{m} = k(a^* - a) \Rightarrow a_{\mathrm{st}} = a^*$ & 对任意环境浓度的鲁棒完美适应（本章） \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{enumerate}
+  \item \textbf{一致性前馈环（C1-FFL）——持续性检测器（图~\ref{fig:ch11-ffl-toggle}(a)）}：输入 $X$ 同时经由一条快路径直接激活 $Z$，以及一条慢路径先激活中间转录因子 $Y$ 再由 $Y$ 协同激活 $Z$，且 $Z$ 启动子采用 \textbf{AND 逻辑}（必须同时拥有 $X$ 与足够多的 $Y$ 才开启）。当环境出现短暂的虚假信号脉冲时，$Y$ 还来不及积累到阈值，信号就已经消失，因此 $Z$ 纹丝不动（完美过滤噪声！）；唯有持续足够长时间的真实信号才会延迟开启 $Z$，而信号撤销时 $X$ 立即消失使 $Z$ 瞬间关闭（符号敏感延迟）。大肠杆菌的阿拉伯糖代谢系统（Mangan, Zaslaver \& Alon 2003）正是用这一模体避免为“一缕转瞬即逝的糖味”白白建造整套代谢酶。
+  \item \textbf{二维相平面上的拨动开关（图~\ref{fig:ch11-ffl-toggle}(b)）}：重访第~\ref{ch:ch10}~章的合成拨动开关 $\dot{u} = \dfrac{\alpha}{1 + v^2} - u,\; \dot{v} = \dfrac{\alpha}{1 + u^2} - v$（$\alpha = 4$）。在 $(u, v)$ 相平面上，两条递减的 S 形零增长线恰好相交三次：左上与右下两个外侧交点是\textbf{稳定结点}（$V$ 胜与 $U$ 胜）；正中对称交点是一个\textbf{鞍点（$\Delta < 0$）}！而穿过该鞍点的稳定特征流形（对角线 $u = v$）充当整个平面的\textbf{分水岭（separatrix）}——它就是第~\ref{ch:ch10}~章一维不稳定阈值在二维相平面上的完美几何化身！
+  \item \textbf{积分反馈与大肠杆菌趋化完美适应}：大肠杆菌靠“直线游动（run）与随机翻滚（tumble）”寻找营养物。当吸引物浓度突然阶跃上升时，鞭毛马达活性瞬间下降以延长直线奔跑；令人惊叹的是，几分钟后即使高浓度吸引物依然存在，鞭毛活性竟然\textbf{丝毫不差地精确回到原始基线 $a^*$（完美适应，perfect adaptation）}，使细菌在横跨五个数量级的背景浓度下依然保持敏锐梯度感知！Barkai 与 Leibler（1997）及 Alon 等人（1999）揭示其数学本质是控制工程中的\textbf{积分反馈（integral feedback）}：受体的缓慢甲基化修饰水平 $m$ 满足 $\dot{m} = k(a^* - a)$（对误差 $a^* - a$ 随时间积分），于是只要系统到达稳态（$\dot{m} = 0$），活性就\textbf{必然被数学强行锁定在 $a_{\mathrm{st}} = a^*$}，无论外部配体浓度或酶参数如何剧变都纹丝不动！
+\end{enumerate}
+
+\pbfigpair{figures/L11/L11_p56_f17.png}{一致性前馈环（AND 门）忽略短脉冲、延迟响应长脉冲}{figures/L11/L11_p62_f19.png}{拨动开关二维相平面（$\alpha = 4$）：两稳定结点与中央鞍点分水岭}{系统生物学两大核心多基因模体的动力学图像：(a) C1-FFL 实现对短暂信号涨落的精准滤波；(b) 二维相平面清晰呈现拨动开关由中央鞍点稳定流形划分出的双吸引盆。}{fig:ch11-ffl-toggle}
+
+\begin{examplebox}[课堂练习 11.4：基因回路符号法则与两基因负反馈为何不能永动？（Lecture 11 Slide 49）]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 判定下列四条闭合基因环路属于正反馈还是负反馈，并预测它们更适合构建开关还是振荡器：
+    (i) $A \dashv B \dashv A$；\quad (ii) $A \to B \dashv A$；\quad (iii) $A \dashv B \dashv C \dashv D \dashv A$；\quad (iv) $A \dashv B \dashv C \dashv A$。
+  \item 将两基因负反馈回路 $A \to B \dashv A$（两者降解率均为 $1$）在稳态附近线性化，得到雅可比矩阵
+    \[
+      J = \begin{pmatrix} -1 & -s \\ s & -1 \end{pmatrix},\qquad s > 0.
+    \]
+    求其特征值。该系统会出现阻尼振铃（ringing）吗？能否无论把反馈强度 $s$ 调多大都实现持续振荡？
+  \item 为什么一致性前馈环（C1-FFL，AND 门）能够过滤掉短暂的信号脉冲，而简单直接调控（$X \to Z$）不能？
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 严格应用环路符号法则（数 $\dashv$ 个数）：
+    \begin{itemize}
+      \item[(i)] $A \dashv B \dashv A$：$2$ 个 $\dashv$（偶数）$\Rightarrow$ \textbf{正反馈}，可构建\textbf{双稳开关}（拨动开关）；
+      \item[(ii)] $A \to B \dashv A$：$1$ 个 $\dashv$（奇数）$\Rightarrow$ \textbf{负反馈}，可产生稳态维持或阻尼振荡（需结合快正反馈或额外延迟步骤才易形成持续振荡器）；
+      \item[(iii)] $A \dashv B \dashv C \dashv D \dashv A$：$4$ 个 $\dashv$（偶数）$\Rightarrow$ \textbf{正反馈}，可构建\textbf{双稳开关}（两组交替表达 $(A,C)$ 胜或 $(B,D)$ 胜）；
+      \item[(iv)] $A \dashv B \dashv C \dashv A$：$3$ 个 $\dashv$（奇数）$\Rightarrow$ \textbf{负反馈}（且含 3 步延迟），可构建\textbf{振荡器}（阻遏振荡器）！
+    \end{itemize}
+  \item 计算 $J$ 的迹与行列式：
+    \[
+      \tau = (-1) + (-1) = -2,\qquad \Delta = (-1)(-1) - (-s)(s) = 1 + s^2.
+    \]
+    判别式 $\tau^2 - 4\Delta = 4 - 4(1 + s^2) = -4s^2 < 0$，故特征值为
+    \[
+      \lambda = \frac{-2 \pm \sqrt{-4s^2}}{2} = -1 \pm i s.
+    \]
+    \textbf{结论}：对任意 $s > 0$，虚部 $\omega = s \neq 0$，因此系统\textbf{确实会出现阻尼振铃}（周期 $2\pi/s$）；但是实部 $\sigma = -1 < 0$（$\tau = -2 < 0$）\textbf{完全独立于反馈强度 $s$}！无论把 $s$ 调到一百万，特征值永远被钉死在直线 $\mathrm{Re}(\lambda) = -1$ 上，绝不可能跨越虚轴进入右半平面——因此\textbf{纯两基因无自激活的负反馈环路永远无法维持自持振荡}！这也用数学铁律解释了为何构建生物钟要么加到\textbf{三步以上}（配方一，阻遏振荡器），要么给其中一个基因加上\textbf{正反馈自激活}把对角元变正以推高迹 $\tau$（配方二，弛豫振荡器）！
+  \item 在简单直接调控 $X \to Z$ 中，只要脉冲一到来，$Z$ 的合成速率立刻跳升，$Z$ 当即开始累积，无法区分持续 1 分钟的噪声与持续 1 小时的真信号；而在带 AND 门的 C1-FFL 中，$Z$ 的开启需要中间变量 $Y$ 先跨越浓度阈值 $K_Y$，这强行设定了一个最小持续时间门槛 $T_{\mathrm{delay}}$——短于 $T_{\mathrm{delay}}$ 的脉冲在 $Y$ 达标前就已熄灭，从而被干净滤除。
+\end{enumerate}
+
+\takeaway 记住第 (b) 问的黄金洞见：没有自激活的二维线性负反馈（对角元均为负降解）恒有 $\tau < 0$，只能阻尼振铃；要想让 $\tau$ 翻正触发 Hopf 分岔，必须引入\textbf{自激活正反馈}（让某个对角元变正）或\textbf{拓展到三维以上延迟环节}！
+\end{examplebox}
+
+\begin{examplebox}[期末实战例题 11.5：二维拨动开关的分岔阈值与激活–抑制子 Hopf 分岔]
+\prob
+\begin{enumerate}[label=(\alph*)]
+  \item 考察图~\ref{fig:ch11-ffl-toggle}(b) 中的无量纲对称拨动开关方程（Hill 系数 $n = 2$）：
+    \[
+      \dot{u} = \frac{\alpha}{1 + v^2} - u,\qquad \dot{v} = \frac{\alpha}{1 + u^2} - v,\qquad \alpha > 0.
+    \]
+    求对称不动点 $(u^*, u^*)$ 处的雅可比矩阵 $J^*$，利用行列式判据严格证明：当且仅当 $\alpha > 2$ 时，该对称不动点由稳定结点失稳为\textbf{鞍点}（从而诞生双稳态）。
+  \item 考察一个含自激活正反馈与负反馈的二维系统，其在共存不动点处的雅可比矩阵依赖于自激活强度参数 $\mu > 0$：
+    \[
+      J(\mu) = \begin{pmatrix} \mu - 1 & -2 \\ 2 & -1 \end{pmatrix}.
+    \]
+    求出系统发生 \textbf{Hopf 分岔}（从稳定焦点失稳为不稳定焦点并催生极限环）的精确临界值 $\mu_c$，以及分岔点处新生振荡的周期 $T_c$。
+\end{enumerate}
+
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 记阻遏函数 $h(x) = \dfrac{\alpha}{1 + x^2}$，其导数为 $h'(x) = -\dfrac{2\alpha x}{(1 + x^2)^2} < 0$。对称不动点满足 $u^* = v^*$ 且 $h(u^*) = u^*$，即 $\alpha = u^*(1 + {u^*}^2)$。计算雅可比矩阵：
+    \[
+      J^* = \begin{pmatrix} -1 & h'(u^*) \\ h'(u^*) & -1 \end{pmatrix}.
+    \]
+    迹恒为 $\tau = -2 < 0$，行列式为
+    \[
+      \Delta = (-1)(-1) - \bigl[h'(u^*)\bigr]^2 = 1 - \bigl|h'(u^*)\bigr|^2.
+    \]
+    因此对称不动点变为鞍点（$\Delta < 0$）的充要条件是\textbf{阻遏斜率超过 $1$}，即 $|h'(u^*)| > 1$。将 $\alpha = u^*(1 + {u^*}^2)$ 代入 $|h'(u^*)|$ 化简：
+    \[
+      |h'(u^*)| = \frac{2\alpha u^*}{(1 + {u^*}^2)^2} = \frac{2 {u^*}^2}{1 + {u^*}^2}.
+    \]
+    令 $|h'(u^*)| > 1$，立即解得
+    \[
+      \frac{2{u^*}^2}{1 + {u^*}^2} > 1 \iff {u^*}^2 > 1 \iff u^* > 1.
+    \]
+    因为 $\alpha = u^*(1 + {u^*}^2)$ 随 $u^* > 0$ 严格单调递增，在 $u^* = 1$ 处恰好取得临界值 $\alpha_c = 1 \times (1 + 1^2) = 2$。故当且仅当 $\alpha > 2$ 时对称点失稳为鞍点，系统进入双稳态（图中取 $\alpha = 4 > 2$ 正好处于强双稳区！）。
+  \item 对 $J(\mu) = \begin{pmatrix} \mu - 1 & -2 \\ 2 & -1 \end{pmatrix}$ 计算迹与行列式：
+    \[
+      \tau(\mu) = (\mu - 1) + (-1) = \mu - 2,\qquad
+      \Delta(\mu) = (\mu - 1)(-1) - (-2)(2) = 5 - \mu.
+    \]
+    Hopf 分岔要求一对共轭复特征值横穿虚轴，即 $\tau(\mu_c) = 0$ 且 $\Delta(\mu_c) > 0$：
+    \[
+      \tau(\mu_c) = \mu_c - 2 = 0 \implies \mu_c = 2.
+    \]
+    检验行列式：$\Delta(2) = 5 - 2 = 3 > 0$，满足要求！此时特征值为
+    \[
+      \lambda = \pm i\sqrt{\Delta(\mu_c)} = \pm i\sqrt{3},
+    \]
+    故分岔点处新生振荡的角频率为 $\omega_c = \sqrt{3}$，周期为
+    \[
+      T_c = \frac{2\pi}{\sqrt{3}} \approx 3.63 \text{（时间单位）}.
+    \]
+    （对比练习 11.4(b)：正是第一行第一列的自激活正反馈项 $+\mu$ 将迹从 $-2$ 抬升到 $\mu - 2$，使系统得以跨过 $\tau = 0$ 诞生持续生物钟！）
+\end{enumerate}
+
+\takeaway 熟练掌握“$\Delta$ 跨零（鞍结/叉式失稳生开关）”与“$\tau$ 跨零且 $\Delta > 0$（Hopf 分岔生时钟）”这两条判别准则，就握住了整个二维系统生物学分析的总开关。
+\end{examplebox}
+
+\begin{chaptersummary}[本章核心脉络与考前自查]
+\begin{itemize}
+  \item \textbf{维数禁令}：一维光滑自治 ODE 因单调性绝不能持续振荡；二维光滑自治 ODE 能产生极限环，但受庞加莱–本迪克松定理限制绝不能出现混沌。
+  \item \textbf{线性二维核心公式}：$\lambda^2 - \tau\lambda + \Delta = 0$；稳定 $\iff \tau < 0$ 且 $\Delta > 0$；鞍点 $\iff \Delta < 0$；复根 $\lambda = \sigma \pm i\omega$ 对应包络 $\ee^{\sigma t}$ 与周期 $T = 2\pi/\omega$。
+  \item \textbf{非线性二维四步法}：零增长线（$\dot{x}=0, \dot{y}=0$）$\to$ 交点即不动点 $\to$ 雅可比矩阵 $J^*$ $\to$ 计算 $(\tau, \Delta)$ 查表分类。
+  \item \textbf{生态振荡与极限环}：Lotka--Volterra 给出 $T = 2\pi/\sqrt{ac}$ 与 Volterra 原理（无差别捕杀利好猎物），但它是脆弱的保守中心；加入猎物饱和与捕食者处理上限后，经 Hopf 分岔诞生抗扰动的\textbf{稳定极限环}。
+  \item \textbf{细胞生物钟两大蓝图}：（1）多步延迟负反馈（阻遏振荡器、昼夜节律钟、p53 脉冲）；（2）快正反馈开关 $+$ 慢负反馈构成的弛豫振荡器（细胞周期、动作电位）。
+  \item \textbf{通往第~\ref{ch:ch12}~章的伏笔}：连续二维相平面秩序井然、绝无混沌；但如果时间以代际离散步进（如昆虫的年世代迭代 $x_{n+1} = f(x_n)$），哪怕仅仅一个变量也能爆发惊人的倍周期分岔与确定性混沌！
+\end{itemize}
+\end{chaptersummary}

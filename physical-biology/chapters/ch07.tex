@@ -1,0 +1,673 @@
+% ============================================================================
+% Chapter 7: Boltzmann Distribution, Chemical Potential and Ligand Binding
+% ============================================================================
+\chapter{玻尔兹曼分布、化学势与配体结合}
+\label{ch:ch07}
+\label{ch:boltzmann}
+\chaptersubtitle{Chapter 7 · Boltzmann Distribution, Chemical Potential, and Ligand Binding\quad（对应第\,7\,讲，PBoC 第\,6\,章）}
+
+\begin{chapteroverview}
+第\,\ref{ch:equilibrium}\,章留下了两个悬而未决的问题：第一，为什么光镊中微球的平衡位置直方图精确呈现高斯分布 $\propto \ee^{-kx^2/(2\kBT)}$，并导出能量均分定理 $\langle \frac{1}{2}kx^2\rangle = \frac{1}{2}\kBT$？第二，两态占据分数 $c^* = (1+\ee^{\varepsilon/\kBT})^{-1}$ 能否跳过冗长的自由能求导，在两行之内直接写出？本章将用物理生物学最强大的统一工具——\textbf{玻尔兹曼分布与状态-权重表}（states-and-weights table）——一举解答这两个问题，并在此基础上完成四项核心建构：
+\begin{enumerate}
+  \item 从孤立复合系统的热浴熵展开，严格推导玻尔兹曼分布 $p_i = \ee^{-\beta E_i}/Z$ 与配分函数 $Z$；
+  \item 将微观态合并为宏观态，证明宏观态自由能 $F_A = -\kBT \ln Z_A$，并用高斯积分严格推导能量均分定理；
+  \item 从稀溶液格点模型导出\textbf{化学势} $\mu(c) = \mu_0 + \kBT\ln(c/c_0)$，揭示浓度进入统计物理的本质途径；
+  \item 完整推导单位点配体结合的朗缪尔等温线 $\pbound = c/(c + K_d)$ 与 $K_d = c_0\ee^{\beta\Delta\varepsilon}$，剖析游离与总配体耗竭修正，并将其推广至转录因子/RNA 聚合酶结合、竞争性结合、ATP 水解自由能与渗透压。
+\end{enumerate}
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 7 章常规考必会重点（方法 3 \& 4：光镊测力、化学势与配体竞争结合 + 概念题 3、5）]
+\begin{itemize}
+  \item \textbf{光镊测力与机械功（直击标准样卷应用 3）}：已知光镊刚度 $\kappa$（或 $k$），停步力平衡 $F_{\mathrm{stall}} = \kappa |x|$；恒定负载下分子马达步进距离 $d$ 所做机械功 $W = F d$，常与单分子 ATP 水解自由能（$\sim 80\,\mathrm{pN\cdot nm} \approx 20\,\kBT$）比较占比。
+  \item \textbf{化学势与膜选择性（直击标准样卷概念题 3）}：理想稀溶液溶质化学势 $\mu = \mu_0 + \kBT\ln(c/c_0)$，中性溶质从高化学势（高浓度）净扩散向低化学势；\textbf{半透膜渗透务必先判别能穿膜的分子，再比较水分子的化学势}——溶质越多，水分子化学势越低（$\mu_w \approx \mu_w^0 - \kBT v_w c_s$），水自发流向溶质多的一侧。
+  \item \textbf{单结合位点状态权重法（直击标准样卷概念题 5）}：空置态权重 $1$、占据态权重 $c/K_d \implies \theta = \pbound = \dfrac{c}{c + K_d}$；$K_d$ 是半占据浓度，$K_d$ 越小亲和力越强；$K_d = c_0\,\ee^{\Delta G^\circ_{\mathrm{bind}}/(\kBT)}$（$\Delta G^\circ_{\mathrm{bind}}$ 每降低 $2.3\,\kBT$，$K_d$ 减为 $1/10$）。
+  \item \textbf{竞争结合与多重性（直击标准样卷应用 4）}：配体 $\mathrm{L}$ 与抑制剂 $\mathrm{I}$ 互斥竞争同一位点时，状态权重分别为：空 $1$、结合 $\mathrm{L}$ 为 $c_L/K_L$、结合 $\mathrm{I}$ 为 $c_I/K_I$，得 $p_L = \dfrac{c_L/K_L}{1 + c_L/K_L + c_I/K_I} = \dfrac{c_L}{c_L + K_L'}$，表观解离常数 $K_L' = K_L(1 + c_I/K_I)$（抑制剂使曲线右移，足够高的 $c_L$ 仍可克服抑制）；等价结合方式权重直接相加（多重性）。
+\end{itemize}
+\end{mustknowbox}
+
+\section[从计数到概率：玻尔兹曼分布的建立 {[★必会]}]{从计数到概率：玻尔兹曼分布的建立\mustknow[必会·方法2]}
+\label{sec:ch07_boltzmann_derivation}
+
+\subsection{微观态的粒度选择与概率的两种等价诠释}
+
+在统计力学中，“什么是一个微观态”取决于我们要回答的物理问题。描述单分子 DNA 拉伸时，每个微观态是一条空间构象曲线 $\bm{r}(s)$；描述溶液中的受体结合时，每个微观态是所有配体分子在溶液格点与结合口袋中的占据排布。物理建模的艺术在于选择恰当的粗粒化层级——既保留驱动现象的核心自由度，又不过度纠缠无关细节。
+
+在进入推导之前，重温三条最基本的概率公理：
+\begin{enumerate}
+  \item \textbf{归一化}：所有互斥可能状态的概率之和为一，$\sum_i p_i = 1$；
+  \item \textbf{加法与乘法}：互斥事件的“或”概率相加，$P(A \cup B) = p_A + p_B$；独立事件的“且”概率相乘，$P(A \cap B) = p_A p_B$；
+  \item \textbf{系综平均}：任意物理量 $E$ 的期望值为加权平均，$\langle E \rangle = \sum_i p_i E_i$。
+\end{enumerate}
+在单分子物理生物学实验中，$p_i$ 具有两种在遍历平衡态下完全等价的含义：对\textbf{单个分子}作长时间连续追踪，它在状态 $i$ 中停留的时间分数（时间平均）；以及在某一瞬时对\textbf{大量全同分子}拍快照，恰好处于状态 $i$ 的分子比例（系综平均）。
+
+\subsection{玻尔兹曼分布的严格推导}
+
+孤立系统中所有可及微观态等概率（$p_i = 1/W$）。但活细胞里的蛋白质、离子通道或光镊微球并非孤立系统，而是浸泡在恒温水浴（热库）中的小系统，时刻与周围海量水分子交换能量。此时，小系统处于能量为 $E_i$ 的某一特定微观态 $i$ 的概率 $p_i$ 是多少？
+
+\pbfig[0.44\linewidth]{figures/L07/L07_p15_f04.png}{小系统与巨大热浴组成的孤立复合系统示意图（改编自 PBoC 第\,2\,版图\,6.14）。外层绝热刚性壁保证总能量 $E_{\mathrm{tot}}$ 严格守恒；当小系统占据能量为 $E_i$ 的单个微观态时，热浴持有剩余能量 $E_{\mathrm{tot}} - E_i$。}{fig:ch07_sys_res}
+
+\begin{derivation}[由热浴熵展开推导玻尔兹曼分布]
+考察图~\ref{fig:ch07_sys_res} 所示的“小系统 $s$ $+$ 巨大热浴 $r$”复合体系，整体孤立且总能量恒定为 $E_{\mathrm{tot}}$。
+\begin{enumerate}
+  \item 当小系统被锁定在\textbf{某一个特定微观态} $i$（能量为 $E_i$）时，系统本身只有 $1$ 种排布方式，热浴则持有剩余能量 $E_r = E_{\mathrm{tot}} - E_i$，其可及微观态数为 $W_r(E_{\mathrm{tot}} - E_i)$。
+  \item 根据孤立复合系统的等概率原理，小系统处于微观态 $i$ 的概率正比于整个复合系统对应的微观态数，即热浴的微观态数：
+  \[
+    p_i \propto 1 \times W_r(E_{\mathrm{tot}} - E_i) = \exp\!\left[\frac{S_r(E_{\mathrm{tot}} - E_i)}{\kB}\right],
+  \]
+  这里直接反用了玻尔兹曼熵公式 $S_r = \kB \ln W_r \iff W_r = \ee^{S_r/\kB}$。
+  \item 因为热浴极其庞大，必有 $E_i \ll E_{\mathrm{tot}}$。我们对光滑函数 $S_r(E_{\mathrm{tot}} - E_i)$ 在 $E_{\mathrm{tot}}$ 处作一阶泰勒展开（直接取 $W_r$ 展开不可行，因为 $W_r$ 呈指数剧烈变化，而对数 $S_r$ 平缓得多）：
+  \[
+    S_r(E_{\mathrm{tot}} - E_i) \approx S_r(E_{\mathrm{tot}}) - \left(\frac{\partial S_r}{\partial E_r}\right)_{E_{\mathrm{tot}}} E_i
+    = S_r(E_{\mathrm{tot}}) - \frac{E_i}{T},
+  \]
+  其中用到了第\,\ref{ch:equilibrium}\,章建立的温度定义 $1/T = \partial S_r / \partial E_r$。
+  \item 代回指数表达式，记 $\beta \equiv 1/(\kBT)$：
+  \[
+    p_i \propto \exp\!\left(\frac{S_r(E_{\mathrm{tot}})}{\kB}\right) \ee^{-E_i / (\kBT)} \propto \ee^{-\beta E_i}.
+  \]
+  由于前因子 $\ee^{S_r(E_{\mathrm{tot}})/\kB}$ 与小系统的具体状态 $i$ 无关，利用归一化条件 $\sum_i p_i = 1$ 即可将其精确消去，从而得到\term{玻尔兹曼分布}{Boltzmann distribution}。
+\end{enumerate}
+\end{derivation}
+
+\begin{keyformula}[玻尔兹曼分布（Boltzmann Distribution）与配分函数]
+处于温度 $T$ 的恒温热浴中的平衡系统，占据能量为 $E_i$ 的微观态 $i$ 的概率为：
+\begin{equation}
+  p_i = \frac{\ee^{-\beta E_i}}{Z}, \qquad
+  Z = \sum_{j} \ee^{-\beta E_j}, \qquad
+  \beta \equiv \frac{1}{\kBT}.
+  \label{eq:ch07_boltzmann}
+\end{equation}
+其中 $\ee^{-\beta E_i}$ 称为\term{玻尔兹曼因子}{Boltzmann factor}（微观态 $i$ 的相对统计权重），$Z$ 称为\term{配分函数}{partition function}（全部微观态权重之和，来自德语 \textit{Zustandssumme}，“态之和”）。任意两个微观态的概率之比与配分函数 $Z$ 及能量零点选取均无关：
+\begin{equation}
+  \frac{p_i}{p_j} = \ee^{-\beta (E_i - E_j)} = \ee^{-(E_i - E_j)/(\kBT)}.
+  \label{eq:ch07_boltzmann_ratio}
+\end{equation}
+\end{keyformula}
+
+\begin{physinsight}[玻尔兹曼分布的深层直觉与“$2.3\,\kBT$ 经验法则”]
+\textbf{物理本质}：高能量状态之所以概率更低，并不是因为系统“讨厌高能量”，而是因为小系统每从热浴借走一份能量 $E_i$，热浴自身可分配的微观态数就会指数级锐减 $\ee^{-E_i/(\kBT)}$ 倍——\textbf{玻尔兹曼因子本质上是在给热浴计数}！从另一种视角看（图~\ref{fig:ch07_energy_quanta}），即使让 $2000$ 个粒子随机两两传递离散能量量子，没有任何人为预设“指数规律”，单粒子能量分布也会自发弛豫到严格的指数衰减 $p(E) \propto \ee^{-E/\langle E \rangle}$，其对数图呈一条笔直斜线。
+\par\smallskip
+\textbf{温度的作用}（图~\ref{fig:ch07_temp_levels}）：决定相对布居的永远是无量纲比值 $\Delta E / (\kBT)$。低温下（$\kBT \ll \Delta E$），系统几乎全部冻结在基态；高温下（$\kBT \gg \Delta E$），热扰动抹平能级差异，各能级趋向等概率布居。
+\par\smallskip
+\textbf{高频换算经验法则}：因为 $\ln 10 \approx 2.303$，每增加 $2.3\,\kBT$（室温下约 $1.4\,\mathrm{kcal/mol}$）的能量差，对应概率比就改变整整\textbf{10 倍}；$4.6\,\kBT$ 对应\textbf{100 倍}；$10\,\kBT$ 对应约 $2.2 \times 10^4$ 倍（$\ee^{-10} \approx 4.5 \times 10^{-5}$）。
+\end{physinsight}
+
+\pbfigpair{figures/L07/L07_p18_f06.png}{随机能量量子交换模拟（$2000$ 粒子，均值 $4$ 量子）：纯计数自然涌现出指数型玻尔兹曼分布，半对数坐标下呈完美直线}{figures/L07/L07_p19_f07.png}{四能级系统（$0, \varepsilon, 2\varepsilon, 3\varepsilon$）在不同温度下的布居：低温冻结于基态，高温向各能级均匀铺展}{玻尔兹曼分布的涌现机制与温度调控效应。}{fig:ch07_quanta_temp}
+\phantomsection\label{fig:ch07_energy_quanta}\phantomsection\label{fig:ch07_temp_levels}
+
+\subsection[本课程的黄金法则：状态-权重表 {[★必会]}]{本课程的黄金法则：状态-权重表\mustknow[必会·方法4]}
+
+从本节开始，求解几乎所有平衡态生物物理问题（离子通道门控、蛋白质折叠、配体结合、转录调控、变构协同）都只需执行同一套“三步法”：
+\begin{enumerate}
+  \item \textbf{列出所有可能状态}（List the states）；
+  \item \textbf{写出每个状态的能量与统计权重}（Write the Boltzmann weights，常以某参考态能量设为 $0$、权重为 $1$）；
+  \item \textbf{求和得配分函数 $Z$ 并相除}（Sum to get $Z$ and divide）。
+\end{enumerate}
+例如，对一个只有“闭态（能量 $\varepsilon_{\mathrm{closed}}$）”与“开态（能量 $\varepsilon_{\mathrm{open}}$）”的离子通道，令 $\Delta\varepsilon = \varepsilon_{\mathrm{open}} - \varepsilon_{\mathrm{closed}}$，立即两行写出：
+\begin{equation}
+  \popen = \frac{\ee^{-\beta\varepsilon_{\mathrm{open}}}}{\ee^{-\beta\varepsilon_{\mathrm{closed}}} + \ee^{-\beta\varepsilon_{\mathrm{open}}}}
+  = \frac{1}{1 + \ee^{\beta\Delta\varepsilon}}.
+  \label{eq:ch07_twostate_channel}
+\end{equation}
+这正是第\,\ref{ch:equilibrium}\,章费了整页斯特林近似与自由能求导才得到的费米型占据公式 $c^*$——借助玻尔兹曼状态-权重表，瞬间化繁为简！
+
+\begin{examplebox}[HW3 Part A4 与课堂练习 7.1：玻尔兹曼因子、配分函数与状态-权重表]
+\prob \textbf{概念辨析（HW3 Part A4）}：辨析\textbf{玻尔兹曼因子}与\textbf{概率}。配分函数 $Z$ 起什么作用？为什么计算两个状态的概率之比时 $Z$ 会自动消去？
+\par\smallskip
+\textbf{定量演练（L7 Ex 3.1）}：设某离子通道有闭态与开态两种构象，无外力时开态能量比闭态高 $2\,\kBT$。
+\begin{enumerate}[label=(\alph*)]
+  \item 列出状态、能量与权重表，求配分函数 $Z$。
+  \item 求该通道的开放概率 $\popen$。
+  \item 施加膜张力使开态能量相对降低 $3\,\kBT$（即开态现比闭态低 $1\,\kBT$），此时 $\popen$ 为多少？
+  \item 在无张力情形 (a) 的基础上，通道额外存在第三种“失活态（inactivated）”，其能量比闭态低 $1\,\kBT$。重新计算三个状态的概率，并说明新增状态对闭态/开态概率比的影响。
+\end{enumerate}
+\sol
+\textbf{概念辨析（HW3 Part A4）}：玻尔兹曼因子 $\ee^{-\beta E_i}$ 只是微观态 $i$ 的\textbf{未归一化相对统计权重}，其数值依赖能量零点的任意选取，本身并不是概率。配分函数 $Z = \sum_j \ee^{-\beta E_j}$ 是所有可及态权重之和，起到\textbf{归一化常数}的作用，确保 $p_i = \ee^{-\beta E_i}/Z$ 满足 $\sum_i p_i = 1$（同时 $Z$ 编码了系统的自由能 $F = -\kBT\ln Z$）。同一体系中的任意两个状态共享同一个配分函数 $Z$，因此计算概率比 $p_i/p_j = (\ee^{-\beta E_i}/Z)/(\ee^{-\beta E_j}/Z) = \ee^{-\beta(E_i - E_j)}$ 时，$Z$ 以及共同的能量零点偏移全部精确消去，比值仅由两态的能量差决定。
+\par\smallskip
+\textbf{定量演练（L7 Ex 3.1）}：取闭态能量为 $0$（权重为 $1$）：
+\begin{enumerate}[label=(\alph*)]
+  \item 状态-权重表如下：
+  \begin{center}
+  \begin{tabular}{@{}lcc@{}}
+  \toprule
+  状态 & 相对能量 $E$ & 玻尔兹曼权重 $w = \ee^{-\beta E}$ \\
+  \midrule
+  闭态（Closed） & $0$ & $1$ \\
+  开态（Open） & $+2\,\kBT$ & $\ee^{-2} \approx 0.1353$ \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  配分函数 $Z = 1 + \ee^{-2} \approx 1.135$。
+  \item $\popen = \dfrac{0.1353}{1.1353} \approx 0.119 \approx 12\%$。
+  \item 施加膜张力后，开态相对能量变为 $2\,\kBT - 3\,\kBT = -1\,\kBT$，权重升至 $\ee^{+1} \approx 2.718$，新配分函数 $Z' = 1 + 2.718 = 3.718$，故
+  \[
+    \popen' = \frac{2.718}{3.718} \approx 0.731 \approx 73\%.
+  \]
+  \item 引入失活态（相对能量 $-1\,\kBT$，权重 $\ee^{1} \approx 2.718$）：
+  \[
+    Z_{\text{3-state}} = 1 + 0.1353 + 2.7183 \approx 3.854.
+  \]
+  三态概率分别为：
+  \[
+    p_{\mathrm{closed}} = \frac{1}{3.854} \approx 0.260, \qquad
+    p_{\mathrm{open}} = \frac{0.1353}{3.854} \approx 0.035, \qquad
+    p_{\mathrm{inact}} = \frac{2.7183}{3.854} \approx 0.705.
+  \]
+  （注：若在保留 (c) 问膜张力的条件下引入失活态，三态权重为 $1, \ee, \ee$，概率分别为 $0.155, 0.422, 0.422$。）
+\end{enumerate}
+\takeaway 细品第 (d) 问的深刻教训：\textbf{向系统加入一个新状态会增大分母 $Z$，从而拉低原有每一个状态的绝对概率；但它完全不改变原有两态之间的相对概率比} $p_{\mathrm{open}}/p_{\mathrm{closed}} = \ee^{-2} \approx 0.135$。第\,\ref{ch:two_state}\,章的竞争性结合（如 CO 中毒）正是同一原理！
+\end{examplebox}
+
+\FloatBarrier
+\section[宏观态自由能与能量均分定理 {[★必会]}]{宏观态自由能与能量均分定理\mustknow[必会·方法3]}
+\label{sec:ch07_macrostate_equipartition}
+
+\subsection[合并微观态：宏观态自由能与统计势 {[◆概念]}]{合并微观态：宏观态自由能与统计势\conceptkey}
+
+在实际生物实验中，我们几乎从不观测单个微观态（例如每个水分子和每个氨基酸侧链的精确坐标），而是观测某个粗粒化的宏观坐标 $X$（例如蛋白质“折叠态/展开态”、受体“结合态/空置态”、或 DNA 的端到端距离）。如何把微观态的玻尔兹曼分布过渡到宏观态？
+
+将属于同一宏观态 $A$ 的所有微观态权重相加，定义该宏观态的\term{受限配分函数}{restricted partition function} $Z_A$：
+\begin{equation}
+  P(A) = \sum_{i \in A} p_i = \frac{1}{Z} \sum_{i \in A} \ee^{-\beta E_i} = \frac{Z_A}{Z}.
+  \label{eq:ch07_macrostate_prob}
+\end{equation}
+现在定义宏观态 $A$ 的\term{自由能}{free energy}（恒容记 $F_A$，恒压记 $G_A$）：
+\begin{keyformula}[宏观态自由能与总配分函数联系]
+\begin{equation}
+  F_A \equiv -\kBT \ln Z_A = -\kBT \ln\!\left(\sum_{i \in A} \ee^{-\beta E_i}\right)
+  \quad\Longleftrightarrow\quad
+  P(A) = \frac{\ee^{-\beta F_A}}{Z}.
+  \label{eq:ch07_macrostate_free_energy}
+\end{equation}
+对整个系统，$F = -\kBT \ln Z$。检验一个特例：若宏观态 $A$ 包含 $W_A$ 个能量完全相同的简并微观态（能量均为 $E_A$），则 $Z_A = W_A \ee^{-\beta E_A}$，代入即自动还原：
+\[
+  F_A = -\kBT \ln\!\left(W_A \ee^{-\beta E_A}\right) = E_A - \kBT \ln W_A = E_A - T S_A.
+\]
+对任意两个宏观态 $A$ 和 $B$，其概率之比由自由能差决定：
+\begin{equation}
+  \frac{P(A)}{P(B)} = \ee^{-\beta (F_A - F_B)} = \ee^{-\beta (\Delta E - T\Delta S)}.
+  \label{eq:ch07_macro_ratio}
+\end{equation}
+\end{keyformula}
+
+这一结果意义非凡：\textbf{一旦将微观态归并成宏观态，宏观态在玻尔兹曼公式中的地位与单个微观态完全等价，只需把“能量 $E$”替换为“自由能 $F$（或 $G$）”}——正如统计物理名言所说：“一个人的宏观态，是另一个人的微观态。”
+
+更有意思的是把式~\eqref{eq:ch07_macrostate_free_energy} \textbf{倒过来读}：
+\begin{equation}
+  G(X) = -\kBT \ln p(X) + \mathrm{const}.
+  \label{eq:ch07_inverse_boltzmann}
+\end{equation}
+这正是第\,3\,章从折叠模拟轨迹重构自由能面、以及第\,5\,章从蛋白质家族多序列比对中提取进化统计势与 Potts 模型（$E = -\kBT\ln P$）的统计力学根基！
+
+以第\,3\,章的玩具两态蛋白质折叠模型为例：折叠宏观态仅有 $1$ 个微观态（能量 $-\varepsilon$，权重 $\ee^{\beta\varepsilon}$，自由能 $-\varepsilon$）；展开宏观态包含 $W$ 个能量为 $0$ 的微观态（总权重 $W \cdot 1$，自由能 $-\kBT\ln W$）。于是两态比值直接给出：
+\[
+  \frac{p_{\mathrm{U}}}{p_{\mathrm{F}}} = W \ee^{-\beta\varepsilon} = \ee^{-(\varepsilon - T\kB\ln W)/(\kBT)},
+\]
+熔解温度 $T_m$（满足 $p_{\mathrm{U}} = p_{\mathrm{F}}$）立即可得 $\kB T_m = \varepsilon / \ln W$。
+
+\begin{examplebox}[HW3 Part A3：微观态与宏观态的本质区别]
+\prob （作业 HW3 Part A3）辨析\textbf{微观态}与\textbf{宏观态}。为什么“结合态”“折叠态”等宏观态的出现概率由其\textbf{自由能}决定，而非由某单一微观态的能量决定？
+\sol
+\textbf{概念与区别}：微观态指系统在所选建模粒度下完全指定的某一具体分子构型与占据排布（例如蛋白质每一个二面角的具体取值，或每个配体占据的具体格点）；宏观态则是具有相同宏观可观测量（如“已折叠”“已结合”）的\textbf{一整个微观态集合}。
+\par\smallskip
+\textbf{数学与物理原因}：设宏观态 $A$ 包含微观态集合 $\{i \in A\}$。因为宏观态出现等价于集合中任意一个微观态出现，其总概率必须对所有内部微观态的玻尔兹曼权重求和：
+\[
+  P(A) = \frac{1}{Z}\sum_{i \in A} \ee^{-\beta E_i} = \frac{Z_A}{Z} = \frac{\ee^{-\beta F_A}}{Z}, \qquad
+  F_A = -\kBT \ln Z_A.
+\]
+若单个微观态能量虽低、但数量极少（如蛋白质唯一的天然折叠构象），而另一宏观态虽然单态能量略高、却拥有天文数字般的构象数（如蛋白质的未折叠态，或配体在广阔溶液中游离的无数位置），则后者的权重总和依然可能胜出。宏观态自由能 $F_A = E_A - TS_A$ 正是同时打包了\textbf{单态能量}与\textbf{内部微观态数目（熵）}的综合度量。
+\takeaway 切忌仅凭单构象势能高低判断宏观状态稳定性：高简并度（大熵）完全可以战胜低势能！
+\end{examplebox}
+
+\subsection[连续系统、高斯积分与能量均分定理 {[★必会]}]{连续系统、高斯积分与能量均分定理\mustknow[必会·应用3基础]}
+
+现在我们来兑现第\,\ref{ch:equilibrium}\,章的承诺：用玻尔兹曼分布严格证明光镊中微球位置呈高斯分布，并推导出能量均分定理。
+
+对于连续坐标 $x$（如光镊中微球偏离焦点的位移），势能为 $U(x) = \frac{1}{2} k x^2$。微观态求自然过渡为连续积分，微球出现在区间 $[x, x + \dd x]$ 内的概率密度 $p(x)$ 满足：
+\begin{equation}
+  p(x) = \frac{\ee^{-\beta U(x)}}{Z} = \frac{\ee^{-k x^2 / (2\kBT)}}{\int_{-\infty}^{+\infty} \ee^{-k x'^2 / (2\kBT)}\,\dd x'}.
+  \label{eq:ch07_gaussian_trap}
+\end{equation}
+
+\begin{derivation}[高斯积分与能量均分定理的严格推导]
+记 $a \equiv \dfrac{k}{2\kBT} > 0$。利用两个基础高斯积分（第二个可通过对第一个关于参数 $a$ 求导 $-\frac{\dd}{\dd a}$ 直接得到）：
+\begin{equation}
+  I_0(a) = \int_{-\infty}^{+\infty} \ee^{-a x^2}\,\dd x = \sqrt{\frac{\pi}{a}},
+  \qquad
+  I_2(a) = \int_{-\infty}^{+\infty} x^2 \ee^{-a x^2}\,\dd x = -\frac{\dd I_0}{\dd a} = \frac{1}{2a}\sqrt{\frac{\pi}{a}}.
+  \label{eq:ch07_gaussian_integrals}
+\end{equation}
+\begin{enumerate}
+  \item \textbf{归一化概率密度}：配分函数 $Z = I_0(a) = \sqrt{2\pi\kBT / k}$，故微球位置服从方差 $\sigma_x^2 = \kBT/k$ 的标准高斯分布：
+  \begin{equation}
+    p(x) = \sqrt{\frac{k}{2\pi\kBT}} \exp\!\left(-\frac{k x^2}{2\kBT}\right).
+    \label{eq:ch07_bead_pdf}
+  \end{equation}
+  \item \textbf{均方位移与能量均分}：计算 $\langle x^2 \rangle$：
+  \begin{equation}
+    \langle x^2 \rangle = \frac{I_2(a)}{I_0(a)} = \frac{1}{2a} = \frac{\kBT}{k}
+    \quad\Longleftrightarrow\quad
+    \left\langle \frac{1}{2} k x^2 \right\rangle = \frac{1}{2}\kBT.
+    \label{eq:ch07_equipartition_derived}
+  \end{equation}
+\end{enumerate}
+\end{derivation}
+
+同一套高斯积分适用于任何\textbf{二次型能量项}！例如理想气体或水中蛋白质分子沿 $x$ 方向的平动动能为 $E_{\mathrm{kin},x} = \frac{1}{2} m v_x^2$，只需把 $k$ 换成质量 $m$、把 $x$ 换成速度 $v_x$，立即可知速度服从麦克斯韦-玻尔兹曼高斯分布，且每个空间方向的平均平动动能严格为 $\langle \frac{1}{2} m v_x^2 \rangle = \frac{1}{2}\kBT$（三维总共 $\frac{3}{2}\kBT$）。由此估算一个 $50\,\mathrm{kDa}$ 蛋白质在室温下的瞬时热运动速率高达 $\sqrt{\langle v_x^2 \rangle} = \sqrt{\kBT/m} \approx 7\,\mathrm{m/s}$！它之所以不会瞬间飞穿细胞，是因为每隔不到皮秒就会与水分子发生剧烈碰撞而不断随机折返（进入第\,9\,章将研究的过阻尼扩散区）。
+
+\begin{examplebox}[课堂热身与练习 7.2：光镊微球能晃多远？（L7 Warm-up \& Ex 3.2）]
+\prob 设光镊刚度 $k = 0.05\,\mathrm{pN/nm}$，室温 $\kBT = 4.1\,\mathrm{pN\cdot nm}$。
+\begin{enumerate}[label=(\alph*)]
+  \item 比较微球出现在 $x = 20\,\mathrm{nm}$ 处与中心 $x = 0$ 处的概率密度之比。
+  \item 计算微球位置的均方根涨落 $\sqrt{\langle x^2 \rangle}$。
+  \item 利用“$2.3\,\kBT$ 对应 10 倍”的经验法则，求在多大的位移 $x$ 处，概率密度降至中心峰值的 $1/100$？若升高温度 $T$，相对抑制和分布宽度如何变化？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 两位置势能差 $\Delta U = \frac{1}{2}k x^2 = \frac{1}{2} \times 0.05 \times 20^2 = 10\,\mathrm{pN\cdot nm} = 2.44\,\kBT$，因此
+  \[
+    \frac{p(20\,\mathrm{nm})}{p(0)} = \exp\!\left(-\frac{10}{4.1}\right) = \ee^{-2.44} \approx 0.087.
+  \]
+  \item 由能量均分定理，$\sqrt{\langle x^2 \rangle} = \sqrt{\kBT/k} = \sqrt{4.1/0.05} = \sqrt{82} \approx 9.1\,\mathrm{nm}$。
+  \item 概率密度下降 $100$ 倍对应势能升高 $\Delta U = \kBT \ln 100 = 4.605\,\kBT$，即
+  \[
+    \frac{1}{2}k x^2 = 4.605 \times 4.1\,\mathrm{pN\cdot nm} \approx 18.88\,\mathrm{pN\cdot nm}
+    \implies x^2 \approx 755\,\mathrm{nm}^2 \implies x \approx 27.5\,\mathrm{nm} \approx 3\,\sigma_x.
+  \]
+  当 $k$ 固定而升温 $T$ 时，指数衰减因子 $\ee^{-\Delta U/(\kBT)}$ 对高势能位置的压制变弱，分布宽度 $\sigma_x = \sqrt{\kBT/k}$ 随 $\sqrt{T}$ 展宽。
+\end{enumerate}
+\takeaway 高斯分布下降到峰值的 $1\%$ 恰好发生在约 $3\sigma$（$\Delta U \approx 4.6\,\kBT$）处，这为快速心算单分子涨落范围提供了极佳直觉。
+\end{examplebox}
+
+\pbfig[0.52\linewidth]{figures/HW3/bead_trap.png}{光镊中室温微球位置的平衡分布实验数据（HW3 Part C2）。(a) 归一化位置概率密度直方图 $p(x)$；(b) 对数势能重构 $-\ln p(x)$（已纵向平移使极小值位于零附近），实线为二次抛物线拟合。}{fig:hw3_bead_trap}
+
+\begin{examplebox}[HW3 Part C2：从实验直方图反推光镊势阱与刚度]
+\prob （作业 HW3 Part C2）参考图~\ref{fig:hw3_bead_trap} 所示室温下被光镊捕获微球的位置统计数据（图 (b) 已将 $-\ln p(x)$ 竖直平移使其最小值位于零附近，读数时取相对最小值的高度差）：
+\begin{enumerate}[label=(\alph*)]
+  \item 用玻尔兹曼分布解释为何图 (b) 中的 $-\ln p(x)$ 呈现抛物线形状。
+  \item 从图 (b) 读取 $x = 20\,\mathrm{nm}$ 处 $-\ln p(x)$ 相对最小值上升了多少，并据此反推光镊刚度 $k$（单位 $\mathrm{pN/nm}$）。
+  \item 用能量均分定理预测期望的均方位移 $\langle x^2 \rangle$ 与标准差 $\sigma_x$，并检验是否与图 (a) 直方图的宽度及峰值高度一致。
+  \item 若保持刚度 $k$ 不变而将绝对温度 $T$ 加倍，图 (a) 和图 (b) 将分别发生什么变化？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 光镊在稳定平衡点附近可作谐振子近似 $U(x) = \frac{1}{2}kx^2$。由连续玻尔兹曼分布 $p(x) = Z^{-1}\ee^{-kx^2/(2\kBT)}$，两边取负对数得：
+  \[
+    -\ln p(x) = \frac{k}{2\kBT} x^2 + \ln Z.
+  \]
+  归一化常数 $\ln Z$ 仅造成整体竖直平移；将其减去使谷底归零后，$-\ln p(x)$ 正是过原点的标准抛物线 $\frac{k}{2\kBT} x^2$（即以 $\kBT$ 为单位的有效势能曲线）。
+  \item 由图~\ref{fig:hw3_bead_trap}(b) 读出，在 $x = \pm 20\,\mathrm{nm}$ 处，$-\ln p(x)$ 相对零点上升了约 $1.0$（在 $x = \pm 40\,\mathrm{nm}$ 处上升约 $4.0$，完美验证二次标度）。于是：
+  \[
+    \frac{k (20\,\mathrm{nm})^2}{2 \times 4.1\,\mathrm{pN\cdot nm}} \approx 1.0
+    \implies k \approx \frac{2 \times 4.1}{400}\,\mathrm{pN/nm} = 0.0205\,\mathrm{pN/nm}.
+  \]
+  \item 由一维能量均分定理：
+  \[
+    \langle x^2 \rangle = \frac{\kBT}{k} \approx \frac{4.1}{0.0205} = 200\,\mathrm{nm}^2,
+    \qquad \sigma_x = \sqrt{\langle x^2 \rangle} \approx 14.1\,\mathrm{nm}.
+  \]
+  对照图~\ref{fig:hw3_bead_trap}(a)：直方图以 $0$ 为中心对称分布，绝大多数概率落在约 $\pm 2\sigma_x \approx \pm 28\,\mathrm{nm}$ 以内；同时高斯分布的理论峰值高度为 $p(0) = \dfrac{1}{\sqrt{2\pi}\sigma_x} \approx \dfrac{1}{2.507 \times 14.1} \approx 0.0282\,\mathrm{nm}^{-1}$，与图 (a) 读出的峰高 $\approx 0.028\,\mathrm{nm}^{-1}$ 高度吻合！
+  \item 若 $T' = 2T$ 且 $k$ 保持不变：
+  \begin{itemize}
+    \item 图 (a)：方差增为两倍（$400\,\mathrm{nm}^2$），标准差展宽为 $\sqrt{2}$ 倍（$\approx 20\,\mathrm{nm}$）；为保持总面积归一化为 $1$，峰高下降为原来的 $1/\sqrt{2}$（$\approx 0.020\,\mathrm{nm}^{-1}$），直方图变得更矮更胖。
+    \item 图 (b)：抛物线系数 $k/(2\kBT)$ 减半，曲线变得更平缓；在 $x = 20\,\mathrm{nm}$ 处的高度差从 $1.0$ 降至 $0.5$。
+  \end{itemize}
+\end{enumerate}
+\takeaway 本题将“逆玻尔兹曼势能重构 $U(x)/\kBT = -\ln p(x) + \mathrm{const}$”与能量均分自洽检验融为一体，是单分子实验数据分析的标准范式。
+\end{examplebox}
+
+\FloatBarrier
+\section[理想稀溶液与化学势 {[★必会]}]{理想稀溶液与化学势\mustknow[必会·概念题3]}
+\label{sec:ch07_chemical_potential}
+
+截至目前，我们处理的都是封闭系统（只交换能量，粒子数固定）。但生物化学反应与配体结合都发生在溶液中——受体从庞大溶液中抓取配体，浓度越高，结合越容易。浓度究竟是如何进入自由能与统计权重的？答案就是\term{化学势}{chemical potential}。
+
+\subsection[化学势的定义与平衡判据 {[◆概念]}]{化学势的定义与平衡判据\conceptkey[概念题高频]}
+
+\begin{definition}[化学势 $\mu$]
+在恒温恒压下，向系统中每增加一个（或一摩尔）某类分子所引起的吉布斯自由能增量，称为该分子的\textbf{化学势}：
+\begin{equation}
+  \mu \equiv \left(\frac{\partial G}{\partial N}\right)_{T,p} \approx G(N+1) - G(N).
+  \label{eq:ch07_mu_def}
+\end{equation}
+如同热量自发从高温 $T$ 流向低温 $T$，分子总是自发从\textbf{高化学势流向低化学势}。当两个区域（如细胞膜内外）或两种化学形态（如游离配体与结合配体）可以自由交换分子并达到平衡时，必然满足\textbf{化学势相等}：$\mu_1 = \mu_2$。
+\end{definition}
+
+\subsection[从格点稀溶液推导 $\mu(c) = \mu_0 + \kBT \ln(c/c_0)$ {[★必会]}]{从格点稀溶液推导 $\mu(c) = \mu_0 + \kBT \ln(c/c_0)$\mustknow}
+
+在稀气体或稀溶液中，溶质分子彼此相距甚远（远大于分子间作用力程），每个溶质分子的运动近似相互独立，称为\term{理想溶液}{ideal solution}（细胞质虽然拥挤，但理想溶液仍是极为出色的起点）。借助第\,\ref{ch:equilibrium}\,章建立的格点稀极限混合熵，我们只需三行即可推导出化学势的浓度依赖规律。
+
+\begin{derivation}[理想稀溶液化学势的格点推导]
+将体积为 $V$ 的溶液划分为 $\Omega = V / v_{\mathrm{box}}$ 个体积为 $v_{\mathrm{box}}$ 的微小格点，其中包含 $N_w$ 个水分子与 $N_s$ 个溶质分子，且满足稀溶液条件 $N_s \ll N_w$（即 $\Omega \approx N_w$）。记单个水分子自由能为 $\mu_w^0$，单个溶质分子与周围水的局域相互作用内能（含溶剂化能）为 $\varepsilon_s$。系统的总吉布斯自由能为：
+\[
+  G(N_w, N_s) = N_w \mu_w^0 + N_s \varepsilon_s - T S_{\mathrm{mix}}.
+\]
+代入第\,\ref{ch:equilibrium}\,章式~\eqref{eq:ch06_dilute_entropy} 的稀极限混合熵 $S_{\mathrm{mix}} \approx -\kB N_s \left(\ln \dfrac{N_s}{N_w} - 1\right)$：
+\[
+  G(N_w, N_s) = N_w \mu_w^0 + N_s \varepsilon_s + \kBT N_s \left(\ln \frac{N_s}{N_w} - 1\right).
+\]
+对溶质分子数 $N_s$ 求偏导数（注意 $\frac{\dd}{\dd x}[x(\ln x - 1)] = \ln x$），立得溶质化学势：
+\begin{equation}
+  \mu_s = \left(\frac{\partial G}{\partial N_s}\right)_{T,p,N_w}
+  = \varepsilon_s + \kBT \ln\!\left(\frac{N_s}{N_w}\right).
+  \label{eq:ch07_mu_lattice}
+\end{equation}
+由于体积浓度 $c = N_s / V$，令对应于“每个格点恰好一个溶质”的参考浓度为 $c_{\mathrm{lat}} = 1/v_{\mathrm{box}}$，则 $N_s/N_w = c / c_{\mathrm{lat}}$。更一般地，引入任意约定的\term{标准参考浓度}{reference concentration} $c_0$（化学中常取 $1\,\mathrm{M}$，PBoC 格点模型常取 $v_{\mathrm{box}} = 1\,\mathrm{nm}^3$ 对应 $c_0 \approx 0.6\,\mathrm{M}$），将 $\ln(c/c_{\mathrm{lat}}) = \ln(c_0/c_{\mathrm{lat}}) + \ln(c/c_0)$ 吸收进常数项 $\mu_0 \equiv \varepsilon_s + \kBT\ln(c_0/c_{\mathrm{lat}})$，即得化学势的标准表达式：
+\begin{equation}
+  \mu(c) = \mu_0 + \kBT \ln\!\left(\frac{c}{c_0}\right).
+  \label{eq:ch07_chemical_potential}
+\end{equation}
+\end{derivation}
+
+\begin{physinsight}[$\kBT \ln(c/c_0)$ 的普适性及细胞浓度量级感]
+请留意式~\eqref{eq:ch07_chemical_potential} 的精妙结构：第一项 $\mu_0$（标准化学势）完全编码了分子的化学个性（大小、电荷、溶剂化能以及所选参考浓度 $c_0$）；而第二项 $\kBT\ln(c/c_0)$ \textbf{完全不依赖分子的化学种类}！无论溶质是钠离子、葡萄糖还是庞大的抗体蛋白，只要处于理想稀溶液极限，其浓度依赖项一律源于同一套平动混合熵——溶液越稀，每个分子可占据的空间格点越多，熵越高，从而自由能（化学势）越低。
+\par\smallskip
+\textbf{生物物理高频浓度换算}：
+\begin{itemize}
+  \item $1\,\mathrm{M} = 1\,\mathrm{mol/L} = 6.022 \times 10^{23}\,\text{分子} / (10^{24}\,\mathrm{nm}^3) \approx 0.6\,\text{分子/nm}^3$（反之，$1\,\mathrm{nm}^3$ 格点对应 $c_0 = 1/v_{\mathrm{box}} \approx 1.66\,\mathrm{M}$；若取单个分子体积按水或小配体尺度设 $c_0 = 0.6\,\mathrm{M}$ 对应教材常用估算基准）。
+  \item 大肠杆菌细胞体积约 $1\,\mathrm{fL} = 1\,\mu\mathrm{m}^3 = 10^{-15}\,\mathrm{L}$，因此 \textbf{$1\,\mathrm{nM}$ 浓度恰好对应每个大肠杆菌细胞里约 $1$ 个分子}（精确为 $0.6$ 个）！
+  \item 典型细胞内浓度谱：水 $55\,\mathrm{M}$；$\mathrm{K}^+$ $0.1\text{--}0.2\,\mathrm{M}$；ATP $\sim \mathrm{mM}$；普通代谢酶 $\sim \mu\mathrm{M}$；低拷贝转录因子 $\sim \mathrm{nM}$。
+\end{itemize}
+\end{physinsight}
+
+\begin{examplebox}[课堂练习 7.3：化学势的定量计算与跨膜驱动力（L7 Ex 3.3）]
+\prob 使用 $\mu = \mu_0 + \kBT\ln(c/c_0)$：
+\begin{enumerate}[label=(\alph*)]
+  \item 将某理想溶质溶液稀释 $10$ 倍，其化学势变化 $\Delta\mu$ 为多少 $\kBT$？
+  \item 典型哺乳动物细胞内钾离子浓度 $[\mathrm{K}^+]_{\mathrm{in}} \approx 140\,\mathrm{mM}$，细胞外 $[\mathrm{K}^+]_{\mathrm{out}} \approx 5\,\mathrm{mM}$。若忽略跨膜电位，求 $\mu_{\mathrm{in}} - \mu_{\mathrm{out}}$；若此时膜上钾离子通道打开，$\mathrm{K}^+$ 将向哪个方向净流动？
+  \item 为什么 $\kBT\ln(c/c_0)$ 这一项不依赖溶质分子的化学结构？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item $\Delta\mu = \kBT\ln(c_2/c_1) = \kBT\ln(1/10) \approx -2.3\,\kBT$（标准化学势 $\mu_0$ 与 $c_0$ 精确相消）。
+  \item $\mu_{\mathrm{in}} - \mu_{\mathrm{out}} = \kBT\ln\dfrac{140}{5} = \kBT\ln 28 \approx +3.33\,\kBT$。因为 $\mu_{\mathrm{in}} > \mu_{\mathrm{out}}$，通道打开后 $\mathrm{K}^+$ 将自发\textbf{从胞内流向胞外}。（在真实神经元细胞中，钾离子外流建立起内负外正的静息膜电位 $V \approx -85\,\mathrm{mV}$，静电力 $eV \approx -3.3\,\kBT$ 恰好平衡该化学势差，这正是能斯特方程的由来！）
+  \item 因为 $\ln c$ 项完全源自理想溶质在溶剂格点上的平动混合熵计数，它只与单位体积内分子数有关，与分子的化学身份无关；化学特性全部封装在 $\mu_0$ 之中。
+\end{enumerate}
+\takeaway 凡是求同一种分子在两个浓度之间的化学势差，$\mu_0$ 和 $c_0$ 自动相消：$\Delta\mu = \kBT\ln(c_2/c_1)$。
+\end{examplebox}
+
+\begin{examtip}[概念题高频：膜的选择性决定究竟应该比较谁的化学势！]
+判断跨膜净流动方向时，\textbf{第一步必须先确认哪种分子能穿过膜，再比较该种分子在膜两侧的化学势}：
+\begin{itemize}
+  \item \textbf{膜可透过中性溶质（扩散）}：溶质从浓度高（化学势高）一侧净流向浓度低（化学势低）一侧，直至两侧溶质浓度相等。
+  \item \textbf{半透膜只透过水、阻挡溶质（渗透）}：此时溶质过不去，必须比较\textbf{水分子的化学势}！溶质把水“稀释”了，溶质浓度 $c_s$ 越高，水的化学势越低（近似 $\mu_w \approx \mu_w^0 - \kBT v_w c_s$，$v_w$ 为水分子体积）。因此水自发从化学势高处（溶质少的一侧）净流向化学势低处（溶质多的一侧）——例如把细胞放进浓盐水，胞外溶质多、水化学势低，水流出细胞导致细胞皱缩。
+\end{itemize}
+\end{examtip}
+
+\FloatBarrier
+\section[核心案例：单位点配体结合与解离常数 $K_d$ {[★必会]}]{核心案例：单位点配体结合与解离常数 $K_d$\mustknow[必会·概念5/应用4]}
+\label{sec:ch07_ligand_binding}
+
+配体与受体的可逆特异性结合是生命信息传递与物质代谢的普遍动作：氧气结合肌红蛋白、HIV 囊膜蛋白 gp120 结合 T 细胞受体 CD4、转录因子 NtrC 结合 DNA 启动子、小分子药物结合靶点酶。令人惊叹的是，尽管分子结构天差地别，所有单结合位点实验数据都落在同一条简洁的数学曲线上。下面我们用玻尔兹曼状态-权重表与热力学化学势两条独立路径严格推导它。
+
+\subsection[格点模型与状态-权重推导 {[★必会]}]{格点模型与状态-权重推导\mustknow}
+
+\pbfig[0.74\linewidth]{figures/L07/L07_p41_f13.png}{单个受体在含 $L$ 个配体的溶液格点中的状态-权重求和图解（改编自 PBoC 第\,2\,版图\,6.5）。分子对所有“受体已结合”的微观态权重求和，分母为“空置”与“已结合”两大类宏观态的总权重之和。}{fig:ch07_binding_diagram}
+
+设溶液共有 $\Omega$ 个等价格点（每格点体积 $v_{\mathrm{box}}$，总体积 $V = \Omega v_{\mathrm{box}}$），内含 $L$ 个互不相互作用的配体分子（稀溶液 $\Omega \gg L$），以及 $1$ 个仅含单个结合口袋的受体。配体处于溶液格点中的能量为 $\varepsilon_{\mathrm{sol}}$，进入受体结合口袋的能量为 $\varepsilon_b$，定义\term{结合能}{binding energy} $\Delta\varepsilon \equiv \varepsilon_b - \varepsilon_{\mathrm{sol}}$（通常 $\Delta\varepsilon < 0$ 表示结合在能量上有利）。
+
+\begin{derivation}[单位点朗缪尔结合等温线的完整状态-权重推导]
+将系统全部微观态归为“受体空置（unbound）”与“受体结合（bound）”两大宏观态，列出状态-权重表：
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+宏观态 & 总能量 $E$ & 排列多重度 $W$ & 宏观态总权重 $w = W\,\ee^{-\beta E}$ \\
+\midrule
+空置（Unbound） & $E_u = L\varepsilon_{\mathrm{sol}}$ & $\dbinom{\Omega}{L}$ & $w_u = \dbinom{\Omega}{L}\ee^{-\beta L\varepsilon_{\mathrm{sol}}}$ \\[8pt]
+结合（Bound） & $E_b = (L-1)\varepsilon_{\mathrm{sol}} + \varepsilon_b$ & $\dbinom{\Omega}{L-1}$ & $w_b = \dbinom{\Omega}{L-1}\ee^{-\beta[(L-1)\varepsilon_{\mathrm{sol}} + \varepsilon_b]}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{关键技巧}：先求权重比 $w_b / w_u$，再作稀溶液近似，可以避免斯特林近似误差并让大量阶乘精确消去：
+\[
+  \frac{\dbinom{\Omega}{L-1}}{\dbinom{\Omega}{L}}
+  = \frac{\Omega!}{(L-1)!(\Omega - L + 1)!} \cdot \frac{L!(\Omega - L)!}{\Omega!}
+  = \frac{L}{\Omega - L + 1} \simeq \frac{L}{\Omega} \qquad (L \ll \Omega).
+\]
+同时能量差为 $E_b - E_u = \varepsilon_b - \varepsilon_{\mathrm{sol}} = \Delta\varepsilon$，故结合与空置的统计权重之比（优势比）为：
+\begin{equation}
+  \frac{w_b}{w_u} = \frac{L}{\Omega - L + 1}\,\ee^{-\beta\Delta\varepsilon} \simeq \frac{L}{\Omega}\,\ee^{-\beta\Delta\varepsilon}.
+  \label{eq:ch07_binding_odds}
+\end{equation}
+将其代入结合概率 $\pbound = \dfrac{w_b}{w_u + w_b} = \dfrac{w_b/w_u}{1 + w_b/w_u}$，并改写为浓度变量：由于 $c = L/V = L/(\Omega v_{\mathrm{box}})$，定义格点参考浓度 $c_0 \equiv 1/v_{\mathrm{box}}$，则 $L/\Omega = c/c_0$，即得：
+\begin{equation}
+  \pbound(c) = \frac{(c/c_0)\ee^{-\beta\Delta\varepsilon}}{1 + (c/c_0)\ee^{-\beta\Delta\varepsilon}}
+  = \frac{c/K_d}{1 + c/K_d} = \frac{c}{c + K_d},
+  \label{eq:ch07_langmuir}
+\end{equation}
+其中定义了核心实验观测量——\term{解离常数}{dissociation constant}：
+\begin{equation}
+  K_d \equiv c_0\,\ee^{\beta\Delta\varepsilon} = c_0\,\ee^{\Delta\varepsilon/(\kBT)}.
+  \label{eq:ch07_kd_def}
+\end{equation}
+\end{derivation}
+
+\begin{keyformula}[单位点朗缪尔等温线（Langmuir Isotherm）与解离常数 $K_d$]
+\begin{equation}
+  \pbound(c) = \frac{c}{c + K_d} = \frac{c/K_d}{1 + c/K_d},
+  \qquad K_d = c_0\,\ee^{\Delta\varepsilon / (\kBT)}.
+  \label{eq:ch07_langmuir_box}
+\end{equation}
+\begin{itemize}
+  \item \textbf{物理意义}：$K_d$ 是使受体达到\textbf{半饱和}（$\pbound = 1/2$）时的游离配体浓度。$K_d$ 越小，结合越紧密（亲和力越强）。
+  \item \textbf{能标敏感度}：结合能每再有利 $-2.3\,\kBT$（约 $-1.4\,\mathrm{kcal/mol}$），$K_d$ 就降低 $10$ 倍。
+  \item \textbf{能量与熵的精确拔河}：在 $c = K_d$ 处，两边取对数得
+  \[
+    -\Delta\varepsilon = \kBT \ln\!\left(\frac{c_0}{c}\right).
+  \]
+  左边是结合获得的\textbf{能量收益}，右边是配体离开广阔溶液被禁锢在口袋里付出的\textbf{平动熵代价}！低浓度下熵代价巨大，受体多空置；高浓度下熵代价缩小，结合能胜出，受体趋于饱和。
+\end{itemize}
+\end{keyformula}
+
+\pbfigpair{figures/L07/L07_p43_f14.png}{不同结合能对应的单位点结合曲线（$c_0 = 0.6\,\mathrm{M}$）：线性坐标下为双曲线，对数浓度坐标下为以 $K_d$ 为中心的 S 型曲线，且 $10\% \to 90\%$ 永远跨越 $81$ 倍浓度}{figures/L07/L07_p44_f15.png}{Metropolis 蒙特卡洛模拟验证（$\Omega = 2000, \Delta\varepsilon = -6\,\kBT$）：左图单受体在空置与结合态间不断随机闪烁，右图时间平均占据分数与解析式~\eqref{eq:ch07_langmuir} 完美重合}{单位点朗缪尔结合曲线的几何特征与单分子随机模拟验证。}{fig:ch07_binding_curves_mc}
+
+\subsection[与化学质量作用定律的等价性及参考浓度不变性 {[◆概念]}]{与化学质量作用定律的等价性及参考浓度不变性\conceptkey}
+
+从经典物理化学的\term{质量作用定律}{law of mass action}出发，考察可逆反应 $\mathrm{L} + \mathrm{R} \rightleftharpoons \mathrm{LR}$。化学平衡要求反应物与产物的化学势之和相等：
+\[
+  \mu_{\mathrm{L}} + \mu_{\mathrm{R}} = \mu_{\mathrm{LR}}.
+\]
+将理想溶液化学势 $\mu_X = \mu_X^0 + \kBT\ln([X]/c_0)$ 分别代入三项并整理：
+\begin{equation}
+  \frac{[\mathrm{L}][\mathrm{R}]}{[\mathrm{LR}]}
+  = c_0 \exp\!\left(\frac{\mu_{\mathrm{LR}}^0 - \mu_{\mathrm{L}}^0 - \mu_{\mathrm{R}}^0}{\kBT}\right)
+  = c_0\,\ee^{\Delta G^0 / (\kBT)} \equiv K_d.
+  \label{eq:ch07_mass_action}
+\end{equation}
+进而 $\pbound = \dfrac{[\mathrm{LR}]}{[\mathrm{R}] + [\mathrm{LR}]} = \dfrac{[\mathrm{L}]}{[\mathrm{L}] + K_d}$，与统计力学格点推导分毫不差！这里统计力学赋予了宏观平衡常数 $K_d$ 清晰的微观解释：$\Delta G^0 = \kBT\ln(K_d/c_0)$。
+
+实验上测定 $K_d$ 的四大经典手段均围绕“测不同游离浓度下的结合分数并拟合式~\eqref{eq:ch07_langmuir}”展开：亲和层析（结合越强洗脱越晚）、平衡透析（直接区分膜两侧游离与总配体）、表面等离子体共振（SPR，实时监测芯片表面结合质量变化）以及等温滴定量热法（ITC，逐次滴定直接测反应热，同时获得 $\Delta H$、$\Delta G$ 与 $\Delta S$）。
+
+\begin{examplebox}[HW3 Part A5：有效结合能 $\Delta\varepsilon$ 与解离常数 $K_d$ 及参考浓度不变性]
+\prob （作业 HW3 Part A5）辨析\textbf{有效结合能} $\Delta\varepsilon$ 与\textbf{解离常数} $K_d$：二者有何关系？哪个量可以直接从平衡结合曲线读出？改变参考浓度 $c_0$（例如从 $0.6\,\mathrm{M}$ 改为 $1\,\mathrm{M}$）对有效 $\Delta\varepsilon$ 和 $K_d$ 分别有何影响？
+\sol
+\textbf{定量关系}：取 $\Delta\varepsilon$ 为约定参考浓度 $c_0$ 下结合态相对于游离态的有效结合自由能差，则结合态的相对权重为 $(c/c_0)\ee^{-\beta\Delta\varepsilon}$，由此给出：
+\[
+  \pbound = \frac{c}{c + K_d}, \qquad K_d = c_0\,\ee^{\beta\Delta\varepsilon} \quad\Longleftrightarrow\quad \Delta\varepsilon = \kBT \ln\!\left(\frac{K_d}{c_0}\right).
+\]
+\textbf{实验可观测量}：$K_d$ 具有明确的浓度（或气体分压）量纲，等于单结合位点达到半饱和（$\pbound = 0.5$）时的游离配体浓度，可\textbf{直接从实验测得的平衡结合曲线读出}（例如肌红蛋白氧结合曲线的 $P_{50} \approx 0.67\,\mathrm{mmHg}$）。
+\par\smallskip
+\textbf{参考浓度 $c_0$ 变换下的不变性}：$K_d$ 是不依赖理论约定的客观物理观测量；相反，有效结合能 $\Delta\varepsilon = \kBT\ln(K_d/c_0)$ 依赖参考浓度 $c_0$ 的选取。若将参考浓度改为 $c_0' = a c_0$，为了保持物理可观测量 $K_d = c_0\ee^{\beta\Delta\varepsilon} = c_0'\ee^{\beta\Delta\varepsilon'}$ 严格不变，有效结合能必须同步平移：
+\[
+  \Delta\varepsilon' = \Delta\varepsilon - \kBT \ln a.
+\]
+改变 $c_0$ 仅仅改变标准态自由能的零点约定，既不改变 $K_d$，也不改变任何结合概率曲线。
+\takeaway 当用不同教材或文献报告 $\Delta G^0$ 或 $\Delta\varepsilon$ 时，务必核对各自采用的标准参考浓度 $c_0$（化学标准 $1\,\mathrm{M}$ 与格点模型 $0.6\,\mathrm{M}$ 之间相差 $\kBT\ln(1/0.6) \approx 0.51\,\kBT$）；而比较同一标准态下两个受体的亲和力差 $\Delta\varepsilon_B - \Delta\varepsilon_A = \kBT\ln(K_{d,B}/K_{d,A})$ 时，$c_0$ 自动抵消！
+\end{examplebox}
+
+\subsection[单位点作为“弱开关”：81 倍浓度规律与肌红蛋白的局限 {[★必会]}]{单位点作为“弱开关”：81 倍浓度规律与肌红蛋白的局限\mustknow}
+
+对数坐标下的单位点结合曲线（图~\ref{fig:ch07_binding_curves_mc} 左）虽然呈 S 形，但它作为生物开关其实非常“迟钝”。下面我们通过课堂练习与讨论来定量验证这一点。
+
+\begin{examplebox}[课堂练习 7.4 与讨论：结合常数数值、81 倍规律与肌红蛋白（L7 Ex 3.4 \& Warm-up/Discussion）]
+\prob 取 $c_0 = 0.6\,\mathrm{M}$，利用 $\pbound = \dfrac{c/K_d}{1 + c/K_d}$ 与 $K_d = c_0 \ee^{\Delta\varepsilon/(\kBT)}$：
+\begin{enumerate}[label=(\alph*)]
+  \item 若 $\Delta\varepsilon = -10\,\kBT$，求 $K_d$；并计算 $c = K_d/10, K_d, 10K_d$ 处的 $\pbound$。
+  \item 某制药公司希望设计 $K_d = 1\,\mathrm{nM}$ 的高亲和力抑制剂，需要多大的结合能 $\Delta\varepsilon$（分别以 $\kBT$ 和 $\mathrm{kcal/mol}$ 表示）？
+  \item 证明无论 $K_d$ 取何值，单结合位点从 $\pbound = 10\%$ 上升到 $\pbound = 90\%$ 始终需要将游离配体浓度提高整整 $81$ 倍！由此讨论：如果只提高亲和力（减小 $K_d$），能否让开关变得更陡峭？如果给蛋白增加多个结合位点呢？
+  \item 肌红蛋白（Myoglobin，单血红素位点）的氧半饱和分压 $K_d = P_{50} \approx 0.67\,\mathrm{mmHg}$。计算它在肺部（$100\,\mathrm{mmHg}$）和剧烈运动肌肉（$20\,\mathrm{mmHg}$）中的载氧饱和度，以及在两者之间释放了多大比例的氧？
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item $K_d = 0.6\,\mathrm{M} \times \ee^{-10} \approx 0.6 \times 4.54 \times 10^{-5}\,\mathrm{M} \approx 27.2\,\mu\mathrm{M}$。当 $c = K_d/10, K_d, 10K_d$ 时，
+  \[
+    \pbound = \frac{0.1}{1.1} = 0.091, \qquad \frac{1}{2} = 0.500, \qquad \frac{10}{11} = 0.909.
+  \]
+  \item $\Delta\varepsilon = \kBT\ln\dfrac{10^{-9}\,\mathrm{M}}{0.6\,\mathrm{M}} = -\kBT\ln(6 \times 10^8) \approx -20.2\,\kBT \approx -20.2 \times 0.6 \approx -12.1\,\mathrm{kcal/mol}$。
+  \item 反解 $\pbound = \dfrac{c/K_d}{1+c/K_d}$ 得 $\dfrac{c}{K_d} = \dfrac{\pbound}{1 - \pbound}$。代入 $\pbound = 0.1$ 与 $0.9$：
+  \[
+    c_{10} = \frac{0.1}{0.9}K_d = \frac{1}{9}K_d, \qquad
+    c_{90} = \frac{0.9}{0.1}K_d = 9 K_d
+    \implies \frac{c_{90}}{c_{10}} = 81.
+  \]
+  \textbf{讨论结论}：该比值完全与 $K_d$ 无关！改变亲和力（改变 $K_d$）只是把曲线在对数浓度轴上整体左右平移，$c_{10}$ 与 $c_{90}$ 同步移动，过渡区宽度恒为 $81$ 倍（近两个数量级），因此单位点受体只能作为\textbf{渐进式（graded）弱开关}。若仅仅把几个彼此\textbf{独立}的位点拼在一起，只会增加最大结合容量，单位点归一化曲线形状仍旧是 $81$ 倍宽度；要想让开关变得陡峭，必须让位点之间发生\textbf{协同相互作用}——一个位点的结合促进其他位点的结合（第\,\ref{ch:two_state}\,章主题）！
+  \item 肺部（$100\,\mathrm{mmHg}$）：$\pbound(100) = \dfrac{100}{100 + 0.67} \approx 99.33\%$；
+  运动肌肉（$20\,\mathrm{mmHg}$）：$\pbound(20) = \dfrac{20}{20 + 0.67} \approx 96.76\%$。
+  两者之差仅为 $99.33\% - 96.76\% \approx 2.57\%$！肌红蛋白在组织中依然死死抓着氧气不放，因此它只适合在肌肉细胞内充当\textbf{应急储氧库}，绝不能胜任血液中的\textbf{高效输氧载体}。
+\end{enumerate}
+\takeaway “单位点 10\%--90\% 需 81 倍浓度”是物理生物学最著名的基准标尺之一；请牢记这一推导，它将在第\,\ref{ch:two_state}\,章升级为希尔函数的 $c_{90}/c_{10} = 81^{1/n_H}$ 定律！
+\end{examplebox}
+
+\subsection[实验陷阱：游离配体浓度与总配体浓度（配体耗竭） {[○拓展]}]{实验陷阱：游离配体浓度与总配体浓度（配体耗竭）\optread}
+
+式~\eqref{eq:ch07_langmuir} 中的 $c$ 严格指的是平衡时留在溶液中的\textbf{游离配体浓度} $[\mathrm{L}]$。但在滴定实验或细胞内低拷贝转录调控中，实验者已知的往往是加入的总配体浓度 $[\mathrm{L}]_{\mathrm{tot}} = [\mathrm{L}] + [\mathrm{LR}]$ 和总受体浓度 $[\mathrm{R}]_{\mathrm{tot}} = [\mathrm{R}] + [\mathrm{LR}]$。只有当受体极其稀少（$[\mathrm{R}]_{\mathrm{tot}} \ll [\mathrm{L}]_{\mathrm{tot}}$）时，结合消耗的配体才可忽略，从而有 $[\mathrm{L}] \approx [\mathrm{L}]_{\mathrm{tot}}$。当受体浓度与配体浓度相当（例如细胞内 $\mathrm{nM}$ 级转录因子面对众多 DNA 位点）时，必须严格求解联立二次方程！
+
+\begin{examplebox}[HW3 Optional O2：游离配体还是总配体？（PBoC Problem 6.4）]
+\prob （作业 HW3 Optional O2）在实验中我们只知道总配体浓度 $[\mathrm{L}]_{\mathrm{tot}}$ 与总受体浓度 $[\mathrm{R}]_{\mathrm{tot}}$，而不知游离浓度 $[\mathrm{L}]$。
+\begin{enumerate}[label=(\alph*)]
+  \item 写出质量作用定律以及配体、受体的两个物料守恒方程。
+  \item 消去 $[\mathrm{L}]$ 和 $[\mathrm{R}]$，导出复合物浓度 $[\mathrm{LR}]$ 所满足的一元二次方程。求出两个根，并说明哪一个根具有物理意义及原因。
+  \item 证明在 $[\mathrm{R}]_{\mathrm{tot}} \ll [\mathrm{L}]_{\mathrm{tot}}$ 极限下恢复 $\pbound = [\mathrm{L}]_{\mathrm{tot}} / ([\mathrm{L}]_{\mathrm{tot}} + K_d)$。结合课堂的格点模型，解释为什么忽略配体耗竭同样要求“每个受体对应许多配体”。
+  \item 代入数值：$K_d = 1\,\mathrm{nM}$，$[\mathrm{R}]_{\mathrm{tot}} = 10\,\mathrm{nM}$，$[\mathrm{L}]_{\mathrm{tot}} = 10\,\mathrm{nM}$。将 (b) 的精确 $\pbound$ 与 (c) 的朴素公式结果进行比较。
+\end{enumerate}
+\sol
+\begin{enumerate}[label=(\alph*)]
+  \item 记 $L_t = [\mathrm{L}]_{\mathrm{tot}}$，$R_t = [\mathrm{R}]_{\mathrm{tot}}$，$x = [\mathrm{LR}]$，三个基本方程为：
+  \[
+    \frac{[\mathrm{L}][\mathrm{R}]}{[\mathrm{LR}]} = K_d, \qquad
+    [\mathrm{L}] + x = L_t, \qquad
+    [\mathrm{R}] + x = R_t.
+  \]
+  \item 将 $[\mathrm{L}] = L_t - x$ 与 $[\mathrm{R}] = R_t - x$ 代入质量作用定律并展开：
+  \[
+    (L_t - x)(R_t - x) = K_d x
+    \quad\Longleftrightarrow\quad
+    x^2 - (L_t + R_t + K_d)x + L_t R_t = 0.
+  \]
+  令 $S \equiv L_t + R_t + K_d$，两实根为 $x_{\pm} = \dfrac{S \pm \sqrt{S^2 - 4 L_t R_t}}{2}$。
+  物理解必须满足非负且不超过任何一方总量：$0 \le x \le \min(L_t, R_t)$。考察抛物线 $f(x) = x^2 - Sx + L_t R_t$：在 $x = 0$ 处 $f(0) = L_t R_t > 0$；在 $x = \min(L_t, R_t)$ 处 $f(\min) = -K_d \min(L_t, R_t) < 0$；而在 $x \to +\infty$ 处 $f(x) \to +\infty$。因此\textbf{较小的根 $x_-$ 唯一落在物理区间 $(0, \min(L_t, R_t))$ 内}，较大的根 $x_+ > \max(L_t, R_t)$ 会导致游离浓度为负，必须舍去。故精确结合分数为：
+  \[
+    x = x_- = \frac{(L_t + R_t + K_d) - \sqrt{(L_t + R_t + K_d)^2 - 4 L_t R_t}}{2},
+    \qquad \pbound = \frac{x_-}{R_t}.
+  \]
+  \item 当 $R_t \ll L_t$ 时，由于 $0 \le x \le R_t \ll L_t$，游离配体满足 $[\mathrm{L}] = L_t - x \simeq L_t$。代入质量作用定律 $x/(R_t - x) = [\mathrm{L}]/K_d \simeq L_t/K_d$，立得 $\pbound = x/R_t \simeq L_t/(L_t + K_d)$。
+  在格点模型中，设有 $N_R$ 个受体与 $N_L$ 个总配体，每个受体最多结合 $1$ 个配体，故配体最大相对耗竭比例为 $N_R / N_L$。课堂单受体模型（$N_R = 1$）仅在 $L \gg 1$ 时才近似将结合后的剩余配体数 $L - 1$ 视作与 $L$ 相同（多受体推广即为 $N_L \gg N_R$，每个受体对应大量配体，确保即使受体接近饱和时游离配体池也几乎不被抽干）。
+  \item 代入 $K_d = 1\,\mathrm{nM}$，$R_t = 10\,\mathrm{nM}$，$L_t = 10\,\mathrm{nM}$：
+  \[
+    S = 10 + 10 + 1 = 21\,\mathrm{nM}, \qquad S^2 - 4 L_t R_t = 441 - 400 = 41\,\mathrm{nM}^2,
+  \]
+  \[
+    x_- = \frac{21 - \sqrt{41}}{2}\,\mathrm{nM} \approx \frac{21 - 6.4031}{2} = 7.2984\,\mathrm{nM},
+    \qquad \pbound = \frac{7.2984}{10} \approx 72.98\%.
+  \]
+  若错误地将总浓度直接代入朴素公式：$\pbound^{\mathrm{naive}} = \dfrac{10}{10 + 1} \approx 90.91\%$，高估了近 $18$ 个百分点！原因正是受体已消耗了 $7.30\,\mathrm{nM}$ 配体，溶液中实际游离配体浓度仅剩 $2.70\,\mathrm{nM}$。
+\end{enumerate}
+\takeaway 当实验体系中 $[\mathrm{R}]_{\mathrm{tot}}$ 接近或高于 $K_d$（紧结合滴定区，tight-binding regime）时，必须使用精确的二次耗竭方程（Morrison 方程），切不可盲目用总浓度冒充游离浓度！
+\end{examplebox}
+
+\FloatBarrier
+\section[同一工具的四大推广：基因转录、竞争结合、ATP 与渗透压 {[★必会]}]{同一工具的四大推广：基因转录、竞争结合、ATP 与渗透压\mustknow[必会·应用4]}
+\label{sec:ch07_tour}
+
+玻尔兹曼状态-权重表与化学势 $\mu = \mu_0 + \kBT\ln(c/c_0)$ 的真正威力，在于它们几乎不改一字就能统一解释生命中看似毫不相干的现象。
+
+\subsection[RNA 聚合酶启动子结合与竞争性结合通式 {[★必会]}]{RNA 聚合酶启动子结合与竞争性结合通式\mustknow[必会·竞争结合]}
+
+大肠杆菌内的 $P$ 个 RNA 聚合酶（RNAP）并不主要漂浮在胞质中，而是非特异性地吸附在基因组约 $N_{\mathrm{NS}} \approx 5 \times 10^6$ 个非特异性 DNA 位点上（图~\ref{fig:ch07_rnap}）。此时，整条染色体上的 $N_{\mathrm{NS}}$ 个非特异性位点恰好充当了前述模型中“$\Omega$ 个溶液格点”的储库角色！
+
+\pbfig[0.68\linewidth]{figures/L07/L07_p55_f18.png}{大肠杆菌内 RNA 聚合酶在基因组 $N_{\mathrm{NS}}$ 个非特异性位点（储库）与单个特异性启动子之间分配的格点模型示意图（改编自 PBoC 第\,2\,版图\,6.9）。}{fig:ch07_rnap}
+
+设 RNAP 结合在目标启动子上的能量比结合在非特异性 DNA 位点低（结合能差 $\Delta\varepsilon_{pd} = \varepsilon_p - \varepsilon_{\mathrm{NS}} < 0$）。完全仿照式~\eqref{eq:ch07_binding_odds}，只需把 $L/\Omega$ 替换为 $P/N_{\mathrm{NS}}$，立即写出启动子被 RNAP 占据的概率：
+\begin{equation}
+  p_{\mathrm{bound}} = \frac{(P/N_{\mathrm{NS}})\ee^{-\beta\Delta\varepsilon_{pd}}}{1 + (P/N_{\mathrm{NS}})\ee^{-\beta\Delta\varepsilon_{pd}}}
+  = \frac{1}{1 + \dfrac{N_{\mathrm{NS}}}{P}\,\ee^{\beta\Delta\varepsilon_{pd}}}.
+  \label{eq:ch07_rnap_promoter}
+\end{equation}
+强启动子（如噬菌体 T7 启动子）拥有更负的 $\Delta\varepsilon_{pd}$，即便 RNAP 拷贝数有限也能高概率募集聚合酶；弱启动子（如 \textit{lac} 启动子）则需依赖激活蛋白辅助。
+
+进一步地，如果在启动子重叠区域存在 $R$ 个阻遏蛋白（如 LacI，特异性结合能差 $\Delta\varepsilon_{rd}$）与 RNAP \textbf{竞争结合}（二者不能同时占据启动子），无需任何新物理——只需在状态-权重表中添上一行“阻遏蛋白占据”态：
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+启动子状态 & 相对统计权重 & 物理含义 \\
+\midrule
+空置（Empty） & $1$ & $P$ 个 RNAP 与 $R$ 个阻遏蛋白均在非特异库中 \\
+RNAP 结合（Active） & $\dfrac{P}{N_{\mathrm{NS}}}\,\ee^{-\beta\Delta\varepsilon_{pd}}$ & 启动转录 \\
+阻遏蛋白结合（Repressed） & $\dfrac{R}{N_{\mathrm{NS}}}\,\ee^{-\beta\Delta\varepsilon_{rd}}$ & 物理阻断 RNAP 结合 \\
+\bottomrule
+\end{tabular}
+\end{center}
+于是转录启动概率直接变为：
+\begin{equation}
+  p_{\mathrm{bound}}^{\mathrm{comp}} = \frac{(P/N_{\mathrm{NS}})\ee^{-\beta\Delta\varepsilon_{pd}}}{1 + (P/N_{\mathrm{NS}})\ee^{-\beta\Delta\varepsilon_{pd}} + (R/N_{\mathrm{NS}})\ee^{-\beta\Delta\varepsilon_{rd}}}.
+  \label{eq:ch07_competitive_binding}
+\end{equation}
+阻遏蛋白浓度 $R$ 越高，分母中竞争项权重越大，RNAP 占据概率被显著压低——这正是经典分子生物学中基因开关“转录调控（调节倍增因子 fold-change）”的定量统计力学基础！
+
+将同一套状态-权重法则直接写成通用的\textbf{配体--抑制剂竞争结合}形式（配体 $\mathrm{L}$ 与竞争抑制剂 $\mathrm{I}$ 互斥结合同一受体位点，相对权重分别为 $x = c_L/K_L$ 与 $y = c_I/K_I$，空置态权重为 $1$）：
+\begin{keyformula}[竞争性结合与表观解离常数 $K_L'$（标准样卷应用 4 核心）]
+\begin{equation}
+  \theta_L = p_L = \frac{x}{1 + x + y}
+  = \frac{c_L/K_L}{1 + c_L/K_L + c_I/K_I}
+  = \frac{c_L}{c_L + K_L'},
+  \qquad
+  K_L' = K_L\!\left(1 + \frac{c_I}{K_I}\right).
+  \label{eq:ch07_comp_apparent_kd}
+\end{equation}
+\begin{itemize}
+  \item \textbf{曲线特征}：抑制剂浓度 $c_I$ 越高，表观解离常数 $K_L'$ 越大，结合曲线向右平移；但只要配体浓度 $c_L \gg K_L'$，配体仍能将抑制剂“挤掉”并达到完全饱和（$\theta_L \to 1$）。
+  \item \textbf{多重性规则}：若同一结合状态包含多种互斥且等价的结合方式（例如一个配体可以以 $2$ 种等价取向结合），直接将各等价方式的权重相加（如单态权重 $x$ 变为 $2x$）。
+\end{itemize}
+\end{keyformula}
+
+\subsection[浓度决定真实自由能：ATP 水解为何释放 $-20\,\kBT$？ {[◆概念]}]{浓度决定真实自由能：ATP 水解为何释放 $-20\,\kBT$？\conceptkey}
+
+教材常说一分子 ATP 水解（$\mathrm{ATP} + \mathrm{H}_2\mathrm{O} \rightleftharpoons \mathrm{ADP} + \mathrm{P_i}$）在细胞内提供约 $20\,\kBT$ 能量，但标准态（各物种浓度 $1\,\mathrm{M}$）下其标准自由能变仅有 $\Delta G^0 \approx -12.5\,\kBT$（约 $-30.5\,\mathrm{kJ/mol}$）。多出来的近 $7.5\,\kBT$ 来自哪里？直接用化学势 $\mu_i = \mu_i^0 + \kBT\ln(c_i/c_0)$ 给出实际反应的自由能变：
+\begin{equation}
+  \Delta G = \mu_{\mathrm{ADP}} + \mu_{\mathrm{P_i}} - \mu_{\mathrm{ATP}}
+  = \Delta G^0 + \kBT \ln\!\left(\frac{[\mathrm{ADP}][\mathrm{P_i}]}{[\mathrm{ATP}]\,c_0}\right).
+  \label{eq:ch07_atp_dg}
+\end{equation}
+在活细胞中，代谢泵将 $[\mathrm{ATP}] \approx 5\,\mathrm{mM}$ 维持在远高于 $[\mathrm{ADP}] \approx 0.5\,\mathrm{mM}$ 的水平（且 $[\mathrm{P_i}] \approx 10\,\mathrm{mM}$），反应商 $Q = [\mathrm{ADP}][\mathrm{P_i}]/[\mathrm{ATP}] \approx 10^{-3}\,\mathrm{M}$，贡献了额外的浓度熵驱动力 $\kBT\ln(10^{-3}) \approx -6.9\,\kBT$，从而使细胞内实际水解自由能达到 $\Delta G \approx -12.5 - 6.9 = -19.4\,\kBT \approx -20\,\kBT$（图~\ref{fig:ch07_atp_osmosis} 左）。若要让 ATP 水解达到热力学平衡（$\Delta G = 0$），需要 $[\mathrm{ADP}][\mathrm{P_i}]/[\mathrm{ATP}] \approx \ee^{12.5} \approx 3 \times 10^5\,\mathrm{M}$——这在物理上绝无可能，说明细胞把 ATP 池主动维持在远离平衡高达 $8$ 个数量级的高能稳态！
+
+\pbfigpair{figures/L07/L07_p56_f19.png}{ATP 水解自由能 $\Delta G$ 随反应商 $\log_{10}([\mathrm{ADP}][\mathrm{P_i}]/[\mathrm{ATP}])$ 的线性关系：细胞远离平衡维持高 $[\mathrm{ATP}]/[\mathrm{ADP}]$ 比，将水解驱动力从标准态 $-12.5\,\kBT$ 提升至近 $-20\,\kBT$}{figures/L07/L07_p57_f20.png}{半透膜渗透平衡模型（改编自 PBoC 图\,6.22）：水分子可自由跨膜而大分子溶质被阻挡，混合熵降低右侧水的化学势，驱动水流直至建立渗透压 $\Pi = c\kBT$}{化学势 $\mu = \mu_0 + \kBT\ln(c/c_0)$ 在能量代谢与膜渗透压中的定量应用。}{fig:ch07_atp_osmosis}
+
+\subsection[稀释熵产生宏观压强：渗透压的化学势推导 {[◆概念]}]{稀释熵产生宏观压强：渗透压的化学势推导\conceptkey[概念题3延伸]}
+
+最后，我们用化学势相等严格推导出第\,\ref{ch:equilibrium}\,章提及的\term{范特霍夫渗透压定律}{van 't Hoff law}（图~\ref{fig:ch07_atp_osmosis} 右）。
+
+\begin{derivation}[由水分子跨膜化学势相等推导渗透压 $\Pi = c\kBT$]
+半透膜左侧为纯水（压强 $p_0$），右侧为含 $N_s$ 个溶质分子与 $N_w$ 个水分子的稀溶液（压强 $p_0 + \Pi$，溶质摩尔分数 $x_s = N_s/(N_w + N_s) \ll 1$）。水分子可自由跨膜，平衡时左右两侧水的化学势必须相等：$\mu_w^{\mathrm{left}}(p_0) = \mu_w^{\mathrm{right}}(p_0 + \Pi)$。
+\begin{enumerate}
+  \item 在右侧，溶质稀释带来混合熵，根据摩尔分数，水的化学势降低 $\kBT \ln(1 - x_s) \approx -\kBT x_s$。
+  \item 同时，由于右侧静水压高出 $\Pi$，每个分子体积为 $v_w$ 的水分子压强机械势能增加 $+v_w \Pi$（源于 $(\partial G/\partial p)_{T,N} = V \implies (\partial\mu_w/\partial p) = v_w$）。
+  \item 令两侧水化学势相等：
+  \[
+    \mu_w^0(p_0) = \mu_w^0(p_0) + v_w \Pi - \kBT x_s
+    \implies \Pi = \frac{x_s}{v_w}\kBT \approx \frac{N_s}{N_w v_w}\kBT = c\,\kBT.
+  \]
+\end{enumerate}
+这里 $V \approx N_w v_w$ 为溶液总体积，$c = N_s/V$ 为溶质总粒子数浓度。
+\end{derivation}
+
+细菌胞质内总溶质浓度高达 $c \approx 100\text{--}200\,\mathrm{mM}$，在室温下对应 $\Pi = c\kBT \approx 2.5\text{--}5\,\mathrm{atm}$（数个大气压）的惊人膨胀压！如果外界突然变为纯水（渗透休克），细胞膜将面临胀破风险——细菌如何利用机械敏感离子通道化险为夷？这正是下一章开篇的第一个精彩实例。
+
+\begin{chaptersummary}[第\,7\,章核心脉络与考前自查]
+\begin{itemize}
+  \item \textbf{玻尔兹曼分布}：$p_i = \ee^{-\beta E_i}/Z$，$Z = \sum_j \ee^{-\beta E_j}$；源于热浴熵泰勒展开；两态比值 $p_i/p_j = \ee^{-\beta(E_i - E_j)}$ 不依赖 $Z$，记住\textbf{每 $2.3\,\kBT$ 改变概率比 $10$ 倍}。
+  \item \textbf{宏观态与均分定理}：归并微观态得 $F_A = -\kBT\ln Z_A$ 与逆公式 $G(X) = -\kBT\ln p(X) + \mathrm{const}$；谐振子与动能等二次型自由度通过高斯积分严格给出 $\langle \frac{1}{2}kx^2\rangle = \frac{1}{2}\kBT$，并支持用 $-\ln p(x)$ 抛物线直接拟合实验刚度。
+  \item \textbf{化学势}：$\mu(c) = \mu_0 + \kBT\ln(c/c_0)$，平衡等价于等 $\mu$；$\ln c$ 来自稀溶液格点混合熵，与分子种类无关。
+  \item \textbf{单位点结合}：$\pbound = c/(c+K_d)$，$K_d = c_0\ee^{\beta\Delta\varepsilon}$；$K_d$ 是不依赖 $c_0$ 的实验半饱和浓度；单位点从 $10\%$ 到 $90\%$ 恒需 $81$ 倍浓度；紧结合区须用二次方程修正配体耗竭。
+  \item \textbf{普适应用}：RNA 聚合酶启动子占据（以 $N_{\mathrm{NS}}$ 非特异性 DNA 位点为储库）、竞争性阻遏（加权到 $Z$ 分母）、ATP 胞内自由能（$-20\,\kBT$）与范特霍夫渗透压（$\Pi = c\kBT$）。
+\end{itemize}
+\end{chaptersummary}

@@ -1,0 +1,629 @@
+\chapter{何为生命？从统计物理到演化热力学}
+\label{ch:ch01}
+\chaptersubtitle{What Is Life? — Statistical Physics, Molecular Reliability, Negentropy, and Evolutionary Energetics}
+
+\begin{chapteroverview}
+物理学关注普适规律，生物学描绘精巧繁复的生命现象。两者交汇之处，便诞生了\term{物理生物学}{Physical Biology}——它不仅追问细胞内部“发生了什么”，更追问“为何必须如此”，以及这些过程“有多大、有多快、有多可靠”。本章作为全书的开篇，将从以下两条历史与逻辑主线切入生命科学最核心的追问：
+\begin{enumerate}
+  \item \textbf{薛定谔的物理追问}：系统梳理统计涨落与 $\sqrt{N}$ 定律、细胞分裂中的随机分配、能垒与阿伦尼乌斯寿命、非周期晶体、动力学校对，以及开放系统中的熵与自由能平衡；
+  \item \textbf{生命的界定与演化热力学}：剖析 NASA 生命工作定义及其边界反例（骡子、病毒、朊病毒、缓步动物与自复制人工智能），并以尼克·莱恩的“演化十大发明”为脉络，理解能量通量（质子梯度与 ATP）如何塑造从生命起源到真核细胞、多细胞生物的宏大演化史。
+\end{enumerate}
+\end{chapteroverview}
+
+\begin{mustknowbox}[第 1 章常规考必会重点（总复习第一讲 \S 1）]
+\begin{enumerate}
+  \item \textbf{热运动能量标尺 $\kBT$}：室温 $T \approx 300\,\mathrm{K}$ 下，$\kBT \approx 4.1\,\mathrm{pN\cdot nm} \approx 4.1\times 10^{-21}\,\mathrm{J}$；每摩尔 $RT = N_{\mathrm{A}}\kBT \approx 2.5\,\mathrm{kJ/mol} \approx 0.6\,\mathrm{kcal/mol}$。须牢记三档典型能量对比：\textbf{弱相互作用}（氢键、盐桥、疏水接触，水中有效值约 $1\text{--}\text{几}\,\kBT$，可逆重组）vs.\ \textbf{ATP 水解}（$\sim 20\,\kBT$）vs.\ \textbf{共价键}（$100\text{--}150\,\kBT$，序列长期稳定）。
+  \item \textbf{大数法则与相对涨落}：$N$ 个独立分子各以概率 $p$ 处于活性状态时，均值 $\langle n\rangle = Np$、标准差 $\sigma_n = \sqrt{Np(1-p)}$，相对涨落
+  \[
+    \frac{\sigma_n}{\langle n\rangle} = \sqrt{\frac{1-p}{p}}\,\frac{1}{\sqrt{N}} \propto \frac{1}{\sqrt{N}}.
+  \]
+  大量分子的平均可靠；分子数很少（如基因表达中的少量 mRNA）时相对噪声显著。
+  \item \textbf{少数分子保存信息的物理机制（两种稳定机制对比）}：
+  \begin{itemize}
+    \item \textbf{势垒保护}：热激活越垒速率 $k \propto \ee^{-\Delta E^\ddagger/\kBT}$，势垒每升高 $\kBT\ln 10 \approx 2.3\,\kBT$，平均等待时间延长 $10$ 倍；DNA 共价骨架提供远大于 $\kBT$ 的势垒且序列多样（“非周期晶体”的物理本质），\textbf{撤去能量供给后状态仍可长期保持}；
+    \item \textbf{持续耗能维持梯度}（如跨膜离子梯度、ATP/ADP 比值）：依赖泵持续供能抵消泄漏，\textbf{撤去能量后梯度逐渐消失}。
+  \end{itemize}
+\end{enumerate}
+\end{mustknowbox}
+
+\section[物理生物学的问题意识与薛定谔的“两重谜题”（◆概念）]{物理生物学的问题意识与薛定谔的“两重谜题” \conceptkey[概念背景]}
+
+传统生物学擅长描述生命活动的分子清单与信号通路：某基因何时转录、某蛋白与何种配体结合、某细胞器承担何种生理功能。然而，当我们从物理学家的视角凝视一个活细胞时，所有纷繁细节的背后都指向同一个根本问题：
+\begin{quote}
+\itshape 物理定律究竟如何孕育出生命体的有序行为？
+\end{quote}
+如果说生物学告诉我们细胞里\emph{发生了什么}，物理学则追问\emph{为何必须如此}，并用定量标尺衡量它的尺度、速率与可靠性。为回答这一问题，本课程以估算、简化模型、概率论、热力学能量分析以及基础微积分为工具，沿着\textbf{信息（Information）、能量（Energy）、结构（Structure）与动力学（Dynamics）}四根支柱展开对生命物质的探索。本章首先聚焦信息与能量两大维度。
+
+将生命现象正式纳入现代物理学视野的标志性事件，发生在 1943 年 2 月的都柏林。量子力学奠基人之一埃尔温·薛定谔（Erwin Schr\"odinger, 1887--1961）在圣三一学院发表了一系列面向公众的讲演，并于次年整理出版了薄薄的小册子《生命是什么？》（\textit{What Is Life?}）。在那个年代，人们尚不知道基因的化学本质是什么——DNA 双螺旋结构要等到整整十年后的 1953 年才被揭示。然而，薛定谔凭借纯粹的物理洞察力，在书中提出了贯穿此后八十余年生物物理学研究的核心问题：
+\begin{quote}
+\itshape “在生命有机体的空间边界之内，发生在空间与时间中的种种事件，如何能够用物理学与化学来加以解释？”
+\end{quote}
+为了把这一宏大追问拆解为可分析的物理问题，薛定谔敏锐地提炼出生命体系与普通无生命物理体系之间的\textbf{两重根本谜题}：
+\begin{itemize}
+  \item \textbf{谜题一：可靠性之谜（Reliability）}——遗传信息储存在极其微小的分子结构之中，却能在室温剧烈的热运动撞击下代代相传、历经百年而不失真，这是如何做到的？
+  \item \textbf{谜题二：有序性之谜（Order）}——热力学第二定律断言孤立系统的无序度（熵）单调递增，生命体却维持着高度精巧的时空组织结构，它是否违背了热力学定律？
+\end{itemize}
+要正面回答这两重谜题，我们必须先掌握三件最基础的统计物理工具：概率与涨落、玻尔兹曼因子，以及熵与自由能。
+
+\section[涨落、\texorpdfstring{$\sqrt{N}$}{sqrt(N)} 定律与细胞分裂中的随机分配（★必会）]{涨落、$\sqrt{N}$ 定律与细胞分裂中的随机分配 \mustknow[常规考必会]}
+
+\subsection[随机变量、独立求和与 \texorpdfstring{$\sqrt{N}$}{sqrt(N)} 定律（★必会）]{随机变量、独立求和与 $\sqrt{N}$ 定律 \mustknow[必会·相对涨落]}
+
+在微观尺度下，分子时刻处于永不停息的热运动与随机碰撞之中，任何观测量都不再是单一确定的数值，而是服从一定概率分布的\term{随机变量}{random variable}。设随机变量 $x$ 以概率 $p_k$ 取离散值 $x_k$（满足归一化条件 $\sum_k p_k = 1$），则其\term{均值}{mean}与\term{方差}{variance}分别定义为
+\begin{equation}
+  \langle x \rangle = \sum_k p_k x_k, \qquad
+  \sigma^2 = \mathrm{Var}(x) = \left\langle (x - \langle x \rangle)^2 \right\rangle = \langle x^2 \rangle - \langle x \rangle^2.
+  \label{eq:ch01_mean_var}
+\end{equation}
+其中标准差 $\sigma = \sqrt{\mathrm{Var}(x)}$ 刻画了随机涨落的典型幅度。以一枚均匀硬币为例，记正面 $x=1$、反面 $x=0$，各有概率 $p=1/2$，则 $\langle x \rangle = 1/2$，$\langle x^2 \rangle = 1/2$，于是方差 $\sigma^2 = 1/2 - 1/4 = 1/4$，标准差 $\sigma = 1/2$。
+
+现在考虑宏观系统或细胞内由 $N$ 个相互独立的微观事件叠加而成的总量 $X = x_1 + x_2 + \cdots + x_N$，其中每个分量 $x_i$ 具有相同的均值 $\mu$ 与方差 $\sigma^2$。由于期望具有线性性质，总量均值严格按 $N$ 线性叠加：
+\begin{equation}
+  \langle X \rangle = \sum_{i=1}^{N} \langle x_i \rangle = N\mu.
+\end{equation}
+对于总量的方差，记涨落 $\delta x_i = x_i - \mu$，展开平方项可得
+\begin{equation}
+  \mathrm{Var}(X) = \left\langle \left( \sum_{i=1}^{N} \delta x_i \right)^2 \right\rangle
+  = \sum_{i=1}^{N} \langle (\delta x_i)^2 \rangle + \sum_{i \neq j} \underbrace{\langle \delta x_i \delta x_j \rangle}_{=\,0}
+  = N\sigma^2.
+\end{equation}
+交叉项因各分量的统计独立性而严格抵消为零。由此，总涨落幅度（标准差）仅按 $\sqrt{N}$ 增长，即 $\Delta X = \sigma \sqrt{N}$。将涨落与信号之比写出，便得到薛定谔在《生命是什么？》第一章反复强调的\term{$\sqrt{N}$ 定律}{$\sqrt{N}$ law}。
+
+\begin{keyformula}[$\sqrt{N}$ 定律与相对涨落标度]
+对于 $N$ 个独立同分布随机变量之和 $X = \sum_{i=1}^{N} x_i$（单次均值 $\mu$、标准差 $\sigma$），信号按 $N$ 增长而噪声仅按 $\sqrt{N}$ 增长，相对涨落随样本量呈幂律衰减：
+\begin{equation}
+  \frac{\Delta X}{\langle X \rangle} = \frac{\sigma}{\mu}\,\frac{1}{\sqrt{N}} \propto N^{-1/2}.
+  \label{eq:ch01_sqrtN}
+\end{equation}
+在双对数坐标系下，相对噪声随 $N$ 呈现斜率为 $-1/2$ 的直线。典型量级对照如下：
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+粒子数 $N$ & $10^2$ & $10^4$ & $10^6$ & $10^{23}$（宏观气体） \\
+\midrule
+相对噪声 $1/\sqrt{N}$ & $10\%$ & $1\%$ & $0.1\%$ & $\sim 10^{-11.5}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{keyformula}
+
+薛定谔指出，普通宏观物理定律（如理想气体压强、扩散定律、放射性衰变定律）之所以看起来如此精确可靠，绝非因为单个原子循规蹈矩，而是因为宏观物体包含阿伏伽德罗量级（$N \sim 10^{23}$）的粒子，随机涨落在统计平均中缩小至 $10^{-11.5}$ 以下，完全被掩盖了。这被称为\textbf{“从无序中产生有序”}（order from disorder）的机制。
+
+\subsection[二项分布与细胞分裂中的蛋白质分配（◆概念）]{二项分布与细胞分裂中的蛋白质分配 \conceptkey[核心模型]}
+
+当每一个分子在两个互斥结果之间做独立随机选择时，总计数便服从经典的\term{二项分布}{binomial distribution}。考虑一母细胞在分裂前含有 $N$ 个某种蛋白质分子；分裂时，若没有主动的均分机器，每个分子仿佛各自“抛一次硬币”：以概率 $p$ 进入子细胞 1，以概率 $q = 1-p$ 进入子细胞 2。在 $N$ 个分子中恰好有 $n_1$ 个进入子细胞 1 的组合数，由南宋数学家杨辉于 1261 年记载的杨辉三角（帕斯卡三角）给出：
+\begin{equation}
+  \binom{N}{n_1} = \frac{N!}{n_1!\,(N - n_1)!}.
+\end{equation}
+由此得到 $n_1$ 的概率分布及其均值与方差：
+\begin{equation}
+  P(n_1; N) = \binom{N}{n_1} p^{n_1} q^{N - n_1}, \qquad
+  \langle n_1 \rangle = Np, \qquad
+  \mathrm{Var}(n_1) = Npq.
+  \label{eq:ch01_binomial}
+\end{equation}
+如图~\ref{fig:ch01_binomial} 所示，随着分子总数 $N$ 增大，二项分布的峰值位置按 $\propto N$ 向右移动，而分布宽度（标准差）仅按 $\propto \sqrt{N}$ 展宽，因此相对展宽越来越窄。
+
+\pbfig[0.72\linewidth]{figures/L01/L01_p17_f05.jpeg}{从抛硬币到二项分布（引自 \textit{Physical Biology of the Cell} 第 2 版第 2 章）。(A) 细胞分裂时每个分子独立决定去向；(B) 抛掷 10、50、100 次时的二项概率分布；(C) 分布标准差随分子数呈 $\sqrt{N}$ 曲线增长。}{fig:ch01_binomial}
+
+生物体真的在“抛硬币”吗？2005 年，Rosenfeld 等人在 \textit{Science} 上发表了一项极具巧思的单细胞实验：他们在细菌母细胞中表达带有荧光标记的蛋白质，直接拍摄细胞分裂过程并测量两个子细胞的荧光强度 $I_1$ 与 $I_2$（图~\ref{fig:ch01_partition}）。实验数据清楚地落在二项分布的理论预测曲线上，既不是“全有或全无”（all-or-nothing）的极端偏斜，也不是毫无误差的“完美均分”（perfect partition）。更妙的是，这一分配噪声本身反过来成为一种无需直接数分子即可标定单个荧光蛋白亮度的绝佳物理工具——下面我们通过课堂经典例题给出严格推导。
+
+\pbfigpair{figures/L01/L01_p19_f07.jpeg}{母细胞分裂时荧光蛋白按 $p=q=1/2$ 随机分配到两子细胞，荧光差异均方根随总强度呈平方根增长}{figures/L01/L01_p20_f08.jpeg}{单细胞实验数据（Rosenfeld 等，\textit{Science} 2005）：子细胞分子数差 $\Delta N$ 与荧光强度半差 $|I_1-I_2|/2$ 均精确符合二项分布曲线}{细胞分裂中的蛋白质随机分配模型与实验验证（引自 PBoC 第 2 版第 2 章）。}{fig:ch01_partition}
+
+\begin{examplebox}[细胞分裂中的荧光蛋白随机分配与单分子标定（课堂练习 / PBoC 2.7）]
+\prob 设一个母细胞含有 $N$ 个荧光蛋白分子。细胞分裂时，每个分子相互独立地以概率 $p$ 进入子细胞 1，以概率 $q = 1-p$ 进入子细胞 2。记两子细胞得到的分子数分别为 $n_1$ 和 $n_2 = N - n_1$。
+\begin{enumerate}[label=(\alph*)]
+  \item 证明子细胞 1 中分子数 $n_1$ 的方差满足 $\langle n_1^2 \rangle - \langle n_1 \rangle^2 = Npq$。
+  \item 设荧光强度与蛋白分子数成正比，即 $I_j = \alpha n_j$（$j=1,2$），总荧光强度 $I_{\mathrm{tot}} = I_1 + I_2 = \alpha N$，其中 $\alpha$ 为单个荧光蛋白的荧光强度。对于对称分裂 $p = q = 1/2$，证明
+  \begin{equation*}
+    \left\langle (I_1 - I_2)^2 \right\rangle = \alpha I_{\mathrm{tot}}.
+  \end{equation*}
+  请解释这一关系为何能用来实验测定单分子荧光因子 $\alpha$。
+\end{enumerate}
+
+\sol
+\textbf{(a) 证明 $\mathrm{Var}(n_1) = Npq$（提供两种标准推导方法）：}
+
+\emph{方法一（独立指示变量求和法，最简洁直观）：} 引入 $N$ 个独立同分布的伯努利指示变量 $s_i$（$i=1,\dots,N$）：若第 $i$ 个蛋白进入子细胞 1 则取 $s_i = 1$（概率 $p$），否则取 $s_i = 0$（概率 $q$）。于是 $n_1 = \sum_{i=1}^N s_i$。对单个变量，因 $s_i^2 = s_i$，有
+\begin{equation*}
+  \langle s_i \rangle = p, \qquad
+  \langle s_i^2 \rangle = p, \qquad
+  \mathrm{Var}(s_i) = \langle s_i^2 \rangle - \langle s_i \rangle^2 = p - p^2 = p(1-p) = pq.
+\end{equation*}
+由于各蛋白的分配相互独立，独立随机变量之和的方差等于各方差之和：
+\begin{equation*}
+  \langle n_1^2 \rangle - \langle n_1 \rangle^2 = \mathrm{Var}(n_1) = \sum_{i=1}^{N} \mathrm{Var}(s_i) = Npq.
+\end{equation*}
+
+\emph{方法二（二项分布求导技巧 / 生成函数法）：} 将 $p$ 与 $q$ 暂时视作独立变量，利用恒等式 $n_1 p^{n_1} = p \frac{\partial}{\partial p} p^{n_1}$ 以及二项式定理 $\sum_{n_1=0}^{N} \binom{N}{n_1} p^{n_1} q^{N-n_1} = (p+q)^N$，可得
+\begin{align*}
+  \langle n_1 \rangle &= \sum_{n_1=0}^{N} n_1 \binom{N}{n_1} p^{n_1} q^{N-n_1}
+  = p\frac{\partial}{\partial p}(p+q)^N = Np(p+q)^{N-1}, \\
+  \langle n_1^2 \rangle &= \left(p\frac{\partial}{\partial p}\right)^2 (p+q)^N
+  = p\frac{\partial}{\partial p}\Big[Np(p+q)^{N-1}\Big]
+  = Np(p+q)^{N-1} + N(N-1)p^2(p+q)^{N-2}.
+\end{align*}
+求导完毕后再代入约束 $p+q=1$，即得 $\langle n_1 \rangle = Np$，$\langle n_1^2 \rangle = Np + N(N-1)p^2$，从而
+\begin{equation*}
+  \langle n_1^2 \rangle - \langle n_1 \rangle^2 = Np + N(N-1)p^2 - N^2p^2 = Np(1-p) = Npq.
+\end{equation*}
+
+\textbf{(b) 推导荧光涨落标定公式：} 由 $n_2 = N - n_1$，两子细胞的荧光强度之差为
+\begin{equation*}
+  I_1 - I_2 = \alpha(n_1 - n_2) = \alpha(2n_1 - N).
+\end{equation*}
+当 $p = q = 1/2$ 时，$\langle n_1 \rangle = N/2$，故 $2n_1 - N = 2(n_1 - \langle n_1 \rangle)$。对其平方后取系综平均，并代入 $\mathrm{Var}(n_1) = N \cdot \frac{1}{2} \cdot \frac{1}{2} = \frac{N}{4}$：
+\begin{equation*}
+  \left\langle (I_1 - I_2)^2 \right\rangle
+  = 4\alpha^2 \left\langle (n_1 - \langle n_1 \rangle)^2 \right\rangle
+  = 4\alpha^2 \mathrm{Var}(n_1)
+  = 4\alpha^2 \cdot \frac{N}{4}
+  = \alpha^2 N
+  = \alpha(\alpha N) = \alpha I_{\mathrm{tot}}.
+\end{equation*}
+
+\textbf{实验价值：} 在荧光显微镜下直接分辨单个蛋白非常困难，但测量大量分裂事件中两子细胞的荧光差平方 $\langle (I_1 - I_2)^2 \rangle$ 及其总荧光 $I_{\mathrm{tot}}$ 却很容易。以 $I_{\mathrm{tot}}$ 为横坐标、$\langle (I_1 - I_2)^2 \rangle$ 为纵坐标作线性拟合，其\textbf{斜率即为单分子荧光亮度 $\alpha$}！一旦测得 $\alpha$，任意细胞的荧光强度 $I$ 除以 $\alpha$ 就能换算为绝对分子数 $N = I/\alpha$。这就是物理生物学中“\textbf{借噪声计数}”（counting molecules by noise）的经典思想。
+
+\takeaway 两个高频易错点须谨记：(1) 两子细胞的分子数满足 $n_1 + n_2 = N$，因此\textbf{完全负相关}，切不可把 $\mathrm{Var}(n_1 - n_2)$ 误算为 $\mathrm{Var}(n_1)+\mathrm{Var}(n_2)$；(2) $\langle (I_1 - I_2)^2 \rangle$ 是“差的平方的均值”，而非“均值的平方”（对称分裂下 $\langle I_1 - I_2 \rangle = 0$）。
+\end{examplebox}
+
+\FloatBarrier
+
+\section[基因的可靠性：能垒、非周期晶体与动力学校对（★必会）]{基因的可靠性：能垒、非周期晶体与动力学校对 \mustknow[常规考必会]}
+
+\subsection[基因尺度悖论与能垒稳定性（★必会）]{基因尺度悖论与能垒稳定性 \mustknow[必会·势垒保护与 $\kBT$]}
+
+掌握了 $\sqrt{N}$ 定律后，我们立刻迎面撞上薛定谔的\textbf{谜题一}。如果遗传物质的稳定性像气体压强那样来自大数平均，那么一个基因需要包含多少原子？20 世纪 30 年代，季莫菲耶夫-列索夫斯基（Timof\'eeff-Ressovsky）、齐默（Zimmer）与物理学家马克斯·德尔布吕克（Max Delbr\"uck，1969 年诺贝尔生理学或医学奖得主）在著名的“三人论文”（1935）中，用 X 射线照射果蝇并统计新突变的产生频率。他们发现，突变率与辐射剂量严格成正比——这意味着\textbf{单次 X 射线电离“击中”就足以引发一次基因突变}。由靶截面推算，单个基因的体积仅对应约 $10^3$ 个原子（薛定谔在书中保守估计至多不超过 $10^6$ 个原子）。
+
+若按 $\sqrt{N}$ 定律，一个仅有 $10^3\text{--}10^6$ 个原子的体系，相对热涨落高达 $1/\sqrt{N} \sim 10^{-3}\text{--}10^{-1.5}$，在室温下应当极度不稳定。然而现实中，人类家族的遗传性状（例如哈布斯堡王朝著名的下唇特征）能够跨越数个世纪忠实传递！基因究竟如何绕开大数定律，以微小尺度的分子结构获得近乎宏观的可靠性？
+
+薛定谔给出了极具洞察力的量子统计物理答案：\textbf{可靠性并非来自巨大的粒子数 $N$，而是来自高耸的能垒 $W$。}
+
+在温度 $T$ 的热浴中，处于能量 $E$ 的微观状态出现的概率服从\term{玻尔兹曼因子}{Boltzmann factor}：
+\begin{equation}
+  P(E) \propto \ee^{-E/\kBT},
+\end{equation}
+其中 $\kB \approx \SI{1.38e-23}{J/K}$ 为玻尔兹曼常数，$\kBT$ 是室温热碰撞能够随机提供的典型能量标度。在生理温度（$T \approx \SI{300}{K}\text{--}\SI{310}{K}$）下，必须烂熟于心的能量换算为
+\begin{equation}
+  1\,\kBT \approx 4.1\,\mathrm{pN\cdot nm} \approx 0.6\,\mathrm{kcal/mol} \approx 2.5\,\mathrm{kJ/mol} \approx 25\,\mathrm{meV}.
+  \label{eq:ch01_kBT}
+\end{equation}
+由于指数衰减的极端敏感性，能量远高于 $\kBT$ 的状态几乎不可能自发出现：当 $E/\kBT = 1, 10, 50$ 时，$\ee^{-E/\kBT}$ 分别为 $0.37$、$4.5 \times 10^{-5}$ 和 $2 \times 10^{-22}$。
+
+现在把一个基因设想为由化学键维系的离散分子构象态（图~\ref{fig:ch01_barrier}）。量子力学保证了分子的稳定构象之间不是连续过渡的，而是被高度为 $W$ 的势垒隔开的离散异构态（A 与 B）。在室温下，分子热振动的尝试频率约为 $\tau_0^{-1} \sim 10^{13}\text{--}10^{14}\,\mathrm{s^{-1}}$（即特征振动周期 $\tau_0 \sim 10^{-14}\,\mathrm{s}$），但每次尝试越过能垒 $W$ 发生自发跃迁（即点突变）的成功概率仅为 $\sim \ee^{-W/\kBT}$。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.05, >=Stealth]
+    % Axes
+    \draw[->, thick, pbNavy] (0,0) -- (7.6,0) node[right, font=\sffamily\small] {分子构象态（反应坐标）};
+    \draw[->, thick, pbNavy] (0,0) -- (0,3.8) node[above, font=\sffamily\small] {自由能 $E$};
+    % Double-well curve
+    \draw[very thick, pbTeal, smooth]
+      plot[domain=0.6:6.8, samples=120]
+      (\x, {1.75 + 0.95*cos(deg(1.45*(\x - 3.7))) + 0.08*(\x - 3.7)^2});
+    % Minima markers
+    \fill[pbNavy] (1.55, 0.92) circle (2.2pt) node[below=6pt, font=\sffamily\small\bfseries, pbNavy] {稳定态 A（原基因）};
+    \fill[pbRose] (5.85, 0.92) circle (2.2pt) node[below=6pt, font=\sffamily\small\bfseries, pbRose] {稳定态 B（突变态）};
+    % Barrier height W
+    \draw[dashed, pbSlate] (1.55, 0.92) -- (3.7, 0.92);
+    \draw[dashed, pbSlate] (3.7, 2.70) -- (4.8, 2.70);
+    \draw[<->, thick, pbAmber] (3.7, 0.94) -- (3.7, 2.68) node[midway, right=4pt, font=\sffamily\small\bfseries, pbAmber] {能垒 $W \approx 50\text{--}60\,\kBT$};
+    % Thermal kicks arrow
+    \draw[->, thick, pbIndigo, bend left=28] (1.7, 1.15) to node[above left, font=\footnotesize\sffamily, align=center] {热涨落跃迁\\概率 $\sim \ee^{-W/\kBT}$} (3.55, 2.78);
+    \draw[->, thick, pbIndigo, bend left=20] (3.85, 2.78) to (5.65, 1.2);
+    % Formula annotation box
+    \node[draw=pbNavy!40, fill=pbNavyLight, rounded corners=2pt, inner sep=5pt, font=\small, anchor=north east] at (7.55, 3.65)
+      {$\tau = \tau_0\,\ee^{W/\kBT},\;\tau_0 \sim 10^{-14}\,\mathrm{s}$};
+  \end{tikzpicture}
+  \caption{薛定谔的能垒稳定性模型：分子状态 A 与 B 被高度为 $W$ 的化学键能垒隔开。室温热运动以 $\sim 10^{14}\,\mathrm{s^{-1}}$ 的频率撞击势垒，但仅当单次热涨落越过能垒 $W$ 时才发生构象跃迁（基因突变）。}
+  \label{fig:ch01_barrier}
+\end{figure}
+
+\begin{keyformula}[阿伦尼乌斯平均等待时间（能垒寿命公式）]
+分子在热浴中自发越过能垒 $W$ 的平均等待时间（即分子态的平均寿命）为
+\begin{equation}
+  \tau = \tau_0\,\ee^{W/\kBT}, \qquad \tau_0 \sim 10^{-14}\,\mathrm{s}.
+  \label{eq:ch01_arrhenius}
+\end{equation}
+能垒每升高 $10\,\kBT$，寿命就暴增 $\ee^{10} \approx 2.2 \times 10^4$ 倍。薛定谔在《生命是什么？》中给出了以下极具冲击力的数值表：
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+能垒比值 $W/\kBT$ & $30$ & $50$ & $60$ \\
+\midrule
+典型寿命 $\tau$ & $\sim 0.1\,\mathrm{s}$ & $\sim 16\text{ 个月}$ & $\sim 30\,000\text{ 年}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+一个典型共价化学键的键能恰好为 $W \approx 50\text{--}60\,\kBT \approx 1.3\text{--}1.5\,\mathrm{eV}$——无需天文数字般的粒子数，仅靠单个分子的量子能垒就足以锁住跨越数万年的遗传稳定性。
+\end{keyformula}
+
+\subsection[两条有序之路与“非周期晶体”（◆概念）]{两条有序之路与“非周期晶体” \conceptkey[概念题高频]}
+
+由此，薛定谔区分了自然界产生宏观有序的\textbf{两条截然不同的道路}：
+\begin{enumerate}
+  \item \textbf{从无序中产生有序（Order from disorder）}：如气体的压强和温度，依赖海量微观随机事件的统计平均，单个分子的身份和具体轨迹无关紧要；
+  \item \textbf{从有序中产生有序（Order from order）}：如钟表的齿轮咬合，依赖某一特定原子排布的稳定分子结构来承载可遗传的指令，每一个原子的种类与精确位置都举足轻重。
+\end{enumerate}
+
+但仅靠稳定还远远不够。一块食盐（NaCl）晶体由稳固的化学键构成，却只能单调地重复“A-B-A-B-A-B”，几乎不携带任何信息。遗传物质必须在一个物理对象中同时满足\textbf{稳定性}与\textbf{多样性}。为此，薛定谔创造了生物物理学史上最著名的概念之一——\term{非周期晶体}{aperiodic crystal}。
+
+\begin{definition}[非周期晶体（Aperiodic Crystal）]
+一种同时兼具两类物理特性的固态大分子结构：一方面像\textbf{晶体}一样由高能垒的共价键刚性连接，能够抵御室温热涨落；另一方面又是\textbf{非周期的}，链上每一个位置都可以独立选择不同的化学单体（例如 A-C-B-B-D-A-C-D），从而如同摩尔斯电码一般拼写出海量的遗传信息。
+\end{definition}
+
+一个序列究竟能容纳多少信息？在 1948 年（《生命是什么？》出版四年后）克劳德·香农奠定的信息论框架中，从 $\Omega$ 个等可能选项中唯一确定一个结果所需的最少“是/否”提问次数，就是它携带的\term{信息量}{information}，单位为\term{比特}{bit}：
+\begin{equation}
+  I = \log_2 \Omega.
+\end{equation}
+例如在 $1$ 到 $16$ 之间猜数，每次二分排除一半可能，恰好需要 $\log_2 16 = 4\text{ bits}$。对于长度为 $L$、每个位点有 $m$ 种字母可选的非周期大分子链，总可能序列数为 $\Omega = m^L$，因此信息容量为
+\begin{equation}
+  I = \log_2(m^L) = L \log_2 m.
+  \label{eq:ch01_info}
+\end{equation}
+据此立即可估算生物大分子的信息存储密度：
+\begin{itemize}
+  \item \textbf{DNA}：由 4 种碱基（A, T, G, C）组成，每碱基对携带 $\log_2 4 = 2\text{ bits}$。大肠杆菌（\textit{E. coli}）基因组约 $4.6 \times 10^6\,\mathrm{bp}$，合 $9.2 \times 10^6\text{ bits} \approx \SI{1.1}{MB}$；人类基因组约 $3.1 \times 10^9\,\mathrm{bp}$，合 $6.2 \times 10^9\text{ bits} \approx \SI{0.78}{GB}$，一张普通 U 盘就能装下，但只有分子才能在细胞内实现自我复制！
+  \item \textbf{蛋白质}：由 20 种氨基酸组成，每个残基携带 $\log_2 20 \approx 4.32\text{ bits}$。
+\end{itemize}
+
+1953 年沃森与克里克揭示 DNA 双螺旋结构后，克里克在 8 月 12 日专门致信薛定谔，坦言他们两人都深受《生命是什么？》的启发。必须严谨指出的是，\textbf{薛定谔并没有“预测出双螺旋”}，他真正做到的，是从物理第一性原理阐明了\emph{任何}遗传物质必须满足的四大物理条件，而 DNA 恰好以近乎完美的方式一一应答（表~\ref{tab:ch01_dna_crystal}）。这部小书的历史功绩在于把遗传学转化成了一个令物理学家与化学家热血沸腾的分子物理问题。
+
+\begin{table}[htbp]
+  \centering
+  \caption{非周期晶体的物理要求与 DNA 双螺旋结构的分子实现}
+  \label{tab:ch01_dna_crystal}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    薛定谔提出的物理要求 & DNA 双螺旋的分子实现 \\
+    \midrule
+    稳固持久的物理客体 & 磷酸二酯键构成的共价骨架（高能垒） \\
+    非周期的空间有序 & 碱基序列可沿链自由变化 \\
+    极庞大的状态空间 & 长度为 $L$ 的链拥有 $4^L$ 种可能序列 \\
+    忠实的模板复制机制 & A--T、G--C 互补碱基配对 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection[超越热平衡极限：动力学校对（○拓展）]{超越热平衡极限：动力学校对 \optread[拓展了解·非必考]}
+
+遗传信息不仅需要“存得稳”，更需要“抄得准”。现代单分子测量给出了大肠杆菌中心法则各步骤的典型速率与错误率（表~\ref{tab:ch01_fidelity}）。以 DNA 复制为例，以 $10^{-9}$ 的错误率抄写 $4.6 \times 10^6$ 个碱基，平均每复制一整套基因组出错还不到一次！
+
+\begin{table}[htbp]
+  \centering
+  \caption{大肠杆菌中心法则三大信息传递过程的典型速度与错误率（据 Milo \& Phillips, 2015）}
+  \label{tab:ch01_fidelity}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    生物过程 & 典型速率 & 错误率 \\
+    \midrule
+    DNA 复制（Replication） & $\sim 1000\,\mathrm{nt/s}$ & $10^{-9}\text{--}10^{-10}$ / 碱基 \\
+    转录（Transcription） & $\sim 50\,\mathrm{nt/s}$ & $\sim 10^{-5}$ / 碱基 \\
+    翻译（Translation） & $\sim 20\,\mathrm{aa/s}$ & $\sim 10^{-4}$ / 氨基酸 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+然而，这里隐藏着一个尖锐的统计物理悖论。正确碱基配对（或正确氨酰-tRNA 结合）与错误底物之间的结合自由能差 $\Delta\Delta G$ 通常只有几个 $\kBT$（例如翻译中 $\Delta\Delta G \approx 4\text{--}5\,\kBT$）。如果识别过程在热平衡下完成，由玻尔兹曼分布决定的最低错误率（\term{热平衡辨别极限}{equilibrium discrimination limit}）为
+\begin{equation}
+  f_0 = \frac{[\text{错误结合}]}{[\text{正确结合}]} \approx \ee^{-\Delta\Delta G / \kBT}.
+  \label{eq:ch01_eq_error}
+\end{equation}
+代入 $\Delta\Delta G \approx 4\text{--}5\,\kBT$，平衡态预言的最低错误率仅为 $f_0 \sim \ee^{-4.5} \approx 10^{-2}$。而细胞翻译的实际错误率约为 $10^{-4}$——整整高出两个数量级！这缺失的 100 倍精度从何而来？
+
+1974 年和 1975 年，约翰·霍普菲尔德（John J. Hopfield，2024 年诺贝尔物理学奖得主）与雅克·尼尼奥（Jacques Ninio）各自独立提出了著名的\term{动力学校对}{kinetic proofreading}机制（图~\ref{fig:ch01_proofreading}）。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=2.2cm,
+    state/.style={draw=pbNavy, fill=pbNavyLight, rounded corners=3pt, minimum width=1.45cm, minimum height=0.78cm, font=\sffamily\bfseries\small},
+    >=Stealth
+  ]
+    \node[state] (ES0) {$\mathrm{E}+\mathrm{S}$};
+    \node[state, right=1.8cm of ES0] (ES1) {$\mathrm{ES}$};
+    \node[state, right=2.1cm of ES1, fill=pbTealLight, draw=pbTeal] (ES2) {$\mathrm{ES}^*$};
+    \node[state, right=1.8cm of ES2, fill=pbAmberLight, draw=pbAmber] (P) {产物 $\mathrm{P}$};
+
+    % Binding equilibrium (Check 1)
+    \draw[->, thick, pbNavy] ([yshift=3pt]ES0.east) -- ([yshift=3pt]ES1.west) node[midway, above, font=\footnotesize\sffamily] {结合（检验 1）};
+    \draw[->, thick, pbNavy] ([yshift=-3pt]ES1.west) -- ([yshift=-3pt]ES0.east) node[midway, below, font=\footnotesize\sffamily] {解离};
+
+    % Irreversible ATP/GTP-driven step
+    \draw[->, very thick, pbRose] (ES1.east) -- (ES2.west)
+      node[midway, above, font=\footnotesize\sffamily\bfseries, pbRose] {不可逆驱动}
+      node[midway, below, font=\footnotesize\sffamily, pbRose] {$\mathrm{ATP/GTP} \to \mathrm{ADP/GDP}$};
+
+    % Forward to product
+    \draw[->, thick, pbTeal] (ES2.east) -- (P.west) node[midway, above, font=\footnotesize\sffamily] {成键};
+
+    % Discard pathway (Check 2)
+    \draw[->, very thick, pbIndigo, dashed] (ES2.south) -- ++(0,-1.05) -| (ES0.south)
+      node[pos=0.25, below, font=\footnotesize\sffamily\bfseries, pbIndigo] {检验 2：释放丢弃错误底物（二次筛选，错配解离更快）};
+  \end{tikzpicture}
+  \caption{霍普菲尔德--尼尼奥动力学校对机制示意图。在初步结合（检验 1）之后，酶消耗一分子 ATP/GTP 驱动不可逆跃迁至激发中间态 $\mathrm{ES}^*$，从而引入时间延迟与第二条解离通道（检验 2），使总错误率压低至 $f \approx f_0^2$。}
+  \label{fig:ch01_proofreading}
+\end{figure}
+
+\begin{derivation}[动力学校对为何能把错误率从 $f_0$ 降到 $f_0^2$]
+在传统单步可逆结合中，错误底物与正确底物的复合物浓度比至多被热平衡压低到 $f_0 = \ee^{-\Delta\Delta G/\kBT}$。现在在 $\mathrm{ES}$ 与产物之间插入一个由 ATP 或 GTP 水解驱动的\textbf{近乎单向不可逆步骤} $\mathrm{ES} \to \mathrm{ES}^*$，并在 $\mathrm{ES}^*$ 处开设一条丢弃通道 $\mathrm{ES}^* \to \mathrm{E}+\mathrm{S}$：
+\begin{enumerate}
+  \item \textbf{第一轮检验（初始结合）}：复合物 $\mathrm{ES}$ 中错误与正确底物之比已通过结合能差 $\Delta\Delta G$ 降至 $\sim f_0$；
+  \item \textbf{不可逆驱动}：ATP/GTP 水解释放高额自由能（约 $20\,\kBT$），单向推动 $\mathrm{ES} \to \mathrm{ES}^*$，阻断了 $\mathrm{E}+\mathrm{S}$ 经由丢弃通道逆向进入 $\mathrm{ES}^*$ 的热平衡捷径（打破细致平衡）；
+  \item \textbf{第二轮检验（中间态解离）}：在进入成键之前，中间态 $\mathrm{ES}^*$ 存在短暂的时间延迟。由于错误底物结合更弱、解离速率比正确底物快 $\ee^{\Delta\Delta G/\kBT} = 1/f_0$ 倍，它在成键前被“踢出”的概率大得多，从而使能够坚持到最终产物的错误底物比例再乘以一个因子 $f_0$。
+\end{enumerate}
+两轮独立筛选叠乘，最终错误率突破平衡极限，达到
+\begin{equation}
+  f_{\mathrm{KP}} \approx f_0 \times f_0 = f_0^2 \approx \ee^{-2\Delta\Delta G/\kBT} \sim 10^{-4}.
+  \label{eq:ch01_kp}
+\end{equation}
+DNA 复制则进一步叠加了聚合酶外切酶校对与错配修复等多级非平衡校对，最终将错误率压低至 $10^{-9}\text{--}10^{-10}$。
+\end{derivation}
+
+\begin{physinsight}[精度需要用自由能购买]
+动力学校对揭示了生物物理学的一条深层法则：\textbf{超越热平衡极限的精确度绝非免费，细胞必须持续燃烧自由能来“购买”准确度。} 到此，薛定谔的两重谜题发生了深刻交汇——高度可靠的信息处理离不开持续的能量供应与熵排泄。这自然将我们引向第二个谜题：生命如何在热力学第二定律的铁律下维持有序？
+\end{physinsight}
+
+\FloatBarrier
+
+\section[熵、自由能与开放系统中的生命秩序（★必会）]{熵、自由能与开放系统中的生命秩序 \mustknow[常规考必会]}
+
+\subsection[玻尔兹曼熵、热力学第二定律与自由能（★必会）]{玻尔兹曼熵、热力学第二定律与自由能 \mustknow[必会基础]}
+
+物理学中的“无序”并非主观美学评价，而是严格的组合计数。以抛 4 枚硬币为例，统计恰好出现 $n$ 次正面的微观排列数 $\Omega$（表~\ref{tab:ch01_4coins}），可见“全正面”或“全反面”各有仅 1 种微观排布，而“两正两反”的混合宏观态则拥有最多的 6 种微观排布。如果把硬币换成 $N = 10^{23}$ 个分子，对应均匀混合态的微观状态数将以压倒性优势垄断整个相空间。
+
+\begin{table}[htbp]
+  \centering
+  \caption{4 枚硬币的微观状态数 $\Omega$ 与对数计数 $\ln\Omega$}
+  \label{tab:ch01_4coins}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}cccccc@{}}
+    \toprule
+    正面数 $n$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
+    \midrule
+    微观排布数 $\Omega$ & $1$ & $4$ & $6$ & $4$ & $1$ \\
+    $\ln \Omega$ & $0$ & $1.39$ & $1.79$ & $1.39$ & $0$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+玻尔兹曼由此将\term{熵}{entropy}定义为宏观态所对应微观状态数 $\Omega$ 的对数：
+\begin{equation}
+  S = \kB \ln \Omega.
+  \label{eq:ch01_entropy}
+\end{equation}
+\textbf{热力学第二定律}指出，在一个与外界既无物质交换也无能量交换的\textbf{孤立系统}中，自发过程总是朝向微观状态数更多的宏观态演化，因此总熵永不减少：
+\begin{equation}
+  \Delta S_{\mathrm{isolated}} \ge 0.
+\end{equation}
+然而，细胞并非孤立绝热盒，而是浸没在恒温环境（热浴）中的系统。此时系统不仅希望最大化自身熵 $S$，还必须与热浴交换热量。系统与热浴总熵增加 $\Delta S_{\mathrm{sys}} + \Delta S_{\mathrm{bath}} = \Delta S_{\mathrm{sys}} - \Delta E_{\mathrm{sys}}/T \ge 0$ 等价于系统自身的\term{亥姆霍兹自由能}{Helmholtz free energy}最小化：
+\begin{equation}
+  F = E - TS.
+  \label{eq:ch01_free_energy}
+\end{equation}
+自由能是能量与熵的一场拔河：低内能 $E$ 偏爱有序（化学键形成、规则堆砌），高熵 $S$ 偏爱无序（大量自由排列）；温度 $T$ 则是裁判——在 $-10\,^\circ\mathrm{C}$ 时能量项胜出（水结冰），在 $+10\,^\circ\mathrm{C}$ 时熵项胜出（冰融化）。本质上，玻尔兹曼因子 $\ee^{-E/\kBT}$ 与自由能极小原理 $F = E - TS$ 正是同一套统计物理的两面。
+
+\subsection[“以负熵为食”与开放系统的熵平衡（◆概念）]{“以负熵为食”与开放系统的熵平衡 \conceptkey[两种稳定机制]}
+
+若将一只生物彻底隔绝，它不可避免地走向最大熵的热平衡态——对生命而言，\textbf{热平衡就是死亡}。为了解释生命为何能长久停留在高度有序的非平衡态，薛定谔在书中写下了流传甚广的名句：\textbf{“生命以负熵为食”（Life feeds on negative entropy）。} 也就是说，生物体从食物和阳光中摄取低熵的高品质自由能，同时把代谢废热与高熵废物排向环境。
+
+用现代非平衡热力学的语言表述，细胞是一个与外界持续交换物质和能量的\term{开放系统}{open system}。
+
+\begin{keyformula}[开放系统的熵平衡方程]
+设生命系统的熵为 $S_{\mathrm{sys}}$，单位时间内系统内部不可逆过程产生的熵为 $\dot{S}_{\mathrm{prod}}$，向环境净输出的熵流为 $\dot{S}_{\mathrm{out}}$，则有
+\begin{equation}
+  \frac{\dd S_{\mathrm{sys}}}{\dd t} = \dot{S}_{\mathrm{prod}} - \dot{S}_{\mathrm{out}}, \qquad \dot{S}_{\mathrm{prod}} \ge 0.
+  \label{eq:ch01_open_entropy}
+\end{equation}
+就整个“细胞 + 环境”复合孤立系统而言，热力学第二定律依然严格成立：
+\begin{equation}
+  \Delta S_{\mathrm{cell}} + \Delta S_{\mathrm{env}} \ge 0.
+\end{equation}
+只要输出到环境的熵 $\Delta S_{\mathrm{env}}$ 足够大，细胞局部完全可以出现 $\Delta S_{\mathrm{cell}} < 0$（建立有序）或 $\dd S_{\mathrm{sys}}/\dd t \approx 0$（维持低熵稳态）。
+\end{keyformula}
+
+一个贴近日常的类比是家用电冰箱：冰箱内部不断降温变得更有序（$\Delta S_{\mathrm{system}} < 0$），代价是压缩机耗电并向厨房排放更多的废热（$\Delta S_{\mathrm{surroundings}} > 0$）。一旦拔掉插头，冰箱内的冷气有序态便迅速瓦解；活细胞正是时刻“插在”食物与阳光电源上的开放系统。
+
+\subsection[平衡有序与驱动有序：排空力与自组装（◆概念）]{平衡有序与驱动有序：排空力与自组装 \conceptkey[势垒 vs.\ 耗能梯度]}
+
+值得注意的是，并非细胞内所有有序结构都需要持续耗能才能维持！有时，\textbf{最大化总熵或最小化自由能本身就能自发“长出”高度规整的结构}，这就是\term{平衡态有序}{equilibrium order}。两个在细胞中极为普遍的物理例子是排空力与自组装：
+\begin{enumerate}
+  \item \textbf{排空力（Depletion force）}：想象两个大球浸没在大量拥挤的小球之中（图~\ref{fig:ch01_depletion}）。当两个大球相互紧贴时，它们周围禁止小球中心进入的“排空壳层”发生重叠，从而为无数小球腾出了额外的可活动空间！小球平动熵的显著增加使得总熵上升，宏观上表现为两个大球之间存在一种纯熵驱动的有效吸引力。细胞质内部大分子高度拥挤，排空力对染色质压缩、蛋白质复合物聚集起着重要作用。
+  \item \textbf{自组装（Self-assembly）}：磷脂分子凭借亲水头基与疏水尾链的疏水效应自发组装成双分子层膜、管状结构或囊泡；病毒衣壳蛋白自发拼合为高度对称的二十面体外壳（图~\ref{fig:ch01_selfassembly}）。这些结构处于自由能 $F = E - TS$ 的极小值，一旦建成便无需额外消耗 ATP 来维持。
+\end{enumerate}
+
+\pbfig[0.68\linewidth]{figures/L01/L01_p43_f15.jpeg}{排空力（Depletion force）的熵驱动机制。当两个大球靠近并接触时，它们的排空区域重叠，周围大量小分子获得了更大的自由体积，导致系统总熵增加，从而产生将大球推到一起的有效吸引力。}{fig:ch01_depletion}
+
+\pbfig[0.68\linewidth]{figures/L01/L01_p44_f16.jpeg}{自由能最小化驱动的分子自组装。(a) 脂质分子自发形成双分子层、纳米管与囊泡；(b) 蛋白质亚基组装成片层、管状体与病毒二十面体衣壳；(c) 人工设计分子同样遵循这一自组装原理。}{fig:ch01_selfassembly}
+
+与此形成鲜明对比的是\term{驱动稳态}{driven steady state}（非平衡稳态）：例如新陈代谢通量、分子马达定向行走、跨膜离子梯度、动力学校对，都依赖持续不断的自由能输入（如 ATP 水解），一旦能量断供便立刻停摆。表~\ref{tab:ch01_eq_vs_driven} 概括了二者的核心差异。
+
+\begin{table}[htbp]
+  \centering
+  \caption{平衡态有序与非平衡驱动稳态的对比}
+  \label{tab:ch01_eq_vs_driven}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{@{}lXX@{}}
+    \toprule
+    特征 & 平衡态有序（Equilibrium） & 驱动稳态（Driven steady state） \\
+    \midrule
+    状态布居规律 & 严格服从玻尔兹曼分布 $P_i \propto \ee^{-E_i/\kBT}$ & 偏离玻尔兹曼分布，由动力学速率与能量流决定 \\
+    净物质/能量通量 & 零（满足细致平衡） & 非零（持续输入自由能、输出废热与熵） \\
+    能量耗散代价 & 建成后无需持续耗能 & 一旦断供，有序结构或功能迅速衰减 \\
+    典型生物实例 & 分子结合、蛋白折叠、脂膜与病毒衣壳自组装 & 代谢循环、分子马达、跨膜质子泵、动力学校对 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{examtip}[必背能量标度与对薛定谔的历史回望]
+\textbf{一、生理温度下的关键能量标度（以 $\kBT \approx 4.1\,\mathrm{pN\cdot nm} \approx 25\,\mathrm{meV}$ 为单位）：}
+\begin{itemize}
+  \item 热涨落基线：$1\,\kBT$；
+  \item 弱相互作用（氢键、盐桥、疏水作用）：约 $1\text{--}10\,\kBT$（可不断断裂与重组，赋予蛋白质柔性构象与可逆识别）；
+  \item 一分子 ATP 水解（细胞内实际条件）：约 $20\,\kBT$（足以驱动马达走一步或完成一次校对）；
+  \item 一个可见光光子：约 $60\text{--}100\,\kBT$（对应光合作用光反应输入）；
+  \item 典型共价键（如 C--C 键）：约 $100\text{--}140\,\kBT$（室温下几乎永不自发断裂，保障遗传信息稳定）。
+\end{itemize}
+\textbf{二、历史辨析（Phillips, \textit{Cell Systems} 2021）：} 薛定谔的持久贡献在于指明遗传具有分子基础、分子序列可编码信息、小尺度可靠性是严肃物理问题且生命必须置于热力学框架下讨论；但须注意，“非周期晶体”只是物理类比而非 DNA 结构模型，“负熵”在现代物理学中更准确的表述是“开放系统中的自由能输入与熵输出”，且分子生物学的诞生是遗传学、生物化学与 X 射线衍射等多学科科学家共同缔造的成果。
+\end{examtip}
+
+\FloatBarrier
+
+\section[生命的界定：NASA 工作定义、边界案例与哲学反思（○拓展）]{生命的界定：NASA 工作定义、边界案例与哲学反思 \optread[拓展了解·非必考]}
+
+在探讨了生命的物理可靠性与热力学基础后，一个更根本的概念问题浮出水面：当我们仰望星空搜寻地外生命，或在实验室合成人工细胞、目睹大模型与自主智能体涌现时，究竟凭什么判定一个系统“活着”？
+
+普通生物学教材往往列出一张七项特征清单：组织（organization）、代谢（metabolism）、稳态（homeostasis）、生长（growth）、繁殖（reproduction）、应激（response to stimuli）与适应（adaptation）。但特征清单只能\emph{描述}地球上已知的典型生物，无法告诉我们哪一条才是本质前提。为了指导天体生物学探索，美国宇航局（NASA）采用并由 Gerald F. Joyce（1994）凝练出一句广为引用的\term{NASA 生命工作定义}{NASA working definition}：
+\begin{definition}[NASA 生命工作定义（Joyce, 1994）]
+\begin{quote}
+\itshape “生命是一个能够进行达尔文演化的自维持化学系统。”（Life is a self-sustaining chemical system capable of Darwinian evolution.）
+\end{quote}
+该定义包含三项核心要素：(1) \textbf{自维持（self-sustaining）}——利用外部能量维系自身运转；(2) \textbf{化学系统（chemical）}——由分子反应构成；(3) \textbf{达尔文演化能力（Darwinian evolution）}——具有可遗传变异与自然选择。
+\end{definition}
+
+然而，任何简洁的定义在遭遇自然界与技术前沿的“边界案例”时都会暴露出张力。下面两道综合案例分别整合了课堂讨论与第一次作业必做研究报告的核心思辨。
+
+\begin{examplebox}[检验 NASA 生命定义：边界案例与自复制人工智能（课堂概念复习）]
+\prob 针对 NASA 的生命工作定义，试逐一剖析以下对象是否“活着”，以及它们各自挑战了定义中的哪一环节：
+\begin{enumerate}[label=(\arabic*)]
+  \item 骡子（mule）、病毒（virus）、朊病毒（prion）与脱水休眠的缓步动物（dried tardigrade）；
+  \item 设想一段能够自我复制、发生变异、争夺算力资源且优胜劣汰扩散的计算机程序（自复制 AI），它是否算生命？生物信息系统与数字信息系统有何共性与差异？
+\end{enumerate}
+
+\sol
+\textbf{(1) 自然界边界案例的逐项检验：}
+\begin{itemize}
+  \item \textbf{骡子（健康但不育）}：显然是活生生的动物，却无法繁殖后代，因此单个骡子不能参与达尔文演化。这揭示出：\textbf{演化是谱系（lineage）或种群层面的属性，而非孤立个体的瞬时属性}。
+  \item \textbf{病毒}：拥有遗传物质且达尔文演化速度极快，但缺乏独立的核糖体与代谢网络，必须劫持宿主细胞才能复制——因此它直接违背了定义中的“\textbf{自维持}”条件，处于生命与非生命的灰色地带。
+  \item \textbf{朊病毒（错误折叠蛋白）}：能诱导正常蛋白复制其异常空间构象从而传播，但缺乏核酸编码的丰富可遗传变异，主要违背了“\textbf{达尔文演化}”要素。
+  \item \textbf{脱水休眠的缓步动物（隐生状态，cryptobiosis）}：可连续数年几乎完全停止代谢活动，遇水后又能复苏。这说明“活着”指向的应是“\textbf{具备维持与演化潜能（capable of）}”，而不是“在某一静止时间截面正在发生（currently doing）”。
+\end{itemize}
+
+\textbf{(2) 自复制人工智能与信息视角辨析：} 将细菌与自复制 AI 对照 NASA 定义三要素：
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+定义要素 & 细菌 & 自复制 AI \\
+\midrule
+自维持（self-sustaining） & 满足 & 存疑（依赖人类供电与硬件维护） \\
+化学系统（chemical） & 满足 & 不满足（硅基电子载体） \\
+达尔文演化（Darwinian evolution） & 满足 & 存疑/可能满足（若存在可遗传变异与算力选择） \\
+\bottomrule
+\end{tabular}
+\end{center}
+这一对比引出三点深刻思考（参见 Cleland \& Chyba, 2002）：(i) 将“化学”写入定义很可能是地球中心主义（Earth-centric）的经验局限；(ii) 若程序必须靠人类支付电费、维护服务器，它对人类的依赖类似于寄生虫对宿主的依赖；(iii) 必须区分\textbf{“活着”与“演化”}——一个系统完全可以在并非生命的前提下经历达尔文式演化（例如遗传算法、人类语言乃至文化模因）。
+
+从信息透镜对比生物与数字系统，二者共享信息存储、复制、纠错与传播速率等底层物理约束；但数字系统突破了生物体依赖自身代谢的限制，具备近乎无损的精确复制与极高速的水平信息传递能力。
+
+\takeaway 科学界对生命的定义本身就是一个活跃的研究问题。正如在未建立原子理论前无法用化学式定义“水”一样，在缺乏普适生命理论之前，任何单一清单式定义都难免在边界处遇挫。
+\end{examplebox}
+
+\begin{examplebox}[生命的首要前提：开放系统中的自主自维持（HW1 必做报告核心综论）]
+\prob 构建你自己的概念框架：(1) 指出生命最根本的单一特征；(2) 结合至少两篇高影响力同行评议论文综述最新科学进展；(3) 论证为何它是生命的绝对前提；(4) 阐明你的方法论立场（如还原论与整体论的关系）。
+
+\sol
+\textbf{一、核心命题：开放系统中的“自主自维持”（Autonomous Self-Maintenance）。} 生命最根本的前提并非孤立的繁殖、代谢、遗传或智能，而是\textbf{在与环境持续交换物质与自由能的条件下，依靠自身组织起来的闭合因果网络维持并重建自身的能力}。这里的“自身”不局限于特定分子种类，而是要求体系同时具备：(i) 可辨识的组织边界；(ii) 将环境自由能转化为内部维持过程的耦合机制；(iii) 在组分耗散或受扰动时维系组织连续性的反馈回路。在热力学上，这由式~\eqref{eq:ch01_open_entropy} 描述：稳态下 $\dot{S}_{\mathrm{out}}$ 补偿内部正熵产生 $\dot{S}_{\mathrm{prod}} \ge 0$。火焰与飓风虽同属耗散结构，却不具备维护自身组分、调控边界并承载遗传连续性的闭合因果架构——\textbf{决定生命性的不是能量耗散本身，而是资源流如何被组织为维系该组织的闭合回路。}
+
+\textbf{二、近期前沿实验与理论进展：}
+\begin{enumerate}
+  \item \textbf{人工原细胞中的 DNA 自复制与演化}：Abil 等人（\textit{Nature Communications}, 2024）在脂质体囊泡内构建了编码 $\Phi 29$ 噬菌体 DNA 聚合酶的自复制 DNA 体系，实现了多轮复制--转录--翻译，并在约 10 轮选择中富集了具有复制优势的突变体；但体系仍依赖外部提供的复杂无细胞翻译组分，尚未成为独立活细胞。
+  \item \textbf{遗传复制与膜脂合成的耦合}：Abil 等人（\textit{Nature Communications}, 2026）进一步在磷脂囊泡中实现了基因表达、DNA 自复制与膜脂生物合成的协同耦合，比单纯的分子复制迈近组织级自维持一大步，不过仍依赖预制酶系与底物补给。
+  \item \textbf{非生物形态自繁殖与自催化理论}：Katla 等人（\textit{PNAS}, 2025）展示了光驱动聚合人工囊泡的自主生长与分裂，说明“形态繁殖”无需先有现代基因，但也反证“能分裂不等于具备完整生命自主性”；Sanders 等人（\textit{Phys. Rev. E}, 2025）的理论研究表明，二阶自催化反应网络可使原细胞内部保持活性而外部保持惰性，揭示非酶 RNA 模板复制如何联结复制与代谢。
+\end{enumerate}
+
+\textbf{三、为何是绝对前提（反事实论证）：} 若系统拥有遗传编码却无法维系承载它的边界与微环境，信息将迅速扩散降解而丧失因果效力；若能耗能却无法将能量反哺自身维持，则仅是一次暂态化学反应；若每次复制都必须靠外部实验员重新装配，则不成立“自身维持”。因此，自主自维持是使遗传、代谢、繁殖与适应归属于同一生命主体的逻辑底座。须严谨区分：\textbf{它是必要而非充分条件}（某些简单自催化化学网络可维持却无达尔文演化）；对于休眠孢子或依赖宿主的病毒，应从\textbf{完整生命周期与生态耦合}而非单一时间截面加以考察。
+
+\textbf{四、方法论立场：以还原论求机制，以整体论判生命性。} 还原论负责定量测定反应通量、复制速率、膜物性与网络稳定性；整体论负责检验各部件是否闭合为跨尺度的自维持系统。对应的可操作判据为：撤去外部定向干预并施加有限扰动后，系统能否凭借内部反馈恢复组织并在代际延续。
+
+\takeaway 该报告范例清晰展示了物理生物学写作的四个标准维度：明确可证伪的物理定义、扎根前沿文献的证据链、严密的逻辑必要/充分条件辨析，以及自洽的方法论视角。
+\end{examplebox}
+
+\FloatBarrier
+
+\section[作为物理与能量故事的演化史（○拓展）]{作为物理与能量故事的演化史 \optread[拓展了解·非必考]}
+
+\subsection[地球演化时钟与细胞的能量货币（○拓展）]{地球演化时钟与细胞的能量货币 \optread[拓展了解·非必考]}
+
+如果把地球 45 亿年的漫长历史压缩成一天 24 小时，我们会惊讶地发现一个惊人的时间不对称（图~\ref{fig:ch01_timeline}）：凌晨 00:00 地球诞生，约凌晨 04:00 便已出现最早的生命迹象（此时距地球冷却不久，表明生命起源在化学上或许并非极其罕见）；然而，此后长达十余个小时里，地球上只有微小的单细胞原核生物——直到 11:20 大气才开始积累氧气，14:30 复杂的真核细胞方才登场，21:10 爆发寒武纪生命大爆发，23:39 恐龙灭绝，而智人（\textit{Homo sapiens}）直到午夜前的最后 6 秒（23:59:54）才匆匆现身。
+
+\pbfig[0.78\linewidth]{figures/L01/L01_p56_f22.jpeg}{地球与生命演化的地质时间轴（单位：十亿年前）。在超过一半的地球历史上，生命一直停留在结构简单的原核单细胞阶段；大气富氧、真核细胞起源与寒武纪大爆发标志着几次剧烈的复杂性跃迁。}{fig:ch01_timeline}
+
+为什么生命诞生得如此迅速，复杂细胞的出现却足足等待了二十亿年？英国演化生物化学家尼克·莱恩（Nick Lane）在其名著《生命的跃升》（\textit{Life Ascending}, 2009）中提出了一个贯穿全书的物理学洞见：\textbf{演化本质上是一部能量约束史——每一次生命复杂度的巨大跃迁，背后都是能量预算的数量级突破。}
+
+理解这一故事，需先认识所有地球细胞通用的能量货币与发电机制：
+\begin{itemize}
+  \item \textbf{ATP（三磷酸腺苷）}：细胞内 $\mathrm{ATP} \to \mathrm{ADP} + \mathrm{P_i}$ 水解大约释放 $20\,\kBT$ 的自由能，恰好足够驱动分子马达迈出一步、推动一次动力学校对或泵送离子。构建一个大肠杆菌细胞约需消耗 $10^{10}$ 个 ATP 分子；一名成年人每天循环合成并消耗的 ATP 总质量竟大致等同于自身体重！
+  \item \textbf{化学渗透假说（Chemiosmosis）}：彼得·米切尔（Peter Mitchell, 1961，1978 年诺贝尔化学奖）发现，地球上所有细胞制造 ATP 都依赖同一种精巧的“质子电池”——呼吸链或光合作用先把质子（$\mathrm{H}^+$）泵到生物膜一侧，建立约 $150\text{--}200\,\mathrm{mV}$ 的跨膜\term{质子动力势}{proton-motive force}；当单个质子顺梯度回流穿过膜上的旋转纳米马达\textbf{ATP 合酶}时，释放的电能为 $e \times 0.18\,\mathrm{V} \approx 7\,\kBT$，每流过约 $3\text{--}4$ 个质子，ATP 合酶便转动并压合出一个 ATP 分子。
+\end{itemize}
+
+\subsection[尼克·莱恩的演化十大发明（○拓展）]{尼克·莱恩的演化十大发明 \optread[拓展了解·非必考]}
+
+站在能量与信息约束的视角，莱恩梳理了生命演化史上的十项伟大“发明”，每一项都源于一个严峻的物理或化学困境及其突破：
+
+\paragraph{1. 生命的起源：向地球“借用”天然质子电池。} 达尔文设想的“温暖小池塘”或传统“原始汤”假说面临双重困境：有机单体会被海水稀释，且缺乏持续把化学反应推向高能态的驱动力。深海存在两类热液喷口：“黑烟囱”高温强酸且狂暴短暂，而 2000 年发现的“失落之城”（Lost City）类\textbf{深海碱性热液喷口}却温和、富含 $\mathrm{H}_2$、呈碱性（$\mathrm{pH}\approx 9\text{--}11$）且布满细胞尺度的矿物微孔（图~\ref{fig:ch01_vents}）。早期地球海洋因高浓度 $\mathrm{CO}_2$ 呈弱酸性（$\mathrm{pH}\approx 5\text{--}6$），于是矿物微孔壁两侧天然存在 $3\text{--}4$ 个单位的 $\Delta\mathrm{pH}$ 梯度。由能斯特电位换算，室温下每 1 个 pH 单位对应约 $\SI{59}{mV}$，故几个 pH 单位恰好产生约 $\SI{0.2}{V}$ 的天然跨膜质子动力势——与现代细胞惊人一致！在生命学会自己建造电池之前，它很可能先向地球“租用”了一块天然质子电池。
+
+\pbfig[0.56\linewidth]{figures/L01/L01_p62_f28.jpeg}{深海碱性热液喷口作为天然质子电池的示意图（据 Kelley 等 2001；Lane \& Martin, \textit{Cell} 2012）。蛇纹石化产生的碱性热液（$\mathrm{pH}\approx 9$）与弱酸性原始海水（$\mathrm{pH}\approx 5$）在多孔矿物壁两侧形成天然 $\Delta\mathrm{pH}$ 梯度，并富集无机离子与小分子有机物。}{fig:ch01_vents}
+
+\paragraph{2. DNA 与遗传密码：为何是三联体？} 现代细胞陷入“鸡生蛋、蛋生鸡”的悖论：DNA 复制需要蛋白质酶催化，蛋白质合成又依赖 DNA 编码。\term{RNA 世界假说}{RNA world}指出，早期生命由兼具信息存储与催化活性（核酶，ribozyme）的 RNA 独挑大梁，后来信息存储才交给化学性质更稳定的 DNA。至于密码子长度，简单的组合计数便给出了答案：4 种碱基编码 20 种氨基酸加终止信号（共至少 21 种含义），二联体仅能给出 $4^2 = 16 < 21$ 种组合，不够用；三联体给出 $4^3 = 64 \ge 21$ 种组合，不仅足够且自带\term{简并性（冗余）}{degeneracy}。关于密码表具体分配的起源，学界有三大假说：(i) 克里克的“冻结意外”（frozen accident, 1968），一旦锁定便无法轻易更改；(ii) 立体化学亲和假说；(iii) \textbf{误差最小化假说}——Freeland 与 Hurst（1998）统计表明，相比随机密码表，真实遗传密码在把常见点突变映射为理化性质相近的氨基酸方面堪称“百万里挑一”。
+
+\paragraph{3. 光合作用：裂解水与大氧化事件。} 早期光合细菌只能从 $\mathrm{H_2S}$ 或 $\mathrm{Fe}^{2+}$ 等稀缺物质中夺取电子。地球上最取之不尽的电子源是水（$\mathrm{H_2O}$），但水分子化学键极稳固。蓝细菌演化出包含 4 个锰原子与 1 个钙原子的析氧复合物 $\mathrm{Mn_4CaO_5}$ 簇（位于光系统 II 核心，图~\ref{fig:ch01_ps2}），它能逐次蓄积 4 个可见光光子的能量，一举从两分子水中夺出 4 个电子并释放副产物 $\mathrm{O}_2$，在约 24 亿年前引发了\textbf{大氧化事件}。氧气对早期厌氧生物虽是剧毒，却赋予好氧呼吸惊人的能量回报：代谢 1 分子葡萄糖，无氧发酵仅产 $2\text{ ATP}$，而有氧呼吸可产约 $30\text{--}36\text{ ATP}$，能量预算暴增约 \textbf{15 倍}！
+
+\pbfig[0.74\linewidth]{figures/L01/L01_p67_f31.jpeg}{光系统 II（PSII）的三维分子结构（a）及其电子传递链与 $\mathrm{Mn_4CaO_5}$ 裂解水中心（b，引自 \textit{Nat. Commun.} 2020）。每吸收 4 个光子（$4h\nu$），$\mathrm{Mn_4CaO_5}$ 簇催化 $2\mathrm{H_2O} \to 4\mathrm{H}^+ + 4\mathrm{e}^- + \mathrm{O}_2$。}{fig:ch01_ps2}
+
+\paragraph{4. 复杂细胞（真核生物）：把发电厂搬进细胞内部。} 既然大氧化事件早已到来，细菌为何又沉寂了十多亿年仍保持微小简陋？根源在于一个经典的几何标度瓶颈：细菌只能在其外细胞膜上进行呼吸磷酸化生产 ATP。当细胞线性尺寸 $r$ 增大时，消耗能量的细胞体积按 $r^3$ 增长，而供能的外膜面积仅按 $r^2$ 增长，单位体积获得的能量功率急剧下降，根本养不起庞大的基因组（这一平方--立方律将在第 2 章以动物体型极限的形式再次现身）。转折点发生在一次极为罕见的内共生事件：一个古菌宿主吞噬了一个好氧细菌却没有将其消化，后者演变为\term{线粒体}{mitochondrion}（图~\ref{fig:ch01_mito}）。线粒体将高度折叠的产能内膜搬进细胞内部，单个真核细胞可拥有成百上千座“微型发电厂”，且每个线粒体只保留极小的核心基因组以实现就地快速调控。Lane 与 Martin（\textit{Nature}, 2010）估算，内共生使真核生物\textbf{每个基因可支配的能量跃升了高达 $10^5$ 倍}，从而彻底释放了基因组扩张与多细胞复杂化的闸门。
+
+\pbfig[0.68\linewidth]{figures/L01/L01_p69_f33.jpeg}{线粒体解剖结构示意图。高度折叠的内膜嵴（cristae）极大扩展了承载呼吸链与 ATP 合酶的膜面积，配合保留在基质中的少量环状线粒体 DNA，彻底打破了原核生物的外膜表面积--体积产能瓶颈。}{fig:ch01_mito}
+
+\paragraph{5--10. 复杂生命的后续六大跃迁。} 充裕的能量预算为真核多细胞生物铺平了道路：
+\begin{itemize}
+  \item \textbf{5. 有性生殖（Sex）}：相比无性繁殖人人可生后代，有性生殖仅雌性直接生育，付出高达\textbf{两倍成本}；但它借由基因重组既实现了抵御快速演化寄生虫的“红皇后效应”（不断移动靶心），又通过“基因卫生”将有害突变集中到少数个体加以淘汰。
+  \item \textbf{6. 运动（Movement）}：肌动蛋白（actin）与肌球蛋白（myosin）原本构成细胞骨架用于塑形、胞内运输与吞噬；当它们在多细胞动物中平行排布并协同拉动时，便诞生了肌肉，在约 5.4 亿年前点燃了捕食者与猎物之间外壳、速度与感官的\textbf{寒武纪军备竞赛}。
+  \item \textbf{7. 视觉（Sight）}：以光速获取远方信息！达尔文曾面对“半只眼睛有何用”的质疑，实际上从感光斑 $\to$ 凹杯（辨方向）$\to$ 针孔 $\to$ 晶状体成像，每一步微小改良都立刻带来生存优势，且几乎所有动物眼睛都共享古老的视蛋白家族（如视紫红质，rhodopsin）。
+  \item \textbf{8. 恒温/热血（Hot blood）}：哺乳动物与鸟类的静息代谢率是同等体型爬行动物的 $10\text{--}15$ 倍。莱恩提出，恒温或许并非为“保暖”而直接演化，而是追逐高有氧耐力（更多线粒体、更高持续供能）的副产品——爬行动物爆发力强，却远不如恒温动物耐久。
+  \item \textbf{9. 意识（Consciousness）}：剥离语言与抽象思维，意识最古老的内核是疼痛、饥饿、恐惧等原始感受。达马西奥（Damasio）与莱恩认为，能高速运动的复杂身体必须实时监控血压、血糖与氧含量，原始情感正是大脑中枢对机体内部状态的实时“身体地图”。（延展思考：薛定谔在《心与物》中指出物理学方法主动剥离了观察者，这或许解释了为何物理方程中不含主观体验；而 Chialvo 的“诺亚方舟”思想实验提示，现代人类意识有相当一部分寄生在脑外的共享语言与文化之中。）
+  \item \textbf{10. 死亡（Death）}：线粒体呼吸链不可避免地泄漏活性氧\textbf{自由基}造成缓慢累积损伤；\textbf{拮抗多效性}（antagonistic pleiotropy）使得有利于青年期繁殖的基因即便在老年有害也几乎逃脱自然选择；而\textbf{细胞凋亡}（apoptosis）则是多细胞有机体订立的“社会契约”——受损或癌变细胞主动自杀，以保全整体的存活。
+\end{itemize}
+
+\subsection[科学方法论、路径依赖与起源铁三角（○拓展）]{科学方法论、路径依赖与起源铁三角 \optread[拓展了解·非必考]}
+
+莱恩的思考方式彰显了物理生物学中可贵的方法论特质：相比孤立研究试管中单个分子的纯还原论，他强调考察完整化学系统的整体论，并结合热力学第一性原理进行演绎推理，认识到演化是在物理化学约束下修修补补的“修补匠”（tinkerer）。借用科学哲学家拉卡托斯（Imre Lakatos）的“科学研究纲领”模型，我们可以区分理论的\textbf{硬核（hard core）}（例如“能量通量与质子梯度驱动演化”）与可修正的\textbf{保护带（protective belt）}（例如“碱性热液喷口具体场景”或“真核生物仅起源一次”）：即便保护带中的局部假说被新证据推翻，硬核依然可以演进存活。同时，演化具有强烈的\textbf{路径依赖（path dependence）}——早期存在诸多分支可能，一旦在关键节点选定某条路线，后续结构便围绕其层层构建而被“锁定”（如遗传密码与化学渗透机制）。
+
+关于生命最初究竟从何起步，学术界长期存在三大流派（图~\ref{fig:ch01_triangle}）：\textbf{代谢优先派}（Lane、Russell 等，强调热液喷口能量流与逆向柠檬酸循环）、\textbf{信息优先派}（Gilbert、Szostak 等，强调 RNA 世界与自复制核酶）以及\textbf{区室优先派}（Luisi、Deamer 等，强调脂质双分子层囊泡隔绝扩散）。当代系统化学（systems chemistry）的共识正走向融合：能量、信息与区室极可能是彼此耦合、协同演化的“铁三角”。
+
+\pbfig[0.82\linewidth]{figures/L01/L01_p79_f44.jpeg}{生命起源的“铁三角”：信息优先（RNA 世界）、区室优先（脂质世界）与代谢优先（生物能量学）三大研究范式在现代系统化学框架下走向协同演化。}{fig:ch01_triangle}
+
+最后，若不按时间顺序，而按系统工程的\textbf{功能层级}重组莱恩的十大发明，我们将得到一幅更具普适性的生命架构图：
+\begin{itemize}
+  \item \textbf{基础设施层（能量与物质）}：生命起源、光合作用、复杂细胞（及恒温代谢）；
+  \item \textbf{协议层（存储与质控）}：DNA 与遗传密码、有性生殖；
+  \item \textbf{交互接口层（感知与输出）}：运动、视觉、意识；
+  \item \textbf{生命周期边界}：衰老与程序性死亡。
+\end{itemize}
+如果把“信息存储与处理效率”换作主角，演化的接力棒便从耗时百万年迭代的\textbf{基因}，交到了毫秒级响应的\textbf{神经大脑}，再跃迁到脱离单个肉体、跨代共享的\textbf{语言与文字}——乃至今日方兴未艾的互联网与大语言模型。这些思考不仅回扣了本章的 AI 生命之问，也为下一章从单个分子跃向高维复杂系统与尺度标度律埋下了伏笔。
+
+\FloatBarrier
+
+\begin{chaptersummary}
+\textbf{一、本章核心方程速查：}
+\begin{itemize}
+  \item $\sqrt{N}$ 定律：$\dfrac{\Delta X}{\langle X \rangle} = \dfrac{\sigma}{\mu}\dfrac{1}{\sqrt{N}}$；二项分布：$\langle n_1 \rangle = Np$，$\mathrm{Var}(n_1) = Npq$；
+  \item 荧光蛋白随机分配标定：$\left\langle (I_1 - I_2)^2 \right\rangle = \alpha I_{\mathrm{tot}}$（对称分裂 $p=q=1/2$）；
+  \item 玻尔兹曼因子与能垒寿命：$P(E)\propto \ee^{-E/\kBT}$，$\tau = \tau_0 \ee^{W/\kBT}$（$\tau_0 \sim 10^{-14}\,\mathrm{s}$，$\kBT \approx 4.1\,\mathrm{pN\cdot nm} \approx 25\,\mathrm{meV}$）；
+  \item 序列信息容量：$I = \log_2 \Omega = L \log_2 m$；平衡辨别误差 $f_0 \approx \ee^{-\Delta\Delta G/\kBT}$，两步动力学校对 $f_{\mathrm{KP}} \approx f_0^2$；
+  \item 熵、自由能与开放系统熵平衡：$S = \kB \ln\Omega$，$F = E - TS$，$\dfrac{\dd S_{\mathrm{sys}}}{\dd t} = \dot{S}_{\mathrm{prod}} - \dot{S}_{\mathrm{out}}$（$\dot{S}_{\mathrm{prod}}\ge 0$）。
+\end{itemize}
+\textbf{二、考前自查清单：}
+\begin{enumerate}
+  \item 能否熟练使用两种方法推导二项分布方差，并解释如何利用细胞分裂噪声测量单分子荧光亮度 $\alpha$？
+  \item 能否对比“从无序产生有序”与“从有序产生有序”，说明基因如何以极小原子数实现万年级别的稳定性？
+  \item 能否画出动力学校对路径图，解释为何必须消耗 ATP/GTP（打破细致平衡）才能突破 $f_0 = \ee^{-\Delta\Delta G/\kBT}$ 的热平衡精度上限？
+  \item 能否辨析平衡自组装（如排空力、磷脂膜）与驱动稳态的本质区别，并结合热力学第二定律准确阐释“负熵”？
+  \item 能否运用边界案例评估 NASA 生命定义，并从质子梯度与表面积--体积比解释线粒体内共生为何打破了原核生物的复杂性天花板？
+\end{enumerate}
+\end{chaptersummary}
