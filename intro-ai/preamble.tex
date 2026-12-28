@@ -1,0 +1,243 @@
+% 复习课本版式。用 XeLaTeX 编译。
+\documentclass[11pt,a4paper,openany,UTF8]{ctexbook}
+
+\usepackage{geometry}
+\geometry{
+  a4paper,
+  top=2.25cm,
+  bottom=2.3cm,
+  inner=2.45cm,
+  outer=2.35cm,
+  headheight=24pt,
+  headsep=0.55cm,
+  footskip=1.05cm
+}
+
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{1C2430}
+\definecolor{accent}{HTML}{1E4E79}
+\definecolor{accentsoft}{HTML}{E8F1F8}
+\definecolor{amber}{HTML}{8A4B08}
+\definecolor{ambersoft}{HTML}{FBF4E8}
+\definecolor{pine}{HTML}{1B6B48}
+\definecolor{pinesoft}{HTML}{E6F5EE}
+\definecolor{exam}{HTML}{7A3E2E}
+\definecolor{examsoft}{HTML}{F8F1EC}
+\definecolor{rule}{HTML}{D5DDE6}
+\definecolor{soft}{HTML}{F4F7FA}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{booktabs,tabularx,array,multirow,makecell,longtable}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage[hypcap=false]{caption}
+\usepackage{xparse}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  urlcolor=accent,
+  citecolor=accent,
+  bookmarksnumbered=true,
+  pdftitle={人工智能导论复习课本},
+  pdfauthor={据刘杰 2026 课件整理}
+}
+
+\setlist{itemsep=0.28em, topsep=0.35em, parsep=0pt}
+\setlist[enumerate]{leftmargin=1.7em}
+\setlist[itemize]{leftmargin=1.3em}
+\captionsetup{font=small, labelfont={bf,color=accent}, labelsep=quad}
+\emergencystretch=2em
+\hyphenpenalty=700
+\exhyphenpenalty=700
+\allowdisplaybreaks
+\setlength{\parskip}{0.15em}
+
+\ctexset{
+  chapter = {
+    name = {第,章},
+    number = \arabic{chapter},
+    format = \raggedright,
+    nameformat = \Large\bfseries\color{amber},
+    titleformat = \huge\bfseries\color{ink},
+    aftername = \par\vspace{0.28em},
+    beforeskip = 8pt,
+    afterskip = 18pt,
+    pagestyle = fancy
+  },
+  section = {
+    format = \Large\bfseries\color{accent},
+    beforeskip = 1.35em,
+    afterskip = 0.55em
+  },
+  subsection = {
+    format = \large\bfseries\color{ink},
+    beforeskip = 1.05em,
+    afterskip = 0.35em
+  },
+  subsubsection = {
+    format = \normalsize\bfseries\color{accent!80!ink},
+    beforeskip = 0.8em,
+    afterskip = 0.25em
+  }
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\small\color{accent}\thepage}
+\fancyhead[RE]{\small\color{ink!75}\nouppercase{\leftmark}}
+\fancyhead[LO]{\small\color{ink!75}\nouppercase{\rightmark}}
+\fancyhead[RO]{\small\color{accent}\thepage}
+\fancyfoot[C]{\small\color{ink!45}人工智能导论 · 复习课本}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\headrule}{%
+  \hbox to\headwidth{\color{rule}\leaders\hrule height 0.6pt\hfill}%
+}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[C]{\small\color{ink!45}\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\KL}{KL}
+\DeclareMathOperator{\relu}{ReLU}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\inner}[2]{\langle #1,#2\rangle}
+\newcommand{\dd}{\mathrm{d}}
+
+\tcbset{
+  bookbox/.style={
+    enhanced,
+    breakable,
+    arc=2pt,
+    boxrule=0.7pt,
+    left=8pt, right=8pt, top=7pt, bottom=7pt,
+    before skip=0.85em,
+    after skip=0.85em,
+    colback=white,
+    colframe=rule,
+    colbacktitle=accent,
+    coltitle=white,
+    fonttitle=\bfseries,
+    title={#1}
+  }
+}
+
+\NewDocumentEnvironment{goals}{}{%
+  \begin{tcolorbox}[
+    bookbox={这一章要会什么},
+    colback=ambersoft,
+    colframe=amber!75!black,
+    colbacktitle=amber!88!black
+  ]
+}{\end{tcolorbox}}
+
+\NewDocumentEnvironment{definition}{m}{%
+  \begin{tcolorbox}[
+    bookbox={定义\quad #1},
+    colback=accentsoft,
+    colframe=accent,
+    colbacktitle=accent
+  ]
+}{\end{tcolorbox}}
+
+\NewDocumentEnvironment{intuition}{}{%
+  \begin{tcolorbox}[
+    bookbox={先看直觉},
+    colback=ambersoft,
+    colframe=amber!80!black,
+    colbacktitle=amber!85!black
+  ]
+}{\end{tcolorbox}}
+
+\NewDocumentEnvironment{remark}{m}{%
+  \begin{tcolorbox}[
+    bookbox={#1},
+    colback=soft,
+    colframe=accent!55,
+    colbacktitle=accent!75,
+    coltitle=white
+  ]
+}{\end{tcolorbox}}
+
+\NewDocumentEnvironment{derivation}{m}{%
+  \begin{tcolorbox}[
+    bookbox={推导\quad #1},
+    colback=white,
+    colframe=accent,
+    colbacktitle=accent,
+    borderline west={3.2pt}{0pt}{accent}
+  ]
+}{\end{tcolorbox}}
+
+\newcounter{example}[chapter]
+\renewcommand{\theexample}{\thechapter.\arabic{example}}
+\NewDocumentEnvironment{example}{o}{%
+  \refstepcounter{example}%
+  \begin{tcolorbox}[
+    bookbox={例~\theexample\IfNoValueF{#1}{\enspace #1}},
+    colback=pinesoft,
+    colframe=pine,
+    colbacktitle=pine
+  ]
+}{\end{tcolorbox}}
+
+\newcounter{exercise}[chapter]
+\renewcommand{\theexercise}{\thechapter.\arabic{exercise}}
+\NewDocumentEnvironment{exercise}{o}{%
+  \refstepcounter{exercise}%
+  \begin{tcolorbox}[
+    bookbox={习题~\theexercise\IfNoValueF{#1}{\enspace #1}},
+    colback=examsoft,
+    colframe=exam!70,
+    colbacktitle=exam!85!black
+  ]
+}{\end{tcolorbox}}
+
+\NewDocumentEnvironment{summary}{}{%
+  \begin{tcolorbox}[
+    bookbox={本章小结},
+    colback=accentsoft,
+    colframe=accent,
+    colbacktitle=accent
+  ]
+}{\end{tcolorbox}}
+
+\NewDocumentEnvironment{answer}{m}{%
+  \par\medskip
+  \noindent\textbf{\color{pine}习题 #1}\quad
+}{\par\medskip}
+
+\tikzset{
+  neuron/.style={
+    circle, draw=accent, fill=accentsoft, line width=0.8pt,
+    minimum size=7.2mm, inner sep=0pt, font=\small, text=ink
+  },
+  block/.style={
+    draw=accent, fill=accentsoft, rounded corners=2pt, line width=0.8pt,
+    align=center, inner sep=5pt, font=\small, text=ink
+  },
+  flow/.style={-{Stealth[length=2.1mm]}, line width=0.8pt, draw=accent!85!black},
+  hint/.style={font=\scriptsize, text=ink!80},
+  every picture/.style={line cap=round, line join=round}
+}
+
+\newcommand{\figcaption}[1]{\nopagebreak\captionof{figure}{#1}}

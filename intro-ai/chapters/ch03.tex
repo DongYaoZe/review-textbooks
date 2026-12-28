@@ -1,0 +1,284 @@
+\chapter{正则化与优化}
+
+\begin{goals}
+\begin{itemize}
+  \item 会把小批量梯度写成全批量梯度的无偏估计，并说明学习率过大、过小时损失怎么走。
+  \item 会从 softmax 交叉熵推出对得分的梯度是预测概率减标签。
+  \item 会递推动量，并在梯度为常数时写出它的稳态；会写 RMSProp 的分母。
+  \item 会解释 Adam 里一阶矩、二阶矩和 \(1-\beta^{t}\) 偏差修正各在补什么。
+  \item 会从 \(L_2\) 惩罚推出权重向 \(0\) 收缩的那一项。
+  \item 会写 inverted dropout 和批归一化的前向，并区分训练与测试。
+  \item 会由方差齐性推出 ReLU 网络的 Kaiming 初始化。
+\end{itemize}
+\end{goals}
+
+上一章已经能算出 \(\partial L/\partial W\)。这一章问：拿到梯度之后怎么改参数，以及怎样让改动不要把模型学成只认识训练集。课件是「参数正则化与优化」；卷积那一讲还会把其中几条用在图像上，公式以本章为准。
+
+\section{小批量}
+
+记全体训练样本的平均损失为 \(L(W)\)，它的梯度是 \(g=\nabla L(W)\)。样本有 \(n\) 个时，
+\[
+g=\frac1n\sum_{i=1}^{n}\nabla L_i(W).
+\]
+每个 \(\nabla L_i\) 都要一次前向和反向。\(n\) 很大时，算完一步已经太慢，而且很多样本的梯度方向相近，不值得每一步都看完。
+
+\begin{definition}{小批量梯度}
+从训练集里抽一个小批量 \(B\)，用
+\[
+\hat g=\frac{1}{|B|}\sum_{i\in B}\nabla L_i(W)
+\]
+代替 \(g\)，再做 \(W\leftarrow W-\alpha\hat g\)。\(|B|=1\) 是随机梯度下降，\(|B|=n\) 是全批量，介于两者之间就是通常说的小批量 SGD。
+\end{definition}
+
+若每个样本等概率被抽到，\(\E[\hat g]=g\)。估计是无偏的，方差随 \(|B|\) 增大而下降。批量太小，方向吵，需要更小的学习率；批量太大，方向稳，但每步更贵，而且噪声变少之后有时反而不容易离开差的谷底。高维损失里，鞍点比很差的局部最小更常见，这点噪声有时反而帮参数离开鞍点。图像模型里常见的批量是几十到几百，由显存放得下多少决定，不是由一条定理唯一决定。
+
+另一个麻烦是各个方向的曲率差很多：沿一条谷底走得很慢，垂直于谷底的方向又很陡。固定的一步长度无法同时迁就这两个方向。动量和后面的自适应步长都是在应付这件事。
+
+\section{Softmax 与交叉熵}
+
+线性分类器给出得分 \(s=Wx\)。多类 hinge 只惩罚「没有高出 \(1\)」的那些类。另一条路是把得分解释成概率。
+
+\begin{definition}{softmax 交叉熵}
+\[
+p_i=\frac{e^{s_i}}{\sum_{j=1}^{C}e^{s_j}},\qquad
+L=-\log p_y=-s_y+\log\sum_{j=1}^{C}e^{s_j}.
+\]
+\(y\) 是正确类。\(L\) 小，表示模型分给正确类的概率大。
+\end{definition}
+
+\begin{derivation}{对得分的梯度是 \(p-y\)}
+\(L=-s_y+\log Z\)，\(Z=\sum_j e^{s_j}\)。对第 \(i\) 个得分，
+\[
+\frac{\partial L}{\partial s_i}
+=-\mathbf{1}_{i=y}+\frac{1}{Z}e^{s_i}
+=p_i-\mathbf{1}_{i=y}.
+\]
+写成向量就是 \(p\) 减去 one-hot 标签。概率已经和标签一致时，梯度为 \(0\)。这个形式和第 2 章的 hinge 梯度不同，后面接反向传播时，上游梯度先用这一条。
+\end{derivation}
+
+\begin{exercise}[计算]
+得分 \(s=(0,\ln 2)\)，正确类是第 \(2\) 类。求 \(p\)、损失 \(L\)，以及 \(\partial L/\partial s\)。
+\end{exercise}
+
+\section{学习率}
+
+沿用一元的 \(L(w)=\tfrac12 w^2\)，梯度就是 \(w\)。更新
+\[
+w\leftarrow w-\alpha w=(1-\alpha)w.
+\]
+\begin{itemize}
+  \item \(0<\alpha<2\) 时 \(|1-\alpha|<1\)，\(w\) 收到 \(0\)。\(\alpha=1\) 一步到最小。
+  \item \(\alpha=2\) 时 \(w\) 在两个相反数之间来回跳，损失不降。
+  \item \(\alpha>2\) 时 \(|w|\) 越来越大。
+\end{itemize}
+多维的损失不是这口抛物线，但现象一样：学习率太小，训练损失几乎躺平；太大，损失炸开或剧烈振荡。改网络结构之前，先把学习率调到「损失确实在降、又没有发散」的那一档。
+
+解析梯度快，也容易把下标写错。数值梯度用来核对它。中心差分
+\[
+\frac{\partial L}{\partial w}\approx\frac{L(w+h)-L(w-h)}{2h}
+\]
+只额外算两次损失。\(h\) 取 \(10^{-4}\) 这一量级，相对误差
+\[
+\frac{|g_{\mathrm{num}}-g_{\mathrm{ana}}|}{\max(|g_{\mathrm{num}}|,|g_{\mathrm{ana}}|,\varepsilon)}
+\]
+通常应小于 \(10^{-4}\) 左右；远大于这个数，先怀疑解析式。它慢，不能拿来训练，只拿来查代码。对 \(L(w)=w^2\)，中心差分给出的恰好是 \(2w\)，可以当作手算时的检查。
+
+\begin{exercise}[计算]
+\(L(w)=\tfrac12 w^2\)，\(w_0=8\)，\(\alpha=0.5\)。写出 \(w_1,w_2,w_3\)。若改成 \(\alpha=3\)，\(w_1\) 是多少？这一步之后 \(|w|\) 是变大还是变小？
+\end{exercise}
+
+\section{动量}
+
+小批量梯度在来回抖。动量（momentum）不直接用这一步的 \(\hat g\)，而用最近若干步梯度的指数平均。记 \(v_0=0\)，
+\[
+v_t=\beta v_{t-1}+\hat g_t,\qquad
+W\leftarrow W-\alpha v_t.
+\]
+\(\beta\in[0,1)\)，常用 \(0.9\)。\(\beta=0\) 时退回普通 SGD。
+
+\begin{derivation}{梯度不变时，速度收到一个常数}
+设每步 \(\hat g_t=g\) 都相同。展开
+\begin{align*}
+v_t
+&= g+\beta g+\beta^2 g+\cdots+\beta^{t-1} g \\
+&= g\,\frac{1-\beta^{t}}{1-\beta}.
+\end{align*}
+\(t\) 足够大时 \(v\approx g/(1-\beta)\)。\(\beta=0.9\) 就相当于把梯度放大了 \(10\) 倍再交给学习率。所以动量和大学习率不能同时从 SGD 的设置里原样搬过来：速度自己会积起来。
+
+方向一直变号的那些分量，正负在平均里抵消；方向稳定的分量被加强。谷底很窄时，垂直方向的梯度反复变号，被平均掉；沿谷底的小梯度方向稳定，被积起来。这就是动量能沿着谷底走、又少受批量噪声影响的原因。
+\end{derivation}
+
+\section{RMSProp}
+
+动量不区分「这个坐标的梯度一直很大」和「这个坐标的梯度一直很小」。RMSProp 用梯度平方的指数平均去除这一步的梯度，让步长按坐标缩放。
+
+\begin{definition}{RMSProp}
+\[
+v_t=\beta v_{t-1}+(1-\beta)\,\hat g_t^{\odot 2},\qquad
+W\leftarrow W-\alpha\,\frac{\hat g_t}{\sqrt{v_t}+\varepsilon}.
+\]
+\(\beta\) 常用 \(0.99\) 或 \(0.9\)。\(v_t\) 大的坐标，分母大，同样的梯度只走一小步。
+\end{definition}
+
+Adam 就是动量和 RMSProp 合在一起，再补上从 \(0\) 出发的偏差。
+
+\begin{exercise}[计算]
+按动量 \(v_t=\beta v_{t-1}+\hat g_t\) 计算，不要用 RMSProp 的平方。\(\beta=0.5\)，梯度恒为 \(4\)，\(v_0=0\)。求 \(v_1,v_2\)，以及 \(t\to\infty\) 时的 \(v\)。
+\end{exercise}
+
+\section{Adam}
+
+动量只平均梯度本身。有的参数梯度长期很大，同一步长会把它推得太猛；有的参数梯度长期很小，同一步长又几乎不动。Adam 再记一个梯度平方的平均，用它把每一步的长度按坐标缩放。
+
+\begin{definition}{Adam}
+\(m_0=0\)，\(v_0=0\)。两个衰减率 \(\beta_1,\beta_2\in[0,1)\)，常用 \(0.9\) 和 \(0.999\)，以及防止除零的 \(\varepsilon\)。
+\begin{align*}
+m_t&=\beta_1 m_{t-1}+(1-\beta_1)\hat g_t,\\
+v_t&=\beta_2 v_{t-1}+(1-\beta_2)\hat g_t^{\odot 2},\\
+\hat m_t&=\frac{m_t}{1-\beta_1^{t}},\qquad
+\hat v_t=\frac{v_t}{1-\beta_2^{t}},\\
+W&\leftarrow W-\alpha\,\frac{\hat m_t}{\sqrt{\hat v_t}+\varepsilon}.
+\end{align*}
+平方和开根都是逐坐标的。\(m\) 是动量，\(v\) 是每个坐标最近梯度幅度的估计。
+\end{definition}
+
+\begin{derivation}{为什么要除以 \(1-\beta^t\)}
+\(m_0=0\)。若真实梯度的期望一直是 \(\bar g\)，
+\[
+m_t=(1-\beta_1)\sum_{i=1}^{t}\beta_1^{t-i}\hat g_i.
+\]
+系数和为
+\[
+(1-\beta_1)\sum_{j=0}^{t-1}\beta_1^{j}=1-\beta_1^{t},
+\]
+所以 \(\E[m_t]=(1-\beta_1^{t})\bar g\)，比真实均值小一截。除以 \(1-\beta_1^{t}\) 把这截补回来。\(v_t\) 同理。\(t\) 很大以后分母接近 \(1\)，修正自动消失。训练刚开始的几步，若不修正，\(m\) 和 \(v\) 都偏小，步长会被平方根项扭歪。
+\end{derivation}
+
+\(\hat m/\sqrt{\hat v}\) 的每个坐标大约是「方向」而不是「原始幅度」。学习率 \(\alpha\) 因此可以在不同层之间共用一个数。代价是：Adam 对 \(L_2\) 惩罚的实现和普通 SGD 不一样，下一节最后一句专门说这件事。多数网络把 Adam 或 AdamW 当作默认优化器；真要和 SGD 比，学习率和衰减都得重新找，不能把两边的 \(\alpha\) 当成同一个数。
+
+\section{学习率日程}
+
+一个常数学习率往往不是全程最优。开头参数还乱、Adam 的矩也还没积累起来，大学习率容易把权重推飞，所以先做线性预热：在前 \(T_{\mathrm{warm}}\) 步里把学习率从 \(0\) 线性升到目标值。之后再下降。阶梯式下降是每到一个里程碑就把学习率乘上一个小于 \(1\) 的因子；也可以按余弦从目标值降到接近 \(0\)。预热解决的是开头不稳定，下降解决的是后期需要更小的步子才能停进谷底。
+
+二阶方法走得更远。在当前参数处用梯度和 Hessian 做二次近似，牛顿步是 \(\theta\leftarrow\theta-H^{-1}g\)。曲率已经被逆矩阵消化，理论上不用手调每个方向的步长。参数有几百万个时，Hessian 存不下，也不能每步求逆。所以默认仍是 Adam 这一类一阶方法；二阶方法用来理解「自适应步长在近似什么」，而不是拿来训练 Transformer。
+
+\section{权重衰减}
+
+\begin{definition}{\(L_2\) 正则}
+在平均损失旁边加权重的平方：
+\[
+J(W)=L(W)+\frac{\lambda}{2}\norm{W}_F^2,\qquad\lambda\ge 0.
+\]
+梯度多出一项 \(\lambda W\)。SGD 的更新变成
+\[
+W\leftarrow W-\alpha(\nabla L+\lambda W)
+=(1-\alpha\lambda)W-\alpha\nabla L.
+\]
+每一步都把 \(W\) 乘上一个小于 \(1\) 的因子，再沿数据梯度走。权重被拉向 \(0\)，函数更不容易为了个别样本把某个 \(|w|\) 撑得很大。
+\end{definition}
+
+\(L_1\) 惩罚 \(\lambda\norm{W}_1\) 的次梯度是 \(\lambda\,\mathrm{sign}(W)\)。它把小权重直接推向 \(0\)，得到稀疏；\(L_2\) 把所有权重都缩小，但通常不压成精确的 \(0\)。本章的默认是 \(L_2\)。
+
+\begin{example}[岭回归的一个数]
+\(J(w)=(w-3)^2+\lambda w^2\)。求导 \(2(w-3)+2\lambda w=0\)，得
+\[
+w=\frac{3}{1+\lambda}.
+\]
+\(\lambda=0\) 时最优是 \(3\)，刚好穿过目标。\(\lambda\) 越大，解越靠近 \(0\)，训练损失会变高，这是用训练损失换一个不那么陡的函数。
+\end{example}
+
+\begin{remark}{Adam 上的权重衰减}
+把 \(\lambda W\) 加进 \(\hat g\) 再送进 Adam，\(\lambda W\) 会被 \(v\) 一起缩放，衰减的强度随梯度大小改变。AdamW 不这么做：数据梯度仍走 Adam，权重衰减单独写成 \(W\leftarrow W-\alpha\lambda W\)。训练卷积或 Transformer 时若优化器是 Adam，应使用这种分开的衰减，而不是只在损失里加 \(\tfrac\lambda2\norm{W}^2\) 就当作已经和 SGD 等价。
+\end{remark}
+
+\section{Dropout}
+
+Dropout 在训练时随机把一部分隐藏单元乘以 \(0\)，迫使剩下的单元不能依赖某一个固定搭档。
+
+\begin{definition}{inverted dropout}
+保留概率 \(p\in(0,1]\)。对隐藏向量 \(x\) 的每个分量独立抽 \(m_i\in\{0,1\}\)，\(P(m_i=1)=p\)。训练时输出
+\[
+h_i=\frac{m_i}{p}\,x_i.
+\]
+除以 \(p\) 是为了 \(\E[h_i]=x_i\)。测试时不再抽样，直接输出 \(x\)。这样训练和测试的期望尺度一致。
+\end{definition}
+
+一次训练前向可以看成从 \(2^{H}\) 个子网络里抽了一个。测试用的是这些子网络的平均，不过并不真的把它们都跑一遍，inverted dropout 用「不再丢、也不再缩放」近似了这个平均。
+
+\begin{exercise}[计算]
+\(x=(2,0,4)\)，本次掩码 \(m=(1,0,1)\)，\(p=0.5\)。写出训练时的 \(h\)。测试时同一层对这个 \(x\) 输出什么？
+\end{exercise}
+
+\section{批归一化}
+
+前一层的权重一改，后一层看到的输入分布就跟着漂。批归一化（batch normalization）在每一层的线性变换之后、非线性之前，用当前小批量把每个特征重新拉到均值 \(0\)、方差 \(1\)，再交给可学习的缩放和平移，让网络自己决定要不要保留这步标准化。
+
+\begin{definition}{批归一化}
+一个特征在小批量里的值是 \(x_1,\ldots,x_m\)。
+\begin{align*}
+\mu&=\frac1m\sum_{i=1}^{m}x_i,\\
+\sigma^2&=\frac1m\sum_{i=1}^{m}(x_i-\mu)^2,\\
+\hat x_i&=\frac{x_i-\mu}{\sqrt{\sigma^2+\varepsilon}},\\
+y_i&=\gamma \hat x_i+\beta.
+\end{align*}
+\(\gamma\) 和 \(\beta\) 按特征学习。\(\varepsilon\) 只为了分母不为 \(0\)。卷积网络里，同一个通道在整张图、整个批量上一起算 \(\mu\) 和 \(\sigma^2\)，不按像素各算各的。
+\end{definition}
+
+\(\gamma=1\)、\(\beta=0\) 时，\(y\) 就是标准化后的 \(\hat x\)。网络如果更想要别的尺度，可以把 \(\gamma,\beta\) 学回去，因此标准化并没有把表达能力永久削掉。
+
+测试时没有「当前批量」可以依赖，否则同一张图会因同批的其他图而改变预测。训练过程中另记 \(\mu\) 和 \(\sigma^2\) 的滑动平均，测试用这组固定数字，\(\gamma,\beta\) 仍用学到的值。
+
+\(\partial J/\partial\gamma=\sum_i (\partial J/\partial y_i)\,\hat x_i\)，\(\partial J/\partial\beta=\sum_i \partial J/\partial y_i\)。再往前传时，\(\mu\) 和 \(\sigma^2\) 依赖批量里每一个 \(x_i\)，所以一个样本的梯度会经过这两个统计量碰到同批的其他样本。实现交给自动求导即可，手算时不要把 \(\mu,\sigma\) 当成常数，除非题目明确说统计量已固定。
+
+\begin{exercise}[计算]
+批量只有两个数 \(1\) 和 \(3\)，\(\varepsilon=0\)，\(\gamma=2\)，\(\beta=-1\)。求 \(\hat x\) 和 \(y\)。
+\end{exercise}
+
+\section{初始化：让每一层的方差活着}
+
+权重全 \(0\)，则同一层的每个单元算出同一个数，梯度也一样，这一层永远是一个单元。权重也不能随便从很大的均匀分布里抽：层数一多，激活会逐层爆炸，或者在 \(\operatorname{ReLU}\) 之后逐层变成 \(0\)。
+
+\begin{derivation}{Kaiming 初始化}
+考虑一个单元 \(z=\sum_{j=1}^{n} w_j x_j\)。设 \(w_j\) 与 \(x_j\) 独立、均值都是 \(0\)，各个 \(x_j\) 方差同为 \(\mathrm{Var}(x)\)，各个 \(w_j\) 方差同为 \(\mathrm{Var}(w)\)。则
+\[
+\mathrm{Var}(z)=n\,\mathrm{Var}(w)\,\mathrm{Var}(x).
+\]
+希望输出方差等于输入方差，就得 \(\mathrm{Var}(w)=1/n\)，标准差 \(1/\sqrt{n}\)。这是线性层（或 \(\tanh\) 附近）的 Xavier 初始化，\(n\) 取输入维度。
+
+\(\operatorname{ReLU}\) 会把大约一半的值变成 \(0\)。若激活在正负两侧原本对称，经过 \(\operatorname{ReLU}\) 再传给下一层时，方差大约只剩一半。要把这一半补回来，令 \(\mathrm{Var}(w)=2/n\)，也就是
+\[
+w\sim\mathcal N\Bigl(0,\,\frac{2}{n}\Bigr),
+\]
+正态的第二个参数是方差，标准差为 \(\sqrt{2/n}\)。\(n\) 是该层的输入维度。卷积层的 \(n\) 是 \(C_{\mathrm{in}}K_h K_w\)。
+\end{derivation}
+
+\begin{exercise}[计算]
+一层 \(\operatorname{ReLU}\) 全连接，输入维度 \(8\)。按 Kaiming 初始化，权重的标准差应是多少？若误用 Xavier 的 \(1/\sqrt{8}\)，标准差偏大还是偏小？
+\end{exercise}
+
+\section{训练时看哪两条曲线}
+
+参数更新是否健康，看两条曲线，不要只看最后一次的训练准确率。
+
+\begin{itemize}
+  \item 损失一开始就该处在「随机猜」的附近。\(C\) 类交叉熵随机猜大约是 \(\log C\)。一开始就远小于这个数，说明标签泄露或损失写错；一开始就是 \(\mathrm{NaN}\)，多半是学习率或初始化。
+  \item 训练损失下降、验证损失跟着下降：继续训，或容量还可以再大。
+  \item 训练损失下降、验证损失上升或两者拉开很大：过拟合。加大 \(\lambda\)、Dropout、数据增强，或增加数据。不要先把网络改小。
+  \item 两条损失都高、而且贴在一起：欠拟合。训练得更久、把模型加大、把正则放松，或检查学习率是不是太小。
+\end{itemize}
+
+学习率和 \(\lambda\) 这类超参数，随机搜索通常好过在每个维度上等距画格子：很多维度并不敏感，格子把试验次数浪费在那些维度的重复取值上，随机抽样更容易碰到真正敏感的那一维的不同数值。
+
+\section{本章小结}
+
+\begin{summary}
+\begin{itemize}
+  \item 小批量梯度无偏，方差由批量大小控制。学习率决定这一步是收敛、振荡还是发散。
+  \item softmax 交叉熵对得分的梯度是 \(p\) 减 one-hot 标签。
+  \item 动量是梯度的指数平均。梯度恒定时速度趋向 \(g/(1-\beta)\)。RMSProp 用梯度平方的平均去除梯度。
+  \item Adam 把两者合在一起，并用 \(1-\beta^{t}\) 修正从 \(0\) 出发带来的偏差。学习率常先线性预热再下降。
+  \item \(L_2\) 在 SGD 里等价于每步把权重乘 \((1-\alpha\lambda)\)。Adam 上应把衰减和自适应步长分开。
+  \item Inverted dropout 训练时用 \(m_i x_i/p\)，测试时什么都不丢。批归一化用批量统计量，测试时改用滑动平均；\(\gamma,\beta\) 把尺度学回来。
+  \item ReLU 网络的 Kaiming 标准差是 \(\sqrt{2/n}\)。全 \(0\) 初始化让同一层的单元无法区分。
+\end{itemize}
+\end{summary}

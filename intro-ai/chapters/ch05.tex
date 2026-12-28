@@ -1,0 +1,179 @@
+\chapter{循环神经网络}
+
+\begin{goals}
+\begin{itemize}
+  \item 能按输入输出是「一个」还是「一串」，判断该用 one-to-one、one-to-many、many-to-one 还是 many-to-many。
+  \item 会写共享权重的递推 \(h_t=\tanh(W_{hh}h_{t-1}+W_{xh}x_t)\)，并手算「连续两个 \(1\)」那个例子。
+  \item 能说明沿时间反向传播在做什么，截断之后隐藏状态哪些留、哪些不传梯度。
+  \item 会解释字符语言模型怎样用 softmax 抽样下一个字。
+  \item 能写出 LSTM 的四个量和细胞状态的加法更新，并指出梯度沿细胞状态乘的是遗忘门。
+\end{itemize}
+\end{goals}
+
+这一章对应课件 \texttt{Chapter4}。卷积默认一张图的大小固定，而且每个位置用的是同一套核、位置之间没有「先读到谁」的状态。序列要处理的是长度会变的一串向量：一个字、一帧、一个时间步。循环神经网络（recurrent neural network）在每一步用同一个函数更新一份内部状态。
+
+\section{四种形状}
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+形状 & 输入与输出 & 例子 \\
+\midrule
+one-to-one & 一个向量进，一个向量出 & 前几章的图像分类 \\
+one-to-many & 一个向量进，一串向量出 & 看图写一句说明 \\
+many-to-one & 一串进，一个出 & 把一整段话判成一个情感 \\
+many-to-many & 一串进，一串出 & 每个时间步都有标签，或先读完再写 \\
+\bottomrule
+\end{tabular}
+\figcaption{many-to-many 有两种接法。输入和输出等长时，每一步都产生一个 \(y_t\)，例如给每一帧打标签。输入先读完、再开始输出时，中间有一段只有状态、没有输出，例如先看完图再逐词写说明。}
+\end{center}
+
+\section{状态每步更新一次}
+
+\begin{definition}{循环层}
+设第 \(t\) 步的输入是 \(x_t\)，内部状态是 \(h_t\)。最普通的一层是
+\begin{align*}
+h_t&=\tanh\bigl(W_{hh}h_{t-1}+W_{xh}x_t+b_h\bigr),\\
+y_t&=W_{hy}h_t+b_y.
+\end{align*}
+\(W_{hh}\)、\(W_{xh}\)、\(W_{hy}\) 在所有时间步共用。\(h_0\) 通常取 \(0\)，或取一个可学习的向量。序列有多长，这个函数就套用多少次。
+\end{definition}
+
+共享权重是它和「给每个位置各训一个独立网络」的差别。模型的参数量不随序列变长而增加；变长的是计算步数。代价也在这里：第 \(1\) 步的信息要到达第 \(T\) 步，必须穿过中间 \(T-1\) 次 \(\tanh\)。
+
+\begin{center}
+\begin{tikzpicture}[node distance=3.5mm]
+  \node[block] (x1) {\(x_1\)};
+  \node[block, right=8mm of x1] (x2) {\(x_2\)};
+  \node[block, right=8mm of x2] (x3) {\(x_3\)};
+  \node[block, above=of x1] (h1) {\(h_1\)};
+  \node[block, above=of x2] (h2) {\(h_2\)};
+  \node[block, above=of x3] (h3) {\(h_3\)};
+  \node[block, above=of h1, fill=pinesoft, draw=pine] (y1) {\(y_1\)};
+  \node[block, above=of h2, fill=pinesoft, draw=pine] (y2) {\(y_2\)};
+  \node[block, above=of h3, fill=pinesoft, draw=pine] (y3) {\(y_3\)};
+  \draw[flow] (x1) -- (h1); \draw[flow] (x2) -- (h2); \draw[flow] (x3) -- (h3);
+  \draw[flow] (h1) -- (y1); \draw[flow] (h2) -- (y2); \draw[flow] (h3) -- (y3);
+  \draw[flow] (h1) -- (h2); \draw[flow] (h2) -- (h3);
+  \node[hint, left=2mm of h1] {\(h_0\)};
+  \draw[flow] ($(h1.west)+(-0.85,0)$) -- (h1.west);
+\end{tikzpicture}
+\figcaption{展开之后每一步都是同一个单元。横着的箭头传递 \(h_t\)，竖着的箭头读入 \(x_t\)、写出 \(y_t\)。many-to-one 只保留最后一个 \(y\)；one-to-many 往往只有第一步有外部输入，后面的 \(x_t\) 换成上一步生成的符号。}
+\end{center}
+
+\subsection{用手摆出来的例子：连续的 \(1\)}
+
+课件用一个三维状态说明「状态里可以记下上一步」。三个分量分别扮演当前输入、上一步的输入、以及一个恒为 \(1\) 的偏置。初始 \(h_0=(0,0,1)\)。更新用 \(\operatorname{ReLU}\) 而不是 \(\tanh\)，只是为了能手算：
+\begin{align*}
+h_t&=\operatorname{ReLU}\!\left(
+\begin{pmatrix}0&0&0\\1&0&0\\0&0&1\end{pmatrix}h_{t-1}
++
+\begin{pmatrix}x_t\\0\\0\end{pmatrix}
+\right)
+=
+\begin{pmatrix}x_t\\ h_{t-1,1}\\ 1\end{pmatrix},\\[0.3em]
+y_t&=\operatorname{ReLU}\bigl(h_{t,1}+h_{t,2}-h_{t,3}\bigr)
+=\operatorname{ReLU}(x_t+x_{t-1}-1).
+\end{align*}
+第二行把上一步的「当前」挪到「上一步」那一格，第一步的 \(x_{t-1}\) 按 \(0\) 理解。只有当前和上一步都是 \(1\) 时，\(y_t=1\)。这就是在检测连续出现的两个 \(1\)。权重是人写上去的；真正训练时，这些 \(W\) 由损失的梯度来改，人不必先知道该记哪一位。
+
+\begin{example}[序列的前四步]
+输入 \(0,1,0,1,1\)。
+\begin{center}
+\small
+\begin{tabular}{cccc}
+\toprule
+\(t\) & \(x_t\) & \(h_t\) & \(y_t\) \\
+\midrule
+1 & \(0\) & \((0,0,1)\) & \(0\) \\
+2 & \(1\) & \((1,0,1)\) & \(0\) \\
+3 & \(0\) & \((0,1,1)\) & \(0\) \\
+4 & \(1\) & \((1,0,1)\) & \(0\) \\
+5 & \(1\) & \((1,1,1)\) & \(1\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+第 \(5\) 步第一次出现相邻的两个 \(1\)，输出变成 \(1\)。再来一个 \(1\)，输出仍然是 \(1\)；一旦插入 \(0\)，输出回到 \(0\)。
+\end{example}
+
+\begin{exercise}[计算]
+接上表，第 \(6\) 步输入仍是 \(1\)。写出 \(h_6\) 和 \(y_6\)。第 \(7\) 步输入改成 \(0\)，再写出 \(h_7\) 和 \(y_7\)。
+\end{exercise}
+
+\section{沿时间把梯度传回去}
+
+把循环展开，就是一张很长的计算图，反向传播和上一章没有区别。损失若是各步损失之和，\(W_{hh}\) 在每一步都出现一次，它的梯度是各步梯度的和。这叫沿时间反向传播（backpropagation through time）。
+
+序列很长时，图也很长，既占内存，也容易让梯度在连乘里消失或爆炸。截断的做法是：前向可以一直走，反向只穿过最近的 \(k\) 步。截断点上的 \(h\) 仍然作为下一步的数值输入，但当作常数，梯度不穿过它。模型因此只能直接根据这 \(k\) 步里的错误来改权重，更早的原因要靠状态自己记到这 \(k\) 步里面。
+
+\section{字符语言模型}
+
+实用的一个例子是逐字符预测下一个字符。词表大小为 \(V\)。每一步把当前字符做成 one-hot 或查成向量，送进循环层，输出长度 \(V\) 的得分，再做 softmax，得到下一个字符的分布。训练损失是下一步真实字符的交叉熵。
+
+生成时没有「下一步的标准答案」。从当前分布里抽一个字符，把它当作再下一步的输入，如此重复。这就是抽样（sampling）。分布越尖，生成越保守；若把 softmax 之前的得分除以一个温度 \(\tau>1\)，分布变平，抽样更散。课件里的字符模型一开始会吐出乱码，损失下降之后才开始有单词的轮廓，说明状态里逐渐记下了拼写和一点句法。状态的某些维还会专管一件事，例如「现在是不是在引号里面」。这是训练之后才看出来的，不是人手写进 \(W\) 的。
+
+\begin{exercise}[计算]
+下一步只有两个字符，得分是 \((0, \log 3)\)。求 softmax 之后的两个概率。若改成除以温度 \(\tau=2\) 再做 softmax，概率是变尖还是变平？
+\end{exercise}
+
+\section{看图说话，以及把循环层叠高}
+
+图像说明是 one-to-many 或「先读后写」的 many-to-many。卷积网络先把图压成一个向量，作为循环层的初始状态，或作为第一步的输入。此后每步输出一个词的分布，并把抽到或指定的词送回下一步，直到产生结束符。训练时通常把真实的上一个词送进去，而不是模型自己刚抽的那个，这样错误不会在句子中间滚雪球；考试若问「训练和生成时上一个词从哪来」，答案就是这一句。
+
+视觉问答把两条路接在一起：卷积网络读图，循环网络读问题，两边的向量拼起来或相加，再接一个分类器选答案。本章只要记住融合发生在两条编码器之后，不必背某一篇论文的通道数。
+
+一层循环读不懂的依赖，可以再叠一层：下一层的输入不是原始 \(x_t\)，而是下一层自己的 \(h_t\)。时间仍是横轴，深度是纵轴。每一层有自己的 \(W_{hh}\) 和 \(W_{xh}\)，层与层不共享。
+
+\section{梯度为什么会消失，LSTM 怎样留一条加法}
+
+\begin{derivation}{反复经过 \(\tanh\) 的连乘}
+只看状态、略去输入。\(h_t=\tanh(W h_{t-1})\) 在 \(h_{t-1}\) 处的雅可比是
+\[
+J_t=\operatorname{diag}\bigl(\tanh'(W h_{t-1})\bigr)\,W.
+\]
+从第 \(k\) 步走到第 \(t\) 步，
+\[
+\frac{\partial h_t}{\partial h_k}=J_t J_{t-1}\cdots J_{k+1}.
+\]
+\(\tanh'(z)=1-\tanh^2(z)\) 落在 \((0,1]\) 里，状态一旦靠近 \(\pm 1\)，这一项就远小于 \(1\)。许多个小于 \(1\) 的因子乘在一起，梯度按指数变小，前面的时间步几乎得不到训练信号。若 \(W\) 的谱半径很大，同一个连乘会反过来爆炸。普通循环层因此难学「很多步以前」的依赖。
+\end{derivation}
+
+LSTM（long short-term memory）在隐藏状态旁边再放一个细胞 \(c_t\)，并且用加法更新它。四个量都由 \(h_{t-1}\) 和 \(x_t\) 算出来。\(i_t,f_t,o_t\) 经过 sigmoid，落在 \((0,1)\)，当作门；候选内容 \(g_t\) 经过 \(\tanh\)。
+\begin{align*}
+c_t&=f_t\odot c_{t-1}+i_t\odot g_t,\\
+h_t&=o_t\odot\tanh(c_t).
+\end{align*}
+\(f_t\) 是遗忘门：接近 \(1\) 就留下旧细胞，接近 \(0\) 就擦掉。\(i_t\) 是输入门：决定候选 \(g_t\) 有多少写进去。\(o_t\) 是输出门：决定细胞里的内容有多少暴露给 \(h_t\)。课件把 \(g_t\) 说成「写进去的内容」，不要把它再当成一个 sigmoid 门。
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm]
+  \node[block] (c0) {\(c_{t-1}\)};
+  \node[block, right=of c0] (mul1) {\(\odot f_t\)};
+  \node[block, right=of mul1] (add) {\(+\)};
+  \node[block, right=of add] (c1) {\(c_t\)};
+  \node[block, above=8mm of add] (g) {\(i_t\odot g_t\)};
+  \draw[flow] (c0) -- (mul1); \draw[flow] (mul1) -- (add);
+  \draw[flow] (add) -- (c1); \draw[flow] (g) -- (add);
+\end{tikzpicture}
+\figcaption{细胞状态的主路是乘法门加一次加法，没有夹在中间的 \(\tanh\)。\(\tanh\) 用在写出 \(h_t\) 的时候，以及产生候选 \(g_t\) 的时候。}
+\end{center}
+
+沿细胞往回看，直接路径是
+\[
+\frac{\partial c_t}{\partial c_{t-1}}=\operatorname{diag}(f_t)
+\]
+再加上经过门、经过 \(h\) 的间接路径。若一连很多步 \(f_t\) 都接近 \(1\)，这条直接路径的连乘接近单位阵，梯度可以穿过很长的距离。这不等于消失问题被证明消失了：遗忘门自己也可以学成接近 \(0\)，间接路径上的 \(\tanh\) 也还在。它只是让「记住」变成一个网络可以选择的加法，而不是每次都被 \(\tanh'\) 乘一次。
+
+\section{本章小结}
+
+\begin{summary}
+\begin{itemize}
+  \item 循环层用共享的 \(W\) 把变长序列折成状态更新。四种形状差在输入和输出各有几步。
+  \item 展开之后就是普通计算图。沿时间反向传播把每一步对 \(W\) 的梯度加起来；截断时数值上的 \(h\) 继续往前，梯度在截断点停住。
+  \item 字符模型每步对词表做 softmax，生成时从分布里抽样再送回下一步。看图说话用卷积向量启动这套生成。
+  \item 普通循环的梯度是一串雅可比的积，\(\tanh'\) 容易把它乘没。LSTM 的细胞用 \(c_t=f_t\odot c_{t-1}+i_t\odot g_t\)，直接路径只乘遗忘门。
+\end{itemize}
+\end{summary}
+
+下一章不再把过去全部塞进一个固定长度的 \(h_t\)。注意力允许解码的每一步直接去看输入序列里相关的位置；Transformer 则把循环本身换成注意力。

@@ -1,0 +1,525 @@
+\chapter{机器学习基础}
+
+\begin{goals}
+\begin{itemize}
+  \item 分得清监督学习、无监督学习、强化学习各自手里有什么、缺什么。
+  \item 会用欧氏距离做 \(1\)-近邻和 \(k\)-近邻，并说清特征缩放为什么会改结果。
+  \item 会手算感知机的一次更新，知道数据线性可分时它为什么会停。
+  \item 会写 \(0\)-\(1\) 损失、\(L_1\) 损失、\(L_2\) 损失，并能从 \(L_2\) 推出带截距的一元直线。
+  \item 能解释过拟合、正则系数和验证集各在防什么。
+  \item 能把 \(k\)-means 的两步写成对同一个目标的下降。
+\end{itemize}
+\end{goals}
+
+这一章对应课件 \texttt{chapter1}。课件来自 Harvard CS50 的人工智能导论，页数不多，但后面所有网络都站在这几句话上：学习是在找一个函数；函数好不好要有损失；只在见过的点上损失很低，不算学好了。
+
+\section{三种问法}
+
+拿到一批数据，先问自己：每个样本旁边有没有人给过正确答案。
+
+\begin{definition}{三种学习问题}
+设样本是 \(x\)，答案是 \(y\)。
+\begin{itemize}
+  \item \textbf{监督学习}（supervised learning）：训练集是配对 \((x,y)\)。要学的是 \(x\mapsto y\)。
+  \item \textbf{无监督学习}（unsupervised learning）：只有 \(x\)，没有 \(y\)。要找的是数据自己的结构，例如分组。
+  \item \textbf{强化学习}（reinforcement learning）：没有现成的 \((x,y)\)。智能体在环境里做动作，环境回一个奖励，要学的是怎样行动才能把奖励积累起来。
+\end{itemize}
+\end{definition}
+
+课件把强化学习只放在全景的最后一页，用来占住第三种问题，后面各章不再讲策略梯度或动态规划。复习时记住它和前两种的差别就够：监督给的是「这一步的标准答案」，强化给的是「这一串行动最后好不好」。
+
+这门课的主线是监督学习，从本章的直线和近邻，走到神经网络、卷积、序列、Transformer，再走到生成模型和会调用工具的智能体。无监督会以两种面貌回来：本章的 \(k\)-means，以及后面用没有人工标签的数据做预训练。
+
+\section{监督学习在学什么}
+
+\begin{definition}{假设}
+训练集是 \(\{(x^{(i)}, y^{(i)})\}_{i=1}^{n}\)。假设（hypothesis）是一个函数 \(h\)，读入 \(x\)，给出对 \(y\) 的预测。学习就是在一组允许的函数里挑一个 \(h\)。
+\end{definition}
+
+\(x\) 可以是两个数，也可以是一张图、一句话。本章先用两个数，把机制算清楚。后面只是把 \(x\) 换成更复杂的对象，挑选 \(h\) 的原则不变。
+
+课件里的贯穿例子是：用相对湿度和海平面气压预测某一天有没有下雨。下面换一组便于手算的数，问题是同一个。
+
+\begin{center}
+\small
+\begin{tabular}{cccc}
+\toprule
+日期 & 相对湿度 \(x_1\) & 气压 \(x_2\)（hPa） & 是否下雨 \(y\) \\
+\midrule
+1 & 92 & 1001 & 下雨 \\
+2 & 48 & 1016 & 不下雨 \\
+3 & 77 & 1028 & 不下雨 \\
+4 & 68 & 986 & 下雨 \\
+5 & 88 & 978 & 下雨 \\
+6 & 55 & 1022 & 不下雨 \\
+\bottomrule
+\end{tabular}
+\figcaption{六天的天气。要学的是 \(h(x_1,x_2)\)，输出「下雨」或「不下雨」。}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.78\textwidth,
+  height=6.6cm,
+  xlabel={相对湿度（\%）},
+  ylabel={气压（hPa）},
+  xmin=40, xmax=105,
+  ymin=968, ymax=1042,
+  legend style={font=\small, at={(0.03,0.03)}, anchor=south west},
+  tick label style={font=\small},
+  label style={font=\small},
+  grid=both,
+  grid style={gray!25},
+  axis line style={ink!70}
+]
+\addplot[only marks, mark=*, mark size=2.4pt, draw=accent, fill=accent]
+  coordinates {(92,1001) (68,986) (88,978)};
+\addlegendentry{下雨}
+\addplot[only marks, mark=*, mark size=2.4pt, draw=exam, fill=exam]
+  coordinates {(48,1016) (77,1028) (55,1022)};
+\addlegendentry{不下雨}
+\addplot[only marks, mark=diamond*, mark size=3.2pt, draw=amber, fill=amber]
+  coordinates {(80,990)};
+\addlegendentry{待预测}
+\end{axis}
+\end{tikzpicture}
+\figcaption{横轴湿度，纵轴气压。菱形是还没有标签的一天：湿度 \(80\%\)，气压 \(990\,\mathrm{hPa}\)。}
+\end{center}
+
+图上已经能看出一点结构：下雨的三天更靠下，气压偏低。学习算法要做的，就是把这种「看出来」变成一条可以重复执行的规则。
+
+输出若是离散的类别，问题叫\textbf{分类}（classification）。输出若是连续的数，问题叫\textbf{回归}（regression）。同一套「找函数」的说法两边都用，损失的写法不同。
+
+\section{最近邻}
+
+最不做归纳的分类器，是把训练集原样留下。来了一个新的 \(x\)，就在旧点里找最像的。
+
+\begin{definition}{最近邻分类}
+记 \(d(u,v)\) 为距离。\(1\)-近邻把 \(x\) 判成离它最近的训练点的类别。\(k\)-近邻（\(k\)-nearest neighbors）找出最近的 \(k\) 个训练点，取里面出现次数最多的类别。
+\end{definition}
+
+本章的距离用欧氏距离。两点 \((a_1,a_2)\) 与 \((b_1,b_2)\) 的距离是
+\[
+d=\sqrt{(a_1-b_1)^2+(a_2-b_2)^2}.
+\]
+比较远近时，根号是单调的，只比平方和即可。
+
+\begin{example}[用六天的数据预测菱形那一天]
+待预测点 \(q=(80,990)\)。六个训练点的平方距离如下。
+
+\begin{center}
+\small
+\begin{tabular}{cccc}
+\toprule
+日期 & 类别 & \((x_1-80)^2+(x_2-990)^2\) & 距离 \\
+\midrule
+4 & 下雨 & \(12^2+(-4)^2=160\) & \(\sqrt{160}\approx 12.6\) \\
+5 & 下雨 & \((-8)^2+(-12)^2=208\) & \(\sqrt{208}\approx 14.4\) \\
+1 & 下雨 & \((-12)^2+11^2=265\) & \(\sqrt{265}\approx 16.3\) \\
+3 & 不下雨 & \((-3)^2+38^2=1453\) & \(\approx 38.1\) \\
+6 & 不下雨 & \((-25)^2+32^2=1649\) & \(\approx 40.6\) \\
+2 & 不下雨 & \((-32)^2+26^2=1700\) & \(\approx 41.2\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+最近的一个点是第 4 天，类别是下雨，所以 \(1\)-近邻预测下雨。最近的三个点是第 4、5、1 天，全是下雨，所以 \(3\)-近邻也预测下雨。
+\end{example}
+
+\(k\) 是人先选定的，不是从数据里解出来的。\(k=1\) 会把训练集里的噪声也当真。\(k\) 很大时，预测被远处的多数类拖走，边界变钝。\(k\) 取偶数还可能打成平局，所以分类里常用奇数。
+
+\begin{center}
+\begin{tikzpicture}[scale=0.92]
+  % k = 1：边界贴着单个点拐来拐去
+  \begin{scope}
+    \fill[pine!18] (0,0) rectangle (2.15,1.7);
+    \fill[exam!16] (2.15,0) rectangle (4.3,1.7);
+    \fill[pine!18] (0,1.7) rectangle (1.35,3.4);
+    \fill[exam!16] (1.35,1.7) rectangle (4.3,3.4);
+    \draw[rule] (0,0) rectangle (4.3,3.4);
+    \draw[rule] (2.15,0) -- (2.15,1.7) -- (1.35,1.7) -- (1.35,3.4);
+    \fill[accent] (0.7,0.7) circle (1.8pt);
+    \fill[accent] (1.55,2.55) circle (1.8pt);
+    \fill[exam] (3.15,0.75) circle (1.8pt);
+    \fill[exam] (2.7,2.6) circle (1.8pt);
+    \node[font=\small] at (2.15,-0.38) {\(k=1\)：每一点都把自己周围划走};
+  \end{scope}
+  % k 较大：同一批点，边界更平
+  \begin{scope}[xshift=5.5cm]
+    \fill[pine!18] (0,0) -- (2.05,0) -- (2.35,3.4) -- (0,3.4) -- cycle;
+    \fill[exam!16] (2.05,0) -- (4.3,0) -- (4.3,3.4) -- (2.35,3.4) -- cycle;
+    \draw[rule] (0,0) rectangle (4.3,3.4);
+    \draw[accent!70, line width=0.8pt] (2.05,0) -- (2.35,3.4);
+    \fill[accent] (0.7,0.7) circle (1.8pt);
+    \fill[accent] (1.55,2.55) circle (1.8pt);
+    \fill[exam] (3.15,0.75) circle (1.8pt);
+    \fill[exam] (2.7,2.6) circle (1.8pt);
+    \node[font=\small] at (2.15,-0.38) {\(k\) 增大：零碎的小块被抹平};
+  \end{scope}
+\end{tikzpicture}
+\figcaption{同一批点。\(k=1\) 时类别区域跟着单个训练点走，边界碎；\(k\) 变大后，要在更多邻居里占多数才改判，小块消失。图是示意图，不是某一次计算的精确 Voronoi 图。}
+\end{center}
+
+\begin{remark}{量纲会改邻居}
+欧氏距离直接减数值。若气压改用 Pa，差值放大 \(100\) 倍，湿度的差别几乎不再影响排序。预测前应让每个特征处在相近的数值范围，例如减去均值再除以标准差。上一道例题里湿度和气压的差值都是十几、几十，所以没缩放也还说得通；这是数据碰巧，不是规则。
+\end{remark}
+
+最近邻几乎没有「训练」：它不压缩出一组参数，预测时要翻遍训练集。样本一多就慢，特征一多，点与点的距离会挤在一起，最近和最远不再分明。这两件事是它在这门课里当起点、而不当最终模型的原因。
+
+\begin{exercise}[计算]
+仍用上面六天的数据。新的一天是湿度 \(70\)、气压 \(1020\)。求 \(1\)-近邻和 \(3\)-近邻的预测。平票时本题不会出现；若出现，请先停下来说明你打算用什么规则，而不是默默选一个。
+\end{exercise}
+
+\section{线性分类器与感知机}
+
+最近邻记住全部旧点。另一条路是只记住少数几个数，用它们画一条边界。
+
+先看二维里的一条直线规则。给湿度、气压各一个权重，再给一个偏置：
+\[
+h(x)=
+\begin{cases}
+1, & w_0+w_1 x_1+w_2 x_2\ge 0,\\
+0, & \text{否则}.
+\end{cases}
+\]
+约定 \(1\) 表示下雨，\(0\) 表示不下雨。把常数 \(1\) 也看成一个输入，记
+\[
+x=(1,x_1,x_2),\qquad w=(w_0,w_1,w_2),
+\]
+规则就收成一句话：\(w\cdot x\ge 0\) 则输出 \(1\)。\(w\cdot x=0\) 是边界，它是一条直线；特征再多，边界是一张超平面。
+
+\begin{center}
+\begin{tikzpicture}[node distance=9mm]
+  \node[neuron] (b) {\(1\)};
+  \node[neuron, below=of b] (x1) {\(x_1\)};
+  \node[neuron, below=of x1] (x2) {\(x_2\)};
+  \node[neuron, right=2.8cm of x1, fill=accent, text=white, minimum size=9mm] (h) {\(h\)};
+  \draw[flow] (b) -- node[hint, above, pos=0.55] {\(w_0\)} (h);
+  \draw[flow] (x1) -- node[hint, above, pos=0.55] {\(w_1\)} (h);
+  \draw[flow] (x2) -- node[hint, above, pos=0.55] {\(w_2\)} (h);
+  \node[block, right=1.15cm of h] {\(w\cdot x\ge 0\) ?};
+\end{tikzpicture}
+\figcaption{线性分类器只存权重。输出是加权和再过一道阈值，还不是后面章节里的多层网络。}
+\end{center}
+
+权重不会自己出现。感知机（perceptron）用一条很短的规则去改它们。
+
+\begin{definition}{感知机更新}
+学习率 \(\alpha>0\)。遇到样本 \((x,y)\)，\(y\in\{0,1\}\)，先用当前的 \(w\) 算出 \(h_w(x)\)，再对每个分量
+\[
+w_i \leftarrow w_i+\alpha\bigl(y-h_w(x)\bigr)\, x_i.
+\]
+\end{definition}
+
+\(y-h_w(x)\) 只有三种可能。预测对了，它是 \(0\)，权重不动。预测成 \(0\) 而标签是 \(1\)，它是 \(+1\)，权重加上 \(\alpha x\)，直线往这个点所在的一侧让。预测成 \(1\) 而标签是 \(0\)，它是 \(-1\)，权重减去 \(\alpha x\)。
+
+\begin{example}[三次更新]
+特征已经是 \(x=(1,x_1,x_2)\)，\(\alpha=1\)，初始 \(w=(0,0,0)\)。约定加权和等于 \(0\) 时输出 \(1\)。三个样本是
+\[
+(x,y):\quad
+\bigl((1,2,1),\,1\bigr),\;
+\bigl((1,0,2),\,0\bigr),\;
+\bigl((1,2,0),\,1\bigr).
+\]
+
+\begin{enumerate}
+  \item 第一个点 \(w\cdot x=0\)，输出 \(1\)，与标签相同，\(w\) 仍为 \((0,0,0)\)。
+  \item 第二个点同样得到输出 \(1\)，标签却是 \(0\)。
+  \[
+  w\leftarrow (0,0,0)+(0-1)\,(1,0,2)=(-1,0,-2).
+  \]
+  \item 第三个点 \(w\cdot x=-1<0\)，输出 \(0\)，标签是 \(1\)。
+  \[
+  w\leftarrow (-1,0,-2)+(1,2,0)=(0,2,-2).
+  \]
+\end{enumerate}
+
+再用这三个点检查：\((1,2,1)\) 的加权和是 \(2\)，\((1,0,2)\) 是 \(-4\)，\((1,2,0)\) 是 \(4\)。输出分别是 \(1,0,1\)，全部正确。边界 \(2x_1-2x_2=0\) 就是 \(x_1=x_2\)。
+\end{example}
+
+\begin{exercise}[计算]
+接上例，把初始权重改成 \(w=(1,0,0)\)，学习率仍是 \(1\)，只看第二个样本 \(((1,0,2),0)\)。写出更新后的 \(w\)，并计算更新后这个样本的加权和。
+\end{exercise}
+
+\subsection{它什么时候会停}
+
+数据若能被一张超平面完全分开，感知机会在有限次犯错后停住，之后权重不再变。数据若本身缠在一起，分错的点一直存在，这条规则会不停地改 \(w\)。
+
+课件的更新用 \(\{0,1\}\) 标签。收敛证明用 \(\{\pm 1\}\) 更短，两套写法表示的是同一种「分错了就把该点的方向加进权重」。\(\pm 1\) 版本的规则是：若 \(y\,(w\cdot x)\le 0\)，则 \(w\leftarrow w+yx\)。这里把学习率收进 \(x\) 的尺度里，相当于 \(\alpha=1\)。
+
+\begin{derivation}{线性可分时，犯错次数有上界}
+设每个样本满足 \(\norm{x}\le R\)。存在单位向量 \(w^\star\) 和间隔 \(\gamma>0\)，使得每个样本都有 \(y\,(w^\star\cdot x)\ge\gamma\)。从 \(w=0\) 出发，记 \(w^{(k)}\) 为第 \(k\) 次犯错之后的权重。
+
+对齐到正确方向的那一侧在变长：
+\begin{align*}
+w^{(k)}\cdot w^\star
+&= w^{(k-1)}\cdot w^\star + y\,(x\cdot w^\star)
+\ge w^{(k-1)}\cdot w^\star+\gamma.
+\end{align*}
+累加得 \(w^{(k)}\cdot w^\star\ge k\gamma\)。
+
+权重的长度又不能涨得更快。犯错时 \(y\,(w\cdot x)\le 0\)，所以
+\begin{align*}
+\norm{w^{(k)}}^2
+&= \norm{w^{(k-1)}}^2 + 2y\,(w^{(k-1)}\cdot x) + \norm{x}^2
+\le \norm{w^{(k-1)}}^2 + R^2.
+\end{align*}
+因而 \(\norm{w^{(k)}}^2\le k R^2\)。
+
+柯西不等式给出 \((w^{(k)}\cdot w^\star)^2\le \norm{w^{(k)}}^2\norm{w^\star}^2\)。代入上面两截，
+\[
+(k\gamma)^2 \le k R^2,
+\]
+所以犯错次数 \(k\le R^2/\gamma^2\)。
+\end{derivation}
+
+证明里的 \(\gamma\) 是「离边界最近的点还有多远」。间隔越窄，允许的犯错次数越多，这和作图的感觉一致。证明不负责告诉你 \(w\) 是间隔最大的那条线。间隔最大是另一条标准，下面单独说。
+
+\subsection{最大间隔}
+
+许多条直线都能把同一组可分的点分开。最大间隔分离器（maximum margin separator）要求边界到最近样本的距离最大。直观上，线不要贴着某一个点擦过去，要留出两边都还宽的一条带。
+
+\begin{center}
+\begin{tikzpicture}[scale=1.05]
+  \draw[accent, line width=0.9pt] (-0.2,0) -- (4.6,2.3);
+  \draw[accent!45, dashed] (-0.2,0.55) -- (4.6,2.85);
+  \draw[accent!45, dashed] (-0.2,-0.55) -- (4.6,1.75);
+  \fill[accent] (0.7,1.35) circle (1.7pt) (1.6,1.7) circle (1.7pt) (2.5,2.15) circle (1.7pt);
+  \fill[exam] (1.1,0.15) circle (1.7pt) (2.2,0.55) circle (1.7pt) (3.3,0.85) circle (1.7pt);
+  \draw[amber, line width=0.7pt, {Stealth}-{Stealth}] (2.55,1.55) -- (2.55,0.95);
+  \node[hint, right] at (2.6,1.25) {间隔};
+  \node[hint] at (4.55,2.55) {也能分开，但贴得更近的线更差};
+\end{tikzpicture}
+\figcaption{实线两侧的虚线碰到最近的样本。两条虚线之间的宽度就是间隔。感知机只保证最终分开，不保证这条宽度最大。}
+\end{center}
+
+本章停在这个几何要求上。把「宽度最大」写成优化问题，是支持向量机要做的事；这门课的课件没有把它展开成对偶问题。复习时能说出「可分的线很多，最大间隔是在选离样本最远的那条」即可。
+
+\section{从硬阈值到软阈值}
+
+\(w\cdot x\ge 0\) 这道坎是硬的：坎左边输出 \(0\)，右边输出 \(1\)，坎上的斜率几乎处处是 \(0\)，在坎的位置又跳一下。下一章要用导数把错误传回去，这种函数传不走信息。
+
+把硬坎换成一条光滑的斜坡，输出就落在 \((0,1)\) 里，可以当成「模型有多倾向于类别 \(1\)」。常用的斜坡是 logistic 函数
+\[
+\sigma(z)=\frac{1}{1+e^{-z}},\qquad z=w\cdot x.
+\]
+\(z\) 很大时 \(\sigma(z)\) 接近 \(1\)，\(z\) 很小（很负）时接近 \(0\)，\(z=0\) 时正好是 \(1/2\)。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.86\textwidth,
+  height=5.3cm,
+  xlabel={\(z=w\cdot x\)},
+  ylabel={输出},
+  xmin=-5, xmax=5,
+  ymin=-0.08, ymax=1.12,
+  legend style={font=\small, at={(0.03,0.97)}, anchor=north west},
+  tick label style={font=\small},
+  label style={font=\small},
+  axis lines=left,
+  xtick={-4,-2,0,2,4},
+  ytick={0,0.5,1}
+]
+\addplot[exam, line width=1pt] coordinates {(-5,0) (0,0) (0,1) (5,1)};
+\addlegendentry{硬阈值}
+\addplot[accent, line width=1.05pt, domain=-5:5, samples=80] {1/(1+exp(-x))};
+\addlegendentry{\(\sigma(z)\)}
+\end{axis}
+\end{tikzpicture}
+\figcaption{硬阈值在 \(0\) 处断开。\(\sigma\) 在同一处最陡，两侧趋于平缓，整条曲线都可以求导。}
+\end{center}
+
+\(\sigma\) 的导数留到反向传播那一章再算。这里只要建立一个预期：分类的最后一层常常不是直接输出 \(0/1\)，而是输出一个介于两者之间的数；训练时惩罚的是这个数和标签的差别。
+
+\section{回归与损失}
+
+输出改成实数，阈值就没有意义了。假设变成
+\[
+h_w(x)=w_0+w_1 x
+\]
+这种连续函数。课件用广告投入预测销售额，强调的是同一件事：先选定 \(h\) 的形状，再用一个损失（loss）衡量它有多差。
+
+\begin{definition}{三种损失}
+\(a\) 是真实值，\(p\) 是预测值。
+\begin{align*}
+L_{0\text{-}1}(a,p)&=
+\begin{cases}
+0, & a=p,\\
+1, & a\neq p.
+\end{cases}\\[0.3em]
+L_1(a,p)&=\abs{a-p},\\
+L_2(a,p)&=(a-p)^2.
+\end{align*}
+\end{definition}
+
+\(0\)-\(1\) 损失只适合类别：对了就是 \(0\)，错了就是 \(1\)，错多错少没有区别，也不能对 \(w\) 求导。回归里看 \(L_1\) 和 \(L_2\)。\(L_2\) 把大误差放得更大，一个离群点就能把直线拽走；\(L_1\) 对大误差只按距离线性惩罚，更不情愿追那个离群点。
+
+\begin{example}[同一个误差，两种惩罚]
+真实值是 \(3\)。预测 \(4\) 时，\(L_1=1\)，\(L_2=1\)。预测 \(6\) 时，\(L_1=3\)，\(L_2=9\)。误差变成 \(3\) 倍，\(L_1\) 变成 \(3\) 倍，\(L_2\) 变成 \(9\) 倍。
+\end{example}
+
+训练集上的总损失把每个样本加起来。对 \(L_2\) 和一元直线，这个和可以真正求最小值，不必靠试。
+
+\begin{derivation}{一元线性回归的正规方程}
+设样本 \((x_i,y_i)\)，\(i=1,\ldots,n\)，假设 \(h(x)=w_0+w_1 x\)。总损失
+\[
+L(w_0,w_1)=\sum_{i=1}^{n}(w_0+w_1 x_i-y_i)^2.
+\]
+对 \(w_0\) 求导，并令导数为 \(0\)：
+\begin{align*}
+\frac{\partial L}{\partial w_0}
+&= 2\sum_{i=1}^{n}(w_0+w_1 x_i-y_i)=0 \\
+&\Longrightarrow
+n w_0 + w_1\sum_{i=1}^{n} x_i = \sum_{i=1}^{n} y_i.
+\end{align*}
+对 \(w_1\) 求导：
+\begin{align*}
+\frac{\partial L}{\partial w_1}
+&= 2\sum_{i=1}^{n}(w_0+w_1 x_i-y_i)\,x_i=0 \\
+&\Longrightarrow
+w_0\sum_{i=1}^{n} x_i + w_1\sum_{i=1}^{n} x_i^2 = \sum_{i=1}^{n} x_i y_i.
+\end{align*}
+两个一次式就是这一模型的正规方程。带截距时，第一条等价于「残差之和为 \(0\)」。
+\end{derivation}
+
+\begin{example}[三个点解出一条直线]
+数据 \((x,y)\)：\((1,1)\)，\((2,2)\)，\((3,2)\)。于是
+\[
+n=3,\quad
+\sum x_i=6,\quad
+\sum y_i=5,\quad
+\sum x_i^2=14,\quad
+\sum x_i y_i=1+4+6=11.
+\]
+正规方程是
+\begin{align*}
+3w_0+6w_1&=5,\\
+6w_0+14w_1&=11.
+\end{align*}
+第一式乘 \(2\) 再与第二式相减：\(2w_1=1\)，故 \(w_1=\tfrac12\)。代回得 \(3w_0+3=5\)，\(w_0=\tfrac23\)。
+
+直线是 \(h(x)=\tfrac23+\tfrac12 x\)。三个预测值是 \(\tfrac76\)、\(\tfrac53\)、\(\tfrac{13}{6}\)，残差是 \(-\tfrac16\)、\(\tfrac13\)、\(-\tfrac16\)，和为 \(0\)。总 \(L_2\) 损失是
+\[
+\left(\frac16\right)^2+\left(\frac13\right)^2+\left(\frac16\right)^2=\frac16.
+\]
+\end{example}
+
+\begin{exercise}[计算]
+数据改成 \((1,1)\)、\((2,3)\)。仍用 \(h(x)=w_0+w_1 x\) 和 \(L_2\)。写出正规方程并求解。再用你得到的直线计算两点上的总 \(L_2\)。
+\end{exercise}
+
+\section{过拟合、正则与验证}
+
+\begin{definition}{过拟合}
+一个假设在训练用的那些点上损失很低，换一批从同一问题里来的新点却明显变差，就称它过拟合（overfitting）。它记住的是这批样本的偶然起伏，不是输入和输出之间还稳定的那部分关系。
+\end{definition}
+
+模型越灵活，训练损失越容易被压低。灵活的代价是新数据上的损失先降后升。复习时把这两条曲线分开画，不要只报训练分数。
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.84\textwidth,
+  height=5.6cm,
+  xlabel={模型容量（允许的函数更灵活）},
+  ylabel={误差},
+  xmin=0.6, xmax=8.4,
+  ymin=0, ymax=3.2,
+  xtick=\empty,
+  ytick=\empty,
+  legend style={font=\small, at={(0.03,0.97)}, anchor=north west},
+  label style={font=\small},
+  axis lines=left,
+  clip=false
+]
+\addplot[accent, line width=1.05pt, domain=1:8, samples=50] {1.7/x + 0.12};
+\addlegendentry{训练误差}
+\addplot[exam, line width=1.05pt, domain=1:8, samples=50] {1.7/x + 0.055*x + 0.15};
+\addlegendentry{新数据上的误差}
+\draw[amber, dashed] (axis cs:3.55,0) -- (axis cs:3.55,2.6);
+\node[hint, anchor=south] at (axis cs:3.55,2.62) {训练还在降，新数据已变差};
+\end{axis}
+\end{tikzpicture}
+\figcaption{左边容量不够，两条曲线都高，这是欠拟合。右边训练误差继续下降，新数据误差回升，多出来的那一段就是过拟合。}
+\end{center}
+
+只惩罚「和标签差得远」会鼓励模型用尽全部容量。正则（regularization）在损失旁边加一项复杂度：
+\[
+\mathrm{cost}(h)=\mathrm{loss}(h)+\lambda\,\mathrm{complexity}(h),\qquad \lambda\ge 0.
+\]
+\(\lambda=0\) 时又退回原来的损失。\(\lambda\) 大，优化更在意把 \(h\) 留在简单的那一侧，哪怕训练损失因此高一点。线性模型里，复杂度经常取权重大小，例如所有 \(w_j^2\) 之和；具体哪一种惩罚放在优化那一章，和权重衰减一起算。
+
+\(\lambda\) 本身不能在训练集上挑。谁都能通过把模型变复杂来降低训练损失，用训练损失挑选复杂度，选出来的一定偏复杂。
+
+\begin{definition}{留出与 \(k\) 折}
+留出法（holdout）把数据切成训练集和测试集：只在训练集上确定 \(h\)，只在测试集上报告效果。若还要挑选 \(k\)、\(\lambda\) 这类选项，应再留出一块验证集，测试集等到最后再碰。
+
+\(k\) 折交叉验证把数据分成 \(k\) 份。轮流把其中一份当测试、其余当训练，做 \(k\) 次，再把 \(k\) 次的误差合起来看。\(k=n\) 时每份只有一个样本，称为留一法。
+\end{definition}
+
+测试集的意义是模拟「将来才会见到的点」。用它调过参数之后，它就不再是将来，那个数字会偏乐观。这是本章在流程上最值得记住的一句。
+
+\begin{exercise}[概念]
+某人在全部数据上试了 \(k=1,3,5,11\)，挑出训练误差最低的 \(k\)，再把这个误差写进报告，称为模型的准确率。指出这里面两件不同的错事。
+\end{exercise}
+
+\section{\texorpdfstring{\(k\)-means}{k-means} 聚类}
+
+没有标签时，「预测类别」这句话没有着落。聚类问的是另一句：这些点能不能分成几团，团内紧、团间松。
+
+\begin{definition}{\(k\)-means}
+事先指定团数 \(k\)。每个团有一个中心 \(\mu_1,\ldots,\mu_k\)。\(k\)-means 反复做两步：把每个点分给离它最近的中心；再把每个中心移到本团各点的平均位置。
+\end{definition}
+
+两步都在降同一个目标。设 \(c(i)\) 是点 \(i\) 被分到的团，
+\[
+J=\sum_{i=1}^{n}\norm{x^{(i)}-\mu_{c(i)}}^2.
+\]
+
+\begin{derivation}{两步都不会让 \(J\) 变大}
+中心暂时不动。每个点的项 \(\norm{x^{(i)}-\mu_c}^2\) 只依赖自己的归属。把它改派到最近的中心，这一项下降或不变，其他点不受影响，所以 \(J\) 不升。
+
+归属暂时不动。第 \(c\) 团的贡献是 \(\sum_{i:c(i)=c}\norm{x^{(i)}-\mu_c}^2\)。对 \(\mu_c\) 求导并令其为 \(0\)：
+\[
+\sum_{i:c(i)=c} 2\bigl(\mu_c-x^{(i)}\bigr)=0
+\Longrightarrow
+\mu_c=\frac{1}{n_c}\sum_{i:c(i)=c} x^{(i)}.
+\]
+均值是这一小块平方和的最小值。各团分开优化，\(J\) 又不升。
+
+归属只有有限种。\(J\) 一步步下降，又有下界 \(0\)，所以算法会停。停住只说明两步都再也降不动，不说明这是全局最小。换一套初始中心，可能停在另一个 \(J\)。
+\end{derivation}
+
+\begin{example}[一维、两组、一次就稳定]
+点是 \(1,2,10,12\)。初始中心取 \(1\) 和 \(10\)。
+
+第一次分派：\(1\) 和 \(2\) 离 \(1\) 更近，\(10\) 和 \(12\) 离 \(10\) 更近。新的中心是
+\[
+\mu_1=\frac{1+2}{2}=1.5,\qquad \mu_2=\frac{10+12}{2}=11.
+\]
+再分派一次，四个点的归属不变，中心也不再动。\(J=(1-1.5)^2+(2-1.5)^2+(10-11)^2+(12-11)^2=2.5\)。
+\end{example}
+
+若初始时两个中心都落在左边两个点附近，右边那一团会被错误地并进来，或者某一个中心失去全部点。空团没有平均值，实现时要单独约定把中心重新放去哪里。复习时记住：\(k\) 要事先给定，结果依赖初始中心，目标保证的是下降，不是全局最优。
+
+\begin{exercise}[计算]
+点仍是 \(1,2,10,12\)。初始中心改成 \(2\) 和 \(12\)。做完第一次分派和第一次更新，写出新的两个中心。它们和上例的停点是否相同？
+\end{exercise}
+
+\section{本章小结}
+
+\begin{summary}
+\begin{itemize}
+  \item 监督、无监督、强化的差别在于反馈是配对标签、什么都没有，还是延迟的奖励。
+  \item \(k\)-近邻靠存储和距离；线性分类器靠 \(w\cdot x\) 的符号；感知机只在分错时按 \(\alpha(y-h)x\) 改权重。
+  \item 线性可分时感知机的犯错次数有上界。它不自动给出最大间隔。
+  \item 硬阈值不便求导，\(\sigma(w\cdot x)\) 是后文要用的软阈值。
+  \item \(L_2\) 对一元直线可以手算出正规方程。带截距时残差和为 \(0\)。
+  \item 训练误差下降不等于学好了。\(\lambda\) 惩罚复杂度，验证集用来选 \(\lambda\) 和 \(k\)，测试集留到最后。
+  \item \(k\)-means 的分派和求均值都在降团内平方和，停点依赖初始化。
+\end{itemize}
+\end{summary}
+
+下一章把「一层阈值」换成多层网络。权重会变多，不能再靠分错一个点就手改，而要有系统地计算损失对每一个权重的导数。感知机更新和 \(L_2\) 的求导，就是那套计算的两个特例。

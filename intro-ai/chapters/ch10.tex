@@ -1,0 +1,93 @@
+\chapter{GAN 与变分自编码器}
+
+\begin{goals}
+\begin{itemize}
+  \item 会用逆变换从一个均匀随机数抽出指定分布的样本，并写出 Box--Muller。
+  \item 会写 GAN 的极小极大目标，并说明生成器为什么常常改用 \(-\log D(G(z))\)。
+  \item 会从 Jensen 不等式推出 ELBO，并写出对角高斯对标准正态的 KL 闭式。
+\end{itemize}
+\end{goals}
+
+这一章对应课件 \texttt{Chapter9}。前面的模型大多把 \(x\) 映射到标签。生成模型反过来：希望从一个简单的噪声画出一张像数据的样本。要做到这一点，先得会从已知分布里抽样。
+
+\section{从均匀随机数到正态}
+
+设 \(F\) 是目标分布的累积分布函数，严格递增，因而有反函数。若 \(U\sim\mathrm{Unif}(0,1)\)，则 \(F^{-1}(U)\) 的分布就是 \(F\)。这是逆变换抽样。指数分布 \(F(x)=1-e^{-\lambda x}\)（\(x\ge 0\)）的反函数是 \(F^{-1}(u)=-\frac1\lambda\log(1-u)\)。
+
+标准正态的 \(F^{-1}\) 没有初等表达式。Box--Muller 用两个独立的均匀数一次造出两个独立的标准正态：
+\begin{align*}
+Z_0&=\sqrt{-2\ln U_1}\,\cos(2\pi U_2),\\
+Z_1&=\sqrt{-2\ln U_1}\,\sin(2\pi U_2).
+\end{align*}
+多维标准正态是把这个步骤在每个坐标上各做一次。若还要协方差 \(\Sigma=AA^\top\)，先抽 \(z\sim\mathcal N(0,I)\)，再输出 \(\mu+Az\)。后面的 GAN、VAE 和扩散模型，噪声源都是这一步。
+
+\section{生成对抗网络}
+
+生成器 \(G\) 把 \(z\sim p(z)\)（通常是标准正态）映射成样本 \(G(z)\)。判别器 \(D(x)\) 输出「\(x\) 来自真实数据」的概率。双方的目标是
+\[
+\min_G\max_D\;
+\E_{x\sim p_{\mathrm{data}}}[\log D(x)]
++\E_{z\sim p(z)}[\log\bigl(1-D(G(z))\bigr)].
+\]
+\(D\) 固定时，前一项鼓励它把真样本判高，后一项鼓励它把假样本判低。\(G\) 固定时反过来，它希望 \(D(G(z))\) 接近 \(1\)。
+
+\begin{remark}{不饱和的生成器损失}
+\(D\) 很强时，\(D(G(z))\) 接近 \(0\)，\(\log(1-D(G(z)))\) 的梯度也接近 \(0\)，生成器得不到更新信号。训练里常让生成器改为最大化 \(\log D(G(z))\)，也就是最小化 \(-\log D(G(z))\)。判别器仍用原来的两项。这不改变「要骗过判别器」的方向，只是在判别器很有信心时梯度还在。
+\end{remark}
+
+训练不稳定有几种常见的样子。模式崩溃：生成器只生产数据里的少数几种样子，判别器一时难以分辨，多样性却没了。两边步伐不一致时，损失曲线会振荡，不能把生成器损失下降单独理解成「画得更好」。
+
+对抗样本是另一件事，课件把它放在 GAN 旁边以免混淆。给一张分类正确的图加上人眼几乎看不见的扰动，网络的类别会翻掉。那是判别模型对输入梯度的敏感，不是生成器在造图。
+
+\section{变分自编码器}
+
+自编码器把 \(x\) 压进低维 \(z\) 再重建。它能压缩，但不能从先验里抽样：潜变量落在训练集走过的那些点上，中间没有被规定成一个可以抽取的分布。VAE 规定先验 \(p(z)=\mathcal N(0,I)\)，编码器给出近似后验 \(q_\phi(z\mid x)\)，解码器给出 \(p_\theta(x\mid z)\)。
+
+真实后验 \(p(z\mid x)\) 不可用，因为边缘似然
+\[
+p_\theta(x)=\int p_\theta(x\mid z)\,p(z)\,\dd z
+\]
+在高维里积分算不出。用 \(q_\phi(z\mid x)\) 去逼近它。
+
+\begin{derivation}{ELBO}
+\(\log\) 是凹函数。对 \(q(z\mid x)\) 用 Jensen 不等式：
+\begin{align*}
+\log p(x)
+&=\log\int q(z\mid x)\,\frac{p(x,z)}{q(z\mid x)}\,\dd z \\
+&\ge \int q(z\mid x)\log\frac{p(x,z)}{q(z\mid x)}\,\dd z \\
+&=\E_{q}[\log p(x\mid z)]-\KL\bigl(q(z\mid x)\,\|\,p(z)\bigr).
+\end{align*}
+右边叫证据下界（ELBO）。它与 \(\log p(x)\) 的差正好是 \(\KL(q(z\mid x)\,\|\,p(z\mid x))\)。后验被 \(q\) 拟合得越好，下界越紧。训练时最大化 ELBO：重建项要高，\(q(z\mid x)\) 不要离先验太远。
+\end{derivation}
+
+\(q(z\mid x)=\mathcal N(\mu_\phi(x),\mathrm{diag}\,\sigma_\phi^2(x))\)。抽样必须让梯度能穿过样本，所以写重参数化 \(z=\mu+\sigma\odot\varepsilon\)，\(\varepsilon\sim\mathcal N(0,I)\)。随机性留在 \(\varepsilon\) 上，\(\mu\) 和 \(\sigma\) 对损失可导。
+
+\begin{derivation}{一维标准正态的 KL}
+设 \(q=\mathcal N(\mu,\sigma^2)\)，\(p=\mathcal N(0,1)\)。
+\[
+\KL(q\|p)
+=\int q(z)\log\frac{q(z)}{p(z)}\,\dd z
+=\E_q\bigl[\log q-\log p\bigr].
+\]
+代入两个高斯密度，\(\log q\) 贡献 \(-\tfrac12\log(2\pi\sigma^2)\) 和 \(-\tfrac12\)（因为 \(\E_q[(z-\mu)^2]=\sigma^2\)）。\(\log p\) 里 \(\E_q[z^2]=\sigma^2+\mu^2\)。整理后
+\[
+\KL(q\|p)=\frac12\bigl(\mu^2+\sigma^2-1-\log\sigma^2\bigr).
+\]
+\(\mu=0\)、\(\sigma^2=1\) 时 KL 为 \(0\)。由 \(\log t\le t-1\) 可知 \(\sigma^2-1-\log\sigma^2\ge 0\)，再加上 \(\mu^2\)，KL 非负。多维对角高斯把每个坐标的这一项加起来。
+\end{derivation}
+
+\begin{exercise}[计算]
+\(q=\mathcal N(0, e^{2})\)，\(p=\mathcal N(0,1)\)。KL 是多少？它比 \(q=\mathcal N(0,1)\) 大在哪里？
+\end{exercise}
+
+生成时丢掉编码器：抽 \(z\sim\mathcal N(0,I)\)，经解码器得到 \(x\)。VAE 的样本往往比 GAN 糊，因为高斯解码器配合像素上的平方误差会偏向条件均值。层次化 VAE 把潜变量分成多层马尔可夫链，扩散模型可以看成这条链在时间上拉得很长、而且每一步的条件都是高斯。那是下一章。
+
+\section{本章小结}
+
+\begin{summary}
+\begin{itemize}
+  \item 逆变换用 \(F^{-1}(U)\) 抽样。Box--Muller 用两个均匀数造两个标准正态。
+  \item GAN 是 \(\min_G\max_D\)。判别器优化 \(\log D(x)+\log(1-D(G(z)))\)；生成器实践中优化 \(-\log D(G(z))\)，以免梯度饱和。
+  \item \(\log p(x)\) 大于等于重建期望减去 \(\KL(q(z\mid x)\,\|\,p(z))\)。对角高斯对标准正态的 KL 是 \(\tfrac12(\mu^2+\sigma^2-1-\log\sigma^2)\)。抽样写成 \(z=\mu+\sigma\odot\varepsilon\)。
+\end{itemize}
+\end{summary}

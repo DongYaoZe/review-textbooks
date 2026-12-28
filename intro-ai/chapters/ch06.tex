@@ -1,0 +1,188 @@
+\chapter{注意力与 Transformer}
+
+\begin{goals}
+\begin{itemize}
+  \item 会把解码一步写成「对编码器状态做加权平均」，并手算一组 softmax 权重。
+  \item 会写缩放点积注意力，并说明除以 \(\sqrt{d_k}\) 是在把点积的方差拉回 \(1\) 附近。
+  \item 分得清自注意力、交叉注意力和因果掩码各挡住谁。
+  \item 会说多头是把通道切开各做一次注意力再拼回去。
+  \item 会画 Pre-Norm 残差块：层归一化、注意力、前馈，两处都有残差。
+  \item 能区分编码器—解码器、只有编码器、只有解码器这三种用法。
+\end{itemize}
+\end{goals}
+
+这一章对应课件 \texttt{Chapter5} 的主体，并把 \texttt{Chapter6} 里同一套块的位置编码和三种语言模型放在一起。下一章再写分词、旋转位置、缓存和低秩微调，避免同一条公式写两遍。
+
+\section{循环的编码器把整句压成一个向量}
+
+翻译的一种接法是：编码器循环网络读完源句子，最后一个状态 \(h_T\) 交给解码器，解码器再一个词一个词地写。\(h_T\) 的长度是固定的。句子一长，前面的词要挤进同一个向量，后面的词又把它冲淡。这就是上一章那个固定长度状态的瓶颈，放在两个句子之间。
+
+注意力不再只传递最后一个状态。解码器写第 \(i\) 个词时，回头看编码器的全部隐藏状态 \(h_1,\ldots,h_T\)，按相关程度做加权平均。
+
+\begin{definition}{注意力}
+查询 \(q\) 要去和一组键 \(k_1,\ldots,k_T\) 比较，得到分数 \(e_j\)。权重和值向量 \(v_j\) 给出输出
+\[
+\alpha_j=\frac{e^{e_j}}{\sum_{t=1}^{T}e^{e_t}},\qquad
+c=\sum_{j=1}^{T}\alpha_j v_j.
+\]
+在最初的翻译模型里，\(q\) 来自解码器上一步的状态，\(k_j=v_j=h_j\) 来自编码器。\(c\) 再和当前解码状态一起去预测下一个词。
+\end{definition}
+
+权重是一组和为 \(1\) 的非负数。分数高的位置分到的值更多，其余位置不是被删掉，而是分到很小的一份。
+
+\begin{example}[两个位置]
+分数是 \(0\) 和 \(\ln 3\)，值是标量 \(2\) 和 \(8\)。
+\[
+e^{0}=1,\quad e^{\ln 3}=3,\quad
+\alpha=\Bigl(\frac14,\frac34\Bigr),\quad
+c=\frac14\cdot 2+\frac34\cdot 8=6.5.
+\]
+若两个分数相等，权重各是 \(1/2\)，输出就是两个值的平均。分数拉开之后，输出被拉向 \(8\)。
+\end{example}
+
+\begin{exercise}[计算]
+三个位置的分数是 \(0,0,\ln 2\)，值是 \(4,0,10\)。求权重和输出。
+\end{exercise}
+
+\section{缩放点积}
+
+把查询、键、值排成矩阵。\(Q\) 的每一行是一个查询，\(K,V\) 的每一行是一个键或值。一次算出所有查询的输出：
+\[
+\mathrm{Attention}(Q,K,V)
+=\mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V.
+\]
+\(QK^\top\) 的第 \(i\) 行第 \(j\) 列就是第 \(i\) 个查询和第 \(j\) 个键的点积。softmax 按行做，每一行的权重和为 \(1\)。再乘 \(V\)，就是用这行权重去混合值。
+
+\begin{derivation}{为什么要除以 \(\sqrt{d_k}\)}
+设 \(q,k\in\R^{d_k}\) 的每个分量独立，均值 \(0\)、方差 \(1\)。点积
+\[
+q\cdot k=\sum_{i=1}^{d_k} q_i k_i
+\]
+的方差是各分量积的方差之和。\(q_i k_i\) 的方差是 \(1\)，所以 \(\mathrm{Var}(q\cdot k)=d_k\)，标准差是 \(\sqrt{d_k}\)。
+
+维度一大，点积的典型大小就远大于 \(1\)。softmax 在大的正数上会变得极尖，梯度接近 \(0\)。除以 \(\sqrt{d_k}\) 把这个点积的方差拉回 \(1\)，和维度无关。
+\end{derivation}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+  \node[block] (q) {\(Q\)};
+  \node[block, right=of q] (s) {\(QK^\top/\sqrt{d_k}\)};
+  \node[block, right=of s] (a) {按行 softmax};
+  \node[block, right=of a] (y) {\(AV\)};
+  \node[block, below=of s] (k) {\(K\)};
+  \node[block, below=of y] (v) {\(V\)};
+  \draw[flow] (q) -- (s);
+  \draw[flow] (k) -- (s);
+  \draw[flow] (s) -- (a);
+  \draw[flow] (a) -- (y);
+  \draw[flow] (v) -- (y);
+\end{tikzpicture}
+\figcaption{四次主要的矩阵乘法：\(QK^\top\)，权重乘 \(V\)，以及产生 \(Q,K,V\) 时各乘一次投影。序列长度是 \(N\) 时，\(QK^\top\) 的形状是 \(N\times N\)。}
+\end{center}
+
+\(Q,K,V\) 从哪来，决定这是哪一种注意力。
+
+\begin{itemize}
+  \item \textbf{自注意力。} \(Q,K,V\) 都由同一条序列 \(X\) 线性投影得到：\(Q=XW_Q\)，\(K=XW_K\)，\(V=XW_V\)。序列里的每个位置都能直接看见其他位置。
+  \item \textbf{交叉注意力。} \(Q\) 来自解码器，\(K,V\) 来自编码器。这就是上一节翻译模型的矩阵写法。
+  \item \textbf{因果掩码。} 预测下一个词时，位置 \(i\) 不能看见 \(j>i\)。把这些位置的分数改成 \(-\infty\) 再做 softmax，对应权重变成 \(0\)。训练时整句可以一次并行算完，掩码负责不让未来漏进来。
+\end{itemize}
+
+\begin{exercise}[计算]
+\(d_k=1\)，所以缩放因子是 \(1\)。一个查询 \(q=1\)，两个键 \(k_1=0\)、\(k_2=1\)，值 \(v_1=5\)、\(v_2=1\)。求注意力输出。
+\end{exercise}
+
+\section{多头，以及 \(N^2\)}
+
+一个点积只给出一种「像不像」。多头注意力把通道切成 \(h\) 组，每组有自己的 \(W_Q,W_K,W_V\)，各自做一次注意力，再把 \(h\) 个输出拼接，乘一个 \(W_O\) 投回原来的维度。头与头之间的分数不共享。常见做法是总维度 \(d\) 被 \(h\) 整除，每头维度 \(d/h\)。
+
+序列长度为 \(N\)、每头维度为 \(d_k\) 时，分数矩阵有 \(N^2\) 个数，计算量和显存都随 \(N^2\) 涨。\(N=10^5\) 时这张矩阵放不下。循环网络的路径长度是 \(N\)，但是一步接一步，不能把时间步并行；卷积可以并行，但一层只能看见固定的邻域。注意力的路径长度是 \(1\)，任何两个位置直接相连，换来的就是这张 \(N\times N\) 的表。后面一章再讲怎样少存这张表，以及生成时怎样不把过去的键值重算。
+
+\section{一块 Transformer}
+
+一层的输入是 \(N\) 个 \(d\) 维向量，位置之间没有预先的顺序运算。块本身由注意力和前馈组成，两处都加残差。现在常用的 Pre-Norm 是先归一化再进子层：
+\begin{align*}
+X&\leftarrow X+\mathrm{Attention}(\mathrm{LayerNorm}(X)),\\
+X&\leftarrow X+\mathrm{MLP}(\mathrm{LayerNorm}(X)).
+\end{align*}
+2017 年的原文把层归一化放在残差之后。Pre-Norm 把残差的主干留成一条不做归一化的通路，深的网络更稳。课件两种都画了，写代码和做题时先看清归一化在加号的哪一侧。
+
+层归一化对\textbf{一个位置自己的 \(d\) 个通道}计算均值和方差，不跨样本，也不跨位置。因此批量大小是 \(1\) 也能用。前馈网络对每个位置独立地做同一个两层感知机，中间维度通常是 \(4d\)，激活用 ReLU 或 GELU。位置之间的信息交换只发生在注意力里。
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[block] (x) {\(X\)};
+  \node[block, right=of x] (n1) {LayerNorm};
+  \node[block, right=of n1] (at) {多头注意力};
+  \node[block, right=of at] (a1) {\(+\)};
+  \node[block, right=of a1] (n2) {LayerNorm};
+  \node[block, right=of n2] (mlp) {MLP};
+  \node[block, right=of mlp] (a2) {\(+\)};
+  \draw[flow] (x) -- (n1); \draw[flow] (n1) -- (at); \draw[flow] (at) -- (a1);
+  \draw[flow] (a1) -- (n2); \draw[flow] (n2) -- (mlp); \draw[flow] (mlp) -- (a2);
+  \draw[flow] (x.north) -- ++(0,0.48) -| (a1.north);
+  \draw[flow] (a1.north) ++(0,0.15) -| (a2.north);
+\end{tikzpicture}
+\figcaption{Pre-Norm 块。上面两条弧是残差。注意力那一支负责位置之间，MLP 那一支负责每个位置自己的通道。}
+\end{center}
+
+\section{位置不是白来的}
+
+自注意力对行的置换等变：把输入的位置打乱，输出也按同样的方式打乱。模型因此看不见「谁在谁前面」，除非把位置写进向量。最直接的做法是另做一张位置表 \(P\)，令进入第一块的向量是词嵌入加 \(P\)。
+
+正弦位置编码不靠学习。位置 \(\mathrm{pos}\)、维度下标 \(i=0,1,\ldots\)：
+\begin{align*}
+P_{\mathrm{pos},2i}&=\sin\bigl(\mathrm{pos}\,/\,10000^{2i/d}\bigr),\\
+P_{\mathrm{pos},2i+1}&=\cos\bigl(\mathrm{pos}\,/\,10000^{2i/d}\bigr).
+\end{align*}
+低维振荡得快，高维振荡得慢，不同位置的向量不容易撞车。
+
+\begin{derivation}{平移是一次旋转}
+只看一对频率 \(\omega\) 的两维 \(\bigl(\sin(\omega\,\mathrm{pos}),\cos(\omega\,\mathrm{pos})\bigr)\)。往后挪 \(k\) 步，
+\begin{align*}
+\sin(\omega(\mathrm{pos}+k))
+&=\sin(\omega\,\mathrm{pos})\cos(\omega k)+\cos(\omega\,\mathrm{pos})\sin(\omega k),\\
+\cos(\omega(\mathrm{pos}+k))
+&=\cos(\omega\,\mathrm{pos})\cos(\omega k)-\sin(\omega\,\mathrm{pos})\sin(\omega k).
+\end{align*}
+右边是一个只依赖 \(k\) 的 \(2\times 2\) 矩阵乘上原位置的向量。相对距离因此可以被线性变换表示出来，不必为每一个绝对位置都记一条互不相关的嵌入。下一章的旋转位置编码把这个想法从「加在输入上」改成「乘在查询和键上」。
+\end{derivation}
+
+\section{三种模型，三种遮法}
+
+同一块堆起来，遮住不同的注意力，得到三种语言模型。
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.34\linewidth}@{}}
+\toprule
+结构 & 注意力怎么接 & 预训练在预测什么 \\
+\midrule
+编码器—解码器 & 编码器自注意力；解码器因果自注意力，再对编码器做交叉注意力 & 把被挖掉的一段源文填回去，例如 T5 \\
+只有编码器 & 双向自注意力，没有因果掩码 & 把被掩住的词填回去，例如 BERT \\
+只有解码器 & 只有因果自注意力 & 预测下一个词，例如 GPT \\
+\bottomrule
+\end{tabularx}
+\figcaption{双向模型适合「看完全文再填空」。因果模型适合「一个词一个词往下写」。翻译、摘要这类有一段条件文本、再生成另一段的任务，编码器—解码器最直接；现在很多生成系统用只有解码器的模型，把条件也写成前缀。}
+\end{center}
+
+BERT 的掩码语言建模：随机盖住一些词，让模型用左右上下文预测它们。GPT 的损失就是上一章字符模型的交叉熵，只是单位从字符换成了子词，网络从循环换成了带掩码的 Transformer。微调时换掉最后一层任务头，或在生成模型里把任务写成提示。参数高效的改法留到下一章。
+
+图像也可以切成小块，每块拉直后当作一个「词」，加上位置编码，送进只有编码器的 Transformer，这就是 Vision Transformer。它没有卷积那种「相邻像素先被局部核看见」的偏置，数据少时往往不如卷积；数据多时，块与块之间的注意力足够学出视觉结构。
+
+\begin{exercise}[概念]
+用只有解码器的模型做「给定上文，预测下一个词」。如果拿掉因果掩码，训练损失会变成什么？生成时为什么不能这么做？
+\end{exercise}
+
+\section{本章小结}
+
+\begin{summary}
+\begin{itemize}
+  \item 注意力是 softmax 权重对值向量的加权平均。翻译里它用来代替「整句只留最后一个状态」。
+  \item 缩放点积是 \(QK^\top/\sqrt{d_k}\) 再 softmax 再乘 \(V\)。除法把点积的标准差从 \(\sqrt{d_k}\) 拉回常数。
+  \item 自注意力的 \(Q,K,V\) 来自同一条序列；交叉注意力的 \(K,V\) 来自另一条；因果掩码把未来的分数设成 \(-\infty\)。
+  \item 多头把通道分组。时间和显存的大头是 \(N\times N\) 的分数矩阵。
+  \item Pre-Norm 块是两次「归一化、子层、残差」。正弦位置编码让平移变成旋转，补上注意力本身没有的顺序。
+  \item BERT 双向填空，GPT 因果预测下一个词，T5 用编码器—解码器。ViT 把图像块当作词。
+\end{itemize}
+\end{summary}

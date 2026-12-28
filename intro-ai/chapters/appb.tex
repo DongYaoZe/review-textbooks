@@ -1,0 +1,38 @@
+\chapter{考核与计算环境}
+
+这一章不是考试范围里的推导。它把课程说明和上机环境收成可以照着做的步骤。分数以教师后来发布的正式说明为准；下面是课件 \texttt{Final\_Project\&期末说明} 与开学说明里已经写明的结构。
+
+\section{成绩}
+
+开学说明里的结构是：期末考试 \(45\%\)，课程实践 \(45\%\)（三次作业各 \(10\%\)，大作业 \(15\%\)），课程竞赛 \(10\%\)。实践若在 soft 截止日期前提交，有 \(5\%\) 的奖励；hard 截止日期前没有奖励也不扣分；hard 之后只按 \(80\%\) 计。实践与竞赛汇总后有上限。
+
+期末说明给出的是另一套总表：作业一 \(10\) 分，作业二 \(25\) 分，作业三 \(25\) 分，Kaggle 竞赛 \(10\) 分，大作业 \(30\) 分，并写明大作业替代期末考试。两份课件的比例不一致。复习推导时以各章为准；算自己的总评时，以课程群和实验网站上最终公布的那一版为准。
+
+大作业分成两轨，都要交论文。研究轨做一次小的探索。创意轨做一个能演示的 AI 项目。项目部分看路演，论文部分单独批改。课件里的例子标明是先行版，正式题目在实验网站。
+
+竞赛是 RSNA 膝关节 MRI 异常检测，队名使用学号。提交本身占竞赛分的大部分，报告占其余，排名在说明里另有加分。
+
+作业允许使用大模型，但要保留对话记录。课件写的理由是：知识可以查到，要训练的是做取舍的过程。
+
+\section{用 Kaggle 的免费 GPU}
+
+本机没有足够的显卡时，课程建议用 Kaggle Notebook，而不必依赖 Colab。注册、打开 GPU、挂上数据，按下面的顺序即可。
+
+\begin{enumerate}
+  \item 用邮箱在 \url{https://www.kaggle.com} 注册并完成验证，再登录。
+  \item 左侧 Create，选 New Notebook。此时还没有 GPU。
+  \item 右上角头像进入 Settings，或直接打开 \url{https://www.kaggle.com/settings}，在 Phone Verification 里用手机号完成验证。验证通过后才能打开免费 GPU。
+  \item 回到 Notebook，打开 Settings 里的 Accelerator，选择 GPU（课件以 T4 为例），确认每周配额提示。不用 GPU 时把 Accelerator 设为 None，配额按会话时间扣。
+  \item 在格子里运行 \texttt{!nvidia-smi}，确认驱动看见了显卡。
+  \item 右侧 Input 里 Add Input 搜索数据集，或 Upload 上传自己的文件。数据在只读目录 \texttt{/kaggle/input} 下。可以写入 \texttt{/kaggle/working} 的文件会随版本保存；\texttt{/kaggle/temp} 在会话结束后消失。
+  \item 别人的 Notebook 用 Copy \& Edit 复制后再改。自己的版本要分享时，Share 里选 Public，公开链接在 PUBLIC URL。
+\end{enumerate}
+
+导入数据之后，列出文件的写法是：
+
+\begin{verbatim}
+import os
+for dirname, _, filenames in os.walk("/kaggle/input"):
+    for filename in filenames:
+        print(os.path.join(dirname, filename))
+\end{verbatim}

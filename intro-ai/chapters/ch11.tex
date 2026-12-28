@@ -1,0 +1,107 @@
+\chapter{去噪扩散概率模型}
+
+\begin{goals}
+\begin{itemize}
+  \item 会写前向过程 \(q(x_t\mid x_{t-1})\)，以及直接从 \(x_0\) 抽 \(x_t\) 的闭式。
+  \item 能把负 ELBO 拆成重建、先验匹配、去噪匹配三项，并指出哪一项不用训练。
+  \item 会从预测的噪声还原 \(\hat x_0\)，并写出 DDPM 实际优化的平方损失。
+\end{itemize}
+\end{goals}
+
+这一章对应课件 \texttt{Chapter10}。VAE 只有一层潜变量。扩散模型把加噪做成一条很长的马尔可夫链：前向把数据逐步变成标准正态，反向学着把噪声逐步去掉。优化的仍是 ELBO，只是潜变量从 \(z\) 换成了 \(x_1,\ldots,x_T\)。
+
+\section{前向：只加高斯噪声}
+
+固定一组 \(\beta_t\in(0,1)\)，通常随 \(t\) 增大。记 \(\alpha_t=1-\beta_t\)，\(\bar\alpha_t=\prod_{s=1}^{t}\alpha_s\)。前向不学习：
+\[
+q(x_t\mid x_{t-1})
+=\mathcal N\bigl(x_t;\,\sqrt{\alpha_t}\,x_{t-1},\,(1-\alpha_t)I\bigr).
+\]
+也就是
+\[
+x_t=\sqrt{\alpha_t}\,x_{t-1}+\sqrt{1-\alpha_t}\,\epsilon,\qquad\epsilon\sim\mathcal N(0,I).
+\]
+
+\begin{derivation}{一步跳到任意 \(t\)}
+把递推展开。\(x_1=\sqrt{\alpha_1}x_0+\sqrt{1-\alpha_1}\epsilon_1\)，再代入 \(x_2\)，高斯的线性组合仍是高斯，方差相加。归纳得到
+\[
+q(x_t\mid x_0)
+=\mathcal N\bigl(x_t;\,\sqrt{\bar\alpha_t}\,x_0,\,(1-\bar\alpha_t)I\bigr),
+\]
+\[
+x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon.
+\]
+训练时因此不必把 \(T\) 步真的走完，抽一个 \(t\) 和一个 \(\epsilon\) 就能得到 \(x_t\)。\(\beta_t\) 的日程选成 \(\bar\alpha_T\approx 0\)，于是 \(q(x_T\mid x_0)\) 接近 \(\mathcal N(0,I)\)，和反向过程的起点一致。
+\end{derivation}
+
+\begin{exercise}[计算]
+\(\alpha_1=\alpha_2=\tfrac12\)。求 \(\bar\alpha_2\)，以及 \(x_2\) 在给定 \(x_0\) 时的均值和方差（标量即可，协方差是这个数乘单位阵）。
+\end{exercise}
+
+\section{负 ELBO 的三项}
+
+把 \(x_1,\ldots,x_T\) 当作潜变量，边缘是 \(p_\theta(x_0)=\int p_\theta(x_{0:T})\,\dd x_{1:T}\)。用前向 \(q(x_{1:T}\mid x_0)\) 做变分分布，负 ELBO 可以收成三项。课件的分解是
+\begin{align*}
+L(x_0)
+&=
+-\E_{q(x_1\mid x_0)}[\log p_\theta(x_0\mid x_1)] \\
+&\quad+\KL\bigl(q(x_T\mid x_0)\,\|\,p(x_T)\bigr) \\
+&\quad+\sum_{t=2}^{T}
+\E_{q(x_t\mid x_0)}
+\bigl[
+\KL\bigl(q(x_{t-1}\mid x_t,x_0)\,\|\,p_\theta(x_{t-1}\mid x_t)\bigr)
+\bigr].
+\end{align*}
+第一项是最后一步的重建，和 VAE 的重建同一角色，只发生在 \(t=1\)。第二项是先验匹配：\(q(x_T\mid x_0)\) 和 \(p(x_T)=\mathcal N(0,I)\) 都由日程事先定好，没有参数，只要 \(\bar\alpha_T\) 够小，这一项就接近 \(0\)。真正要学的是第三项：反向转移 \(p_\theta(x_{t-1}\mid x_t)\) 应靠近给定干净数据时的后验 \(q(x_{t-1}\mid x_t,x_0)\)。
+
+这个后验仍是高斯。由贝叶斯和马尔可夫性，
+\[
+q(x_{t-1}\mid x_t,x_0)
+\propto
+q(x_t\mid x_{t-1})\,q(x_{t-1}\mid x_0),
+\]
+两边都是高斯，乘出来的指数仍是 \(x_{t-1}\) 的二次型，配平方得到均值和方差。方差只依赖 \(\beta\) 的日程，不依赖数据。均值是 \(x_t\) 和 \(x_0\) 的线性组合。
+
+\section{预测噪声，而不是预测均值}
+
+反向转移也取高斯，方差用日程给出的那一个，网络只预测均值。既然均值由 \(x_t\) 和 \(x_0\) 决定，而
+\[
+x_0=\frac{x_t-\sqrt{1-\bar\alpha_t}\,\epsilon}{\sqrt{\bar\alpha_t}},
+\]
+预测 \(x_0\) 和预测造出 \(x_t\) 的那颗噪声 \(\epsilon\) 是同一件事。DDPM 让网络 \(\epsilon_\theta(x_t,t)\) 去预测 \(\epsilon\)。把 KL 里两个高斯均值的差写开，再丢掉不依赖参数的系数，训练目标收成
+\[
+L_{\mathrm{simple}}
+=\E_{t,x_0,\epsilon}
+\bigl\|
+\epsilon-\epsilon_\theta(x_t,t)
+\bigr\|^2,
+\qquad
+x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon.
+\]
+\(t\) 在 \(\{1,\ldots,T\}\) 里均匀抽。这就是实际写下的损失。它是负 ELBO 的一个加权简化，不是把每一项 KL 的系数都原样留着。
+
+生成从 \(x_T\sim\mathcal N(0,I)\) 开始。对 \(t=T,\ldots,1\)：
+\begin{align*}
+\hat x_0
+&=\frac{1}{\sqrt{\bar\alpha_t}}
+\Bigl(x_t-\sqrt{1-\bar\alpha_t}\,\epsilon_\theta(x_t,t)\Bigr),\\
+x_{t-1}
+&=\frac{\sqrt{\bar\alpha_{t-1}}\beta_t}{1-\bar\alpha_t}\hat x_0
++\frac{\sqrt{\alpha_t}(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}x_t
++\sigma_t z,
+\end{align*}
+\(t>1\) 时 \(z\sim\mathcal N(0,I)\)，\(t=1\) 时不再加噪声。\(\sigma_t^2\) 取日程给出的后验方差。每一步都要过一次网络，\(T\) 常是几百到一千，所以采样慢。下一章在不重训 \(\epsilon_\theta\) 的前提下把这条链改短、改成可确定性的。
+
+\begin{exercise}[计算]
+\(\bar\alpha_t=\tfrac12\)，\(x_t=3\)，网络给出 \(\epsilon_\theta=1\)。按上式求 \(\hat x_0\)。再用真实关系检查：若这颗噪声确实是 \(1\)，\(x_0\) 是否就该是这个数？
+\end{exercise}
+
+\section{本章小结}
+
+\begin{summary}
+\begin{itemize}
+  \item 前向是固定的高斯链。\(x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon\)，不必逐步采样。
+  \item 负 ELBO 分成重建、先验匹配、去噪匹配。先验匹配没有参数。去噪匹配要求 \(p_\theta(x_{t-1}\mid x_t)\) 靠近 \(q(x_{t-1}\mid x_t,x_0)\)。
+  \item 网络预测噪声。简化损失是 \(\|\epsilon-\epsilon_\theta\|^2\)。生成时用预测的噪声还原 \(\hat x_0\)，再走反向高斯。
+\end{itemize}
+\end{summary}

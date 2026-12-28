@@ -1,0 +1,71 @@
+\chapter{DDIM}
+
+\begin{goals}
+\begin{itemize}
+  \item 会用同一个 \(\epsilon_\theta\) 写出 DDIM 的反向步，并指出 \(\sigma_t=0\) 时它是确定的。
+  \item 能说明哪一个 \(\sigma_t\) 使 DDIM 退回 DDPM，以及 \(\sigma_t^2\) 不能超过什么。
+  \item 能解释为什么可以隔若干步跳一次，从而少调用网络。
+\end{itemize}
+\end{goals}
+
+这一章对应课件 \texttt{Chapter11}，实践指南里的采样循环用的是同一组式子。DDPM 的样本质量好、多样性也好，反向却要按训练时的每一步走。DDIM 不重新训练噪声网络，只改反向转移。
+
+\section{非马尔可夫的反向}
+
+DDPM 的反向是马尔可夫的：\(x_{t-1}\) 只通过 \(x_t\) 连接。DDIM 构造另一族边缘仍与前向一致的分布，但条件 \(q_\sigma(x_{t-1}\mid x_t,x_0)\) 可以少一些随机性。给定 \(x_0\) 的估计，
+\[
+q_\sigma(x_{t-1}\mid x_t,x_0)
+=\mathcal N\Bigl(
+\sqrt{\bar\alpha_{t-1}}\,x_0
++\sqrt{1-\bar\alpha_{t-1}-\sigma_t^2}\;
+\frac{x_t-\sqrt{\bar\alpha_t}\,x_0}{\sqrt{1-\bar\alpha_t}},
+\;
+\sigma_t^2 I
+\Bigr).
+\]
+方向 \(\bigl(x_t-\sqrt{\bar\alpha_t}x_0\bigr)/\sqrt{1-\bar\alpha_t}\) 就是指向 \(x_t\) 的那颗噪声。把 \(x_0\) 换成网络的估计
+\[
+\hat x_0
+=\frac{x_t-\sqrt{1-\bar\alpha_t}\,\epsilon_\theta(x_t,t)}{\sqrt{\bar\alpha_t}},
+\]
+再抽 \(z\sim\mathcal N(0,I)\)，
+\[
+x_{t-1}
+=\sqrt{\bar\alpha_{t-1}}\,\hat x_0
++\sqrt{1-\bar\alpha_{t-1}-\sigma_t^2}\,\epsilon_\theta(x_t,t)
++\sigma_t z.
+\]
+\(\epsilon_\theta\) 与 DDPM 是同一个网络。损失也不改，仍是预测噪声的平方误差。
+
+\begin{definition}{随机性由 \(\eta\) 控制}
+\[
+\sigma_t
+=\eta
+\sqrt{\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\,\beta_t}.
+\]
+\(\eta=0\) 时 \(\sigma_t=0\)，没有 \(z\)，同一颗 \(x_T\) 永远走出同一条轨迹，得到同一张 \(x_0\)。\(\eta=1\) 时方差与 DDPM 的反向方差一致，DDIM 退回马尔可夫的 DDPM。因此 DDPM 是 DDIM 的一个特例，不是另一套要重训的模型。
+\end{definition}
+
+方差必须让根号下的 \(1-\bar\alpha_{t-1}-\sigma_t^2\) 非负，所以 \(\sigma_t^2\le 1-\bar\alpha_{t-1}\)。超过这个上界，公式里的系数不再是实数。
+
+\begin{exercise}[概念]
+同一个 \(x_T\)、同一个 \(\epsilon_\theta\)，\(\eta=0\) 跑两次。两次的 \(x_0\) 是什么关系？若把 \(\eta\) 改成 \(1\)，这个关系还在不在？
+\end{exercise}
+
+\section{少走几步}
+
+确定性轨迹可以在时间上抽稀。训练仍在 \(T\) 个离散时刻上做，采样只访问其中一个递增子序列 \(\tau_1<\cdots<\tau_S\)，\(S\ll T\)。每一步用子序列上相邻的 \(\bar\alpha_{\tau_i}\) 代入上面的更新，而不是每个整数 \(t\) 都叫一次网络。\(S\) 越小越快，和数据流形的贴合也越粗。实践里先用 DDPM 的损失训好 \(\epsilon_\theta\)，再用 DDIM、\(\eta=0\)、几十步而不是一千步出图。
+
+\begin{exercise}[计算]
+\(\bar\alpha_t=\tfrac34\)，\(\epsilon_\theta=0\)，\(x_t=3\)。求 \(\hat x_0\)。此时预测「没有噪声」，\(\hat x_0\) 比 \(x_t\) 大还是小？为什么？
+\end{exercise}
+
+\section{本章小结}
+
+\begin{summary}
+\begin{itemize}
+  \item DDIM 复用 DDPM 的噪声预测器。反向用 \(\hat x_0\) 指向干净样本，再用剩余噪声方向接上一步。
+  \item \(\sigma_t=\eta\sqrt{(1-\bar\alpha_{t-1})\beta_t/(1-\bar\alpha_t)}\)。\(\eta=0\) 确定，\(\eta=1\) 回到 DDPM。\(\sigma_t^2\) 不能超过 \(1-\bar\alpha_{t-1}\)。
+  \item 采样可以只走子序列，从而少调用网络。
+\end{itemize}
+\end{summary}

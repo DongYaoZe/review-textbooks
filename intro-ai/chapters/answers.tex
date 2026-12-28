@@ -1,0 +1,252 @@
+\chapter{习题提示}
+
+提示只写到能接上正文的那一步。数字若和你差在四舍五入，以平方距离或分数为准。
+
+\section{第 1 章}
+
+\begin{answer}{1.1}
+待预测点 \((70,1020)\)。六个平方距离：
+\begin{center}
+\small
+\begin{tabular}{ccc}
+\toprule
+日期 & 平方距离 & 类别 \\
+\midrule
+3 & \((-7)^2+(-8)^2=113\) & 不下雨 \\
+6 & \((-15)^2+(-2)^2=229\) & 不下雨 \\
+2 & \(22^2+(-4)^2=500\) & 不下雨 \\
+1 & \((-22)^2+19^2=845\) & 下雨 \\
+4 & \(2^2+34^2=1160\) & 下雨 \\
+5 & \((-18)^2+42^2=2088\) & 下雨 \\
+\bottomrule
+\end{tabular}
+\end{center}
+最近的是第 3 天，\(1\)-近邻预测不下雨。最近的三个是第 3、6、2 天，全是不下雨，\(3\)-近邻同样预测不下雨。
+\end{answer}
+
+\begin{answer}{1.2}
+\(w=(1,0,0)\) 与 \((1,0,2)\) 的内积是 \(1\ge 0\)，当前输出为 \(1\)，标签为 \(0\)。
+\[
+w\leftarrow (1,0,0)+(0-1)(1,0,2)=(0,0,-2).
+\]
+更新后的内积是 \(-4\)。输出变成 \(0\)，这一步把这个样本分对了。
+\end{answer}
+
+\begin{answer}{1.3}
+\(n=2\)，\(\sum x=3\)，\(\sum y=4\)，\(\sum x^2=5\)，\(\sum xy=7\)。正规方程
+\begin{align*}
+2w_0+3w_1&=4,\\
+3w_0+5w_1&=7.
+\end{align*}
+解得 \(w_1=2\)，\(w_0=-1\)，即 \(h(x)=-1+2x\)。它穿过两个点，两点残差都是 \(0\)，总 \(L_2\) 为 \(0\)。两个点配两个自由参数，损失被压到 \(0\) 并不说明这条线能预测第三个点。
+\end{answer}
+
+\begin{answer}{1.4}
+第一件：用训练误差挑选 \(k\)。位置互不重合时，\(1\)-近邻在训练集上总是把每个点判成它自己，训练误差是 \(0\)，所以这个规则会固定选中 \(k=1\)，也就是最容易记住噪声的那个。第二件：拿训练误差当准确率写进报告。训练误差衡量的是模型对见过的点有多熟，不是对没见过的点有多好。\(k\) 和最终成绩都应该来自没有参与拟合的数据；若 \(k\) 是在验证集上选的，对外报告还要另留测试集。
+\end{answer}
+
+\begin{answer}{1.5}
+\(1\) 和 \(2\) 离中心 \(2\) 更近，\(10\) 和 \(12\) 离中心 \(12\) 更近。更新后
+\[
+\mu_1=\frac{1+2}{2}=1.5,\qquad \mu_2=\frac{10+12}{2}=11.
+\]
+与正文例题的停点相同。这组数据的两团分得很开，两个合理的初始中心会走到同一处；换到两团靠近、或初始中心挤在同一侧时，就不能指望这种巧合。
+\end{answer}
+
+\section{第 2 章}
+
+\begin{answer}{2.1}
+\(q=x+y=3\)，\(f=qz=-3\)。乘法门给出 \(\partial f/\partial z=q=3\)，\(\partial f/\partial q=z=-1\)。加法门把 \(\partial f/\partial q\) 复制给 \(x\)，所以 \(\partial f/\partial x=-1\)。和正文相比，改 \(z\) 不会改变 \(\partial f/\partial z\) 的因子 \(q\)，但会改变流回 \(x\) 和 \(y\) 的梯度。
+\end{answer}
+
+\begin{answer}{2.2}
+上游从 \(1\) 改成 \(2\)，链上每个梯度都乘 \(2\)。\(\partial f/\partial w_2=0.40\)，\(\partial f/\partial w_0=-0.40\)，\(\partial f/\partial x_0=0.80\)，\(\partial f/\partial w_1=-0.80\)，\(\partial f/\partial x_1=-1.20\)。本地的前向值不变。
+\end{answer}
+
+\begin{answer}{2.3}
+两类错误项都越界：
+\[
+0.2-0.5+1=0.7,\qquad 0.1-0.5+1=0.6.
+\]
+损失 \(L=1.3\)。两个错误类各贡献 \(+1\)，正确类是 \(-2\)，所以
+\[
+\frac{\partial L}{\partial s}=(1,\,-2,\,1).
+\]
+\end{answer}
+
+\begin{answer}{2.4}
+\(Y\) 是 \(16\times 10\)，所以 \(G\) 也是 \(16\times 10\)。\(\partial L/\partial W=X^\top G\) 是 \(32\times 10\)，与 \(W\) 同形。\(\partial L/\partial X=GW^\top\) 是 \(16\times 32\)，与 \(X\) 同形。
+\end{answer}
+
+\section{第 3 章}
+
+\begin{answer}{3.1}
+\(e^{0}=1\)，\(e^{\ln 2}=2\)，和为 \(3\)。\(p=\bigl(\tfrac13,\tfrac23\bigr)\)。损失 \(L=-\log\tfrac23\)。梯度是概率减标签：
+\[
+\frac{\partial L}{\partial s}=\Bigl(\tfrac13,\,\tfrac23-1\Bigr)=\Bigl(\tfrac13,\,-\tfrac13\Bigr).
+\]
+两个分量之和为 \(0\)，因为概率之和与标签之和都是 \(1\)。
+\end{answer}
+
+\begin{answer}{3.2}
+\(w\leftarrow(1-\alpha)w\)。\(\alpha=0.5\) 时依次是 \(4,2,1\)。\(\alpha=3\) 时 \(w_1=8\times(1-3)=-16\)，绝对值从 \(8\) 变成 \(16\)，这一步在远离最小点。
+\end{answer}
+
+\begin{answer}{3.3}
+\(v_1=4\)，\(v_2=0.5\times 4+4=6\)。稳态是 \(4/(1-0.5)=8\)。
+\end{answer}
+
+\begin{answer}{3.4}
+训练时 \(h=(2/0.5,\,0,\,4/0.5)=(4,0,8)\)。测试不再抽样也不再除以 \(p\)，输出就是 \((2,0,4)\)。
+\end{answer}
+
+\begin{answer}{3.5}
+\(\mu=2\)，\(\sigma^2=\bigl((1-2)^2+(3-2)^2\bigr)/2=1\)。标准化后是 \(-1\) 和 \(1\)。\(y=2\hat x-1\)，所以是 \(-3\) 和 \(1\)。
+\end{answer}
+
+\begin{answer}{3.6}
+Kaiming 标准差是 \(\sqrt{2/8}=1/2\)。Xavier 的 \(1/\sqrt{8}\) 更小。ReLU 会丢掉大约一半方差，用偏小的初始标准差时，深层激活更容易逐层变小。
+\end{answer}
+
+\section{第 4 章}
+
+\begin{answer}{4.1}
+边长 \((28+2-3)/1+1=28\)，输出形状 \(8\times 28\times 28\)。参数量 \(8\times(16\times 3\times 3+1)=1160\)。
+\end{answer}
+
+\begin{answer}{4.2}
+最大值是 \(3\)，位于第一行第二列。梯度是 \(\begin{pmatrix}0&5\\0&0\end{pmatrix}\)。
+\end{answer}
+
+\begin{answer}{4.3}
+先继续训练。两条曲线都还在上升，说明参数还没走完，现在加大权重衰减会把一个尚未训完的模型提前按住。等验证不再跟着变好、差距明显拉开，再加强正则。
+\end{answer}
+
+\section{第 5 章}
+
+\begin{answer}{5.1}
+第 \(6\) 步 \(x=1\)，上一步的第一分量是 \(1\)，所以 \(h_6=(1,1,1)\)，\(y_6=\operatorname{ReLU}(1+1-1)=1\)。第 \(7\) 步 \(x=0\)，\(h_7=(0,1,1)\)，\(y_7=\operatorname{ReLU}(0+1-1)=0\)。连续的 \(1\) 一旦被 \(0\) 打断，输出就灭掉。
+\end{answer}
+
+\begin{answer}{5.2}
+\(e^{0}=1\)，\(e^{\log 3}=3\)，概率是 \(\bigl(\tfrac14,\tfrac34\bigr)\)。除以 \(\tau=2\) 之后得分变成 \(\bigl(0,\tfrac12\log 3\bigr)\)，概率是
+\[
+\Bigl(\frac{1}{1+\sqrt{3}},\,\frac{\sqrt{3}}{1+\sqrt{3}}\Bigr)\approx(0.366,\,0.634).
+\]
+两个概率靠近了，分布变平。
+\end{answer}
+
+\section{第 6 章}
+
+\begin{answer}{6.1}
+指数是 \(1,1,2\)，和为 \(4\)。权重 \(\bigl(\tfrac14,\tfrac14,\tfrac12\bigr)\)。
+\[
+c=\tfrac14\cdot 4+\tfrac14\cdot 0+\tfrac12\cdot 10=6.
+\]
+\end{answer}
+
+\begin{answer}{6.2}
+分数是 \(q k_1=0\)、\(q k_2=1\)。权重
+\[
+\alpha_1=\frac{1}{1+e},\qquad\alpha_2=\frac{e}{1+e}.
+\]
+输出
+\[
+c=\frac{5+e}{1+e}\approx 2.08.
+\]
+第二个键和查询更像，值 \(1\) 占了大约 \(0.73\) 的权重，所以输出靠近 \(1\) 而不是靠近 \(5\)。
+\end{answer}
+
+\begin{answer}{6.3}
+没有因果掩码时，预测位置上的词已经出现在输入里，模型可以把它抄出来，训练损失会掉到接近 \(0\)，学到的不是「根据过去推断」。生成的时候未来的词还不存在，训练时看见了、生成时看不见，两边的条件对不上。
+\end{answer}
+
+\section{第 7 章}
+
+\begin{answer}{7.1}
+\[
+l\;o\;w\;e\;r
+\to lo\;w\;e\;r
+\to low\;e\;r
+\to low\;er
+\to lower.
+\]
+四条规则都用完，只剩一个词元。
+\end{answer}
+
+\begin{answer}{7.2}
+参数量 \(4\times(1024+1024)=8192\)。原矩阵有 \(1024^2=1048576\) 个数，\(1048576/8192=128\)，所以是原矩阵的 \(1/128\)。
+\end{answer}
+
+\section{第 8 章}
+
+\begin{answer}{8.1}
+三个指数是 \(1,3,1\)，和为 \(5\)。\(P(b\mid c)=3/5\)。
+\end{answer}
+
+\begin{answer}{8.2}
+累计和是 \(0.40,0.70,0.90,1\)。前一个词只有 \(0.40\)，不够 \(0.7\)；前两个词刚好 \(0.70\)，所以保留两个。重新归一化后，概率最高的词是 \(0.40/0.70=4/7\)。
+\end{answer}
+
+\section{第 9 章}
+
+\begin{answer}{9.1}
+分母是 \(4+1+1=6\)，\(\ell=-\log(4/6)=\log(3/2)\)。温度趋于无穷时，每个相似度除以 \(\tau\) 都趋于 \(0\)，三项变成均匀分布，\(\ell\to\log 3\)。温度抹掉的是「正样本本来更像」这一差别。
+\end{answer}
+
+\section{第 10 章}
+
+\begin{answer}{10.1}
+\(\mu=0\)，\(\sigma^2=e^{2}\)。
+\[
+\KL=\frac12\bigl(0+e^{2}-1-\log(e^{2})\bigr)=\frac12(e^{2}-1-2)=\frac{e^{2}-3}{2}.
+\]
+标准正态对自己的 KL 是 \(0\)。这里多出来的是方差偏离 \(1\) 的那一项 \(\sigma^2-1-\log\sigma^2=e^{2}-3>0\)。
+\end{answer}
+
+\section{第 11 章}
+
+\begin{answer}{11.1}
+\(\bar\alpha_2=\alpha_1\alpha_2=\tfrac14\)。均值是 \(\sqrt{\bar\alpha_2}\,x_0=x_0/2\)，方差是 \(1-\bar\alpha_2=\tfrac34\)。
+\end{answer}
+
+\begin{answer}{11.2}
+\[
+\hat x_0=\frac{3-\sqrt{1/2}}{\sqrt{1/2}}=3\sqrt{2}-1.
+\]
+代回 \(x_t=\sqrt{\bar\alpha_t}\hat x_0+\sqrt{1-\bar\alpha_t}\,\epsilon\) 得到 \(3\)，所以这颗噪声若是真的，\(x_0\) 就该是这个数。
+\end{answer}
+
+\section{第 12 章}
+
+\begin{answer}{12.1}
+\(\eta=0\) 时没有随机项，两次的 \(x_0\) 相同。\(\eta=1\) 时每一步都加高斯噪声，两次轨迹一般不同。
+\end{answer}
+
+\begin{answer}{12.2}
+\[
+\hat x_0=\frac{3}{\sqrt{3/4}}=2\sqrt{3}\approx 3.46.
+\]
+它大于 \(x_t\)。前向把干净样本乘了 \(\sqrt{\bar\alpha_t}<1\)，预测噪声为 \(0\) 时，还原就是把这个收缩除回去。
+\end{answer}
+
+\section{第 13 章}
+
+\begin{answer}{13.1}
+\[
+\mathrm{MRR@10}=\frac14\Bigl(\frac12+\frac12+1+0\Bigr)=\frac12.
+\]
+Hit@\(1\) 只把名次为 \(1\) 的查询算成功，四个里只有一个，所以是 \(\tfrac14\)。
+\end{answer}
+
+\section{第 14 章}
+
+\begin{answer}{14.1}
+Pass@\(3\) 是至少成功一次：\(1-0.2^{3}=0.992\)。Pass\^{}\(3\) 是三次都成功：\(0.8^{3}=0.512\)。
+\end{answer}
+
+\section{第 15 章}
+
+\begin{answer}{15.1}
+检索次数、写作和格式检查都由代码规定，这是工作流。若由模型决定要不要再检索，这一分支的控制流到了模型手里，系统在这里变成智能体；其余仍然写死的步骤还是工作流。
+\end{answer}

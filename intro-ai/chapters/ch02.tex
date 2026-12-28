@@ -1,0 +1,356 @@
+\chapter{神经网络与反向传播}
+
+\begin{goals}
+\begin{itemize}
+  \item 会写两层、三层全连接网络的前向公式，并证明去掉激活函数以后层数不起作用。
+  \item 会手算 \((x+y)z\) 和一层 sigmoid 的反向传播，分得清上游梯度与本地梯度。
+  \item 记得加法门复制梯度、乘法门交换乘数、\(\operatorname{ReLU}\) 只放行正的一侧。
+  \item 会由标量链式法则推出矩阵乘法的梯度，并检查梯度与原变量同形。
+  \item 会算多类 hinge 损失对得分的梯度，再乘回 \(W_1,W_2\)。
+\end{itemize}
+\end{goals}
+
+这一章对应课件 \texttt{Chapter2\_1}。前一章的线性分类器是 \(s=Wx\)。它快，也透明，但边界只能是一张超平面。这一章把若干这样的线性层叠起来，中间插上非线性，再用反向传播把损失对每一个权重的导数算出来。
+
+\section{从一条直线到两层网络}
+
+沿用得分（score）这个说法。输入 \(x\in\R^{D}\)，\(C\) 个类别，线性模型给出
+\[
+s=Wx,\qquad W\in\R^{C\times D}.
+\]
+第 \(c\) 个分量越大，模型越倾向类别 \(c\)。偏置可以并进 \(W\)，只要在 \(x\) 末尾补一个常数 \(1\)。
+
+两层网络在中间加一层隐藏单元，并用 \(\operatorname{ReLU}\) 把负数裁掉：
+\[
+h=\max(0,\, W_1 x),\qquad
+s=W_2 h.
+\]
+这里 \(W_1\in\R^{H\times D}\)，\(W_2\in\R^{C\times H}\)，\(h\in\R^{H}\)。实践中每一层还会加一个可学习的偏置，公式写成 \(W_1x+b_1\) 即可，下面为了看清矩阵形状，偏置先不写进每一行。三层就是再套一次：
+\[
+s=W_3\,\max\bigl(0,\, W_2\,\max(0,\, W_1 x)\bigr).
+\]
+这种每一层都和上一层的全部单元相连的网络，叫全连接网络（fully-connected network）。「神经网络」这个词比它宽，卷积、循环、注意力都算。本章专指全连接。
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+  \node[neuron] (x1) {\(x_1\)};
+  \node[neuron, below=of x1] (x2) {\(x_2\)};
+  \node[neuron, below=of x2] (x3) {\(x_3\)};
+  \node[neuron, right=1.7cm of x1, yshift=-4mm] (h1) {\(h_1\)};
+  \node[neuron, below=of h1] (h2) {\(h_2\)};
+  \node[neuron, below=of h2] (h3) {\(h_3\)};
+  \node[neuron, right=1.7cm of h2, yshift=4mm, fill=accent, text=white] (s1) {\(s_1\)};
+  \node[neuron, below=of s1, fill=accent, text=white] (s2) {\(s_2\)};
+  \draw[flow] (x1) -- (h1); \draw[flow] (x1) -- (h2); \draw[flow] (x1) -- (h3);
+  \draw[flow] (x2) -- (h1); \draw[flow] (x2) -- (h2); \draw[flow] (x2) -- (h3);
+  \draw[flow] (x3) -- (h1); \draw[flow] (x3) -- (h2); \draw[flow] (x3) -- (h3);
+  \draw[flow] (h1) -- (s1); \draw[flow] (h1) -- (s2);
+  \draw[flow] (h2) -- (s1); \draw[flow] (h2) -- (s2);
+  \draw[flow] (h3) -- (s1); \draw[flow] (h3) -- (s2);
+  \node[hint, below=2mm of x3] {输入};
+  \node[hint, below=2mm of h3] {隐藏，\(\operatorname{ReLU}\)};
+  \node[hint, below=2mm of s2] {类别得分};
+\end{tikzpicture}
+\figcaption{两层全连接网络。隐藏层的每个单元先做加权和，再过 \(\operatorname{ReLU}\)。输出层在这张图里是线性的，非线性放在隐藏层。}
+\end{center}
+
+隐藏层的一个单元是
+\[
+h_j=\max\bigl(0,\, w_j^\top x\bigr),
+\]
+\(w_j^\top\) 是 \(W_1\) 的第 \(j\) 行。它先问「\(x\) 和这条模板有多像」，再把负的相似度丢掉。\(W_2\) 则把这些相似度线性组合成各类的得分。图像输入常把像素拉成一条向量，例如 \(32\times 32\times 3=3072\) 维；\(H=100\)、\(C=10\) 时，第一层就是在学 \(100\) 套模板。模板好不好，不靠人画，靠后面的损失来改 \(W_1\)。
+
+\section{激活函数为什么不能拿掉}
+
+\begin{derivation}{两层线性层仍是一层}
+设 \(h=W_1x+b_1\)，\(s=W_2h+b_2\)，中间没有非线性。代入得
+\begin{align*}
+s
+&= W_2(W_1x+b_1)+b_2 \\
+&= (W_2W_1)\,x + (W_2b_1+b_2).
+\end{align*}
+右端仍是「一个矩阵乘 \(x\)，再加一个向量」。无论叠多少层，只要每层都是仿射，整体就还是一个仿射函数，决策边界仍是超平面。\(\max(0,\cdot)\) 打破的就是这个代入。
+\end{derivation}
+
+\(\operatorname{ReLU}\) 是默认选择：正半轴导数是 \(1\)，梯度不会像 sigmoid 那样在两端被压得很小；负数直接变成 \(0\)，计算也便宜。它在 \(0\) 处不可导，实现里把该点的导数取 \(0\)。
+
+另外三种只需要认出形状和导数：
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+函数 & 公式 & 导数 \\
+\midrule
+sigmoid & \(\sigma(z)=(1+e^{-z})^{-1}\) & \(\sigma(z)\bigl(1-\sigma(z)\bigr)\) \\
+\(\tanh\) & \(\tanh z\) & \(1-\tanh^2 z\) \\
+Leaky ReLU & \(z\ge 0\) 时为 \(z\)，否则 \(\alpha z\) & \(z>0\) 时为 \(1\)，否则 \(\alpha\) \\
+\bottomrule
+\end{tabular}
+\figcaption{\(\alpha\) 是一个很小的正数，例如 \(0.01\)。ELU 在负半轴用 \(\alpha(e^{z}-1)\)，考试里认出「负半轴不恒为 \(0\)」即可。}
+\end{center}
+
+\begin{derivation}{sigmoid 的导数}
+\[
+\sigma(z)=(1+e^{-z})^{-1}.
+\]
+\[
+\sigma'(z)
+= (1+e^{-z})^{-2}\cdot e^{-z}
+= \sigma(z)\cdot \frac{e^{-z}}{1+e^{-z}}
+= \sigma(z)\bigl(1-\sigma(z)\bigr).
+\]
+最后一步用了 \(1-\sigma(z)=e^{-z}/(1+e^{-z})\)。最大值出现在 \(z=0\)，\(\sigma'(0)=1/4\)。\(|z|\) 很大时导数接近 \(0\)。
+\end{derivation}
+
+\begin{example}[一条折线就能做异或]
+四个点 \((0,0),(1,0),(0,1),(1,1)\) 的标签是 \(0,1,1,0\)。任何 \(w_0+w_1x_1+w_2x_2\) 的符号都分不开它们。下面这个两层网络可以，隐藏层用 \(\operatorname{ReLU}\)：
+\begin{align*}
+h_1&=\max(0,\, x_1+x_2),\\
+h_2&=\max(0,\, x_1+x_2-1),\\
+\hat y&= h_1-2h_2.
+\end{align*}
+\begin{center}
+\small
+\begin{tabular}{ccccc}
+\toprule
+\((x_1,x_2)\) & \(h_1\) & \(h_2\) & \(\hat y\) & 标签 \\
+\midrule
+\((0,0)\) & \(0\) & \(0\) & \(0\) & \(0\) \\
+\((1,0)\) & \(1\) & \(0\) & \(1\) & \(1\) \\
+\((0,1)\) & \(1\) & \(0\) & \(1\) & \(1\) \\
+\((1,1)\) & \(2\) & \(1\) & \(0\) & \(0\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\(h_1\) 负责「至少有一个 \(1\)」，\(h_2\) 负责「两个都是 \(1\)」。输出把第二种情形减回去。线性模型没有地方存放这第二个判断。
+\end{example}
+
+隐藏单元越多，网络能弯出的区域越多。课件用同一批二维点比较 \(3\)、\(6\)、\(20\) 个隐藏单元：单元少时边界发呆，单元多时边界能钻进很碎的缝。容量大不是免费的。不要靠把网络刻意做小来防过拟合；该做的是加强正则，让一个够大的网络自己把多余的权重压住。正则的具体形式在下一章。
+
+\begin{remark}{不要把神经元类比讲过头}
+树突、轴突、突触只说明「加权、汇总、再传递」这个草图从生物学来。真实突触不是一个常数权重，树突自己也会做非线性运算。网络按层排好，是为了算得动，不是因为皮层真的排成全连接矩阵。随机连线的网络也可以工作。复习时把生物图当成动机，把公式当成对象。
+\end{remark}
+
+\section{损失接在得分后面}
+
+网络给出得分 \(s=f(x;W_1,W_2)\)。多类 hinge 损失看的是：正确类的得分要比每个错误类至少高出 \(1\)。记正确类为 \(y\)，
+\[
+L_i=\sum_{j\neq y}\max\bigl(0,\, s_j-s_y+1\bigr).
+\]
+某一项大于 \(0\)，说明这个错误类还「贴得太近」，要罚。再加上权重的平方和
+\[
+R(W)=\sum_k \norm{W_k}_F^2,
+\]
+总目标是一批样本的 \(L_i\) 平均，加上 \(\lambda R(W)\)。\(\lambda\) 下一章再调。
+
+\begin{example}[三个类的 hinge]
+得分 \(s=(2.0,\,1.2,\,-0.5)\)，正确类是第 \(1\) 类（下标从 \(1\) 计）。
+\begin{align*}
+s_2-s_1+1&=1.2-2+1=0.2,\\
+s_3-s_1+1&=-0.5-2+1=-1.5.
+\end{align*}
+只有第一项存活，\(L_i=0.2\)。对得分的梯度：存活的错误类 \(+1\)，正确类把这些 \(+1\) 全部减回去，被 \(\max\) 截掉的类是 \(0\)。所以
+\[
+\frac{\partial L_i}{\partial s}=(-1,\,1,\,0).
+\]
+\end{example}
+
+后面许多章改用 softmax 与交叉熵。那里对得分的梯度是「预测概率减标签」，和 hinge 的「越界类 \(\pm 1\)」不是同一个式子。本章的反向传播不依赖你选哪一个损失：损失只要能对得分给出一个上游梯度，后面的链式法则完全一样。
+
+\section{计算图上的链式法则}
+
+把整个 \(L\) 对 \(W\) 的导数在纸上一次展开，矩阵会写满好几页，网络一改还得重推。反向传播（backpropagation）把函数拆成一串基本运算。每个节点只知道两件事：自己的前向值，以及输出对自己输入的本地导数。上游传来「损失对节点输出的导数」，乘上本地导数，就得到损失对节点输入的导数，再传给更前面的节点。
+
+\begin{definition}{上游梯度与本地梯度}
+节点把输入 \(u\) 变成输出 \(v=g(u)\)。上游梯度是 \(\partial L/\partial v\)，本地梯度是 \(\partial v/\partial u\)。链式法则
+\[
+\frac{\partial L}{\partial u}
+= \frac{\partial L}{\partial v}\,\frac{\partial v}{\partial u}.
+\]
+多个输入就对每个输入各乘一次。多个后继节点把流回来的上游梯度相加。
+\end{definition}
+
+\subsection{先算一个乘加}
+
+课件的第一题是 \(f(x,y,z)=(x+y)z\)。取 \(x=-2\)，\(y=5\)，\(z=-4\)。
+
+\begin{center}
+\begin{tikzpicture}[node distance=8mm]
+  \node[block] (x) {\(x=-2\)};
+  \node[block, below=of x] (y) {\(y=5\)};
+  \node[block, right=1.55cm of x, yshift=-4.5mm] (q) {\(q=x+y\)\\ \(=3\)};
+  \node[block, below=1.15cm of q] (z) {\(z=-4\)};
+  \node[block, right=1.7cm of q, yshift=-6mm] (f) {\(f=qz\)\\ \(=-12\)};
+  \draw[flow] (x) -- (q);
+  \draw[flow] (y) -- (q);
+  \draw[flow] (q) -- (f);
+  \draw[flow] (z) -- (f);
+  \draw[amber, dashed, -{Stealth}] (f.east) ++(0.15,0) -- ++(0.7,0) node[right, hint] {\(\partial L/\partial f=1\)};
+\end{tikzpicture}
+\figcaption{前向从左到右。反向从损失往回走。这里把 \(f\) 本身当成要微分的量，所以上游是 \(1\)；若 \(f\) 后面还接了损失，上游就换成 \(\partial L/\partial f\)。}
+\end{center}
+
+\begin{derivation}{\((x+y)z\) 的反向}
+前向：\(q=x+y=3\)，\(f=qz=-12\)。设 \(\partial L/\partial f=1\)。
+
+乘法门 \(f=qz\) 的本地导数是「另一个因子」：
+\[
+\frac{\partial f}{\partial z}=q=3,\qquad
+\frac{\partial f}{\partial q}=z=-4.
+\]
+因此 \(\partial L/\partial z=3\)，\(\partial L/\partial q=-4\)。
+
+加法门 \(q=x+y\) 的本地导数都是 \(1\)，上游 \(-4\) 原样复制：
+\[
+\frac{\partial L}{\partial x}=\frac{\partial L}{\partial y}=-4.
+\]
+\end{derivation}
+
+两条可以当反射弧来记。
+
+\begin{itemize}
+  \item \textbf{加法门是分配器。} \(q=a+b\) 时，\(\partial L/\partial a=\partial L/\partial b=\partial L/\partial q\)。梯度不分割，两边都拿到全部上游。
+  \item \textbf{乘法门交换乘数。} \(f=ab\) 时，\(\partial L/\partial a=(\partial L/\partial f)\,b\)，\(\partial L/\partial b=(\partial L/\partial f)\,a\)。
+\end{itemize}
+
+\(\max(a,b)\) 把上游梯度整份送给较大的那个输入，另一个得到 \(0\)。相等时按实现约定，通常只送给其中一个，或都给 \(0\)。\(\operatorname{ReLU}(z)=\max(0,z)\) 就是和 \(0\) 比：\(z>0\) 时本地导数为 \(1\)，否则为 \(0\)。
+
+\begin{exercise}[计算]
+仍取 \(x=-2\)、\(y=5\)，把 \(z\) 改成 \(-1\)。求 \(f\)，以及 \(\partial f/\partial x\)、\(\partial f/\partial z\)。
+\end{exercise}
+
+\subsection{把 sigmoid 拆开}
+
+第二题是一个神经元：
+\[
+f(w,x)=\frac{1}{1+\exp\bigl(-(w_0x_0+w_1x_1+w_2)\bigr)}.
+\]
+课件用的数是 \(w_0=2\)，\(x_0=-1\)，\(w_1=-3\)，\(x_1=-2\)，\(w_2=-3\)。前向的每一步都留两位小数，和幻灯片对齐：
+
+\begin{center}
+\small
+\begin{tabular}{ll}
+\toprule
+步骤 & 值 \\
+\midrule
+\(w_0x_0\) & \(2\times(-1)=-2\) \\
+\(w_1x_1\) & \((-3)\times(-2)=6\) \\
+相加再加偏置 & \(-2+6+(-3)=1\) \\
+取负 & \(-1\) \\
+指数 & \(e^{-1}\approx 0.37\) \\
+加一 & \(1.37\) \\
+取倒数 & \(1/1.37\approx 0.73\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{derivation}{从 \(0.73\) 走回每个权重}
+设 \(\partial f/\partial f=1\)。节点从后往前，只保留两位小数。
+
+\begin{enumerate}
+  \item 倒数 \(1/a\) 的本地导数是 \(-1/a^2\)。\(a=1.37\) 时约 \(-0.53\)。上游是 \(1\)，所以「\(1.37\)」这个节点往回送 \(-0.53\)。
+  \item 加一是加法门，\(0.37\) 和常数 \(1\) 都收到 \(-0.53\)。常数没有参数。
+  \item 指数的本地导数就是它自己的输出 \(0.37\)。\((-0.53)\times 0.37\approx -0.20\)，这是流到 \(-1\) 的梯度。
+  \item 取负的本地导数是 \(-1\)。\((-0.20)\times(-1)=0.20\)，流到线性求和的那个 \(1\)。
+  \item 三个加数 \(-2\)、\(6\)、\(-3\) 各得 \(0.20\)。于是 \(\partial f/\partial w_2=0.20\)。
+  \item 乘法门交换乘数：
+  \begin{align*}
+  \frac{\partial f}{\partial w_0}&=0.20\times x_0=0.20\times(-1)=-0.20,\\
+  \frac{\partial f}{\partial x_0}&=0.20\times w_0=0.40,\\
+  \frac{\partial f}{\partial w_1}&=0.20\times x_1=-0.40,\\
+  \frac{\partial f}{\partial x_1}&=0.20\times w_1=-0.60.
+  \end{align*}
+\end{enumerate}
+\end{derivation}
+
+同一张图可以画得更短。倒数、指数、取负合在一起就是 \(\sigma\)，而 \(\sigma(1)\bigl(1-\sigma(1)\bigr)\approx 0.73\times 0.27\approx 0.20\)，正好等于上面费了四步才送到线性求和上的那个数。计算图并不唯一。选一种即可，条件是每个节点的本地导数你都写得出来。
+
+\begin{exercise}[计算]
+上面的前向里，线性求和是 \(1\)，\(\sigma(1)\approx 0.73\)。若上游梯度不是 \(1\) 而是 \(2\)，\(\partial f/\partial w_2\) 变成多少？其余权重的梯度如何跟着变？
+\end{exercise}
+
+\section{从标量走到矩阵}
+
+损失 \(L\) 始终是标量。中间量可以是向量或矩阵。一条永远可以拿来检查草稿纸的规则：
+
+\begin{remark}{梯度与变量同形}
+\(\partial L/\partial x\) 的形状必须和 \(x\) 一样。\(x\) 是 \(4\) 维向量，梯度也是 \(4\) 维；\(W\) 是 \(H\times D\)，梯度也是 \(H\times D\)。形状对不上，链式法则里的转置放错了位置。
+\end{remark}
+
+向量函数的本地导数是雅可比矩阵。\(\operatorname{ReLU}\) 作用在每个分量上，雅可比是对角阵，所以不用真的把矩阵乘开。
+
+\begin{example}[逐分量 \(\operatorname{ReLU}\)]
+\(x=(1,-2,3)\)，\(z=\max(0,x)=(1,0,3)\)。若上游 \(\partial L/\partial z=(4,5,6)\)，则
+\[
+\frac{\partial L}{\partial x}=(4,\,0,\,6).
+\]
+中间那个分量的上游梯度被丢掉，因为前向时它没有穿过 \(\operatorname{ReLU}\)。
+\end{example}
+
+矩阵乘法 \(Y=XW\) 是全连接层的本体。设 \(X\) 的形状是 \(N\times D\)（\(N\) 个样本），\(W\) 是 \(D\times M\)，则 \(Y\) 是 \(N\times M\)。
+
+\begin{derivation}{乘法层的两个梯度}
+分量 \(Y_{nm}=\sum_d X_{nd} W_{dm}\)。损失对 \(Y_{nm}\) 的导数记成 \(G_{nm}\)。
+
+权重 \(W_{dm}\) 出现在所有样本的第 \(m\) 个输出里，系数是 \(X_{nd}\)：
+\[
+\frac{\partial L}{\partial W_{dm}}
+=\sum_n G_{nm} X_{nd}
+=(X^\top G)_{dm}.
+\]
+输入 \(X_{nd}\) 出现在该样本的每一个输出里，系数是 \(W_{dm}\)：
+\[
+\frac{\partial L}{\partial X_{nd}}
+=\sum_m G_{nm} W_{dm}
+=(GW^\top)_{nd}.
+\]
+写成矩阵就是
+\[
+\frac{\partial L}{\partial W}=X^\top G,\qquad
+\frac{\partial L}{\partial X}=GW^\top.
+\]
+\(G\) 与 \(Y\) 同形，\(\partial L/\partial W\) 与 \(W\) 同形，\(\partial L/\partial X\) 与 \(X\) 同形。
+\end{derivation}
+
+偏置 \(b\in\R^{M}\) 加在每一行上。它对 \(b\) 的梯度是 \(G\) 的各列之和，得到一个长度为 \(M\) 的向量。
+
+把两层网络接上。单个样本、列向量约定：\(z_1=W_1x\)，\(h=\max(0,z_1)\)，\(s=W_2h\)。损失已经给出 \(\partial L/\partial s\)。
+
+\begin{align*}
+\frac{\partial L}{\partial W_2}
+&= \frac{\partial L}{\partial s}\, h^\top, &
+\frac{\partial L}{\partial h}
+&= W_2^\top \frac{\partial L}{\partial s}, \\[0.4em]
+\frac{\partial L}{\partial z_1}
+&= \frac{\partial L}{\partial h}\odot \mathbf{1}_{z_1>0}, &
+\frac{\partial L}{\partial W_1}
+&= \frac{\partial L}{\partial z_1}\, x^\top.
+\end{align*}
+一批样本时，把每个样本的 \(\partial L/\partial W\) 加起来再除以批大小，得到平均梯度。正则项 \(\lambda\norm{W}_F^2\) 的梯度是 \(2\lambda W\)，加到数据梯度上。参数更新仍是前一章的形式
+\[
+W\leftarrow W-\alpha\Bigl(\frac{\partial L}{\partial W}\Bigr).
+\]
+\(\alpha\) 多大、要不要动量，是下一章的事。本章要保证括号里的导数是对的。
+
+\begin{exercise}[计算]
+得分 \(s=(0.2,\,0.5,\,0.1)\)，正确类是第 \(2\) 类。求 hinge 损失，以及 \(\partial L/\partial s\)。
+\end{exercise}
+
+\begin{exercise}[形状]
+一批数据 \(X\in\R^{16\times 32}\)，\(W\in\R^{32\times 10}\)，\(Y=XW\)。损失是标量。写出 \(G=\partial L/\partial Y\)、\(\partial L/\partial W\)、\(\partial L/\partial X\) 的形状。
+\end{exercise}
+
+\section{本章小结}
+
+\begin{summary}
+\begin{itemize}
+  \item 全连接网络是线性层和激活函数的交替。没有激活函数时，多层乘在一起仍是一个矩阵。
+  \item \(\operatorname{ReLU}\) 是默认激活。sigmoid 的导数是 \(\sigma(1-\sigma)\)，两端会很平。
+  \item 多类 hinge 惩罚「正确类没有比错误类高出 \(1\)」的那些类。损失只负责给得分一个上游梯度。
+  \item 反向传播是链式法则沿计算图往回走。加法门复制梯度，乘法门交换乘数，\(\operatorname{ReLU}\) 在负半轴把梯度截断。
+  \item 任何中间量的梯度都与它同形。\(Y=XW\) 时，\(\partial L/\partial W=X^\top G\)，\(\partial L/\partial X=GW^\top\)。
+\end{itemize}
+\end{summary}
+
+下一章处理训练本身：学习率、动量、权重衰减、Dropout 和批归一化。网络结构先停在全连接；再下一章才把第一层从「整张图的一个大矩阵」换成局部的卷积。
