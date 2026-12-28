@@ -1,0 +1,631 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{amsmath,amssymb,array,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\jot}{3pt}
+\linespread{1.12}
+\pagestyle{plain}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=0.28em,topsep=0.35em}
+\setlist[itemize]{leftmargin=2.2em,itemsep=0.2em,topsep=0.3em}
+
+\newcommand{\problem}[1]{%
+  \par\vspace{1.10em}%
+  \noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par
+  \vspace{0.72em}%
+}
+\newcommand{\answer}{\par\vspace{0.45em}\noindent\textbf{解答：}\ }
+
+\begin{document}
+
+\vspace*{0.95cm}
+\begin{center}
+  {\fontsize{29}{35}\selectfont\bfseries Problem Set 9: {\titlezh 集合的基数}\par}
+  \vspace{0.40em}
+  {\fontsize{12}{16}\selectfont （原题册标题标为 Problem Set 8）\par}
+  \vspace{0.35em}
+  {\fontsize{18}{23}\selectfont\bfseries （原题提交截止时间：11 月 6 日 14:00）\par}
+\end{center}
+\vspace{1.55cm}
+
+\noindent\textbf{约定：}本题册中的“可数集合”包括有限集和可数无限集。为便于写出显式双射，下文取
+\[
+\mathbb N=\{0,1,2,\ldots\},
+\qquad
+\mathbb Z^+=\{1,2,3,\ldots\}.
+\]
+
+\problem{1}
+计算下列集合的基数。
+
+\begin{enumerate}[label=(\arabic*)]
+\item $A=\{x,y,z\}$；
+\item $B=\{x\mid x=n^2,\ n\in\mathbb N\}$；
+\item $C=\{(x,y)\mid x,y\in\mathbb N\}$；
+\item 平面上所有圆心在 $x$ 轴上的单位圆的集合；
+\item 复数集合。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\arabic*)]
+\item $A$ 有三个元素，所以
+\[
+|A|=3.
+\]
+
+\item
+\[
+B=\{0,1,4,9,16,\ldots\}.
+\]
+映射
+\[
+f:\mathbb N\to B,\qquad f(n)=n^2
+\]
+是双射，因此
+\[
+|B|=\aleph_0.
+\]
+
+\item
+\[
+C=\mathbb N\times\mathbb N.
+\]
+$\mathbb N^2$ 可按
+\[
+x+y=0,1,2,\ldots
+\]
+逐条对角线枚举，因此是可数无限集。故
+\[
+|C|=\aleph_0.
+\]
+
+\item 每一个这样的单位圆唯一由圆心 $(t,0)$ 决定，其中 $t\in\mathbb R$；反之每个 $t\in\mathbb R$ 都唯一确定一个这样的单位圆。因此“圆 $\leftrightarrow t$”给出与 $\mathbb R$ 的双射，所以其基数为
+\[
+|\mathbb R|=\mathfrak c.
+\]
+
+\item 每个复数唯一写成
+\[
+a+bi,\qquad a,b\in\mathbb R,
+\]
+所以
+\[
+\mathbb C\approx\mathbb R^2.
+\]
+而
+\[
+|\mathbb R^2|=|\mathbb R|=\mathfrak c,
+\]
+故
+\[
+|\mathbb C|=\mathfrak c.
+\]
+\end{enumerate}
+
+\problem{2}
+设 $A,B$ 为可数集，证明：
+
+\begin{enumerate}[label=(\arabic*)]
+\item $A\cup B$ 是可数集；
+\item $A\times B$ 是可数集。
+\end{enumerate}
+
+\answer
+由于有限集已经属于“可数集”，只需证明在 $A,B$ 都可数无限时结论成立；若其中有有限集，证明只会更简单。
+
+设
+\[
+A=\{a_0,a_1,a_2,\ldots\},
+\qquad
+B=\{b_0,b_1,b_2,\ldots\}.
+\]
+
+\begin{enumerate}[label=(\arabic*)]
+\item 可以按交错顺序
+\[
+a_0,b_0,a_1,b_1,a_2,b_2,\ldots
+\]
+列出 $A\cup B$ 中的元素。若某个元素同时属于 $A$ 和 $B$，第一次出现时保留，后续重复出现时跳过即可。这样 $A\cup B$ 的所有元素都出现在一个自然数序列中，因此 $A\cup B$ 至多可数，即是可数集。
+
+也可写成满射
+\[
+F:\mathbb N\to A\cup B,
+\qquad
+F(2n)=a_n,\quad F(2n+1)=b_n.
+\]
+自然数的像必为可数集。
+
+\item $A\times B$ 中的有序对可按
+\[
+i+j=0,1,2,\ldots
+\]
+逐条对角线枚举：
+\[
+(a_0,b_0);
+\]
+\[
+(a_0,b_1),(a_1,b_0);
+\]
+\[
+(a_0,b_2),(a_1,b_1),(a_2,b_0);
+\]
+等等。任意 $(a_i,b_j)$ 都会在第 $i+j$ 条对角线上出现，所以所有有序对都能被自然数依次列出。因此
+\[
+A\times B
+\]
+是可数集。
+\end{enumerate}
+
+\problem{3}
+确定下列各集合是有限的、可数无限的还是不可数的。对可数无限集合，给出 $\mathbb N$ 与该集合之间的一一对应。
+
+\begin{enumerate}[label=(\alph*)]
+\item 大于 $10$ 的整数；
+\item 奇负整数；
+\item 绝对值小于 $1\,000\,000$ 的整数；
+\item $0$ 和 $2$ 之间的实数；
+\item $A\times\mathbb Z^+$，其中 $A=\{2,3\}$；
+\item $10$ 的整数倍。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item 集合为
+\[
+\{11,12,13,\ldots\},
+\]
+是可数无限集。双射可取
+\[
+f:\mathbb N\to\{n\in\mathbb Z:n>10\},
+\qquad
+f(k)=k+11.
+\]
+
+\item 集合为
+\[
+\{-1,-3,-5,\ldots\},
+\]
+是可数无限集。双射可取
+\[
+f(k)=-(2k+1).
+\]
+
+\item 满足
+\[
+|n|<1\,000\,000
+\]
+的整数恰为
+\[
+-999999,-999998,\ldots,0,\ldots,999998,999999,
+\]
+共
+\[
+2\cdot999999+1=1\,999\,999
+\]
+个，因此是有限集。
+
+\item 区间
+\[
+(0,2)
+\]
+与 $\mathbb R$ 等势，例如
+\[
+x\longmapsto \tan\left(\frac{\pi}{2}(x-1)\right)
+\]
+给出 $(0,2)$ 到 $\mathbb R$ 的双射。因此它不可数，基数为
+\[
+\mathfrak c.
+\]
+
+\item
+\[
+A\times\mathbb Z^+
+=
+\{(2,1),(3,1),(2,2),(3,2),\ldots\}
+\]
+是可数无限集。双射可取
+\[
+f(2k)=(2,k+1),
+\qquad
+f(2k+1)=(3,k+1)
+\qquad(k\in\mathbb N).
+\]
+
+\item 该集合就是
+\[
+10\mathbb Z=\{\ldots,-20,-10,0,10,20,\ldots\},
+\]
+是可数无限集。可定义
+\[
+f(0)=0,
+\]
+并对 $k\ge1$ 定义
+\[
+f(2k-1)=10k,\qquad f(2k)=-10k.
+\]
+这给出 $\mathbb N$ 到 $10\mathbb Z$ 的双射。
+\end{enumerate}
+
+\problem{4}
+给出两个不可数集合 $A,B$ 的例子，使得 $A-B$ 分别是：
+
+\begin{enumerate}[label=(\alph*)]
+\item 有限的；
+\item 可数无限的；
+\item 不可数的。
+\end{enumerate}
+
+\answer
+都可以在 $\mathbb R$ 中构造。
+
+\begin{enumerate}[label=(\alph*)]
+\item 取
+\[
+A=\mathbb R,\qquad B=\mathbb R-\{0\}.
+\]
+$A,B$ 都不可数，而
+\[
+A-B=\{0\}
+\]
+是有限集。
+
+\item 取
+\[
+A=\mathbb R,\qquad B=\mathbb R-\mathbb Z.
+\]
+$B$ 仍不可数，并且
+\[
+A-B=\mathbb Z,
+\]
+是可数无限集。
+
+\item 取
+\[
+A=\mathbb R,\qquad B=(0,+\infty).
+\]
+二者都不可数，而
+\[
+A-B=(-\infty,0]
+\]
+不可数。
+\end{enumerate}
+
+\problem{5}
+给出两个不可数集合 $A,B$ 的例子，使得 $A\cap B$ 分别是：
+
+\begin{enumerate}[label=(\alph*)]
+\item 有限的；
+\item 可数无限的；
+\item 不可数的。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item 取
+\[
+A=(-\infty,0],\qquad B=[0,+\infty).
+\]
+二者都不可数，但
+\[
+A\cap B=\{0\}
+\]
+是有限集。
+
+\item 取
+\[
+A=(-\infty,0)\cup\mathbb Z,
+\qquad
+B=(0,+\infty)\cup\mathbb Z.
+\]
+$A,B$ 都不可数。除整数以外，一个非整数实数不可能同时既小于 $0$ 又大于 $0$，所以
+\[
+A\cap B=\mathbb Z,
+\]
+是可数无限集。
+
+\item 取
+\[
+A=\mathbb R,\qquad B=[0,+\infty).
+\]
+则
+\[
+A\cap B=[0,+\infty)
+\]
+不可数。
+\end{enumerate}
+
+\problem{6}
+假设 $A$ 是可数集合。证明：如果存在一个从 $A$ 到 $B$ 的满射
+\[
+f:A\to B,
+\]
+则 $B$ 也是可数的。
+
+\answer
+若 $A$ 有限，则其像 $B=f(A)$ 也有限，所以 $B$ 可数。
+
+下面设 $A$ 可数无限。写成
+\[
+A=\{a_0,a_1,a_2,\ldots\}.
+\]
+因为 $f$ 是满射，每个 $b\in B$ 至少等于某个 $f(a_n)$。于是
+\[
+f(a_0),f(a_1),f(a_2),\ldots
+\]
+已经列出了 $B$ 的全部元素，只是其中可能有重复。
+
+删除重复项后，就得到 $B$ 的一个有限序列或无限序列，所以 $B$ 至多可数。
+
+若希望显式得到单射，可对每个 $b\in B$ 取
+\[
+g(b)=\min\{n\in\mathbb N:f(a_n)=b\}.
+\]
+由于 $f$ 满射，这个最小下标存在；不同 $b$ 的最小下标不同，因此
+\[
+g:B\to\mathbb N
+\]
+是单射。故 $B$ 为可数集。
+
+\problem{7}
+设
+\[
+A=\{a,b,c\},
+\qquad
+\{0,1\}^A
+\]
+表示所有从 $A$ 到 $\{0,1\}$ 的函数。由定义证明
+\[
+\mathcal P(A)\approx\{0,1\}^A.
+\]
+
+\answer
+对每个子集
+\[
+S\subseteq A,
+\]
+定义它的特征函数
+\[
+\chi_S:A\to\{0,1\}
+\]
+为
+\[
+\chi_S(x)=
+\begin{cases}
+1,&x\in S,\\
+0,&x\notin S.
+\end{cases}
+\]
+
+定义映射
+\[
+\Phi:\mathcal P(A)\to\{0,1\}^A,
+\qquad
+\Phi(S)=\chi_S.
+\]
+
+证明 $\Phi$ 为双射。
+
+若
+\[
+\Phi(S)=\Phi(T),
+\]
+则对每个 $x\in A$，
+\[
+x\in S
+\iff
+\chi_S(x)=1
+\iff
+\chi_T(x)=1
+\iff
+x\in T.
+\]
+所以 $S=T$，故 $\Phi$ 单射。
+
+另一方面，任取函数
+\[
+g:A\to\{0,1\},
+\]
+令
+\[
+S_g=\{x\in A:g(x)=1\}.
+\]
+则
+\[
+\chi_{S_g}=g,
+\]
+所以 $\Phi$ 满射。
+
+因此
+\[
+\mathcal P(A)\approx\{0,1\}^A.
+\]
+特别地，两边都恰有
+\[
+2^3=8
+\]
+个元素。
+
+\problem{8}
+已知 $B$、$A-B$ 均为可数集合，证明 $A$ 必为可数集合。
+
+\answer
+注意到
+\[
+A=B\cup(A-B)
+\]
+只有在 $B\subseteq A$ 时才字面成立；一般情况下应写成
+\[
+A=(A\cap B)\cup(A-B).
+\]
+因为
+\[
+A\cap B\subseteq B,
+\]
+而可数集的任意子集仍是可数集，所以 $A\cap B$ 可数。
+
+已知 $A-B$ 也可数。由两个可数集的并仍可数，
+\[
+A=(A\cap B)\cup(A-B)
+\]
+可数。
+
+若题目默认 $B\subseteq A$，则直接有
+\[
+A=B\cup(A-B),
+\]
+结论同样成立。
+
+\problem{9}
+设 $A,B,C$ 为集合，满足
+\[
+A\cap B=A\cap C=\varnothing
+\]
+且
+\[
+B\approx C.
+\]
+证明
+\[
+A\cup B\approx A\cup C.
+\]
+
+\answer
+因为
+\[
+B\approx C,
+\]
+存在双射
+\[
+g:B\to C.
+\]
+定义
+\[
+F:A\cup B\to A\cup C
+\]
+为
+\[
+F(x)=
+\begin{cases}
+x,&x\in A,\\
+g(x),&x\in B.
+\end{cases}
+\]
+由于
+\[
+A\cap B=\varnothing,
+\]
+定义域中的两种情形互不冲突。
+
+证明 $F$ 单射。若 $F(x)=F(y)$：
+
+若 $x,y\in A$，则 $F$ 在 $A$ 上是恒等映射，所以 $x=y$；
+
+若 $x,y\in B$，由 $g$ 单射可得 $x=y$；
+
+若一个属于 $A$、另一个属于 $B$，那么它们的像分别属于 $A$ 与 $C$。由于
+\[
+A\cap C=\varnothing,
+\]
+这两种像不可能相等。
+
+故 $F$ 单射。
+
+再证明满射。任取
+\[
+z\in A\cup C.
+\]
+若 $z\in A$，取 $x=z$ 即有 $F(x)=z$；若 $z\in C$，由 $g$ 满射，存在 $x\in B$ 使
+\[
+g(x)=z,
+\]
+于是 $F(x)=z$。
+
+所以 $F$ 是双射，从而
+\[
+A\cup B\approx A\cup C.
+\]
+
+\problem{10}
+令
+\[
+\{1,2,3\}^{\omega}
+\]
+为所有仅由数字 $1,2,3$ 构成的无限长序列的集合。证明该集合不可数。
+
+\answer
+用 Cantor 对角线法反证。
+
+假设
+\[
+\{1,2,3\}^{\omega}
+\]
+可数。它显然是无限集，所以在该假设下必可数无限，于是可以把所有无限序列列成
+\[
+s^{(1)},s^{(2)},s^{(3)},\ldots
+\]
+其中
+\[
+s^{(n)}
+=
+\bigl(s^{(n)}_1,s^{(n)}_2,s^{(n)}_3,\ldots\bigr),
+\qquad
+s^{(n)}_k\in\{1,2,3\}.
+\]
+
+现在构造一个新序列
+\[
+t=(t_1,t_2,t_3,\ldots)
+\]
+如下：
+\[
+t_n=
+\begin{cases}
+1,&s^{(n)}_n\ne1,\\
+2,&s^{(n)}_n=1.
+\end{cases}
+\]
+显然每个 $t_n$ 都属于 $\{1,2,3\}$，所以
+\[
+t\in\{1,2,3\}^{\omega}.
+\]
+
+但是对每个 $n$，
+\[
+t_n\ne s^{(n)}_n,
+\]
+因此 $t$ 与第 $n$ 个序列 $s^{(n)}$ 至少在第 $n$ 位不同。于是
+\[
+t\ne s^{(n)}
+\qquad
+\text{对所有 }n\in\mathbb Z^+.
+\]
+这说明 $t$ 没有出现在所谓的“全部序列”列表中，产生矛盾。
+
+因此
+\[
+\{1,2,3\}^{\omega}
+\]
+不可数。
+
+\end{document}

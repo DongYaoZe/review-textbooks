@@ -1,0 +1,773 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{amsmath,amssymb,array,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{longtable}
+
+% 明确绑定 Windows 中文字体，保证 PDF 中文正常显示
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\jot}{3pt}
+\linespread{1.12}
+\pagestyle{plain}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=0.28em,topsep=0.35em}
+\setlist[itemize]{leftmargin=2.2em,itemsep=0.2em,topsep=0.3em}
+
+\newcommand{\problem}[1]{%
+  \par\vspace{1.10em}%
+  \noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par
+  \vspace{0.72em}%
+}
+\newcommand{\answer}{\par\vspace{0.45em}\noindent\textbf{解答：}\ }
+\newcommand{\method}[1]{\noindent\textbf{证明方法：#1。}\ }
+\newcommand{\T}{\mathrm{T}}
+\newcommand{\F}{\mathrm{F}}
+
+\begin{document}
+
+\vspace*{1.05cm}
+\begin{center}
+  {\fontsize{29}{35}\selectfont\bfseries Problem Set 4: {\titlezh 证明方法概论}\par}
+  \vspace{0.55em}
+  {\fontsize{19}{24}\selectfont\bfseries （提交截止时间：10 月 19 日 10:00）\par}
+\end{center}
+\vspace{2.05cm}
+
+\noindent\textbf{注：}本试题册所列问题之目的为运用和体验各类证明方法，并非为证明问题本身；以下解答在适当位置标明所采用的证明方式。
+
+\problem{1}
+证明所有正整数 $n=4m+3$（$m$ 为自然数）都不能写成两个整数的平方和。
+
+\answer
+\method{反证法（结合模运算）}
+假设存在整数 $a,b$ 使
+\[
+n=a^2+b^2.
+\]
+任意整数的平方模 $4$ 只可能为 $0$ 或 $1$。因此
+\[
+a^2+b^2\pmod 4
+\]
+只可能取 $0,1,2$，不可能等于 $3$。
+
+但题设给出
+\[
+n=4m+3\equiv3\pmod4,
+\]
+矛盾。因此所有形如 $4m+3$ 的正整数都不能写成两个整数的平方和。
+
+\problem{2}
+证明方程
+\[
+x^2+y^2=z^2
+\]
+有无穷多个正整数解 $x,y,z$。
+
+\answer
+\method{构造法}
+对每个整数 $t\ge2$，令
+\[
+x=2t,\qquad y=t^2-1,\qquad z=t^2+1.
+\]
+三者都是正整数，并且
+\[
+\begin{aligned}
+x^2+y^2
+&=(2t)^2+(t^2-1)^2\\
+&=4t^2+t^4-2t^2+1\\
+&=t^4+2t^2+1\\
+&=(t^2+1)^2=z^2.
+\end{aligned}
+\]
+因此每个 $t\ge2$ 都给出一个正整数解
+\[
+(2t,t^2-1,t^2+1).
+\]
+不同的 $t$ 对应不同的 $z=t^2+1$，故这样的正整数解有无穷多个。
+
+\problem{3}
+两个实数 $x$ 和 $y$ 的平方均值是
+\[
+\sqrt{\frac{x^2+y^2}{2}}.
+\]
+通过计算不同正实数对的算术均值和平方均值，构造一个关于这两种均值的相对大小的猜想并证明之。
+
+\answer
+先计算几个例子。设算术均值为
+\[
+A=\frac{x+y}{2},
+\]
+平方均值为
+\[
+Q=\sqrt{\frac{x^2+y^2}{2}}.
+\]
+
+\[
+\begin{array}{c c|c c}
+x&y&A&Q\\ \hline
+1&1&1&1\\
+1&3&2&\sqrt5\approx2.236\\
+2&4&3&\sqrt{10}\approx3.162
+\end{array}
+\]
+
+由这些例子猜想：对任意正实数 $x,y$，
+\[
+Q\ge A,
+\]
+且等号当且仅当 $x=y$。
+
+\method{直接证明}
+由于 $A,Q>0$，比较二者的平方即可：
+\[
+\begin{aligned}
+Q^2-A^2
+&=\frac{x^2+y^2}{2}-\frac{(x+y)^2}{4}\\
+&=\frac{2x^2+2y^2-x^2-2xy-y^2}{4}\\
+&=\frac{(x-y)^2}{4}\ge0.
+\end{aligned}
+\]
+因此 $Q^2\ge A^2$，从而 $Q\ge A$。当且仅当
+\[
+(x-y)^2=0,
+\]
+即 $x=y$ 时取等号。
+
+\problem{4}
+用反证法证明：不存在有理数 $r$ 使得
+\[
+r^3+r+1=0.
+\]
+
+\answer
+\method{反证法}
+假设存在有理数 $r$ 满足方程。将它写成最简分数
+\[
+r=\frac ab,\qquad a,b\in\mathbb Z,\quad b>0,\quad \gcd(a,b)=1.
+\]
+代入并乘以 $b^3$ 得
+\[
+a^3+ab^2+b^3=0.
+\]
+于是
+\[
+a^3=-b^2(a+b).
+\]
+因此 $b^2\mid a^3$。但 $\gcd(a,b)=1$，所以只能有 $b=1$。
+
+于是 $r=a$ 是整数，并满足
+\[
+a^3+a+1=0,
+\]
+即
+\[
+a(a^2+1)=-1.
+\]
+故 $a$ 必须整除 $1$，所以 $a=\pm1$。然而
+\[
+1^3+1+1=3\ne0,\qquad
+(-1)^3+(-1)+1=-1\ne0.
+\]
+矛盾。因此不存在满足条件的有理数 $r$。
+
+\problem{5}
+在黑板上写下数字 $1,2,3,\ldots,2n$，其中 $n$ 是奇数。从中任意挑出两个数 $j$ 和 $k$，
+在黑板上写下 $|j-k|$ 并擦掉 $j$ 和 $k$。继续这个过程，直到黑板上只剩下一个整数为止。
+证明：这个整数必为奇数。
+
+\answer
+\method{不变量法}
+考虑黑板上所有整数之和的奇偶性。
+
+初始时总和为
+\[
+S_0=1+2+\cdots+2n=n(2n+1).
+\]
+因为 $n$ 是奇数，$2n+1$ 也是奇数，所以 $S_0$ 为奇数。
+
+每一步用 $|j-k|$ 代替 $j,k$。不妨设 $j\ge k$，则总和的变化量为
+\[
+|j-k|-j-k=(j-k)-j-k=-2k,
+\]
+这是偶数。因此每一步操作都不改变总和的奇偶性。
+
+最后黑板上只剩下一个整数，此时这个整数本身就是黑板上所有数的总和。由于总和的奇偶性始终与最初相同，所以最后剩下的整数必为奇数。
+
+\problem{6}
+有一个 $n\times n$ 的方格表，先允许从中任意选择 $n-1$ 个方格涂为黑色，然后再逐步地将那些至少与两个已涂黑的方格相邻的方格也涂为黑色。
+试证明：不论怎样选择最初的 $n-1$ 个格，都不能按这样的法则涂黑所有的方格。
+
+\answer
+\method{不变量（单调量）法}
+把每个黑色方格看作一个单位正方形，定义黑色区域的“周长” $P$ 为：黑色方格与非黑色方格之间的公共边，加上黑色方格位于整个棋盘边界上的外边，所组成边的总条数。
+
+最初只有 $n-1$ 个黑格。每个黑格最多贡献 $4$ 条边，因此
+\[
+P_{\text{初}}\le4(n-1).
+\]
+
+现在考虑新涂黑一个方格。设它在棋盘内部与 $t$ 个黑格相邻，其中 $t\ge2$。
+涂黑前，这 $t$ 条与黑格相邻的边计入周长；涂黑后，这些边不再计入周长，而该新黑格其余朝向白格或棋盘外部的边会成为新的周长边。
+无论该格处于内部还是边界，周长的净变化都是
+\[
+\Delta P=4-2t\le0.
+\]
+因此在整个过程中，$P$ 从不增加。
+
+若最终所有 $n^2$ 个格都被涂黑，则黑色区域就是整个 $n\times n$ 正方形，其周长为
+\[
+P_{\text{终}}=4n.
+\]
+但是
+\[
+4n>4(n-1)\ge P_{\text{初}},
+\]
+而周长又不可能增加，矛盾。因此不可能把所有方格都涂黑。
+
+\problem{7}
+证明任一个有理数和任一个无理数之间都有一个无理数。
+
+\answer
+\method{构造法}
+设 $r$ 是有理数，$\alpha$ 是无理数。两者必不相等。取它们的中点
+\[
+m=\frac{r+\alpha}{2}.
+\]
+显然 $m$ 严格位于 $r$ 与 $\alpha$ 之间。
+
+下面证明 $m$ 是无理数。若 $m$ 是有理数，则
+\[
+\alpha=2m-r
+\]
+是两个有理数的运算结果，因此也应为有理数，这与 $\alpha$ 无理矛盾。
+所以 $m$ 是无理数，从而任一有理数与任一无理数之间都存在无理数。
+
+\problem{8}
+证明或反驳（若成立给出证明，若不成立给出反例）：
+
+\begin{enumerate}[label=(\alph*)]
+\item 如果 $a$ 和 $b$ 是有理数，那么 $a^b$ 一定也是有理数。
+\item 存在 $a$ 和 $b$ 是无理数，使得 $a^b$ 是有理数。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{不成立。} 取
+\[
+a=2,\qquad b=\frac12.
+\]
+二者都是有理数，但
+\[
+a^b=2^{1/2}=\sqrt2
+\]
+是无理数。因此原命题为假。
+
+\item \textbf{成立。} 取
+\[
+c=(\sqrt2)^{\sqrt2}.
+\]
+分两种情形：
+
+若 $c$ 是有理数，则直接取
+\[
+a=b=\sqrt2,
+\]
+此时 $a,b$ 都是无理数，而 $a^b=c$ 是有理数。
+
+若 $c$ 是无理数，则取
+\[
+a=c=(\sqrt2)^{\sqrt2},\qquad b=\sqrt2.
+\]
+此时 $a,b$ 都是无理数，并且
+\[
+a^b
+=\left((\sqrt2)^{\sqrt2}\right)^{\sqrt2}
+=(\sqrt2)^2
+=2,
+\]
+为有理数。
+
+因此无论 $c$ 是否为有理数，都能得到无理数 $a,b$ 使 $a^b$ 为有理数。
+\end{enumerate}
+
+\problem{9}
+\textbf{提示词设计与机器证明探索：使用大语言模型解决一道高考数学证明题}
+
+已知函数 $f(x)$ 的定义域为 $\mathbb R$，且当 $x<0$ 时，$f(x)=2^x$。对任意 $x_0\in\mathbb R$，定义
+\[
+D(x_0)=\{d\in\mathbb R\mid f(x_0+d)>f(x_0)\}.
+\]
+
+\begin{enumerate}[label=(\arabic*)]
+\item 若当 $x\ge0$ 时，$f(x)=1-x$，求 $D(-1)$；
+\item 若 $f(x)$ 是奇函数，$f(x_1)\le f(x_2)$，且 $x_1x_2\ne0$，证明：
+\[
+D(x_2)\subseteq D(x_1);
+\]
+\item 设 $f(x)$ 满足：
+  \begin{enumerate}[label=\arabic*.]
+  \item 若 $f(x_1)\le f(x_2)$，则 $D(x_2)\subseteq D(x_1)$；
+  \item 当 $0<x<1$ 时，$f(x)<f(0)$。
+  \end{enumerate}
+  \begin{enumerate}[label=(\roman*)]
+  \item 证明：$f(0)\ge1$；
+  \item 证明：$f(x)$ 在区间 $(0,+\infty)$ 单调递增。
+  \end{enumerate}
+\end{enumerate}
+
+\answer
+
+\noindent\textbf{一、模型与使用信息}
+
+本次使用模型：\textbf{ChatGPT，GPT-5.6 Sol}；使用界面：ChatGPT 网页端；使用日期：\textbf{2026 年 10 月 16 日}。
+本题采用分阶段提示，而不是一次要求模型直接给出全部证明。以下记录三轮核心提示词、调整目的与关键回答摘录。
+
+\medskip
+\noindent\textbf{二、三轮提示词设计与交互记录}
+
+\medskip
+\noindent\textbf{第 1 轮：题意澄清与结构拆分}
+
+\noindent\textbf{提示词：}
+
+“先不要一次做完整题。请严格解释
+\[
+D(x_0)=\{d\mid f(x_0+d)>f(x_0)\}
+\]
+表示什么，并完成第 (1) 问。然后在奇函数条件下分别求出 $x<0$ 和 $x>0$ 时 $D(x)$ 的显式形式，为第 (2) 问准备。请特别检查端点是否取到。”
+
+\noindent\textbf{目的与调整理由：}
+先固定 $D(x_0)$ 的“平移量”含义，避免把 $D(x_0)$ 错当成函数值集合；同时先把第 (2) 问化成集合包含关系，降低后续证明难度。
+
+\noindent\textbf{关键回答摘录：}
+
+“第 (1) 问中 $f(-1)=1/2$。令 $-1+d$ 分别落在负半轴和非负半轴，得到
+\[
+0<d<1
+\]
+或
+\[
+1\le d<\frac32,
+\]
+故
+\[
+D(-1)=\left(0,\frac32\right).
+\]
+若 $f$ 为奇函数，则 $x>0$ 时 $f(x)=-2^{-x}$。进一步有
+\[
+x<0:\quad D(x)=(0,-x),
+\]
+\[
+x>0:\quad D(x)=(-\infty,-x]\cup(0,+\infty).
+\]
+其中 $d=-x$ 在 $x>0$ 时应保留，因为此时 $x+d=0$ 且 $f(0)=0>f(x)$。”
+
+\medskip
+\noindent\textbf{第 2 轮：完成集合包含与第 (3)(i) 问}
+
+\noindent\textbf{提示词：}
+
+“利用上一轮得到的 $D(x)$ 显式形式，按 $x_1,x_2$ 的正负完整证明第 (2) 问。然后只做第 (3)(i) 问，优先寻找反证法和一个具体平移量，不允许把未给出的连续性当作条件。每一步都写明条件 1的包含方向。”
+
+\noindent\textbf{目的与调整理由：}
+第一轮已经得到关键集合，此轮要求把正负号分类写全；第 (3) 问最容易误用连续性，因此明确禁止使用题目未给出的连续性。
+
+\noindent\textbf{关键回答摘录：}
+
+“第 (3)(i) 问反设 $f(0)<1$。可取 $a\in(-1,0)$ 使
+\[
+f(0)<2^a=f(a).
+\]
+由条件 1得 $D(a)\subseteq D(0)$。取
+\[
+d=-\frac a2\in(0,1),
+\]
+则 $a+d=a/2$，而
+\[
+f(a+d)=2^{a/2}>2^a=f(a),
+\]
+所以 $d\in D(a)\subseteq D(0)$，即 $f(d)>f(0)$。但 $0<d<1$，条件 2又给出 $f(d)<f(0)$，矛盾。因此 $f(0)\ge1$。”
+
+\medskip
+\noindent\textbf{第 3 轮：专门核验最难的第 (3)(ii) 问}
+
+\noindent\textbf{提示词：}
+
+“现在只处理第 (3)(ii) 问。请先审查一种常见但不充分的说法：‘$D(x)$ 含有任意小正数，所以函数在附近递增’，说明它为什么不足以直接推出整个 $(0,+\infty)$ 上单调递增。然后给出可逐步核验的严格证明。建议先尝试证明所有 $x>0$ 都满足 $f(x)\le0$，再对任意 $0<x<y$ 构造同一个正平移量 $y-x$。不要使用连续性。”
+
+\noindent\textbf{目的与调整理由：}
+前两轮的思路已经足够解决前三个小问，但最后一问容易出现“局部增加方向 $\Rightarrow$ 全局单调”的逻辑跳跃。因此第三轮专门要求审计这一点，并把证明改写为可检查的构造。
+
+\noindent\textbf{关键回答摘录：}
+
+“先证 $f(x)\le0$ 对所有 $x>0$ 成立。若 $0<x<1$ 且 $f(x)>0$，取 $c<0$ 使
+\[
+0<f(c)<f(x).
+\]
+由条件 2有 $f(0)>f(x)$，故 $-x\in D(x)$；又由条件 1
+\[
+D(x)\subseteq D(c).
+\]
+于是 $-x\in D(c)$，这要求 $f(c-x)>f(c)$，但 $c-x<c<0$，在负半轴上 $2^x$ 严格递增，所以实际有 $f(c-x)<f(c)$，矛盾。
+
+再设 $x\ge1$ 且 $f(x)>0$。取 $b<0$ 使 $f(b)<f(x)$，则 $h=x-b\in D(b)$。令
+\[
+b'=\frac12-h.
+\]
+有 $b'<b<0$，故 $f(b')<f(b)$，条件 1给出
+\[
+D(b)\subseteq D(b').
+\]
+于是 $h\in D(b')$，即
+\[
+f(1/2)>f(b')>0,
+\]
+与前面已证 $f(1/2)\le0$ 矛盾。因此所有 $x>0$ 都有 $f(x)\le0$。
+
+最后任取 $0<x<y$，令
+\[
+h=y-x>0,\qquad b=-h-1<0.
+\]
+则
+\[
+b+h=-1
+\]
+且
+\[
+f(-1)=2^{-1}>2^{-h-1}=f(b),
+\]
+所以 $h\in D(b)$。又 $f(x)\le0<f(b)$，由条件 1有
+\[
+D(b)\subseteq D(x).
+\]
+故 $h\in D(x)$，即
+\[
+f(y)=f(x+h)>f(x).
+\]
+因此 $f$ 在 $(0,+\infty)$ 上严格单调递增。”
+
+\medskip
+\noindent\textbf{三、四个小问的独立核验与完整解答}
+
+\medskip
+\noindent\textbf{(1) 求 $D(-1)$。}
+
+有
+\[
+f(-1)=2^{-1}=\frac12.
+\]
+令 $t=-1+d$。
+
+若 $t<0$，即 $d<1$，则
+\[
+2^{-1+d}>\frac12
+\iff -1+d>-1
+\iff d>0,
+\]
+所以此时 $0<d<1$。
+
+若 $t\ge0$，即 $d\ge1$，则
+\[
+f(t)=1-t=2-d.
+\]
+要求
+\[
+2-d>\frac12,
+\]
+得到
+\[
+d<\frac32.
+\]
+所以此时
+\[
+1\le d<\frac32.
+\]
+合并可得
+\[
+D(-1)=\left(0,\frac32\right).
+\]
+
+\medskip
+\noindent\textbf{(2) 证明 $D(x_2)\subseteq D(x_1)$。}
+
+因为 $f$ 是奇函数，
+\[
+f(0)=0,
+\]
+且对 $x>0$，
+\[
+f(x)=-f(-x)=-2^{-x}.
+\]
+因此：
+\[
+x<0\quad\Longrightarrow\quad D(x)=(0,-x),
+\]
+\[
+x>0\quad\Longrightarrow\quad D(x)=(-\infty,-x]\cup(0,+\infty).
+\]
+
+下面利用 $f(x_1)\le f(x_2)$ 分类。
+
+若 $x_1,x_2<0$，由于 $2^x$ 在负半轴严格递增，故
+\[
+x_1\le x_2.
+\]
+于是
+\[
+(0,-x_2)\subseteq(0,-x_1),
+\]
+即 $D(x_2)\subseteq D(x_1)$。
+
+若 $x_1,x_2>0$，函数 $-2^{-x}$ 在正半轴严格递增，仍有
+\[
+x_1\le x_2.
+\]
+所以
+\[
+(-\infty,-x_2]\subseteq(-\infty,-x_1],
+\]
+而两个集合都含有 $(0,+\infty)$，故仍有
+\[
+D(x_2)\subseteq D(x_1).
+\]
+
+若两者异号，由负半轴函数值为正、正半轴函数值为负可知，只可能有
+\[
+x_1>0,\qquad x_2<0.
+\]
+此时
+\[
+D(x_2)=(0,-x_2)\subseteq(0,+\infty)\subseteq D(x_1).
+\]
+故所有情形下结论都成立。
+
+\medskip
+\noindent\textbf{(3)(i) 证明 $f(0)\ge1$。}
+
+反设
+\[
+f(0)<1.
+\]
+因为 $2^x\to1$（$x\to0^-$），可取 $a\in(-1,0)$ 使
+\[
+f(0)<2^a=f(a).
+\]
+由条件 1，
+\[
+D(a)\subseteq D(0).
+\]
+取
+\[
+d=-\frac a2.
+\]
+则 $0<d<1$，且
+\[
+a+d=\frac a2\in(a,0).
+\]
+所以
+\[
+f(a+d)=2^{a/2}>2^a=f(a),
+\]
+即
+\[
+d\in D(a).
+\]
+于是
+\[
+d\in D(0),
+\]
+从而
+\[
+f(d)>f(0).
+\]
+但 $0<d<1$，条件 2给出
+\[
+f(d)<f(0),
+\]
+矛盾。因此
+\[
+f(0)\ge1.
+\]
+
+\medskip
+\noindent\textbf{(3)(ii) 证明 $f$ 在 $(0,+\infty)$ 单调递增。}
+
+先证明
+\[
+f(x)\le0\qquad(x>0).
+\]
+
+第一步，设 $0<x<1$。若反设 $f(x)>0$，可取 $c<0$ 足够小，使
+\[
+0<f(c)=2^c<f(x).
+\]
+由条件 2，
+\[
+f(x)<f(0),
+\]
+故
+\[
+f(x-x)=f(0)>f(x),
+\]
+即
+\[
+-x\in D(x).
+\]
+又因为 $f(c)<f(x)$，条件 1给出
+\[
+D(x)\subseteq D(c).
+\]
+于是 $-x\in D(c)$，即
+\[
+f(c-x)>f(c).
+\]
+但 $c-x<c<0$，而负半轴上 $f(t)=2^t$ 严格递增，所以
+\[
+f(c-x)<f(c),
+\]
+矛盾。因此
+\[
+f(x)\le0\qquad(0<x<1).
+\]
+
+第二步，设 $x\ge1$。若反设 $f(x)>0$，取 $b<0$ 使
+\[
+f(b)=2^b<f(x).
+\]
+令
+\[
+h=x-b>1.
+\]
+因为
+\[
+b+h=x,\qquad f(x)>f(b),
+\]
+所以
+\[
+h\in D(b).
+\]
+再令
+\[
+b'=\frac12-h.
+\]
+由于 $h>1$，
+\[
+b'<-\frac12<0,
+\]
+且
+\[
+b'=b+\frac12-x<b.
+\]
+所以
+\[
+f(b')<f(b).
+\]
+由条件 1，
+\[
+D(b)\subseteq D(b').
+\]
+故 $h\in D(b')$，于是
+\[
+f(b'+h)>f(b').
+\]
+但
+\[
+b'+h=\frac12,
+\]
+所以
+\[
+f\left(\frac12\right)>f(b')>0,
+\]
+这与第一步已经得到的
+\[
+f\left(\frac12\right)\le0
+\]
+矛盾。因此
+\[
+f(x)\le0\qquad(x\ge1).
+\]
+综上，
+\[
+f(x)\le0\qquad(x>0).
+\]
+
+现在任取
+\[
+0<x<y
+\]
+并令
+\[
+h=y-x>0,\qquad b=-h-1.
+\]
+则 $b<-1<0$ 且
+\[
+b+h=-1.
+\]
+在负半轴上，
+\[
+f(b+h)=f(-1)=2^{-1}>2^{-h-1}=f(b),
+\]
+所以
+\[
+h\in D(b).
+\]
+又因为 $x>0$，已证
+\[
+f(x)\le0<f(b).
+\]
+由条件 1得到
+\[
+D(b)\subseteq D(x).
+\]
+因此
+\[
+h\in D(x),
+\]
+也就是
+\[
+f(x+h)>f(x).
+\]
+注意 $x+h=y$，故
+\[
+f(y)>f(x).
+\]
+由于任意 $0<x<y$ 都成立，所以 $f$ 在 $(0,+\infty)$ 上严格单调递增。
+
+\medskip
+\noindent\textbf{四、独立核验与提示词效果评价}
+
+\begin{enumerate}[label=(\arabic*)]
+\item \textbf{第 (1) 问：}端点检查无误。$d=0$ 时函数值不严格增大，故不取；$d=3/2$ 时函数值恰等于 $1/2$，故也不取；$d=1$ 时函数值为 $1$，应取。因此答案为开区间 $(0,3/2)$。
+
+\item \textbf{第 (2) 问：}关键是 $x>0$ 时 $d=-x$ 必须包含在 $D(x)$ 中，因为平移后到达 $0$，而 $f(0)=0>-2^{-x}$。若漏掉该端点，集合表达会出错。
+
+\item \textbf{第 (3)(i) 问：}证明只使用了负半轴上已知的 $2^x$、条件 1和条件 2，没有假定 $f$ 在 $0$ 处连续。选择 $d=-a/2$ 同时保证 $a+d$ 仍在负半轴且 $d\in(0,1)$，因此两条题设可以直接发生冲突。
+
+\item \textbf{第 (3)(ii) 问：}最需要警惕的逻辑漏洞是把“$D(x)$ 含有任意小的正数”直接说成“函数在某区间单调递增”。前者只给出某些平移方向上的增大，不能自动推出任意两点之间的函数值次序。第三轮提示词把目标改成先严格证明 $f(x)\le0$（$x>0$），再对任意 $0<x<y$ 明确构造同一个平移量 $h=y-x$，这样每一步都可由 $D$ 的定义直接核验。
+
+\item \textbf{提示词效果比较：}第一轮最有效的是把抽象集合 $D(x_0)$ 解释成“使函数值增大的平移量”，并及时发现第 (2) 问的端点；第二轮通过禁止使用连续性，避免了对第 (3)(i) 问加入题目未给出的条件；第三轮最重要，它把容易出现的局部直觉改成了一个完整的全局构造。相比最初的直接求解，分轮追问明显提高了最后一问的可检查性和严谨性。
+\end{enumerate}
+
+\noindent\textbf{总结：}
+对于这类新定义证明题，提示词不应只要求“给出答案”，而应主动要求模型解释定义、拆分目标、核对包含方向和端点，并在最后单独做一次逻辑审计。模型可以较快提供候选思路，但最终证明仍需要逐步检查每一个量词、集合包含方向和所用条件是否来自题设。
+
+\end{document}

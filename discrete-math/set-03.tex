@@ -1,0 +1,501 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{amsmath,amssymb,array,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+% 明确绑定 Windows 中文字体，保证 PDF 中文正常显示
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\jot}{3pt}
+\linespread{1.12}
+\pagestyle{plain}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=0.25em,topsep=0.3em}
+\setlist[itemize]{leftmargin=2.2em,itemsep=0.2em,topsep=0.3em}
+
+\newcommand{\problem}[1]{%
+  \par\vspace{1.10em}%
+  \noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par
+  \vspace{0.72em}%
+}
+\newcommand{\answer}{\par\vspace{0.45em}\noindent\textbf{解答：}\ }
+\newcommand{\T}{\mathrm{T}}
+\newcommand{\F}{\mathrm{F}}
+
+\begin{document}
+
+\vspace*{1.05cm}
+\begin{center}
+  {\fontsize{29}{35}\selectfont\bfseries Problem Set 3: {\titlezh 谓词逻辑引论}\par}
+  \vspace{0.55em}
+  {\fontsize{19}{24}\selectfont\bfseries （提交截止时间：10 月 12 日 10:00）\par}
+\end{center}
+\vspace{2.45cm}
+
+\problem{1}
+令 $C(x)$ 为谓词“$x$ 有一只猫作为宠物。”，$D(x)$ 为谓词“$x$ 有一只狗作为宠物。”，
+$F(x)$ 为谓词“$x$ 有一只雪貂作为宠物。”。试用谓词 $C(x),D(x),F(x)$、量词和逻辑联结词表达以下各自然语言语句。
+设论域为班上的全体学生。
+
+\begin{enumerate}[label=(\alph*)]
+\item 班上的一个学生有一只猫、一只狗和一只雪貂作为宠物。
+\item 班上的所有学生有一只猫或一只狗或一只雪貂作为宠物。
+\item 班上的一些学生有一只猫和一只雪貂作为宠物，但没有狗作为宠物。
+\item 班上没有学生同时有一只猫、一只狗和一只雪貂作为宠物。
+\item 对猫、狗和雪貂这三种动物的任意一种，班上都有学生将其作为宠物。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item
+\[
+\exists x\bigl(C(x)\land D(x)\land F(x)\bigr).
+\]
+
+\item
+\[
+\forall x\bigl(C(x)\lor D(x)\lor F(x)\bigr).
+\]
+
+\item
+\[
+\exists x\bigl(C(x)\land F(x)\land\neg D(x)\bigr).
+\]
+
+\item
+\[
+\neg\exists x\bigl(C(x)\land D(x)\land F(x)\bigr).
+\]
+等价地，也可写为
+\[
+\forall x\neg\bigl(C(x)\land D(x)\land F(x)\bigr).
+\]
+
+\item
+\[
+\bigl(\exists x\,C(x)\bigr)\land
+       \bigl(\exists x\,D(x)\bigr)\land
+       \bigl(\exists x\,F(x)\bigr).
+\]
+这里三个存在量词的见证可以是不同的学生。
+\end{enumerate}
+
+\problem{2}
+令以下各变量的论域都为实数集 $\mathbb R$，求下列各命题的真值。
+
+\begin{enumerate}[label=(\alph*)]
+\item $\exists x(x^2=2)$
+\item $\exists x(x^2=-1)$
+\item $\forall x(x^2+2\ge 1)$
+\item $\forall x(x^2\ne x)$
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{真。} 取 $x=\sqrt2$（或 $-\sqrt2$），有 $x^2=2$。
+
+\item \textbf{假。} 对任意实数 $x$ 都有 $x^2\ge0$，不可能有 $x^2=-1$。
+
+\item \textbf{真。} 因为任意实数 $x$ 均满足 $x^2\ge0$，所以
+\[
+x^2+2\ge2\ge1.
+\]
+
+\item \textbf{假。} 例如取 $x=0$（也可取 $x=1$），就有 $x^2=x$。
+\end{enumerate}
+
+\problem{3}
+求下列命题的真值（其中 $\exists!$ 表示量词：存在且唯一的）。
+
+\begin{enumerate}[label=(\alph*)]
+\item $\exists!x\,P(x)\to\exists x\,P(x)$
+\item $\forall x\,P(x)\to\exists!x\,P(x)$
+\item $\exists!x\,\neg P(x)\to\neg\forall x\,P(x)$
+\end{enumerate}
+
+\answer
+把这些式子理解为对任意非空论域和谓词 $P$ 考察其是否恒成立。
+
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{恒真。} “存在且唯一一个 $x$ 使 $P(x)$ 成立”显然蕴含“至少存在一个 $x$ 使 $P(x)$ 成立”。
+
+\item \textbf{不恒真。} 例如论域取 $\{a,b\}$，并令 $P(a)$、$P(b)$ 都为真。此时
+\[
+\forall x\,P(x)
+\]
+为真，但满足 $P$ 的元素有两个，因此
+\[
+\exists!x\,P(x)
+\]
+为假。故该蕴含式并非逻辑真理。
+
+\item \textbf{恒真。} 若恰有一个 $x$ 使 $\neg P(x)$ 成立，则至少存在一个元素不满足 $P$，所以不可能所有元素都满足 $P$，即
+\[
+\neg\forall x\,P(x)
+\]
+成立。
+\end{enumerate}
+
+\problem{4}
+“离散数学班上有 1 个数学专业的新生，12 个数学专业的二年级学生，15 个计算机科学专业的二年级学生，
+2 个数学专业的三年级学生，2 个计算机科学专业的三年级学生和 1 个计算机科学专业的四年级学生。”
+试用自定义谓词和量词表达下列语句，并给出它们的真值。
+
+\begin{enumerate}[label=(\alph*)]
+\item 班上有一个三年级学生。
+\item 班上每个学生都是计算机科学专业的。
+\item 班上有个学生既不是数学专业的，也不是三年级学生。
+\item 班上每个学生要么是二年级学生，要么是计算机科学专业的。
+\item 存在这样一个专业使得该班级有这个专业每一个年级的学生。
+\end{enumerate}
+
+\answer
+设论域为班上的全体学生，并定义
+\[
+\begin{aligned}
+M(x)&:\text{$x$ 是数学专业学生},\\
+C(x)&:\text{$x$ 是计算机科学专业学生},\\
+Y_1(x)&:\text{$x$ 是一年级学生},\\
+Y_2(x)&:\text{$x$ 是二年级学生},\\
+Y_3(x)&:\text{$x$ 是三年级学生},\\
+Y_4(x)&:\text{$x$ 是四年级学生}.
+\end{aligned}
+\]
+
+\begin{enumerate}[label=(\alph*)]
+\item
+\[
+\exists x\,Y_3(x).
+\]
+\textbf{真。} 班上共有 $2+2=4$ 名三年级学生。
+
+\item
+\[
+\forall x\,C(x).
+\]
+\textbf{假。} 班上存在数学专业学生。
+
+\item
+\[
+\exists x\bigl(\neg M(x)\land\neg Y_3(x)\bigr).
+\]
+\textbf{真。} 例如任取一名计算机科学专业的二年级学生即可。
+
+\item
+\[
+\forall x\bigl(Y_2(x)\lor C(x)\bigr).
+\]
+\textbf{假。} 数学专业的一年级学生和三年级学生都既不是二年级，也不是计算机科学专业。
+
+\item 这里只有数学与计算机科学两个专业，因此可写为
+\[
+\begin{aligned}
+&\bigl[\exists x(M(x)\land Y_1(x))\land
+       \exists x(M(x)\land Y_2(x))\land
+       \exists x(M(x)\land Y_3(x))\land
+       \exists x(M(x)\land Y_4(x))\bigr]\\
+{}\lor{}&
+\bigl[\exists x(C(x)\land Y_1(x))\land
+       \exists x(C(x)\land Y_2(x))\land
+       \exists x(C(x)\land Y_3(x))\land
+       \exists x(C(x)\land Y_4(x))\bigr].
+\end{aligned}
+\]
+\textbf{假。} 数学专业没有四年级学生，计算机科学专业没有一年级学生，所以没有一个专业四个年级都有学生。
+\end{enumerate}
+
+\problem{5}
+自定义谓词，用谓词逻辑公式和相关数学运算符表达自然语言语句
+“有一个正整数不是三个整数的平方和。”
+
+\answer
+取论域为整数集 $\mathbb Z$，定义
+\[
+P(n):\text{$n$ 是正整数}.
+\]
+则所给语句可表达为
+\[
+\exists n\Bigl(
+P(n)\land
+\neg\exists a\exists b\exists c\,
+(n=a^2+b^2+c^2)
+\Bigr).
+\]
+等价地，
+\[
+\exists n\Bigl(
+P(n)\land
+\forall a\forall b\forall c\,
+(n\ne a^2+b^2+c^2)
+\Bigr).
+\]
+
+\problem{6}
+用谓词逻辑的自然推理系统证明：如果
+\[
+\forall x\bigl(P(x)\to(Q(x)\land S(x))\bigr)
+\]
+和
+\[
+\forall x\bigl(P(x)\land R(x)\bigr)
+\]
+为真，那么
+\[
+\forall x\bigl(R(x)\land S(x)\bigr)
+\]
+为真。
+
+\answer
+任取论域中的一个元素 $a$。作如下自然推理：
+\[
+\begin{array}{rll}
+1.&\forall x\bigl(P(x)\to(Q(x)\land S(x))\bigr)&\text{前提}\\
+2.&\forall x\bigl(P(x)\land R(x)\bigr)&\text{前提}\\
+3.&P(a)\to(Q(a)\land S(a))&1,\ \text{全称实例化}\\
+4.&P(a)\land R(a)&2,\ \text{全称实例化}\\
+5.&P(a)&4,\ \text{化简律}\\
+6.&R(a)&4,\ \text{化简律}\\
+7.&Q(a)\land S(a)&3,5,\ \text{肯定前件}\\
+8.&S(a)&7,\ \text{化简律}\\
+9.&R(a)\land S(a)&6,8,\ \text{合取律}\\
+10.&\forall x\bigl(R(x)\land S(x)\bigr)&9,\ \text{全称推广}
+\end{array}
+\]
+由于 $a$ 是任意选取的，故全称推广合法，从而结论成立。
+
+\problem{7}
+用谓词逻辑的自然推理系统证明：如果
+\[
+\forall x(P(x)\lor Q(x)),\qquad
+\forall x(\neg Q(x)\lor S(x)),\qquad
+\forall x(R(x)\to\neg S(x))
+\]
+和
+\[
+\exists x\neg P(x)
+\]
+均为真，那么
+\[
+\exists x\neg R(x)
+\]
+就为真。
+
+\answer
+由存在前提 $\exists x\neg P(x)$，取一个见证 $a$，使得
+\[
+\neg P(a)
+\]
+成立。然后：
+\[
+\begin{array}{rll}
+1.&\forall x(P(x)\lor Q(x))&\text{前提}\\
+2.&\forall x(\neg Q(x)\lor S(x))&\text{前提}\\
+3.&\forall x(R(x)\to\neg S(x))&\text{前提}\\
+4.&\exists x\neg P(x)&\text{前提}\\
+5.&\neg P(a)&4,\ \text{存在实例化}\\
+6.&P(a)\lor Q(a)&1,\ \text{全称实例化}\\
+7.&Q(a)&5,6,\ \text{析取三段论}\\
+8.&\neg Q(a)\lor S(a)&2,\ \text{全称实例化}\\
+9.&S(a)&7,8,\ \text{析取三段论}\\
+10.&R(a)\to\neg S(a)&3,\ \text{全称实例化}\\
+11.&\neg R(a)&9,10,\ \text{拒取式}\\
+12.&\exists x\neg R(x)&11,\ \text{存在推广}
+\end{array}
+\]
+第 11 步中，$S(a)$ 即为 $\neg S(a)$ 的否定，所以由拒取式得到 $\neg R(a)$。
+因此结论成立。
+
+\problem{8}
+试用全称量词、存在量词和命题逻辑联结词重述以下一阶谓词逻辑表达式：
+\[
+\exists!x\,P(x).
+\]
+（$\exists!x$ 表示存在且唯一。）
+
+\answer
+“存在且唯一”可以拆成“至少存在一个”与“至多存在一个”。标准写法为
+\[
+\exists x\Bigl(
+P(x)\land
+\forall y\bigl(P(y)\to y=x\bigr)
+\Bigr).
+\]
+其中 $\exists x\,P(x)$ 保证存在，而
+\[
+\forall y(P(y)\to y=x)
+\]
+保证任何满足 $P$ 的元素都只能是这个 $x$，从而保证唯一性。
+
+另一种等价写法是
+\[
+\exists x\Bigl(P(x)\land
+\forall y\bigl(P(y)\leftrightarrow y=x\bigr)\Bigr).
+\]
+
+\problem{9}
+尝试解决逻辑谜题：谁在说真话？
+
+一艘飞船的控制室里有三名机器人 $A,B,C$。已知三者中恰有一名机器人感染了病毒；
+感染病毒的机器人说的每一句话都是假的，未感染的机器人说的每一句话都是真的。三名机器人分别说：
+
+\[
+\begin{array}{ll}
+A:&\text{“$B$ 感染了病毒。”}\\
+B:&\text{“$C$ 没有感染病毒。”}\\
+C:&\text{“$A$ 感染了病毒。”}
+\end{array}
+\]
+
+令论域为机器人 $\{A,B,C\}$，$V(x)$ 表示“$x$ 感染了病毒”。
+
+\begin{enumerate}[label=(\alph*)]
+\item 用量词和逻辑联结词表示“三名机器人中恰有一名感染了病毒”。
+\item 将三名机器人的话分别写成谓词逻辑公式。
+\item 根据上述条件判断哪一名机器人感染了病毒，并给出简要推理。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item “恰有一名”可写为
+\[
+\exists x\Bigl(
+V(x)\land
+\forall y\bigl(V(y)\to y=x\bigr)
+\Bigr).
+\]
+
+\item 三句话分别为
+\[
+V(B),\qquad
+\neg V(C),\qquad
+V(A).
+\]
+
+\item 因为感染者说假话，未感染者说真话，所以三句话的真假分别必须满足
+\[
+\begin{aligned}
+V(B)&\leftrightarrow\neg V(A),\\
+\neg V(C)&\leftrightarrow\neg V(B),\\
+V(A)&\leftrightarrow\neg V(C).
+\end{aligned}
+\]
+
+结合“恰有一人感染”逐一排除：
+
+若 $B$ 感染，则 $A,C$ 均未感染。由于 $C$ 未感染，其话应为真，于是 $V(A)$ 为真，
+与 $A$ 未感染矛盾，所以 $B$ 不可能感染。
+
+若 $C$ 感染，则 $A,B$ 均未感染。由于 $A$ 未感染，其话应为真，于是 $V(B)$ 为真，
+与 $B$ 未感染矛盾，所以 $C$ 不可能感染。
+
+故只能是
+\[
+V(A)\land\neg V(B)\land\neg V(C).
+\]
+检查可知：$A$ 的话“$B$ 感染”是假话；$B$ 的话“$C$ 未感染”是真话；$C$ 的话“$A$ 感染”也是真话，
+与题设完全一致。因此\textbf{机器人 $A$ 感染了病毒，$B,C$ 说真话，$A$ 说假话}。
+\end{enumerate}
+
+\problem{10}
+应用探索：AI 推荐系统真的“懂你”吗？
+
+某音乐推荐系统声称：“对于每一位用户，都存在一首歌，使得这位用户喜欢这首歌；而且还有一首神曲，
+所有用户都喜欢它。”
+
+设 $U(x)$ 表示“$x$ 是用户”，$S(y)$ 表示“$y$ 是歌曲”，$L(x,y)$ 表示“用户 $x$ 喜欢歌曲 $y$”。
+论域包含系统中的所有对象。
+
+\begin{enumerate}[label=(\alph*)]
+\item 分别用谓词逻辑公式表达：
+  \begin{enumerate}[label=(\arabic*)]
+  \item 每位用户都至少喜欢一首歌；
+  \item 存在一首所有用户都喜欢的歌。
+  \end{enumerate}
+\item 下面两个公式看起来非常相似：
+\[
+\forall x\Bigl(U(x)\to\exists y(S(y)\land L(x,y))\Bigr),
+\]
+\[
+\exists y\Bigl(S(y)\land\forall x(U(x)\to L(x,y))\Bigr).
+\]
+第二个公式是否能由第一个公式推出？若不能，请构造一个只有两位用户和两首歌的反例。
+\item 用一句自然语言解释：为什么交换 $\forall$ 与 $\exists$ 的次序，会让系统的承诺突然变强？
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item
+  \begin{enumerate}[label=(\arabic*)]
+  \item
+  \[
+  \forall x\Bigl(U(x)\to
+  \exists y\bigl(S(y)\land L(x,y)\bigr)\Bigr).
+  \]
+
+  \item
+  \[
+  \exists y\Bigl(S(y)\land
+  \forall x\bigl(U(x)\to L(x,y)\bigr)\Bigr).
+  \]
+  \end{enumerate}
+
+\item \textbf{不能推出。}
+
+构造论域
+\[
+\{u_1,u_2,s_1,s_2\},
+\]
+其中
+\[
+U(u_1)=U(u_2)=\T,\qquad
+S(s_1)=S(s_2)=\T.
+\]
+规定喜欢关系只有
+\[
+L(u_1,s_1)=\T,\qquad L(u_2,s_2)=\T,
+\]
+而交叉关系
+\[
+L(u_1,s_2)=\F,\qquad L(u_2,s_1)=\F.
+\]
+
+于是每位用户都至少喜欢一首歌，所以
+\[
+\forall x\Bigl(U(x)\to\exists y(S(y)\land L(x,y))\Bigr)
+\]
+为真；但是 $s_1$ 不被 $u_2$ 喜欢，$s_2$ 不被 $u_1$ 喜欢，不存在一首两位用户都喜欢的歌，因此
+\[
+\exists y\Bigl(S(y)\land\forall x(U(x)\to L(x,y))\Bigr)
+\]
+为假。这就是所要求的反例。
+
+\item
+\[
+\forall x\exists y
+\]
+允许“每个用户各自有一首不同的喜欢的歌”，而
+\[
+\exists y\forall x
+\]
+要求“先固定同一首歌，然后所有用户都喜欢它”，所以后者要求明显更强。
+\end{enumerate}
+
+\end{document}

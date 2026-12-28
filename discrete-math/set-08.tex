@@ -1,0 +1,861 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{amsmath,amssymb,array,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{verbatim}
+
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\jot}{3pt}
+\linespread{1.12}
+\pagestyle{plain}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=0.28em,topsep=0.35em}
+\setlist[itemize]{leftmargin=2.2em,itemsep=0.2em,topsep=0.3em}
+
+\newcommand{\problem}[1]{%
+  \par\vspace{1.10em}%
+  \noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par
+  \vspace{0.72em}%
+}
+\newcommand{\answer}{\par\vspace{0.45em}\noindent\textbf{解答：}\ }
+
+\begin{document}
+
+\vspace*{1.05cm}
+\begin{center}
+  {\fontsize{29}{35}\selectfont\bfseries Problem Set 8: {\titlezh 函数}\par}
+  \vspace{0.55em}
+  {\fontsize{19}{24}\selectfont\bfseries （提交截止时间：11 月 9 日 10:00）\par}
+\end{center}
+\vspace{2.35cm}
+
+\problem{1}
+判断下面定义的几个 $f(n)$ 是否是从 $\mathbb R$ 到 $\mathbb R$ 的函数：
+
+\[
+\text{(a) }f(n)=n^3,\qquad
+\text{(b) }f(n)=\sqrt{n^2-n+1},\qquad
+\text{(c) }f(n)=\frac1n.
+\]
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{是。} 对每个 $n\in\mathbb R$，$n^3$ 都是唯一确定的实数。
+
+\item \textbf{是。} 因为
+\[
+n^2-n+1
+=
+\left(n-\frac12\right)^2+\frac34>0
+\]
+对所有实数 $n$ 都成立，所以根号内始终为正数，$f(n)$ 对每个实数都有唯一的实数值。
+
+\item \textbf{不是。} 当 $n=0$ 时，
+\[
+\frac1n
+\]
+没有定义，所以它不能成为定义域为整个 $\mathbb R$ 的函数。
+\end{enumerate}
+
+\problem{2}
+判断下列各式是否定义了从 $\mathbb R$ 到 $\mathbb R$ 的双射：
+
+\[
+\text{(a) }f(x)=\cos x,\qquad
+\text{(b) }f(x)=\frac{x^2}{x+1},
+\]
+\[
+\text{(c) }f(x)=x^3,\qquad
+\text{(d) }f(x)=e^x-1.
+\]
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{不是。} $\cos x$ 不是单射，例如
+\[
+\cos0=\cos(2\pi)=1,
+\]
+且值域只有 $[-1,1]$，也不是到 $\mathbb R$ 的满射。
+
+\item \textbf{不是。} 当 $x=-1$ 时分母为 $0$，所以该式甚至不能定义一个从整个 $\mathbb R$ 到 $\mathbb R$ 的函数，更不可能是双射。
+
+\item \textbf{是。} $x^3$ 在 $\mathbb R$ 上严格递增，因此单射；任取 $y\in\mathbb R$，取
+\[
+x=\sqrt[3]{y}
+\]
+就有 $x^3=y$，所以满射。其反函数为
+\[
+f^{-1}(y)=\sqrt[3]{y}.
+\]
+
+\item \textbf{不是。} $e^x-1$ 虽然严格递增，因而是单射，但其值域为
+\[
+(-1,+\infty),
+\]
+不是整个 $\mathbb R$，所以不是满射。
+\end{enumerate}
+
+\problem{3}
+令
+\[
+f(x)=x^2+2x
+\]
+为从 $\mathbb R$ 到 $\mathbb R$ 的函数。求：
+
+\begin{enumerate}[label=(\alph*)]
+\item $f^{-1}(\{1\})$；
+\item $f^{-1}(\{x\mid0<x<1\})$；
+\item $f^{-1}(\{x\mid x>3\})$。
+\end{enumerate}
+
+\answer
+先配方：
+\[
+f(x)=x^2+2x=(x+1)^2-1.
+\]
+
+\begin{enumerate}[label=(\alph*)]
+\item
+\[
+f(x)=1
+\iff
+(x+1)^2=2,
+\]
+所以
+\[
+f^{-1}(\{1\})
+=
+\{-1-\sqrt2,\,-1+\sqrt2\}.
+\]
+
+\item
+\[
+0<f(x)<1
+\iff
+1<(x+1)^2<2
+\iff
+1<|x+1|<\sqrt2.
+\]
+因此
+\[
+f^{-1}(\{x\mid0<x<1\})
+=
+(-1-\sqrt2,-2)\cup(0,\sqrt2-1).
+\]
+
+\item
+\[
+f(x)>3
+\iff
+(x+1)^2>4
+\iff
+|x+1|>2,
+\]
+所以
+\[
+f^{-1}(\{x\mid x>3\})
+=
+(-\infty,-3)\cup(1,+\infty).
+\]
+\end{enumerate}
+
+\problem{4}
+设
+\[
+f:\mathbb R\times\mathbb R\to\mathbb R\times\mathbb R,
+\qquad
+f(x,y)=(x+y,x-y).
+\]
+证明 $f$ 为双射。
+
+\answer
+设
+\[
+f(x,y)=(u,v).
+\]
+则
+\[
+u=x+y,\qquad v=x-y.
+\]
+两式相加、相减可唯一解得
+\[
+x=\frac{u+v}{2},
+\qquad
+y=\frac{u-v}{2}.
+\]
+因此对任意 $(u,v)\in\mathbb R^2$，存在唯一的
+\[
+(x,y)=\left(\frac{u+v}{2},\frac{u-v}{2}\right)
+\]
+映到它。
+
+所以 $f$ 同时是单射和满射，即为双射，而且
+\[
+f^{-1}(u,v)
+=
+\left(\frac{u+v}{2},\frac{u-v}{2}\right).
+\]
+
+\problem{5}
+求下列函数的定义域和值域。
+
+\begin{enumerate}[label=(\alph*)]
+\item 函数为每对正整数序偶指派这两个整数中的最大数；
+\item 函数为扑克牌（不含大小王）指派其花色；
+\item 函数为每个有限位串指派连续子串 $11$ 出现的次数，允许重叠；
+\item 函数为正整数指派它除以 $2$ 的余数。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item 定义域是
+\[
+\mathbb Z^+\times\mathbb Z^+.
+\]
+值域也是
+\[
+\mathbb Z^+,
+\]
+因为任意 $k\in\mathbb Z^+$ 都可由序偶 $(k,k)$ 得到最大值 $k$。
+
+\item 定义域是标准的 $52$ 张扑克牌组成的集合；值域是四种花色组成的集合
+\[
+\{\spadesuit,\heartsuit,\diamondsuit,\clubsuit\}.
+\]
+
+\item 定义域是所有有限 $0$--$1$ 串组成的集合
+\[
+\{0,1\}^*.
+\]
+值域是所有非负整数
+\[
+\mathbb Z_{\ge0}.
+\]
+例如 $0$ 次可由字符串 $0$ 得到；对任意 $k\ge1$，字符串
+\[
+\underbrace{11\cdots1}_{k+1\text{ 个 }1}
+\]
+中恰有 $k$ 个允许重叠的连续子串 $11$。
+
+\item 定义域是
+\[
+\mathbb Z^+,
+\]
+值域是
+\[
+\{0,1\}.
+\]
+偶数余数为 $0$，奇数余数为 $1$。
+\end{enumerate}
+
+\problem{6}
+判断下列情况下
+\[
+f:\mathbb Z\times\mathbb Z\to\mathbb Z
+\]
+是否是满射：
+
+\[
+\begin{array}{ll}
+\text{(a) }f(m,n)=2m-n,
+&
+\text{(b) }f(m,n)=m+n+1,\\[0.3em]
+\text{(c) }f(m,n)=|m|-|n|,
+&
+\text{(d) }f(m,n)=m^2+|n|,\\[0.3em]
+\text{(e) }f(m,n)=m^2-n^2.
+\end{array}
+\]
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{是满射。} 任取 $z\in\mathbb Z$，取
+\[
+m=0,\qquad n=-z,
+\]
+则
+\[
+f(0,-z)=z.
+\]
+
+\item \textbf{是满射。} 任取 $z\in\mathbb Z$，取
+\[
+m=z-1,\qquad n=0,
+\]
+则
+\[
+f(z-1,0)=z.
+\]
+
+\item \textbf{是满射。} 若 $z\ge0$，取 $(m,n)=(z,0)$；若 $z<0$，取
+\[
+(m,n)=(0,-z).
+\]
+两种情况下都有
+\[
+|m|-|n|=z.
+\]
+
+\item \textbf{不是满射。} 因为
+\[
+m^2+|n|\ge0
+\]
+恒成立，所以任何负整数都不在值域中。
+
+\item \textbf{不是满射。} 平方模 $4$ 只能为 $0$ 或 $1$，所以
+\[
+m^2-n^2\pmod4
+\]
+只能是 $0,1,3$，不可能等于 $2$。例如整数 $2$ 没有原像。
+\end{enumerate}
+
+\problem{7}
+设
+\[
+f:A\to B
+\]
+且 $A,B$ 为有限集，并满足
+\[
+|A|=|B|.
+\]
+证明 $f$ 是单射当且仅当它是满射。
+
+\answer
+先假设 $f$ 是单射。由于 $A$ 有限，单射意味着 $A$ 中不同元素有不同像，因此
+\[
+|f(A)|=|A|.
+\]
+又因为
+\[
+|A|=|B|,
+\qquad
+f(A)\subseteq B,
+\]
+所以
+\[
+|f(A)|=|B|.
+\]
+有限集合的子集若与全集元素个数相同，只能等于全集，因此
+\[
+f(A)=B.
+\]
+故 $f$ 是满射。
+
+反过来，假设 $f$ 是满射，则
+\[
+f(A)=B,
+\]
+所以
+\[
+|f(A)|=|B|=|A|.
+\]
+如果 $f$ 不是单射，就存在两个不同的 $a_1,a_2\in A$ 有相同的像。这样 $A$ 的 $|A|$ 个元素最多产生 $|A|-1$ 个不同像，即
+\[
+|f(A)|<|A|,
+\]
+与上式矛盾。因此 $f$ 必为单射。
+
+所以在两个等势有限集之间，
+\[
+f\text{ 单射}\iff f\text{ 满射}.
+\]
+
+\problem{8}
+设
+\[
+f:A\to B,\qquad g:B\to C.
+\]
+若 $g\circ f$ 是单射，证明 $f$ 是单射。
+
+\answer
+任取 $x_1,x_2\in A$，假设
+\[
+f(x_1)=f(x_2).
+\]
+对两边作用 $g$，得到
+\[
+g(f(x_1))=g(f(x_2)),
+\]
+也就是
+\[
+(g\circ f)(x_1)=(g\circ f)(x_2).
+\]
+因为 $g\circ f$ 是单射，所以
+\[
+x_1=x_2.
+\]
+因此 $f$ 是单射。
+
+\problem{9}
+令
+\[
+f:A\to B,
+\]
+且 $S\subseteq B$。证明：
+\[
+f^{-1}(B\setminus S)
+=
+A\setminus f^{-1}(S).
+\]
+
+\answer
+任取 $x\in A$。则
+\[
+\begin{aligned}
+x\in f^{-1}(B\setminus S)
+&\iff f(x)\in B\setminus S\\
+&\iff f(x)\notin S\\
+&\iff x\notin f^{-1}(S)\\
+&\iff x\in A\setminus f^{-1}(S).
+\end{aligned}
+\]
+所以两个集合含有完全相同的元素，从而
+\[
+f^{-1}(B\setminus S)
+=
+A\setminus f^{-1}(S).
+\]
+
+\problem{10}
+设
+\[
+f:Y\to Z,\qquad g:X\to Y
+\]
+都是可逆函数。证明：
+\[
+(f\circ g)^{-1}
+=
+g^{-1}\circ f^{-1}.
+\]
+
+\answer
+由于 $f,g$ 可逆，对任意 $x\in X$，
+\[
+\begin{aligned}
+(g^{-1}\circ f^{-1})\bigl((f\circ g)(x)\bigr)
+&=
+g^{-1}\bigl(f^{-1}(f(g(x)))\bigr)\\
+&=
+g^{-1}(g(x))\\
+&=x.
+\end{aligned}
+\]
+另一方面，对任意 $z\in Z$，
+\[
+\begin{aligned}
+(f\circ g)\bigl((g^{-1}\circ f^{-1})(z)\bigr)
+&=
+f\bigl(g(g^{-1}(f^{-1}(z)))\bigr)\\
+&=
+f(f^{-1}(z))\\
+&=z.
+\end{aligned}
+\]
+因此 $g^{-1}\circ f^{-1}$ 同时是 $f\circ g$ 的左逆和右逆，于是
+\[
+(f\circ g)^{-1}
+=
+g^{-1}\circ f^{-1}.
+\]
+
+\problem{11}
+\textbf{AI 互动挑战：仓鼠管家的小记忆}
+
+内部状态
+\[
+x=(a,b,c,d)\in X=\{0,1\}^4,
+\]
+当前决定
+\[
+o(x)=a.
+\]
+动作
+\[
+T(a,b,c,d)=(b\oplus d,c\oplus d,a,d),
+\]
+\[
+S(a,b,c,d)=(a,1-b,c,1-d).
+\]
+
+\answer
+
+\noindent\textbf{AI 使用信息：}
+本题使用 ChatGPT，界面可见模型为 GPT-5.6 Sol，日期为 2026 年 11 月 6 日。
+
+\medskip
+\noindent\textbf{(a) 检查直接丢掉 $d$ 的压缩}
+
+向 AI 提交的核心提示词为：
+
+\begin{quote}
+请检查压缩
+\[
+h_0(a,b,c,d)=(a,b,c)
+\]
+是否可用。不要只凭“$d$ 是显示设置”判断；请分别检查
+\[
+o=\bar o\circ h_0,\qquad
+h_0\circ T=\bar T\circ h_0,\qquad
+h_0\circ S=\bar S\circ h_0,
+\]
+并给出一对具体状态作为证据。
+\end{quote}
+
+AI 的关键判断是：\textbf{$h_0$ 不可用；输出等式和 $S$ 的更新等式可以成立，但 $T$ 的更新无法仅由 $h_0$ 决定。}
+
+独立核验如下。
+
+因为
+\[
+o(a,b,c,d)=a,
+\]
+可定义
+\[
+\bar o(a,b,c)=a,
+\]
+所以
+\[
+o=\bar o\circ h_0
+\]
+成立。
+
+对 $S$，
+\[
+h_0(S(a,b,c,d))=(a,1-b,c),
+\]
+只依赖 $(a,b,c)$，所以可定义
+\[
+\bar S(a,b,c)=(a,1-b,c),
+\]
+于是
+\[
+h_0\circ S=\bar S\circ h_0.
+\]
+
+但对 $T$ 不行。取
+\[
+x=(0,0,0,0),\qquad y=(0,0,0,1).
+\]
+有
+\[
+h_0(x)=h_0(y)=(0,0,0).
+\]
+然而
+\[
+T(x)=(0,0,0,0),
+\qquad
+T(y)=(1,1,0,1),
+\]
+从而
+\[
+h_0(T(x))=(0,0,0),
+\qquad
+h_0(T(y))=(1,1,0).
+\]
+同一标签在执行 $T$ 后要求产生两个不同的新标签，因此不存在函数 $\bar T$ 使
+\[
+h_0\circ T=\bar T\circ h_0.
+\]
+所以 $h_0$ 不是可用压缩。
+
+\medskip
+\noindent\textbf{(b) 行为等价关系}
+
+定义
+\[
+x\sim y
+\]
+当且仅当从 $x,y$ 出发，对任意相同的有限动作序列，执行完后两者的瓜子发放决定都相同。
+
+先证明 $\sim$ 是等价关系。
+
+\textbf{自反性：}任意状态与自身执行同一动作序列后当然得到相同输出，所以 $x\sim x$。
+
+\textbf{对称性：}若任意动作序列后 $x,y$ 的输出相同，则交换两者次序仍相同，因此
+\[
+x\sim y\Rightarrow y\sim x.
+\]
+
+\textbf{传递性：}若 $x\sim y$ 且 $y\sim z$，则任取动作序列 $w$，执行 $w$ 后
+\[
+o(w(x))=o(w(y))=o(w(z)),
+\]
+所以 $x\sim z$。
+
+因此 $\sim$ 是等价关系。
+
+再证明：对任意可用压缩 $h$，若
+\[
+h(x)=h(y),
+\]
+则
+\[
+x\sim y.
+\]
+
+设任意动作序列为
+\[
+w=A_k\cdots A_1,\qquad A_i\in\{T,S\}.
+\]
+由可用压缩的更新等式
+\[
+h\circ T=\bar T\circ h,\qquad
+h\circ S=\bar S\circ h
+\]
+逐步使用，可知从相同初始标签 $h(x)=h(y)$ 出发，在每一步后得到的压缩标签仍相同。
+最后再由
+\[
+o=\bar o\circ h
+\]
+可知两状态执行整个动作序列后的输出相同。因为 $w$ 任意，所以
+\[
+x\sim y.
+\]
+
+这说明任何可用压缩都不能把两个行为不等价的状态合并。
+
+\medskip
+\noindent\textbf{(c) 全部等价类与最少标签压缩}
+
+注意三个灯对应的\textbf{实际计划}为
+\[
+p=(a,b\oplus d,c).
+\]
+定义
+\[
+h(a,b,c,d)=(a,b\oplus d,c).
+\]
+
+在这个标签下，输出只看第一位：
+\[
+\bar o(u,v,w)=u.
+\]
+执行 $T$ 时实际计划循环左移，因此
+\[
+\bar T(u,v,w)=(v,w,u).
+\]
+执行 $S$ 只是在保持实际计划不变的前提下改变内部表示，所以
+\[
+\bar S(u,v,w)=(u,v,w).
+\]
+直接代入即可验证
+\[
+o=\bar o\circ h,\qquad
+h\circ T=\bar T\circ h,\qquad
+h\circ S=\bar S\circ h.
+\]
+因此 $h$ 是可用压缩。
+
+对任意
+\[
+u,v,w\in\{0,1\},
+\]
+等价类为
+\[
+C_{uvw}
+=
+\{(u,v,w,0),(u,1-v,w,1)\}.
+\]
+八个等价类具体为
+\[
+\begin{aligned}
+C_{000}&=\{(0,0,0,0),(0,1,0,1)\},\\
+C_{001}&=\{(0,0,1,0),(0,1,1,1)\},\\
+C_{010}&=\{(0,1,0,0),(0,0,0,1)\},\\
+C_{011}&=\{(0,1,1,0),(0,0,1,1)\},\\
+C_{100}&=\{(1,0,0,0),(1,1,0,1)\},\\
+C_{101}&=\{(1,0,1,0),(1,1,1,1)\},\\
+C_{110}&=\{(1,1,0,0),(1,0,0,1)\},\\
+C_{111}&=\{(1,1,1,0),(1,0,1,1)\}.
+\end{aligned}
+\]
+
+还需证明这些类恰好就是 $\sim$ 的等价类，而不是仅给出一个可用压缩。
+
+若两个状态的 $h$ 标签不同，则它们的三个实际计划位至少有一位不同。
+第一位可由空动作序列的当前输出直接看到；第二位可在执行一次 $T$ 后看到；第三位可在执行两次 $T$ 后看到。
+因此不同的三个实际计划一定能被
+\[
+\varepsilon,\quad T,\quad TT
+\]
+中的某个动作序列区分，所以不可能行为等价。
+
+故
+\[
+x\sim y
+\iff
+h(x)=h(y).
+\]
+因此共有恰好
+\[
+8
+\]
+个行为等价类，而任何可用压缩都不能跨等价类合并状态。上述 $h$ 恰使用 $8$ 个标签，所以达到最少标签数。
+
+\medskip
+\noindent\textbf{(d) 只检查当前和一步之后是否足够}
+
+不够。
+
+取
+\[
+x=(0,0,0,0),\qquad
+y=(0,0,1,0).
+\]
+当前输出都为
+\[
+o(x)=o(y)=0.
+\]
+执行 $T$ 后，
+\[
+o(T(x))=0,\qquad o(T(y))=0.
+\]
+执行 $S$ 后，由于 $S$ 保持实际计划不变，
+\[
+o(S(x))=o(S(y))=0.
+\]
+所以“当前输出 + 任意一个动作后的输出”无法区分这两个状态。
+
+但执行两次 $T$ 后，原来的第三个实际计划位被转到第一位，因此
+\[
+o(T^2(x))=0,\qquad
+o(T^2(y))=1.
+\]
+所以最短区分动作序列为
+\[
+TT,
+\]
+长度为 $2$。
+
+\medskip
+\noindent\textbf{(e) 选做：十轮计划的实际程序最小化}
+
+扩展状态为
+\[
+x=(b_1,\ldots,b_{10},d)\in\{0,1\}^{11}.
+\]
+实际计划为
+\[
+p=(b_1,b_2\oplus d,b_3,\ldots,b_{10}),
+\]
+输出改为
+\[
+o(x)=p_1\lor p_2.
+\]
+
+我按照题目要求实际运行了分组细化程序。核心代码如下：
+
+\begin{verbatim}
+states = list(product((0, 1), repeat=11))
+
+def out(x):
+    b, d = x[:10], x[10]
+    return int(bool(b[0] or (b[1] ^ d)))
+
+def T(x):
+    b, d = x[:10], x[10]
+    return (b[1]^d, b[2]^d,
+            b[3], b[4], b[5], b[6], b[7], b[8], b[9],
+            b[0], d)
+
+def S(x):
+    b, d = list(x[:10]), x[10]
+    b[1] ^= 1
+    return tuple(b + [d ^ 1])
+
+label = {x: out(x) for x in states}
+counts = [len(set(label.values()))]
+
+while True:
+    ids, new = {}, {}
+    for x in states:
+        sig = (label[x], label[T(x)], label[S(x)])
+        ids.setdefault(sig, len(ids))
+        new[x] = ids[sig]
+    counts.append(len(set(new.values())))
+    if same_partition(label, new):
+        label = new
+        break
+    label = new
+\end{verbatim}
+
+实际运行输出为：
+
+\begin{verbatim}
+state_count = 2048
+group_counts = [2, 4, 7, 12, 21, 37, 65, 114,
+                200, 277, 277]
+minimum_labels = 277
+S_pair_always_same = True
+zero_and_only_b10_same = False
+\end{verbatim}
+
+所以从“只按当前决定”得到的 $2$ 组开始，连续细分后的组数依次为
+\[
+2,4,7,12,21,37,65,114,200,277,277.
+\]
+最后一次没有继续分裂，分组稳定，因此最少标签数为
+\[
+277.
+\]
+
+为什么稳定分组就是最少标签数？第 $k$ 轮细分后仍在同一组的两个状态，恰好无法被长度不超过相应深度的动作观察区分。
+一旦分组稳定，$T,S$ 都把同组状态送到同一个新组，且同组状态当前输出相同，所以稳定分组本身可以直接作为一个可用压缩。
+另一方面，若两个状态在某轮被分开，就存在有限动作序列使它们输出不同；由 (b) 的结论，任何可用压缩都不能再把它们合并。
+因此稳定分组既可实现，又不能进一步合并，正好给出最少标签数。
+
+程序还核验了两个额外问题：
+
+第一，对任意状态 $x$，
+\[
+x\quad\text{与}\quad S(x)
+\]
+最终总在同一稳定组中，程序输出
+\[
+\texttt{S\_pair\_always\_same = True}.
+\]
+这与 $S$ 只改变内部表示、保持实际计划不变相符。
+
+第二，全零状态
+\[
+(0,0,\ldots,0)
+\]
+与只有
+\[
+b_{10}=1
+\]
+的状态不在同一组，程序输出
+\[
+\texttt{zero\_and\_only\_b10\_same = False}.
+\]
+人工核验也很直接：全零状态无论怎样连续执行 $T$，计划仍全零；而仅 $b_{10}=1$ 时，这个 $1$ 经连续左移，在执行
+\[
+T^8
+\]
+后进入前两轮计划之一，此时输出变为 $1$，因此两状态确实可区分。
+
+完整程序另存为
+\[
+\texttt{Problem\_Set\_8\_P11e.py}.
+\]
+
+\end{document}

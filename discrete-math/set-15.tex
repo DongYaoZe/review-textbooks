@@ -1,0 +1,286 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec,xeCJK,amsmath,amssymb,array,booktabs,enumitem,tikz,needspace}
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\linespread{1.08}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=.3em,topsep=.35em}
+\newcommand{\problem}[1]{\Needspace{5\baselineskip}\par\vspace{1.1em}\noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par\vspace{.6em}}
+\newcommand{\answer}{\par\smallskip\noindent\textbf{解答}\ }
+\tikzset{vertex/.style={circle,fill=black,inner sep=1.8pt},graphline/.style={line width=.65pt}}
+\begin{document}
+\vspace*{1.05cm}
+\begin{center}
+{\fontsize{29}{35}\selectfont\bfseries Problem Set 15: {\titlezh 图的连通性}\par}
+\vspace{.55em}
+{\fontsize{19}{24}\selectfont\bfseries 提交截止时间：12 月 21 日 10:00\par}
+\end{center}
+\vspace{1.7cm}
+
+如无特殊说明，本习题集中的图均为有限无向简单图。
+
+\problem{1}
+证明：$\kappa(G)=1$ 的 $r$-正则图（$r>1$）必满足 $\lambda(G)\le r/2$。
+
+\answer
+因为 $\kappa(G)=1$，$G$ 存在割点 $v$。删去 $v$ 后，$G-v$ 至少有两个连通分支。$G$ 是 $r$-正则图，连接 $v$ 与这些分支的边共有 $r$ 条，故必有一个分支与 $v$ 之间至多有 $r/2$ 条边。删去这些边即可将该分支与其余部分分离，因此
+\[
+\lambda(G)\le \frac r2.
+\]
+
+\problem{2}
+试找出一个 $n$ 阶图 $G$，满足：$\delta(G)=n-3$，而 $\kappa(G)<\delta(G)$。
+
+\answer
+取 $n=5$，将两个三角形在一个公共顶点 $v$ 处相连，如图。
+\begin{center}
+\begin{tikzpicture}[graphline]
+\node[vertex,label=left:$a$](a) at (0,0.85){};
+\node[vertex,label=left:$b$](b) at (0,-0.85){};
+\node[vertex,label=above:$v$](v) at (1.5,0){};
+\node[vertex,label=right:$c$](c) at (3,0.85){};
+\node[vertex,label=right:$d$](d) at (3,-0.85){};
+\draw (a)--(b)--(v)--(a) (v)--(c)--(d)--(v);
+\end{tikzpicture}
+\end{center}
+除 $d(v)=4$ 外，其余四个顶点的度均为 $2$，故 $\delta(G)=2=5-3$。该图连通，但删去 $v$ 后不连通，因此 $\kappa(G)=1<2=\delta(G)$。
+
+对一般的 $n\ge5$，可在完全图 $K_n$ 中取两对不交顶点 $\{a,b\}$ 与 $\{c,d\}$，删去这两对顶点之间的全部 $4$ 条边。此时 $a,b,c,d$ 的度为 $n-3$，其余 $n-4$ 个顶点的度为 $n-1$，故 $\delta(G)=n-3$；删去这 $n-4$ 个顶点即令 $\{a,b\}$ 与 $\{c,d\}$ 分离，故 $\kappa(G)\le n-4<\delta(G)$。
+
+\problem{3}
+设 $n\ge2$，$n$ 阶简单图 $G$ 的边数为 $m$，试证明：若 $m>\binom{n-1}{2}$，则 $G$ 为连通图。
+
+\answer
+反设 $G$ 不连通。任取 $G$ 的一个连通分支，设其顶点数为 $a$，则 $1\le a\le n-1$，其余 $n-a$ 个顶点与该分支之间没有边。由此，$G$ 相比完全图 $K_n$ 至少少了 $a(n-a)$ 条边。
+
+因为 $1\le a\le n-1$，有
+\[
+a(n-a)=(n-1)+(a-1)(n-a-1)\ge n-1,
+\]
+从而
+\[
+m\le \binom n2-(n-1)=\binom{n-1}{2},
+\]
+与 $m>\binom{n-1}{2}$ 矛盾。故 $G$ 连通。
+
+\problem{4}
+证明：若 $G$ 是 $k$-连通图，则从 $G$ 中任意删除 $k$ 条边，最多得到 $2$ 个连通分支。
+
+\answer
+由 $\kappa(G)\le\lambda(G)$ 知 $G$ 是 $k$-边连通的。设从 $G$ 中删去 $k$ 条边后得到 $t$ 个连通分支。若 $t=1$，结论已成立；下设 $t\ge2$。
+
+在原图中，每个分支与其余顶点之间至少有 $k$ 条边（否则删去少于 $k$ 条边就能将该分支分离开），且这些边都在被删去的 $k$ 条边中。将各分支关联的被删边数相加，总和至少为 $tk$；而每条被删的边至多连接两个分支，在这个和中最多被计算两次，故
+\[
+tk\le 2k.
+\]
+由于 $k\ge1$，可得 $t\le2$。
+
+\problem{5}
+设 $\Gamma$ 是连通图 $G$ 中的一条最长的初级通路（路径）（通路长度按边数计，允许长度为 $0$ 的通路）。试证明：$\Gamma$ 的端点不是图 $G$ 的割点。
+
+\answer
+若 $\Gamma$ 长度为 $0$，连通图 $G$ 仅有一个顶点，显然无割点。下设 $\Gamma$ 的长度至少为 $1$，任取其一端点 $v$，反设 $v$ 是割点。
+
+删去 $v$ 后，$G-v$ 至少有两个连通分支。去掉 $v$ 后，$\Gamma$ 余下的部分仍是一条连通路径，因而全部落在 $G-v$ 的某一个分支中。由 $G$ 连通，其余分支中必存在与 $v$ 相邻的顶点 $u$。由于 $u$ 不在 $\Gamma$ 上，将边 $uv$ 接到 $v$ 端即得一条更长的初级通路，与 $\Gamma$ 最长矛盾。故 $v$ 不是割点，另一端点同理。
+
+\problem{6}
+\begin{enumerate}[label=(\alph*)]
+\item 证明或反驳：存在函数 $f:\mathbb N\to\mathbb N$，使得对于所有正整数 $k$，最小度至少为 $f(k)$ 的图一定是 $k$-连通的；
+\item 证明或反驳：存在函数 $f:\mathbb N\to\mathbb N$，使得对于所有正整数 $k$，边连通度至少为 $f(k)$ 的图一定是 $k$-连通的。
+\end{enumerate}
+
+\answer
+两个命题均不成立，可用同一族反例：取两个完全图 $K_{t+1}$ 共享唯一公共顶点 $v$（$t\ge1$），记该图为 $G_t$。
+\begin{enumerate}[label=(\alph*)]
+\item 图中除 $d(v)=2t$ 外，其余顶点度均为 $t$，故 $\delta(G_t)=t$；但 $v$ 是割点，所以 $\kappa(G_t)=1$。对任意函数 $f:\mathbb N\to\mathbb N$，取 $k=2$、$t=f(2)+1$，则 $\delta(G_t)>f(2)$，而 $G_t$ 不是 $2$-连通图，矛盾。
+\item 对每个 $K_{t+1}$，将其顶点任分为大小为 $a$ 与 $t+1-a$（$1\le a\le t$）的两部分，跨越两部分的边数至少为
+\[
+a(t+1-a)\ge t.
+\]
+因此删去少于 $t$ 条边时，两个 $K_{t+1}$ 各自仍连通，又因它们共享顶点 $v$，整个图仍连通，即 $\lambda(G_t)\ge t$（删去某非公共顶点的全部 $t$ 条关联边即不连通，故 $\lambda(G_t)=t$）。同样取 $k=2$、$t=f(2)+1$，有 $\lambda(G_t)>f(2)$ 而 $\kappa(G_t)=1<2$，故命题不成立。
+\end{enumerate}
+
+\problem{7}
+对于任意连通的简单图 $G$，设 $G$ 有 $V$ 个点，$E$ 条边。
+\begin{enumerate}[label=(\alph*)]
+\item 证明：$E\ge V-1$；
+\item 证明：$E\ge V$ 时，$G$ 中有回路。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item 从任一顶点出发，每次选取一条连接已选点集与未选点集的边，将一个新顶点并入已选点集。由于 $G$ 连通，只要还有未选顶点，这样的边总存在。把其余 $V-1$ 个顶点全部并入需要 $V-1$ 条不同的边，故 $E\ge V-1$。
+\item 上述过程选出的 $V-1$ 条边每次只引入一个新顶点，不产生回路，构成 $G$ 的一棵生成树 $T$。若 $E\ge V$，则 $G$ 中必有不在 $T$ 中的边 $uv$。$T$ 连通，故 $T$ 中有一条连接 $u,v$ 的简单路径，与边 $uv$ 合在一起即构成回路。
+\end{enumerate}
+
+\problem{8}
+证明：任意简单连通图 $G$ 包含一条长度至少为 $\min\{2\delta(G),|V(G)|-1\}$ 的顶点不重复的通路。
+
+\answer
+设 $n=|V(G)|$，$\delta=\delta(G)$，取 $G$ 中一条最长路径
+\[
+P:\quad v_0,v_1,\ldots,v_\ell,
+\]
+长度为 $\ell$。若 $\ell=n-1$，结论已成立。下设 $\ell<n-1$，证明 $\ell\ge2\delta$。
+
+首先，$v_0$ 与 $v_\ell$ 的所有邻点都必须在 $P$ 上，否则可接上路径外的邻点延长 $P$。
+
+反设 $\ell<2\delta$。令
+\[
+A=\{i\in\{1,\ldots,\ell\}\mid v_0v_i\in E(G)\},\qquad
+B=\{i\in\{1,\ldots,\ell\}\mid v_{i-1}v_\ell\in E(G)\}.
+\]
+因为 $v_0,v_\ell$ 的邻点都在 $P$ 上，有 $|A|=d(v_0)\ge\delta$，$|B|=d(v_\ell)\ge\delta$。但 $A,B\subseteq\{1,\ldots,\ell\}$ 且 $\ell<2\delta$，由抽屉原理必存在 $i\in A\cap B$，即边 $v_0v_i$ 与 $v_{i-1}v_\ell$ 同时存在。由此得到包含 $P$ 全部顶点的回路
+\[
+C:\quad v_0\longrightarrow\cdots\longrightarrow v_{i-1}
+\longrightarrow v_\ell\longrightarrow\cdots
+\longrightarrow v_i\longrightarrow v_0.
+\]
+
+因为 $\ell<n-1$，图中有不在 $C$ 上的顶点。由 $G$ 连通，必有 $C$ 外顶点 $u$ 与 $C$ 上某顶点相连。从 $u$ 进入 $C$ 再沿环走遍 $C$ 上所有顶点，便得到长度为 $\ell+1$ 的简单路径，与 $P$ 最长矛盾。
+
+因此 $\ell<n-1$ 时必有 $\ell\ge2\delta$。综上，
+\[
+\ell\ge\min\{2\delta(G),n-1\}.
+\]
+
+\problem{9}
+\noindent\textbf{（与 AI 模型互动：找回哆啦 A 梦的梦呓）}
+
+博物馆有七座转译站 $A,B,C,D,E,F,G$。每张双向转译卡对应两个站之间的一次无损直接转译，可连续接力。现有卡片如下，除此之外没有其他卡：
+\[
+\{A,B\},\{A,C\},\{B,C\},\quad
+\{C,D\},\{C,E\},\{D,E\},\quad
+\{E,F\},\{E,G\},\{F,G\}.
+\]
+停用一张卡只删除对应的直接转译；停用一座站会同时使其关联卡失效。只考虑仍正常的站之间能否互相转译。
+
+AI 助手宣称：“每座站至少有两张卡可用，所以无论停用一张卡，还是停用一座站，剩下的站都能彼此转译。”
+
+\begin{enumerate}[label=(\alph*)]
+\item 建立数学模型，分别判断 AI 关于停用一张卡和一座站的断言。
+\item 分别求使原系统不连通所需停用的最少卡数和最少站数，并证明最小性。
+\item 最少制作多少张新卡，才能保证任意一座站停用后其余站仍能互相转译？给出最优方案并证明。
+\item 对 (c) 的方案，分别求使系统不连通所需停用的最少卡数、最少站数。只增加一张卡，能否保证任意两座站同时停用后其余站仍连通？说明结论是否适用于所有单张新卡方案。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item 以七座转译站为顶点、九张双向转译卡为无向边，建无向简单图 $G$。一次转译接力对应图中的一条通路；所有正常站之间均可互译，等价于删去停用卡或停用站后的剩余图连通。
+
+原图由三个首尾相接的三角形组成：
+\begin{center}
+\begin{tikzpicture}[graphline]
+\node[vertex,label=above:$A$](a) at (0,1.4){};
+\node[vertex,label=below:$B$](b) at (0,0){};
+\node[vertex,label=above:$C$](c) at (1.7,.7){};
+\node[vertex,label=above:$D$](d) at (3.4,1.7){};
+\node[vertex,label=below:$E$](e) at (5.1,.7){};
+\node[vertex,label=above:$F$](f) at (6.8,1.4){};
+\node[vertex,label=below:$G$](g) at (6.8,0){};
+\draw (a)--(b)--(c)--(a) (c)--(d)--(e)--(c) (e)--(f)--(g)--(e);
+\end{tikzpicture}
+\end{center}
+关于“停用一张卡”的断言正确：原图连通，且每条边都在某个三角形中，删去任意一条边后仍可沿该三角形的另两条边绕行，图依然连通。
+
+关于“停用一座站”的断言错误：例如停用站 $C$ 后，$A,B$ 与 $D,E,F,G$ 分离（停用 $E$ 同理）。$C,E$ 都是割点，可见每座站至少有两张卡并不能保证无割点。
+
+\item 至少同时停用 $2$ 张卡才能使系统不连通，例如停用 $AB,BC$ 会孤立 $B$；由 (a) 知停用 $0$ 张或 $1$ 张卡时图均连通，故最少卡数为 $\lambda(G)=2$。
+
+至少停用 $1$ 座站即可使系统不连通，例如停用 $C$；原图本身连通，停用 $0$ 座站不会断开，故最少站数为 $\kappa(G)=1$。
+
+\Needspace{8\baselineskip}
+\item 最少制作 $1$ 张新卡，新增卡 $AF$ 即可，记改造后的图为 $G'$。
+\begin{center}
+\begin{tikzpicture}[graphline]
+\node[vertex,label=above:$A$](a) at (0,1.4){};
+\node[vertex,label=below:$B$](b) at (0,0){};
+\node[vertex,label=above:$C$](c) at (1.7,.7){};
+\node[vertex,label=above:$D$](d) at (3.4,1.7){};
+\node[vertex,label=below:$E$](e) at (5.1,.7){};
+\node[vertex,label=above:$F$](f) at (6.8,1.4){};
+\node[vertex,label=below:$G$](g) at (6.8,0){};
+\draw (a)--(b)--(c)--(a) (c)--(d)--(e)--(c) (e)--(f)--(g)--(e);
+\draw[blue,very thick] (a) to[bend left=38] node[above,midway]{\small 新卡} (f);
+\end{tikzpicture}
+\end{center}
+$G'$ 包含经过全部七个顶点的圈
+\[
+A-B-C-D-E-G-F-A.
+\]
+删去任意一个顶点后，该圈剩下的部分仍是一条包含其余六个顶点的路径，故剩余图连通。又因原图删去 $C$ 即不连通，说明至少需要 $1$ 张新卡，故最小成本为 $1$。
+
+\item $G'$ 含上述七顶点圈，故任意删去 $1$ 条边或 $1$ 个顶点后均仍连通。但顶点 $B$ 在 $G'$ 中的度仍为 $2$：同时停用卡 $AB,BC$ 会孤立 $B$；同时停用站 $A,C$ 会使 $B$ 与 $D,E,F,G$ 分离。因此
+\[
+\lambda(G')=2,\qquad\kappa(G')=2.
+\]
+
+只增加一张卡不能保证任意两座站同时停用后仍连通，且对所有单张新卡方案都成立。原图中 $A,B,D,F,G$ 共 $5$ 个顶点的度为 $2$，增加一条边至多使其中 $2$ 个顶点的度增至 $3$，至少还剩 $3$ 个度为 $2$ 的顶点。任取其中一个度为 $2$ 的顶点，停用它的两个邻点，该点即与其余 $4$ 个正常站分离。
+\end{enumerate}
+
+\Needspace{8\baselineskip}
+\par\vspace{1.2em}
+\noindent{\fontsize{16}{19}\selectfont\bfseries Problem 9 AI 互动记录}\par\medskip
+
+使用工具：ChatGPT，交互日期：2026 年 12 月 20 日。
+
+\begin{enumerate}[label=\textbf{第 \arabic*\ 轮：},leftmargin=4.8em,itemsep=.7em]
+\item \textbf{建图抽象与题意核对}
+
+\textbf{我的初步判断：}先在草稿纸上把 7 个站和 9 张卡连了出来，发现结构很规整，正好是三个三角形 $ABC$、$CDE$、$EFG$ 在 $C$ 和 $E$ 处接成一串。站当顶点、双向卡当无向边，连续接力就是通路；只是想再确认下“停用一座站，只关心剩余正常站互译”在图论里是不是直接删点连带删关联边，看剩余图连不连通。
+
+\textbf{我：}我把题目里的 7 个转译站和 9 张卡画成了一张无向简单图，刚好是三个三角形 $ABC$、$CDE$、$EFG$ 在 $C,E$ 处首尾相接。想确认一下，停用一张卡和停用一座站，是不是分别对应删一条边和删一个点（连带删掉它的所有关联边）？“剩下正常站都能互相转译”就等价于剩下的图连通，对吧？
+
+\textbf{AI：}对，你这个建模很准确。因为转译卡是双向且无损的，直接建无向简单图就行：停用一张卡对应删去一条边；停用一座站对应删去该顶点及其全部关联边（也就是取其余正常站点的导出子图）。由于接力时不能经过故障站，剩下的正常站两两还能互译，正好等价于删完后的图依然连通。
+
+\textbf{我的核验：}回头再看了一遍题干规则，确认不能靠大模型猜内容、经过的中间站也必须正常，删点同时去掉关联边与题意完全一致；随手沿着图走了一条 $A\to C\to D\to E\to G$，确实对应一次合法转译接力。
+
+\item \textbf{检验原系统故障数与直觉猜想}
+
+\textbf{我的初步判断：}对着草稿图看，每条边都嵌在三角形里，删掉任意一条边都能绕另外两条走过去，所以停用 1 张卡确实不会断；但删掉 $C$ 或 $E$ 图立马断成两块，可见助手“停用一座站也不断”的承诺是错的。删 2 张卡比如 $AB,BC$ 会孤立 $B$。做到这里我冒出个想法：这个图每个点度数至少是 2，而且刚好没有割边，是不是对所有连通简单图来说，只要 $\delta(G)\ge 2$ 就一定没有割边？顺手问问 AI。
+
+\textbf{我：}照我画的图看，停用任意 1 张卡都不会断，但删 $AB,BC$ 两张卡就能孤立 $B$，而停用 $C$ 或 $E$ 一座站图就散了，所以 $\lambda(G)=2,\kappa(G)=1$，助手后半句是错的。另外我刚想到一个问题：这个图里每个点度都 $\ge 2$，也确实没有割边，是不是一般连通简单图只要最小度 $\delta(G)\ge 2$ 就一定不存在割边？
+
+\textbf{AI：}你对原图的判断和最小停用数都对：每条边都在三角形的圈上，所以无割边（$\lambda(G)=2$），但 $C,E$ 是割点（$\kappa(G)=1$），大雄助手的承诺确实不成立。不过你后面那个猜想是不对的。很容易构造反例：把两个三角形用额外的一条边连起来（共 6 个点、7 条边）。这个图里每个点的度不是 $2$ 就是 $3$，满足 $\delta(G)=2$，可中间那条连接边就是割边，一删就分成两块。本题没有割边是因为每条边都在圈里，而不是因为最小度至少为 $2$。
+
+\textbf{我的核验：}在草稿纸上画了这个 6 点 7 边的反例，六个顶点的度确实是 $2,2,3,3,2,2$，删去中间的桥边后图立刻不连通。这也彻底说明了助手仅凭“每座站至少两张卡”下结论本身就站不住脚。
+
+\item \textbf{低成本改造方案与追问质疑}
+
+\textbf{我的初步判断：}原图有两个割点 $C$ 和 $E$，我第一反应是要加 2 张卡分别绕开它们，比如加 $AD$ 和 $DF$。但又想如果直接把最左和最右连起来，一张新卡会不会就够了？先问问 AI，要是它说只加 1 张就行，我得仔细查查中间的站会不会掉链子。
+
+\textbf{我：}要想做到任意停用 1 座站后剩下的站仍能互译，是不是至少得加 2 张新卡（比如 $AD$ 和 $DF$ 分别跨过 $C$ 和 $E$）？还是说只加 1 张卡就能解决？
+
+\textbf{AI：}其实只需要 $1$ 张新卡，直接连 $AF$（或者 $AG,BF,BG$ 中任意一条）就够了。加上 $AF$ 后，图里就会多出一条经过全部 7 个顶点的圈 $A-B-C-D-E-G-F-A$。一个包含所有顶点的圈，删去任意一个点之后，剩下的部分仍然是一条把其余 6 个点串在一起的路径，所以不管停用哪一座站，剩余图都保持连通。原图删 $C$ 就会断开，0 张新卡肯定不行，因此最小成本就是 $1$ 张。
+
+\textbf{我（继续追问）：}等一下，只加 $AF$ 确实把最左和最右连上了，那如果停用的是 $E$ 呢？$D$ 只连着 $C$ 和 $E$，停用 $E$ 会不会把 $D$ 孤立掉？还有如果我改加 $AD$ 是不是就不行？
+
+\textbf{AI：}停用 $E$ 时 $D$ 不会孤立，因为 $D$ 还通过边 $CD$ 接在 $C$ 上，剩下的 6 个点沿着 $D-C-B-A-F-G$ 还是连通的。但你如果改加 $AD$ 确实不行，因为停用 $E$ 后右边三角形的 $F,G$ 依然和左边完全断开。所以只加一张新卡时，新边必须一端在 $\{A,B\}$、另一端在 $\{F,G\}$ 才有效。
+
+\textbf{我的核验：}我把大圈上的边逐条对照原卡清单核了一遍：$AB$、$BC$、$CD$、$DE$、$EG$、$GF$ 全是原卡，只有 $FA$ 是新加的；又手动试了删 $C$（经 $B-A-F-G-E-D$ 连通）和删 $E$（经 $G-F-A-B-C-D$ 连通），确实没有哪个站被孤立。
+
+\item \textbf{改造后的故障分析与全单卡方案证明核对}
+
+\textbf{我的初步判断：}加了 $AF$ 之后，单边单点都删不断，但 $B,D,G$ 的度仍然是 $2$，删 $AB,BC$ 或删 $A,C$ 都能孤立 $B$，所以新的最少停用卡数和站数应该都是 $2$。至于“换别的单张新卡能不能防任意两站同时停用”，我觉得怎么加都不行：原图里有 $A,B,D,F,G$ 共 5 个度为 2 的点，一条新边最多让其中 2 个点度变成 3，总还剩 3 个度为 2 的点，把其中一个点的两个邻点停掉不就孤立了？
+
+\textbf{我：}加上 $AF$ 之后，新的最少停用卡数和站数是不是都是 $2$（删 $AB,BC$ 或删 $A,C$ 孤立 $B$）？另外关于“只加一张新卡能否防任意两站同时停用”，我想用度数计数来证：原图有 5 个度为 2 的点，一条新边至多把其中 2 个点的度提高到 3，至少还剩 3 个度为 2 的点，停用其中一点的两个邻点就能把它孤立。你看我这个证法严密吗，有没有漏什么细节？
+
+\textbf{AI：}改造后的图确实满足 $\lambda(G')=\kappa(G')=2$。你的度数计数证明非常干净，对所有单张新卡方案都适用；写进正式解答时顺手补清一个小细节会更严谨：停用那个度为 2 的点的两个邻点后，图里还剩 $7-2=5$ 个正常站，除被孤立的这一点外还有另外 $4$ 个正常站，因此剩余图确有两个以上分支而不连通（排除了只剩单点的退化情形）。
+
+\textbf{我的核验：}重新核对原图各点度数，$A,B,D,F,G$ 的度都是 $2$（共 5 个），$C,E$ 的度是 $4$；加上任意一条新边后必余至少 $3$ 个度为 $2$ 的顶点，停用其两邻点后余下 5 站分裂为 $1+4$，结论对所有单张新卡方案均成立。
+\end{enumerate}
+
+\end{document}

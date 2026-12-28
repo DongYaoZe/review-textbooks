@@ -1,0 +1,284 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec,xeCJK,amsmath,amssymb,array,booktabs,enumitem,tikz,needspace}
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\linespread{1.08}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=.3em,topsep=.35em}
+\newcommand{\problem}[1]{\Needspace{5\baselineskip}\par\vspace{1.1em}\noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par\vspace{.6em}}
+\newcommand{\answer}{\par\smallskip\noindent\textbf{解答}\ }
+\tikzset{vertex/.style={circle,fill=black,inner sep=1.8pt},graphline/.style={line width=.65pt}}
+\usetikzlibrary{arrows.meta}
+\definecolor{route}{RGB}{30,78,132}
+\newcommand{\parthead}[1]{\par\medskip\noindent\textbf{#1}\quad}
+\tikzset{used/.style={draw=route,text=route,line width=1.25pt},
+unused/.style={draw=black!48,text=black!75,line width=.56pt},
+cost/.style={midway,fill=white,inner sep=1.1pt,font=\small},
+station/.style={circle,draw=black,fill=white,inner sep=2pt,minimum size=6.6mm}}
+\newcommand{\weighted}[2]{\foreach \s/\t/\w in {#2}{\draw[#1] (\s)--node[cost]{$\w$}(\t);}}
+\newcommand{\rowtree}{
+\foreach \v/\x/\y in {A/0/0,B/2.15/0,C/4.3/0,D/6.45/1.18,E/6.45/-1.18,F/8.6/-1.18}
+\node[station] (\v) at (\x,\y) {$\v$};
+\weighted{graphline}{A/B/1,B/C/2,C/D/3,C/E/4,E/F/5}}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\fontsize{26}{32}\selectfont\bfseries Problem Set 17：{\titlezh 树}\par}
+\vspace{.55em}
+{\fontsize{17}{22}\selectfont\bfseries 提交截止时间：12 月 28 日 10:00\par}
+\end{center}
+
+\problem{1}
+(1) 有多少棵两两非同构的四顶点无根、无标记树？\\
+\hspace*{2em}(2) 开链饱和碳氢化合物 $\mathrm{C_4H_{10}}$ 有多少种构造异构体？\\
+\hspace*{2em}(3) $K_4$ 的四个顶点标记不同，按边集区分，共有多少棵生成树？
+\answer (1) 有两棵。若有一点的度为 $3$，三条边都接在它上面，得到星形。否则最大度为 $2$，只能是一条链。
+\begin{center}
+\begin{tikzpicture}[graphline]
+\foreach \i in {0,1,2,3}{\node[vertex](a\i) at (1.02*\i,0){};}
+\draw (a0)--(a1)--(a2)--(a3);
+\node at (1.53,-.97){$P_4$（正丁烷）};
+\foreach \i/\x/\y in {0/7/-.18,1/5.9/-.18,2/8.1/-.18,3/7/.68}{\node[vertex](b\i) at (\x,\y){};}
+\draw (b1)--(b0)--(b2) (b0)--(b3);
+\node at (7,-.97){$K_{1,3}$（异丁烷）};
+\end{tikzpicture}
+\end{center}
+(2) 有两种。去掉氢原子，四个碳原子连成的骨架正好是上面两棵树之一。骨架一旦确定，每个碳原子再补足四个价键，氢原子怎么接也就确定了。
+
+(3) 链形有 $4!/2=12$ 棵，因为沿链从两头读出的排列表示同一棵树。星形只需确定中心，有 $4$ 棵。故共 $12+4=16$ 棵。
+
+\problem{2}
+证明或反驳，非空有限简单无向图 $G$ 包含任意边数不超过 $\delta(G)$ 的树 $T$ 作为子图（不要求是诱导子图）。
+\answer 命题成立。对树的边数 $m$ 归纳。$m=0$ 时，在 $G$ 中任取一点即可。
+
+设 $1\le m\le\delta(G)$。从 $T$ 中摘掉一个叶子 $x$，记原来与它相邻的点为 $y$。由归纳假设，剩下的树可以放进 $G$，共占用 $m$ 个顶点。
+
+在 $G$ 中，$y$ 对应的点至少有 $m$ 个邻点，已占用的点中除它自己外却只有 $m-1$ 个。故至少还有一个空着的邻点可用来接回 $x$。多余的边不选即可。
+
+\problem{3}
+分别以 $\{0,1,2\}$ 和 $\{0,1,2,3\}$ 为标记集，每个标记恰用一次。保持标记的同构意义下，三顶点、四顶点的标记树各有多少棵？
+\answer 三顶点的树只能是一条链，选定中间点后两条边就确定了，故有 $3$ 棵。四顶点的标记树正好对应第 1 题 (3) 中 $K_4$ 的生成树，故有 $16$ 棵。
+
+\problem{4}
+设 $d_1,\ldots,d_n$ 均为正整数，$n\ge2$。证明它们依次是一棵树中 $v_1,\ldots,v_n$ 的度数，当且仅当 $\sum_{i=1}^n d_i=2(n-1)$。
+\answer (1) 树有 $n-1$ 条边，每条边对度数之和贡献 $2$，故等式成立。
+
+(2) 对 $n$ 归纳。$n=2$ 时只能是 $(1,1)$，连一条边即可。设 $n\ge3$，由于 $n<2(n-1)<2n$，必有一项 $d_i=1$，也必有另一项 $d_j\ge2$。
+
+去掉 $d_i$，再将 $d_j$ 减 $1$。余下 $n-1$ 项仍为正整数，和为 $2(n-2)$，由归纳假设可作出相应的树。再把新点 $v_i$ 接到 $v_j$ 上，所有点的度数就都符合要求了。
+
+\newpage
+\problem{5}
+用 Kruskal 算法求图中的一棵最小生成树，依次写出所选边、相应权值及总权值。同权边的处理次序自定。
+\answer 从小到大考察各边，只要两端还不在同一连通分支中就选入。下图中加粗的蓝边为所选边，边旁的数为原权值。
+\begin{center}
+\begin{tikzpicture}[x=2.55cm,y=2.05cm]
+\foreach \v/\x/\y/\pos in {a/0/2/above,b/1/2/above,c/2/2/above,d/0/1/left,e/1/1/above left,f/2/1/right,g/0/0/below,h/1/0/below,i/2/0/below}
+{\node[vertex,label=\pos:$\v$](\v) at (\x,\y){};}
+\weighted{unused}{a/b/5,b/e/5,b/f/6,d/e/7,d/h/8,f/h/4,f/i/4,g/h/9}
+\weighted{used}{e/f/1,a/d/2,h/i/2,b/d/3,c/f/3,e/h/3,b/c/4,d/g/6}
+\end{tikzpicture}
+
+\medskip
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{c*{8}{c}}
+\toprule
+次序 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8\\
+\midrule
+选边 & $ef$ & $ad$ & $hi$ & $bd$ & $cf$ & $eh$ & $bc$ & $dg$\\
+权值 & 1 & 2 & 2 & 3 & 3 & 3 & 4 & 6\\
+\bottomrule
+\end{tabular}
+\end{center}
+选完前三种权值的边后，还剩 $\{a,b,d\}$、$\{c,e,f,h,i\}$ 和 $\{g\}$ 三个分支。权为 $4$ 的边中，只有 $bc$ 能合并两个分支。此时只剩 $g$ 尚未接入，连接它的最便宜的边为 $dg$，故
+\[
+W(T)=1+2+2+3+3+3+4+6=24.
+\]
+
+\problem{6}
+求下图的一棵最小生成树 $T$，并求其权值 $W(T)$。
+\answer 注意图下方权为 $1$ 的弧线连接的是 $f$ 和 $c$。仍用 Kruskal 算法，所选边如下图所示。
+\begin{center}
+\begin{tikzpicture}[x=1.31cm,y=1.09cm]
+\foreach \v/\x/\y/\pos in {g/0/0/left,h/0/2.22/left,a/2/1.78/above left,b/6/1.78/above right,c/8/0/right,d/6/-1.78/below right,e/4/0/right,f/2/-1.78/below left}
+{\node[circle,draw,fill=white,inner sep=2.3pt,label=\pos:$\v$](\v) at (\x,\y){};}
+\weighted{unused}{g/h/11,g/a/7,a/f/8,a/e/10,e/f/6,b/d/7,b/c/5,c/d/9}
+\weighted{used}{a/b/2,d/e/2,f/g/3,d/f/3,b/e/5}
+\draw[used](h) to[bend left=19]node[cost]{$4$}(b);
+\draw[used](f) .. controls (3.2,-3.65) and (8.9,-3.65) .. node[pos=.71,cost]{$1$}(c);
+\end{tikzpicture}
+\end{center}
+依次选 $cf(1),ab(2),de(2),fg(3),df(3),bh(4)$，此时还剩 $\{a,b,h\}$ 和 $\{c,d,e,f,g\}$ 两个分支。用 $be$ 或 $bc$ 都能将它们接通，权值同为 $5$。图中选 $be$，得到
+\[
+W(T)=1+2+2+3+3+4+5=20.
+\]
+
+\newpage
+\problem{7}
+设 $G$ 为有限无向带权连通简单图，任意两条不同边的权值均不相等。证明或反驳下列命题。
+
+(1) $G$ 有唯一的最小生成树。
+
+(2) 若 $G$ 至少有两棵不同的生成树，则它有唯一的次小生成树，即除最小生成树外权值最小的生成树。
+\answer (1) 正确。假设存在两棵不同的最小生成树 $T_1,T_2$。在只属于其中一棵树的所有边中，取权值最小的边 $e$。不妨设 $e$ 在 $T_1$ 中。
+
+给 $T_2$ 加上 $e$，就会出现一个环。这个环上一定还有一条边 $f$ 不属于 $T_1$，否则整个环都在 $T_1$ 中，这与 $T_1$ 是树矛盾。
+
+由于 $f$ 也只属于其中一棵树，而所有边权互不相同，故 $w(e)<w(f)$。从环上删去 $f$，得到的仍是生成树，但
+\[
+W(T_2+e-f)=W(T_2)+w(e)-w(f)<W(T_2),
+\]
+与 $T_2$ 的最小性矛盾。因此最小生成树唯一。
+
+\medskip
+(2) 错误。考虑两个三角形共用一个顶点的图。为了使两种换边方法增加的费用相同，把两边的权值分别取成 $1,2,3$ 和 $4,5,6$。
+\begin{center}
+\begin{tikzpicture}[x=1.42cm,y=1.2cm]
+\foreach \v/\x/\y/\pos in {a/-2/1/left,b/-2/-1/left,c/0/0/above,d/2/1/right,e/2/-1/right}
+{\node[vertex,label=\pos:$\v$](\v) at (\x,\y){};}
+\weighted{used}{a/c/1,b/c/2,c/d/4,c/e/5}
+\weighted{unused}{a/b/3,d/e/6}
+\end{tikzpicture}
+\end{center}
+任一生成树都必须从每个三角形中各取两条边。取少了会有顶点接不上，三条都取又会成环。蓝色的四条边构成最小生成树，权值为 $1+2+4+5=12$。
+
+只把左边权为 $2$ 的边换成权为 $3$ 的边，或只把右边权为 $5$ 的边换成权为 $6$ 的边，都能得到权值为 $13$ 的生成树。边权全为整数，不可能有总权值在 $12$ 与 $13$ 之间的树。故这两棵不同的树都是次小生成树。
+
+\problem{8}
+设有限无向带权连通简单图 $G$ 中有一个简单回路 $C$。若边 $e$ 的权值严格大于 $C$ 上其余各边的权值，证明 $e$ 不属于 $G$ 的任何最小生成树。
+\answer 假设有一棵最小生成树 $T$ 含有 $e$。记 $e$ 的两个端点为 $u,v$。将 $e$ 从 $T$ 中删去，$u,v$ 就分属两个连通分支。
+
+沿着 $C$ 的另一侧从 $u$ 走到 $v$，中途总要有一步从一个分支跨到另一个分支。记这一步走过的边为 $f$。把 $f$ 加到 $T-e$ 中，就能重新得到一棵生成树。
+
+因为 $f$ 也在 $C$ 上且 $f\ne e$，故 $w(f)<w(e)$。这样换边后总权值严格减小，与 $T$ 的最小性矛盾。
+
+\newpage
+\problem{9\quad {\titlezh 极地通信网络的成本与故障恢复（选做）}}
+六个观测站之间可铺设的双向线路及建设成本如下，单位均为万元。
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{c*{10}{c}}
+\toprule
+线路 & $AB$ & $BC$ & $CD$ & $CE$ & $EF$ & $AC$ & $BD$ & $BE$ & $DF$ & $AF$\\
+\midrule
+成本 & 1&2&3&4&5&6&7&8&9&10\\
+\bottomrule
+\end{tabular}
+\end{center}
+\parthead{(1) 求最低成本的通信网络，并判断是否唯一。}
+所有线路的成本均为正，若网络中有环，总可以删去环上的一条边来节省费用。所以只需找最小生成树。
+
+按 Kruskal 算法，依次取 $AB,BC,CD,CE,EF$。这五条边每次都接入一个新站，恰好连通六个站。
+\begin{center}
+\begin{tikzpicture}
+\rowtree
+\end{tikzpicture}
+\end{center}
+故原网络 $T$ 的建设成本为 $1+2+3+4+5=15$ 万元。全部边权互不相同，由第 7 题 (1) 知最优网络唯一。
+
+\parthead{(2) 原树的一条线路中断，求最优替代边及恢复后的总成本。}
+删去树边 $e$ 后，只能选取跨越两个分支的非树边。下表第二列列出一个分支，没写出的站属于另一个分支。最后一列按 $15-w(e)+w(f)$ 计算。
+\begin{center}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabular}{ccccc}
+\toprule
+故障边 $e$ & 一个分支 & 可用的跨分支非树边 & 最优边 $f$ & 总成本（万元）\\
+\midrule
+$AB$ & $\{A\}$ & $AC,AF$ & $AC$ & $15-1+6=20$\\
+$BC$ & $\{A,B\}$ & $AC,BD,BE,AF$ & $AC$ & $15-2+6=19$\\
+$CD$ & $\{D\}$ & $BD,DF$ & $BD$ & $15-3+7=19$\\
+$CE$ & $\{E,F\}$ & $BE,DF,AF$ & $BE$ & $15-4+8=19$\\
+$EF$ & $\{F\}$ & $DF,AF$ & $DF$ & $15-5+9=19$\\
+\bottomrule
+\end{tabular}
+\end{center}
+因此 $AB$ 中断时恢复后的总成本最高，为 $20$ 万元。
+
+\parthead{如果允许同时更换多条边，会不会更便宜？}
+题中的解释只比较了跨越两个分支的那一条边。若其余四条边也可以换，它们的总成本可能发生变化，这一点还需要证明。
+
+任取 $G-e$ 的一棵生成树 $S$，把故障边 $e$ 暂时加回 $S$，得到一个环。沿环上除 $e$ 外的路径走，必有一条边 $g$ 跨越 $T-e$ 的两个分支。由于 $f$ 是最便宜的可用跨分支边，$w(g)\ge w(f)$。
+
+从环中删去 $g$，得到原图 $G$ 的生成树 $S+e-g$。它不会比原来的最小生成树 $T$ 更便宜，故
+\[
+ W(T)\le W(S)+w(e)-w(g).
+\]
+移项即得
+\[
+ W(S)\ge W(T)-w(e)+w(g)\ge W(T)-w(e)+w(f)=W(T-e+f).
+\]
+这里对 $S$ 没有限制它必须保留哪几条原树边，所以即使允许重新选择全部线路，表中的方案仍然最优。
+
+\newpage
+\parthead{(3) 至多预铺两条备用线路，怎样保证任一原树边中断后仍然连通？}
+
+若在树上增加一条备用边 $XY$，这条边和树上从 $X$ 到 $Y$ 的唯一路径恰好构成一个环。路径上任一条边断了，可以沿环的另一侧绕过去。若断的是路径以外的边，$X,Y$ 仍在同一分支，这条备用边就帮不上忙。
+
+所以只要沿原树把五条路径各走一遍，就知道哪些边能受到保护。
+\begin{center}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabular}{cccc}
+\toprule
+备用边 & 成本（万元） & 原树上的路径 & 保护的原树边\\
+\midrule
+$AC$ & 6 & $A-B-C$ & $AB,BC$\\
+$BD$ & 7 & $B-C-D$ & $BC,CD$\\
+$BE$ & 8 & $B-C-E$ & $BC,CE$\\
+$DF$ & 9 & $D-C-E-F$ & $CD,CE,EF$\\
+$AF$ & 10 & $A-B-C-E-F$ & $AB,BC,CE,EF$\\
+\bottomrule
+\end{tabular}
+\end{center}
+选 $AC$ 和 $DF$ 正好覆盖全部五条树边。下图用蓝色虚线表示这两条备用线路。
+\begin{center}
+\begin{tikzpicture}
+\rowtree
+\draw[used,dashed] (A) to[bend left=38] node[cost,solid]{$6$} (C);
+\draw[used,dashed] (D) to[bend left=33] node[cost,solid]{$9$} (F);
+\end{tikzpicture}
+\end{center}
+\textbf{为什么不能更便宜？}
+看原树的三个叶子 $A,D,F$。每个叶子都只有一条原线路，要防止它断线后被孤立，三个叶子都得接上备用线路。只铺两条，就至少得有一条同时连接两个叶子。
+
+可选的叶子之间的边只有 $DF$ 和 $AF$。若选 $DF$，还要接入 $A$，最少再花 $6$ 万元选 $AC$。若选 $AF$，还要接入 $D$，最少再花 $7$ 万元选 $BD$。因此备用成本至少为
+\[
+\min\{9+6,\,10+7\}=15\ \text{万元}.
+\]
+上述方案达到了这个下界。故最低备用建设成本为 $15$ 万元，连同原网络共 $30$ 万元。
+
+\parthead{(4) AI 交互记录与独立核验}
+使用工具：ChatGPT，交互日期：2026 年 12 月 25 日。
+
+\begin{enumerate}[label=\textbf{第 \arabic*\ 轮：},leftmargin=4.8em,itemsep=.55em]
+\item \textbf{不枚举生成树求单边故障的最优恢复}
+
+\textbf{我：}我在做极地观测站这题，已经用 Kruskal 算出原最小生成树 $T$ 包含 $AB(1)$、$BC(2)$、$CD(3)$、$CE(4)$、$EF(5)$，总成本 $15$ 万。现在不枚举 $G-e$ 的所有生成树，怎么快速算出五条树边分别中断后的最优替代边，并判断哪条断了之后总成本最高？
+
+\textbf{AI：}不用枚举生成树，逐条按割集看就行：删去树边 $e$ 后，$T-e$ 会裂成两个连通分支，只要在所有非树边里挑一条跨越这两个分支且权值最小的边 $f$ 补上去，恢复后的总成本就是 $15-w(e)+w(f)$。比较时别忘了减去断掉那条边的权值 $w(e)$——比如 $AB$ 断了和 $BC$ 断了，跨断口最便宜的边都是 $AC(6)$，但 $AB$ 中断后总成本是 $15-1+6=20$ 万，$BC$ 中断则是 $15-2+6=19$ 万。其余三条边对应 $CD\to BD(7)$、$CE\to BE(8)$、$EF\to DF(9)$，总成本也都是 $19$ 万。因此 $AB$ 中断时恢复成本最高，为 $20$ 万元。
+
+\textbf{我的核查与质疑：}我把五种断边情况对应的连通分支和跨分支非树边逐一列成表核了一遍，算出来的总成本确实是 $20,19,19,19,19$ 万元。不过看到题目里 AI 助手那句解释后我产生了一个疑问：这个换边法默认把剩下四条原树边原封不动留着，万一允许同时换掉多条原树边，会不会在 $G-e$ 里拼出更便宜的生成树？
+
+\item \textbf{质疑“能否多边同换”与“备用线路下界”}
+
+\textbf{我：}你刚才的算法默认保留了原来的四条树边，只换一条边。如果允许把剩下的几条树边也一起换掉，有没有可能把 $G-e$ 的恢复成本压得更低？另外第 (3) 问我选了备用边 $AC(6)$ 和 $DF(9)$ 共 $15$ 万，能盖住五条树边，但像 $AF(10)$ 一条边就能保护四条树边，怎么不靠穷举证明 $15$ 万已经是最低备用成本？
+
+\textbf{AI：}你提的第一个质疑很关键，只比较跨越断口的单条边确实没排除“同时改多条边”的可能。要补全严格证明，可以任取 $G-e$ 的一棵生成树 $S$，把故障边 $e$ 临时加回 $S$，这会形成一个唯一回路。沿回路上除 $e$ 外的路径走，其两端分属 $T-e$ 的两个分支，因此路上必有一条边 $g$ 跨越这两个分支；按 $f$ 的选法必有 $w(g)\ge w(f)$。从回路里删去 $g$ 就得到原图 $G$ 的一棵生成树 $S+e-g$，由 $T$ 是最小生成树可得 $W(T)\le W(S)+w(e)-w(g)$，移项即有 $W(S)\ge W(T)-w(e)+w(g)\ge W(T)-w(e)+w(f)$。所以哪怕全部重选，也不可能比 $T-e+f$ 更便宜。至于第 (3) 问的下界，看原树的三个叶子 $A,D,F$ 就够了：每个叶子只连了一条树边，要防它断线孤立，三个叶子都必须接上备用边。至多铺两条备用边却要顾及三个叶子，至少有一条边得同时连两个叶子；可选的非树边里只有 $DF(9)$ 和 $AF(10)$ 连接两个叶子，再分别给剩下的那个叶子配最便宜的边（$AC(6)$ 或 $BD(7)$），成本至少是 $\min\{9+6,\,10+7\}=15$ 万元。
+
+\textbf{我的核验：}我逐步核对了 $S+e-g$ 的回路换边论证，确认删去回路上跨分支边 $g$ 后仍保持连通且无环，因此确是 $G$ 的生成树，不等式链完全成立；也核对了第 (3) 问表中的五条非树边，确实只有 $DF,AF$ 两端都是叶子，下界论证严密。
+\end{enumerate}
+
+\textbf{独立计算核验：}为了从数值上交叉验证，我编写了 Python 脚本对每个 $G-e$ 不保留任何原树边、直接从 $A$ 出发用 Prim 算法重求最小生成树。例如 $BC$ 中断时，Prim 依次选出 $AB,AC,CD,CE,EF$，总成本为 $1+6+3+4+5=19$ 万元；按 $AB,BC,CD,CE,EF$ 的顺序分别删边重算，得到总成本依次为 $20,19,19,19,19$ 万元，与单边替换法完全一致。脚本同时检验了所有不超过 $2$ 条的备用边组合，确认可行方案里成本最低的确实只有 $\{AC,DF\}$（$15$ 万元）。
+\end{document}

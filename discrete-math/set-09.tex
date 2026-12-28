@@ -1,0 +1,1182 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{amsmath,amssymb,array,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\jot}{3pt}
+\linespread{1.12}
+\pagestyle{plain}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=0.28em,topsep=0.35em}
+\setlist[itemize]{leftmargin=2.2em,itemsep=0.2em,topsep=0.3em}
+
+\newcommand{\problem}[1]{%
+  \par\vspace{1.10em}%
+  \noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par
+  \vspace{0.72em}%
+}
+\newcommand{\answer}{\par\vspace{0.45em}\noindent\textbf{解答：}\ }
+
+\begin{document}
+
+\vspace*{1.05cm}
+\begin{center}
+  {\fontsize{29}{35}\selectfont\bfseries Problem Set 9: {\titlezh 集合的基数}\par}
+  \vspace{0.55em}
+  {\fontsize{19}{24}\selectfont\bfseries （提交截止时间：11 月 23 日 10:00）\par}
+\end{center}
+\vspace{2.10cm}
+
+\noindent\textbf{约定：}按原题，在 Problem 14 中
+\[
+\mathbb N=\{1,2,3,\ldots\}.
+\]
+本解答中“可列集”包括有限集与可列无限集。
+
+\problem{1}
+写出下列各集合的基数：
+
+\begin{enumerate}[label=(\arabic*)]
+\item $A=\{x,y,z\}$；
+\item $B=\{x\mid x=n^2,\ n\in\mathbb N\}$；
+\item $C=\{(x,y)\mid x,y\in\mathbb N\}$；
+\item 平面上所有圆心在 $x$ 轴上的单位圆的集合；
+\item 全体复数的集合。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\arabic*)]
+\item
+\[
+|A|=3.
+\]
+
+\item 映射
+\[
+f:\mathbb N\to B,\qquad f(n)=n^2
+\]
+是双射，因此
+\[
+|B|=\aleph_0.
+\]
+
+\item
+\[
+C=\mathbb N\times\mathbb N.
+\]
+可按 $x+y=2,3,4,\ldots$ 逐条对角线枚举，所以
+\[
+|C|=\aleph_0.
+\]
+
+\item 每一个这样的单位圆都由它的圆心 $(t,0)$ 唯一决定，其中 $t\in\mathbb R$；反过来每个 $t\in\mathbb R$ 都唯一确定一个这样的圆。因此该圆集与 $\mathbb R$ 等势：
+\[
+|\text{该圆集}|=|\mathbb R|=\mathfrak c.
+\]
+
+\item 每个复数唯一写成
+\[
+a+bi,\qquad a,b\in\mathbb R,
+\]
+故
+\[
+\mathbb C\approx\mathbb R^2.
+\]
+而
+\[
+|\mathbb R^2|=|\mathbb R|=\mathfrak c,
+\]
+所以
+\[
+|\mathbb C|=\mathfrak c.
+\]
+\end{enumerate}
+
+\problem{2}
+设集合 $A,B,C,D$ 满足
+\[
+|A|=|C|,
+\qquad
+|B|=|D|.
+\]
+证明
+\[
+|A\times B|=|C\times D|.
+\]
+
+\answer
+由
+\[
+|A|=|C|
+\]
+可取双射
+\[
+f:A\to C,
+\]
+由
+\[
+|B|=|D|
+\]
+可取双射
+\[
+g:B\to D.
+\]
+
+定义
+\[
+F:A\times B\to C\times D,
+\qquad
+F(a,b)=(f(a),g(b)).
+\]
+
+若
+\[
+F(a_1,b_1)=F(a_2,b_2),
+\]
+则
+\[
+f(a_1)=f(a_2),\qquad g(b_1)=g(b_2).
+\]
+由 $f,g$ 的单射性可得
+\[
+a_1=a_2,\qquad b_1=b_2,
+\]
+所以 $F$ 是单射。
+
+任取
+\[
+(c,d)\in C\times D.
+\]
+由 $f,g$ 的满射性，存在
+\[
+a\in A,\qquad b\in B
+\]
+使
+\[
+f(a)=c,\qquad g(b)=d.
+\]
+于是
+\[
+F(a,b)=(c,d),
+\]
+所以 $F$ 是满射。
+
+故 $F$ 为双射，从而
+\[
+|A\times B|=|C\times D|.
+\]
+
+\problem{3}
+设 $A,B$ 为可列集（包括有穷集和无穷可列集），证明：
+
+\begin{enumerate}[label=(\arabic*)]
+\item $A\cup B$ 是可列集；
+\item $A\times B$ 是可列集。
+\end{enumerate}
+
+\answer
+因为 $A,B$ 可列，所以存在单射
+\[
+\alpha:A\to\mathbb N,\qquad
+\beta:B\to\mathbb N.
+\]
+
+\begin{enumerate}[label=(\arabic*)]
+\item 定义
+\[
+h:A\cup B\to\mathbb N
+\]
+为
+\[
+h(x)=
+\begin{cases}
+2\alpha(x),&x\in A,\\
+2\beta(x)-1,&x\in B-A.
+\end{cases}
+\]
+两种情形互不冲突；第一种值为偶数，第二种值为奇数，所以不同分支不会相撞。每个分支内部又因 $\alpha,\beta$ 单射而不会相撞。因此 $h$ 是单射，故
+\[
+A\cup B
+\]
+可列。
+
+\item 定义
+\[
+H:A\times B\to\mathbb N\times\mathbb N,
+\qquad
+H(a,b)=(\alpha(a),\beta(b)).
+\]
+这是单射。而 $\mathbb N\times\mathbb N$ 可按
+\[
+i+j=2,3,4,\ldots
+\]
+逐条对角线枚举，因此可列。于是 $A\times B$ 作为可列集的子集也是可列的。
+\end{enumerate}
+
+\problem{4}
+确定下列各集合是有限集、可列无限集还是不可列集。对可列无限集合给出 $\mathbb N$ 与该集合之间的一一对应。
+
+\begin{enumerate}[label=(\alph*)]
+\item 大于 $10$ 的整数集合；
+\item 奇负整数集合；
+\item 绝对值小于 $1\,000\,000$ 的整数集合；
+\item $0$ 和 $2$ 之间的实数集合；
+\item $A\times\mathbb Z^+$，其中 $A=\{2,3\}$；
+\item $10$ 的整数倍组成的集合。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item 是可列无限集。双射可取
+\[
+f:\mathbb N\to\{z\in\mathbb Z:z>10\},
+\qquad
+f(n)=n+10.
+\]
+
+\item 是可列无限集。双射可取
+\[
+f(n)=-(2n-1).
+\]
+
+\item 是有限集：
+\[
+\{-999999,-999998,\ldots,0,\ldots,999998,999999\},
+\]
+共有
+\[
+2\cdot999999+1=1\,999\,999
+\]
+个元素。
+
+\item 即开区间
+\[
+(0,2),
+\]
+为不可列集。事实上
+\[
+x\longmapsto \tan\left(\frac{\pi}{2}(x-1)\right)
+\]
+给出 $(0,2)$ 到 $\mathbb R$ 的双射，因此其基数为 $\mathfrak c$。
+
+\item 是可列无限集。定义
+\[
+f(2k-1)=(2,k),\qquad
+f(2k)=(3,k),
+\qquad k\in\mathbb N.
+\]
+这是 $\mathbb N$ 到 $A\times\mathbb Z^+$ 的双射。
+
+\item 是可列无限集。定义
+\[
+f(1)=0,
+\]
+并对 $k\ge1$ 定义
+\[
+f(2k)=10k,\qquad
+f(2k+1)=-10k.
+\]
+这是 $\mathbb N$ 到
+\[
+10\mathbb Z
+\]
+的双射。
+\end{enumerate}
+
+\problem{5}
+给出两个不可列集合 $A,B$ 的例子，使得 $A-B$ 分别为：
+
+\begin{enumerate}[label=(\alph*)]
+\item 有限集；
+\item 可列无限集；
+\item 不可列集。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item 取
+\[
+A=\mathbb R,\qquad
+B=\mathbb R-\{0\}.
+\]
+二者都不可列，而
+\[
+A-B=\{0\}
+\]
+有限。
+
+\item 取
+\[
+A=\mathbb R,\qquad
+B=\mathbb R-\mathbb Z.
+\]
+二者都不可列，而
+\[
+A-B=\mathbb Z
+\]
+可列无限。
+
+\item 取
+\[
+A=\mathbb R,\qquad
+B=(0,+\infty).
+\]
+二者都不可列，而
+\[
+A-B=(-\infty,0]
+\]
+不可列。
+\end{enumerate}
+
+\problem{6}
+给出两个不可列集合 $A,B$ 的例子，使得 $A\cap B$ 分别为：
+
+\begin{enumerate}[label=(\alph*)]
+\item 有限集；
+\item 可列无限集；
+\item 不可列集。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item 取
+\[
+A=(-\infty,0],\qquad
+B=[0,+\infty).
+\]
+则
+\[
+A\cap B=\{0\}.
+\]
+
+\item 取
+\[
+A=(-\infty,0)\cup\mathbb Z,
+\qquad
+B=(0,+\infty)\cup\mathbb Z.
+\]
+$A,B$ 均不可列，并且
+\[
+A\cap B=\mathbb Z,
+\]
+是可列无限集。
+
+\item 取
+\[
+A=\mathbb R,\qquad
+B=[0,+\infty).
+\]
+则
+\[
+A\cap B=[0,+\infty),
+\]
+不可列。
+\end{enumerate}
+
+\problem{7}
+假设 $A$ 是可列集。证明：若存在一个从 $A$ 到 $B$ 的满射函数
+\[
+f:A\to B,
+\]
+则 $B$ 也是可列的。
+
+\answer
+若 $A=\varnothing$，由满射性必有 $B=\varnothing$，结论成立。
+
+下面设 $A\ne\varnothing$。因为 $A$ 可列，可将其元素列为有限序列或无限序列
+\[
+a_1,a_2,a_3,\ldots.
+\]
+于是
+\[
+f(a_1),f(a_2),f(a_3),\ldots
+\]
+列出了 $f(A)$ 中的所有元素。由于 $f$ 满射，
+\[
+f(A)=B.
+\]
+删除这列中的重复项后，就得到 $B$ 的一个有限序列或可列无限序列。
+
+因此 $B$ 为可列集。
+
+若要求写成单射，也可对每个 $b\in B$ 取它第一次出现的下标
+\[
+m(b)=\min\{n:f(a_n)=b\}.
+\]
+则
+\[
+m:B\to\mathbb N
+\]
+是单射，同样得到结论。
+
+\problem{8}
+设
+\[
+A=\{a,b,c\},
+\qquad
+\{0,1\}^A
+\]
+表示所有从 $A$ 到 $\{0,1\}$ 的函数。由定义证明
+\[
+\mathcal P(A)\approx\{0,1\}^A.
+\]
+
+\answer
+对每个
+\[
+S\subseteq A
+\]
+定义特征函数
+\[
+\chi_S:A\to\{0,1\}
+\]
+为
+\[
+\chi_S(x)=
+\begin{cases}
+1,&x\in S,\\
+0,&x\notin S.
+\end{cases}
+\]
+
+定义
+\[
+\Phi:\mathcal P(A)\to\{0,1\}^A,
+\qquad
+\Phi(S)=\chi_S.
+\]
+
+若
+\[
+\Phi(S)=\Phi(T),
+\]
+则对每个 $x\in A$，
+\[
+x\in S
+\iff
+\chi_S(x)=1
+\iff
+\chi_T(x)=1
+\iff
+x\in T.
+\]
+所以 $S=T$，故 $\Phi$ 为单射。
+
+反过来，任取
+\[
+g:A\to\{0,1\},
+\]
+令
+\[
+S_g=\{x\in A:g(x)=1\}.
+\]
+则
+\[
+\chi_{S_g}=g,
+\]
+所以 $\Phi$ 为满射。
+
+因此 $\Phi$ 是双射，
+\[
+\mathcal P(A)\approx\{0,1\}^A.
+\]
+
+\problem{9}
+已知 $B$ 和 $A-B$ 均为可列集，证明 $A$ 必为可列集。
+
+\answer
+有分解
+\[
+A=(A\cap B)\cup(A-B).
+\]
+因为
+\[
+A\cap B\subseteq B,
+\]
+而可列集的任意子集仍可列，所以 $A\cap B$ 可列。
+
+又已知
+\[
+A-B
+\]
+可列。由 Problem 3，两个可列集的并仍可列，因此
+\[
+A
+=
+(A\cap B)\cup(A-B)
+\]
+可列。
+
+若题目附带默认 $B\subseteq A$，则上式可简写为
+\[
+A=B\cup(A-B).
+\]
+
+\problem{10}
+证明：可数个可列集的并集亦为可列集。
+
+\answer
+设这一可数族为
+\[
+A_1,A_2,A_3,\ldots.
+\]
+对每个非空的 $A_n$，固定一个枚举
+\[
+A_n=\{a_{n1},a_{n2},a_{n3},\ldots\}.
+\]
+若 $A_n$ 有限，就在列完所有元素后重复最后一个元素；空集直接忽略。
+
+于是所有集合的并
+\[
+\bigcup_{n=1}^{\infty}A_n
+\]
+中的每个元素都出现在二维表
+\[
+(a_{nm})_{n,m\in\mathbb N}
+\]
+中。
+
+而
+\[
+\mathbb N\times\mathbb N
+\]
+可以按
+\[
+n+m=2,3,4,\ldots
+\]
+逐条对角线枚举，因此可列。沿这个对角线顺序读取 $a_{nm}$，并跳过重复项，就枚举出了
+\[
+\bigcup_{n=1}^{\infty}A_n
+\]
+的所有元素。
+
+所以可数个可列集的并仍是可列集。
+
+严格地说，在一般集合论框架中，为每个 $A_n$ 同时固定一个枚举使用了可数选择；在通常的 ZFC 公理体系中这一步是允许的。
+
+\problem{11}
+设集合 $A,B,C$ 满足
+\[
+A\cap B=A\cap C=\varnothing
+\]
+且
+\[
+B\approx C.
+\]
+证明
+\[
+A\cup B\approx A\cup C.
+\]
+
+\answer
+由
+\[
+B\approx C
+\]
+存在双射
+\[
+g:B\to C.
+\]
+定义
+\[
+F:A\cup B\to A\cup C
+\]
+为
+\[
+F(x)=
+\begin{cases}
+x,&x\in A,\\
+g(x),&x\in B.
+\end{cases}
+\]
+
+由于
+\[
+A\cap B=\varnothing,
+\]
+这个定义没有冲突。
+
+若两个元素都来自 $A$，由恒等映射的单射性可区分；若都来自 $B$，由 $g$ 的单射性可区分；若一个来自 $A$、一个来自 $B$，其像分别落在 $A$ 和 $C$ 中，而
+\[
+A\cap C=\varnothing,
+\]
+所以也不可能相等。因此 $F$ 单射。
+
+任取
+\[
+y\in A\cup C.
+\]
+若 $y\in A$，则
+\[
+F(y)=y.
+\]
+若 $y\in C$，由 $g$ 满射，存在 $x\in B$ 使
+\[
+g(x)=y,
+\]
+于是
+\[
+F(x)=y.
+\]
+所以 $F$ 满射。
+
+故 $F$ 为双射，从而
+\[
+A\cup B\approx A\cup C.
+\]
+
+\problem{12}
+令
+\[
+\{1,2,3\}^{\omega}
+\]
+为所有仅由数字 $1,2,3$ 构成的无限长序列的集合。证明该集合非可列。
+
+\answer
+用 Cantor 对角线法反证。
+
+假设
+\[
+\{1,2,3\}^{\omega}
+\]
+可列。它显然不是有限集，因此可以把所有序列排成
+\[
+s^{(1)},s^{(2)},s^{(3)},\ldots,
+\]
+其中
+\[
+s^{(n)}
+=
+\bigl(s^{(n)}_1,s^{(n)}_2,s^{(n)}_3,\ldots\bigr),
+\qquad
+s^{(n)}_k\in\{1,2,3\}.
+\]
+
+构造新序列
+\[
+t=(t_1,t_2,t_3,\ldots)
+\]
+如下：
+\[
+t_n=
+\begin{cases}
+1,&s^{(n)}_n\ne1,\\
+2,&s^{(n)}_n=1.
+\end{cases}
+\]
+显然
+\[
+t\in\{1,2,3\}^{\omega}.
+\]
+但对每个 $n$，
+\[
+t_n\ne s^{(n)}_n,
+\]
+所以
+\[
+t\ne s^{(n)}.
+\]
+因此 $t$ 不等于列表中的任何一个序列，与“列表已经包含全部序列”矛盾。
+
+故
+\[
+\{1,2,3\}^{\omega}
+\]
+非可列。
+
+\problem{13}
+利用 Cantor--Bernstein--Schröder（“三明治”）引理证明：
+\[
+2^{\mathbb N}\approx[0,1).
+\]
+
+\answer
+这里
+\[
+2=\{0,1\},
+\]
+所以
+\[
+2^{\mathbb N}
+\]
+就是所有无限 $0$--$1$ 序列组成的集合。
+
+我们分别构造两个方向的单射。
+
+\medskip
+\noindent\textbf{第一步：构造}
+\[
+\Phi:2^{\mathbb N}\hookrightarrow[0,1).
+\]
+
+对
+\[
+x=(x_1,x_2,\ldots)\in2^{\mathbb N}
+\]
+定义
+\[
+\Phi(x)
+=
+\sum_{n=1}^{\infty}\frac{x_n}{2^{2n}}
+=
+\sum_{n=1}^{\infty}\frac{x_n}{4^n}.
+\]
+因为
+\[
+0\le\Phi(x)\le\sum_{n=1}^{\infty}\frac1{4^n}
+=\frac13<1,
+\]
+故
+\[
+\Phi(x)\in[0,1).
+\]
+
+证明 $\Phi$ 单射。若 $x\ne y$，令 $j$ 为二者第一次不同的位置。不妨设
+\[
+x_j=1,\qquad y_j=0.
+\]
+则
+\[
+\begin{aligned}
+\Phi(x)-\Phi(y)
+&\ge
+\frac1{4^j}-\sum_{n=j+1}^{\infty}\frac1{4^n}\\
+&=
+\frac1{4^j}-\frac1{3\cdot4^j}\\
+&=
+\frac{2}{3\cdot4^j}>0.
+\end{aligned}
+\]
+所以
+\[
+\Phi(x)\ne\Phi(y).
+\]
+
+\medskip
+\noindent\textbf{第二步：构造}
+\[
+\Psi:[0,1)\hookrightarrow2^{\mathbb N}.
+\]
+
+对 $r\in[0,1)$，令
+\[
+b_n(r)
+=
+\lfloor2^n r\rfloor
+-
+2\lfloor2^{n-1}r\rfloor.
+\]
+由于
+\[
+\lfloor2^n r\rfloor
+\in
+\{2\lfloor2^{n-1}r\rfloor,\,
+2\lfloor2^{n-1}r\rfloor+1\},
+\]
+所以
+\[
+b_n(r)\in\{0,1\}.
+\]
+定义
+\[
+\Psi(r)=(b_1(r),b_2(r),\ldots).
+\]
+
+若
+\[
+\Psi(r)=\Psi(s),
+\]
+则对每个 $N$，由这些前 $N$ 位可以恢复
+\[
+\lfloor2^N r\rfloor
+=
+\sum_{n=1}^{N}b_n(r)2^{N-n},
+\]
+同理也恢复 $\lfloor2^N s\rfloor$，故
+\[
+\lfloor2^N r\rfloor=\lfloor2^N s\rfloor.
+\]
+于是 $r,s$ 总落在同一个长度为 $2^{-N}$ 的二进制小区间中，所以
+\[
+|r-s|<2^{-N}
+\]
+对所有 $N$ 成立，只能有
+\[
+r=s.
+\]
+故 $\Psi$ 单射。
+
+由 Cantor--Bernstein--Schröder 引理，
+\[
+2^{\mathbb N}\approx[0,1).
+\]
+
+这里 $\Psi$ 自动选取二进制展开的规范版本，因此没有二进制小数
+$0.0111\ldots=0.1000\ldots$ 的二义性问题。
+
+\clearpage
+\problem{14}
+\textbf{AI 辅助探索问题：无穷书馆的漏卷}
+
+令
+\[
+X=\{0,1\}^{\mathbb N},
+\qquad
+\mathbb N=\{1,2,3,\ldots\}.
+\]
+对 $x,y\in X$，若
+\[
+D(x,y)=\{k\in\mathbb N:x_k\ne y_k\}
+\]
+有限，就记
+\[
+x\sim y.
+\]
+记
+\[
+[x]=\{y\in X:y\sim x\},
+\qquad
+Q=\{[x]:x\in X\}.
+\]
+
+\answer
+
+\noindent\textbf{(1) 一卷收多少抄本？}
+
+先证明 $\sim$ 是等价关系。
+
+\textbf{自反性：}
+\[
+D(x,x)=\varnothing
+\]
+有限，所以
+\[
+x\sim x.
+\]
+
+\textbf{对称性：}
+\[
+D(x,y)=D(y,x),
+\]
+所以
+\[
+x\sim y\Rightarrow y\sim x.
+\]
+
+\textbf{传递性：}若
+\[
+x\sim y,\qquad y\sim z,
+\]
+则
+\[
+D(x,z)\subseteq D(x,y)\cup D(y,z).
+\]
+右边是两个有限集的并，因此有限，故
+\[
+x\sim z.
+\]
+
+于是 $\sim$ 是等价关系。
+
+下面构造
+\[
+\mathbb N\longleftrightarrow[x]
+\]
+的双射。
+
+对每个有限集
+\[
+F\subseteq\mathbb N
+\]
+定义序列 $x^F$：在 $F$ 中的坐标把 $x$ 的位翻转，其余坐标保持不变，即
+\[
+x^F_k=
+\begin{cases}
+1-x_k,&k\in F,\\
+x_k,&k\notin F.
+\end{cases}
+\]
+显然
+\[
+D(x,x^F)=F,
+\]
+所以
+\[
+x^F\in[x].
+\]
+反过来，每个 $y\in[x]$ 都唯一对应有限集
+\[
+F=D(x,y),
+\]
+并且
+\[
+y=x^F.
+\]
+所以
+\[
+[x]\approx\operatorname{Fin}(\mathbb N),
+\]
+其中 $\operatorname{Fin}(\mathbb N)$ 是 $\mathbb N$ 的所有有限子集。
+
+再定义
+\[
+\eta:\operatorname{Fin}(\mathbb N)\to\mathbb N
+\]
+为
+\[
+\eta(F)
+=
+1+\sum_{k\in F}2^{k-1}.
+\]
+有限二进制展开的唯一性说明 $\eta$ 是双射。因此
+\[
+[x]\approx\mathbb N.
+\]
+所以每一卷都恰有可列无限多个抄本。
+
+\medskip
+\noindent\textbf{(2) 从目录里找漏洞}
+
+\textbf{先独立判断。}
+抄写员提出的规则是：目录第 $n$ 项以 $x^{(n)}$ 为代表，令新抄本满足
+\[
+y_n=1-x^{(n)}_n.
+\]
+这个规则只保证
+\[
+y\ne x^{(n)},
+\]
+因为它至少在第 $n$ 位与 $x^{(n)}$ 不同；但是要保证
+\[
+y\notin[x^{(n)}],
+\]
+必须保证二者在\textbf{无限多个}坐标上不同。因此单点对角线不足以避开等价类。
+
+\medskip
+\noindent\textbf{AI 审查记录。}
+
+本次使用：ChatGPT，GPT-5.6 Sol，日期 2026 年 11 月 20 日。
+
+实际提示词：
+
+\begin{quote}
+目录第 $n$ 项是等价类 $[x^{(n)}]$，其中“等价”指两个无限 0--1 序列只在有限多个位置不同。
+有人照 Cantor 对角线法定义 $y_n=1-x^{(n)}_n$，并声称这样 $y$ 不属于目录中的任何一卷。
+请审查这个结论：指出它到底证明了什么、缺了哪个量词条件；最好给出一个反例构造思路。
+然后提出一个能对任意目录真正避开所有等价类的修正规则。
+\end{quote}
+
+关键回答摘录：
+
+\begin{quote}
+单点对角线只保证对每个 $n$ 至少有一个坐标使 $y$ 与 $x^{(n)}$ 不同，因此只能推出
+$y\ne x^{(n)}$，不能推出差异坐标集合无限。
+要避开 $[x^{(n)}]$，必须让 $y$ 与第 $n$ 个代表在无限多个坐标上不同。
+可把 $\mathbb N$ 分成两两不交的无限块 $J_n$，并在整个 $J_n$ 上逐位取反 $x^{(n)}$。
+\end{quote}
+
+下面用一个具体反例核验这项判断。
+
+对 $n\ge2$，令
+\[
+I_n=\{2^{n-2}(2m-1):m\in\mathbb N\},
+\]
+这些 $I_n$ 两两不交且均为无限集。
+
+令
+\[
+x^{(1)}
+\]
+只有第 $1$ 位为 $1$，其余位为 $0$；对 $n\ge2$，令 $x^{(n)}$ 的 $1$ 的位置集合为
+\[
+I_n\cup\{n\}.
+\]
+则每个 $x^{(n)}$ 都满足
+\[
+x^{(n)}_n=1.
+\]
+并且任意两个不同的 $x^{(n)},x^{(m)}$ 都在无限多个位置不同，所以这些代表两两不等价，确实给出一张没有重复卷的目录。
+
+然而按原抄写员规则，
+\[
+y_n=1-x^{(n)}_n=0
+\]
+对所有 $n$ 成立，所以
+\[
+y=(0,0,0,\ldots).
+\]
+它与 $x^{(1)}$ 只在第 $1$ 位不同，因此
+\[
+y\sim x^{(1)}.
+\]
+也就是说，这个“对角线新抄本”仍然落在目录的第一卷中。AI 对原规则漏洞的判断由这个反例得到核验。
+
+\medskip
+\noindent\textbf{正确的强化对角线。}
+
+把 $\mathbb N$ 分成两两不交的无限块
+\[
+J_n=\{2^{n-1}(2m-1):m\in\mathbb N\},
+\qquad n=1,2,\ldots.
+\]
+每个正整数都有唯一的
+\[
+2^{n-1}\times\text{奇数}
+\]
+表示，所以这些 $J_n$ 恰好构成 $\mathbb N$ 的一个划分。
+
+给定任意目录
+\[
+[x^{(1)}],[x^{(2)}],\ldots,
+\]
+定义 $y\in X$ 如下：若
+\[
+k\in J_n,
+\]
+就令
+\[
+y_k=1-x^{(n)}_k.
+\]
+
+对固定的任意 $n$，在整个无限集 $J_n$ 上都有
+\[
+y_k\ne x^{(n)}_k.
+\]
+因此
+\[
+D(y,x^{(n)})\supseteq J_n
+\]
+是无限集，从而
+\[
+y\not\sim x^{(n)}.
+\]
+所以
+\[
+[y]\ne[x^{(n)}]
+\]
+对所有 $n$ 成立。这个 $y$ 才是真正“无卷可归”的抄本。
+
+因此 $Q$ 不可能是可列集。
+
+\medskip
+\noindent\textbf{(3) 全馆究竟有多少卷？}
+
+先构造从 $X$ 到 $Q$ 的单射。
+
+仍使用上面的无限划分
+\[
+\mathbb N=J_1\sqcup J_2\sqcup\cdots.
+\]
+对任意
+\[
+x=(x_1,x_2,\ldots)\in X
+\]
+定义一个新序列
+\[
+F(x)\in X
+\]
+如下：
+\[
+F(x)_k=x_n
+\qquad(k\in J_n).
+\]
+也就是说，把输入的第 $n$ 位复制到整个无限块 $J_n$ 上。
+
+定义
+\[
+\Phi:X\to Q,
+\qquad
+\Phi(x)=[F(x)].
+\]
+
+若
+\[
+x\ne y,
+\]
+则存在某个 $n$ 使
+\[
+x_n\ne y_n.
+\]
+于是对所有 $k\in J_n$，
+\[
+F(x)_k\ne F(y)_k.
+\]
+由于 $J_n$ 无限，
+\[
+F(x)\not\sim F(y),
+\]
+从而
+\[
+[F(x)]\ne[F(y)].
+\]
+所以 $\Phi$ 是单射：
+\[
+X\hookrightarrow Q.
+\]
+
+下面构造反方向的单射。每个等价类 $q\in Q$ 都是 $X$ 的一个非空子集。使用\textbf{选择公理}，从每个等价类中选出一个代表元：
+\[
+c(q)\in q.
+\]
+于是得到函数
+\[
+c:Q\to X.
+\]
+不同等价类互不相交，所以若
+\[
+q_1\ne q_2,
+\]
+必有
+\[
+c(q_1)\ne c(q_2).
+\]
+故 $c$ 是单射：
+\[
+Q\hookrightarrow X.
+\]
+
+这里是本题唯一需要使用选择公理的地方：\textbf{同时从所有等价类中选取一个代表元。}
+
+由 Cantor--Bernstein--Schröder 引理，
+\[
+Q\approx X.
+\]
+而
+\[
+X=\{0,1\}^{\mathbb N}=2^{\mathbb N}.
+\]
+由 Problem 13，
+\[
+2^{\mathbb N}\approx[0,1).
+\]
+所以
+\[
+Q\approx[0,1).
+\]
+
+因此全馆“卷”的总数与连续统等势：
+\[
+|Q|=\mathfrak c.
+\]
+
+\end{document}

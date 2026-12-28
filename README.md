@@ -1,0 +1,31 @@
+# 复习课本
+
+南京大学 · 2026 秋季学期
+
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 1 份 PDF。
+
+| 编号 | 教材与源码 | 内容 | PDF 下载 |
+| --- | --- | --- | --- |
+| 01 | [离散数学](discrete-math/) | 第 1–17 组习题解答，另附第 9 组往年版 | [解答合集 · 179 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/01-discrete-math-solutions.pdf) |
+
+## 从源码构建
+
+使用 Python 3.9 或更高版本和完整的 TeX Live，确保终端能运行 `xelatex`。统一构建脚本只用 Python 标准库。以下命令在仓库根目录运行。
+
+```bash
+python build.py --list
+python build.py discrete-math
+python build.py --all
+```
+
+单独编译时，把 `discrete-math` 换成书名链接对应的目录名。也可以一次指定多个目录。增加 `-j 2` 可并行编译两本。
+
+脚本在 `.build/` 下为每本书建立独立副本，把成品放进 `dist/`。文件名由两位编号、英文书名和可选的分册名组成，用连字符分隔。编号和输出文件的对应关系见 [catalog.json](catalog.json)。构建失败时保留当次日志，方便排查。
+
+- 离散数学习题先分组编译，再装订成带书签的合订本。单独一组可以直接编译对应的 `set-*.tex`。
+
+## 版本与勘误
+
+本仓库收录个人学习资料。课程要求以任课教师发布的材料为准。AI 辅助整理的内容可能有误，欢迎在 [Issues](https://github.com/DongYaoZe/review-textbooks/issues) 提供书名、版本、页码和修正依据。
+
+源码保留编译所需的相对路径。书中引用的原题、图表和文献保留原有署名，相关权利归各自权利人所有。

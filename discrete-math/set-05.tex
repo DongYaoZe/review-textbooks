@@ -1,0 +1,899 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{amsmath,amssymb,array,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{verbatim}
+
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\jot}{3pt}
+\linespread{1.12}
+\pagestyle{plain}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=0.28em,topsep=0.35em}
+\setlist[itemize]{leftmargin=2.2em,itemsep=0.2em,topsep=0.3em}
+
+\newcommand{\problem}[1]{%
+  \par\vspace{1.10em}%
+  \noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par
+  \vspace{0.72em}%
+}
+\newcommand{\answer}{\par\vspace{0.45em}\noindent\textbf{解答：}\ }
+
+\begin{document}
+
+\vspace*{1.05cm}
+\begin{center}
+  {\fontsize{29}{35}\selectfont\bfseries Problem Set 5: {\titlezh 集合论导引}\par}
+  \vspace{0.55em}
+  {\fontsize{19}{24}\selectfont\bfseries （提交截止时间：10 月 26 日 10:00）\par}
+\end{center}
+\vspace{2.35cm}
+
+\problem{1}
+设集合 $a,b,c$ 各不相同，试判定下列命题的真假；若真假依赖于集合的取值，请给出成立的充要条件。
+这里 $\subset$ 表示真包含。
+
+\begin{enumerate}[label=(\alph*)]
+\item $\varnothing\in\{\varnothing\}$
+\item $\{\{a,b\},c,\varnothing\}=\{\{a,b\},c\}$
+\item $\{\varnothing\}\in\{\varnothing\}$
+\item $\{\{a\},\{b\}\}=\{\{a,b\}\}$
+\item $\{\varnothing\}\subset\{\varnothing,\{\varnothing\}\}$
+\item $\{\varnothing,\{\varnothing\},a,b\}=\{\{\varnothing,\{\varnothing\}\},a,b\}$
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{真。} 集合 $\{\varnothing\}$ 的唯一元素就是 $\varnothing$。
+
+\item \textbf{真假依赖于 $c$。} 左边比右边多列出了元素 $\varnothing$。因为
+$\{a,b\}\neq\varnothing$，所以等式成立当且仅当
+\[
+c=\varnothing.
+\]
+因此充要条件是 $c=\varnothing$。
+
+\item \textbf{假。} $\{\varnothing\}$ 的唯一元素是 $\varnothing$，而
+\[
+\{\varnothing\}\neq\varnothing.
+\]
+
+\item \textbf{假。} 因为 $a\neq b$，故
+\[
+\{a\}\neq\{b\}.
+\]
+左边有两个不同的元素 $\{a\},\{b\}$，而右边只有一个元素 $\{a,b\}$，两者不可能相等。
+
+\item \textbf{真。} 显然
+\[
+\{\varnothing\}\subseteq\{\varnothing,\{\varnothing\}\},
+\]
+并且后者还含有元素 $\{\varnothing\}$，它不属于前者，所以是真包含。
+
+\item \textbf{恒假。} 记
+\[
+u=\varnothing,\qquad v=\{\varnothing\},\qquad
+w=\{\varnothing,\{\varnothing\}\}.
+\]
+其中 $u,v,w$ 两两不同。若两边相等，则右边的元素 $w$ 必须属于左边
+$\{u,v,a,b\}$。由于 $w\neq u,v$，所以 $w=a$ 或 $w=b$。
+
+不妨设 $a=w$。此时右边化为
+\[
+\{w,b\},
+\]
+至多有两个元素；而左边含有三个两两不同的元素 $u,v,w$，故两边不可能相等。
+$b=w$ 的情形同理。因此无论 $a,b$ 如何取值，该等式都不成立。
+\end{enumerate}
+
+\problem{2}
+试判断下列各集合是否为某个集合的幂集；若答案依赖于参数，请分类讨论。
+本题中 $a,b$ 为任意集合，不预设非空或互异。
+
+\begin{enumerate}[label=(\alph*)]
+\item $\varnothing$
+\item $\{\varnothing,\{a\}\}$
+\item $\{\varnothing,\{a\},\{\varnothing,a\}\}$
+\item $\{\varnothing,\{a\},\{b\},\{a,b\}\}$
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{不是。} 任意集合 $X$ 的幂集 $\mathcal P(X)$ 都至少含有元素 $\varnothing$，
+所以幂集本身不可能是空集。
+
+\item \textbf{总是某个集合的幂集。} 事实上
+\[
+\mathcal P(\{a\})=\{\varnothing,\{a\}\}.
+\]
+
+\item \textbf{当且仅当 $a=\varnothing$ 时是幂集。}
+
+若 $a=\varnothing$，则
+\[
+\{\varnothing,\{a\},\{\varnothing,a\}\}
+=\{\varnothing,\{\varnothing\}\}
+=\mathcal P(\{\varnothing\}).
+\]
+
+若 $a\neq\varnothing$，则
+\[
+\varnothing,\quad \{a\},\quad \{\varnothing,a\}
+\]
+是三个不同的元素，所以该集合恰有 $3$ 个元素。但有限集合的幂集元素个数必须为
+$2^n$，不可能等于 $3$。故此时不是任何集合的幂集。
+
+\item \textbf{总是某个集合的幂集。} 直接有
+\[
+\mathcal P(\{a,b\})
+=
+\{\varnothing,\{a\},\{b\},\{a,b\}\}.
+\]
+即使 $a=b$，等号仍成立，因为重复元素会自动合并，此时两边都化为
+$\{\varnothing,\{a\}\}$。
+\end{enumerate}
+
+\problem{3}
+试求满足下列谓词的集合，设论域为整数集。
+
+\begin{enumerate}[label=(\alph*)]
+\item $P(x):x^2<3$
+\item $Q(x):x^2>x$
+\item $R(x):x^2=3$
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item
+\[
+\{x\in\mathbb Z:x^2<3\}=\{-1,0,1\}.
+\]
+
+\item
+\[
+x^2>x
+\iff x(x-1)>0
+\iff x<0\ \text{或}\ x>1.
+\]
+因此
+\[
+\{x\in\mathbb Z:x^2>x\}
+=
+\{\ldots,-3,-2,-1\}\cup\{2,3,4,\ldots\}.
+\]
+
+\item 整数平方不可能等于 $3$，所以
+\[
+\{x\in\mathbb Z:x^2=3\}=\varnothing.
+\]
+\end{enumerate}
+
+\problem{4}
+令 $A,B,C$ 为任意集合，判断以下等式是否恒成立；若不恒成立，请给出反例。
+
+\begin{enumerate}[label=(\alph*)]
+\item $(A\cup B\cup C)-(A\cup B)=C$
+\item $A-(B-C)=(A-B)-(A-C)$
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{不恒成立。} 左边实际为
+\[
+(A\cup B\cup C)-(A\cup B)=C-(A\cup B).
+\]
+例如取
+\[
+A=\{1\},\qquad B=\varnothing,\qquad C=\{1\}.
+\]
+则左边为 $\varnothing$，右边为 $\{1\}$，故不相等。
+
+\item \textbf{不恒成立。} 例如取
+\[
+A=\{1\},\qquad B=\varnothing,\qquad C=\varnothing.
+\]
+则
+\[
+A-(B-C)=\{1\}-\varnothing=\{1\},
+\]
+而
+\[
+(A-B)-(A-C)
+=
+\{1\}-\{1\}
+=
+\varnothing.
+\]
+因此原等式不恒成立。
+\end{enumerate}
+
+\problem{5}
+若集合 $A,B,C$ 满足下列条件，能否断言 $A=B$？请说明理由或者给出反例。
+
+\begin{enumerate}[label=(\alph*)]
+\item $A\cup C=B\cup C$
+\item $A\cap C=B\cap C$
+\item $A\cup C=B\cup C$ 并且 $A\cap C=B\cap C$
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{不能。} 例如
+\[
+A=\varnothing,\qquad B=\{1\},\qquad C=\{1\}.
+\]
+此时
+\[
+A\cup C=B\cup C=\{1\},
+\]
+但 $A\neq B$。
+
+\item \textbf{不能。} 例如
+\[
+A=\varnothing,\qquad B=\{1\},\qquad C=\varnothing.
+\]
+则
+\[
+A\cap C=B\cap C=\varnothing,
+\]
+但 $A\neq B$。
+
+\item \textbf{可以断言 $A=B$。}
+
+任取 $x\in A$。若 $x\in C$，则
+\[
+x\in A\cap C=B\cap C,
+\]
+故 $x\in B$。
+
+若 $x\notin C$，因为 $x\in A\subseteq A\cup C=B\cup C$，而 $x\notin C$，
+所以只能有 $x\in B$。
+
+因此 $A\subseteq B$。交换 $A,B$ 用同样的方法得到 $B\subseteq A$，于是
+\[
+A=B.
+\]
+\end{enumerate}
+
+\problem{6}
+令 $A$ 和 $B$ 为给定的全集 $U$ 的子集。证明
+\[
+A\subseteq B
+\quad\text{当且仅当}\quad
+\overline B\subseteq\overline A,
+\]
+这里 $\overline A=U-A$ 为相对于 $U$ 的补集，所有量词均限制在 $U$ 内。
+
+\answer
+证明两个方向。
+
+“$\Rightarrow$”：假设 $A\subseteq B$。任取
+\[
+x\in\overline B.
+\]
+则 $x\notin B$。若 $x\in A$，由 $A\subseteq B$ 就会推出 $x\in B$，矛盾。
+所以 $x\notin A$，即
+\[
+x\in\overline A.
+\]
+因此
+\[
+\overline B\subseteq\overline A.
+\]
+
+“$\Leftarrow$”：假设
+\[
+\overline B\subseteq\overline A.
+\]
+任取 $x\in A$。若 $x\notin B$，则
+\[
+x\in\overline B\subseteq\overline A,
+\]
+于是 $x\notin A$，矛盾。因此 $x\in B$。所以
+\[
+A\subseteq B.
+\]
+
+故两者等价。
+
+\problem{7}
+令集合 $A,B$ 是给定的全集 $U$ 的子集，记
+\[
+A\oplus B=(A-B)\cup(B-A)
+\]
+为对称差。证明：
+
+\begin{enumerate}[label=(\alph*)]
+\item $A\oplus A=\varnothing$
+\item $A\oplus U=\overline A$
+\item $(A\oplus B)\oplus B=A$
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item
+\[
+A\oplus A=(A-A)\cup(A-A)=\varnothing.
+\]
+
+\item 因为 $A\subseteq U$，
+\[
+A-U=\varnothing,\qquad U-A=\overline A.
+\]
+所以
+\[
+A\oplus U
+=(A-U)\cup(U-A)
+=\overline A.
+\]
+
+\item 用元素法证明。任取 $x$。$x\in A\oplus B$ 当且仅当 $x$ 在 $A,B$ 中恰好属于一个。
+
+若 $x\in B$，则
+\[
+x\in A\oplus B
+\iff x\notin A.
+\]
+因此再与 $B$ 作一次对称差后，
+\[
+x\in(A\oplus B)\oplus B
+\iff x\in A.
+\]
+
+若 $x\notin B$，则
+\[
+x\in A\oplus B
+\iff x\in A,
+\]
+且第二次与 $B$ 作对称差不会改变这一状态，仍有
+\[
+x\in(A\oplus B)\oplus B
+\iff x\in A.
+\]
+
+故对任意 $x$，
+\[
+x\in(A\oplus B)\oplus B
+\iff x\in A,
+\]
+从而
+\[
+(A\oplus B)\oplus B=A.
+\]
+\end{enumerate}
+
+\problem{8}
+设 $n$ 为正整数，对 $i=1,\ldots,n$，令
+\[
+A_i=\{k\in\mathbb Z\mid k\le i\}.
+\]
+试求：
+
+\begin{enumerate}[label=(\alph*)]
+\item $\displaystyle\bigcup_{i=1}^n A_i$
+\item $\displaystyle\bigcap_{i=1}^n A_i$
+\end{enumerate}
+
+\answer
+因为
+\[
+A_1\subseteq A_2\subseteq\cdots\subseteq A_n,
+\]
+所以
+\[
+\bigcup_{i=1}^n A_i=A_n
+=\{k\in\mathbb Z\mid k\le n\},
+\]
+而
+\[
+\bigcap_{i=1}^n A_i=A_1
+=\{k\in\mathbb Z\mid k\le1\}.
+\]
+
+\problem{9}
+定义集合 $X$ 的后继为
+\[
+S(X)=X\cup\{X\}.
+\]
+试求下列集合之后继。
+
+\begin{enumerate}[label=(\alph*)]
+\item $\{1,2,3\}$
+\item $\varnothing$
+\item $\{\varnothing\}$
+\item $\{\varnothing,\{\varnothing\}\}$
+\end{enumerate}
+
+\answer
+直接按照定义计算：
+
+\begin{enumerate}[label=(\alph*)]
+\item
+\[
+S(\{1,2,3\})
+=
+\{1,2,3,\{1,2,3\}\}.
+\]
+
+\item
+\[
+S(\varnothing)
+=
+\varnothing\cup\{\varnothing\}
+=
+\{\varnothing\}.
+\]
+
+\item
+\[
+S(\{\varnothing\})
+=
+\{\varnothing\}\cup\{\{\varnothing\}\}
+=
+\{\varnothing,\{\varnothing\}\}.
+\]
+
+\item
+\[
+\begin{aligned}
+S(\{\varnothing,\{\varnothing\}\})
+&=
+\{\varnothing,\{\varnothing\}\}
+\cup
+\{\{\varnothing,\{\varnothing\}\}\}\\
+&=
+\{\varnothing,\{\varnothing\},
+  \{\varnothing,\{\varnothing\}\}\}.
+\end{aligned}
+\]
+\end{enumerate}
+
+\problem{10}
+令 $A,B,C$ 为集合，证明
+\[
+A\cup B\cup C
+=
+(A-B)\cup(B-C)\cup(C-A)\cup(A\cap B\cap C).
+\]
+
+\answer
+用元素法证明。
+
+先证右边包含于左边。显然
+\[
+A-B\subseteq A,\qquad
+B-C\subseteq B,\qquad
+C-A\subseteq C,
+\]
+且
+\[
+A\cap B\cap C\subseteq A\cup B\cup C.
+\]
+所以右边包含于 $A\cup B\cup C$。
+
+再证左边包含于右边。任取
+\[
+x\in A\cup B\cup C.
+\]
+分情况讨论：
+
+\begin{itemize}
+\item 若 $x\in A$ 且 $x\notin B$，则 $x\in A-B$。
+\item 若 $x\in B$ 且 $x\notin C$，则 $x\in B-C$。
+\item 若 $x\in C$ 且 $x\notin A$，则 $x\in C-A$。
+\item 若上述三种情况都不发生，则由
+$x\in A\cup B\cup C$ 可知 $x$ 至少属于 $A,B,C$ 中一个；同时有
+\[
+x\in A\Rightarrow x\in B,\qquad
+x\in B\Rightarrow x\in C,\qquad
+x\in C\Rightarrow x\in A.
+\]
+因此必有 $x\in A\cap B\cap C$。
+\end{itemize}
+
+故左边的每个元素都属于右边，两边相等。
+
+\problem{11}
+本题与 Problem 12 为两道可任选一题作答的人工智能工具辅助题。
+本解答按照题目要求选择完成 \textbf{Problem 12}，因此 Problem 11 不再重复作答。
+
+\problem{12}
+\textbf{失联的寻宝机器人（AI 辅助挑战）}
+
+八座岛屿组成
+\[
+U=\{0,1,2,3,4,5,6,7\}.
+\]
+藏宝岛为 $x\in U$。事先设计扫描地图
+\[
+S_1,\ldots,S_m\subseteq U.
+\]
+第 $i$ 次扫描回答 $x\in S_i$ 是否成立，用 $1$、$0$ 表示；至多一个回答会丢失，并在相应位置标记为 ``?''。
+
+\answer
+
+\noindent\textbf{一、(a) 三张地图与候选集}
+
+题目给出的三张地图为
+\[
+\begin{aligned}
+S_1&=\{4,5,6,7\},\\
+S_2&=\{2,3,6,7\},\\
+S_3&=\{1,3,5,7\}.
+\end{aligned}
+\]
+
+八座岛的回答表为
+\[
+\begin{array}{c|ccc}
+x&S_1&S_2&S_3\\ \hline
+0&0&0&0\\
+1&0&0&1\\
+2&0&1&0\\
+3&0&1&1\\
+4&1&0&0\\
+5&1&0&1\\
+6&1&1&0\\
+7&1&1&1
+\end{array}
+\]
+这正是 $0,\ldots,7$ 的三位二进制表示，因此没有失联时三次扫描足以唯一确定藏宝岛。
+
+若收到
+\[
+(1,?,0),
+\]
+已知岛在 $S_1$ 中且不在 $S_3$ 中，所以候选集为
+\[
+S_1-S_3=\{4,6\}.
+\]
+因此不能唯一定位。
+
+一般地，设收到 $1$ 的扫描位置集合为 $J_1$，收到 $0$ 的位置集合为 $J_0$。
+忽略所有 ``?'' 位置，则所有可能藏宝岛组成的候选集为
+\[
+C=
+\left(\bigcap_{i\in J_1}S_i\right)
+\cap
+\left(\bigcap_{i\in J_0}(U-S_i)\right).
+\]
+约定对空指标集的交集为 $U$。等价地也可写成
+\[
+C=
+\left(\bigcap_{i\in J_1}S_i\right)
+-
+\left(\bigcup_{i\in J_0}S_i\right).
+\]
+
+\medskip
+\noindent\textbf{两局独立计算与第 1 轮 AI 互动}
+
+我先独立选择两局：
+
+第一局取藏宝岛 $x=6$。真实回答为
+\[
+(1,1,0).
+\]
+遮去第二位，得到
+\[
+(1,?,0).
+\]
+由集合运算
+\[
+C=S_1-S_3=\{4,6\}.
+\]
+
+第二局取藏宝岛 $x=3$。真实回答为
+\[
+(0,1,1).
+\]
+遮去第三位，得到
+\[
+(0,1,?).
+\]
+由集合运算
+\[
+C=(U-S_1)\cap S_2=\{2,3\}.
+\]
+
+第 1 轮给 AI 的实际提示词为：
+
+\begin{quote}
+给定 $U=\{0,\ldots,7\}$，
+$S_1=\{4,5,6,7\}$，
+$S_2=\{2,3,6,7\}$，
+$S_3=\{1,3,5,7\}$。
+请分别对收到 $(1,?,0)$ 与 $(0,1,?)$ 列出全部候选岛。
+不要猜唯一答案，请把每个候选集写成集合的交、补或差，并逐个检查。
+\end{quote}
+
+使用模型：\textbf{ChatGPT，GPT-5.6 Sol}；日期：\textbf{2026 年 10 月 20 日}。
+
+关键回答摘录：
+
+\begin{quote}
+对于 $(1,?,0)$，只使用第 1、3 次扫描信息，候选集为
+$S_1\cap(U-S_3)=\{4,6\}$。
+对于 $(0,1,?)$，候选集为
+$(U-S_1)\cap S_2=\{2,3\}$。
+两种情况下都还剩两个候选岛，因此三张地图不能抵抗一次失联。
+\end{quote}
+
+与上面的独立集合运算一致。
+
+\medskip
+\noindent\textbf{二、(b) 增加一张地图抵抗一次失联}
+
+前三位恰好是岛号的三位二进制表示。按提示增加一位奇偶校验位，使四位中 $1$ 的总数为偶数。
+
+前三位中 $1$ 的个数为奇数的岛为
+\[
+1,2,4,7.
+\]
+因此取
+\[
+S_4=\{1,2,4,7\}.
+\]
+
+完整四位回答表为
+\[
+\begin{array}{c|cccc}
+x&S_1&S_2&S_3&S_4\\ \hline
+0&0&0&0&0\\
+1&0&0&1&1\\
+2&0&1&0&1\\
+3&0&1&1&0\\
+4&1&0&0&1\\
+5&1&0&1&0\\
+6&1&1&0&0\\
+7&1&1&1&1
+\end{array}
+\]
+
+任意两个不同岛的前三位至少有一位不同。设前三位的汉明距离为 $r$。
+若 $r$ 为奇数，则两者的奇偶校验位也不同；若 $r$ 为偶数，则校验位相同。
+所以四位码字之间的距离为
+\[
+r+(r\bmod2)\ge2.
+\]
+因此任意两个岛的四位回答至少在两个位置不同。
+
+若丢失一个回答，相当于删去一个坐标。若两个不同岛在剩余三个位置上的回答完全相同，
+那么它们原来的四位回答最多只在被删去的一个位置不同，距离至多为 $1$，与上面的距离至少为 $2$ 矛盾。
+所以任意一个位置失联后仍可唯一定位。
+
+\medskip
+\noindent\textbf{第 2 轮 AI 互动与实际程序验收}
+
+第 2 轮提示词：
+
+\begin{quote}
+请在前三张地图不变的前提下，利用偶校验设计第四张地图。
+先给出 $S_4$ 与完整的 8 行回答表，再说明为什么任意丢失一位都能恢复。
+最后写一段 Python 程序，穷举 8 个藏宝岛乘 4 个失联位置共 32 种情况，
+要求程序真正按“与所有已收到位一致”来生成候选集，并检查候选集是否恒为单元素。
+\end{quote}
+
+AI 给出的第四张地图为
+\[
+S_4=\{1,2,4,7\},
+\]
+与上面的独立设计一致。
+
+随后实际运行的验证程序核心如下：
+
+\begin{verbatim}
+U = range(8)
+S = [{4,5,6,7}, {2,3,6,7},
+     {1,3,5,7}, {1,2,4,7}]
+code = {x: tuple(int(x in s) for s in S) for x in U}
+
+checked = 0
+for x in U:
+    for lost in range(4):
+        obs = [None if i == lost else code[x][i]
+               for i in range(4)]
+        cand = [y for y in U
+                if all(obs[i] is None or code[y][i] == obs[i]
+                       for i in range(4))]
+        assert cand == [x]
+        checked += 1
+
+print(checked)
+\end{verbatim}
+
+实际输出为
+\[
+32.
+\]
+即 $8\times4=32$ 种恰好丢失一个回答的情形全部通过，每次候选集都恰好只含真实藏宝岛。
+这项程序验证只是有限情形验收；一般正确性仍由前面的最小距离证明保证。
+
+\medskip
+\noindent\textbf{三、(c) 一次失联的充要条件与最少扫描次数}
+
+对一般的 $m$ 张地图，定义
+\[
+T(x)=\{i\in\{1,\ldots,m\}\mid x\in S_i\}.
+\]
+集合 $T(x)$ 正好记录岛 $x$ 的回答中哪些位置是 $1$。
+因此
+\[
+|T(x)\oplus T(y)|
+\]
+就是岛 $x,y$ 两个 $m$ 位回答之间的汉明距离。
+
+证明：方案能抵抗一次回答丢失，当且仅当
+\[
+|T(x)\oplus T(y)|\ge2
+\qquad
+\text{对所有 }x\neq y.
+\]
+
+先证必要性。若存在 $x\neq y$ 使
+\[
+|T(x)\oplus T(y)|\le1,
+\]
+则：
+
+若距离为 $0$，两岛的完整回答本来就完全相同，当然不能区分；
+
+若距离为 $1$，把它们唯一不同的那一位设为失联位置，则剩余所有已收到回答完全相同，也无法区分。
+
+故可抵抗一次失联必有距离至少为 $2$。
+
+再证充分性。假设任意不同 $x,y$ 都满足距离至少为 $2$。
+若丢失某一位之后两个岛产生完全相同的已知回答，则它们原来的完整回答只能在被删去的那一位上不同，
+所以汉明距离至多为 $1$，与假设矛盾。因此候选岛唯一，方案可抵抗任意一次失联。
+
+下面证明至少需要四次扫描。
+
+若只有 $m=3$ 次扫描，每个岛对应一个三位 $0$--$1$ 串。
+为了抵抗一次失联，不同岛之间距离必须至少为 $2$。
+现在删除所有码字的第一个坐标。删除后得到二位串。
+
+这个删除映射必须是单射：如果两个不同码字删除第一位后相同，则原码字最多只在第一位不同，距离至多为 $1$，
+与要求矛盾。
+
+但二位 $0$--$1$ 串总共只有
+\[
+2^2=4
+\]
+种，因此这样的三位码字至多有 $4$ 个，不可能编码 $8$ 座岛。
+所以
+\[
+m\ge4.
+\]
+而 (b) 已给出 $m=4$ 的方案，因此四次扫描是最优的。
+
+\medskip
+\noindent\textbf{四、(d) 从“失联”改为“至多一位谎报”}
+
+先检查 (b) 的偶校验方案。
+
+岛 $0$ 的回答为
+\[
+0000,
+\]
+岛 $1$ 的回答为
+\[
+0011.
+\]
+收到回答
+\[
+0001
+\]
+时有两种可能：
+
+\begin{itemize}
+\item 宝藏在岛 $0$，第 $4$ 位由 $0$ 被翻转为 $1$；
+\item 宝藏在岛 $1$，第 $3$ 位由 $1$ 被翻转为 $0$。
+\end{itemize}
+
+因此原四次扫描方案不能纠正一次未知位置的谎报。
+
+进一步证明：\textbf{无论怎样重新选择四张地图，都不可能对八座岛保证纠正一次谎报。}
+
+若一个方案能够纠正至多一次翻转，则任意两个合法四位回答的汉明距离必须至少为 $3$。
+否则若两个码字距离为 $1$，一个翻转即可直接变成另一个；若距离为 $2$，分别把两者在两个不同位置中的一位翻转，
+就能得到同一个中间回答，从而产生歧义。
+
+对任意一个四位码字，所有“至多一位翻转”可能收到的字符串组成一个半径为 $1$ 的汉明球。
+其中包括原码字本身以及翻转四个位置所得的四个字符串，共
+\[
+1+4=5
+\]
+个。
+
+若能够唯一纠错，不同藏宝岛对应的这些半径 $1$ 汉明球必须两两不交。
+八座岛就至少需要
+\[
+8\times5=40
+\]
+个不同的四位字符串。
+但全部四位 $0$--$1$ 串总共只有
+\[
+2^4=16
+\]
+个，矛盾。
+
+因此任意四张地图都不足以保证纠正一次谎报。
+
+\medskip
+\noindent\textbf{第 3 轮 AI 互动}
+
+第 3 轮提示词：
+
+\begin{quote}
+现在把规则从“至多一个回答丢失且位置已知”改成“所有回答都到达，但至多一位可能翻转且不知道错误位置”。
+先检查上一轮的四位偶校验方案，必须给出两个具体不同岛和同一份可能收到的回答。
+再从编码距离角度说明纠正一位翻转需要什么最小距离。
+最后证明无论怎样选四张地图都不可能让 8 座岛纠正一次翻转；
+不要只说“信息量不够”，请给出严格计数证明。
+\end{quote}
+
+关键回答摘录：
+
+\begin{quote}
+偶校验码中岛 0 为 0000、岛 1 为 0011，收到 0001 时两者都可能：
+前者翻转第 4 位，后者翻转第 3 位。
+纠正一位翻转要求不同码字距离至少为 3。
+长度 4 的每个半径 1 汉明球有 5 个字符串，若 8 个岛均可唯一纠错，
+这些球必须互不相交，需要 $8\cdot5=40$ 个四位串，但实际只有 $16$ 个，因此不可能。
+\end{quote}
+
+我独立核对了歧义案例：
+\[
+0000\xrightarrow{\text{翻转第 4 位}}0001,
+\qquad
+0011\xrightarrow{\text{翻转第 3 位}}0001,
+\]
+确实成立；汉明球计数也不依赖具体地图，因此是一般证明。
+
+\medskip
+\noindent\textbf{五、AI 使用总结}
+
+本题使用：
+\begin{itemize}
+\item 模型：ChatGPT；
+\item 界面可见版本：GPT-5.6 Sol；
+\item 日期：2026 年 10 月 20 日。
+\end{itemize}
+
+三轮互动分别负责：
+\begin{enumerate}[label=(\arabic*)]
+\item 根据已知地图列出两局失联后的全部候选岛，并用集合运算核验；
+\item 设计第四张偶校验地图，并用实际运行的程序检查全部 $32$ 种失联情形；
+\item 将规则改为一次未知位置翻转，寻找具体歧义并提出距离条件和计数证明。
+\end{enumerate}
+
+已核实的结论包括
+\[
+S_4=\{1,2,4,7\},
+\]
+四张地图可以抵抗一次位置已知的失联，且四次扫描为最优；
+同一套方案不能纠正一次未知位置的翻转，并且任何四张地图都不可能完成后一任务。
+
+程序穷举只用于检查有限的 $32$ 种失联案例；(c)、(d) 中关于任意方案的结论均另给出了一般证明，
+没有用有限枚举代替证明。
+
+\end{document}

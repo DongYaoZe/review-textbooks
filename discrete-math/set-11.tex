@@ -1,0 +1,544 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec,xeCJK,amsmath,amssymb,array,booktabs,enumitem,verbatim}
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\linespread{1.12}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=.3em,topsep=.35em}
+\newcommand{\problem}[1]{\par\vspace{1.1em}\noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par\vspace{.6em}}
+\newcommand{\answer}{\par\smallskip\noindent\textbf{解答：}\ }
+\begin{document}
+\vspace*{1.05cm}
+\begin{center}
+{\fontsize{25}{31}\selectfont\bfseries Problem Set 11: {\titlezh 代数系统引论}\par}
+\vspace{.55em}
+{\fontsize{19}{24}\selectfont\bfseries （提交截止时间：11 月 30 日 10:00）\par}
+\end{center}
+\vspace{1.7cm}
+
+\problem{1}
+设 $S$ 为 $n$ 元集，$n\ge1$。二元运算指映射 $S\times S\to S$，不预设结合律。求：
+\begin{enumerate}[label=(\arabic*)]
+\item 全部二元运算的数目；
+\item 可交换的二元运算数目；
+\item 幂等的二元运算数目；
+\item 既不可交换又不幂等的二元运算数目。
+\end{enumerate}
+\answer
+把一个二元运算看作一张 $n\times n$ 的运算表，每个格子都填入 $S$ 的某个元素。
+\begin{enumerate}[label=(\arabic*)]
+\item 共 $n^2$ 个格子，每格有 $n$ 种选择，所以共有 $n^{n^2}$ 个。
+\item 交换律要求运算表关于主对角线对称，只需决定主对角线及其上方的格子，共 $n(n+1)/2$ 格，故有
+\[
+n^{n(n+1)/2}
+\]
+个。
+\item 幂等律是指对任意 $x\in S$ 都有 $x*x=x$。因此主对角线的 $n$ 个格子已确定，其余格子任意，故有 $n^{n^2-n}$ 个。
+\item 同时满足交换律和幂等律的运算，只需决定主对角线上方的 $n(n-1)/2$ 个格子。由容斥原理，所求数目为
+\[
+n^{n^2}-n^{n(n+1)/2}-n^{n^2-n}+n^{n(n-1)/2}.
+\]
+当 $n=1$ 时，此式为 $0$，也符合实际。
+\end{enumerate}
+
+\problem{2}
+设 $A=\{0,1\}$，$S=A^A$ 为从 $A$ 到 $A$ 的全部函数组成的集合。
+\begin{enumerate}[label=(\arabic*)]
+\item 列出 $S$ 的全部元素；
+\item 给出函数复合运算表，指出单位元、零元和各可逆元素的逆元。
+\end{enumerate}
+约定 $(f\circ g)(x)=f(g(x))$，表中行是左操作数。以下单位元、零元及逆元均指双侧意义下的相应概念。
+\answer
+\begin{enumerate}[label=(\arabic*)]
+\item 每个函数由 $f(0),f(1)$ 两个值决定，故恰有四个函数：
+\[
+\begin{array}{c|cc|l}
+\text{函数}&f(0)&f(1)&\text{含义}\\\hline
+I&0&1&\text{恒等函数}\\
+J&1&0&\text{交换 }0,1\\
+C_0&0&0&\text{常值 }0\\
+C_1&1&1&\text{常值 }1
+\end{array}
+\]
+\item 按先列后行的顺序复合，得到
+\[
+\begin{array}{c|cccc}
+\circ&I&J&C_0&C_1\\\hline
+I&I&J&C_0&C_1\\
+J&J&I&C_1&C_0\\
+C_0&C_0&C_0&C_0&C_0\\
+C_1&C_1&C_1&C_1&C_1
+\end{array}
+\]
+例如 $J\circ C_0=C_1$，而 $C_0\circ J=C_0$。
+
+单位元为 $I$。不存在双侧零元：$C_0,C_1$ 虽然都是左吸收元，却都不满足右吸收律；其余两个元素也不是零元。
+
+可逆元素恰为 $I,J$，因为可逆函数必须是双射，而两个常值函数都不是单射。其逆元分别为
+\[
+I^{-1}=I,\qquad J^{-1}=J.
+\]
+\end{enumerate}
+
+\problem{3}
+设 $A=\{a,b,c\}\subseteq\mathbb R$，其中 $a,b,c$ 两两不同。能否确定 $a,b,c$ 的值使 $A$ 对普通加法或普通乘法封闭？
+\answer
+\begin{enumerate}[label=(\arabic*)]
+\item 对加法不可能封闭。三个不同实数中必有一个非零元素 $t$。若加法封闭，则
+\[
+t,2t,3t,4t,\ldots
+\]
+均属于 $A$。这些数两两不同，与 $A$ 只有三个元素矛盾。
+\item 对乘法可以封闭，取 $A=\{-1,0,1\}$。两个元素相乘仍属于 $A$。
+
+事实上这也是唯一可能的三元集合（不计排列）。若 $t\in A$ 且乘法封闭，则所有正整数次幂 $t^k$ 都在 $A$ 中。若 $|t|>1$，其绝对值严格递增；若 $0<|t|<1$，其绝对值严格递减。两种情形都会产生无限多个不同元素。所以 $t$ 只能取 $-1,0,1$，而 $A$ 恰有三个元素，故必为上述集合。
+\end{enumerate}
+
+\problem{4}
+判断下列集合对所给运算是否封闭，并说明理由。
+\begin{enumerate}[label=(\arabic*)]
+\item 非零整数集对普通除法；
+\item 全体 $n\times n$ 实可逆矩阵（$n\ge2$）分别对矩阵加法、乘法；
+\item 正实数集对 $a\circ b=ab-a-b$；
+\item $S=\{\ln n\mid n\in\mathbb Z^+\}$ 分别对普通加法、乘法。
+\end{enumerate}
+\answer
+\begin{enumerate}[label=(\arabic*)]
+\item 不封闭。例如 $1,2$ 都是非零整数，但 $1/2$ 不是整数。
+\item 对加法不封闭：$I$ 与 $-I$ 都可逆，但 $I+(-I)=0$ 不可逆。
+
+对乘法封闭：若 $A,B$ 可逆，则
+\[
+(AB)^{-1}=B^{-1}A^{-1},
+\]
+故 $AB$ 仍可逆。
+\item 不封闭。例如 $1\circ1=1-1-1=-1$，不是正实数。
+\item 对加法封闭，因为对正整数 $m,n$，
+\[
+\ln m+\ln n=\ln(mn)\in S.
+\]
+对乘法不封闭。由于 $0<\ln2<1$，
+\[
+0<(\ln2)^2<\ln2.
+\]
+但 $S$ 的最小元素是 $\ln1=0$，最小正元素是 $\ln2$，二者之间没有 $S$ 的元素。因此 $(\ln2)^2\notin S$。
+\end{enumerate}
+
+\problem{5}
+在 $\mathbb R$ 上定义四个运算：
+\[
+f_1(x,y)=xy,\quad f_2(x,y)=x-y,\quad
+f_3(x,y)=\max(x,y),\quad f_4(x,y)=|x-y|.
+\]
+\begin{enumerate}[label=(\arabic*)]
+\item 判断是否可交换、可结合、幂等；
+\item 求单位元、零元和所有可逆元素的逆元；
+\item 在 $A=\{a,b\}$（$a\ne b$）上构造既不可交换又不可结合的二元运算。
+\end{enumerate}
+\answer
+\begin{enumerate}[label=(\arabic*)]
+\item 结论汇总如下。
+\[
+\begin{array}{c|ccc}
+\toprule
+\text{运算}&\text{交换律}&\text{结合律}&\text{幂等律}\\
+\midrule
+xy&\text{是}&\text{是}&\text{否}\\
+x-y&\text{否}&\text{否}&\text{否}\\
+\max(x,y)&\text{是}&\text{是}&\text{是}\\
+|x-y|&\text{是}&\text{否}&\text{否}\\
+\bottomrule
+\end{array}
+\]
+理由如下：
+
+普通乘法满足交换律和结合律，但 $2\cdot2\ne2$。
+
+减法不交换（$1-2\ne2-1$），不结合（$(3-2)-1=0$，而 $3-(2-1)=2$），也不幂等（$1-1=0\ne1$）。
+
+最大值不依赖参数顺序，且
+\[
+\max(\max(x,y),z)=\max(x,y,z)=\max(x,\max(y,z)).
+\]
+又 $\max(x,x)=x$，所以三种性质都成立。
+
+绝对值差满足 $|x-y|=|y-x|$，故可交换；但
+\[
+\bigl||1-2|-3\bigr|=2,\qquad
+\bigl|1-|2-3|\bigr|=0,
+\]
+故不结合。又 $|1-1|=0\ne1$，故不幂等。
+\item
+\[
+\begin{array}{c|ccc}
+\toprule
+\text{运算}&\text{单位元}&\text{零元}&\text{逆元}\\
+\midrule
+xy&1&0&x\ne0:\ 1/x\\
+x-y&\text{无}&\text{无}&\text{不适用}\\
+\max(x,y)&\text{无}&\text{无}&\text{不适用}\\
+|x-y|&\text{无}&\text{无}&\text{不适用}\\
+\bottomrule
+\end{array}
+\]
+
+普通乘法的结论显然，且 $0$ 无乘法逆元。
+
+减法若有单位元 $e$，由 $x-e=x$ 得 $e=0$，但 $0-x$ 不总等于 $x$。若有零元 $z$，由 $z-z=z$ 得 $z=0$，而 $1-0\ne0$。
+
+最大值的单位元必须小于或等于每个实数，零元必须大于或等于每个实数。实数集没有最小元或最大元，故二者都不存在。
+
+绝对值差若有单位元 $e$，由 $|0-e|=0$ 得 $e=0$，但 $|-1-0|=1\ne-1$。若有零元 $z$，由 $|z-z|=z$ 得 $z=0$，但 $|1-0|=1\ne0$。
+\item 定义运算如下：
+\[
+\begin{array}{c|cc}
+*&a&b\\\hline
+a&b&b\\
+b&a&a
+\end{array}
+\]
+即把左操作数换成另一个元素，忽略右操作数。
+
+由于 $a*b=b$，$b*a=a$，所以不可交换。又
+\[
+(a*a)*a=b*a=a,\qquad
+a*(a*a)=a*b=b,
+\]
+所以不可结合。
+\end{enumerate}
+
+\problem{6}
+设 $S=\{1,2,\ldots,10\}$。判断以下规则能否定义 $S$ 上的二元运算；若能，说明交换律、结合律、单位元与零元。
+\begin{enumerate}[label=(\arabic*)]
+\item $x*y=\gcd(x,y)$；
+\item $x*y=\operatorname{lcm}(x,y)$；
+\item $x*y=\max(x,y)$；
+\item $x*y=\#\{p\mid p\text{ 为质数且 }x\le p\le y\}$，当 $x>y$ 时按空集计数。
+\end{enumerate}
+\answer
+\begin{enumerate}[label=(\arabic*)]
+\item 能。最大公因数是正整数且不超过 $10$，故封闭。交换律显然，而 $\gcd(\gcd(x,y),z)$ 与 $\gcd(x,\gcd(y,z))$ 都是三个数的最大公因数，故结合律成立。
+
+没有单位元。若 $e$ 是单位元，则 $\gcd(10,e)=10$ 迫使 $e=10$，但 $\gcd(3,10)=1\ne3$。
+
+零元是 $1$，因为 $\gcd(x,1)=\gcd(1,x)=1$。
+\item 不能。例如 $\operatorname{lcm}(9,10)=90\notin S$。
+\item 能。两个元素的最大值仍属于 $S$。交换律、结合律均成立，理由同 Problem 5。单位元为最小元素 $1$，零元为最大元素 $10$。
+\item 不能。例如取 $x=y=1$，区间中没有质数，结果为 $0\notin S$。
+\end{enumerate}
+
+\problem{7}
+判断 $A=\{x\in\mathbb N\mid\gcd(x,5)=1\}$ 在继承普通加法后能否构成 $V=\langle\mathbb N,+\rangle$ 的子代数。
+\answer
+不能。子代数的基本要求之一是其底集合对原代数的各项运算封闭。但
+\[
+1,4\in A,\qquad 1+4=5\notin A,
+\]
+因为 $\gcd(5,5)=5\ne1$。所以 $A$ 对加法不封闭，不能构成子代数。
+
+\problem{8}
+设 $A=\{a,b,c,d\}$，四个元素两两不同，运算表如下：
+\[
+\begin{array}{c|cccc}
+\circ&a&b&c&d\\\hline
+a&a&b&c&d\\
+b&b&a&d&d\\
+c&c&d&a&d\\
+d&d&d&d&d
+\end{array}
+\]
+\begin{enumerate}[label=(\arabic*)]
+\item 运算是否可结合？
+\item 求单位元与零元。
+\end{enumerate}
+\answer
+\begin{enumerate}[label=(\arabic*)]
+\item 不可结合。查表可得
+\[
+(b\circ b)\circ c=a\circ c=c,
+\qquad
+b\circ(b\circ c)=b\circ d=d.
+\]
+由于 $c\ne d$，结合律不成立。
+\item $a$ 的行、列均保持其他元素不变，因此 $a$ 是双侧单位元。$d$ 的行、列均为 $d$，因此 $d$ 是双侧零元。
+\end{enumerate}
+
+\problem{9}
+设 $A=\{a,b,c\}$，三个元素两两不同。除 $a\circ b=a$ 外，其余运算结果均为 $b$。给出 $\langle A,\circ\rangle$ 的两个不同的非恒等自同态。
+\answer
+取如下两个函数：
+\[
+\begin{array}{c|ccc}
+ &a&b&c\\\hline
+f&b&b&b\\
+g&b&b&c
+\end{array}
+\]
+它们显然不同，也都不是恒等映射。
+
+对于 $f$，任意 $x,y\in A$ 都有
+\[
+f(x\circ y)=b=b\circ b=f(x)\circ f(y).
+\]
+故 $f$ 是自同态。
+
+对于 $g$，因为 $x\circ y$ 只能是 $a$ 或 $b$，且 $g(a)=g(b)=b$，故 $g(x\circ y)=b$。另一方面，$g(x)$、$g(y)$ 只能是 $b$ 或 $c$，不可能形成唯一的特殊输入 $(a,b)$，因此 $g(x)\circ g(y)=b$。
+
+两边始终相等，故 $g$ 也是自同态。
+
+\problem{10}
+设 $S=\mathbb Q\times\mathbb Q$，定义
+\[
+\langle a,b\rangle*\langle x,y\rangle=\langle ax,ay+b\rangle.
+\]
+判断交换律、结合律、幂等律，求单位元、零元、所有可逆元素的逆元，以及全部幂等元。
+\answer
+这个运算实际上就是仿射函数（包括常值函数）的复合：把 $(a,b)$ 看作函数 $t\mapsto at+b$，则先执行 $t\mapsto xt+y$，再执行 $t\mapsto at+b$，所得函数为
+\[
+t\mapsto ax\,t+ay+b.
+\]
+这个观察使结合律及逆元都很直观。
+
+\begin{enumerate}[label=(\arabic*)]
+\item 不可交换。例如
+\[
+(2,0)*(1,1)=(2,2),\qquad (1,1)*(2,0)=(2,1).
+\]
+\item 可结合。函数复合满足结合律，而且仿射函数的系数唯一决定其对应的有序对。也可直接计算：
+\[
+\begin{aligned}
+((a,b)*(x,y))*(u,v)&=(axu,axv+ay+b),\\
+(a,b)*((x,y)*(u,v))&=(axu,axv+ay+b).
+\end{aligned}
+\]
+\item 不满足幂等律。例如 $(2,0)*(2,0)=(4,0)\ne(2,0)$。
+\item 单位元为 $(1,0)$，因为它对应恒等函数，两侧复合都保持原函数不变。
+\item 无双侧零元。假设 $(r,s)$ 为零元，则对任意有理数 $t$ 都应有
+\[
+(1,t)*(r,s)=(r,s+t)=(r,s),
+\]
+取 $t=1$ 即矛盾。
+\item 当 $a\ne0$ 时，求解方程 $z=at+b$ 得
+\[
+t=\frac{z-b}{a},
+\]
+故 $(a,b)$ 可逆，逆元为
+\[
+\left(\frac1a,-\frac ba\right).
+\]
+直接代入可验证两侧乘积均为 $(1,0)$。当 $a=0$ 时，任意乘积的第一分量均为 $0$（无论在哪一侧），不可能得到单位元，故不可逆。
+\item 幂等元满足
+\[
+(a,b)*(a,b)=(a^2,ab+b)=(a,b).
+\]
+即 $a^2=a$ 且 $ab=0$。当 $a=0$ 时，$b$ 可取任意有理数；当 $a=1$ 时，必须 $b=0$。因此全部幂等元为
+\[
+\{(0,b)\mid b\in\mathbb Q\}\cup\{(1,0)\}.
+\]
+\end{enumerate}
+
+\problem{11}
+设 $n\ge2$，$V_1=\langle\mathbb Z,+,\cdot\rangle$，
+$V_2=\langle\mathbb Z_n,\oplus,\otimes\rangle$，其中
+$\mathbb Z_n=\{0,1,\ldots,n-1\}$，$\oplus,\otimes$ 分别为模 $n$ 加法和乘法。
+定义 $f(x)$ 为 $x$ 除以 $n$ 的唯一非负余数。证明 $f$ 是满同态。
+\answer
+设 $x,y$ 的余数分别为 $r,s$，则存在整数 $k,l$ 使
+\[
+x=kn+r,\qquad y=ln+s.
+\]
+相加得 $x+y=(k+l)n+r+s$，所以 $x+y$ 与 $r+s$ 模 $n$ 同余。故
+\[
+f(x+y)=r\oplus s=f(x)\oplus f(y).
+\]
+相乘得
+\[
+xy=(kln+ks+lr)n+rs.
+\]
+所以 $xy$ 与 $rs$ 模 $n$ 同余，从而
+\[
+f(xy)=r\otimes s=f(x)\otimes f(y).
+\]
+因此 $f$ 保持两种运算，是同态。
+
+又对任意 $r\in\mathbb Z_n$，都有 $f(r)=r$，所以每个元素都有原像，$f$ 是满射。综上，$f$ 是满同态。
+
+\clearpage
+\problem{12}
+\textbf{AI 辅助研究：每一行都是排列，就一定是群吗？}
+
+设 $M$ 非空、有限，二元运算 $*$ 满足结合律。对每个 $a\in M$，记左平移为 $L_a(x)=a*x$。运算表的每一行都是排列，等价于每个 $L_a$ 都是双射。
+
+\answer
+\noindent\textbf{(1) 质疑猜想，构造最小反例}
+
+猜想不成立。取 $M=\{0,1\}$，定义
+\[
+a*x=x\qquad(a,x\in M).
+\]
+其运算表为
+\[
+\begin{array}{c|cc}
+*&0&1\\\hline
+0&0&1\\
+1&0&1
+\end{array}
+\]
+显然每行都是排列，而且
+\[
+(a*b)*c=b*c=c=a*(b*c),
+\]
+所以结合律成立。
+
+然而它没有双侧单位元。若 $e$ 是右单位元，则对每个 $a$ 都应有 $a*e=a$，但定义给出 $a*e=e$，这就要求所有 $a$ 都等于 $e$，与 $M$ 有两个元素矛盾。
+
+因此它不是群。又单元素集合上只有一种二元运算，唯一元素同时是单位元和自身的逆元，所以必构成群。由此可知上述两元素反例确实最小。
+
+在此反例中，$L_0,L_1$ 都是恒等函数，当然都有反函数。但是函数可逆只是说可以由输出恢复输入，并不保证标签系统本身具有双侧单位元，更不能保证标签具有相对于单位元的逆元。
+
+\medskip
+\noindent\textbf{(2) 有限搜索与实际运行结果}
+
+带标签的 $n$ 元集合上，每行可以独立选取 $n!$ 种排列，共有 $(n!)^n$ 张候选表。这里不将同构的表合并。
+
+用二维数组 $t$ 表示运算表。对每个三元组 $(a,b,c)$，检查
+\[
+t[t[a][b]][c]=t[a][t[b][c]].
+\]
+全部 $n^3$ 个三元组均通过才算满足结合律。随后直接寻找双侧单位元 $e$，并检查每个元素是否存在双侧逆元，不把行是排列直接当作群的判据。
+
+程序还检查至少有一列为排列的结合运算表数，以便与第 (3) 问的证明比较。实际运行结果为：
+\[
+\begin{array}{c|rrrr}
+\toprule
+n&\text{候选表数}&\text{结合表数}&\text{群表数}&\text{满足修复条件}\\
+\midrule
+2&4&3&2&2\\
+3&216&4&3&3\\
+\bottomrule
+\end{array}
+\]
+程序输出的两张非群结合运算表分别为
+\[
+\begin{pmatrix}0&1\\0&1\end{pmatrix},\qquad
+\begin{pmatrix}0&1&2\\0&1&2\\0&1&2\end{pmatrix}.
+\]
+它们都是 $a*x=x$ 的运算表。
+
+还可以手工核验 $n=2$ 的搜索：每行只有 $(0,1)$ 或 $(1,0)$ 两种选择，四张候选表如下。
+\[
+\begin{array}{c|c|c|c}
+\text{第 0 行}&\text{第 1 行}&\text{结合律}&\text{是否为群}\\\hline
+01&01&\text{是}&\text{否}\\
+01&10&\text{是}&\text{是}\\
+10&01&\text{是}&\text{是}\\
+10&10&\text{否}&\text{否}
+\end{array}
+\]
+中间两张分别是以 $0$ 或 $1$ 为单位元的二元群。最后一张表对应 $a*x=1-x$，例如
+\[
+(0*0)*0=1,\qquad 0*(0*0)=0,
+\]
+所以不结合。手工核验与程序统计相符。
+
+\medskip
+\noindent\textbf{(3) 修复猜想：再有一列是排列}
+
+设存在 $c\in M$，使右平移 $x\mapsto x*c$ 为双射。以下直接构造单位元和逆元。
+
+\textbf{第一步：找出左单位元。}
+任取 $a\in M$。因为 $a$ 所在的行是排列，一定有 $e\in M$ 满足
+\[
+a*e=a.
+\]
+于是对任意 $x\in M$，由结合律，
+\[
+a*(e*x)=(a*e)*x=a*x.
+\]
+因为 $a$ 所在的行没有重复元素，两边左边的 $a$ 可以消去，得到 $e*x=x$。这就说明 $e$ 是左单位元。
+
+\textbf{第二步：证明它也是右单位元。}
+利用 $e*c=c$ 及结合律，对每个 $x$ 都有
+\[
+(x*e)*c=x*(e*c)=x*c.
+\]
+由于第 $c$ 列没有重复元素，可以消去右边的 $c$，得到 $x*e=x$。因此 $e$ 是双侧单位元。
+
+\textbf{第三步：找出双侧逆元。}
+任取 $x\in M$。由 $x$ 所在的行是排列，可以找到 $y$ 使 $x*y=e$。再由结合律及单位元性质，
+\[
+x*(y*x)=(x*y)*x=e*x=x=x*e.
+\]
+消去左边的 $x$，得到 $y*x=e$。所以 $y$ 既是左逆元也是右逆元。
+
+综上，系统满足结合律、有双侧单位元且每个元素都有双侧逆元，故构成群。
+
+注意这里只需要一列没有重复元素，不需要预先知道所有列均为排列。程序结果仅是有限验证，并非上述证明的依据。
+
+\medskip
+\noindent\textbf{(4) 左平移表示与信息损失}
+
+在第 (3) 问的条件下，定义
+\[
+\Phi:M\longrightarrow\operatorname{Sym}(M),\qquad \Phi(a)=L_a.
+\]
+每个 $L_a$ 都是双射，所以这个定义有效。
+
+首先它保持运算，因为对任意 $x\in M$，
+\[
+L_{a*b}(x)=(a*b)*x=a*(b*x)=(L_a\circ L_b)(x).
+\]
+因此 $L_{a*b}=L_a\circ L_b$，即 $\Phi$ 保持运算。
+
+其次它是单射。若 $L_a=L_b$，只要让两个函数都作用于单位元 $e$，就有
+\[
+a=L_a(e)=L_b(e)=b.
+\]
+所以不同标签必对应不同的左平移。
+
+最后，所有左平移组成的像是群：它对复合封闭，$L_e$ 是恒等函数，而 $L_{a^{-1}}$ 是 $L_a$ 的反函数，因为
+\[
+L_a\circ L_{a^{-1}}=L_e=L_{a^{-1}}\circ L_a.
+\]
+结合律由函数复合继承。故 $\Phi$ 把原群忠实地表示成一个置换群。
+
+回到第 (1) 问的最小反例，$L_0=L_1=\mathrm{id}_M$，两个不同标签对应同一个函数。此时 $\Phi$ 仍保持运算，但不是单射，无法根据左平移判断原来的标签究竟是 $0$ 还是 $1$。丢失的正是标签本身的区别。
+
+\medskip
+\noindent\textbf{AI 辅助研究记录}
+
+工具：ChatGPT（GPT-6.2）。本次作业由 ChatGPT 根据用户提供的 Problem Set 11 生成解题分析、代码及证明；以下是本次处理中的问题与回答摘要，并非另行虚构的学生与其他模型的逐字对话。
+
+\textbf{问题一：}在有限、结合且每一行都是排列的条件下，是否一定构成群？若否，最小反例是什么？
+
+\textbf{AI 回应摘要：}取两元素集合上的右投影运算 $a*x=x$，每行都是恒等排列且满足结合律，但没有右单位元；单元素情形必为群，故反例最小。
+
+\textbf{核查：}逐格检查两元素反例，并计算 $(a*b)*c=a*(b*c)=c$。原猜想混淆了左平移作为函数可逆与标签具有群逆元两个概念。
+
+\textbf{问题二：}怎样枚举行排列的运算表，并在不预设单位元的情况下检验它是否为群？
+
+\textbf{AI 回应摘要：}对所有行排列取笛卡尔积，逐个检查全部三元组的结合律，再搜索双侧单位元及双侧逆元。另检查一列为排列的条件。
+
+\textbf{核查：}实际运行下面的程序，并手工检查 $n=2$ 的全部四张表，验证统计为 $3$ 张结合表、$2$ 张群表。修复猜想及左平移表示则另给出了不依赖穷举的一般证明。
+
+\medskip
+\clearpage
+\noindent\textbf{完整可运行程序（Python）}
+
+文件：\texttt{Problem\_Set\_11\_P12.py}。
+{\small\verbatiminput{Problem_Set_11_P12.py}}
+
+\end{document}

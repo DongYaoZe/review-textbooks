@@ -1,0 +1,309 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{amsmath,amssymb,array,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+% 明确绑定 Windows 中文字体，避免 PDF 中中文缺字
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\jot}{3pt}
+\linespread{1.12}
+\pagestyle{plain}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=0.25em,topsep=0.3em}
+
+\newcommand{\problem}[1]{%
+  \par\vspace{1.10em}%
+  \noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par
+  \vspace{0.72em}%
+}
+\newcommand{\answer}{\par\vspace{0.45em}\noindent\textbf{解答：}\ }
+\newcommand{\T}{\mathrm{T}}
+\newcommand{\F}{\mathrm{F}}
+
+\begin{document}
+
+\vspace*{1.05cm}
+\begin{center}
+  {\fontsize{29}{35}\selectfont\bfseries Problem Set 1: {\titlezh 命题逻辑初步}\par}
+  \vspace{0.55em}
+  {\fontsize{19}{24}\selectfont\bfseries （提交截止时间：9 月 28 日 10:00）\par}
+\end{center}
+\vspace{2.45cm}
+
+\problem{1}
+设 $p,q$ 为命题，试用真值表验证德$\cdot$摩根律：
+$\neg(p\lor q)\equiv \neg p\land \neg q$ 和
+$\neg(p\land q)\equiv \neg p\lor \neg q$。
+
+\answer
+分别列真值表：
+\[
+\begin{array}{c c|c|c|c c|c}
+p&q&p\lor q&\neg(p\lor q)&\neg p&\neg q&\neg p\land\neg q\\ \hline
+\T&\T&\T&\F&\F&\F&\F\\
+\T&\F&\T&\F&\F&\T&\F\\
+\F&\T&\T&\F&\T&\F&\F\\
+\F&\F&\F&\T&\T&\T&\T
+\end{array}
+\]
+最后两列始终相同，故
+\[
+\neg(p\lor q)\equiv \neg p\land\neg q.
+\]
+同理，
+\[
+\begin{array}{c c|c|c|c c|c}
+p&q&p\land q&\neg(p\land q)&\neg p&\neg q&\neg p\lor\neg q\\ \hline
+\T&\T&\T&\F&\F&\F&\F\\
+\T&\F&\F&\T&\F&\T&\T\\
+\F&\T&\F&\T&\T&\F&\T\\
+\F&\F&\F&\T&\T&\T&\T
+\end{array}
+\]
+最后两列也始终相同，故
+\[
+\neg(p\land q)\equiv \neg p\lor\neg q.
+\]
+
+\problem{2}
+试判定以下命题（指出命题的真假）：
+\begin{enumerate}[label=\alph*)]
+\item $2+2=5$ 当且仅当 $1+1=3$。
+\item 如果 $1+1=2$，则 $2+2=5$。
+\item 如果 $1+1=3$，则 $2+2=5$。
+\item 如果 $0>1$，则 $2>1$。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=\alph*)]
+\item 真。两边均为假，而“假当且仅当假”为真。
+\item 假。前件为真、后件为假，故蕴含命题为假。
+\item 真。前件为假，故蕴含命题为真。
+\item 真。前件为假，故蕴含命题为真。
+\end{enumerate}
+
+\problem{3}
+试用以下给定的命题变元：
+\[
+\begin{aligned}
+g&:\text{“你可以从大学毕业。”}\\
+m&:\text{“你欠大学的钱。”}\\
+r&:\text{“你已经完成了你的专业要求。”}\\
+b&:\text{“你有过期的图书馆图书未还。”}
+\end{aligned}
+\]
+来表达复合命题：“只有当你已经完成了专业要求，没有欠大学的钱，也没有图书馆的过期图书未还时，你才能从大学毕业。”
+
+\answer
+“只有当”给出毕业的必要条件，因此
+\[
+\boxed{\,g\to(r\land\neg m\land\neg b)\,}.
+\]
+
+\problem{4}
+证明：$\neg p\to(q\to r)$ 和 $q\to(p\lor r)$ 逻辑等价。
+
+\answer
+利用 $a\to b\equiv\neg a\lor b$：
+\[
+\begin{aligned}
+\neg p\to(q\to r)
+&\equiv p\lor(\neg q\lor r)\\
+&\equiv p\lor\neg q\lor r,\\
+q\to(p\lor r)
+&\equiv \neg q\lor(p\lor r)\\
+&\equiv p\lor\neg q\lor r.
+\end{aligned}
+\]
+二者均等价于 $p\lor\neg q\lor r$，故逻辑等价。
+
+\problem{5}
+证明：$p\to(q\to r)$ 和 $p\land q\to r$ 逻辑等价。
+
+\answer
+\[
+\begin{aligned}
+p\to(q\to r)
+&\equiv \neg p\lor(\neg q\lor r)\\
+&\equiv \neg p\lor\neg q\lor r,\\
+(p\land q)\to r
+&\equiv \neg(p\land q)\lor r\\
+&\equiv \neg p\lor\neg q\lor r.
+\end{aligned}
+\]
+故二者逻辑等价。
+
+\problem{6}
+试说明：$(p\to q)\to(r\to s)$ 和 $(p\to r)\to(q\to s)$ 二式非逻辑等价。
+
+\answer
+只需给出一个使二式真值不同的赋值。取
+\[
+p=\F,\qquad q=\F,\qquad r=\T,\qquad s=\F.
+\]
+此时
+\[
+p\to q=\T,\qquad r\to s=\F,
+\]
+故
+\[
+(p\to q)\to(r\to s)=\F.
+\]
+另一方面
+\[
+p\to r=\T,\qquad q\to s=\T,
+\]
+从而
+\[
+(p\to r)\to(q\to s)=\T.
+\]
+所以二式不是逻辑等价的。
+
+\problem{7}
+判定 $(\neg p\land(p\to q))\to\neg q$ 是否为永真式。
+
+\answer
+不是永真式。取 $p=\F,\ q=\T$，则
+\[
+\neg p=\T,\qquad p\to q=\T,\qquad \neg q=\F,
+\]
+因而
+\[
+(\neg p\land(p\to q))\to\neg q=\T\to\F=\F.
+\]
+故存在反例，该命题不是永真式。
+
+\problem{8}
+证明：$[(p\lor q)\land(p\to r)\land(q\to r)]\to r$ 永真。
+
+\answer
+设前件为真，则 $p\lor q$ 为真。
+若 $p$ 为真，由 $p\to r$ 得 $r$ 为真；若 $q$ 为真，由 $q\to r$ 得 $r$ 为真。
+因此只要前件为真，后件 $r$ 必为真；当前件为假时蕴含命题也为真。
+故
+\[
+\boxed{[(p\lor q)\land(p\to r)\land(q\to r)]\to r}
+\]
+为永真式。
+
+\problem{9}
+令 $p,q,r$ 为如下命题：
+\[
+\begin{aligned}
+p&:\text{在这个地区出现过灰熊。}\\
+q&:\text{在小路上行走是安全的。}\\
+r&:\text{小路两旁的草莓成熟了。}
+\end{aligned}
+\]
+试用 $p,q,r$ 和合适的命题逻辑联结词表述下列自然语言的命题：
+
+\begin{enumerate}[label=\alph*)]
+\item 小路两旁的草莓成熟了，且在这个地区没有出现过灰熊。
+\item 在这个地区没有出现过灰熊，且在小路上行走是安全的，但小路两旁的草莓成熟了。
+\item 如果小路两旁的草莓成熟了，行走是安全当且仅当在这个地区出现过灰熊。
+\item 在小路上行走是不安全的，但在这个地区没有出现过灰熊且小路两旁的草莓成熟了。
+\item 为了使在小路上行走安全，其必要但非充分条件是小路两旁的草莓没有成熟且在这个地区没有出现过灰熊。
+\item 无论何时在这个地区出现过灰熊且小路两旁的草莓成熟了，在小路上行走就不安全。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=\alph*)]
+\item $\boxed{r\land\neg p}$。
+\item $\boxed{\neg p\land q\land r}$。
+\item $\boxed{r\to(q\leftrightarrow p)}$。
+\item $\boxed{\neg q\land\neg p\land r}$。
+\item 令 $A=\neg r\land\neg p$。“$A$ 是 $q$ 的必要条件”写作 $q\to A$；
+“但非充分”表示 $A\to q$ 并不成立。因此可写为
+\[
+\boxed{(q\to(\neg r\land\neg p))\land
+\neg\bigl((\neg r\land\neg p)\to q\bigr)}.
+\]
+\item $\boxed{(p\land r)\to\neg q}$。
+\end{enumerate}
+
+\problem{10}
+{\color{red}(本题涉及本讲中的自学内容，可自学后再尝试解答)}
+
+给出下列事实及定义：
+
+1. 假设给定一个有 $n$ 个命题变元的真值表，那么可通过下面的方法构造一个与此表一致的复合命题：取各命题变元或其否定的合取式的析取式，其中的每个合取式对应一组真值组合，从而使得该复合命题为真。这样得到的复合命题称为析取范式。
+
+2. 一组逻辑运算符是功能完备的，如果每个复合命题都逻辑等价于一个只含这些逻辑运算符的复合命题。
+
+请证明：
+\begin{enumerate}[label=\alph*)]
+\item $\neg,\land,\lor$ 构成一个逻辑运算符的功能完备集。
+\item $\neg,\land$ 构成一个逻辑运算符的功能完备集。
+\item $\neg,\lor$ 构成一个逻辑运算符的功能完备集。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=\alph*)]
+\item 对任意含 $n$ 个命题变元的复合命题，考察其真值表。对每一行使该命题为真的赋值，构造一个极小项：若该行中 $p_i$ 为真，就取 $p_i$；若为假，就取 $\neg p_i$，再将这些文字用 $\land$ 连接。最后把所有对应“真”行的极小项用 $\lor$ 连接，即得到与原命题逻辑等价的析取范式。该式只使用 $\neg,\land,\lor$。恒假情形可写成 $p\land\neg p$。因此 $\{\neg,\land,\lor\}$ 功能完备。
+
+\item 由德$\cdot$摩根律，
+\[
+p\lor q\equiv\neg(\neg p\land\neg q).
+\]
+所以任意只含 $\neg,\land,\lor$ 的公式都可把每个 $\lor$ 替换成右式，从而只剩 $\neg,\land$。结合 a)，$\{\neg,\land\}$ 功能完备。
+
+\item 同理，
+\[
+p\land q\equiv\neg(\neg p\lor\neg q).
+\]
+所以任意只含 $\neg,\land,\lor$ 的公式都可把每个 $\land$ 替换成右式，从而只剩 $\neg,\lor$。结合 a)，$\{\neg,\lor\}$ 功能完备。
+\end{enumerate}
+
+\problem{11}
+试判断下列复合命题是否是可满足的：
+\begin{enumerate}[label=\alph*)]
+\item $(p\lor\neg q)\land(\neg p\lor q)\land(\neg p\lor\neg q)$
+\item $(\neg p\lor\neg q\lor r)\land(\neg p\lor q\lor\neg s)\land(p\lor\neg q\lor\neg s)\land(\neg p\lor\neg r\lor\neg s)\land(p\lor q\lor\neg r)\land(p\lor\neg r\lor\neg s)$
+\item $(p\lor q\lor r)\land(p\lor\neg q\lor\neg s)\land(q\lor\neg r\lor s)\land(\neg p\lor r\lor s)\land(\neg p\lor q\lor\neg s)\land(p\lor\neg q\lor\neg r)\land(\neg p\lor\neg q\lor s)\land(\neg p\lor\neg r\lor\neg s)$
+\end{enumerate}
+
+拓展实验：可尝试使用大模型或 SMT 求解器（如 Z3、CVC5 等）自动化求解以上命题的可满足性问题，并输出满足条件的赋值（若存在）。
+
+\answer
+三式均可满足。给出各自一个满足赋值即可：
+\begin{enumerate}[label=\alph*)]
+\item 取 $\boxed{p=\F,\ q=\F}$。代入后三个子句均为真。
+\item 取 $\boxed{p=\F,\ q=\F,\ r=\F,\ s=\F}$。逐项代入六个子句均为真。
+\item 取 $\boxed{p=\F,\ q=\T,\ r=\F,\ s=\F}$。逐项代入八个子句均为真。
+\end{enumerate}
+自动化枚举核验时，a)、b)、c) 分别有 $1,7,3$ 组满足赋值，因此均为 SAT（可满足）。
+
+\problem{12}
+试说明：一个不可满足的复合命题的否定是永真式，一个永真的复合命题的否定是不可满足的。
+
+\answer
+设复合命题为 $P$。
+
+若 $P$ 不可满足，则对任意命题变元赋值都有 $P=\F$，故对任意赋值都有
+$\neg P=\T$，于是 $\neg P$ 是永真式。
+
+反之，若 $P$ 是永真式，则对任意赋值都有 $P=\T$，故对任意赋值都有
+$\neg P=\F$，于是 $\neg P$ 不可满足。
+
+因此两条结论均成立。
+
+\end{document}

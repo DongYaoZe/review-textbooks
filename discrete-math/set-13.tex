@@ -1,0 +1,445 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec,xeCJK,amsmath,amssymb,array,booktabs,enumitem,url}
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\linespread{1.12}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=.3em,topsep=.35em}
+\newcommand{\problem}[1]{\par\vspace{1.1em}\noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par\vspace{.6em}}
+\newcommand{\answer}{\par\smallskip\noindent\textbf{解答：}\ }
+\begin{document}
+\vspace*{1.05cm}
+\begin{center}
+{\fontsize{28}{34}\selectfont\bfseries Problem Set 13: {\titlezh 子群与群分解}\par}
+\vspace{.55em}
+{\fontsize{19}{24}\selectfont\bfseries （提交截止时间：12 月 14 日 10:00）\par}
+\end{center}
+\vspace{1.7cm}
+
+\problem{1}
+设 $H$ 是群 $G$ 的子群，证明 $H$ 在 $G$ 中的所有左陪集中有且只有一个是 $G$ 的子群，即 $\exists!K\in\{aH\mid a\in G\},\ K\le G$。
+\answer
+首先，$eH=H$ 本身就是子群，因此至少存在一个。
+
+若某个左陪集 $aH$ 是子群，则它一定包含单位元 $e$。于是存在 $h\in H$，使得
+\[
+ah=e,\qquad a=h^{-1}\in H.
+\]
+因为 $a$ 属于 $H$，左陪集 $aH$ 就是 $H$：一方面 $ah\in H$；另一方面对任意 $k\in H$，有 $k=a(a^{-1}k)\in aH$。
+
+所以所有左陪集中，只有 $H$ 本身是子群。
+
+\problem{2}
+设 $G$ 为有限群，$A,B$ 是 $G$ 的非空子集，且 $|A|+|B|>|G|$。证明：$G=AB$，其中 $AB=\{ab\mid a\in A,b\in B\}$。
+\answer
+任取 $g\in G$。考虑两个集合
+\[
+A,\qquad gB^{-1}=\{gb^{-1}\mid b\in B\}.
+\]
+取逆和左乘 $g$ 都是一一对应的运算，因此 $|gB^{-1}|=|B|$。
+
+两个集合都包含在 $G$ 中，而它们的元素个数之和大于 $|G|$。所以二者一定有公共元素。于是存在 $a\in A,b\in B$，使得
+\[
+a=gb^{-1}.
+\]
+两边右乘 $b$，得到 $ab=g$。故 $g\in AB$。
+
+由于 $g$ 是任意元素，所以 $G\subseteq AB$。又由群运算的封闭性，$AB\subseteq G$，因此 $G=AB$。
+
+\problem{3}
+设 $H\le G$，$x\in G$。令 $xHx^{-1}=\{xhx^{-1}\mid h\in H\}$。证明：$xHx^{-1}$ 是 $G$ 的子群，称为 $H$ 的共轭子群。
+\answer
+记 $K=xHx^{-1}$。因为 $e\in H$，所以 $xex^{-1}=e\in K$。
+
+任取 $xh_1x^{-1},xh_2x^{-1}\in K$，其中 $h_1,h_2\in H$。则
+\[
+(xh_1x^{-1})(xh_2x^{-1})=x(h_1h_2)x^{-1}\in K,
+\]
+因为 $h_1h_2\in H$，故 $K$ 对乘法封闭。
+
+任取 $xhx^{-1}\in K$，其逆元为
+\[
+(xhx^{-1})^{-1}=xh^{-1}x^{-1}\in K,
+\]
+因为 $h^{-1}\in H$。
+
+结合律由 $G$ 继承。因此 $K$ 是 $G$ 的子群。
+
+\problem{4}
+设 $H,K$ 分别为群 $G$ 的 $r,s$ 阶子群，其中 $r,s$ 为正整数且 $\gcd(r,s)=1$。证明：$H\cap K=\{e\}$。
+\answer
+任取 $x\in H\cap K$。由于 $x$ 同时属于两个有限群 $H,K$，由拉格朗日定理，$x$ 的阶既整除 $r$，也整除 $s$。
+
+然而 $r,s$ 互素，因此 $x$ 的阶只能为 $1$，即 $x=e$。
+
+另一方面，两个子群都包含单位元 $e$，所以 $H\cap K=\{e\}$。
+
+\problem{5}
+证明：若群 $G$ 中恰有一个 $2$ 阶元，则该元素与 $G$ 中所有元素可交换。
+\answer
+设唯一的二阶元为 $a$，则 $a\ne e$ 且 $a^2=e$。
+
+任取 $b\in G$，考虑 $bab^{-1}$。它不是单位元，否则两边左乘 $b^{-1}$、右乘 $b$ 就会得到 $a=e$。并且
+\[
+(bab^{-1})^2=ba^2b^{-1}=e.
+\]
+因此 $bab^{-1}$ 也是二阶元。由二阶元的唯一性，
+\[
+bab^{-1}=a.
+\]
+两边右乘 $b$，得到 $ba=ab$。故 $a$ 与所有群元素可交换。
+
+\problem{6}
+设 $g,h$ 是群 $G$ 中两个有限阶元素，且 $gh=hg$，$\gcd(|g|,|h|)=1$。证明：$|gh|=|g||h|$。
+
+（提示：先证明 $gh$ 是有限阶元素，再利用 $\langle g\rangle\cap\langle h\rangle=\{e\}$。）
+\answer
+设 $m=|g|$、$n=|h|$。因为 $g,h$ 可交换，
+\[
+(gh)^{mn}=g^{mn}h^{mn}=e.
+\]
+所以 $gh$ 的阶有限，记为 $t$，且 $t\mid mn$。
+
+又因为 $(gh)^t=e$，所以
+\[
+g^th^t=e,\qquad g^t=h^{-t}.
+\]
+这个元素既属于 $\langle g\rangle$，又属于 $\langle h\rangle$。两个循环子群的阶分别为 $m,n$，且二者互素。由 Problem 4，
+\[
+\langle g\rangle\cap\langle h\rangle=\{e\}.
+\]
+因此 $g^t=h^t=e$，于是 $m\mid t$ 且 $n\mid t$。
+
+由于 $m,n$ 互素，$mn\mid t$。结合 $t\mid mn$，得到 $t=mn$，即
+\[
+|gh|=|g||h|.
+\]
+
+\problem{7}
+设 $H\le G$。称 $H$ 为 $G$ 的正规子群（normal subgroup），若
+\[
+\forall g\in G,\ \forall h\in H,\quad ghg^{-1}\in H.
+\]
+证明：如果群 $G$ 恰有一个 $d$ 阶子群，其中 $d$ 为正整数，那么该子群是正规的。
+\answer
+设 $H$ 为唯一的 $d$ 阶子群。任取 $g\in G$。
+
+由 Problem 3，$gHg^{-1}$ 也是 $G$ 的子群。而映射
+\[
+h\longmapsto ghg^{-1}
+\]
+是从 $H$ 到 $gHg^{-1}$ 的双射：它的反向操作就是左乘 $g^{-1}$、右乘 $g$。
+
+因此 $|gHg^{-1}|=|H|=d$。根据 $d$ 阶子群的唯一性，
+\[
+gHg^{-1}=H.
+\]
+于是对所有 $g\in G,h\in H$，都有 $ghg^{-1}\in H$。所以 $H$ 是正规子群。
+
+\problem{8}
+使用元素的阶与拉格朗日定理证明费马小定理：对任意素数 $p$ 及任意整数 $a$，均有
+\[
+a^p\equiv a\pmod p.
+\]
+（提示：当 $p\nmid a$ 时，考虑乘法群 $\mathbb Z_p^*=\{[1]_p,\ldots,[p-1]_p\}$。）
+\answer
+分两种情况。
+
+若 $p\mid a$，则 $a$ 与 $a^p$ 都是 $p$ 的倍数，所以结论显然成立。
+
+若 $p\nmid a$，则 $[a]_p$ 属于乘法群 $\mathbb Z_p^*$。这个群有 $p-1$ 个元素。
+
+设 $[a]_p$ 的阶为 $r$。由拉格朗日定理，$r\mid p-1$，因此
+\[
+[a]_p^{\,p-1}=[1]_p,
+\]
+也就是 $a^{p-1}\equiv1\pmod p$。两边乘以 $a$，便得到
+\[
+a^p\equiv a\pmod p.
+\]
+综上，费马小定理成立。
+
+\problem{9}
+设 Klein 四元群 $V=\{e,a,b,c\}$ 中 $a^2=b^2=c^2=e$，且 $ab=ba=c$。
+\begin{enumerate}[label=(\alph*)]
+\item 列出 $V$ 和加法群 $\mathbb Z_4$ 的所有子群，并从子群的角度证明二者不同构。
+\item 证明：任意四阶群均同构于 $\mathbb Z_4$ 或 $V$。
+\end{enumerate}
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item 由拉格朗日定理，四阶群的子群阶数只能是 $1,2,4$。
+
+在 $V$ 中，每个非单位元的阶都是 $2$，故子群为
+\[
+\{e\},\quad\{e,a\},\quad\{e,b\},\quad\{e,c\},\quad V.
+\]
+这已经列完：二阶子群只能由单位元和某个二阶元构成。
+
+在加法群 $\mathbb Z_4$ 中，只有 $[2]_4$ 的阶为 $2$，而 $[1]_4,[3]_4$ 的阶均为 $4$。故全部子群为
+\[
+\{[0]_4\},\quad \{[0]_4,[2]_4\},\quad\mathbb Z_4.
+\]
+群同构会把子群一一对应地映成同阶子群。但 $V$ 有三个二阶子群，而 $\mathbb Z_4$ 只有一个，所以二者不同构。
+
+\item 设 $G$ 是任意四阶群。其元素的阶只能为 $1,2,4$。
+
+\textbf{情况一：}存在一个四阶元 $x$。则
+\[
+G=\{e,x,x^2,x^3\}.
+\]
+将 $\mathbb Z_4$ 中的 $[k]_4$ 对应到 $x^k$，显然是一一对应的，并且加法对应于乘法，因为 $x^ix^j=x^{i+j}$。故 $G\cong\mathbb Z_4$。
+
+\textbf{情况二：}不存在四阶元。记 $G=\{e,u,v,w\}$，则三个非单位元的阶都是 $2$。
+
+考虑 $uv$。它不可能是 $e$，否则 $v=u^{-1}=u$；也不可能是 $u$ 或 $v$，否则由消去律可推出 $v=e$ 或 $u=e$。因此 $uv=w$。
+
+又因为 $w$ 是二阶元，
+\[
+vu=v^{-1}u^{-1}=(uv)^{-1}=w^{-1}=w.
+\]
+于是 $uv=vu=w$。类似地，或直接利用 $w=uv$，得到
+\[
+uw=wu=v,\qquad vw=wv=u.
+\]
+所以 $G$ 的运算表与 $V$ 完全相同，只需将 $e,u,v,w$ 分别对应到 $e,a,b,c$，即可得到同构。
+
+故任意四阶群均同构于 $\mathbb Z_4$ 或 Klein 四元群 $V$。
+\end{enumerate}
+
+\problem{10}
+设 $S$ 是群 $G$ 的非空子集。在整个集合 $G$ 上定义关系
+\[
+a\sim b\iff ab^{-1}\in S\qquad(a,b\in G).
+\]
+证明：$\sim$ 是等价关系当且仅当 $S\le G$。进一步，当 $S\le G$ 时，写出 $a$ 所在的等价类，并判断它是左陪集还是右陪集。
+\answer
+先证明若 $S$ 是子群，则 $\sim$ 是等价关系。
+\begin{enumerate}[label=(\arabic*)]
+\item 自反性：$aa^{-1}=e\in S$，所以 $a\sim a$。
+\item 对称性：若 $ab^{-1}\in S$，则其逆元 $ba^{-1}\in S$，所以 $a\sim b$ 蕴含 $b\sim a$。
+\item 传递性：若 $ab^{-1},bc^{-1}\in S$，则
+\[
+(ab^{-1})(bc^{-1})=ac^{-1}\in S,
+\]
+所以 $a\sim b$、$b\sim c$ 蕴含 $a\sim c$。
+\end{enumerate}
+
+反过来，假设 $\sim$ 是等价关系。
+
+由自反性 $e\sim e$，得到 $e\in S$。
+
+任取 $x\in S$，则 $x\sim e$。由对称性 $e\sim x$，得到 $x^{-1}\in S$。
+
+任取 $x,y\in S$。由于 $(xy)y^{-1}=x\in S$，有 $xy\sim y$；而 $y\sim e$。由传递性 $xy\sim e$，得到 $xy\in S$。
+
+因此 $S$ 包含单位元，并且对乘法和取逆封闭，所以 $S\le G$。
+
+最后，当 $S\le G$ 时，$a$ 的等价类为
+\[
+[a]=\{x\in G\mid xa^{-1}\in S\}.
+\]
+条件 $xa^{-1}\in S$ 等价于存在 $s\in S$ 使 $x=sa$。所以
+\[
+[a]=Sa=\{sa\mid s\in S\}.
+\]
+这是 $S$ 的\textbf{右陪集}，因为固定的元素 $a$ 位于子群 $S$ 的右边。
+
+
+\problem{11：AI 辅助研究}
+\textbf{量子计算为什么威胁 RSA：在模幂运算中寻找隐藏的陪集}
+
+RSA 模数分解与模乘群中元素的阶有关。本题阅读 Shor 论文及 Gidney 2025 年资源估算的摘要，研究以下四项内容。
+
+\medskip
+\noindent\textbf{1. 从阶到分解。}
+取 $N=21,a=2$，在 $U(21)=\mathbb Z_{21}^*$ 中列出 $\langle[2]_{21}\rangle$，求阶 $r$ 并用拉格朗日定理核验。计算 $\gcd(2^{r/2}-1,21)$ 和 $\gcd(2^{r/2}+1,21)$。
+
+证明一般结论：若 $N>1$ 为奇合数，$\gcd(a,N)=1$，$r=|[a]_N|$ 为偶数且 $a^{r/2}\not\equiv-1\pmod N$，则这两个最大公因数都是 $N$ 的非平凡因子。说明为何不需要另假设 $a^{r/2}\not\equiv1\pmod N$。
+
+\answer
+逐次计算 $2$ 的幂除以 $21$ 的余数：
+\[
+\begin{array}{c|rrrrrrr}
+k&0&1&2&3&4&5&6\\\hline
+2^k\bmod21&1&2&4&8&16&11&1
+\end{array}
+\]
+第一个使余数重新变为 $1$ 的正整数指数是 $6$，故
+\[
+\langle[2]_{21}\rangle
+=\{[1]_{21},[2]_{21},[4]_{21},[8]_{21},[16]_{21},[11]_{21}\},
+\qquad r=6.
+\]
+$1$ 到 $20$ 中，与 $21$ 互素的整数为
+\[
+1,2,4,5,8,10,11,13,16,17,19,20.
+\]
+因此 $|U(21)|=12$，而 $6\mid12$，符合拉格朗日定理。
+
+由于 $2^{r/2}=2^3=8$，所以
+\[
+\gcd(8-1,21)=7,\qquad \gcd(8+1,21)=3.
+\]
+从而得到 $21=3\times7$。
+
+\textbf{一般证明。} 令 $t=a^{r/2}$。由于 $a^r\equiv1\pmod N$，
+\[
+N\mid(t^2-1)=(t-1)(t+1).
+\]
+又因为 $r$ 是最小的正整数指数使 $a^r\equiv1\pmod N$，且 $0<r/2<r$，所以必有 $t\not\equiv1\pmod N$，不需要额外假设。题设还保证 $t\not\equiv-1\pmod N$。
+
+于是 $N$ 既不整除 $t-1$，也不整除 $t+1$。若 $\gcd(t-1,N)=1$，由 $N\mid(t-1)(t+1)$ 可推出 $N\mid t+1$，矛盾。因此 $\gcd(t-1,N)>1$，且它不等于 $N$。
+
+同理，若 $\gcd(t+1,N)=1$，则 $N\mid t-1$，也矛盾。因此
+\[
+1<\gcd(t-1,N)<N,\qquad 1<\gcd(t+1,N)<N.
+\]
+两者都是 $N$ 的非平凡因子。
+
+\medskip
+\noindent\textbf{2. 把周期翻译为陪集。}
+取加法群 $G=\mathbb Z_{12}$，定义
+\[
+f:G\longrightarrow U(21),\qquad f([x]_{12})=[2^x]_{21}.
+\]
+说明 $f$ 良定义，求 $H=\{[x]_{12}\in G\mid f([x]_{12})=[1]_{21}\}$，证明 $H\le G$，列出全部陪集，证明
+\[
+f([x]_{12})=f([y]_{12})\iff[x-y]_{12}\in H.
+\]
+用拉格朗日定理说明每个函数值对应多少个输入及不同输出数。
+
+\answer
+由于 $2$ 在模 $21$ 乘法群中的阶为 $6$，故 $2^{12}\equiv1\pmod{21}$。如果 $x,y$ 模 $12$ 同余，则二者相差 $12$ 的整数倍，因此 $[2^x]_{21}=[2^y]_{21}$。这里负指数按群中逆元理解。所以 $f$ 的值与代表元的选取无关，确实良定义。
+
+由上面的模幂计算，$2^x\equiv1\pmod{21}$ 当且仅当 $6\mid x$，故
+\[
+H=\{[0]_{12},[6]_{12}\}.
+\]
+其中 $[0]_{12}$ 是单位元，$[6]_{12}+[6]_{12}=[0]_{12}$，且 $[6]_{12}$ 的加法逆元是自身。因此 $H$ 是子群。
+
+为了简洁，下表用 $0,\ldots,11$ 代表模 $12$ 同余类，用整数余数代表模 $21$ 同余类。
+\[
+\begin{array}{c|c|c}
+\toprule
+\text{陪集}&\text{输入}&\text{对应的输出}\\
+\midrule
+H&0,6&1\\
+1+H&1,7&2\\
+2+H&2,8&4\\
+3+H&3,9&8\\
+4+H&4,10&16\\
+5+H&5,11&11\\
+\bottomrule
+\end{array}
+\]
+同一陪集中的两个指数相差 $6$，所以对应同一个函数值。
+
+更一般地，因为 $[2]_{21}$ 可逆，
+\[
+\begin{aligned}
+f([x]_{12})=f([y]_{12})
+&\iff [2^{x-y}]_{21}=[1]_{21}\\
+&\iff 6\mid(x-y)\\
+&\iff [x-y]_{12}\in H.
+\end{aligned}
+\]
+这说明每个函数值的全部原像恰好组成 $H$ 的一个陪集。
+
+由拉格朗日定理，陪集数为 $|G|/|H|=12/2=6$。所以每个输出恰好对应两个输入，共有六个不同的输出。
+
+\medskip
+\noindent\textbf{3. 拆穿一个看似合理的说法。}
+评价：“量子计算机只要把所有 $2^x\bmod N$ 同时算出来，再把全部结果读出，就能快速分解任意 RSA 模数。”指出至少两处问题，并说明第 (2) 问中 $12$ 可被 $r$ 整除的简化条件为何不能直接作为实际算法的先验条件。
+
+\answer
+该说法至少有三处问题。
+
+第一，量子叠加允许对许多输入进行相干运算，但一次测量只能得到一个测量结果，不能一次读出所有模幂值。Shor 算法的关键是利用量子干涉提取周期信息，而不是并行读出整张函数表。
+
+第二，求出阶也不一定立即得到因子。若阶为奇数，或者半周期幂等于 $-1$ 模 $N$，前面的最大公因数方法就可能失败。例如取 $N=15,a=14$，阶为 $2$，但
+\[
+14^{2/2}\equiv-1\pmod{15},
+\qquad
+\gcd(13,15)=1,\quad \gcd(15,15)=15.
+\]
+两个结果都是平凡因子，必须更换底数或重试。
+
+第三，第 (2) 问是为手算而设计的模型，已经知道周期 $r=6$ 并选用其倍数 $12$ 作为定义域大小。实际算法中 $r$ 恰是未知量。固定选取的指数寄存器大小通常不必是 $r$ 的倍数；算法需要从测量所得近似周期信息恢复 $r$，例如借助连分数，并验证候选阶。
+
+更准确地说，Shor 算法借助量子周期寻找过程获得候选阶，再用经典计算核验阶并尝试提取非平凡因子。必要时重复试验，而不是直接输出所有模幂值。
+
+\medskip
+\noindent\textbf{4. 证据与前沿。}
+根据 Gidney 论文摘要记录资源估计，列出至少两项硬件假设，区分条件性资源估计和实际完成 RSA-2048 分解的实验，并提出一个研究问题。
+
+\answer
+本次查阅了题目所给的两篇原始 arXiv 摘要，查阅日期为 2026 年 12 月 7 日（北京时间）。
+
+Shor 的论文给出了在假想量子计算机上解决整数分解和离散对数的随机算法，其步数关于输入长度为多项式量级。
+
+Gidney 于 2025 年 5 月 21 日提交的论文摘要估计，在指定的硬件和纠错假设下，分解一个 2048 位 RSA 整数所需的带噪声物理量子比特少于一百万，运行时间少于一周。摘要明确列出的假设包括：
+\begin{enumerate}[label=(\arabic*)]
+\item 量子比特按二维方格排列，具有最近邻连接；
+\item 门错误率统一为 $0.1\%$；
+\item 表面码纠错周期为 $1$ 微秒；
+\item 控制系统反应时间为 $10$ 微秒。
+\end{enumerate}
+这些数字是条件性资源估算，不是已完成 RSA-2048 分解的实验结果。
+
+值得进一步研究的问题是：物理门错误率与纠错周期改变时，如何在量子比特数、纠错开销和总运行时间之间作出最优取舍？
+
+\medskip
+\noindent\textbf{AI 交互与核查记录}
+
+使用工具：ChatGPT，交互日期：2026 年 12 月 7 日。
+
+\begin{enumerate}[label=\textbf{第 \arabic*\ 轮：},leftmargin=4.8em,itemsep=.55em]
+\item \textbf{评价错误说法并询问寄存器长度设定}
+
+\textbf{我：}有种说法是：“量子计算机只要把所有 $2^x\bmod N$ 同时算出来，再把全部结果读出，就能快速分解任意 RSA 模数。”我刚把 $N=21,a=2$ 的模幂余数和陪集手算了一遍，觉得这句话听着太绝对了，你能帮我分析一下它到底错在哪儿吗？另外第 (2) 问里我们取了 $\mathbb Z_{12}$ 刚好是周期 $r=6$ 的两倍，实际跑 Shor 算法时能这样提前选好吗？
+
+\textbf{AI：}这个说法把量子并行理解得过于字面了，主要有两处问题。第一，量子叠加确实可以让电路同时在多个输入上做模幂运算，但最后做测量时状态会坍缩，单次测量只能读出一个具体结果，根本没法把所有 $2^x\bmod N$ 的值一口气全读出来；Shor 算法真正起作用的是用量子傅里叶变换做干涉，把隐藏的周期信息放大出来。第二，第 (2) 问取 $12$ 是为了教学演示才凑成 $6$ 的倍数，实际分解时周期 $r$ 恰好是未知数，不可能预先把寄存器长度设成 $r$ 的整数倍，通常只能选一个足够大的 $2^n$，测量后再配合连分数去估算周期。只要通过量子部分找到偶数周期 $r$，再算 $\gcd(a^{r/2}\pm 1,N)$ 就能分解出 $N$ 的因子。
+
+\textbf{我的核查与质疑：}前半段关于测量坍缩和寄存器长度的解释跟我手算时的感觉一致，但我盯着最后那句“找到偶数周期 $r$，再算 $\gcd(a^{r/2}\pm 1,N)$ 就能分解”觉得不太稳妥——第 (1) 问的证明明明还用到了 $a^{r/2}\not\equiv -1\pmod N$。我随手拿 $N=15,a=14$ 试了一下：$14^1\equiv -1\pmod{15}$、$14^2\equiv 1\pmod{15}$，阶 $r=2$ 是偶数，但 $\gcd(13,15)=1$、$\gcd(15,15)=15$，全是平凡因子。
+
+\item \textbf{针对边界反例追问并要求重新表述}
+
+\textbf{我：}等等，你最后那句好像说漏了条件。我刚算了 $N=15,a=14$，阶 $r=2$ 是偶数，可 $14^{2/2}=14\equiv -1\pmod{15}$，算出来的两个最大公因数分别是 $1$ 和 $15$，根本分不开。另外，既然寄存器大小 $Q=2^n$ 通常不能被 $r$ 整除，干涉峰应该不完全对齐吧，用连分数恢复出来的周期万一不准怎么办？请结合这两点把刚才的解释修正一下。
+
+\textbf{AI：}你举的 $N=15,a=14$ 确实指出了我上一轮省略的边界条件。光有偶数阶 $r$ 还不够，必须同时满足 $a^{r/2}\not\equiv -1\pmod N$（至于 $a^{r/2}\not\equiv 1\pmod N$，因为 $r$ 是最小正周期，天然成立）。如果碰上 $r$ 为奇数或者 $a^{r/2}\equiv -1\pmod N$，这一轮提取因子会失败，需要重新随机挑选底数 $a$ 再运行。至于 $Q=2^n$ 不是 $r$ 的倍数，量子傅里叶变换后的概率峰确实会有轻微展宽，但测量值仍会以高概率落在 $k\cdot(Q/r)$ 附近的整数上；经典端对测量比值 $m/Q$ 做连分数展开得到候选分母 $r'$ 后，直接用经典快速幂验算 $a^{r'}\bmod N$ 是否为 $1$（有时还要试一下 $r'$ 的小倍数）就能核实真周期。所以更准确的说法是：Shor 算法利用量子干涉得到周期的近似信息，再经连分数与经典验算恢复候选阶并检验分解条件，必要时重复试验，而不是直接输出全部模幂表。
+
+\textbf{我的核查：}重新核对了第 (1) 问的一般证明与第 (2) 问的六个陪集，确认了 $a^{r/2}\not\equiv 1\pmod N$ 的自动成立以及 $N=15,a=14$ 这一反例。同时自己点开了题目给的 Shor 与 Gidney 两篇 arXiv 原文摘要，逐项核实了“少于一百万带噪声物理量子比特、一周以内”以及二维最近邻方格连接、$0.1\%$ 门错误率、$1$ 微秒表面码周期、$10$ 微秒控制反应时间这四项假设，确认该结果是条件性资源估算而非已完成的分解实验。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{研究短评（600 字以内）}
+
+本题将模幂的周期转化为群论中的陪集。对于 $N=21,a=2$，周期为 $6$，在 $\mathbb Z_{12}$ 上，同一输出对应一个二元素陪集，这说明周期寻找的目标不是逐项读出所有函数值，而是辨认重复结构。在首轮对话中，AI 准确指出了量子测量不能同时读出所有模幂分支，却把因子提取简略说成“拿到偶数阶即可分解”；我以 $N=15,a=14$（阶为 $2$，但半周期幂模 $15$ 余 $-1$，两个最大公因数均为平凡因子）提出质疑后，AI 补全了 $a^{r/2}\not\equiv -1\pmod N$ 与失败重试条件，并进一步说明了寄存器长度非 $r$ 倍数时如何依靠连分数与经典验算恢复周期。Shor 的摘要确立了量子算法在多项式时间复杂度上的理论优势；Gidney 的 2025 年摘要估计，在二维最近邻方格连接、门错误率 $0.1\%$、表面码周期 $1$ 微秒、控制反应 $10$ 微秒等假设下，分解 2048 位 RSA 整数可使用少于一百万带噪声物理量子比特、耗时少于一周。这属于给定假设下的资源估算，不是已经完成分解的实验。进一步值得研究的是，纠错开销会如何改变物理量子比特数量与运行时间之间的取舍。
+
+\medskip
+\noindent\textbf{原始资料（摘要）}
+
+P. W. Shor, \textit{Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer}.\\
+\url{https://arxiv.org/abs/quant-ph/9508027}
+
+C. Gidney, \textit{How to factor 2048 bit RSA integers with less than a million noisy qubits}.\\
+\url{https://arxiv.org/abs/2505.15917}
+
+查阅日期：2026 年 12 月 7 日。
+
+\medskip
+\noindent\textbf{选做说明：}原题 Problem 11、12 任选其一，本稿选择 Problem 11，因此不再重复作答 Problem 12。
+\end{document}

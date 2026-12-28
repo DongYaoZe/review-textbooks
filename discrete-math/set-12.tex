@@ -1,0 +1,484 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec,xeCJK,amsmath,amssymb,array,booktabs,enumitem}
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\linespread{1.12}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=.3em,topsep=.35em}
+\newcommand{\problem}[1]{\par\vspace{1.1em}\noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par\vspace{.6em}}
+\newcommand{\answer}{\par\smallskip\noindent\textbf{解答：}\ }
+\begin{document}
+\vspace*{1.05cm}
+\begin{center}
+{\fontsize{29}{35}\selectfont\bfseries Problem Set 12: {\titlezh 群论导引}\par}
+\vspace{.55em}
+{\fontsize{19}{24}\selectfont\bfseries （提交截止时间：12 月 7 日 10:00）\par}
+\end{center}
+\vspace{1.7cm}
+
+\problem{1}
+判断下列集合关于指定的运算是否构成半群、幺半群（Monoid）和群，并说明理由：
+\begin{enumerate}[label=(\arabic*)]
+\item $a$ 是正实数，$G=\{a^n\mid n\in\mathbb Z\}$，运算为普通乘法。
+\item 正有理数集 $\mathbb Q^+$ 关于普通乘法。
+\item 正有理数集 $\mathbb Q^+$ 关于普通加法。
+\item 一元实系数多项式的集合关于多项式加法。
+\item 一元实系数多项式的集合关于多项式乘法。
+\item $U_n=\{x\in\mathbb C\mid x^n=1\}$，其中 $n$ 为给定正整数，运算为复数乘法。
+\end{enumerate}
+一元实系数多项式集合包括零多项式和所有常数多项式。
+\answer
+半群要求运算封闭且满足结合律；在此基础上有双侧单位元就是幺半群；进一步要求每个元素都有双侧逆元就是群。
+\[
+\begin{array}{c|ccc}
+\toprule
+\text{小题}&\text{半群}&\text{幺半群}&\text{群}\\
+\midrule
+(1)&\text{是}&\text{是}&\text{是}\\
+(2)&\text{是}&\text{是}&\text{是}\\
+(3)&\text{是}&\text{否}&\text{否}\\
+(4)&\text{是}&\text{是}&\text{是}\\
+(5)&\text{是}&\text{是}&\text{否}\\
+(6)&\text{是}&\text{是}&\text{是}\\
+\bottomrule
+\end{array}
+\]
+\begin{enumerate}[label=(\arabic*)]
+\item $a^ma^n=a^{m+n}\in G$，普通乘法满足结合律。单位元是 $a^0=1$，而 $a^m$ 的逆元是 $a^{-m}$，所以是群。即使 $a=1$，所得单元素集合也仍然是群。
+\item 两个正有理数相乘仍是正有理数，且乘法满足结合律。单位元为 $1$，每个正有理数 $q$ 的倒数 $1/q$ 仍为正有理数，所以是群。
+\item 正有理数相加仍是正有理数，加法满足结合律，故是半群。但是加法单位元只能是 $0$，而 $0\notin\mathbb Q^+$，故不是幺半群，更不是群。
+\item 两个实系数多项式之和仍是实系数多项式，且加法满足结合律。单位元为零多项式 $0$，任意多项式 $p(x)$ 的加法逆元为 $-p(x)$，所以是群。
+\item 两个实系数多项式之积仍是实系数多项式，乘法满足结合律，单位元为常数多项式 $1$，故是幺半群。但是零多项式没有乘法逆元，所以不是群。
+\item 若 $x,y\in U_n$，则
+\[
+(xy)^n=x^ny^n=1,
+\]
+故封闭。复数乘法满足结合律，$1^n=1$，所以单位元 $1$ 属于 $U_n$。任意 $x\in U_n$ 都非零，并且
+\[
+(x^{-1})^n=(x^n)^{-1}=1,
+\]
+故逆元 $x^{-1}$ 也属于 $U_n$。因此是群。
+\end{enumerate}
+
+\problem{2}
+设 $S$ 为非空集合，$*$ 是 $S$ 上的二元运算，对任意 $x,y\in S$，有 $x*y=x$。
+\begin{enumerate}[label=(\arabic*)]
+\item 证明 $S$ 关于 $*$ 构成半群。
+\item 证明 $S$ 成为幺半群当且仅当 $S$ 只有一个元素；据此判断 $S=\{a,b,c\}$ 且三个元素两两不同时的情形。
+\end{enumerate}
+\answer
+\begin{enumerate}[label=(\arabic*)]
+\item 任意两个元素运算的结果就是左操作数，因此运算封闭。又
+\[
+(x*y)*z=x*z=x,\qquad x*(y*z)=x*y=x.
+\]
+两边相等，故满足结合律，是半群。
+\item 若 $S$ 有双侧单位元 $e$，则对每个 $x\in S$，一方面 $e*x=x$，另一方面按题目定义 $e*x=e$，所以 $x=e$。因此 $S$ 只能有一个元素。
+
+反过来，若 $S=\{e\}$，则 $e*e=e$，$e$ 就是双侧单位元，故 $S$ 是幺半群。
+
+因此当 $S=\{a,b,c\}$ 且三者互不相同时，它是半群但不是幺半群，也不是群。
+\end{enumerate}
+
+\problem{3}
+证明：有单位元且满足消去律的有限半群一定是群。
+\answer
+设单位元为 $e$，任取元素 $a$。考虑让 $a$ 分别与集合中所有元素相乘，得到
+\[
+ax_1,ax_2,\ldots,ax_m,
+\]
+其中 $x_1,\ldots,x_m$ 是半群的全部元素。
+
+由左消去律，若 $ax_i=ax_j$，便有 $x_i=x_j$，所以这些乘积两两不同。它们又都属于原来的有限集合，因此恰好遍历整个集合。
+
+特别地，其中一定有一个等于 $e$，即存在 $b$ 使 $ab=e$。
+
+接下来证明 $b$ 也是左逆元：
+\[
+a(ba)=(ab)a=ea=a=ae.
+\]
+消去两边左侧的 $a$，得到 $ba=e$。
+
+因此每个元素都有双侧逆元。半群本来就满足结合律，又有单位元，所以构成群。
+
+\problem{4}
+设 $G$ 是有限群，单位元为 $e$，且 $|G|$ 为偶数。证明存在 $g\ne e$ 满足 $g=g^{-1}$。
+\answer
+反设除 $e$ 之外，没有任何元素等于自己的逆元。
+
+那么可以把 $G$ 中所有非单位元按互为逆元的关系两两配对：
+\[
+\{g,g^{-1}\}.
+\]
+每组恰有两个不同元素，而且不会出现重复配对，因为 $(g^{-1})^{-1}=g$。
+
+于是非单位元的个数一定是偶数，再加上单位元 $e$，得到整个群的元素个数为奇数，与题设矛盾。
+
+所以必有某个 $g\ne e$ 满足 $g=g^{-1}$，等价地说，$g^2=e$。
+
+\problem{5}
+证明：设 $a$ 是群 $\langle G,\circ\rangle$ 的幂等元，即 $a\circ a=a$，则 $a$ 一定是单位元。
+\answer
+设单位元为 $e$。由于 $a$ 是群中的元素，它有逆元 $a^{-1}$。在 $a\circ a=a$ 两边左乘 $a^{-1}$：
+\[
+\begin{aligned}
+a^{-1}\circ(a\circ a)&=a^{-1}\circ a,\\
+(a^{-1}\circ a)\circ a&=e,\\
+e\circ a&=e,\\
+a&=e.
+\end{aligned}
+\]
+所以群中唯一的幂等元就是单位元。
+
+\problem{6}
+设非空集合 $S$ 上的二元运算 $\circ$ 满足结合律。给定 $n\ge2$ 和 $s_1,\ldots,s_n\in S$，保持元素顺序不变，仅改变括号的位置，每次运算均作用于两个已经形成的表达式。
+
+证明所有合法的完全加括号方式均给出同一结果，即等于左结合的表达式
+\[
+((\cdots((s_1\circ s_2)\circ s_3)\cdots)\circ s_n).
+\]
+本题不允许交换元素次序，也不假设交换律。
+\answer
+用强归纳法。核心是把最后一次运算右边的元素依次移到左边，不改变它们的先后次序。
+
+当 $n=1,2$ 时，只有一种完全加括号方式，结论显然成立。
+
+假设少于 $n$ 个元素时，任何加括号方式都等于左结合的结果。现在考虑任意一种 $n$ 个元素的完全加括号方式。
+
+最后一次运算必然把原序列分成两个连续部分：
+\[
+\underbrace{s_1,\ldots,s_k}_{\text{左部分}},
+\qquad
+\underbrace{s_{k+1},\ldots,s_n}_{\text{右部分}},
+\qquad 1\le k<n.
+\]
+记左部分的结果为 $A$。由归纳假设，左右两部分均可改为左结合形式而不改变结果。
+
+若右部分只有一个元素，则原式就是 $A\circ s_n$，已经等于整列的左结合形式。
+
+若右部分至少有两个元素，则它的左结合形式可以写成 $B\circ s_n$，其中 $B$ 是 $s_{k+1},\ldots,s_{n-1}$ 的左结合结果。由结合律，
+\[
+A\circ(B\circ s_n)=(A\circ B)\circ s_n.
+\]
+而 $A\circ B$ 是前 $n-1$ 个元素的一种完全加括号方式。再次使用归纳假设，它等于前 $n-1$ 个元素的左结合结果。
+
+所以原式等于前 $n-1$ 个元素依次左结合后，再与 $s_n$ 运算，也就是全部 $n$ 个元素的左结合结果。
+
+由强归纳法，任意合法的加括号方式都得到同一结果。整个证明只移动括号，没有交换任何两个元素。
+
+\problem{7}
+记 $[a]_n$ 为整数 $a$ 的模 $n$ 同余类，即
+\[
+b\in[a]_n\iff a\equiv b\pmod n.
+\]
+设 $\mathbb Z_n$ 为全体模 $n$ 同余类，扩展乘法定义为
+\[
+[a]_n\times[b]_n=[ab]_n.
+\]
+令
+\[
+\mathbb Z_n^*=\{[m]_n\in\mathbb Z_n\mid\gcd(m,n)=1\}.
+\]
+证明 $\mathbb Z_n^*$ 在扩展乘法下构成一个群。
+\answer
+先说明：同余类中不同代表元不会影响运算。若 $a\equiv a'\pmod n$、$b\equiv b'\pmod n$，则
+\[
+ab-a'b'=(a-a')b+a'(b-b')
+\]
+能被 $n$ 整除，所以 $[ab]_n=[a'b']_n$。此外，同余的两个整数与 $n$ 的最大公因数相同，故 $\mathbb Z_n^*$ 的定义也不依赖代表元。
+
+下面验证群的各项条件。
+\begin{enumerate}[label=(\arabic*)]
+\item \textbf{封闭性。} 若 $\gcd(a,n)=\gcd(b,n)=1$，则 $n$ 的任何素因子都不能整除 $a$ 或 $b$，也就不能整除 $ab$，因此 $\gcd(ab,n)=1$。故 $[ab]_n\in\mathbb Z_n^*$。
+\item \textbf{结合律。} 由整数乘法的结合律，
+\[
+([a]_n[b]_n)[c]_n=[(ab)c]_n=[a(bc)]_n
+=[a]_n([b]_n[c]_n).
+\]
+\item \textbf{单位元。} 因为 $\gcd(1,n)=1$，所以 $[1]_n$ 属于该集合，并且它与任意元素相乘都保持原同余类不变。
+\item \textbf{逆元。} 任取 $[a]_n\in\mathbb Z_n^*$。因为 $\gcd(a,n)=1$，由 Bézout 等式，存在整数 $u,v$ 使
+\[
+au+nv=1.
+\]
+于是 $au\equiv1\pmod n$，且 $\gcd(u,n)=1$（任何同时整除 $u,n$ 的正整数都必须整除 $1$）。因此 $[u]_n\in\mathbb Z_n^*$，并且
+\[
+[a]_n[u]_n=[1]_n=[u]_n[a]_n.
+\]
+所以 $[u]_n$ 是 $[a]_n$ 的双侧逆元。
+\end{enumerate}
+综上，$\mathbb Z_n^*$ 是群。由于整数乘法还满足交换律，它实际上是交换群。上述证明也适用于 $n=1$ 的单元素情形。
+
+\problem{8}
+对没有单位元的半群 $M$，是否一定能在其中加入一个新元素 $e$，使 $M\cup\{e\}$ 成为含单位元 $e$ 的半群？要求新运算在 $M$ 上保持原运算不变，并给出构造与证明。
+\answer
+可以。加入一个原集合中没有的新元素 $e$，令 $M'=M\cup\{e\}$。保留原来 $M$ 中所有元素的运算，并额外规定
+\[
+e*x=x*e=x\qquad (x\in M').
+\]
+特别地，$e*e=e$。
+
+这个运算是封闭的：两个原元素相乘仍在 $M$ 中；若含有 $e$，结果就是另一个元素。
+
+结合律也成立。对于任意三个元素 $x,y,z$，如果它们都属于 $M$，结合律由原半群保证。否则其中至少有一个是 $e$：
+
+若 $x=e$，则
+\[
+(e*y)*z=y*z=e*(y*z).
+\]
+若 $y=e$，则
+\[
+(x*e)*z=x*z=x*(e*z).
+\]
+若 $z=e$，则
+\[
+(x*y)*e=x*y=x*(y*e).
+\]
+即使有多个 $e$，这些等式仍然成立。
+
+所以新运算满足结合律，而且按定义 $e$ 是双侧单位元。因此 $M'$ 是幺半群，且在 $M$ 上的运算与原运算完全相同。
+
+\problem{9}
+设 $M$ 是有单位元 $e$ 的半群，$a,b$ 是 $M$ 中的可逆元素（均有双侧逆元）。证明 $ab$ 也是可逆元素，并求其逆元。
+\answer
+逆元应当按相反顺序相乘。考虑 $b^{-1}a^{-1}$，利用结合律，
+\[
+\begin{aligned}
+(ab)(b^{-1}a^{-1})
+&=a(bb^{-1})a^{-1}=aea^{-1}=e,\\
+(b^{-1}a^{-1})(ab)
+&=b^{-1}(a^{-1}a)b=b^{-1}eb=e.
+\end{aligned}
+\]
+所以 $b^{-1}a^{-1}$ 是 $ab$ 的双侧逆元。因此 $ab$ 可逆，且
+\[
+(ab)^{-1}=b^{-1}a^{-1}.
+\]
+这就像先做两次操作，撤销时必须按照相反的次序进行。
+
+\problem{10}
+设群 $G$ 的单位元为 $e$，恰有一个非单位元 $a$ 满足 $a^2=e$（即 $a$ 是唯一的二阶元素）。证明 $a$ 与群 $G$ 中任意元素都可交换。
+\answer
+任取 $b\in G$。考虑元素 $bab^{-1}$。它的平方为
+\[
+(bab^{-1})^2=ba(b^{-1}b)ab^{-1}
+=ba^2b^{-1}=beb^{-1}=e.
+\]
+而 $bab^{-1}\ne e$，因为如果 $bab^{-1}=e$，两边左乘 $b^{-1}$、右乘 $b$，就会得到 $a=e$，与题设矛盾。
+
+因此 $bab^{-1}$ 也是非单位元，且平方为 $e$。根据题设，这样的元素只有 $a$ 一个，所以
+\[
+bab^{-1}=a.
+\]
+两边右乘 $b$，得到 $ba=ab$。
+
+由于 $b$ 是任意元素，故 $a$ 与所有群元素都可交换。
+
+\problem{11}
+设 $G=\{a+bi\mid a,b\in\mathbb Z\}$，$i$ 为虚数单位。验证 $G$ 关于复数加法构成群。
+\answer
+逐项验证：
+\begin{enumerate}[label=(\arabic*)]
+\item 封闭性：若 $a,b,c,d$ 均为整数，则
+\[
+(a+bi)+(c+di)=(a+c)+(b+d)i\in G.
+\]
+\item 结合律：直接继承复数加法的结合律。
+\item 单位元：$0=0+0i\in G$，与任意元素相加均不改变该元素。
+\item 逆元：任意 $a+bi\in G$ 的加法逆元是 $-a-bi\in G$，两者之和为 $0$。
+\end{enumerate}
+所以 $G$ 关于复数加法构成群。复数加法还满足交换律，故这是交换群。
+
+\problem{12}
+试用数学归纳法证明：若群 $G$ 是交换群，则对任意 $a,b\in G$ 及 $n\in\mathbb Z_{\ge0}$，
+\[
+(ab)^n=a^nb^n,
+\]
+约定 $x^0=e$。
+\answer
+当 $n=0$ 时，
+\[
+(ab)^0=e=a^0b^0,
+\]
+结论成立。
+
+假设当 $n=k$ 时成立，即 $(ab)^k=a^kb^k$。则
+\[
+\begin{aligned}
+(ab)^{k+1}
+&=(ab)^k(ab)\\
+&=a^kb^kab\\
+&=a^kab^kb\\
+&=a^{k+1}b^{k+1}.
+\end{aligned}
+\]
+第三行使用了交换律，将 $a$ 移到 $b^k$ 前面；其他步骤使用结合律和幂的定义。
+
+所以命题对 $k+1$ 也成立。由数学归纳法，对所有非负整数 $n$，结论成立。
+
+\clearpage
+\problem{13}
+\textbf{AI 与人类的协作：五键撤销机器的认证陷阱}
+
+五个互不相同的指令组成集合 $G=\{e,a,b,c,d\}$，表中第 $x$ 行、第 $y$ 列表示 $x*y$，即先执行 $x$ 再执行 $y$。希望 $e$ 是单位元，且每个指令能通过再按一次同一键撤销，即 $x*x=e$。候选运算表如下：
+\[
+\begin{array}{c|ccccc}
+*&e&a&b&c&d\\\hline
+e&e&a&b&c&d\\
+a&a&e&c&d&b\\
+b&b&d&e&a&c\\
+c&c&b&d&e&a\\
+d&d&c&a&b&e
+\end{array}
+\]
+模拟 AI 认证意见认为：表格封闭，每行每列恰好出现全部五个元素，$e$ 是单位元，每个元素都能自我撤销，因此方程总有唯一解，结合律也成立，这就是群。
+
+\answer
+\noindent\textbf{(1) 逐项审核认证意见，直接否定结合律。}
+
+\begin{enumerate}[label=\roman*)]
+\item 封闭性成立：所有表格元素都属于 $G$。
+\item 单位元成立：第 $e$ 行和第 $e$ 列都按原顺序列出 $e,a,b,c,d$，故 $e*x=x*e=x$。
+\item 每行都为排列。五行依次为
+\[
+eabcd,\quad aecdb,\quad bdeac,\quad cbdea,\quad dcabe.
+\]
+每列也都为排列，依次为
+\[
+eabcd,\quad aedbc,\quad bceda,\quad cdaeb,\quad dbcae.
+\]
+因此每行每列都不重复且覆盖全部五个元素。
+\item 自我撤销等式成立：主对角线全为 $e$，故任意 $x\in G$ 都满足 $x*x=e$。
+\item 方程有唯一解也成立：固定 $x$ 后，在第 $x$ 行恰有一个位置等于 $v$，因此 $x*u=v$ 有唯一解；在第 $x$ 列也恰有一个位置等于 $v$，因此 $u*x=v$ 有唯一解。
+\end{enumerate}
+
+但是，上述性质不能推出结合律。直接查表，对有序三元组 $(a,a,b)$，
+\[
+(a*a)*b=e*b=b,\qquad
+a*(a*b)=a*c=d.
+\]
+因为 $b\ne d$，所以结合律不成立，这个系统不是群。
+
+再独立换用另一个有序三元组 $(b,b,a)$ 核验：
+\[
+(b*b)*a=e*a=a,\qquad
+b*(b*a)=b*d=c.
+\]
+两边仍不同。可见这并非偶然的一个查表错误。
+
+\medskip
+\noindent\textbf{(2) 自我撤销等式是否真的能保证连续两次操作撤销？}
+
+仅有 $x*x=e$ 不够。取 $x=a$、$y=c$。查表有 $a*a=e$，但是
+\[
+a*(a*c)=a*d=b\ne c.
+\]
+所以 $x*(x*y)=y$ 并不一定成立。
+
+若运算确实是群运算，则可证明
+\[
+x*(x*y)=(x*x)*y=e*y=y.
+\]
+其中第一步正是结合律，第二步使用 $x*x=e$，第三步使用单位元性质。缺少结合律时，不能随意移动括号，因而自我撤销等式不能保证这里所需的撤销功能。
+
+\medskip
+\noindent\textbf{(3) 保留五个按键及全部自我撤销功能的修复不可能。}
+
+反设可以修改运算表，得到一个有五个元素的群，并且每个元素都满足 $x*x=e$。
+
+任取一个非单位元 $a$，让每个元素 $x$ 对应到 $a*x$。
+
+由于群满足结合律，而 $a*a=e$，连续对应两次就回到原处：
+\[
+a*(a*x)=(a*a)*x=e*x=x.
+\]
+而且没有任何元素会对应到自己。否则若 $a*x=x$，则
+\[
+a*x=e*x,
+\]
+由右消去律得到 $a=e$，与所选 $a\ne e$ 矛盾。
+
+这说明每个元素 $x$ 都会与另一个不同元素 $a*x$ 两两配对，而另一方又恰好对应回 $x$。整个群就被分成若干个互不相交的二元素组，其元素总数必为偶数。
+
+但题设中只有五个元素，是奇数，矛盾。
+
+所以不存在保留五个不同元素、双侧单位元和全部 $x*x=e$ 的群运算表。
+
+\medskip
+\noindent\textbf{(4) 最小代价及完整修复表。}
+
+这里的代价是失去自我撤销功能的非单位元个数。
+
+注意第 (3) 问的配对证明实际上只用到了\textbf{一个}非单位元 $a$ 满足 $a*a=e$，并不要求其他元素也能自我撤销。
+
+因此任何五元素群都不可能有哪怕一个非单位元满足 $a*a=e$。四个非单位元必须全部失去原先的自我撤销功能，故代价至少为 $4$。
+
+现在构造一个达到下界的方案。给五个按键编号：
+\[
+e\leftrightarrow0,\qquad
+a\leftrightarrow1,\qquad
+b\leftrightarrow2,\qquad
+c\leftrightarrow3,\qquad
+d\leftrightarrow4.
+\]
+合成规则定义为：将两个编号相加，再取除以 $5$ 的非负余数，将余数对应回按键。得到完整的修复表：
+\[
+\begin{array}{c|ccccc}
+*&e&a&b&c&d\\\hline
+e&e&a&b&c&d\\
+a&a&b&c&d&e\\
+b&b&c&d&e&a\\
+c&c&d&e&a&b\\
+d&d&e&a&b&c
+\end{array}
+\]
+下面验证群公理。
+\begin{enumerate}[label=\roman*)]
+\item 封闭性：模 $5$ 的非负余数只能是 $0,1,2,3,4$，故结果仍在集合中。
+\item 结合律：无论先计算哪一对，最终编号都是三个编号之和除以 $5$ 的余数。所以两种括号方式相同。
+\item 单位元：编号 $0$ 与任意编号相加都保持原编号，因此 $e$ 是双侧单位元。
+\item 双侧逆元：编号互补至 $5$ 的两个非零元素互为逆元，编号 $0$ 的逆元是自身。所以
+\[
+e^{-1}=e,\quad a^{-1}=d,\quad d^{-1}=a,\quad
+b^{-1}=c,\quad c^{-1}=b.
+\]
+\end{enumerate}
+
+故修复表构成群。四个非单位元的平方为
+\[
+a*a=b,\qquad b*b=d,\qquad c*c=a,\qquad d*d=c,
+\]
+均不等于 $e$，失去自我撤销功能的按键恰好有四个。
+
+由下界与可达性可知，最小代价为 $4$。尽管这四个按键不再能通过重复自身来撤销，但每个按键仍可以通过其逆元撤销，且整个系统满足群公理。
+
+\medskip
+\noindent\textbf{(5) 协作研究记录与核验。}
+
+本次使用工具：ChatGPT（GPT-6.2）。上述数学解答与查表核验由本次 AI 辅助分析完成。题目要求至少三轮真实的“提问--AI 回应--学生核查”，并禁止伪造对话。本次上传题目后的一次 AI 回答不能冒充三轮独立互动，下面列出本次实际分析的要点和后续可使用的提问，供本人核查并补充真实记录。
+
+\textbf{第一项：审核认证。} 本次 AI 分析确认封闭、单位元、行列排列及自我撤销等式成立，但用 $(a,a,b)$ 否定了结合律。建议自行查表验证 $(b,b,a)$，得到
+\[
+(b*b)*a=a\ne c=b*(b*a).
+\]
+本式可以作为区别于 AI 首个反例的核查证据。
+
+\textbf{第二项：依据反例追问撤销功能。} 建议实际向 AI 提问：“我查表得到 $(b*b)*a=a$，但 $b*(b*a)=c$。请据此加强你的结论：为什么平方为单位元仍不能保证两次连续操作撤销？在群中需要什么公理？” 再将真实回应与第 (2) 问的等式对照，特别检查结合律的使用。
+
+\textbf{第三项：不可能性与最优性。} 建议实际向 AI 提问：“设五元素群中只有一个非单位元 $a$ 满足 $a*a=e$，配对证明是否仍然成立？这会怎样改变修复代价的下界？请给出达到下界的表。” 核查重点是每对元素互不相同、对应两次回到自身，以及修复表的四项群公理。
+
+上述反例、不可能性和最小代价证明均已完整给出，不依赖后续 AI 回答。真实的三轮对话节选及学生本人核验记录仍须据实际互动补充；本稿不将拟议问题冒充已发生的对话。
+
+\end{document}

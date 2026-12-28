@@ -1,0 +1,755 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{amsmath,amssymb,array,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{verbatim}
+
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\jot}{3pt}
+\linespread{1.12}
+\pagestyle{plain}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=0.28em,topsep=0.35em}
+\setlist[itemize]{leftmargin=2.2em,itemsep=0.2em,topsep=0.3em}
+
+\newcommand{\problem}[1]{%
+  \par\vspace{1.10em}%
+  \noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par
+  \vspace{0.72em}%
+}
+\newcommand{\answer}{\par\vspace{0.45em}\noindent\textbf{解答：}\ }
+
+\begin{document}
+
+\vspace*{1.05cm}
+\begin{center}
+  {\fontsize{29}{35}\selectfont\bfseries Problem Set 6: {\titlezh 二元关系}\par}
+  \vspace{0.55em}
+  {\fontsize{19}{24}\selectfont\bfseries （提交截止时间：10 月 26 日 10:00）\par}
+\end{center}
+\vspace{2.35cm}
+
+\problem{1}
+设集合
+\[
+A=\{a,b,c\},
+\]
+其中 $a,b,c$ 是三个互不相同的原子符号；本题将这些符号、无序集合与有序对视为不同类型的对象。
+判断以下结论是否正确。
+
+\begin{enumerate}[label=(\alph*)]
+\item $\varnothing\subseteq A\times A$
+\item $\{a,b\}\in A\times A$
+\item $\{a,c\}\in A$
+\item $(c,c)\in A\times A$
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{正确。} 空集是任意集合的子集，因此
+\[
+\varnothing\subseteq A\times A.
+\]
+
+\item \textbf{错误。} $A\times A$ 的元素都是有序对
+\[
+(x,y)\qquad(x,y\in A),
+\]
+而 $\{a,b\}$ 是无序集合。题目明确把这两类对象区分开，因此
+\[
+\{a,b\}\notin A\times A.
+\]
+
+\item \textbf{错误。} $A$ 的元素只有三个原子符号 $a,b,c$，而 $\{a,c\}$ 是一个无序集合，所以
+\[
+\{a,c\}\notin A.
+\]
+
+\item \textbf{正确。} 因为 $c\in A$ 且 $c\in A$，所以按笛卡尔积定义
+\[
+(c,c)\in A\times A.
+\]
+\end{enumerate}
+
+\problem{2}
+证明：若 $A,B$ 均为非空集合，则
+\[
+A\times B\ne B\times A
+\]
+除非 $A=B$。
+
+\answer
+等价地，只需证明
+\[
+A\times B=B\times A\quad\Longrightarrow\quad A=B.
+\]
+
+假设
+\[
+A\times B=B\times A.
+\]
+由于 $B$ 非空，取一个固定的 $b_0\in B$。任取 $a\in A$，则
+\[
+(a,b_0)\in A\times B.
+\]
+由两笛卡尔积相等，
+\[
+(a,b_0)\in B\times A.
+\]
+于是按笛卡尔积定义必有
+\[
+a\in B.
+\]
+因此
+\[
+A\subseteq B.
+\]
+
+同理，由 $A$ 非空取一个固定的 $a_0\in A$。任取 $b\in B$，有
+\[
+(a_0,b)\in A\times B=B\times A,
+\]
+所以
+\[
+b\in A.
+\]
+因此
+\[
+B\subseteq A.
+\]
+
+综上，
+\[
+A=B.
+\]
+所以当 $A\ne B$ 时必有 $A\times B\ne B\times A$。
+
+\problem{3}
+设 $R\subseteq A\times B$ 是从集合 $A$ 到集合 $B$ 的二元关系。其逆关系为
+\[
+R^{-1}=\{(b,a)\in B\times A\mid(a,b)\in R\},
+\]
+其补关系（相对于 $A\times B$）为
+\[
+\overline R=(A\times B)\setminus R.
+\]
+
+今设
+\[
+\mathbb Z^+=\{1,2,3,\ldots\},
+\]
+且
+\[
+R=\{(a,b)\in(\mathbb Z^+)^2\mid a\mid b\},
+\]
+其中 $a\mid b$ 表示存在 $k\in\mathbb Z^+$ 使 $b=ak$。求：
+
+\begin{enumerate}[label=(\alph*)]
+\item $R^{-1}$
+\item $\overline R$
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=(\alph*)]
+\item 由逆关系定义，
+\[
+\begin{aligned}
+R^{-1}
+&=\{(b,a)\in(\mathbb Z^+)^2\mid a\mid b\}\\
+&=\{(a,b)\in(\mathbb Z^+)^2\mid b\mid a\}.
+\end{aligned}
+\]
+因此 $R^{-1}$ 就是“第二个数整除第一个数”的关系。
+
+\item 补关系是在整个 $(\mathbb Z^+)^2$ 中删去所有满足整除关系的有序对，所以
+\[
+\overline R
+=
+\{(a,b)\in(\mathbb Z^+)^2\mid a\nmid b\}.
+\]
+\end{enumerate}
+
+\problem{4}
+本题及后续各题采用“先 $R$ 后 $S$”的复合约定：
+\[
+S\circ R
+=
+\{(x,z)\mid \exists y\,((x,y)\in R\land(y,z)\in S)\}.
+\]
+设 $R,S$ 都是集合 $\{1,2,3,4\}$ 上的关系，且
+\[
+R=\{(1,2),(1,3),(2,3),(2,4),(3,1)\},
+\]
+\[
+S=\{(2,1),(3,1),(3,2),(4,2)\}.
+\]
+求 $S\circ R$。
+
+\answer
+逐个沿着“先 $R$、后 $S$”的路径寻找。
+
+由
+\[
+1\xrightarrow{R}2,\qquad 2\xrightarrow{S}1
+\]
+得到 $(1,1)$；
+
+由
+\[
+1\xrightarrow{R}3,\qquad 3\xrightarrow{S}1,2
+\]
+得到 $(1,1),(1,2)$；
+
+由
+\[
+2\xrightarrow{R}3,\qquad 3\xrightarrow{S}1,2
+\]
+得到 $(2,1),(2,2)$；
+
+由
+\[
+2\xrightarrow{R}4,\qquad 4\xrightarrow{S}2
+\]
+又得到 $(2,2)$。
+
+而 $3\xrightarrow{R}1$ 后没有以 $1$ 为第一分量的 $S$ 中有序对，因此没有新的结果。
+集合中重复有序对只保留一次，所以
+\[
+S\circ R
+=
+\{(1,1),(1,2),(2,1),(2,2)\}.
+\]
+
+\problem{5}
+设 $A$ 为所研究的具有博士学位的人的集合，$R\subseteq A\times A$ 定义为：
+\[
+(a,b)\in R
+\]
+当且仅当 $a$ 是 $b$ 的一位博士论文导师。本题只记录导师与学生都属于 $A$ 的指导关系，不假定导师唯一，也不假定每个人在 $A$ 中都有导师。
+令
+\[
+R^1=R,\qquad R^{n+1}=R\circ R^n\quad(n\ge1).
+\]
+试问什么情况下 $(a,b)\in R^2$？什么情况下 $(a,b)\in R^n$？
+
+\answer
+由关系复合定义，
+\[
+(a,b)\in R^2
+\]
+当且仅当存在某个 $c\in A$，使得
+\[
+(a,c)\in R,\qquad(c,b)\in R.
+\]
+也就是说，$a$ 是 $c$ 的博士论文导师，而 $c$ 又是 $b$ 的博士论文导师。因此 $a$ 是 $b$ 的“导师的导师”，即相隔两代的博士学术祖先。
+
+一般地，
+\[
+(a,b)\in R^n
+\]
+当且仅当存在
+\[
+x_0,x_1,\ldots,x_n\in A
+\]
+满足
+\[
+x_0=a,\qquad x_n=b,
+\]
+并且
+\[
+(x_{i-1},x_i)\in R
+\qquad(i=1,\ldots,n).
+\]
+换言之，从 $a$ 到 $b$ 存在一条恰好由 $n$ 条博士指导关系组成的链：
+\[
+a=x_0\ R\ x_1\ R\ x_2\ R\cdots R\ x_n=b.
+\]
+因此 $a$ 是 $b$ 的第 $n$ 代博士学术祖先。
+
+\problem{6}
+设 $R_1$ 和 $R_2$ 分别是整数集合上的“模 $3$ 同余”和“模 $4$ 同余”关系，即
+\[
+R_1=\{(a,b)\in\mathbb Z^2\mid a\equiv b\pmod3\},
+\]
+\[
+R_2=\{(a,b)\in\mathbb Z^2\mid a\equiv b\pmod4\}.
+\]
+其中
+\[
+a\equiv b\pmod m
+\]
+表示 $m\mid(a-b)$；$R_1\oplus R_2$ 表示对称差
+\[
+(R_1-R_2)\cup(R_2-R_1).
+\]
+试求：
+
+\begin{enumerate}[label=(\alph*)]
+\item $R_1\cup R_2$
+\item $R_1\cap R_2$
+\item $R_1-R_2$
+\item $R_2-R_1$
+\item $R_1\oplus R_2$
+\end{enumerate}
+
+\answer
+令
+\[
+d=a-b.
+\]
+因为模 $3$ 与模 $4$ 的条件都只取决于 $d$，可统一按模 $12$ 分类。
+
+\begin{enumerate}[label=(\alph*)]
+\item
+\[
+R_1\cup R_2
+=
+\{(a,b)\in\mathbb Z^2\mid 3\mid(a-b)\ \text{或}\ 4\mid(a-b)\}.
+\]
+等价地，
+\[
+a-b\equiv0,3,4,6,8,9\pmod{12}.
+\]
+
+\item 同时模 $3$、模 $4$ 同余等价于模最小公倍数 $12$ 同余，因此
+\[
+R_1\cap R_2
+=
+\{(a,b)\in\mathbb Z^2\mid a\equiv b\pmod{12}\}.
+\]
+
+\item
+\[
+R_1-R_2
+=
+\{(a,b)\in\mathbb Z^2\mid 3\mid(a-b),\ 4\nmid(a-b)\}.
+\]
+等价地，
+\[
+a-b\equiv3,6,9\pmod{12}.
+\]
+
+\item
+\[
+R_2-R_1
+=
+\{(a,b)\in\mathbb Z^2\mid 4\mid(a-b),\ 3\nmid(a-b)\}.
+\]
+等价地，
+\[
+a-b\equiv4,8\pmod{12}.
+\]
+
+\item 对称差表示“恰好属于 $R_1,R_2$ 中的一个”，所以
+\[
+R_1\oplus R_2
+=
+\{(a,b)\in\mathbb Z^2\mid
+(3\mid(a-b))\ \text{与}\ (4\mid(a-b))\ \text{恰有一个成立}\}.
+\]
+等价地，
+\[
+a-b\equiv3,4,6,8,9\pmod{12}.
+\]
+\end{enumerate}
+
+\problem{7}
+\begin{enumerate}[label=(\alph*)]
+\item 在集合 $A=\{a,b,c,d\}$ 上共有多少个不同的二元关系？
+\item 在集合 $\{a,b,c,d\}$ 上共有多少个二元关系包含有序对 $(a,a)$？
+\end{enumerate}
+
+\answer
+集合 $A$ 有 $4$ 个元素，因此
+\[
+|A\times A|=4^2=16.
+\]
+一个二元关系就是 $A\times A$ 的任意子集。
+
+\begin{enumerate}[label=(\alph*)]
+\item 每个有序对都可独立选择“放入”或“不放入”关系，因此关系总数为
+\[
+2^{16}=65536.
+\]
+
+\item 要求一定包含 $(a,a)$，则这个有序对的状态已经固定；其余 $15$ 个有序对仍可任意选择。因此共有
+\[
+2^{15}=32768
+\]
+个关系。
+\end{enumerate}
+
+\problem{8}
+对集合
+\[
+A=\{a,b,c\},\qquad B=\{a,b,c,d,e\},
+\]
+回答：
+
+\begin{enumerate}[label=(\alph*)]
+\item 共有多少个不同的从 $A$ 到 $B$ 的二元关系？
+\item 从 $A$ 到 $B$ 的二元关系中，有多少个包含有序对 $(a,b)$ 但不包含有序对 $(b,c)$？
+\end{enumerate}
+
+\answer
+因为
+\[
+|A\times B|=3\times5=15,
+\]
+所以从 $A$ 到 $B$ 的关系就是这 $15$ 个有序对的任意子集。
+
+\begin{enumerate}[label=(\alph*)]
+\item 总数为
+\[
+2^{15}=32768.
+\]
+
+\item $(a,b)$ 必须包含、$(b,c)$ 必须排除，这两个有序对的状态已经固定。
+剩下 $13$ 个有序对各自有两种选择，因此共有
+\[
+2^{13}=8192.
+\]
+\end{enumerate}
+
+\problem{9}
+设 $R,S$ 都是集合 $\{1,2,3,4\}$ 上的关系，且
+\[
+R=\{(1,3),(2,1),(2,2),(3,2),(4,3)\},
+\]
+\[
+S=\{(1,4),(2,1),(3,1),(3,3),(4,2)\}.
+\]
+求：
+
+\begin{enumerate}[label=(\alph*)]
+\item $S\circ R$
+\item $R\circ S$
+\item $R\circ R$
+\item $S\circ S$
+\end{enumerate}
+
+\answer
+始终使用题目约定：“右边的关系先执行”。
+
+\begin{enumerate}[label=(\alph*)]
+\item
+\[
+S\circ R
+=
+\{(1,1),(1,3),(2,1),(2,4),(3,1),(4,1),(4,3)\}.
+\]
+
+\item
+\[
+R\circ S
+=
+\{(1,3),(2,3),(3,2),(3,3),(4,1),(4,2)\}.
+\]
+
+\item
+\[
+R\circ R
+=
+\{(1,2),(2,1),(2,2),(2,3),(3,1),(3,2),(4,2)\}.
+\]
+
+\item
+\[
+S\circ S
+=
+\{(1,2),(2,4),(3,1),(3,3),(3,4),(4,1)\}.
+\]
+\end{enumerate}
+
+例如在 (a) 中，
+\[
+1\xrightarrow{R}3,\qquad
+3\xrightarrow{S}1,3,
+\]
+因此得到 $(1,1),(1,3)$；其余各项完全按同一方法枚举。
+
+\problem{10}
+\textbf{怪物配音台：听见“喵”，就一定是猫吗？（AI 互动挑战）}
+
+四位嘉宾为猫 $a$、龙 $b$、幽灵 $c$ 和机器人 $d$，
+\[
+A=\{a,b,c,d\}.
+\]
+三种声音为
+\[
+B=\{p,q,r\},
+\]
+其中 $p$ 表示“喵”、$q$ 表示“嗷”、$r$ 表示“哔”。
+三种字幕为
+\[
+C=\{x,y,z\},
+\]
+其中 $x$ 表示“饿了”、$y$ 表示“别催”、$z$ 表示“正在充电”。
+
+设备规则为
+\[
+R=\{(a,p),(a,q),(b,q),(c,p),(c,r),(d,r)\}\subseteq A\times B,
+\]
+\[
+S=\{(p,x),(q,x),(q,y),(r,y),(r,z)\}\subseteq B\times C.
+\]
+
+\answer
+
+\noindent\textbf{AI 使用信息}
+
+本题使用模型：\textbf{ChatGPT，GPT-5.6 Sol}；界面：ChatGPT 网页端；日期：
+\textbf{2026 年 10 月 26 日}。
+
+\medskip
+\noindent\textbf{第一阶段：让 AI 做“字幕侦探”}
+
+实际提示词：
+
+\begin{quote}
+给定
+\[
+R=\{(a,p),(a,q),(b,q),(c,p),(c,r),(d,r)\},
+\]
+\[
+S=\{(p,x),(q,x),(q,y),(r,y),(r,z)\}.
+\]
+按“先 $R$ 后 $S$”计算 $S\circ R$。
+然后回答：如果观众只看到字幕 $x$，可能是哪几位嘉宾？能否仅凭这些规则判断谁最可能？
+请把每个结果对应的一条中间声音路线写出来，并提醒我同一有序对可能有不止一条路线。
+\end{quote}
+
+AI 的关键回答为：
+
+\begin{quote}
+复合关系为
+\[
+\{(a,x),(a,y),(b,x),(b,y),(c,x),(c,y),(c,z),(d,y),(d,z)\}.
+\]
+只看到字幕 $x$ 时，嘉宾可能是 $a,b,c$，不能唯一确定。
+由于题目没有给各允许声音或字幕选择的概率，也不能判断谁“最可能”。
+例如 $(a,x)$ 可以由 $a\to p\to x$ 或 $a\to q\to x$ 两条路线产生，
+但关系是集合，所以有序对 $(a,x)$ 只记录一次。
+\end{quote}
+
+下面独立核验。
+
+\medskip
+\noindent\textbf{(a) 独立计算 $S\circ R$}
+
+逐个检查可行路径：
+
+\[
+\begin{array}{c|c|c}
+\text{有序对}&\text{一条可用中间声音}&\text{路径}\\ \hline
+(a,x)&p&a\to p\to x\\
+(a,y)&q&a\to q\to y\\
+(b,x)&q&b\to q\to x\\
+(b,y)&q&b\to q\to y\\
+(c,x)&p&c\to p\to x\\
+(c,y)&r&c\to r\to y\\
+(c,z)&r&c\to r\to z\\
+(d,y)&r&d\to r\to y\\
+(d,z)&r&d\to r\to z
+\end{array}
+\]
+
+因此
+\[
+\begin{aligned}
+S\circ R
+=\{&(a,x),(a,y),(b,x),(b,y),\\
+   &(c,x),(c,y),(c,z),(d,y),(d,z)\}.
+\end{aligned}
+\]
+
+其中 $(a,x)$ 有两条不同路线：
+\[
+a\to p\to x,\qquad a\to q\to x.
+\]
+但二元关系是有序对组成的\textbf{集合}，重复得到同一个有序对不会产生两个元素，所以
+$(a,x)$ 在 $S\circ R$ 中只出现一次。
+
+只看到字幕 $x$ 时，可能的嘉宾为
+\[
+\{a,b,c\}.
+\]
+题目明确不假定各种选择等概率，因此即使猫 $a$ 有两条通向 $x$ 的路线，而 $b,c$ 各只有一条，也不能据路线条数推出
+“猫最可能出现”。路线条数不是概率。
+
+\medskip
+\noindent\textbf{(b) 逆关系与宣传语核查}
+
+由上面的复合关系直接交换每个有序对的两个分量，得到
+\[
+\begin{aligned}
+(S\circ R)^{-1}
+=\{&(x,a),(y,a),(x,b),(y,b),\\
+   &(x,c),(y,c),(z,c),(y,d),(z,d)\}.
+\end{aligned}
+\]
+
+宣传语说：“字幕 $x$ 可以来自声音 $p$，而 $p$ 是‘喵’，所以看到 $x$ 就能认出猫。”
+这个推理有两层问题：
+
+第一，
+\[
+(p,x)\in S
+\]
+并不意味着 $x$ 只能来自 $p$。事实上
+\[
+(q,x)\in S
+\]
+也成立，所以字幕 $x$ 也可能来自声音 $q$。
+
+第二，即使已经知道中间声音确实是 $p$，也仍不能认出猫。因为
+\[
+(a,p)\in R,\qquad(c,p)\in R,
+\]
+所以猫 $a$ 和幽灵 $c$ 都可能发出 $p$。
+
+直接由
+\[
+(S\circ R)^{-1}
+\]
+也能看出
+\[
+(x,a),(x,b),(x,c)
+\]
+同时存在。因此只看到 $x$ 时不能确定嘉宾身份。
+
+我把这项核查反馈给 AI 后，第二阶段追问为：
+
+\begin{quote}
+我独立核对后确认：字幕 $x$ 的逆像是 $\{a,b,c\}$，
+而且 $a\to x$ 有两条路线也不能说明 $a$ 概率更高，因为题目没有给选择概率。
+请先确认这两点，然后解决新增专属字幕 $w$ 的设计问题：
+必须从 $R$ 中恰好删一个有序对，并向 $S$ 中恰好加入一个 $(v,w)$，
+要求 $w$ 能由猫显示且不能由其他嘉宾显示，删改后每位嘉宾仍至少能发一种声音。
+先提出一套方案，再检查所有可能的 $v\in\{p,q,r\}$，证明是否还有别的方案。
+\end{quote}
+
+AI 确认了前述核查，并提出：
+删去 $(c,p)$，加入 $(p,w)$。
+
+下面独立验证并证明它是唯一方案。
+
+\medskip
+\noindent\textbf{(c) 猫的专属台词以及所有可行改法}
+
+取
+\[
+R'
+=
+R-\{(c,p)\}
+=
+\{(a,p),(a,q),(b,q),(c,r),(d,r)\},
+\]
+并取
+\[
+S'
+=
+S\cup\{(p,w)\}.
+\]
+
+此时猫 $a$ 仍可发声音 $p$，所以可以通过
+\[
+a\to p\to w
+\]
+显示新字幕 $w$。
+
+其余嘉宾中：
+龙 $b$ 只能发 $q$；幽灵 $c$ 删除 $(c,p)$ 后只发 $r$；机器人 $d$ 只发 $r$。
+而新字幕 $w$ 只从 $p$ 接出，因此其他嘉宾都不能显示 $w$。
+
+同时删改后每位嘉宾仍至少能发出一种声音：
+\[
+a:\ p,q;\qquad b:\ q;\qquad c:\ r;\qquad d:\ r.
+\]
+故这套改法满足全部要求。
+
+下面证明没有遗漏。
+
+新增字幕一定来自某个
+\[
+(v,w),\qquad v\in\{p,q,r\}.
+\]
+因为只允许\textbf{删除} $R$ 中一个有序对，而不能给猫增加新的声音，所以猫要能显示 $w$，
+新增声音 $v$ 必须本来就是猫能发出的声音，即
+\[
+v=p\quad\text{或}\quad v=q.
+\]
+
+若 $v=p$，原来能发 $p$ 的嘉宾是
+\[
+a,c.
+\]
+为了让 $w$ 只能由猫显示，必须删掉
+\[
+(c,p).
+\]
+删除后 $c$ 仍能发 $r$，所以这是合法方案。
+
+若 $v=q$，原来能发 $q$ 的嘉宾是
+\[
+a,b.
+\]
+为了让 $w$ 只能由猫显示，唯一可能是删掉
+\[
+(b,q).
+\]
+但 $b$ 原本只有这一种声音，删除后 $b$ 将完全不能发声，违反题目“每位嘉宾仍须至少能发出一种声音”的条件。
+因此此方案非法。
+
+若 $v=r$，猫 $a$ 本来就不能发 $r$，而本题不允许向 $R$ 中增加有序对，所以猫不可能显示 $w$。
+
+因此所有可行改法中只有一套：
+\[
+R'=R-\{(c,p)\},
+\qquad
+S'=S\cup\{(p,w)\}.
+\]
+
+作为额外核查，我还把“删除 $R$ 中的一个有序对”和“选择新增声音 $v$”全部枚举。
+$R$ 中有 $6$ 个有序对，$v$ 有 $3$ 种，共检查
+\[
+6\times3=18
+\]
+种删改组合；唯一满足全部条件的组合仍是
+\[
+\text{删 }(c,p),\qquad \text{加 }(p,w).
+\]
+
+\medskip
+\noindent\textbf{总结}
+
+第一阶段 AI 正确给出了 $S\circ R$，并指出只看到 $x$ 时只能把嘉宾缩小到
+\[
+\{a,b,c\},
+\]
+不能判断“最可能是谁”。我逐个为复合关系中的每个有序对给出了中间声音并独立核验。
+
+第二阶段在我反馈逆关系与概率问题后，AI 提出了“删 $(c,p)$、加 $(p,w)$”的方案。
+我没有把这一方案直接当作完整答案，而是分别检查新增声音 $p,q,r$ 三种情况，并额外枚举全部 $18$ 种删改组合，
+证明这确实是唯一可行改法。
+
+\end{document}
