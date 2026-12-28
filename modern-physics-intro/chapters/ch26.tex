@@ -1,0 +1,1476 @@
+% !TEX root = ../main.tex
+% ============================================================================
+% 第 26 章 分子和团簇 (Molecules and Clusters) —— 零基础通俗精讲版
+% 严格对齐：26秋大物下ppt (26-1, 26-2, 26-3) + 卢德馨《大学物理学》第2版
+% 零基础友好重构：保留全部知识点、4 张矢量图、2 张对比表、课堂例题与 4 道必做作业
+% ============================================================================
+
+\chapterbanner{分子和团簇}{Molecules and Clusters}
+  {原子们是怎么靠“共享电子胶水”或“静电大打折”手拉手拼成分子的？分子怎么像盖大楼一样把能量分成三层阶梯，又如何用红外光谱亮出自己的“身份证”？最后我们一起逛逛 DNA 双螺旋、石墨烯、足球烯 \ce{C60} 和纳米团簇的奇妙世界！}
+  {26.1, 26.2, 26.9, 26.11}
+  {0 题独立大题（轻松掌握核心概念与 4 道作业即可）}
+\label{ch:26}
+
+翻开第 26 章之前，先给大家吃一颗\textbf{大号定心丸}：在南京大学 2003—2020 年共九套 \texttt{Final2} 期末试卷（55 道大题）中，本章\textbf{从未出过独立大题（0 题）}！所以请彻底放下心理包袱，不要被满屏的化学式和轨道符号吓住，把这一章当成一次轻松有趣的微观世界博物馆之旅。
+
+你只需要舒舒服服地看懂下面\textbf{四个直觉故事}，再顺手把 26 秋布置的 \textbf{4 道作业题（26.1, 26.2, 26.9, 26.11）}算明白，这一章就算 100\% 圆满过关：
+\begin{enumerate}
+  \item \textbf{化学键的秘密}：原子为什么愿意手拉手形成共价键（包括轨道杂化）与离子键？
+  \item \textbf{分子能级的三层楼}：为什么电子跃迁、分子振动和分子转动的能量会天差地别？
+  \item \textbf{分子振转光谱}：物理学家怎么靠红外线和微波“偷看”分子的长度和体重？
+  \item \textbf{生物大分子与团簇}：当原子越聚越多，怎么从一个个孤零零的小分子长成 DNA、足球烯 \ce{C60} 和纳米微粒，进而搭起通往第~\ref{ch:28}~章宏观固体的桥梁？
+\end{enumerate}
+而且有个额外惊喜：本章里用到的“量子弹簧（谐振子）”和“刚性转子（角动量量子化）”，恰好能帮你再复习一遍第 24 章和第 25 章这两大高频必考章的核心公式，一举两得！
+
+% ============================================================================
+\section{原子轨道与轨道杂化}
+\label{sec:26-1}
+% ============================================================================
+
+\subsection{氢类原子轨道：\texorpdfstring{$s$}{s} 轨道与实 \texorpdfstring{$p$}{p} 轨道}
+
+在第 25 章里，我们知道氢原子里的电子并不是像地球绕太阳那样沿着细细的圆圈乱转，而是弥漫在原子核周围的一团“概率云”，用定态波函数 $\psi_{nlm}(r,\theta,\varphi) = R_{nl}(r)Y_{lm}(\theta,\varphi)$ 来描述。在分子物理和量子化学里，大家习惯给这个单电子波函数起一个更亲切的名字，叫作\term{原子轨道}{Atomic Orbital, AO}。记住：\textbf{“轨道”二字是历史留下的叫法，它本质上是三维空间里的概率幅分布，绝不是一根细细的经典圆环！}
+
+\paragraph{$1s$ 轨道与“90\% 边界气球”（界面概念）}
+氢原子基态（$n=1, l=0, m=0$，$Z=1$）的波函数是最简单的球对称 $1s$ 轨道：
+\begin{equation}
+  \psi_{100}(r) = R_{10}(r)Y_{00} = \frac{1}{\sqrt{\pi \aB^3}}\,\ee^{-r/\aB},
+\end{equation}
+其中 $\aB \approx 0.0529\,\mathrm{nm}$ 是玻尔半径。在距核 $r$ 到 $r+\dd r$ 的薄球壳里找到电子的概率为
+\[
+  w(r)\dd r = \abs{\psi_{100}}^2 \cdot 4\pi r^2\dd r
+  = 4\left(\frac{r}{\aB}\right)^2\ee^{-2r/\aB}\dd\!\left(\frac{r}{\aB}\right).
+\]
+从公式看，电子云虽然越往外越淡，但理论上一直延伸到无穷远处都没有严格等于零的“硬外壳”。为了能在纸上给电子云画出一个直观的轮廓，物理学家想了个聪明的办法：画一个刚好能把电子 \textbf{90\% 出现概率}装进去的等概率面，称为\term{界面}{Boundary Surface}。把概率密度从半径 $r$ 积分到无穷远，可以算出电子跑到半径 $r$ 外面的概率：
+\begin{equation}
+  P(>r) = \int_r^\infty 4\frac{r'^2}{\aB^3}\ee^{-2r'/\aB}\dd r'
+        = \ee^{-2r/\aB}\left(1 + \frac{2r}{\aB} + \frac{2r^2}{\aB^2}\right).
+\end{equation}
+让这个外逃概率等于 $10\%$（也就是里面装了 $90\%$），用计算机解出 $r \approx 2.6\,\aB$。所以画起图来，$1s$ 和 $2s$ 轨道的界面都是圆滚滚的球面（区别只是 $2s$ 轨道在 $r = 2\aB$ 处藏着一个概率为零的同心球壳节面）。
+
+\paragraph{为什么化学书里的 $p$ 轨道是三个哑铃 $p_x, p_y, p_z$？}
+对于 $n=2, l=1$ 的 $2p$ 态，径向波函数是
+\begin{equation}
+  R_{21}(r) = \left(\frac{Z}{2\aB}\right)^{3/2}\frac{1}{\sqrt{3}}\,\frac{Zr}{\aB}\,\ee^{-Zr/(2\aB)},
+\end{equation}
+而角向波函数是第 25 章见过的球谐函数 $Y_{1,0}$ 与 $Y_{1,\pm 1}$：
+\begin{equation}
+  Y_{1,0} = \sqrt{\frac{3}{4\pi}}\cos\theta, \qquad
+  Y_{1,\pm 1} = \mp \sqrt{\frac{3}{8\pi}}\sin\theta\,\ee^{\pm\ii\varphi}.
+\end{equation}
+细心的同学马上会发现一个麻烦：$Y_{1,+1}$ 和 $Y_{1,-1}$ 里都带着虚数指数 $\ee^{\pm\ii\varphi}$，它们描述的是绕着 $z$ 轴转圈圈的复数概率流，在纸上根本没法画成朝某个固定方向伸出来的“化学键”！
+
+怎么办呢？别忘了，这三个 $2p$ 态的\textbf{能量一模一样}（严格简并），而薛定谔方程是线性的——把能量相同的几个解重新加加减减做线性组合，拼出来的新波函数\textbf{依然是同一能量的合法定态}！借助第~\ref{sec:00-1}~节的欧拉公式，三步就能把虚数消得干干净净，变出大家熟悉的哑铃形实轨道 $p_x, p_y, p_z$。
+
+\begin{stepbox}[一步步带你推导：把复数球谐函数“拼”成三个哑铃 $p_x, p_y, p_z$]
+先回想第~\ref{sec:00-1}~节的欧拉公式 $\ee^{\pm\ii\varphi} = \cos\varphi \pm \ii\sin\varphi$，以及球坐标到直角坐标的换算：
+\[
+  \frac{x}{r} = \sin\theta\cos\varphi, \qquad
+  \frac{y}{r} = \sin\theta\sin\varphi, \qquad
+  \frac{z}{r} = \cos\theta.
+\]
+观察 $Y_{1,1} = -\sqrt{\frac{3}{8\pi}}\sin\theta\,\ee^{+\ii\varphi}$ 和 $Y_{1,-1} = +\sqrt{\frac{3}{8\pi}}\sin\theta\,\ee^{-\ii\varphi}$：
+\begin{enumerate}
+  \item \textbf{两式相减，消掉 $\ii\sin\varphi$，留下 $\cos\varphi$}：
+  \begin{align*}
+    Y_{1,1} - Y_{1,-1}
+    &= -\sqrt{\frac{3}{8\pi}}\sin\theta\left(\ee^{\ii\varphi} + \ee^{-\ii\varphi}\right)
+     = -\sqrt{\frac{3}{8\pi}}\sin\theta\,(2\cos\varphi)
+     = -\sqrt{2}\sqrt{\frac{3}{4\pi}}\sin\theta\cos\varphi.
+  \end{align*}
+  两边除以 $-\sqrt{2}$（用来保持归一化！），就得到指向 $x$ 轴的角向函数：
+  \begin{equation}
+    -\frac{1}{\sqrt{2}}\left(Y_{1,1} - Y_{1,-1}\right)
+      = \sqrt{\frac{3}{4\pi}}\sin\theta\cos\varphi = \sqrt{\frac{3}{4\pi}}\,\frac{x}{r}.
+  \end{equation}
+  \item \textbf{两式相加，消掉 $\cos\varphi$，留下 $\ii\sin\varphi$}：
+  \begin{align*}
+    Y_{1,1} + Y_{1,-1}
+    &= -\sqrt{\frac{3}{8\pi}}\sin\theta\left(\ee^{\ii\varphi} - \ee^{-\ii\varphi}\right)
+     = -\sqrt{\frac{3}{8\pi}}\sin\theta\,(2\ii\sin\varphi)
+     = -\ii\sqrt{2}\sqrt{\frac{3}{4\pi}}\sin\theta\sin\varphi.
+  \end{align*}
+  两边乘以 $\dfrac{\ii}{\sqrt{2}}$（因为 $\ii\cdot(-\ii) = +1$），立刻消去虚数单位，得到指向 $y$ 轴的角向函数：
+  \begin{equation}
+    \frac{\ii}{\sqrt{2}}\left(Y_{1,1} + Y_{1,-1}\right)
+      = \sqrt{\frac{3}{4\pi}}\sin\theta\sin\varphi = \sqrt{\frac{3}{4\pi}}\,\frac{y}{r}.
+  \end{equation}
+  \item \textbf{$Y_{1,0}$ 本来就是实函数}，直接对应 $z$ 轴：
+  \begin{equation}
+    Y_{1,0} = \sqrt{\frac{3}{4\pi}}\cos\theta = \sqrt{\frac{3}{4\pi}}\,\frac{z}{r}.
+  \end{equation}
+\end{enumerate}
+分别乘上径向部分 $R_{21}(r)$，就得到了三个互相垂直、实实在在指向坐标轴的 $p$ 轨道：
+\begin{equation}
+  p_x = R_{21}(r)\sqrt{\frac{3}{4\pi}}\frac{x}{r}, \qquad
+  p_y = R_{21}(r)\sqrt{\frac{3}{4\pi}}\frac{y}{r}, \qquad
+  p_z = R_{21}(r)\sqrt{\frac{3}{4\pi}}\frac{z}{r}.
+\end{equation}
+\textbf{顺手查一下角动量性质}：因为 $p_x, p_y, p_z$ 全是用 $l=1$ 的态拼出来的，所以它们依然是总角动量平方 $\hat{L}^2$ 的本征态（本征值仍是 $l(l+1)\hbar^2 = 2\hbar^2$）；同时，既然 $p_z$ 对应 $m=0$（绕 $z$ 轴角动量 $\hat{L}_z p_z = 0$），把坐标系转一下就能明白：$p_x, p_y, p_z$ 分别是 $\hat{L}_x, \hat{L}_y, \hat{L}_z$ 取值为 $0$ 的本征态。
+\end{stepbox}
+
+拿氢原子 $2p_x$ 轨道（$Z=1$）在 $x\text{-}z$ 平面（$y=0$）里的概率密度来看一看：
+\begin{equation}
+  \left.w_{2x}\right|_{y=0} = \abs{p_x}^2_{y=0}
+  = \frac{1}{4\pi}\left(\frac{1}{2\aB}\right)^3\left(\frac{x}{\aB}\right)^2\ee^{-\sqrt{x^2+z^2}/\aB}.
+\end{equation}
+当 $x = 0$（也就是整个 $y\text{-}z$ 平面）时，概率密度严格等于零——这片“电子绝迹面”称为\term{节面}{Nodal Plane}。节面左右两侧各鼓出一个纺锤形（哑铃形）大瓣：右侧 $x>0$ 那一瓣波函数 $\psi > 0$，左侧 $x<0$ 那一瓣波函数 $\psi < 0$。
+
+\begin{pitfallbox}[新手最容易踩的坑：轨道波瓣上的“$+$”和“$-$”绝对不是正负电荷！]
+在课本和课件的轨道插图里，大家常看到哑铃两头分别标着“$+$”和“$-$”。千万别误会！\textbf{电子永远带负电荷 $-e$，找到电子的概率密度 $\abs{\psi}^2$ 也永远是非负数}；图里的“$+$”和“$-$”只是波函数 $\psi$ 自身的\textbf{代数正负号}（就像水波的波峰和波谷，彼此相位差 $\pi$）。
+
+那为什么非要标出正负号呢？因为当两个原子的电子波凑到一起时，\textbf{同号（$+$ 碰 $+$ 或 $-$ 碰 $-$）叠加叫相长干涉}，两核之间的电子云变浓，才能粘成共价键；\textbf{异号（$+$ 碰 $-$）叠加叫相消干涉}，两核中间被抵消出一道空白节面，不仅粘不住，反而会互相排斥！
+\end{pitfallbox}
+
+\subsection{轨道杂化的物理机制与 \texorpdfstring{$sp, sp^2, sp^3$}{sp, sp2, sp3} 杂化}
+
+现在来看一个当年让化学家和物理学家抓破头皮的经典谜题：碳原子的基态电子排布是 $1s^2 2s^2 2p^2$，外层只有 \textbf{2 个}未配对的 $2p$ 电子，按理说碳原子顶多像氧原子造水分子（\ce{H2O}）那样，伸出两只互相垂直的手去拉两个氢原子（形成 \ce{CH2}）。可现实中，最常见、最稳定的甲烷分子（\ce{CH4}）不仅拉了 \textbf{4 个}氢原子，而且这 4 根 \ce{C-H} 键\textbf{长度一模一样、强度完全相同}，在三维空间里均匀撑开成一个完美的正四面体！
+
+碳原子是怎么把“1 个圆球 $2s$ + 3 个哑铃 $2p$”变成 4 只完全平等、方向极强的“大手”的？1931 年，大科学家鲍林（L.\ Pauling）提出了绝妙的\term{轨道杂化}{Orbital Hybridization}理论。
+
+\begin{analogybox}[大白话理解：轨道杂化 = 把圆房和哑铃房打通，重新隔断成对称等价套房！]
+想象碳原子准备接待外来的氢原子，它手里原本有 1 间圆滚滚的 $2s$ 房间和几间细长的哑铃形 $2p$ 房间，户型参差不齐，朝向也别扭。于是碳原子做了一笔极其划算的“装修改造”：
+\begin{enumerate}
+  \item \textbf{先垫一点启动费}：先把 $2s$ 里的一对电子拆开，花大约 $4.2\,\mathrm{eV}$ 的能量把其中一个电子搬到空的 $2p$ 轨道上去，变成 $1s^2 2s^1 2p^3$，一下子凑齐 4 个单身价电子。别心疼这 $4.2\,\mathrm{eV}$——多拉 2 个氢原子成键能一下子赚回大约 $2\times 4.3 \approx 8.6\,\mathrm{eV}$ 的结合能，净赚一大笔！
+  \item \textbf{打通墙面、重新隔断}：把参与成键的 $2s$ 轨道和若干个 $2p$ 轨道线性混合（“打通重新隔断”），装修成几间\textbf{户型完全等价、而且朝向最宽敞、彼此离得最远}的新套房——这就是\term{杂化轨道}{Hybrid Orbital}！
+  \begin{itemize}
+    \item \textbf{1 间 $s$ + 1 间 $p$ 打通 $\to$ 2 间 $sp$ 房}：背靠背朝反方向伸开最宽敞，夹角正好 \textbf{$180^\circ$}（如乙炔 \ce{C2H2}）；
+    \item \textbf{1 间 $s$ + 2 间 $p$ 打通 $\to$ 3 间 $sp^2$ 房}：在平面里三等分最宽敞，夹角正好 \textbf{$120^\circ$}（如乙烯 \ce{C2H4}、苯、石墨烯）；
+    \item \textbf{1 间 $s$ + 3 间 $p$ 打通 $\to$ 4 间 $sp^3$ 房}：在三维空间里朝正四面体四个顶点伸开最宽敞，夹角正好 \textbf{$109.5^\circ$}（如甲烷 \ce{CH4}、金刚石）！
+  \end{itemize}
+\end{enumerate}
+\textbf{顺带记住一个小考点}：因为杂化轨道把角量子数 $l=0$（$s$）和 $l=1$（$p$）的波函数混在了一起，所以杂化轨道中的电子\textbf{不再具有确定的轨道角动量大小 $\hat{L}^2$}（不是孤立原子的能量本征态，而是分子环境里成键最稳的最佳组合）。
+\end{analogybox}
+
+下面我们逐一看看碳原子的这三种杂化轨道长什么样：
+
+\paragraph{1.\ $sp$ 杂化（直线型，$180^\circ$）}
+把 $2s$ 和 $2p_x$ 等比例一加一减（以 $Z=1$ 类氢轨道为例）：
+\begin{align}
+  \psi_{sp,\pm} = \frac{1}{\sqrt{2}}\left(\psi_{2s} \pm \psi_{2p_x}\right)
+  &= \frac{1}{\sqrt{2}}\left(\frac{1}{2\aB}\right)^{3/2}\frac{1}{\sqrt{4\pi}}
+     \left(2 - \frac{r}{\aB} \pm \frac{x}{\aB}\right)\ee^{-r/(2\aB)}.
+  \label{eq:sp-hybrid}
+\end{align}
+为什么这一加一减就变出了极强的方向性？看括号里的数就知道：以 $\psi_{sp,+}$ 为例（按化学常用约定取外层波瓣为正，即记 $s = -\psi_{200}$），在 $x>0$ 那一侧，$s$ 轨道和 $p_x$ 轨道\textbf{同号相长}，堆出一个又大又胖、直指 $+x$ 方向的主瓣；在 $x<0$ 另一侧，两者\textbf{异号相消}，只剩下一个小小的副瓣。在 $x\text{-}z$ 平面（$y=0,\; r=\sqrt{x^2+z^2}$）上，波函数为零的节线满足 $2 - r/\aB + x/\aB = 0$，即 $r = 2\aB + x$，两边平方化简就是一条抛物线：
+\begin{equation}
+  z^2 - 4\aB x - 4\aB^2 = 0.
+\end{equation}
+同理，$\psi_{sp,-}$ 的大主瓣直指 $-x$ 方向，两条 $sp$ 轨道呈\textbf{直线型，夹角 $180^\circ$}；与此同时，没参与杂化的 $2p_y$ 和 $2p_z$ 轨道原封不动地留着。在乙炔（\ce{H-C#C-H}）分子中，每个碳用两个 $sp$ 大主瓣头碰头连成两个 $\sigma$ 键（一个连 \ce{H}、一个连另一个 \ce{C}），剩下的 $2p_y, 2p_z$ 各自肩并肩重叠成两个互相垂直的 $\pi$ 键，组成了\textbf{“$1\sigma + 2\pi$”碳碳三键}。
+
+\paragraph{2.\ $sp^2$ 杂化（平面正三角形，$120^\circ$）}
+把 $2s$ 和平面内的 $2p_x, 2p_y$ 打通混合，留下垂直于平面的 $2p_z$ 轨道不动（记作 $sp^2 + p$）。取外层为正的符号约定 $s = -\psi_{200}$，三条归一且两两正交的 $sp^2$ 杂化轨道是：
+\begin{equation}
+  \left\{
+  \begin{aligned}
+    \psi_1 &= \frac{1}{\sqrt{3}}\left(s + \sqrt{2}\,p_x\right), \\
+    \psi_2 &= \frac{1}{\sqrt{3}}\left(s - \frac{1}{\sqrt{2}}\,p_x + \sqrt{\frac{3}{2}}\,p_y\right), \\
+    \psi_3 &= \frac{1}{\sqrt{3}}\left(s - \frac{1}{\sqrt{2}}\,p_x - \sqrt{\frac{3}{2}}\,p_y\right).
+  \end{aligned}
+  \right.
+  \label{eq:sp2-hybrid}
+\end{equation}
+\footnote{温馨勘误：26 秋部分课件里把 $\psi_2, \psi_3$ 的 $p_y$ 项误印成了同一个正号；必须一正一负才能满足正交性 $\braket{\psi_2}{\psi_3} = \frac{1}{3}(1 + \frac{1}{2} - \frac{3}{2}) = 0$。}
+看看三条轨道中 $p$ 成分的单位方向矢量：
+\[
+  \uv{u}_1 = (1,0), \qquad
+  \uv{u}_2 = \left(-\frac{1}{2}, \frac{\sqrt{3}}{2}\right), \qquad
+  \uv{u}_3 = \left(-\frac{1}{2}, -\frac{\sqrt{3}}{2}\right).
+\]
+任挑两个做点积都是 $-1/2$，说明夹角严格等于 $\arccos(-1/2) = 120^\circ$！在乙烯（\ce{C2H4}）中，每个碳靠 3 条 $sp^2$ 轨道在平面内连成 3 根 $\sigma$ 键（两个 \ce{C-H}、一个 \ce{C-C}），两个垂直平面的 $2p_z$ 轨道肩并肩搭成一根 $\pi$ 键，构成\textbf{“$1\sigma + 1\pi$”双键}（所以乙烯分子不能绕着双键自由拧转）。在苯环（\ce{C6H6}）和石墨烯里，所有碳原子全是 $sp^2$ 杂化，垂直的 $2p_z$ 电子连成一片，形成畅通无阻的离域大 $\pi$ 键。
+
+\paragraph{3.\ $sp^3$ 杂化（正四面体，$109.47^\circ$）}
+当 $2s$ 与全部三个 $2p_x, 2p_y, 2p_z$ 等权混合，就变出四条完全等价的正四面体轨道。很多人高中只死背过“$109^\circ 28'$”，其实用大一最基础的向量点积，三行就能亲手把它算出来！
+
+\begin{stepbox}[一步步带你推导：$sp^3$ 杂化波函数与正四面体键角 $109.47^\circ$]
+仍取外层波瓣为正的 $s = -\psi_{200}$ 约定，构造四条等权线性组合：
+\begin{equation}
+  \left\{
+  \begin{aligned}
+    \psi_1 &= \frac{1}{2}\left(s + p_x + p_y + p_z\right), \qquad &
+    \psi_2 &= \frac{1}{2}\left(s + p_x - p_y - p_z\right), \\
+    \psi_3 &= \frac{1}{2}\left(s - p_x + p_y - p_z\right), \qquad &
+    \psi_4 &= \frac{1}{2}\left(s - p_x - p_y + p_z\right).
+  \end{aligned}
+  \right.
+  \label{eq:sp3-hybrid}
+\end{equation}
+\textbf{第一步：检查它们是不是“合格的等价轨道”（归一且两两正交）}。\\
+原本的 $s, p_x, p_y, p_z$ 各自长度为 1 且互相垂直（$\braket{s}{s}=\braket{p_i}{p_i}=1$，不同轨道内积为 $0$），于是：
+\begin{itemize}
+  \item 自己和自己做内积：$\braket{\psi_a}{\psi_a} = \left(\frac{1}{2}\right)^2(1 + 1 + 1 + 1) = \frac{4}{4} = 1$（已归一化！）；
+  \item 任取两条不同的轨道（比如 $\psi_1$ 和 $\psi_2$）做内积，对应项系数相乘再相加：
+  \begin{align*}
+    \braket{\psi_1}{\psi_2}
+    &= \frac{1}{4}\bigl[1\cdot 1 + 1\cdot 1 + 1\cdot(-1) + 1\cdot(-1)\bigr] \\
+    &= \frac{1 + 1 - 1 - 1}{4} = 0 \qquad (\text{严格正交}).
+  \end{align*}
+\end{itemize}
+
+\textbf{第二步：三行向量点积算出键角}。\\
+因为 $s$ 轨道在所有方向一视同仁（是个圆球），所以杂化轨道的胖主瓣到底指向哪个方向，完全由 $p_x, p_y, p_z$ 的组合决定！回想 $p_x \propto \frac{x}{r},\; p_y \propto \frac{y}{r},\; p_z \propto \frac{z}{r}$，拿 $\psi_1$ 来说：
+\[
+  p_x + p_y + p_z \propto \frac{x + y + z}{r} = \sqrt{3}\,\left(\uv{r}\cdot\uv{n}_1\right),
+\]
+其中 $\uv{r} = \left(\frac{x}{r}, \frac{y}{r}, \frac{z}{r}\right)$ 是空间方向单位矢量，而四条轨道主瓣的单位方向矢量恰好指向一个正方体四个互不相邻的顶点：
+\begin{equation}
+  \uv{n}_1 = \frac{(1,1,1)}{\sqrt{3}}, \quad
+  \uv{n}_2 = \frac{(1,-1,-1)}{\sqrt{3}}, \quad
+  \uv{n}_3 = \frac{(-1,1,-1)}{\sqrt{3}}, \quad
+  \uv{n}_4 = \frac{(-1,-1,1)}{\sqrt{3}}.
+\end{equation}
+回想向量点积公式：两个单位矢量的点积就是它们夹角的余弦 $\cos\theta = \uv{n}_1 \cdot \uv{n}_2$！把分量对应相乘再相加：
+\begin{equation}
+  \cos\theta = \uv{n}_1 \cdot \uv{n}_2
+             = \frac{1\cdot 1 + 1\cdot(-1) + 1\cdot(-1)}{\sqrt{3}\cdot\sqrt{3}}
+             = \frac{1 - 1 - 1}{3} = -\frac{1}{3}.
+\end{equation}
+按一下计算器的反余弦键，著名的正四面体中心键角立刻跳出来：
+\begin{equation}
+  \theta = \arccos\!\left(-\frac{1}{3}\right) \approx 109.47^\circ \approx 109^\circ 28'.
+\end{equation}
+甲烷（\ce{CH4}）分子和坚硬无比的金刚石三维晶体，都精准长着这副正四面体骨架！
+\end{stepbox}
+
+图~\ref{fig:26-hybrid} 把碳原子的 $sp$、$sp^2$、$sp^3$ 三种杂化构型放在一起，一眼就能分清它们的长相和代表分子。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.96, >=Stealth]
+  % 定义绘制单个杂化轨道主瓣+小副瓣的宏：\hybridlobe{x0}{y0}{angle}{len}{width}{fillcol}{drawcol}
+  \newcommand{\hybridlobe}[7]{%
+    \begin{scope}[shift={(#1,#2)}, rotate=#3]
+      % 小副瓣 (-)
+      \fill[crimson!12, draw=crimson!65, line width=0.55pt]
+        (0,0) .. controls (-0.18*#4, 0.22*#5) and (-0.34*#4, 0.14*#5) .. (-0.34*#4, 0)
+              .. controls (-0.34*#4, -0.14*#5) and (-0.18*#4, -0.22*#5) .. (0,0);
+      % 大主瓣 (+)
+      \fill[#6, draw=#7, line width=0.9pt]
+        (0,0) .. controls (0.35*#4, 0.56*#5) and (1.02*#4, 0.50*#5) .. (#4, 0)
+              .. controls (1.02*#4, -0.50*#5) and (0.35*#4, -0.56*#5) .. (0,0);
+    \end{scope}
+  }
+
+  % ================= Panel (a): sp 杂化 =================
+  \begin{scope}[shift={(0,0)}]
+    \draw[dashed, slate!45, line width=0.6pt] (0,-1.55) -- (0,1.55);
+    \draw[dashed, slate!45, line width=0.6pt] (-2.1,0) -- (2.1,0);
+    \hybridlobe{0}{0}{0}{1.75}{0.88}{ink!22}{ink}
+    \hybridlobe{0}{0}{180}{1.75}{0.88}{ink!22}{ink}
+    \node[font=\footnotesize\bfseries, text=ink] at (1.15,0) {$+$};
+    \node[font=\footnotesize\bfseries, text=ink] at (-1.15,0) {$+$};
+    \fill[ink] (0,0) circle (3.2pt);
+    \draw[<->, amber, line width=0.9pt] (0.95,0.62) arc[start angle=33, end angle=147, radius=1.13];
+    \node[font=\footnotesize\bfseries, text=amber] at (0,1.35) {$180^\circ$};
+    \node[font=\scriptsize, text=slate, align=center] at (0,-1.85) {未杂化：$2p_y,\;2p_z$（形成 $2\pi$）};
+    \node[font=\small\sffamily\bfseries, text=ink] at (0,-2.45) {(a) $sp$ 杂化（直线型）};
+    \node[font=\footnotesize, text=slate] at (0,-2.90) {代表：\ce{C2H2}（$1\sigma+2\pi$）};
+  \end{scope}
+
+  % ================= Panel (b): sp^2 杂化 =================
+  \begin{scope}[shift={(5.4,0)}]
+    \fill[bgice, draw=linegray, line width=0.6pt]
+      (-2.05,-0.55) -- (1.45,-0.95) -- (2.15,0.55) -- (-1.35,0.95) -- cycle;
+    \fill[amber!18, draw=amber, line width=0.8pt]
+      (0,0) .. controls (0.48,-0.55) and (0.42,-1.55) .. (0,-1.65)
+            .. controls (-0.42,-1.55) and (-0.48,-0.55) .. (0,0);
+    \node[font=\footnotesize\bfseries, text=amber!85!black] at (0,-1.18) {$-$};
+    \hybridlobe{0}{0}{-10}{1.62}{0.76}{tealaccent!26}{tealaccent}
+    \hybridlobe{0}{0}{142}{1.48}{0.68}{tealaccent!26}{tealaccent}
+    \hybridlobe{0}{0}{-138}{1.52}{0.72}{tealaccent!26}{tealaccent}
+    \node[font=\scriptsize\bfseries, text=tealaccent!90!black] at (1.08,-0.19) {$+$};
+    \node[font=\scriptsize\bfseries, text=tealaccent!90!black] at (-0.84,0.65) {$+$};
+    \node[font=\scriptsize\bfseries, text=tealaccent!90!black] at (-0.82,-0.74) {$+$};
+    \fill[amber!30, draw=amber, line width=0.9pt]
+      (0,0) .. controls (0.48,0.55) and (0.42,1.55) .. (0,1.65)
+            .. controls (-0.42,1.55) and (-0.48,0.55) .. (0,0);
+    \node[font=\footnotesize\bfseries, text=amber!85!black] at (0,1.15) {$+$};
+    \node[font=\scriptsize\sffamily\bfseries, text=amber!90!black, anchor=west] at (0.35,1.45) {未杂化 $2p_z$};
+    \fill[ink] (0,0) circle (3.2pt);
+    \draw[<->, crimson, line width=0.85pt] (0.65,-0.52) arc[start angle=-38, end angle=-120, radius=0.82];
+    \node[font=\footnotesize\bfseries, text=crimson] at (0.78,-1.08) {$120^\circ$};
+    \node[font=\small\sffamily\bfseries, text=ink] at (0,-2.45) {(b) $sp^2$ 杂化（平面三角形）};
+    \node[font=\footnotesize, text=slate] at (0,-2.90) {代表：\ce{C2H4}、苯、石墨烯};
+  \end{scope}
+
+  % ================= Panel (c): sp^3 杂化 =================
+  \begin{scope}[shift={(11.0,0)}]
+    \coordinate (T1) at (0, 1.62);
+    \coordinate (T2) at (1.32, -0.24);
+    \coordinate (T3) at (-1.45, -0.36);
+    \coordinate (T4) at (0.28, -1.16);
+    \draw[dashed, slate!45, line width=0.65pt] (T2) -- (T3);
+    \hybridlobe{0}{0}{-10.3}{1.34}{0.68}{inklight!18}{inklight!75}
+    \draw[dashed, slate!55, line width=0.65pt]
+      (T1) -- (T2) -- (T4) -- (T3) -- (T1) -- (T4);
+    \hybridlobe{0}{0}{90}{1.62}{0.76}{ink!24}{ink}
+    \hybridlobe{0}{0}{-166}{1.49}{0.74}{ink!24}{ink}
+    \hybridlobe{0}{0}{-76.4}{1.20}{0.74}{ink!30}{ink}
+    \node[font=\scriptsize\bfseries, text=ink] at (0,1.08) {$+$};
+    \node[font=\scriptsize\bfseries, text=ink] at (-0.98,-0.24) {$+$};
+    \node[font=\scriptsize\bfseries, text=ink] at (0.19,-0.78) {$+$};
+    \node[font=\scriptsize\bfseries, text=inklight] at (0.88,-0.16) {$+$};
+    \fill[ink] (0,0) circle (3.2pt);
+    \draw[<->, amber, line width=0.9pt] (0,0.86) arc[start angle=90, end angle=194, radius=0.86];
+    \node[font=\footnotesize\bfseries, text=amber, anchor=east] at (-0.72,0.88) {$109.5^\circ$};
+    \node[font=\small\sffamily\bfseries, text=ink] at (0,-2.45) {(c) $sp^3$ 杂化（正四面体）};
+    \node[font=\footnotesize, text=slate] at (0,-2.90) {代表：\ce{CH4}、金刚石};
+  \end{scope}
+\end{tikzpicture}
+\caption{碳原子的三种典型轨道杂化构型：(a) $sp$ 直线型（$180^\circ$）；(b) $sp^2$ 平面正三角形（$120^\circ$），外加垂直于平面的未杂化 $2p_z$ 轨道；(c) $sp^3$ 正四面体型（$109.47^\circ$）。每条杂化轨道都是一头胖主瓣（$+$）、一头小副瓣（$-$）。}
+\label{fig:26-hybrid}
+\end{figure}
+
+\begin{analogybox}[大白话理解：为什么 \ce{CH4}、\ce{NH3}、\ce{H2O} 的键角越挤越小（$109.5^\circ \to 107.3^\circ \to 104.5^\circ$）？]
+教材和 26 秋课件给出了两种互相补充的直觉视角，都非常有趣：
+\begin{enumerate}
+  \item \textbf{“胖乘客占座”视角（杂化 + 孤对电子排斥）}：\ce{CH4}、\ce{NH3}、\ce{H2O} 的中心原子外层都是 4 对电子，大致都按 $sp^3$ 正四面体排座。但是，没去拉氢原子的\term{孤对电子}{Lone Pair}只受中心单核束缚，不像成键电子那样被两头的原子核拉得细细长长，所以孤对电子云长得又矮又胖、格外占地方！排斥力从大到小依次是：
+  \[
+    \text{孤对--孤对} \;>\; \text{孤对--成键对} \;>\; \text{成键对--成键对}.
+  \]
+  \ce{CH4} 没有“胖乘客”，四个键严丝合缝保持 $109.5^\circ$；\ce{NH3} 挤进 1 对孤对电子，把三根 \ce{N-H} 键压扁到 $107.3^\circ$；\ce{H2O} 挤进 2 对孤对电子，把两根 \ce{O-H} 键进一步压到 $104.5^\circ$！
+  \item \textbf{“纯 $p$ 轨道 + 氢核互推”视角（教材对照）}：如果不搞杂化，直接拿互相垂直的纯 $p$ 轨道去拉氢原子，初始夹角应该是 $90^\circ$；然后带正电的氢核彼此嫌弃互相推开，把角度撑大到 $104.5^\circ$（\ce{H2O}）和 $107.3^\circ$（\ce{NH3}）。有趣的是，同族更胖的 \ce{H2S} 和 \ce{H2Se} 键角测出来几乎就是 $92.3^\circ$——因为 \ce{S}、\ce{Se} 块头大、两个氢核离得远推不太动，杂化倾向又弱，此时纯 $p$ 轨道 $90^\circ$ 图像反而更贴近真相！
+\end{enumerate}
+\end{analogybox}
+
+% ============================================================================
+\section{分子轨道与共价键}
+\label{sec:26-2}
+% ============================================================================
+
+\subsection{波恩--奥本海默近似与 \texorpdfstring{$\mathrm{H}_2^+$}{H2+} 的 LCAO 方法}
+
+一个分子里既有笨重的带正电原子核，又有轻盈的带负电电子，所有粒子都在互相拉扯，如果同时求解所有粒子的薛定谔方程，连超级计算机都吃不消。好在自然界给物理学家开了一扇大后门：哪怕是最轻的氢原子核（单个质子），质量也是电子的 \textbf{1836 倍}（$M_N / \me \ge 1836$）！
+
+用大白话讲，这就像\textbf{“大象和蚊子”的关系}：笨重的原子核（大象）慢吞吞才挪出一小步，轻快飞舞的电子（蚊子）早就绕着两颗核飞完几千圈、瞬间调整好队形了！据此，波恩和奥本海默在 1927 年提出了分子物理的基石——\term{波恩--奥本海默近似}{Born--Oppenheimer Approximation}（绝热近似），把复杂问题漂亮地拆成两步走：
+\begin{enumerate}
+  \item 先把原子核钉死在核间距 $R$ 处不动，只算电子在这个静止双核电场里的能量本征值 $E_{\mathrm{elec}}(R)$；
+  \item 再把电子能量加上两颗正电核之间的库仑排斥能 $V_{\mathrm{NN}}(R)$，拼出一条随间距 $R$ 变化的\term{有效势能曲线}{Potential Energy Curve} $U(R) = E_{\mathrm{elec}}(R) + V_{\mathrm{NN}}(R)$，后面研究原子核怎么振动、转动（第~\ref{sec:26-4}~节），只管盯着这条势能曲线看就行了！
+\end{enumerate}
+
+\paragraph{从宇宙最简单的分子离子 $\mathrm{H}_2^+$ 看共价键本质}
+\ce{H2+} 里只有两颗质子（$A, B$，相距 $R$）和 \textbf{1 个孤零零的电子}，连电子间的排斥都没有，堪称解剖共价键的最佳“标本”！系统势能是三项库仑势之和：
+\begin{equation}
+  V(\vb{r}; R) = \frac{e^2}{4\pi\varepsilon_0}\left(-\frac{1}{r_A} - \frac{1}{r_B} + \frac{1}{R}\right).
+\end{equation}
+两颗质子离得很远时，电子要么待在核 $A$ 的 $1s$ 轨道 $\psi_A = \psi_{1s}(\vb{r}_A)$，要么待在核 $B$ 的 $1s$ 轨道 $\psi_B = \psi_{1s}(\vb{r}_B)$。两颗质子靠近后，电子不再偏心，归双核共有。按照\term{原子轨道线性组合}{Linear Combination of Atomic Orbitals, LCAO}方法，由左右对称性直接拼出两条\term{分子轨道}{Molecular Orbital, MO}：
+\begin{align}
+  \psi_+ &= C_+(\psi_A + \psi_B) \qquad (\text{同相叠加，偶宇称，成键轨道 }\sigma_g 1s), \nonumber\\
+  \psi_- &= C_-(\psi_A - \psi_B) \qquad (\text{反相叠加，奇宇称，反键轨道 }\sigma_u^* 1s),
+  \label{eq:h2plus-lcao}
+\end{align}
+其中归一化系数为 $C_\pm = [2(1 \pm S)]^{-1/2}$，$S = \int \psi_A^*\psi_B\dd^3 r > 0$ 衡量两团原子轨道重叠了多少（称为\term{重叠积分}{Overlap Integral}）。把波函数取模平方，看看电子的概率云长什么样：
+\begin{equation}
+  \abs{\psi_\pm(\vb{r})}^2 = \frac{1}{2(1 \pm S)}\left(\abs{\psi_A}^2 + \abs{\psi_B}^2 \pm 2\psi_A\psi_B\right).
+\end{equation}
+注意末尾多出来的交叉干涉项 $\pm 2\psi_A\psi_B$——共价键能不能粘牢，全由这个正负号决定！
+
+\begin{analogybox}[大白话理解：成键态 vs 反键态——核间“电子胶水”还是“空心断层”？]
+两颗带正电的质子天生互相排斥，想把它们粘在一起，全靠中间夹着的负电电子：
+\begin{itemize}
+  \item \textbf{同相叠加 $\psi_+ \propto \psi_A + \psi_B$（\term{成键轨道}{Bonding Orbital}）}：交叉项 $+2\psi_A\psi_B > 0$，就像在两颗质子之间\textbf{疯狂堆满带负电的“电子胶水”}！这团胶水一边同时拽住左右两颗正电核、遮挡住它们之间的斥力，一边还让电子活动地盘翻倍变宽——回想第~\ref{sec:00-4}~节的吉他弦和不确定关系，地盘 $\Delta x$ 变大，电子波长变长、动量与\textbf{动能跟着大幅降低}！能量出现稳定的凹槽，分子牢牢粘在一起。
+  \item \textbf{反相叠加 $\psi_- \propto \psi_A - \psi_B$（\term{反键轨道}{Antibonding Orbital}）}：交叉项 $-2\psi_A\psi_B < 0$，两核正中央的中垂面上波函数完全抵消为零，硬生生切出一道\textbf{“节面空洞”}！电子被挤到两核外侧，两颗正电质子赤裸裸面对面互相猛推，同时波函数在节面处急剧拐弯抬高了电子动能，结果全程互相排斥，根本成不了键！
+\end{itemize}
+\end{analogybox}
+
+不用去硬算复杂的三维变分积分，我们只需看一看“把两颗核拉到无穷远”和“把两颗核压到零距离”这两个极端，就能像开了透视眼一样看懂 $\mathrm{H}_2^+$ 势能曲线的完整形状！
+
+\begin{stepbox}[一步步带你推导：靠“一远一近”两个极限，看穿 $\mathrm{H}_2^+$ 势能曲线]
+我们来追踪电子能量 $E_\pm(R)$ 和质子排斥能 $V_p(R) = \dfrac{e^2}{4\pi\varepsilon_0 R}$ 如何联手决定总势能 $U_\pm(R) = E_\pm(R) + V_p(R)$（这是 26 秋课件的经典亮点）：
+\begin{enumerate}
+  \item \textbf{拉到无穷远（$R \to \infty$，分离原子极限）}：一颗远在天边的裸质子管不着这边的氢原子，所以不管对称态还是反对称态，电子能量全等于基态氢原子能量：
+  \[
+    E_+(\infty) = E_-(\infty) = -13.6\,\mathrm{eV}.
+  \]
+  \item \textbf{压到零距离（$R \to 0$，联合原子极限）}：两颗质子合成了一颗带 $Z=2$ 个正电荷的氦核，整个系统变成类氢离子 $\mathrm{He}^+$（回想第 22/25 章能级公式 $E_n = -13.6\cdot\frac{Z^2}{n^2}\,\mathrm{eV}$）：
+  \begin{itemize}
+    \item \textbf{成键态 $\psi_+$} 中间没有节面，随着两核靠拢平滑变成 $\mathrm{He}^+$ 没有节面的最低态 $1s$（$n=1, Z=2$），电子能量一路猛跌到：
+    \[
+      E_+(0) = -13.6 \times \frac{2^2}{1^2} = -54.4\,\mathrm{eV};
+    \]
+    \item \textbf{反键态 $\psi_-$} 中央始终有一道对称性保护的节面，两核合拢后这道节面也不能凭空消失，所以它能落脚的最低 $\mathrm{He}^+$ 态是带一个节面的 $2p$ 态（$n=2, Z=2$），电子能量竟然和无穷远处一模一样：
+    \[
+      E_-(0) = -13.6 \times \frac{2^2}{2^2} = -13.6\,\mathrm{eV}.
+    \]
+  \end{itemize}
+  \item \textbf{加上永远为正的质子斥力 $V_p(R) = \dfrac{e^2}{4\pi\varepsilon_0 R} > 0$}：
+  \begin{itemize}
+    \item 对成键态 $\psi_+$：在中等距离，电子能量从 $-13.6\,\mathrm{eV}$ 往 $-54.4\,\mathrm{eV}$ 的猛跌轻松压倒了质子斥力，总能量往下掉；但靠得太近时（$R \to 0$），$V_p \propto 1/R$ 飙升到 $+\infty$ 重新胜出！一降一升之间，必然在平衡距离 $R_0 = 0.106\,\mathrm{nm} \approx 2\aB$ 处挖出一个最低能谷 $E_{\min} = -16.3\,\mathrm{eV}$，势阱深度（结合能）为
+    \begin{equation}
+      D_e \approx E(\infty) - E_{\min} = (-13.6) - (-16.3) = 2.7\,\mathrm{eV}
+      \quad (\text{精确基态解离能 } D_0 = 2.65\,\mathrm{eV}).
+    \end{equation}
+    \item 对反键态 $\psi_-$：电子能量两头都是 $-13.6\,\mathrm{eV}$、根本降不下来，再叠上永远为正的质子斥力 $V_p(R)$，总能量全程高于 $-13.6\,\mathrm{eV}$，是一条单调排斥的滑梯，绝不可能成键！
+  \end{itemize}
+\end{enumerate}
+\end{stepbox}
+
+图~\ref{fig:26-h2plus} 画出了 $\mathrm{H}_2^+$ 的成键势阱与反键排斥曲线，右边对照给出了核间“电子胶水”与“空心节面”的直观电子云画面。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % ================= 左侧：PGFPlots 势能曲线 =================
+  \begin{axis}[
+    physplot,
+    width=8.6cm,
+    height=6.5cm,
+    xlabel={核间距 $R\;(\mathrm{nm})$},
+    ylabel={相对能量 $U(R) - E_{\mathrm{H}(1s)}\;(\mathrm{eV})$},
+    xmin=0.02, xmax=0.36,
+    ymin=-4.5, ymax=8.0,
+    xtick={0.05,0.10,0.15,0.20,0.25,0.30,0.35},
+    ytick={-4,-2,0,2,4,6,8},
+    clip=true,
+  ]
+    % 渐近线 y=0 (E = -13.6 eV)
+    \addplot[dashed, slate, line width=0.8pt, domain=0.02:0.36, samples=2] {0};
+
+    % 成键态 Morse 势能曲线: R0 = 0.106 nm, De = 2.7 eV
+    \addplot[tealaccent, line width=1.6pt, domain=0.032:0.36, samples=140]
+      {2.7*((1 - exp(-14.0*(x - 0.106)))^2 - 1)};
+
+    % 反键态排斥势能曲线
+    \addplot[crimson, line width=1.6pt, dashed, domain=0.072:0.36, samples=120]
+      {5.2*exp(-13.0*(x - 0.106))};
+
+    % 平衡点标记 (R0, -De)
+    \addplot[only marks, mark=*, mark size=2.4pt, tealaccent] coordinates {(0.106, -2.7)};
+    \draw[dotted, ink, line width=0.9pt] (axis cs:0.106, -4.5) -- (axis cs:0.106, 0);
+
+    % 标注 D_e 双箭头
+    \draw[dotted, amber, line width=0.8pt] (axis cs:0.106, -2.7) -- (axis cs:0.295, -2.7);
+    \draw[<->, amber, line width=1pt] (axis cs:0.285, 0) -- (axis cs:0.285, -2.7);
+    \node[font=\footnotesize\bfseries, text=amber, anchor=east] at (axis cs:0.278, -1.85) {$D_e \approx 2.7\,\mathrm{eV}$};
+
+    % 标注 R_0 与成键态标签
+    \node[font=\scriptsize\bfseries, text=ink, anchor=east] at (axis cs:0.101, -3.65) {$R_0 \approx 2\aB$};
+    \node[font=\footnotesize\sffamily\bfseries, text=tealaccent, anchor=west] at (axis cs:0.116, -3.65) {成键态 $\sigma_g 1s$（$0.106\,\mathrm{nm}$）};
+
+    % 反键态与渐近线文字标签
+    \node[font=\footnotesize\sffamily\bfseries, text=crimson, anchor=west] at (axis cs:0.135, 5.4) {反键态 $\sigma_u^* 1s$（纯排斥）};
+    \node[font=\scriptsize, text=slate, anchor=east] (einf) at (axis cs:0.352, 2.0) {$E(\infty) = -13.6\,\mathrm{eV}$};
+    \draw[->, slate, line width=0.65pt] (einf.south) -- (axis cs:0.32, 0.12);
+  \end{axis}
+
+  % ================= 右侧上：反键态电子云 =================
+  \begin{scope}[shift={(7.95, 2.68)}]
+    \draw[rounded corners=4pt, draw=crimson!45, fill=bgpitfall!45, line width=0.65pt]
+      (0,0) rectangle (5.2, 2.30);
+    \node[font=\footnotesize\sffamily\bfseries, text=crimson] at (2.6, 2.02) {反键轨道 $\sigma_u^* \propto \psi_A - \psi_B$};
+    \fill[crimson!22, draw=crimson, line width=0.8pt]
+      (1.45, 1.05) ellipse (0.72 and 0.43);
+    \fill[crimson!12, draw=crimson, dashed, line width=0.8pt]
+      (3.75, 1.05) ellipse (0.72 and 0.43);
+    \draw[dashed, crimson!90!black, line width=0.95pt] (2.6, 0.44) -- (2.6, 1.68);
+    \fill[ink] (1.65, 1.05) circle (2.6pt);
+    \fill[ink] (3.55, 1.05) circle (2.6pt);
+    \node[font=\tiny\bfseries, text=white] at (1.65, 1.05) {$+$};
+    \node[font=\tiny\bfseries, text=white] at (3.55, 1.05) {$+$};
+    \node[font=\scriptsize\bfseries, text=crimson] at (1.05, 1.05) {$+$};
+    \node[font=\scriptsize\bfseries, text=crimson] at (4.15, 1.05) {$-$};
+    \node[font=\scriptsize, text=crimson!90!black] at (2.6, 0.22) {节面 $|\psi_-|^2 = 0$（核间排斥）};
+  \end{scope}
+
+  % ================= 右侧下：成键态电子云 =================
+  \begin{scope}[shift={(7.95, 0.0)}]
+    \draw[rounded corners=4pt, draw=tealaccent!50, fill=bgmint!55, line width=0.65pt]
+      (0,0) rectangle (5.2, 2.38);
+    \node[font=\footnotesize\sffamily\bfseries, text=tealaccent] at (2.6, 2.10) {成键轨道 $\sigma_g \propto \psi_A + \psi_B$};
+    \fill[tealaccent!25, draw=tealaccent, line width=0.85pt]
+      (1.55, 1.58) .. controls (2.15, 1.54) and (3.05, 1.54) .. (3.65, 1.58)
+                   .. controls (4.45, 1.58) and (4.45, 0.60) .. (3.65, 0.60)
+                   .. controls (3.05, 0.64) and (2.15, 0.64) .. (1.55, 0.60)
+                   .. controls (0.75, 0.60) and (0.75, 1.58) .. cycle;
+    \fill[tealaccent!42] (2.6, 1.09) ellipse (0.55 and 0.33);
+    \fill[ink] (1.75, 1.09) circle (2.6pt);
+    \fill[ink] (3.45, 1.09) circle (2.6pt);
+    \node[font=\tiny\bfseries, text=white] at (1.75, 1.09) {$+$};
+    \node[font=\tiny\bfseries, text=white] at (3.45, 1.09) {$+$};
+    \node[font=\scriptsize\bfseries, text=tealaccent!90!black] at (2.6, 1.09) {$+$};
+    \node[font=\scriptsize, text=tealaccent!90!black] at (2.6, 0.24) {核间电子云堆积（屏蔽斥力、降动能）};
+  \end{scope}
+\end{tikzpicture}
+\caption{氢分子离子 $\mathrm{H}_2^+$ 的势能曲线与电子云分布图。左：成键态 $\sigma_g 1s$（实线）在 $R_0 = 0.106\,\mathrm{nm}$ 处挖出深约 $2.7\,\mathrm{eV}$ 的稳定势阱，而反键态 $\sigma_u^* 1s$（虚线）一路排斥；右：两种轨道的“电子胶水堆积”与“节面空洞”直观对比。}
+\label{fig:26-h2plus}
+\end{figure}
+
+\subsection{\texorpdfstring{$\mathrm{H}_2$}{H2} 分子、泡利原理与共价键的量子本质}
+
+往 $\mathrm{H}_2^+$ 里再添进第二个电子，就变成了大家最熟悉的氢气分子 $\mathrm{H}_2$！两个氢原子离得很远时，总能量是 $2 \times (-13.6\,\mathrm{eV}) = -27.2\,\mathrm{eV}$。当它们靠近时，电子作为费米子必须严格遵守\term{泡利不相容原理}{Pauli Exclusion Principle}：每条空间轨道最多只能住 2 个\textbf{自旋方向相反}的电子（专业说法是双电子总波函数 $\Psi_{\text{tot}} = \Phi_{\text{space}}\chi_{\text{spin}}$ 交换粒子时必须变号）：
+\begin{itemize}
+  \item \textbf{成键基态（自旋反平行 $\uparrow\downarrow$，单态 $S=0$）}：两个电子正好一起住进能量更低的成键轨道 $(\sigma_g 1s)^2$，两份“电子胶水”把两颗质子拉得更近、粘得更牢！实验测出 $\mathrm{H}_2$ 的平衡键长缩到 $R_0 = 1.40\aB = 0.074\,\mathrm{nm}$，总能量低至 $-31.7\,\mathrm{eV}$，势阱深度为 $D_e = 4.75\,\mathrm{eV}$（扣除第~\ref{sec:26-4}~节要讲的基态零点振动能 $0.27\,\mathrm{eV}$ 后，真实解离能为 $D_0 = 4.48\,\mathrm{eV}$，即 $432\,\mathrm{kJ\cdot mol^{-1}}$；教材也常用近似值 $4.5\,\mathrm{eV}$ 和 $423\,\mathrm{kJ\cdot mol^{-1}}$ 讨论）。
+  \item \textbf{反键激发态（自旋平行 $\uparrow\uparrow$，三重态 $S=1$）}：如果两个电子自旋朝向相同，泡利原理大喊“不准挤在同一条轨道里！”，硬把其中一个电子赶到高能量的反键轨道 $\sigma_u^* 1s$ 上，变成 $(\sigma_g 1s)(\sigma_u^* 1s)$，成键和反键互相抵消，整体变成纯排斥，完全粘不到一起！
+\end{itemize}
+你看这有多奇妙：静电力本来根本不管电子自旋朝哪边，但泡利原理却像红娘一样把“自旋是否配对”和“电子能不能在核间堆胶水”死死绑在了一起，等效产生了一种纯量子的\term{交换相互作用}{Exchange Interaction}——这就是中学化学常说的“电子配对共享形成共价键”背后真正的量子力学真相！（历史上，从整个分子出发排布轨道的\term{分子轨道理论}{MO Theory}，和从原子间配对出发的\term{价键理论}{VB Theory}，就像从两个角度拍同一座雕塑，互为补充。）
+
+\subsection{同核双原子分子轨道排布、键级与 \texorpdfstring{$\mathrm{O}_2$}{O2} 的顺磁性}
+
+双原子分子不再是个圆球，而像一根哑铃，只有绕着两核连线（取作 $z$ 轴）旋转才对称。于是轨道角动量在键轴上的投影大小 $\abs{m} = 0, 1, 2, \dots$ 成了好标签，仿照原子轨道的 $s, p, d$，用希腊字母写成 $\sigma, \pi, \delta, \dots$ 轨道：
+\begin{itemize}
+  \item \textbf{$\sigma$ 轨道（$\abs{m}=0$，头碰头握手）}：绕键轴完全对称（比如两个 $s$ 球靠近，或者两个 $p_z$ 哑铃一头顶一头靠近），电子云死死堆在键轴正中间，粘合力最强；
+  \item \textbf{$\pi$ 轨道（$\abs{m}=1$，肩并肩靠拢）}：两个垂直于键轴的 $p_x$（或 $p_y$）哑铃并排靠拢重叠而成，重叠面积比 $\sigma$ 键小一点，键轴本身落在节面上，而且上下、前后两个方向完全等价（$\pi_x, \pi_y$ 能量相同，二重简并）。
+\end{itemize}
+对于两个相同原子组成的同核双原子分子（如 \ce{N2}, \ce{O2}），把空间绕两核中点倒转一下（反演操作），波函数不变号叫\textbf{偶宇称}（下标 $g$，德文 \textit{gerade}），变号叫\textbf{奇宇称}（下标 $u$，德文 \textit{ungerade}）。顺手留心一个容易记反的细节：
+\begin{itemize}
+  \item 头碰头的 $\sigma$ 轨道：成键是偶宇称 $\sigma_g$，反键是奇宇称 $\sigma_u^*$；
+  \item 肩并肩的 $\pi$ 轨道正好相反：成键反演后上下正负瓣互换变号，所以是\textbf{奇宇称 $\pi_u$}；反键反演后反而不变号，是\textbf{偶宇称 $\pi_g^*$}！
+\end{itemize}
+
+\begin{lawbox}[同核双原子分子轨道填充顺序与键级公式]
+填电子就像给剧场观众排座位，严格按\textbf{能量最低原理}、\textbf{泡利原理}（每条轨道最多坐 2 个自旋相反电子）和\textbf{洪特规则}（能量相同的简并轨道，先一人占一间且自旋平行，实在坐不下再拼房）依次入座。第二周期同核双原子分子的能级次序记住两队即可：
+\begin{itemize}
+  \item \textbf{后半段 $\mathrm{O}_2, \mathrm{F}_2, \mathrm{Ne}_2$}（$\sigma_{2p}$ 在下，$\pi_{2p}$ 在上）：
+  \begin{equation}
+    \sigma_{1s} < \sigma_{1s}^* < \sigma_{2s} < \sigma_{2s}^* < \sigma_{2p} < \pi_{2p} < \pi_{2p}^* < \sigma_{2p}^*.
+  \end{equation}
+  \item \textbf{前半段 $\mathrm{B}_2, \mathrm{C}_2, \mathrm{N}_2$}（因 $2s\text{-}2p$ 相互推挤，$\sigma_{2p}$ 被顶到 $\pi_{2p}$ 上方）：
+  \begin{equation}
+    \sigma_{1s} < \sigma_{1s}^* < \sigma_{2s} < \sigma_{2s}^* < \pi_{2p} < \sigma_{2p} < \pi_{2p}^* < \sigma_{2p}^*.
+  \end{equation}
+\end{itemize}
+衡量化学键结不结实的硬指标叫\term{键级}{Bond Order}：
+\begin{equation}
+  \mathrm{BO} = \frac{1}{2}\left(N_b - N_a\right).
+  \label{eq:bond-order}
+\end{equation}
+\textbf{符号全解读}：$N_b$ 是填入所有\textbf{成键轨道}（不带星号 $*$）的电子总数；$N_a$ 是填入所有\textbf{反键轨道}（带星号 $*$）的电子总数；差值除以 $2$ 就是等效的“成键电子对数”。\\
+\textbf{什么时候用}：判断某个双原子分子能不能稳定存在（$\mathrm{BO}=0$ 就散架，比如 \ce{He2}），以及比较键长和键能——\textbf{键级越大，键越短、越难拉断！}
+\end{lawbox}
+
+图~\ref{fig:26-o2-mo} 画出了氧气分子 $\mathrm{O}_2$ 的完整分子轨道排布图，表~\ref{tab:26-mo-compare} 汇总了几种最常问到的同核双原子分子的键级与磁性。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92, >=Stealth]
+  \newcommand{\spinup}[2]{\draw[-{Stealth[length=4pt]}, line width=0.95pt, #2] (#1) -- ++(0, 0.56);}
+  \newcommand{\spindown}[2]{\draw[-{Stealth[length=4pt]}, line width=0.95pt, #2] (#1) ++(0, 0.56) -- ++(0, -0.56);}
+
+  % 左侧能量轴
+  \draw[axisstyle, line width=1pt] (-1.6, 0.0) -- (-1.6, 9.25) node[above, font=\small\sffamily\bfseries, text=ink] {能量 $E$};
+
+  % 列标题
+  \node[font=\small\sffamily\bfseries, text=ink] at (0.3, 9.25) {O 原子轨道 (AO)};
+  \node[font=\small\sffamily\bfseries, text=tealaccent] at (5.4, 9.25) {$\mathrm{O}_2$ 分子轨道 (MO)};
+  \node[font=\small\sffamily\bfseries, text=ink] at (10.5, 9.25) {O 原子轨道 (AO)};
+
+  % ---------- 2s 区域 ----------
+  \draw[ink, line width=1.4pt] (-0.35, 1.3) -- (0.95, 1.3);
+  \node[font=\footnotesize, text=ink, left] at (-0.42, 1.3) {$2s$};
+  \spinup{0.18, 1.02}{ink} \spindown{0.42, 1.02}{ink}
+  \draw[ink, line width=1.4pt] (9.85, 1.3) -- (11.15, 1.3);
+  \node[font=\footnotesize, text=ink, right] at (11.22, 1.3) {$2s$};
+  \spinup{10.38, 1.02}{ink} \spindown{10.62, 1.02}{ink}
+
+  \draw[tealaccent, line width=1.5pt] (4.7, 0.45) -- (6.1, 0.45);
+  \node[font=\footnotesize\bfseries, text=tealaccent, below] at (5.4, 0.12) {$\sigma_{2s}\;(\sigma_g)$};
+  \spinup{5.28, 0.17}{tealaccent} \spindown{5.52, 0.17}{tealaccent}
+
+  \draw[crimson, line width=1.5pt] (4.7, 2.05) -- (6.1, 2.05);
+  \node[font=\footnotesize\bfseries, text=crimson, below] at (5.4, 1.72) {$\sigma_{2s}^*\;(\sigma_u^*)$};
+  \spinup{5.28, 1.77}{crimson} \spindown{5.52, 1.77}{crimson}
+
+  \draw[dashed, linegray, line width=0.7pt] (0.95, 1.3) -- (4.7, 0.45);
+  \draw[dashed, linegray, line width=0.7pt] (0.95, 1.3) -- (4.7, 2.05);
+  \draw[dashed, linegray, line width=0.7pt] (9.85, 1.3) -- (6.1, 0.45);
+  \draw[dashed, linegray, line width=0.7pt] (9.85, 1.3) -- (6.1, 2.05);
+
+  % ---------- 2p 区域 ----------
+  \draw[ink, line width=1.4pt] (-0.95, 5.5) -- (-0.25, 5.5);
+  \draw[ink, line width=1.4pt] (-0.05, 5.5) -- (0.65, 5.5);
+  \draw[ink, line width=1.4pt] (0.85, 5.5) -- (1.55, 5.5);
+  \node[font=\footnotesize, text=ink, left] at (-1.02, 5.5) {$2p$};
+  \spinup{-0.70, 5.22}{ink} \spindown{-0.48, 5.22}{ink}
+  \spinup{0.30, 5.22}{ink}
+  \spinup{1.20, 5.22}{ink}
+
+  \draw[ink, line width=1.4pt] (9.25, 5.5) -- (9.95, 5.5);
+  \draw[ink, line width=1.4pt] (10.15, 5.5) -- (10.85, 5.5);
+  \draw[ink, line width=1.4pt] (11.05, 5.5) -- (11.75, 5.5);
+  \node[font=\footnotesize, text=ink, right] at (11.82, 5.5) {$2p$};
+  \spinup{9.50, 5.22}{ink} \spindown{9.72, 5.22}{ink}
+  \spinup{10.50, 5.22}{ink}
+  \spinup{11.40, 5.22}{ink}
+
+  % pi_2p* 高亮底框
+  \fill[bgwarm, draw=amber!70, rounded corners=4pt, line width=0.8pt]
+    (3.75, 5.78) rectangle (7.05, 7.12);
+
+  \draw[tealaccent, line width=1.5pt] (4.7, 3.55) -- (6.1, 3.55);
+  \node[font=\footnotesize\bfseries, text=tealaccent, below] at (5.4, 3.22) {$\sigma_{2p}\;(\sigma_g)$};
+  \spinup{5.28, 3.27}{tealaccent} \spindown{5.52, 3.27}{tealaccent}
+
+  \draw[tealaccent, line width=1.5pt] (4.05, 4.85) -- (5.15, 4.85);
+  \draw[tealaccent, line width=1.5pt] (5.65, 4.85) -- (6.75, 4.85);
+  \node[font=\footnotesize\bfseries, text=tealaccent, below] at (5.4, 4.55) {$\pi_{2p}\;(\pi_u)$};
+  \spinup{4.48, 4.57}{tealaccent} \spindown{4.72, 4.57}{tealaccent}
+  \spinup{6.08, 4.57}{tealaccent} \spindown{6.32, 4.57}{tealaccent}
+
+  \draw[crimson, line width=1.5pt] (4.05, 6.55) -- (5.15, 6.55);
+  \draw[crimson, line width=1.5pt] (5.65, 6.55) -- (6.75, 6.55);
+  \node[font=\footnotesize\bfseries, text=crimson, below] at (5.4, 6.22) {$\pi_{2p}^*\;(\pi_g^*)$};
+  \spinup{4.60, 6.27}{crimson}
+  \spinup{6.20, 6.27}{crimson}
+
+  \draw[crimson, line width=1.5pt] (4.7, 8.05) -- (6.1, 8.05);
+  \node[font=\footnotesize\bfseries, text=crimson, above] at (5.4, 8.12) {$\sigma_{2p}^*\;(\sigma_u^*)$};
+
+  \draw[dashed, linegray, line width=0.7pt] (1.55, 5.5) -- (4.7, 3.55);
+  \draw[dashed, linegray, line width=0.7pt] (1.55, 5.5) -- (4.05, 4.85);
+  \draw[dashed, linegray, line width=0.7pt] (1.55, 5.5) -- (4.05, 6.55);
+  \draw[dashed, linegray, line width=0.7pt] (1.55, 5.5) -- (4.7, 8.05);
+
+  \draw[dashed, linegray, line width=0.7pt] (9.25, 5.5) -- (6.1, 3.55);
+  \draw[dashed, linegray, line width=0.7pt] (9.25, 5.5) -- (6.75, 4.85);
+  \draw[dashed, linegray, line width=0.7pt] (9.25, 5.5) -- (6.75, 6.55);
+  \draw[dashed, linegray, line width=0.7pt] (9.25, 5.5) -- (6.1, 8.05);
+
+  \node[draw=amber, fill=bgwarm, rounded corners=3pt, font=\scriptsize\sffamily, text=amber!90!black, align=center, inner sep=4pt]
+    (para) at (9.85, 7.55) {\textbf{洪特规则：2 个未配对电子}\\总自旋 $S=1 \Rightarrow$ \textbf{顺磁性！}};
+  \draw[->, amber, line width=0.9pt] (para.west) -- (7.08, 6.72);
+
+  \node[draw=ink!35, fill=bgice, rounded corners=3pt, font=\footnotesize, text=ink, inner sep=5pt]
+    at (5.4, -0.95) {价电子构型：$(\sigma_{2s})^2(\sigma_{2s}^*)^2(\sigma_{2p})^2(\pi_{2p})^4(\pi_{2p}^*)^2$ \quad\textbar\quad 键级 $\mathrm{BO} = \frac{1}{2}(8 - 4) = 2$（双键）};
+\end{tikzpicture}
+\caption{氧分子 $\mathrm{O}_2$ 的价层分子轨道排布图（最内层 $(\sigma_{1s})^2(\sigma_{1s}^*)^2$ 成反键相消，这里省去）。最后 2 个电子按洪特规则分占两条简并的 $\pi_{2p}^*$ 反键轨道且自旋朝同一方向，完美解释了为什么液氧会被大磁铁牢牢吸住！}
+\label{fig:26-o2-mo}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{典型同核双原子分子的分子轨道排布、键级与物理性质对比}
+\label{tab:26-mo-compare}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}c l c c c c X@{}}
+\toprule
+\textbf{分子} & \textbf{价层 MO 组态} & \textbf{键级} & \textbf{键长 (\si{\nano\meter})} & \textbf{键能 (\si{\electronvolt})} & \textbf{磁性} & \textbf{核心物理结论} \\
+\midrule
+$\mathrm{H}_2^+$ & $(\sigma_{1s})^1$ & $0.5$ & $0.106$ & $2.65$ & 顺磁 & 单电子弱共价键 \\
+$\mathrm{H}_2$ & $(\sigma_{1s})^2$ & $1$ & $0.074$ & $4.48$ & 抗磁 & 典型单键，键长短、键能高 \\
+$\mathrm{He}_2$ & $(\sigma_{1s})^2(\sigma_{1s}^*)^2$ & $0$ & --- & $0$ & --- & 成键反键刚好抵消，不能稳定存在 \\
+$\mathrm{N}_2$ & $\cdots(\pi_{2p})^4(\sigma_{2p})^2$ & $3$ & $0.110$ & $9.79$ & 抗磁 & 极强三键（$945\,\mathrm{kJ/mol}$），化学惰性 \\
+$\mathrm{O}_2$ & $\cdots(\sigma_{2p})^2(\pi_{2p})^4(\pi_{2p}^*)^2$ & $2$ & $0.121$ & $5.12$ & \textbf{顺磁} & 2 个未配对 $\pi^*$ 电子，MO 理论的经典胜利 \\
+$\mathrm{F}_2$ & $\cdots(\sigma_{2p})^2(\pi_{2p})^4(\pi_{2p}^*)^4$ & $1$ & $0.142$ & $1.60$ & 抗磁 & 反键电子削弱键能，化学性质活泼 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{analogybox}[大白话理解：为什么液态氧气会被磁铁吸住？]
+中学化学教我们把氧气写成 $\mathrm{:\!\ddot{O}=\ddot{O}\!:}$，看上去 12 个价电子全成双成对结了婚，按理说根本不该有磁性。可实验把淡蓝色的液氧倒在强磁铁两极之间时，奇迹发生了——\textbf{液氧竟然像铁屑一样悬空吸在磁铁缝里不往下掉}！
+
+看看图~\ref{fig:26-o2-mo}，分子轨道理论一秒钟就破了案：12 个价电子一路从下往上坐，坐到第 11、12 个电子时，正好轮到两间能量一模一样的 $\pi_{2p}^*$ 简并空房。按洪特规则，俩电子当然一人占一间单人间，并且自旋朝同一个方向（总自旋 $S=1$，磁矩约 $2\,\mu_{\mathrm{B}}$）！这一下子同时解释了氧气的\textbf{双键（$\mathrm{BO}=2$）}和\textbf{顺磁性}，成为分子轨道理论流传百年的高光名场面。
+\end{analogybox}
+
+% ============================================================================
+\section{离子键与分子间弱力}
+\label{sec:26-3}
+% ============================================================================
+
+\subsection{电子转移代价与双原子离子键势能模型}
+
+刚才聊的共价键是俩原子“平分电子一起用”；但如果碰上特别爱甩掉最外层电子的碱金属（如 \ce{Na}, \ce{Li}, \ce{K}）和特别渴望再抢一个电子凑满壳层的卤素（如 \ce{Cl}, \ce{F}, \ce{I}），画风就变了：碱金属干脆把电子整个送给卤素，双方变成带正电的 \ce{Na+}（满 $2p^6$）和带负电的 \ce{Cl-}（满 $3p^6$），靠正负电荷的库仑吸引力抱成一团——这就是\term{离子键}{Ionic Bond}。
+
+不过先别急着以为“\ce{Na} 送电子给 \ce{Cl}”天生就是稳赚不赔的生意！咱们来算一笔明白账。
+
+\begin{analogybox}[大白话理解：离子键 = “先借钱买单，再靠静电大打折赚回来”！]
+假设一个孤零零的 \ce{Na} 原子和一个孤零零的 \ce{Cl} 原子隔着十万八千里站着，现在你想把 \ce{Na} 的电子搬到 \ce{Cl} 身上：
+\begin{itemize}
+  \item \textbf{第一步：拔电子要交钱（电离能 $I$）}：把电子从 \ce{Na} 身上扯下来，得倒贴 $I(\mathrm{Na}) = 5.14\,\mathrm{eV}$；
+  \item \textbf{第二步：塞电子有返现（电子亲和能 $A$）}：\ce{Cl} 很乐意收下这个电子，顺手返还你 $A(\mathrm{Cl}) = 3.61\,\mathrm{eV}$；
+  \item \textbf{账面初算：竟然还倒亏！} 净垫付的前期手续费是 $\Delta E = I - A = 5.14 - 3.61 = +1.53\,\mathrm{eV} > 0$！（事实上，整个元素周期表里电离能最小的 \ce{Cs} 是 $3.89\,\mathrm{eV}$，也大于电子亲和能最大的 \ce{Cl} 的 $3.61\,\mathrm{eV}$，所以\textbf{离得太远时变离子永远是亏本买卖！}）
+  \item \textbf{反转来了：靠在一起解锁“超级静电满减券”！} 一旦让 \ce{Na+} 和 \ce{Cl-} 凑近到平衡距离 $r_0 = 0.236\,\mathrm{nm}$，异性相吸释放出高达 $-e^2/(4\pi\varepsilon_0 r_0) = -6.10\,\mathrm{eV}$ 的库仑吸引折扣！拿这 $6.10\,\mathrm{eV}$ 轻轻松松还清 $1.53\,\mathrm{eV}$ 的手续费，还能净省下好几 $\mathrm{eV}$ 的能量——离子键这笔买卖一下就大赚特赚啦！
+\end{itemize}
+\end{analogybox}
+
+正负离子越靠越近，库仑吸引省下的能量恰好把前期亏空 $\Delta E = I - A$ 填平的那个临界距离，叫作\term{交叉距离}{Crossover Distance} $r_c$：
+\begin{equation}
+  \frac{e^2}{4\pi\varepsilon_0 r_c} = I - A
+  \implies r_c = \frac{e^2}{4\pi\varepsilon_0(I - A)}.
+  \label{eq:ionic-rc}
+\end{equation}
+只要间距 $r < r_c$，变成离子对就比保持中性原子更省能量，电子就会果断跳过去！（例如 26-1 课件里的 \ce{LiF}：$I(\mathrm{Li}) = 5.4\,\mathrm{eV}$，$A(\mathrm{F}) = 3.5\,\mathrm{eV}$，课件取净代价约 $1.8\,\mathrm{eV}$，算出来只要间距小于 $r_c \approx 0.8\,\mathrm{nm} = 8\,\text{\AA}$，电子就跳过去变成离子对。）
+
+\begin{bridgebox}[随用随查小补丁：静电力速算常数 $1.440\,\mathrm{eV\cdot nm}$ 从哪来？]
+还记得第~\ref{ch:00}~章我们说过“千万别老拿着 $10^{-19}$ 和 $10^{-12}$ 猛按计算器”吗？算离子键和氢原子库仑势时，请把下面这组救命常数刻进脑子里：
+\[
+  \frac{e^2}{4\pi\varepsilon_0}
+  = \frac{(1.602\times 10^{-19}\,\mathrm{C})^2}{4\pi\times 8.854\times 10^{-12}\,\mathrm{F\cdot m^{-1}}}
+  = 2.307\times 10^{-28}\,\mathrm{J\cdot m}
+  = \mathbf{1.440\,\mathrm{eV\cdot nm}}
+\]
+（也能从氢原子基态直接秒验：$2 E_1 \aB = 2 \times 13.606\,\mathrm{eV} \times 0.05292\,\mathrm{nm} = 1.440\,\mathrm{eV\cdot nm}$）。以后看到 $\dfrac{e^2}{4\pi\varepsilon_0 r}$，只要把距离 $r$ 换成\textbf{纳米（$\mathrm{nm}$）}，直接拿 $1.440$ 除以 $r$，答案一秒钟就是\textbf{电子伏特（$\mathrm{eV}$）}！
+\end{bridgebox}
+
+当然，\ce{Na+} 和 \ce{Cl-} 不会无限吸到撞成一团——当两颗已经填满电子壳层的离子靠得足够近、内层电子云刚一碰面，\textbf{泡利不相容原理}就会立刻拉起一堵极其陡峭的“排斥硬墙”（迫使重叠电子跃上高能空壳层）。在双原子离子分子的经典模型里，通常用高次反比幂函数 $+\dfrac{B}{r^n}$（指数 $n$ 一般在 $8\text{--}12$ 之间，衰减极快）来刻画这道短程排斥墙（第~\ref{ch:28}~章固体物理里也常用指数型玻恩--迈耶势 $A_0\ee^{-r/\rho}$）。
+
+\begin{lawbox}[双原子离子分子势能模型、平衡势能与解离能]
+把无穷远处分开的\textbf{正负离子对}选作势能零点，双原子离子分子的总势能写成“长程库仑吸引 + 短程泡利排斥”：
+\begin{equation}
+  U(r) = -\frac{e^2}{4\pi\varepsilon_0 r} + \frac{B}{r^n} \qquad (n \gg 1).
+  \label{eq:ionic-pot}
+\end{equation}
+在最稳的平衡键长 $r = r_0$ 处，平衡总势能 $U(r_0)$ 以及把分子彻底拆回两个\textbf{电中性原子}所需的\term{解离能}{Dissociation Energy} $D$ 分别为：
+\begin{gather}
+  U(r_0) = -\frac{e^2}{4\pi\varepsilon_0 r_0}\left(1 - \frac{1}{n}\right), \nonumber\\
+  D = \abs{U(r_0)} - (I - A) = \frac{e^2}{4\pi\varepsilon_0 r_0}\left(1 - \frac{1}{n}\right) - (I - A).
+  \label{eq:ionic-dissoc}
+\end{gather}
+\textbf{符号全解读}：$r_0$ 是平衡键长（单位 $\mathrm{nm}$）；$n$ 是短程排斥幂指数（通常题干给 $n\approx 9\text{--}10$）；$U(r_0)$ 是拆成\textbf{正负离子}的能量井深度（负值）；$I$ 是金属电离能，$A$ 是非金属电子亲和能；$D$ 是拆回\textbf{中性原子}实际需要吸收的能量（正值）。\\
+\textbf{什么时候用}：只要题目给了离子分子的 $r_0$、$n$、$I$、$A$ 让你算结合能或解离能，直接套式~\eqref{eq:ionic-dissoc}，并用 $1.440\,\mathrm{eV\cdot nm}$ 秒算！
+\end{lawbox}
+
+式~\eqref{eq:ionic-pot} 里明明带着一个不知道多大的常数 $B$，怎么到了式~\eqref{eq:ionic-dissoc} 里神秘消失、变成了漂亮的 $\left(1 - \frac{1}{n}\right)$？四行求导带你看得明明白白！
+
+\begin{stepbox}[一步步带你推导：利用“平衡点受力为零”消掉常数 $B$]
+\textbf{第一步：写出平衡条件}。两离子稳稳停在平衡间距 $r = r_0$ 时，吸引力和排斥力刚好扯平，净受力 $F = -\dv{U}{r} = 0$，也就是势能曲线在 $r = r_0$ 处到达谷底（一阶导数为零）。
+
+\textbf{第二步：用大一最基础的幂函数求导法则} $\dv{}{r}(r^m) = m r^{m-1}$ 对 $U(r) = -\dfrac{e^2}{4\pi\varepsilon_0}r^{-1} + B r^{-n}$ 求导：
+\begin{equation}
+  \left.\dv{U}{r}\right|_{r=r_0}
+  = -\frac{e^2}{4\pi\varepsilon_0}\left(-r_0^{-2}\right) + B\left(-n r_0^{-n-1}\right)
+  = \frac{e^2}{4\pi\varepsilon_0 r_0^2} - \frac{nB}{r_0^{n+1}} = 0.
+\end{equation}
+\textbf{第三步：解出 $B$，代回势能公式}。把负项移到等号右边，两边同乘 $r_0^{n+1}$ 再除以 $n$：
+\begin{equation}
+  \frac{nB}{r_0^{n+1}} = \frac{e^2}{4\pi\varepsilon_0 r_0^2}
+  \implies B = \frac{e^2 r_0^{n-1}}{4\pi\varepsilon_0\, n}.
+\end{equation}
+把 $B$ 塞回平衡位置的排斥项 $\dfrac{B}{r_0^n}$ 里，惊喜发生了——$r_0$ 的高次幂约得一干二净：
+\begin{equation}
+  U_{\text{rep}}(r_0) = \frac{B}{r_0^n} = \frac{1}{n}\cdot\frac{e^2}{4\pi\varepsilon_0 r_0}.
+\end{equation}
+于是平衡总势能就是：
+\begin{equation}
+  U(r_0) = -\frac{e^2}{4\pi\varepsilon_0 r_0} + \frac{1}{n}\cdot\frac{e^2}{4\pi\varepsilon_0 r_0}
+         = -\frac{e^2}{4\pi\varepsilon_0 r_0}\left(1 - \frac{1}{n}\right).
+\end{equation}
+这结论的物理直觉太清晰了：因为 $n \approx 9\text{--}10$，泡利排斥墙在平衡点仅仅吃掉了约 $10\%$ 的库仑吸引能，剩下约 $90\%$ 全部落袋为安！最后，如果我们想把分子拆成两个\textbf{电中性原子}（而不是正负离子），别忘了把当初借的那笔电子转移手续费 $(I - A)$ 扣掉，于是得到 $D = \abs{U(r_0)} - (I - A)$。
+\end{stepbox}
+
+\begin{examplebox}[例 26.1\enspace 手把手给 $\mathrm{NaCl}$ 离子键算一笔完整能量账]
+已知钠原子的第一电离能 $I(\mathrm{Na}) = 5.14\,\mathrm{eV}$，氯原子的电子亲和能 $A(\mathrm{Cl}) = 3.61\,\mathrm{eV}$，气态 $\mathrm{NaCl}$ 分子的平衡核间距为 $r_0 = 0.236\,\mathrm{nm}$。
+\begin{enumerate}
+  \item[(1)] 计算形成 $\mathrm{Na}^+ + \mathrm{Cl}^-$ 离子对的电子转移能量代价 $\Delta E$ 及交叉距离 $r_c$；
+  \item[(2)] 取短程排斥指数 $n = 9$，计算平衡势能 $U(r_0)$ 与解离为中性原子的解离能 $D$，并与实验值 $D_{\mathrm{exp}} = 4.26\,\mathrm{eV}$ 比较。
+\end{enumerate}
+
+\solhead
+\textbf{(1)} 先算无穷远处的“前期电子转移手续费”：
+\begin{equation}
+  \Delta E = I(\mathrm{Na}) - A(\mathrm{Cl}) = 5.14 - 3.61 = 1.53\,\mathrm{eV}.
+\end{equation}
+再直接用速算常数 $\frac{e^2}{4\pi\varepsilon_0} = 1.440\,\mathrm{eV\cdot nm}$ 算交叉距离 $r_c$：
+\begin{equation}
+  r_c = \frac{e^2/(4\pi\varepsilon_0)}{\Delta E}
+      = \frac{1.440\,\mathrm{eV\cdot nm}}{1.53\,\mathrm{eV}} = 0.941\,\mathrm{nm}.
+\end{equation}
+也就是说，只要 \ce{Na} 和 \ce{Cl} 靠近到 $0.941\,\mathrm{nm}$ 以内，变成离子对就比中性原子更划算！
+
+\textbf{(2)} 在平衡间距 $r_0 = 0.236\,\mathrm{nm}$ 处，纯点电荷库仑吸引势能为：
+\begin{equation}
+  U_{\mathrm{Coul}}(r_0) = -\frac{e^2}{4\pi\varepsilon_0 r_0}
+                         = -\frac{1.440\,\mathrm{eV\cdot nm}}{0.236\,\mathrm{nm}} = -6.10\,\mathrm{eV}.
+\end{equation}
+代入 $n = 9$，被泡利排斥墙扣掉 $\frac{1}{9}$ 后，平衡总势能（相对于分离正负离子）为：
+\begin{equation}
+  U(r_0) = -6.10\,\mathrm{eV} \times \left(1 - \frac{1}{9}\right)
+         = -6.10 \times \frac{8}{9}\,\mathrm{eV} = -5.42\,\mathrm{eV}.
+\end{equation}
+最后扣除电子转移手续费 $\Delta E = 1.53\,\mathrm{eV}$，理论解离能（拆回中性 $\mathrm{Na} + \mathrm{Cl}$）为：
+\begin{equation}
+  D = \abs{U(r_0)} - \Delta E = 5.42 - 1.53 = 3.89\,\mathrm{eV}.
+\end{equation}
+\textbf{和实验值对一对账}：如此简单的两项公式算出的 $3.89\,\mathrm{eV}$，已经和实验真值 $D_{\mathrm{exp}} = 4.26\,\mathrm{eV}$ 相差不到 $9\%$！那多出来的 $0.37\,\mathrm{eV}$ 额外稳定化能量从哪来？因为真实的 \ce{Na+} 和 \ce{Cl-} 电子云不是硬邦邦的钢球，靠近时会被对方的强电场稍微拉扯变形（\textbf{相互极化}），额外贡献了一小项电荷--感应偶极吸引能。
+\end{examplebox}
+
+\subsection{离子性与共价性的连续谱、电负性与分子间弱力}
+
+除了 \ce{H2}, \ce{O2} 这种两个完全一样的原子组成的“纯非极性共价键”，现实世界里不同原子之间的化学键很少是 $100\%$ 纯离子键或 $100\%$ 纯共价键，而更像一个从 $0\%$ 到 $100\%$ 连续滑动的调光开关。26 秋课件介绍了两种定量打分的方法——衡量\term{百分离子性}{Percent Ionicity} $f_i$：
+\begin{enumerate}
+  \item \textbf{用电偶极矩实测打分}：假如分子是 $100\%$ 纯离子键，两个点电荷 $\pm e$ 相距 $r_0$，理论电偶极矩应该等于 $p_{\text{ion}} = e r_0$。拿实验真正测出的电偶极矩 $p_{\mathrm{meas}}$ 除以 $e r_0$，就是百分离子性 $f_i = p_{\mathrm{meas}} / (e r_0)$：
+  \begin{itemize}
+    \item $\mathrm{NaCl}$：$r_0 = 0.236\,\mathrm{nm} \Rightarrow p_{\text{ion}} = 1.60\times 10^{-19}\times 2.36\times 10^{-10} = 3.78\times 10^{-29}\,\mathrm{C\cdot m}$，实测 $p_{\mathrm{meas}} = 3.00\times 10^{-29}\,\mathrm{C\cdot m}$，得 $f_i = 79.4\%$（典型离子键为主）；
+    \item $\mathrm{HCl}$：$r_0 = 0.128\,\mathrm{nm} \Rightarrow p_{\text{ion}} = 2.05\times 10^{-29}\,\mathrm{C\cdot m}$，实测 $p_{\mathrm{meas}} = 0.36\times 10^{-29}\,\mathrm{C\cdot m}$，得 $f_i = 17.6\%$（极性共价键为主）。
+  \end{itemize}
+  \item \textbf{用电负性（Electronegativity）打分}：电负性衡量一个原子在分子里“抢夺成键电子”的贪心程度。密立根（R.\ Mulliken）直接用 $I$ 和 $A$ 的平均值来定义：$\chi_{\mathrm{M}} = \frac{1}{3.17}\cdot\frac{I+A}{2}$（单位 $\mathrm{eV}$）；鲍林则根据异核键能超出同核键能几何平均值的增量来定义：
+  \begin{equation}
+    E(\mathrm{AB}) = \sqrt{E(\mathrm{AA})\,E(\mathrm{BB})} + 96.48\,(\chi_A - \chi_B)^2
+    \qquad (\text{单位：}\mathrm{kJ\cdot mol^{-1}}),
+  \end{equation}
+  定出氟最强 $\chi_{\mathrm{F}} = 4.0$、钫最弱 $\chi_{\mathrm{Fr}} = 0.7$（几个常见主角：$\mathrm{H}\;2.1,\;\mathrm{N}\;3.0,\;\mathrm{O}\;3.5,\;\mathrm{F}\;4.0$）。用两原子电负性之差就能直接估算离子性比例：
+  \begin{equation}
+    f_i = 1 - \exp\!\left[-\frac{(\chi_A - \chi_B)^2}{4}\right].
+  \end{equation}
+  差值为 $0$ 是纯共价键，差值不大是极性共价键，差值超过大约 $2$ 就以离子键为主。
+\end{enumerate}
+
+原子拉手组成电中性的独立分子之后，故事还没完——分子和分子之间依然存在比化学键（$200\text{--}500\,\mathrm{kJ\cdot mol^{-1}}$，即几 $\mathrm{eV}$）温柔得多的弱引力，正是它们让气体能够液化成水、让生命大分子折叠成精巧机器：
+\begin{itemize}
+  \item \textbf{\term{范德瓦耳斯力}{van der Waals Force}}：包括极性分子之间的永久偶极吸引，以及连非极性分子（如惰性气体）之间也会因电子云瞬间起伏诱发出的感应偶极色散力（势能按 $-1/r^6$ 衰减，对应力 $\sim r^{-7}$）；
+  \item \textbf{\term{氢键}{Hydrogen Bond}}：当分子里的氢原子连在极其“贪心”又小巧的 $\mathrm{F, O, N}$ 原子上时，氢的电子云几乎全被抢走，露出几乎光秃秃的带正电质子，它转头就能轻轻拉住隔壁分子 $\mathrm{F/O/N}$ 上的孤对电子！氢键键能约 $5\text{--}50\,\mathrm{kJ\cdot mol^{-1}}$（$0.05\text{--}0.5\,\mathrm{eV}$），比共价键弱一个量级，却正是冰块能浮在水面、蛋白质能精确折叠、DNA 双螺旋能优雅拉开的幕后英雄！
+\end{itemize}
+
+% ============================================================================
+\section{分子的振动、转动与分子光谱}
+\label{sec:26-4}
+% ============================================================================
+
+\subsection{分子能量的三个清晰层级}
+
+孤立的单个原子，内部只有一种花样：电子在不同能级之间跳上跳下。但两个原子拉手组成双原子分子后，就像一根用弹簧连起来的哑铃，一下多出两种全新的机械运动：两颗原子核沿着键轴一伸一缩地\textbf{振动}，以及整个哑铃绕着质心呼呼地\textbf{转动}！最神奇的是，这三类运动的能量大小竟然像台阶一样隔开整整两个数量级！
+
+\begin{analogybox}[大白话理解：把分子能级想象成“大楼层高、楼梯台阶、木板花纹”]
+你可以把一个双原子分子全部的量子能级，想象成一栋超高大楼里的高度标尺：
+\begin{itemize}
+  \item \textbf{电子能级 $E_{\mathrm{elec}}$ $\approx$ 几 $\mathrm{eV}$（对应可见光 / 紫外光）} = \textbf{大楼的楼层高度}！跳一层楼动静极大，需要高能量的可见光或紫外光子才能把电子搬上去；
+  \item \textbf{振动能级 $E_{\mathrm{vib}}$ $\approx 0.1\text{--}0.5\,\mathrm{eV}$（对应红外光）} = \textbf{每一层楼里的楼梯台阶高度}！比楼层矮了大约 $100$ 倍，红外光子刚好够你上下台阶；
+  \item \textbf{转动能级 $E_{\mathrm{rot}}$ $\approx 10^{-4}\text{--}10^{-2}\,\mathrm{eV}$（对应远红外 / 微波）} = \textbf{每级台阶木板上的细小木纹厚度}！比台阶又矮了大约 $100$ 倍，连最温柔的微波光子都能拨动它转起来！
+\end{itemize}
+为什么三个能级恰好隔开 $100$ 倍又 $100$ 倍？说穿了一点也不玄乎——全是因为原子核比电子重了大约 $10^4$ 倍（$\me/M \sim 10^{-4}$）！
+\end{analogybox}
+
+\begin{stepbox}[一步步带你推导：三行估算看清 $1 : 10^{-2} : 10^{-4}$ 的质量比梯队]
+设分子尺寸为 $a \sim 0.1\,\mathrm{nm}$，原子核的约化质量 $M \sim 10^4\,\me$，我们用最简单的物理量纲来估一估三类能量的数量级：
+\begin{enumerate}
+  \item \textbf{电子激发能 $E_{\mathrm{elec}}$}：电子被关在宽度 $a$ 的分子势阱里，由不确定关系 $p \sim \hbar/a$，其动能与典型电子能级间距为
+  \begin{equation}
+    E_{\mathrm{elec}} \sim \frac{p^2}{2\me} \sim \frac{\hbar^2}{\me a^2} \sim \text{几 }\mathrm{eV}
+    \qquad (\text{可见光--紫外波段}).
+  \end{equation}
+  \item \textbf{核振动能 $E_{\mathrm{vib}}$}：把分子弹簧拉长差不多整个键长 $\Delta r \sim a$ 时化学键就会拉断，此时弹性势能差不多就是电子结合能 $E_{\mathrm{elec}}$，即 $\frac{1}{2}k a^2 \sim E_{\mathrm{elec}} \implies k \sim E_{\mathrm{elec}}/a^2$。代入弹簧角频率 $\omega_0 = \sqrt{k/M}$：
+  \begin{align}
+    E_{\mathrm{vib}} &\sim \hbar\omega_0 = \hbar\sqrt{\frac{k}{M}}
+    \sim \hbar\sqrt{\frac{\hbar^2}{\me M a^4}} \nonumber\\
+    &= \left(\frac{\me}{M}\right)^{1/2}\frac{\hbar^2}{\me a^2}
+     = \left(\frac{\me}{M}\right)^{1/2} E_{\mathrm{elec}}
+     \sim 10^{-2}\text{--}10^{-1}\,\mathrm{eV}
+    \qquad (\text{红外波段}).
+  \end{align}
+  \item \textbf{分子转动能 $E_{\mathrm{rot}}$}：整根哑铃的转动惯量 $I \sim M a^2$，最小角动量量级为 $\hbar$，所以转动能级间隔为
+  \begin{equation}
+    E_{\mathrm{rot}} \sim \frac{\hbar^2}{I} \sim \frac{\hbar^2}{M a^2}
+    = \left(\frac{\me}{M}\right) E_{\mathrm{elec}} \sim 10^{-4}\text{--}10^{-3}\,\mathrm{eV}
+    \qquad (\text{远红外--微波波段}).
+  \end{equation}
+\end{enumerate}
+把上面三条排成一排，就得到了分子物理中最漂亮的质量比标度梯队：
+\begin{equation}
+  E_{\mathrm{elec}} \;:\; E_{\mathrm{vib}} \;:\; E_{\mathrm{rot}}
+  \;\sim\; 1 \;:\; \left(\frac{\me}{M}\right)^{1/2} \;:\; \left(\frac{\me}{M}\right)
+  \;\approx\; 1 \;:\; 10^{-2} \;:\; 10^{-4}.
+  \label{eq:mol-hierarchy}
+\end{equation}
+顺便它还用数字证明了波恩--奥本海默近似有多靠谱：能量越低周期越长，核振动周期比电子运动慢约 $10^2$ 倍，核转动慢约 $10^4$ 倍，电子永远来得及瞬间适应原子核的位置变化！
+\end{stepbox}
+
+\subsection{双原子分子的刚性转子模型与纯转动光谱}
+
+先来单独看最细小的“木纹层”——分子转动。把两颗质量分别为 $m_1, m_2$、平衡间距暂时固定为 $r_0$ 的原子看成一根刚性哑铃（\term{刚性转子}{Rigid Rotor}）。不少同学大一力学里关于“双体绕质心转动”和“约化质量”的公式早就忘干净了，没关系，我们在下面的补丁盒里花 30 秒重新推一遍，并直接接上第 25 章的角动量量子化！
+
+\begin{bridgebox}[随用随查小补丁：三行导出 $I = \mu r_0^2$，并接回第 25 章的 $E_J$]
+\textbf{第一部分：为什么双原子哑铃的转动惯量是 $I = \mu r_0^2$？}\\
+设两颗原子 $m_1, m_2$ 到它们公共质心的距离分别是 $r_1$ 和 $r_2$。根据杠杆平衡（质心定义）和总长关系：
+\[
+  m_1 r_1 = m_2 r_2, \qquad r_1 + r_2 = r_0
+  \implies r_1 = \frac{m_2}{m_1 + m_2}r_0, \qquad r_2 = \frac{m_1}{m_1 + m_2}r_0.
+\]
+两颗原子一起绕质心转动的总转动惯量 $I = m_1 r_1^2 + m_2 r_2^2$，把上面的 $r_1, r_2$ 直接代进去化简：
+\begin{align*}
+  I &= m_1\frac{m_2^2}{(m_1+m_2)^2}r_0^2 + m_2\frac{m_1^2}{(m_1+m_2)^2}r_0^2 \\
+    &= \frac{m_1 m_2(m_2 + m_1)}{(m_1+m_2)^2}r_0^2
+     = \frac{m_1 m_2}{m_1 + m_2}\,r_0^2 \equiv \mu r_0^2.
+\end{align*}
+瞧！双原子绕质心转动的复杂画面，瞬间等价于\textbf{单个质量为约化质量 $\mu = \dfrac{m_1 m_2}{m_1 + m_2}$ 的小球，系在长为 $r_0$ 的细杆上绕固定点转圈！}
+
+\textbf{第二部分：接回第 25 章的角动量量子化！}\\
+大一力学告诉我们，转动物体的动能是 $E = \frac{1}{2}I\omega^2 = \frac{(I\omega)^2}{2I} = \frac{L^2}{2I}$。而在第 25 章里，量子力学规定空间角动量平方只能取分立值：
+\[
+  L^2 = J(J+1)\hbar^2 \qquad (J = 0, 1, 2, \dots)
+\]
+（注：卢德馨教材常把转动量子数写成 $L$，跟这里的 $J$ 是完全同一个整数！）。直接把 $L^2 = J(J+1)\hbar^2$ 塞进 $E = \frac{L^2}{2I}$，一秒就得到了量子化的分子转动能级！
+\end{bridgebox}
+
+\begin{lawbox}[刚性转子转动能级、选择定则与纯转动光谱]
+双原子分子的量子化转动能级为：
+\begin{equation}
+  E_J = \frac{\hbar^2}{2I}\,J(J+1) = B\,J(J+1), \qquad
+  B \equiv \frac{\hbar^2}{2I} = \frac{\hbar^2}{2\mu r_0^2}, \qquad J = 0, 1, 2, \dots
+  \label{eq:rot-energy}
+\end{equation}
+\textbf{符号全解读}：$J$ 是转动量子数（非负整数）；$I = \mu r_0^2$ 是转动惯量（务必用约化质量 $\mu = \frac{m_1 m_2}{m_1+m_2}$！）；$B$ 叫作\term{转动常数}{Rotational Constant}（单位通常是 $\mathrm{eV}$ 或 $\mathrm{J}$）；每个能级 $E_J$ 对应 $m_J = -J, \dots, +J$ 共 $g_J = 2J+1$ 个简并态。
+
+\textbf{纯转动吸收跃迁的两条硬规矩（选择定则）}：
+\begin{equation}
+  \Delta J = \pm 1 \qquad (\text{且分子必须具有\textbf{永久电偶极矩}}).
+\end{equation}
+\begin{itemize}
+  \item \textbf{为什么只能 $\Delta J = \pm 1$？}因为单个光子自带 $1\hbar$ 的内禀角动量，分子吃掉或吐出一个光子，转动量子数必须恰好改变 $1$！
+  \item \textbf{为什么必须有永久电偶极矩？}像 \ce{H2}, \ce{N2}, \ce{O2} 这种两头完全对称的分子，电中心重合，怎么转都不会向外甩出交变电场，也就没法和电磁波“拉手共振”，因此\textbf{没有纯转动红外/微波吸收谱}；而 \ce{HCl}, \ce{CO}, \ce{NaCl} 这种一头偏正、一头偏负的异核极性分子，一转起来就像一根旋转小天线，会吸收非常漂亮的纯转动光谱！
+\end{itemize}
+
+\textbf{纯转动光谱的等距神规律}：分子从 $J$ 吸收光子跳到 $J+1$，吸收的光子能量为：
+\begin{align}
+  \Delta E_{J \to J+1} &= E_{J+1} - E_J
+    = B\bigl[(J+1)(J+2) - J(J+1)\bigr] \nonumber\\
+  &= B(J+1)\bigl[(J+2)-J\bigr] = 2B(J+1) = \frac{\hbar^2}{I}(J+1).
+\end{align}
+令 $J=0,1,2,\dots$，吸收峰分别落在 $2B,\; 4B,\; 6B,\; \dots$ 处，\textbf{相邻两条吸收谱线的间隔永远相等}：
+\begin{equation}
+  \Delta(\Delta E) = 2B = \frac{\hbar^2}{I} = \frac{\hbar^2}{\mu r_0^2}, \qquad
+  \Delta\nu = \frac{2B}{h} = \frac{\hbar}{2\pi I} = \frac{\hbar}{2\pi\mu r_0^2}.
+  \label{eq:rot-spacing}
+\end{equation}
+\textbf{什么时候用}：只要题目给了分子键长求谱线间距（如作业 26.11），或者给了微波谱线间距反求分子键长 $r_0$，直接套 $\Delta(\Delta E) = 2B = \frac{\hbar^2}{\mu r_0^2}$（千万别漏掉那个 $2$！）
+\end{lawbox}
+
+这套公式简直是物理学家手里的“纳米级游标卡尺”——实验上只要用微波仪测出两根相邻吸收峰的频率差 $\Delta\nu$，反手就能算出转动惯量 $I$ 和分子键长 $r_0$，精度高达 $10^{-4}\,\mathrm{nm}$！
+
+\subsection{简谐振动、振转耦合光谱与电子光谱}
+
+接着来看中间的“台阶层”——两颗原子核沿着连线一伸一缩的振动。
+
+\begin{bridgebox}[随用随查小补丁：连回第 24 章的量子弹簧（一维谐振子）]
+在平衡键长 $r_0$ 附近做微小振动时，把真实的分子势能曲线 $U(r)$ 在谷底 $r = r_0$ 处做泰勒展开。因为在谷底斜率为零（$U'(r_0) = 0$），一次项消失，只剩下二次抛物线：
+\[
+  U(r) = U(r_0) + \underbrace{U'(r_0)}_{=\,0}(r - r_0) + \frac{1}{2}U''(r_0)(r - r_0)^2 + \cdots
+       \approx U(r_0) + \frac{1}{2}k(r - r_0)^2,
+\]
+其中等效弹簧劲度系数就是谷底的弯曲程度 $k = U''(r_0) > 0$！这和第 24 章已经解得滚瓜烂熟的一维量子谐振子\textbf{一模一样}，唯一改动只是把单个粒子质量 $m$ 换成双原子约化质量 $\mu$！
+\end{bridgebox}
+
+因此，直接抄下第 24 章谐振子的著名结论，即得双原子分子的\term{振动能级}{Vibrational Energy Levels}与电偶极选择定则：
+\begin{equation}
+  E_v = \left(v + \frac{1}{2}\right)\hbar\omega_0 = \left(v + \frac{1}{2}\right)h\nu_0, \qquad
+  \omega_0 = \sqrt{\frac{k}{\mu}}, \qquad
+  \Delta v = \pm 1 \quad (v = 0,1,2,\dots).
+  \label{eq:vib-energy}
+\end{equation}
+（教材里有时也把振动量子数 $v$ 记作 $n$ 或 $N$。）顺手注意一个细节：就算降到最低的 $v=0$ 基态，分子依然留着抹不掉的\term{零点振动能}{Zero-Point Energy} $\frac{1}{2}\hbar\omega_0$。这就是为什么前面 $\mathrm{H}_2$ 的真实解离能 $D_0 = 4.48\,\mathrm{eV}$ 比电子势阱深度 $D_e = 4.75\,\mathrm{eV}$ 刚好少了 $0.27\,\mathrm{eV}$——因为分子本来就蹲在离井底高出 $\frac{1}{2}\hbar\omega_0$ 的台阶上，不用从最井底往上爬！
+
+\paragraph{振转耦合：为什么红外吸收谱长成左右对称的 P 支、R 支，中间却缺了一颗牙？}
+在常温下（$T \approx 300\,\mathrm{K}$），环境热运动能量 $\kB T \approx 0.025\,\mathrm{eV}$：
+\begin{itemize}
+  \item 它比振动台阶（$h\nu_0 \sim 0.1\text{--}0.5\,\mathrm{eV}$）矮得多，所以室温下几乎所有分子都老老实实待在振动基态 $v = 0$；
+  \item 可它又比转动木纹（$B \sim 10^{-4}\text{--}10^{-3}\,\mathrm{eV}$）高得多，所以室温下的分子早就热情地转成了小陀螺，分布在一大串不同的转动能级 $J = 0,1,2,\dots$ 上！
+\end{itemize}
+于是，当我们拿红外光去照这群分子、把它们从 $v=0$ 抬到 $v=1$ 时，分子的转动状态必然跟着一起变，这就是大名鼎鼎的\term{振动--转动光谱}{Ro-Vibrational Spectrum}！
+
+\begin{analogybox}[大白话理解：振转光谱的 P 支、R 支与“凭空消失的 Q 支”]
+想象分子坐电梯从 0 楼升到 1 楼（振动跃迁 $\Delta v = +1$，基础票价 $h\nu_0$）。可是按量子力学的角动量守恒规矩，因为红外光子随身扛着 $1\hbar$ 的角动量，分子接住它时\textbf{绝不能原地立正不动（$\Delta J = 0$ 被彻底禁戒！）}，必须顺脚迈一步：
+\begin{itemize}
+  \item \textbf{顺脚往上跨一小步（$\Delta J = +1$，越转越快）}：除付电梯费 $h\nu_0$ 外，还要多付一小笔加速转动的钱 $+2B(J+1)$，吸收的光子频率偏高——这就是右侧的 \textbf{R 支}；
+  \item \textbf{顺脚往下退一小步（$\Delta J = -1$，转慢一点）}：分子顺手把省下来的一小笔转动能 $-2BJ$ 拿来抵扣电梯费，吸收的光子频率偏低——这就是左侧的 \textbf{P 支}；
+  \item \textbf{原地不动（$\Delta J = 0$，本该叫 Q 支）}：因为违规被禁戒，恰好在纯振动中心频率 $\nu_0$ 处\textbf{“缺了一颗大门牙”}，留下一道宽达 $4B$（普通相邻谱线间距 $2B$ 的整整两倍！）的标志性中央缺口！
+\end{itemize}
+\end{analogybox}
+
+\begin{lawbox}[双原子分子振转耦合能级与 P 支、R 支红外吸收谱]
+在刚性转子--谐振子近似下，双原子分子的总振转能量直接相加：
+\begin{equation}
+  E_{v,J} = \left(v + \frac{1}{2}\right)h\nu_0 + B\,J(J+1), \qquad B = \frac{\hbar^2}{2\mu r_0^2}.
+\end{equation}
+对于异核双原子分子的基频红外吸收跃迁（$\Delta v = +1$，即 $v=0 \to v=1$，同时 $\Delta J = \pm 1$）：
+\begin{align}
+  \textbf{R 支}\;(\Delta J = +1,\; J \to J+1):\quad
+    &\Delta E_R(J) = h\nu_0 + 2B(J+1), \qquad J = 0, 1, 2, \dots \quad (\text{高频侧}), \label{eq:R-branch}\\
+  \textbf{P 支}\;(\Delta J = -1,\; J \to J-1):\quad
+    &\Delta E_P(J) = h\nu_0 - 2BJ, \qquad\qquad J = 1, 2, 3, \dots \quad (\text{低频侧}). \label{eq:P-branch}
+\end{align}
+\textbf{记住这两大“一眼认出”的光谱特征}：
+\begin{enumerate}
+  \item P 支内部、R 支内部相邻谱线的能量间隔统统是常数 $\Delta(\Delta E) = 2B = \dfrac{\hbar^2}{\mu r_0^2}$（对应频率间隔 $\Delta\nu = \dfrac{\hbar}{2\pi I}$）；
+  \item 中心 $h\nu_0$ 处因 $\Delta J = 0$ 禁戒而空缺，从 P 支第一根线 $P(1)$（在 $h\nu_0 - 2B$）到 R 支第一根线 $R(0)$（在 $h\nu_0 + 2B$），中央缺口宽度正好是 $4B$！
+\end{enumerate}
+\end{lawbox}
+
+图~\ref{fig:26-rovib} 把上下两层能级箭头和底下对应的红外吸收光谱上下对齐画在了一起。细心的同学还会注意到，底下 P 支和 R 支的谱线高度并不是一字排平的，而是各自鼓起一个小山包，整体像一座优美的“双峰马鞍”！原因也很直白：哪条吸收线更强，取决于出发站（初态 $J$ 能级）上有多少分子排着队等吸收光子。按玻尔兹曼分布，初态 $J$ 上的分子数为：
+\begin{equation}
+  N_J \propto \underbrace{(2J + 1)}_{\text{简并座位越来越多}} \cdot
+  \underbrace{\exp\!\left[-\frac{B\,J(J+1)}{\kB T}\right]}_{\text{爬得越高越费劲，指数衰减}}.
+\end{equation}
+$J$ 小时座位增长占上风，人数往上走；$J$ 大了以后能量太高爬不动，人数指数往下掉。一升一降打架的结果，就在 $J_{\max} \approx \sqrt{\frac{\kB T}{2B}} - \frac{1}{2}$ 处鼓出最高峰（比如室温下的一氧化碳 \ce{CO} 分子，最强吸收线正好出现在 $J_{\max} = 7$）！
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.95, >=Stealth]
+  % ================= 上半部分：振转能级与跃迁 =================
+  \draw[axisstyle, line width=0.95pt] (0.5, 3.0) -- (0.5, 10.30) node[above, font=\small\sffamily\bfseries, text=ink] {能量 $E$};
+
+  % v = 0 能级簇
+  \foreach \j/\y in {0/3.40, 1/3.74, 2/4.42, 3/5.44} {
+    \draw[ink, line width=1.1pt] (1.3, \y) -- (10.5, \y);
+    \node[font=\scriptsize, text=ink, right] at (10.6, \y) {$J=\j$};
+  }
+  \draw[decorate, decoration={brace, amplitude=5pt}, ink!75, line width=0.8pt]
+    (11.6, 5.52) -- (11.6, 3.32) node[midway, right=6pt, font=\footnotesize\sffamily\bfseries, text=ink] {$v=0$};
+
+  % v = 1 能级簇
+  \foreach \j/\y in {0/7.70, 1/8.04, 2/8.72, 3/9.74} {
+    \draw[ink, line width=1.1pt] (1.3, \y) -- (10.5, \y);
+    \node[font=\scriptsize, text=ink, right] at (10.6, \y) {$J=\j$};
+  }
+  \draw[decorate, decoration={brace, amplitude=5pt}, ink!75, line width=0.8pt]
+    (11.6, 9.82) -- (11.6, 7.62) node[midway, right=6pt, font=\footnotesize\sffamily\bfseries, text=ink] {$v=1$};
+
+  \draw[<->, slate, line width=0.85pt] (1.05, 3.40) -- (1.05, 7.70);
+  \node[font=\footnotesize, text=slate, left] at (1.0, 5.55) {$h\nu_0$};
+
+  % P 支跃迁箭头
+  \draw[->, crimson, line width=1.25pt] (2.3, 5.44) -- (2.3, 8.72);
+  \draw[->, crimson, line width=1.25pt] (3.5, 4.42) -- (3.5, 8.04);
+  \draw[->, crimson, line width=1.25pt] (4.7, 3.74) -- (4.7, 7.70);
+  \node[font=\scriptsize\bfseries, text=crimson, fill=white, inner sep=1pt] at (2.3, 6.85) {$P(3)$};
+  \node[font=\scriptsize\bfseries, text=crimson, fill=white, inner sep=1pt] at (3.5, 6.45) {$P(2)$};
+  \node[font=\scriptsize\bfseries, text=crimson, fill=white, inner sep=1pt] at (4.7, 6.05) {$P(1)$};
+  \node[font=\footnotesize\sffamily\bfseries, text=crimson] at (3.5, 10.22) {P 支（$\Delta J = -1$）};
+
+  % 中央 Q 支禁戒
+  \draw[->, dashed, slate!70, line width=0.95pt] (5.9, 3.40) -- (5.9, 7.70);
+  \node[font=\small\bfseries, text=crimson] at (5.9, 6.25) {$\times$};
+  \node[font=\scriptsize\sffamily, text=slate, fill=white, inner sep=1pt] at (5.9, 6.80) {禁戒};
+
+  % R 支跃迁箭头
+  \draw[->, tealaccent, line width=1.25pt] (7.1, 3.40) -- (7.1, 8.04);
+  \draw[->, tealaccent, line width=1.25pt] (8.3, 3.74) -- (8.3, 8.72);
+  \draw[->, tealaccent, line width=1.25pt] (9.5, 4.42) -- (9.5, 9.74);
+  \node[font=\scriptsize\bfseries, text=tealaccent, fill=white, inner sep=1pt] at (7.1, 6.05) {$R(0)$};
+  \node[font=\scriptsize\bfseries, text=tealaccent, fill=white, inner sep=1pt] at (8.3, 6.45) {$R(1)$};
+  \node[font=\scriptsize\bfseries, text=tealaccent, fill=white, inner sep=1pt] at (9.5, 6.85) {$R(2)$};
+  \node[font=\footnotesize\sffamily\bfseries, text=tealaccent] at (8.3, 10.22) {R 支（$\Delta J = +1$）};
+
+  \foreach \x in {2.3, 3.5, 4.7, 5.9, 7.1, 8.3, 9.5} {
+    \draw[dotted, linegray, line width=0.7pt] (\x, 3.30) -- (\x, 2.35);
+  }
+
+  % ================= 下半部分：对应红外吸收光谱 =================
+  \draw[axisstyle, line width=1pt] (1.1, 0.5) -- (11.1, 0.5) node[right, font=\footnotesize\sffamily\bfseries, text=ink] {光子能量 $\Delta E$（频率 $\nu$）};
+  \draw[axisstyle, line width=0.9pt] (1.1, 0.5) -- (1.1, 2.55) node[above, font=\scriptsize\sffamily, text=slate] {吸收强度};
+
+  \draw[crimson, line width=2.2pt] (2.3, 0.5) -- (2.3, 1.75);
+  \draw[crimson, line width=2.2pt] (3.5, 0.5) -- (3.5, 2.25);
+  \draw[crimson, line width=2.2pt] (4.7, 0.5) -- (4.7, 1.55);
+  \draw[crimson!55, dashed, line width=0.8pt, smooth]
+    plot coordinates {(1.45,0.65) (2.3,1.75) (3.5,2.25) (4.7,1.55) (5.45,0.55)};
+
+  \draw[dashed, slate, line width=0.9pt] (5.9, 0.5) -- (5.9, 2.15);
+  \node[font=\scriptsize\bfseries, text=ink, below] at (5.9, 0.45) {$h\nu_0$};
+  \node[font=\scriptsize\sffamily\bfseries, text=amber!90!black, fill=bgwarm, draw=amber!50, rounded corners=2pt, inner sep=2pt]
+    at (5.9, 2.40) {Q 支缺口（宽 $4B$）};
+
+  \draw[tealaccent, line width=2.2pt] (7.1, 0.5) -- (7.1, 1.55);
+  \draw[tealaccent, line width=2.2pt] (8.3, 0.5) -- (8.3, 2.25);
+  \draw[tealaccent, line width=2.2pt] (9.5, 0.5) -- (9.5, 1.75);
+  \draw[tealaccent!55, dashed, line width=0.8pt, smooth]
+    plot coordinates {(6.35,0.55) (7.1,1.55) (8.3,2.25) (9.5,1.75) (10.35,0.65)};
+
+  \draw[thin, amber!65] (4.7, 0.45) -- (4.7, -0.32);
+  \draw[thin, amber!65] (7.1, 0.45) -- (7.1, -0.32);
+  \draw[<->, crimson, line width=0.8pt] (2.3, 0.14) -- (3.5, 0.14) node[midway, below, font=\scriptsize] {$2B$};
+  \draw[<->, amber, line width=0.85pt] (4.7, -0.24) -- (7.1, -0.24) node[midway, below, font=\scriptsize\bfseries] {$4B$};
+  \draw[<->, tealaccent, line width=0.8pt] (8.3, 0.14) -- (9.5, 0.14) node[midway, below, font=\scriptsize] {$2B$};
+\end{tikzpicture}
+\caption{双原子分子振转能级（上）与对应的红外吸收光谱（下）。跃迁遵守 $\Delta v = +1,\; \Delta J = \pm 1$，形成低频 P 支与高频 R 支（支内等距 $2B$），而禁戒的 $\Delta J = 0$ 在 $h\nu_0$ 处留下宽度为 $4B$ 的中央“门牙缺口”。虚线包络反映初态转动能级的玻尔兹曼热分布。}
+\label{fig:26-rovib}
+\end{figure}
+
+\paragraph{电子光谱与弗兰克--康登原理（一句话看懂！）}
+如果照过来的不是温和的红外光，而是能量高达几 $\mathrm{eV}$ 的可见光或紫外光，分子就会发生最高级别的\textbf{电子跃迁}（直接在大楼里换层！）。因为换层的同时还会牵连一大堆不同的振动台阶和转动木纹一起跳，所以分子在可见--紫外波段呈现出的不是孤立原子的几根细尖线，而是密密麻麻连成片的\term{分子带状光谱}{Molecular Band Spectrum}。
+
+而且电子跃迁还遵守一条非常形象的规律——\term{弗兰克--康登原理}{Franck--Condon Principle}：还记得“大象和蚊子”的波恩--奥本海默近似吗？电子跳到激发态的过程快到令人发指（只需约 $10^{-16}\,\mathrm{s}$），笨重的两颗原子核根本来不及挪窝！所以在势能曲线图 $U(R)$ 上，电子跃迁是一支\textbf{直直竖直向上的箭头}（核间距 $R$ 瞬间冻结不变，称为“竖直跃迁”），哪一条高能态振动能级的波函数刚好在出发点 $R_0$ 正上方重叠得最饱满，那条谱线就最明亮！
+
+每种分子都有独一无二的转动惯量与振动频率，因此分子光谱就是它们的\textbf{“光学指纹”}：气象与环保专家靠红外吸收谱监测大气中的温室气体与痕量污染物；天文学家把射电望远镜对准遥远的星际尘埃云，就能识别出宇宙深处漂浮的有机分子和长碳链——正是在 1975 年研究星际长链碳分子光谱时，科学家克罗托（H.\ Kroto）顺藤摸瓜，最终引出了下文轰动世界的足球烯 $\mathrm{C}_{60}$！
+
+% ============================================================================
+\section{生物大分子与碳同素异形体}
+\label{sec:26-5}
+% ============================================================================
+
+\subsection{弱相互作用与蛋白质的四级结构}
+
+走进生命世界，大自然用碳、氢、氧、氮等常见元素拼出了四类核心生物大分子：\textbf{蛋白质、核酸、多糖与脂质}。其中，蛋白质和核酸因为能精准存储并传递遗传蓝图（$\mathrm{DNA} \to \mathrm{RNA} \to \text{蛋白质}$），被称为\term{信息大分子}{Informational Macromolecules}。
+
+有一个极其精妙的物理事实：把大分子串成长链的是坚固的共价键，但真正把长链折成精巧三维生物机器的，却是成千上万个微弱的\textbf{非共价弱相互作用}——包括\textbf{氢键}、\textbf{范德瓦耳斯力}以及水环境里的\textbf{疏水作用}。因为这些弱键的牢固程度跟常温热运动差不多，只要稍微加热（比如把生鸡蛋丢进开水锅里，或高温消毒灭菌），分子一剧烈抖动，氢键和疏水结构就被拆散，蛋白质彻底失去原有形状与活性——这就是生活里天天见到的\term{蛋白质热变性}{Thermal Denaturation}！
+
+\paragraph{蛋白质的积木、单手性谜题与四级架构}
+蛋白质由 20 种标准氨基酸（通式为 $\mathrm{H_2N}$-$\mathrm{CH(R)}$-$\mathrm{COOH}$）通过氨基和羧基脱水缩合连成\term{肽键}{Peptide Bond}（$\mathrm{-CO\text{-}NH-}$）串联而成。有意思的是，自然界生命分子存在令人惊叹的\term{单一手性}{Homochirality}：地球生物蛋白质里几乎所有氨基酸（除甘氨酸外）都是“左手型”（L 型），而核酸里的五碳糖却清一色是“右手型”（D 型），彻底打破了左右镜像对称（早在 19 世纪中叶就由巴斯德通过溶液旋光实验发现）。如果让一条由 $N=1000$ 块积木拼成的长链随机抓阄选左手还是右手，碰巧全抽中同一手性的概率只有 $2^{-1000} \approx 10^{-301}$——生命为何只偏爱某一只手，至今仍是生物物理的前沿大谜题！
+
+蛋白质精巧的三维结构从小到大分成四个层级：
+\begin{enumerate}
+  \item \textbf{一级结构}：氨基酸积木在长链上的排队顺序（就像程序源代码，决定了后面怎么折叠）；
+  \item \textbf{二级结构}：主链相邻段落靠肽键之间的氢键卷成的局部花样，最经典的是像弹簧一样的\textbf{$\alpha$-螺旋}（每转一圈约 $3.6$ 个氨基酸残基，链内氢键\textbf{平行}于螺旋轴）和像手风琴折纸一样的\textbf{$\beta$-折叠片层}（多条肽链间靠横向氢键拉在一起）；
+  \item \textbf{三级结构}：整条长链在疏水作用推动下继续盘成紧实的球状机器（怕水的疏水侧链藏进肚子里面，爱水的亲水侧链露在外面），各种催化生命反应的\textbf{酶}就是这种结构；
+  \item \textbf{四级结构}：几条已经各自折好的独立多肽亚基，再靠弱相互作用组装成一台联合舰队式的超分子复合物（比如负责运送氧气的血红蛋白）。
+\end{enumerate}
+
+\subsection{DNA 双螺旋结构、遗传密码与 X 射线衍射}
+
+核酸分为脱氧核糖核酸（DNA）和核糖核酸（RNA），基本积木叫\textbf{核苷酸}（磷酸 + 五碳糖 + 含氮碱基）。1953 年，沃森（J.\ Watson）与克里克（F.\ Crick）基于富兰克林（R.\ Franklin）和威尔金斯（M.\ Wilkins）的 X 射线衍射照片，揭晓了生命科学史上最著名的建筑——\textbf{DNA 右手双螺旋模型}：
+\begin{itemize}
+  \item \textbf{精确几何尺寸}：两条脱氧核糖--磷酸长链\textbf{反平行}右手缠绕，亲水骨架在外、疏水碱基朝内；双螺旋直径 $2.0\,\mathrm{nm}$，上下相邻两级碱基台阶间隔 $0.34\,\mathrm{nm}$，拧满一整圈的螺距是 $P = 3.4\,\mathrm{nm}$（恰好包含 10 对碱基）。
+  \item \textbf{碱基拉链（氢键垂直于螺旋轴）}：腺嘌呤（A）永远配胸腺嘧啶（T），中间拉着 \textbf{2 条氢键}（$\mathrm{A=T}$）；鸟嘌呤（G）永远配胞嘧啶（C），中间拉着 \textbf{3 条氢键}（$\mathrm{G\equiv C}$）。只要拉开这条氢键拉链，每一条单链就能当模板复制出一模一样的新双链（\textbf{半保留复制}）。
+  \item \textbf{物理学家猜出的三联密码}：DNA 只有 4 种碱基字母（A, T, G, C），却要给 20 种氨基酸编码。物理学家伽莫夫（G.\ Gamow）率先心算指出：1 个字母只能编 $4^1=4$ 种，2 个字母只能编 $4^2=16$ 种都不够用，至少需要 3 个字母一组构成\term{三联码}{Triplet Code}，共 $4^3 = 64 > 20$ 个密码子！后来证实其中 3 个是“停止施工”的终止密码子，其余 61 个对应 20 种氨基酸（所以常常几个密码子对应同一种氨基酸，叫\textbf{简并性}），而且几乎全地球生物共用同一本密码本！细胞内先将 DNA \textbf{转录}为 mRNA（T 换成 U），再送到核糖体里由 tRNA 对照密码子\textbf{翻译}拼装出蛋白质。
+\end{itemize}
+
+\begin{analogybox}[26-3 课件亮点：用大学光学的光栅和双缝干涉，一眼看懂 DNA“51 号照片”！]
+富兰克林拍下的传奇 X 射线衍射图（Photo 51）藏着两个最抓人眼球的暗号：\textbf{画面中央巨大的“X”形十字叉}，以及\textbf{第 4 层衍射条纹离奇消失}！你不需要懂晶体学，只用大一光学的光栅和双缝公式，两步就能像侦探一样看穿 DNA 的秘密：
+\begin{enumerate}
+  \item \textbf{为什么出现“X”形十字？}把一根螺距为 $P = 3.4\,\mathrm{nm}$ 的螺旋从侧面压成平面投影，前半圈像一排朝右斜的平行栅栏，后半圈像一排朝左斜的平行栅栏！两排斜栅栏各自充当周期为 $P$ 的光栅，按光栅方程
+  \[
+    P\sin\theta = m\lambda \implies \sin\theta = m\frac{\lambda}{P} \qquad (m = 0, \pm 1, \pm 2, \dots)
+  \]
+  在垂直于栅栏的两个斜方向打出两串等距亮点，正好交叉拼成一个大写的“X”！
+  \item \textbf{为什么偏偏第 4 层条纹不见了？}因为 DNA 是\textbf{双}螺旋！两条完全相同的糖--磷酸链并不是恰好错开半个螺距（那样所有奇数层全会消失），而是错开了 $d' = \frac{3}{8}P$（这就是 DNA 表面一大一小两条沟——大沟和小沟的来源！）。两条链散射的 X 射线叠加，相当于间距 $d' = \frac{3}{8}P$ 的\textbf{双缝干涉}，暗纹（相消干涉）出现在：
+  \[
+    \sin\theta = \left(m' + \frac{1}{2}\right)\frac{\lambda}{d'}
+               = \left(m' + \frac{1}{2}\right)\frac{8}{3}\frac{\lambda}{P}.
+  \]
+  取 $m' = 1$（或 $m' = -2$），得 $m' + \frac{1}{2} = \pm \frac{3}{2}$，代进去分数刚好约得干干净净：
+  \[
+    \sin\theta = \pm \frac{3}{2} \times \frac{8}{3}\frac{\lambda}{P} = \pm 4\frac{\lambda}{P}.
+  \]
+  暗纹\textbf{不偏不倚正好砸在光栅第 $m = \pm 4$ 层亮纹头上把它抹掉了}！这正是光学里“缺级现象”在生命分子上的绝美现身，也成了确认 DNA 双螺旋的铁证！
+\end{enumerate}
+\end{analogybox}
+
+\subsection{碳的同素异形体：轨道杂化决定宏观性格}
+
+同样都是清一色的碳原子，只是换了一下前面学过的 $sp^3$ 和 $sp^2$ 杂化方式与空间维度，就能变出从自然界最硬的绝缘体（金刚石）到导电飞快的二维超级材料（石墨烯）等性格迥异的六大家族成员！表~\ref{tab:26-carbon} 按 26-2 课件帮你整理得清清楚楚。
+
+\begin{table}[htbp]
+\centering
+\caption{碳的六大主要同素异形体结构与物理性质对比（依据 26-2 课件汇总）}
+\label{tab:26-carbon}
+\small
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\linewidth}{@{}l c c X X@{}}
+\toprule
+\textbf{同素异形体} & \textbf{杂化} & \textbf{维度} & \textbf{微观几何结构} & \textbf{核心物理性质与应用} \\
+\midrule
+\textbf{金刚石}（Diamond） & $sp^3$ & 3D & 每个 C 与 4 个近邻呈正四面体强共价键联结（键长 $0.154\,\mathrm{nm}$） & 极高硬度、极高热导率、宽禁带透明绝缘体（$E_g \approx 5.5\,\mathrm{eV}$） \\
+\textbf{石墨}（Graphite） & $sp^2$ & 层状 3D & 层内正六边形蜂窝共价网 + 离域大 $\pi$ 键；层间靠弱范德瓦耳斯力结合 & 各向异性导体（层内导电、层间弱）、质软可作铅笔芯与固体润滑剂 \\
+\textbf{石墨烯}（Graphene） & $sp^2$ & 2D & 单原子层蜂窝晶格，未杂化 $2p_z$ 电子像零质量粒子般高速奔跑 & 极高载流子迁移率、超高力学强度，2010 年诺贝尔物理学奖 \\
+\textbf{富勒烯}（\ce{C60}） & 弯曲 $sp^2$ & 0D & 截角二十面体空心足球笼（12 五边形 + 20 六边形），分子间范德瓦耳斯结合 & 明星分子团簇，碱金属掺杂（如 $\mathrm{K_3 C_{60}}$）呈现超导性 \\
+\textbf{碳纳米管}（CNT） & 弯曲 $sp^2$ & 1D & 单层或多层石墨烯沿特定角度卷曲成的纳米级中空圆筒 & 随卷曲方向呈金属性或半导体性，超高拉伸强度与导电性能 \\
+\textbf{无定形碳}（炭黑/木炭） & $sp^2/sp^3$ 混杂 & 无序 & 缺乏长程周期性的微晶碎片无序堆积 & 巨大比表面积，优异吸附材料与导电填料 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{团簇：从单个分子走向宏观固体的桥梁}
+\label{sec:26-6}
+% ============================================================================
+
+\subsection{什么是团簇？表面原子占比与尺寸效应}
+
+当我们把几十个、几百个原子凑成一团时，得到的东西既不是孤零零的小分子，也远远没长成肉眼可见的大块固体——物理学家给它起了个名字叫\term{团簇}{Cluster}（尺度一般在 $1\,\mathrm{nm}$ 以下）。实验上常用\textbf{激光蒸发、离子溅射、超声速气流膨胀或气体放电}等方法制造团簇，再送进\textbf{质谱仪}（Mass Spectrometry）里按体重挨个称重计数，看看含多少个原子的团簇数量最多、最皮实；课件里还把原子数从小到大慢慢长成晶体的过程形象地称为\textbf{生长螺旋}（Growth Spiral）。
+
+\begin{analogybox}[大白话理解：土豆丁越切越小，“皮”占比越大！]
+团簇为什么脾气怪得像外星物质？秘密藏在一道小学几何题里：\textbf{把一整块大土豆切成极小的土豆丁，切得越小，表面那层“土豆皮”占总量的比例就越大！}
+\begin{itemize}
+  \item 宏观一大块黄金里，几乎所有金原子都安心藏在内部，表面原子不到亿分之一；
+  \item 可当黄金缩成只有十几个原子的纳米团簇时，超过 \textbf{90\% 的原子全都裸露在表面上}，周围拉手的邻居少了一大半，一个个精力过剩、坐立不安！
+\end{itemize}
+于是奇特的\textbf{尺寸效应}就出现了：大块黄金熔点高达 $1337\,\mathrm{K}$ 且化学性质稳如泰山、绝不生锈；可一旦缩成 $2\text{--}5\,\mathrm{nm}$ 的金团簇，它的熔点暴跌到 $600\,\mathrm{K}$ 以下，摇身一变成了极高效的低温 CO 氧化催化剂！而碳团簇里的大明星 \ce{C60}，更是像一颗微型足球，把 12 个五边形和 20 个六边形严丝合缝拼成一个圆鼓鼓的空心碳笼！
+\end{analogybox}
+
+\begin{stepbox}[一步步带你推导：团簇表面原子占比为什么按 $N^{-1/3}$ 标度？]
+把包含 $N$ 个原子（每个原子半径约 $r_a$）的团簇近似看成一个半径为 $R$ 的密堆积小球：
+\begin{enumerate}
+  \item \textbf{算半径 $R$ 和原子数 $N$ 的关系}：球的体积正比于原子个数，即 $R^3 \propto N r_a^3$，两边开三次方得 $R \propto N^{1/3} r_a$。
+  \item \textbf{算表面原子数 $N_s$}：球壳表面积 $4\pi R^2$ 除以单个原子占地面积 $\pi r_a^2$，得
+  \[
+    N_s \sim \frac{4\pi R^2}{\pi r_a^2} \propto \left(\frac{R}{r_a}\right)^2 \propto \left(N^{1/3}\right)^2 = N^{2/3}.
+  \]
+  \item \textbf{算表面原子占比}：把 $N_s$ 除以总原子数 $N$：
+  \begin{equation}
+    \frac{N_s}{N} \propto \frac{N^{2/3}}{N} = N^{-1/3}.
+    \label{eq:cluster-surface}
+  \end{equation}
+\end{enumerate}
+\textbf{算几个数直观感受一下}：最小的完整二十面体团簇只有 $N=13$ 个原子（正中心藏 1 个，外头包 12 个），表面占比高达 $12/13 = 92.3\%$！到 $N=55$ 时仍有 $42/55 = 76.4\%$ 露在表面；而直径 $1\,\mathrm{cm}$ 的大块固体（$N \sim 10^{23}$），表面占比只有微不足道的 $10^{-8}$！也正因为表面原子束缚变弱，纳米团簇的熔点下降量近似符合 $\Delta T_m / T_m \propto R^{-1} \propto N^{-1/3}$。
+\end{stepbox}
+
+\subsection{团簇的“幻数”：几何闭壳层与电子凝胶模型}
+
+拿质谱仪给团簇们做“人口普查”时，科学家发现了极其奇特的一幕：团簇数量并不是随原子数 $N$ 平滑变化的，而是偏偏在某几个特殊的原子数处突然蹿出一根冲天高柱（多加 1 个或少拿 1 个原子，数量马上断崖式暴跌）！这些格外稳定耐造的特殊数目，叫作\term{幻数}{Magic Numbers}。不同元素家族有着截然不同的幻数密码：
+\begin{itemize}
+  \item \textbf{惰性气体（如 \ce{Xe}）}：$13, 19, 25, 55, 77, 87, 147, \dots$；
+  \item \textbf{碱金属（如 \ce{Na}, \ce{K}）}：$2, 8, 20, 40, 58, 92, \dots$；
+  \item \textbf{碳团簇（\ce{C}）}：$20, 24, 28, 32, 36, 50, \mathbf{60}, 70, 240, 540, \dots$。
+\end{itemize}
+为什么惰性气体和碱金属的“幸运数字”完全不一样？背后藏着两套漂亮的物理机制！
+
+\paragraph{1.\ 惰性气体靠“几何严丝合缝”：麦凯二十面体}
+\ce{Xe}, \ce{Ar} 这些惰性气体原子的电子早就自己配满壳层、谁也不搭理谁，彼此只靠各向同性的\term{伦纳德--琼斯（Lennard--Jones）6--12 势}轻轻拉扯：
+\begin{equation}
+  U(r) = 4\varepsilon\left[\left(\frac{\sigma}{r}\right)^{12} - \left(\frac{\sigma}{r}\right)^6\right].
+\end{equation}
+想让总能量最低，它们唯一追求的就是\textbf{像超市堆橘子一样尽量堆得圆滚滚、让每个球碰到尽量多的邻居}！数学证明，小团簇最紧密的堆法是一种具有五重对称性的漂亮多面体——\term{麦凯二十面体}{Mackay Icosahedron}。以 1 个原子为核心，外面一层包一层，第 $m$ 层外壳刚好有 $10m^2 + 2$ 个原子（第 1 层 12 个、第 2 层 42 个、第 3 层 92 个……），包满 $k$ 层的总原子数恰好是：
+\begin{equation}
+  N_k = 1 + \sum_{m=1}^{k}(10m^2 + 2)
+      = \frac{10}{3}k^3 + 5k^2 + \frac{11}{3}k + 1
+      = \mathbf{13,\; 55,\; 147,\; 309,\; 561,\; \dots} \quad (k=1,2,3,4,5,\dots).
+  \label{eq:mackay}
+\end{equation}
+质谱里看到的 $19, 25, 77, 87$ 则是二十面体表面局部扣上“小帽子”（亚壳层）时形成的次级稳定结构。
+
+\paragraph{2.\ 碱金属靠“电子填满壳层”：电子凝胶模型}
+对于 \ce{Na}, \ce{K} 这类单价碱金属，每个原子都大方地把最外层 1 个 $s$ 价电子捐出来大家公用。于是物理学家提出了超有画面感的\term{电子凝胶模型}{Jellium Model}：干脆把带正电的金属离子实想象成一团均匀柔软的“正电布丁球”，全部 $N$ 个自由价电子就像装在这个大球形势阱里的独立量子粒子，把整颗团簇当成一颗“巨型人造原子”！按三维球形势阱的轨道能量从低到高依次填电子（角量子数为 $l$ 的支壳层可坐 $2(2l+1)$ 个电子）：
+\begin{equation}
+  \underbrace{1s^2}_{2} \;\to\;
+  \underbrace{1p^6}_{\mathbf{8}} \;\to\;
+  \underbrace{1d^{10}\,2s^2}_{\mathbf{20}} \;\to\;
+  \underbrace{1f^{14}\,2p^6}_{\mathbf{40}} \;\to\;
+  \underbrace{1g^{18}}_{\mathbf{58}} \;\to\;
+  \underbrace{2d^{10}\,1h^{22}\,3s^2}_{\mathbf{92}} \;\to\; \cdots
+\end{equation}
+每当电子刚好把一个大能隙下面的壳层坐得满满当当，团簇就像惰性气体原子一样稳固极了——这不偏不倚精准命中了 \ce{Na}, \ce{K} 的全部幻数 $\mathbf{2, 8, 20, 40, 58, 92}$！请悄悄记住这幅“在平均球势阱里填满壳层出幻数”的优美画面——到了第~\ref{ch:29}~章核物理里，原子核里的质子和中子同样靠这套逻辑变出了原子核幻数（$2, 8, 20, 28, 50, 82, 126$）！
+
+\subsection{\texorpdfstring{$\mathrm{C}_{60}$}{C60} 足球烯与欧拉拓扑公式}
+
+1985 年，克罗托（H.\ Kroto）、柯尔（R.\ Curl）和斯莫利（R.\ Smalley）用高能激光轰击石墨，原本只是想模拟红巨星外围的星际碳尘埃，没想到质谱仪屏幕在 $N = 60$ 处蹿出一座傲视群雄的惊天孤峰！为什么 60 个碳原子抱团会如此不可思议地结实？三人从建筑大师巴克敏斯特·富勒（R.\ Buckminster Fuller）设计的球形测地线穹顶里获得灵感，猜出它是一个完美的中空足球笼——\term{富勒烯}{Fullerene} $\mathrm{C}_{60}$（巴基球），并因此摘得 1996 年诺贝尔化学奖！
+
+你有没有数过标准足球皮上到底缝了多少块五边形和六边形？不用数，用初中就听过的欧拉公式，四行代数就能证明一个惊人的宇宙级规律！
+
+\begin{stepbox}[一步步带你推导：为什么任何富勒烯足球都必定恰好有 12 个五边形？]
+在任意一个闭合富勒烯碳笼里，碳原子都类似 $sp^2$ 杂化，\textbf{每个顶点都恰好连着 3 条键}，而整个表面只由 $f_5$ 块五边形和 $f_6$ 块六边形无缝拼成。设多面体共有 $V$ 个顶点、$E$ 条棱、$F$ 个面：
+\begin{enumerate}
+  \item \textbf{数总面数}：$F = f_5 + f_6$。
+  \item \textbf{换两种方式数棱数 $E$}：
+  \begin{itemize}
+    \item 按面来数：每个五边形有 5 条边、每个六边形有 6 条边，而每条棱被相邻 2 个面共用，所以 $2E = 5f_5 + 6f_6 \implies E = \dfrac{5f_5 + 6f_6}{2}$；
+    \item 按顶点来数：每个顶点伸出 3 条棱，而每条棱连着 2 个顶点，所以 $2E = 3V \implies V = \dfrac{2E}{3} = \dfrac{5f_5 + 6f_6}{3}$。
+  \end{itemize}
+  \item \textbf{代入三维封闭凸多面体的欧拉公式 $V - E + F = 2$}：
+  \begin{equation}
+    \frac{5f_5 + 6f_6}{3} - \frac{5f_5 + 6f_6}{2} + (f_5 + f_6) = 2.
+  \end{equation}
+  分别把含 $f_5$ 和含 $f_6$ 的同类项合并起来，神奇的一幕出现了：
+  \begin{equation}
+    \left(\frac{5}{3} - \frac{5}{2} + 1\right)f_5 + \underbrace{\left(2 - 3 + 1\right)}_{=\,0}f_6 = 2.
+  \end{equation}
+  $f_6$ 竟然自己彻底消失了！通分算括号里的 $\frac{5}{3} - \frac{5}{2} + 1 = \frac{10 - 15 + 6}{6} = \frac{1}{6}$：
+  \begin{equation}
+    \frac{1}{6}f_5 = 2 \implies \boxed{f_5 = 12}.
+  \end{equation}
+\end{enumerate}
+这个结论美得令人惊叹：\textbf{不管碳笼有多大，只要只用五边形和六边形围成一个封闭球壳，五边形的数量永远不多不少正好是 12 块！}（平展的六边形就像一张石墨烯平纸，必须掺进正好 12 块五边形才能把平面弯成闭合圆球！）把 $f_5=12$ 代回 $V = \frac{5f_5 + 6f_6}{3} = 20 + 2f_6$，立刻得到六边形块数公式 $f_6 = \dfrac{V - 20}{2}$：
+\begin{itemize}
+  \item 当 $f_6 = 0$ 时，得到最小的碳笼 $\mathrm{C}_{20}$（正十二面体）；
+  \item 对 $\mathrm{C}_{60}$（$V = 60$）：$f_6 = \frac{60 - 20}{2} = \mathbf{20}$，正好是标准足球的 \textbf{12 个五边形 + 20 个六边形}（60 顶点、90 条棱、32 个面）！而且如果两个五边形紧挨着，局域弯曲太猛会积累很大张力；$\mathrm{C}_{60}$ 恰好是\textbf{能够把所有 12 个五边形统统用六边形彼此隔开（孤立五边形规则，IPR）的最小碳笼}——这正是它在质谱中一枝独秀的终极奥秘！
+\end{itemize}
+\end{stepbox}
+
+沿着富勒烯的脚步，物理学家又在 1991 年发现了把石墨烯卷成纳米吸管的 1D \textbf{碳纳米管（CNT）}，又在 2004 年用普通透明胶带硬生生从石墨上撕出了单原子厚的 2D \textbf{石墨烯（Graphene）}（见表~\ref{tab:26-carbon}）。至此，我们从孤立原子轨道出发，一路走过双原子分子、生命大分子与纳米团簇，已经稳稳站在了宏观凝聚态物理的大门口！
+
+% ============================================================================
+\section{本章 26 秋全部 4 道作业保姆级精解}
+\label{sec:26-hw}
+% ============================================================================
+
+第 26 章共布置了 \textbf{4 道作业题（26.1, 26.2, 26.9, 26.11）}，刚好把本章最重要的四个计算考点（能量循环、离子键交叉距离、振动能级热分布、振转光谱间距）各练一遍。每一步计算和单位换算咱们都摊开来算清楚，保证一算就会！
+
+\begin{hwbox}[作业 26.1\enspace 计算 $\mathrm{H}_2$ 的电离能]
+\textbf{题目}：计算 $\mathrm{H}_2$ 的电离能。
+
+\methodhead
+氢分子 $\mathrm{H}_2$ 的电离能 $I(\mathrm{H}_2)$，是指把 1 个电子从 $\mathrm{H}_2$ 身上彻底拔掉变成 $\mathrm{H}_2^+ + \mathrm{e}^-$ 所需的最低能量。直接算分子波函数太难，但\textbf{能量守恒（状态函数与路径无关）}给了我们一条绝妙的抄近道大法（玻恩--哈伯循环）：从同一出发点 $\mathrm{H}_2$ 出发，走两条不同的路抵达同一终点 $\mathrm{H} + \mathrm{H}^+ + \mathrm{e}^-$，两条路花掉的总能量必须严格相等！
+
+\solhead
+写出从基态 $\mathrm{H}_2$ 抵达相同终态 $\mathrm{H} + \mathrm{H}^+ + \mathrm{e}^-$ 的两条路线：
+\begin{itemize}
+  \item \textbf{路线一（先掰开分子，再拔一个氢原子的电子）}：
+  \[
+    \mathrm{H}_2 \xrightarrow[\text{解离 } \mathrm{H}_2]{D(\mathrm{H}_2)} \mathrm{H} + \mathrm{H}
+    \xrightarrow[\text{电离 1 个 H}]{I(\mathrm{H})} \mathrm{H} + \mathrm{H}^+ + \mathrm{e}^-,
+  \]
+  这条路总共花掉能量：$E_1 = D(\mathrm{H}_2) + I(\mathrm{H})$。
+  \item \textbf{路线二（先拔 $\mathrm{H}_2$ 的电子，再掰开 $\mathrm{H}_2^+$）}：
+  \[
+    \mathrm{H}_2 \xrightarrow[\text{电离 } \mathrm{H}_2]{I(\mathrm{H}_2)} \mathrm{H}_2^+ + \mathrm{e}^-
+    \xrightarrow[\text{解离 } \mathrm{H}_2^+]{D(\mathrm{H}_2^+)} \mathrm{H} + \mathrm{H}^+ + \mathrm{e}^-,
+  \]
+  这条路总共花掉能量：$E_2 = I(\mathrm{H}_2) + D(\mathrm{H}_2^+)$。
+\end{itemize}
+由能量守恒 $E_1 = E_2$，移项立刻解出 $I(\mathrm{H}_2)$：
+\begin{equation}
+  I(\mathrm{H}_2) = D(\mathrm{H}_2) + I(\mathrm{H}) - D(\mathrm{H}_2^+).
+\end{equation}
+代入第~\ref{sec:26-2}~节给出的精密实验基态解离能与氢原子电离能数据：$D_0(\mathrm{H}_2) = 4.48\,\mathrm{eV}$，$I(\mathrm{H}) = 13.60\,\mathrm{eV}$，$D_0(\mathrm{H}_2^+) = 2.65\,\mathrm{eV}$：
+\begin{equation}
+  I(\mathrm{H}_2) = 4.48 + 13.60 - 2.65 = 15.43\,\mathrm{eV} \approx 15.4\,\mathrm{eV}.
+\end{equation}
+（小提示：若直接取卢德馨教材正文中的近似结合能 $D(\mathrm{H}_2) \approx 31.7 - 27.2 = 4.5\,\mathrm{eV}$ 与 $D(\mathrm{H}_2^+) \approx 2.7\,\mathrm{eV}$，代入同样得到 $I(\mathrm{H}_2) = 4.5 + 13.6 - 2.7 = 15.4\,\mathrm{eV}$，完全一致！）
+\end{hwbox}
+
+\begin{hwbox}[作业 26.2\enspace $\mathrm{KI}$ 离子键的库仑补偿临界间距]
+\textbf{题目}：钾（potassium）的离化能是 $4.34\,\mathrm{eV}$；碘的电子亲和势是 $3.06\,\mathrm{eV}$。在什么间隔距离 $\mathrm{KI}$ 分子将得到足够的库仑能以偿还形成 $\mathrm{K}^+$ 和 $\mathrm{I}^-$ 离子所需要的能量？
+
+\methodhead
+直接套第~\ref{sec:26-3}~节“先借钱买单，再靠静电满减偿还”的交叉距离公式~\eqref{eq:ionic-rc}：先算净手续费 $\Delta E = I - A$，再令库仑吸引能 $\frac{e^2}{4\pi\varepsilon_0 r_c} = \Delta E$，配上救命常数 $1.440\,\mathrm{eV\cdot nm}$ 两行秒杀！
+
+\solhead
+\textbf{第一步：算无穷远处变成 $\mathrm{K}^+ + \mathrm{I}^-$ 的净能量代价}：
+\begin{equation}
+  \Delta E = I(\mathrm{K}) - A(\mathrm{I}) = 4.34\,\mathrm{eV} - 3.06\,\mathrm{eV} = 1.28\,\mathrm{eV}.
+\end{equation}
+\textbf{第二步：令库仑吸引能刚好还清这 $1.28\,\mathrm{eV}$}：
+\begin{equation}
+  \frac{1}{4\pi\varepsilon_0}\frac{e^2}{r_c} = \Delta E = 1.28\,\mathrm{eV}.
+\end{equation}
+把前面补丁盒里的常数 $\frac{e^2}{4\pi\varepsilon_0} = 1.440\,\mathrm{eV\cdot nm}$ 代进去（分子分母的 $\mathrm{eV}$ 干脆约掉，剩下直接就是 $\mathrm{nm}$！）：
+\begin{equation}
+  r_c = \frac{1.440\,\mathrm{eV\cdot nm}}{1.28\,\mathrm{eV}} = 1.125\,\mathrm{nm} \approx 1.13\,\mathrm{nm}.
+\end{equation}
+答：当核间距缩小到 $r_c = 1.125\,\mathrm{nm}$（约 $1.13\,\mathrm{nm}$）时，$\mathrm{KI}$ 分子获得的库仑吸引能恰好足以偿还形成离子对所需的能量。
+\end{hwbox}
+
+\begin{hwbox}[作业 26.9\enspace $\mathrm{HCl}$ 分子第一振动激发态占据 $25\%$ 的温度]
+\textbf{题目}：在什么温度下 $25\%$ 的 $\mathrm{HCl}$ 分子处在第一振动激发态？（振动能量量子 $h\nu = 0.22\,\mathrm{eV}$，忽略转动结构。）
+
+\methodhead
+这是一道很巧妙的玻尔兹曼分布小计算题！记住分子处于能量 $E_v$ 的概率正比于 $\ee^{-E_v/(\kB T)}$，把所有振动能级（$v=0,1,2,\dots$）的因子全加起来做分母（用高中就会的无穷等比数列求和 $1 + x + x^2 + \cdots = \frac{1}{1-x}$！），立刻就得到每个能级的占据比例。
+
+\solhead
+\textbf{第一步：写出所有振动能级的玻尔兹曼因子之和（配分函数 $Z$）}。\\
+把 $\mathrm{HCl}$ 的振动看作一维量子谐振子，能级为 $E_v = \left(v + \frac{1}{2}\right)h\nu$（$v = 0,1,2,\dots$）。为了少抄字母，令 $\beta \equiv \dfrac{1}{\kB T}$，并设公比 $x \equiv \ee^{-\beta h\nu} = \ee^{-h\nu/(\kB T)}$（因为指数为负，必有 $0 < x < 1$）。把所有能级的玻尔兹曼因子加起来：
+\begin{align}
+  Z &= \sum_{v=0}^{\infty}\ee^{-\beta\left(v + \frac{1}{2}\right)h\nu}
+     = \ee^{-\frac{1}{2}\beta h\nu}\sum_{v=0}^{\infty}\left(\ee^{-\beta h\nu}\right)^v \nonumber\\
+    &= \ee^{-\frac{1}{2}\beta h\nu}\left(1 + x + x^2 + x^3 + \cdots\right)
+     = \frac{\ee^{-\frac{1}{2}\beta h\nu}}{1 - x}.
+\end{align}
+（最后一步直接用了无穷递缩等比数列求和公式 $\sum_{v=0}^\infty x^v = \frac{1}{1-x}$！）
+
+\textbf{第二步：算第 $v$ 个能级的占据比例 $P_v$}。\\
+用第 $v$ 项除以总和 $Z$，分子分母里的零点能公因子 $\ee^{-\frac{1}{2}\beta h\nu}$ 干脆地约掉了：
+\begin{equation}
+  P_v = \frac{\ee^{-\frac{1}{2}\beta h\nu}\,x^v}{\ee^{-\frac{1}{2}\beta h\nu}/(1 - x)} = x^v(1 - x).
+\end{equation}
+
+\textbf{第三步：代入第一激发态 $v = 1$、$P_1 = 25\% = 0.25$ 解一元二次方程}：
+\begin{equation}
+  P_1 = x(1 - x) = 0.25
+  \implies x^2 - x + 0.25 = 0
+  \implies (x - 0.5)^2 = 0.
+\end{equation}
+方程有唯一重根 $x = 0.5$！（有趣的小彩蛋：按均值不等式 $x(1-x) \le \frac{1}{4} = 25\%$，原来 $25\%$ 恰好是谐振子第一激发态在热平衡下能够达到的\textbf{最高天花板比例}，温度再高或再低都会小于 $25\%$！）
+
+\textbf{第四步：反解温度 $T$}。\\
+由 $\ee^{-h\nu/(\kB T)} = x = \frac{1}{2}$，两边取自然对数（注意 $\ln\frac{1}{2} = -\ln 2$）：
+\begin{equation}
+  -\frac{h\nu}{\kB T} = -\ln 2 \implies \frac{h\nu}{\kB T} = \ln 2 \approx 0.6931.
+\end{equation}
+因为题目给的 $h\nu = 0.22\,\mathrm{eV}$ 是电子伏特，所以玻尔兹曼常量也挑 $\mathrm{eV}$ 版本的 $\kB = 8.617\times 10^{-5}\,\mathrm{eV\cdot K^{-1}}$（避开焦耳换算，省事又零出错！）：
+\begin{align}
+  T = \frac{h\nu}{\kB \ln 2}
+    = \frac{0.22\,\mathrm{eV}}{8.617\times 10^{-5}\,\mathrm{eV\cdot K^{-1}} \times 0.6931}
+    = \frac{0.22}{5.972\times 10^{-5}}\,\mathrm{K}
+    \approx 3.68\times 10^3\,\mathrm{K} \approx 3.7\times 10^3\,\mathrm{K}.
+\end{align}
+\end{hwbox}
+
+\begin{hwbox}[作业 26.11\enspace $\mathrm{NaCl}$ 的约化质量与振转能谱间距（含教材勘误对照）]
+\textbf{题目}：(a) $\mathrm{NaCl}$ 分子的约化质量是多少？(b) 平衡间隔 $0.267\,\mathrm{nm}$，求转动--振动能谱跃迁的间距。
+
+\methodhead
+第一问套约化质量定义 $\mu = \frac{m_1 m_2}{m_1 + m_2}$；第二问套振转光谱相邻谱线间距公式 $\Delta(\Delta E) = 2B = \frac{\hbar^2}{\mu r_0^2}$。计算时记住第~\ref{ch:00}~章的“神常数救命招”：分子分母同乘 $c^2$，变成 $\dfrac{(\hbar c)^2}{(\mu c^2)\, r_0^2}$，用 $\hbar c = 197.33\,\mathrm{eV\cdot nm}$ 和 $1\,\mathrm{u}\cdot c^2 = 931.494\,\mathrm{MeV}$ 直接算出 $\mathrm{eV}$！
+
+\solhead
+\tagq{a} \textbf{计算约化质量 $\mu$}：\\
+取自然界最主要的稳定同位素 ${}^{23}\mathrm{Na}$（$m_1 = 22.990\,\mathrm{u}$）与 ${}^{35}\mathrm{Cl}$（$m_2 = 34.969\,\mathrm{u}$）：
+\begin{equation}
+  \mu = \frac{m_1 m_2}{m_1 + m_2}
+      = \frac{22.990 \times 34.969}{22.990 + 34.969}\,\mathrm{u}
+      = \frac{803.94}{57.959}\,\mathrm{u}
+      = 13.87\,\mathrm{u}.
+\end{equation}
+换算成千克（$1\,\mathrm{u} = 1.6605\times 10^{-27}\,\mathrm{kg}$）：
+\[
+  \mu = 13.87 \times 1.6605\times 10^{-27}\,\mathrm{kg} \approx 2.303\times 10^{-26}\,\mathrm{kg}.
+\]
+（若粗略用整数质量数 $23$ 和 $35$，得 $\mu = \frac{23\times 35}{58}\,\mathrm{u} = 13.88\,\mathrm{u}$，几乎一样。）再顺手按第~\ref{ch:00}~章式~\eqref{eq:00-mc2} 换成能量单位 $\mu c^2$（下一步秒算专用！）：
+\[
+  \mu c^2 = 13.87 \times 931.494\,\mathrm{MeV} = 1.292\times 10^{4}\,\mathrm{MeV} = 1.292\times 10^{10}\,\mathrm{eV}.
+\]
+
+\tagq{b} \textbf{计算振转能谱相邻跃迁的间距}：\\
+由式~\eqref{eq:R-branch}--\eqref{eq:P-branch}，振转光谱 P 支和 R 支内部相邻谱线的能量间隔均为 $2B$：
+\begin{equation}
+  \Delta(\Delta E) = 2B = \frac{\hbar^2}{\mu r_0^2} = \frac{(\hbar c)^2}{(\mu c^2)\,r_0^2}.
+\end{equation}
+\textbf{这里要特别提醒一处重要的教材印制勘误}，免得你对书末答案时一脸懵圈：
+\begin{itemize}
+  \item \textbf{按真实的气态 $\mathrm{NaCl}$ 平衡键长 $r_0 = 0.236\,\mathrm{nm}$ 计算}（这和教材第 26.3 节以及书末参考答案完全对得上！）：代入第~\ref{ch:00}~章式~\eqref{eq:00-hc} 的 $\hbar c = 197.33\,\mathrm{eV\cdot nm}$：
+  \begin{align}
+    2B &= \frac{(197.33\,\mathrm{eV\cdot nm})^2}{(1.292\times 10^{10}\,\mathrm{eV})\times (0.236\,\mathrm{nm})^2}
+        = \frac{3.8939\times 10^4}{1.292\times 10^{10} \times 0.055696}\,\mathrm{eV} \nonumber\\
+       &= \frac{3.8939\times 10^4}{7.1959\times 10^8}\,\mathrm{eV}
+        = 5.41\times 10^{-5}\,\mathrm{eV} \approx 5.42\times 10^{-5}\,\mathrm{eV}.
+  \end{align}
+  结合教材习题 26.7 给出的 $\mathrm{NaCl}$ 振动量子 $h\nu_0 = 0.063\,\mathrm{eV}$，整个振转跃迁谱以 $0.063\,\mathrm{eV}$ 为中心、以 $5.42\times 10^{-5}\,\mathrm{eV}$ 为等间隔向两边排开：
+  \[
+    \Delta E_R(J) = 0.063 + 5.42\times 10^{-5}(J+1)\,\mathrm{eV}, \qquad
+    \Delta E_P(J) = 0.063 - 5.42\times 10^{-5}J\,\mathrm{eV}.
+  \]
+  这就是教材书末答案写着“$(0.063 + 5.42\times 10^{-5}\times L)\,\mathrm{eV}$”的真正由来！
+  \item \textbf{如果严格照题目纸面印的 $r_0 = 0.267\,\mathrm{nm}$ 代入计算}：按比例缩一下即可得：
+  \begin{equation}
+    2B = 5.41\times 10^{-5}\,\mathrm{eV} \times \left(\frac{0.236}{0.267}\right)^2
+       = 5.41\times 10^{-5} \times 0.7813\,\mathrm{eV}
+       = 4.23\times 10^{-5}\,\mathrm{eV}.
+  \end{equation}
+  （勘误小八卦：$0.267\,\mathrm{nm}$ 其实是隔壁氯化钾 $\mathrm{KCl}$ 的气态键长，印刷时串行了！这也顺便解开了为什么往年某份课件解答误把 $\mathrm{NaCl}$ 当成 ${}^{39}\mathrm{K}{}^{35}\mathrm{Cl}$ 代入 $\mu \approx 18\,\mathrm{u}$ 算出 $3.26\times 10^{-5}\,\mathrm{eV}$。平时交作业写清楚公式并把两个数都标一下，妥妥满分！）
+\end{itemize}
+\end{hwbox}
+
+% ============================================================================
+\section{期末备考定位与本章考前 3 分钟必背速查卡}
+\label{sec:26-summary}
+% ============================================================================
+
+\begin{pitfallbox}[Final2 考情定心丸 + 高频章联动提示 + 5 大防踩坑清单]
+\textbf{1.\ Final2 历年考情}：2003—2020 年全部 9 套期末真题（55 题）中，第 26 章\textbf{0 题独立大题}！因此期末复习冲刺期，请把主要精力留给第 22、24、25、27、29 章，本章只需花 30 分钟过一遍下面的速查卡和 4 道作业题即可。
+
+\textbf{2.\ 千万别忽视它的“助攻价值”}：本章虽然不单考大题，但它用到的\textbf{一维量子谐振子} $E_v = (v+\frac{1}{2})\hbar\omega$ 直接帮你巩固第 24 章（全书考得最多！），用到的\textbf{刚性转子角动量量子化} $L^2 = J(J+1)\hbar^2$ 直接帮你巩固第 25 章（必考重点！）——这才是学懂第 26 章最大的隐形红利！
+
+\textbf{3.\ 如果碰到概念小题，避开这 5 个最爱挖的坑}：
+\begin{enumerate}
+  \item \textbf{杂化轨道的键角与角动量}：牢记 $sp\;(180^\circ),\; sp^2\;(120^\circ),\; sp^3\;(109.47^\circ)$，且杂化轨道混了 $s$ 和 $p$，\textbf{不再是 $\hat{L}^2$ 的本征态}；
+  \item \textbf{氧气分子的磁性}：$\mathrm{O}_2$ 的轨道顺序是 $\sigma_{2p} < \pi_{2p} < \pi_{2p}^* < \sigma_{2p}^*$，最后 2 个电子在 $\pi_{2p}^*$ 上自旋平行，所以是\textbf{顺磁性}、键级 $\mathrm{BO}=2$；
+  \item \textbf{离子键解离能的零点}：$U(r_0) = -\frac{e^2}{4\pi\varepsilon_0 r_0}(1 - \frac{1}{n})$ 是相对于\textbf{分离离子}算的，求拆回\textbf{中性原子}的解离能 $D$ 一定要再减去 $(I - A)$；
+  \item \textbf{别漏因子 $2$，别忘约化质量 $\mu$}：能级里是 $B = \frac{\hbar^2}{2\mu r_0^2}$，但\textbf{相邻谱线间距是 $2B = \frac{\hbar^2}{\mu r_0^2}$}，中央缺口宽 $4B$，而且转动惯量里永远是约化质量 $\mu$！
+  \item \textbf{对称分子没纯转动红外/微波吸收谱}：像 \ce{H2}, \ce{N2}, \ce{O2} 没有永久电偶极矩，看不到纯转动或振转红外吸收峰。
+\end{enumerate}
+\end{pitfallbox}
+
+\begin{lawbox}[第 26 章考前 3 分钟必背速查卡]
+\footnotesize
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{知识模块} & \textbf{必背公式 / 核心数值} & \textbf{一句话提醒} \\
+\midrule
+轨道杂化 & $sp\;(180^\circ),\; sp^2\;(120^\circ),\; sp^3\;(109.47^\circ)$ & 孤对电子越胖越挤：\ce{CH4}($109.5^\circ$)$>$\ce{NH3}($107.3^\circ$)$>$\ce{H2O}($104.5^\circ$) \\
+分子轨道与键级 & $\mathrm{BO} = \dfrac{1}{2}(N_b - N_a)$ & \ce{He2}($0$散架)、\ce{N2}($3$三键)、\ce{O2}($2$双键，$\pi_{2p}^*$双单电子顺磁) \\
+离子键交叉距离 & $r_c = \dfrac{e^2}{4\pi\varepsilon_0(I - A)}$ & 救命常数 $\dfrac{e^2}{4\pi\varepsilon_0} = 1.440\,\mathrm{eV\cdot nm}$；$r < r_c$ 离子态更省能量 \\
+离子势能与解离能 & $U(r_0) = -\dfrac{e^2}{4\pi\varepsilon_0 r_0}\!\left(1 - \dfrac{1}{n}\right)$ & 中性原子解离能 $D = \abs{U(r_0)} - (I - A)$ \\
+分子三能标梯队 & $E_{\mathrm{elec}} : E_{\mathrm{vib}} : E_{\mathrm{rot}} \sim 1 : (\me/M)^{1/2} : (\me/M)$ & $\mathrm{eV}$(可见/紫外) $\gg 0.1\,\mathrm{eV}$(红外) $\gg 10^{-3}\,\mathrm{eV}$(微波) \\
+刚性转子与谱距 & $E_J = B J(J+1),\; B = \dfrac{\hbar^2}{2\mu r_0^2}$ & $\Delta J = \pm 1$；相邻谱线间距 $2B = \dfrac{\hbar^2}{\mu r_0^2}$，$\Delta\nu = \dfrac{\hbar}{2\pi I}$ \\
+简谐振动与热占比 & $E_v = \left(v + \dfrac{1}{2}\right)\hbar\omega_0,\; \omega_0 = \sqrt{\dfrac{k}{\mu}}$ & $\Delta v = \pm 1$；热占据比例 $P_v = x^v(1-x)$（$x=\ee^{-h\nu/(\kB T)}$） \\
+振转红外 P/R 支 & $\Delta E_R = h\nu_0 + 2B(J+1),\; \Delta E_P = h\nu_0 - 2BJ$ & $\Delta v = +1,\; \Delta J = \pm 1$；$\Delta J=0$ 禁戒，中央 Q 缺口宽 $4B$ \\
+团簇与足球烯 & $N_s/N \propto N^{-1/3}$；$f_5 = 12$（欧拉公式） & 稀有气体二十面体 $13,55,147,309$；碱金属凝胶 $2,8,20,40,58,92$ \\
+\bottomrule
+\end{tabularx}
+\end{lawbox}
+
+\begin{analogybox}[考场 10 秒题型识别口诀]
+\begin{enumerate}
+  \item \textbf{见到“解离能 / 电离能”拼分子}（如作业 26.1）：别硬算波函数，画两条路线写\textbf{能量守恒闭环}，加加减减秒出答案！
+  \item \textbf{见到“离子键 / 交叉距离 / 排斥指数 $n$”}（如作业 26.2、例 26.1）：先算 $\Delta E = I - A$，拿 $1.440\,\mathrm{eV\cdot nm}$ 除以 $\Delta E$ 得 $r_c$，除以 $r_0$ 再乘 $(1 - 1/n)$ 得 $\abs{U(r_0)}$，最后减去 $\Delta E$ 就是 $D$！
+  \item \textbf{见到“振动激发态占百分之几”}（如作业 26.9）：设 $x = \ee^{-h\nu/(\kB T)}$，套 $P_v = x^v(1-x)$ 解出 $x$，取对数立刻拿温度 $T$！
+  \item \textbf{见到“双原子分子振转谱线间距”}（如作业 26.11）：先算约化质量 $\mu$ 转成 $\mu c^2$，套 $2B = \dfrac{(\hbar c)^2}{(\mu c^2)\,r_0^2}$（记住 $\hbar c = 197.33\,\mathrm{eV\cdot nm}$）零出错出答案！
+\end{enumerate}
+\end{analogybox}

@@ -1,0 +1,329 @@
+% ============================================================================
+% 第 0 章：零基础预热工具箱（15 分钟扫清阅读近代物理的全部数学与旧物理障碍）
+% ============================================================================
+
+\warmupbanner{零基础预热工具箱：读前必知的 5 件事}
+  {Zero-Barrier Warm-Up Toolbox: 5 Essential Skills Before Modern Physics}
+  {近代物理本身并不玄乎，大多数同学觉得“难”，其实只是被五个高中/大一留下的小盲区绊住了脚：复数指数、高斯积分、相对论公式、驻波概念以及微观单位换算。花 15 分钟把这五把钥匙装进口袋，后面九章你会读得像看科普一样顺滑！}
+\label{ch:00}
+
+% ============================================================================
+\section{第一把钥匙：复数与欧拉公式（为什么量子力学总出现 \texorpdfstring{$\ii$}{i}？）}
+\label{sec:00-1}
+% ============================================================================
+
+很多同学一打开第 24 章薛定谔方程，看到 $\Psi(x,t) = A\ee^{\ii(kx-\omega t)}$ 就头皮发麻：“现实世界的东西不都是实数吗？怎么冒出来个虚数单位 $\ii = \sqrt{-1}$？”别慌，你只需要把复数想象成\textbf{平面上的旋转小指针}，一切瞬间清晰！
+
+\begin{analogybox}[把 $\ee^{\ii\theta}$ 想象成手表上的秒针]
+想象一张画着直角坐标系的纸：横轴是实部（水平投影），纵轴是虚部（竖直投影）。从原点画一根长度为 $1$ 的小指针，它与横轴正方向的夹角为 $\theta$（单位：弧度）。那么这根指针尖端的横坐标就是 $\cos\theta$，纵坐标就是 $\sin\theta$。数学家欧拉发现了一个无比神奇的简写方式：
+\[
+  \ee^{\ii\theta} = \cos\theta + \ii\sin\theta.
+\]
+当角度 $\theta$ 随时间均匀增大时，这根指针就在单位圆上匀速逆时针转圈；把它的水平投影记录下来，就是熟悉的余弦波 $\cos\theta$！为什么物理学家偏爱写 $\ee^{\ii\theta}$ 而不是 $\cos\theta$？因为\textbf{对指数函数求导太省事了}：$\cos$ 求导变 $-\sin$，再求导变 $-\cos$，符号来回跳；而 $\ee^{\ii\theta}$ 求导只是把指数里的系数拉下来，函数本身纹丝不动！
+\end{analogybox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.05]
+    % 左侧：复平面与欧拉公式
+    \begin{scope}[shift={(0,0)}]
+      \draw[axisstyle] (-2.2, 0) -- (2.5, 0) node[right, font=\small, text=ink] {实轴 $\operatorname{Re}$};
+      \draw[axisstyle] (0, -2.0) -- (0, 2.2) node[above, font=\small, text=ink] {虚轴 $\operatorname{Im}$};
+      \draw[linegray, dashed, line width=0.8pt] (0,0) circle (1.65cm);
+      % 向量 z = e^{i theta} (theta = 42 deg)
+      \coordinate (Z) at (42:1.65cm);
+      \coordinate (Zstar) at (-42:1.65cm);
+      \draw[vecarrow, tealaccent, line width=1.4pt] (0,0) -- (Z)
+        node[above right, font=\footnotesize\bfseries, text=tealaccent] {$z = \ee^{\ii\theta} = \cos\theta + \ii\sin\theta$};
+      % 投影辅助线
+      \draw[dotted, slate] (Z) -- (1.226, 0) node[below, font=\scriptsize, text=slate] {$\cos\theta$};
+      \draw[dotted, slate] (Z) -- (0, 1.104) node[left, font=\scriptsize, text=slate] {$\sin\theta$};
+      % 夹角
+      \draw[amber, line width=0.9pt] (0.55,0) arc (0:42:0.55);
+      \node[font=\scriptsize, text=amber!90!black] at (21:0.78) {$\theta$};
+      % 复共轭 z*
+      \draw[vecarrow, crimson, dashed, line width=1.2pt] (0,0) -- (Zstar)
+        node[below right, font=\footnotesize, text=crimson] {$z^* = \ee^{-\ii\theta} = \cos\theta - \ii\sin\theta$};
+      \draw[dotted, crimson!60] (Z) -- (Zstar);
+      \node[font=\scriptsize, text=slate] at (0, -2.35) {(a) 单位圆上的旋转指针与复共轭（上下镜像）};
+    \end{scope}
+
+    % 右侧：四条必会复数计算规则卡片
+    \begin{scope}[shift={(5.4, 0.05)}]
+      \node[
+        draw=ink!35, fill=bgice, rounded corners=4pt, inner sep=9pt,
+        text width=6.7cm, align=left, font=\small, text=ink
+      ] at (3.2, 0) {%
+        \textbf{\color{tealaccent}量子力学里真正会用到的 4 条复数规则：}\\[5pt]
+        \textbf{1. 取复共轭（加星号 $*$）}：把式子里所有的 $\ii$ 统统换成 $-\ii$。例如 $(\ee^{\ii kx})^* = \ee^{-\ii kx}$。\\[4pt]
+        \textbf{2. 算模平方（找概率必用）}：$\abs{z}^2 \equiv z^* z$。特别地，纯相位因子的模平方永远是 $1$：
+        \[
+          \abs{\ee^{\ii\theta}}^2 = \ee^{-\ii\theta}\ee^{\ii\theta} = \ee^0 = 1.
+        \]
+        \textbf{3. 欧拉互化}：$\cos\theta = \dfrac{\ee^{\ii\theta}+\ee^{-\ii\theta}}{2}$，$\sin\theta = \dfrac{\ee^{\ii\theta}-\ee^{-\ii\theta}}{2\ii}$。\\[4pt]
+        \textbf{4. 求导超简单}：$\dv{}{x}\bigl(\ee^{\ii kx}\bigr) = \ii k\,\ee^{\ii kx}$。
+      };
+    \end{scope}
+  \end{tikzpicture}
+  \caption{复平面上的欧拉公式 $\ee^{\ii\theta} = \cos\theta + \ii\sin\theta$ 与近代物理全部所需的四条复数运算法则。}
+  \label{fig:00-euler}
+\end{figure}
+
+\begin{pitfallbox}[做题小技巧：见到 $\abs{A\ee^{\ii\theta}}^2$ 直接划掉指数！]
+在后面算概率密度 $\abs{\Psi}^2$、透射率 $\abs{C/A}^2$ 或展开系数模平方 $\abs{c_n}^2$ 时，经常碰到像 $\abs{\psi(x)\ee^{-\ii Et/\hbar}}^2$ 这样的式子。只要指数上是个\textbf{纯虚数}（$\ii$ 乘以实数），它的模长永远等于 $1$，取模平方时可以直接擦掉：$\abs{\psi(x)\ee^{-\ii Et/\hbar}}^2 = \abs{\psi(x)}^2$！但如果两项加在一起（例如 $\abs{c_1\ee^{-\ii\omega_1 t} + c_2\ee^{-\ii\omega_2 t}}^2$），就必须展开 $(A+B)^*(A+B) = \abs{A}^2 + \abs{B}^2 + A^*B + AB^*$，不能直接擦掉相位——那多出来的交叉项正是量子干涉的来源！
+\end{pitfallbox}
+
+% ============================================================================
+\section{第二把钥匙：近代物理最常用的微积分“三板斧”}
+\label{sec:00-2}
+% ============================================================================
+
+近代物理不会考高数里那些刁钻的冷门积分，翻来覆去真正常用的只有下面三招。学会了这三招，第 24、25、27 章的几乎所有积分题你都能闭眼算对！
+
+\subsection{第一招：奇偶函数对称积分“一秒出零”}
+在量子力学里（尤其是第 24 章谐振子和对称势阱），经常要算从 $-\infty$ 到 $+\infty$ 的积分 $\int_{-\infty}^{+\infty} f(x)\dd x$。\textbf{动笔硬算之前，先花 1 秒钟看被积函数是奇函数还是偶函数！}
+\begin{itemize}
+  \item \textbf{奇函数}（满足 $f(-x) = -f(x)$，比如 $x\ee^{-\alpha x^2}$、$x^3\ee^{-\alpha x^2}$）：左右两半正负完全抵消，\textbf{直接写 $= 0$}！这就是为什么谐振子的平均位置 $\av{x} = \int_{-\infty}^{+\infty} x\abs{\psi_n(x)}^2\dd x$ 根本不用算，一眼就等于 $0$！
+  \item \textbf{偶函数}（满足 $f(-x) = +f(x)$，比如 $\ee^{-\alpha x^2}$、$x^2\ee^{-\alpha x^2}$）：左右两半一模一样，只需算右半边再乘 $2$：$\int_{-\infty}^{+\infty} f(x)\dd x = 2\int_0^{+\infty} f(x)\dd x$。
+\end{itemize}
+
+\subsection{第二招：高斯积分与 \texorpdfstring{$\Gamma$}{Gamma} 函数（谐振子与氢原子必考）}
+在写谐振子归一化（第 24 章）、氢原子径向平均值（第 25 章）和量子统计（第 27 章）时，下面两组积分出现频率极高（期末试卷卷首通常会印出 $\Gamma$ 函数定义，但自己熟记计算方法能省一半时间）：
+
+\begin{lawbox}[近代物理高频积分速查表（均设 $\alpha > 0$）]
+\begin{enumerate}
+  \item \textbf{高斯积分家族（谐振子专用）}：
+  \begin{align}
+    I_0 &= \int_{-\infty}^{+\infty} \ee^{-\alpha x^2}\dd x = \sqrt{\frac{\pi}{\alpha}}, \qquad
+    I_2 = \int_{-\infty}^{+\infty} x^2\ee^{-\alpha x^2}\dd x = \frac{1}{2\alpha}\sqrt{\frac{\pi}{\alpha}}, \nonumber\\
+    I_4 &= \int_{-\infty}^{+\infty} x^4\ee^{-\alpha x^2}\dd x = \frac{3}{4\alpha^2}\sqrt{\frac{\pi}{\alpha}}.
+    \label{eq:00-gauss}
+  \end{align}
+  \item \textbf{指数幂次积分（氢原子径向分布专用）}：对任意非负整数 $n = 0, 1, 2, \dots$，
+  \begin{equation}
+    \int_0^{+\infty} r^n \ee^{-\alpha r}\dd r = \frac{n!}{\alpha^{n+1}}.
+    \label{eq:00-exp-power}
+  \end{equation}
+  （例如第 25 章算氢原子 $1s$ 态平均半径要算 $\int_0^\infty r^3 \ee^{-2r/\aB}\dd r$，直接套 $n=3, \alpha=2/\aB$ 得 $\frac{3!}{(2/\aB)^4} = \frac{6\aB^4}{16} = \frac{3}{8}\aB^4$，一秒出答案！）
+  \item \textbf{Gamma 函数（把阶乘推广到小数）}：定义 $\Gamma(s) = \int_0^\infty t^{s-1}\ee^{-t}\dd t$，核心性质只有三条：
+  \[
+    \Gamma(s+1) = s\,\Gamma(s), \qquad \Gamma(n) = (n-1)!, \qquad \Gamma\!\left(\tfrac{1}{2}\right) = \sqrt{\pi}.
+  \]
+  由此立刻递推出 $\Gamma(\tfrac{3}{2}) = \tfrac{1}{2}\sqrt{\pi}$，$\Gamma(\tfrac{5}{2}) = \tfrac{3}{4}\sqrt{\pi}$。
+\end{enumerate}
+\end{lawbox}
+
+\begin{stepbox}[万一考场上忘了 $I_2$ 怎么算？两行“对参数求导”现推！]
+只需要记住最基础的 $I_0(\alpha) = \int_{-\infty}^{+\infty} \ee^{-\alpha x^2}\dd x = \pi^{1/2}\alpha^{-1/2}$。把等式两边同时对参数 $\alpha$ 求一次导数（把 $x$ 当作常数）：
+\begin{itemize}
+  \item 左边求导：$\dv{}{\alpha}\int_{-\infty}^{+\infty} \ee^{-\alpha x^2}\dd x = \int_{-\infty}^{+\infty} (-x^2)\ee^{-\alpha x^2}\dd x = -I_2$；
+  \item 右边求导：$\dv{}{\alpha}\bigl(\pi^{1/2}\alpha^{-1/2}\bigr) = -\frac{1}{2}\pi^{1/2}\alpha^{-3/2} = -\frac{1}{2\alpha}\sqrt{\frac{\pi}{\alpha}}$。
+\end{itemize}
+两边消去负号，立刻得到 $I_2 = \dfrac{1}{2\alpha}\sqrt{\dfrac{\pi}{\alpha}}$！再对 $\alpha$ 求一次导就得到 $I_4$——再也不怕记混系数！
+\end{stepbox}
+
+\subsection{第三招：偏导数 \texorpdfstring{$\partial$}{d} 和最简单的二阶微分方程}
+\begin{itemize}
+  \item \textbf{偏导数 $\pdv{f(x,t)}{x}$ 不可怕}：意思非常简单——把 $t$ 当成普通数字（常数）不动，只对 $x$ 求普通导数！例如对 $f(x,t) = \sin(kx)\ee^{-\ii\omega t}$，有 $\pdv{f}{x} = k\cos(kx)\ee^{-\ii\omega t}$，$\pdv{f}{t} = -\ii\omega\sin(kx)\ee^{-\ii\omega t}$。
+  \item \textbf{两类必会二阶常微分方程}（第 24 章 90\% 的题都在解这两条方程！）：
+  \begin{enumerate}
+    \item \textbf{振荡型} $\psi''(x) = -k^2\psi(x)$（$k>0$）：什么函数求两次导等于自己的负常数倍？就是正弦、余弦或复指数！通解任选下面两种等价写法之一（哪种代入边界条件好算就选哪种）：
+    \[
+      \psi(x) = A\sin(kx) + B\cos(kx) \qquad \text{或} \qquad \psi(x) = C\ee^{\ii kx} + D\ee^{-\ii kx}.
+    \]
+    \item \textbf{衰减/增长型} $\psi''(x) = +\kappa^2\psi(x)$（$\kappa>0$）：求两次导等于自己的正常数倍，通解为实指数：
+    \[
+      \psi(x) = C\ee^{+\kappa x} + D\ee^{-\kappa x}.
+    \]
+    如果区域一直延伸到 $x \to +\infty$，为了让波函数不爆炸到无穷大，必须令 $C = 0$，只留下衰减项 $D\ee^{-\kappa x}$！
+  \end{enumerate}
+\end{itemize}
+
+% ============================================================================
+\section{第三把钥匙：够用版狭义相对论（何时用 \texorpdfstring{$\frac{1}{2}mv^2$}{(1/2)mv²}？）}
+\label{sec:00-3}
+% ============================================================================
+
+在康普顿散射（第 22 章）、电子物质波（第 23 章）、核物理（第 29 章）和粒子物理（第 30 章）中，微观粒子有时跑得极快（接近光速 $c$），有时跑得很慢。没学过竞赛的同学常困惑：\textbf{狭义相对论公式那么多，到底该背哪几条？怎么判断能不能直接用初高中的 $K = \frac{1}{2}mv^2$？}
+
+\begin{lawbox}[近代物理“够用版”相对论三大公式]
+设粒子静止质量为 $m_0$（本书在不混淆时常简记为 $m$），运动速率为 $v$，定义洛伦兹因子 $\gamma \equiv \dfrac{1}{\sqrt{1 - v^2/c^2}} \ge 1$：
+\begin{enumerate}
+  \item \textbf{静能量、总能量与动能}：
+  \begin{equation}
+    E_0 = m_0 c^2, \qquad E = \gamma m_0 c^2, \qquad K = E - E_0 = (\gamma - 1)m_0 c^2.
+    \label{eq:00-rel-E}
+  \end{equation}
+  \item \textbf{全书最万能的“能量-动量勾股定理”}（做题最常用，完全不含 $\gamma$！）：
+  \begin{equation}
+    E^2 = (pc)^2 + (m_0 c^2)^2.
+    \label{eq:00-rel-Ep}
+  \end{equation}
+  把它画成一个直角三角形：斜边是总能量 $E$，两条直角边分别是 $pc$ 和静能 $m_0c^2$！
+  \item \textbf{两个极端特例（直接记住秒杀题目！）}：
+  \begin{itemize}
+    \item \textbf{零静质量粒子（光子、近似零质量的中微子，$m_0 = 0$）}：直接把 $m_0=0$ 代入式~\eqref{eq:00-rel-Ep}，得
+    \[
+      E = pc \implies p = \frac{E}{c}.
+    \]
+    \item \textbf{已知动能 $K$ 求精确动量 $p$}：将 $E = K + m_0 c^2$ 代入式~\eqref{eq:00-rel-Ep} 展开得 $K^2 + 2Km_0c^2 = (pc)^2$，故
+    \begin{equation}
+      pc = \sqrt{K(K + 2m_0 c^2)}.
+      \label{eq:00-rel-pK}
+    \end{equation}
+  \end{itemize}
+\end{enumerate}
+\end{lawbox}
+
+\begin{analogybox}[红绿灯判断法：什么时候能偷懒用非相对论 $K = \frac{1}{2}mv^2$？]
+把粒子的\textbf{动能 $K$} 和它自身的\textbf{静止能量 $m_0 c^2$} 比一下大小（电子 $\me c^2 \approx 0.511\,\mathrm{MeV} = 511\,\mathrm{keV}$，质子/中子 $m_N c^2 \approx 939\,\mathrm{MeV}$）：
+\begin{itemize}
+  \item \textbf{\color{tealaccent}绿灯（直接用经典公式 $p = \sqrt{2m_0 K}$）}：只要 $K \ll m_0 c^2$（一般经验：$K$ 不超过静能的 $1\%$，即速率 $v < 0.1c$）。例如：热中子 $K \approx 0.04\,\mathrm{eV}$、$\alpha$ 衰变 $K \approx 5\,\mathrm{MeV} \ll 3727\,\mathrm{MeV}$、几十伏特加速的电子 $K = 54\,\mathrm{eV} \ll 511\,\mathrm{keV}$，都妥妥是绿灯！
+  \item \textbf{\color{crimson}红灯（必须用相对论公式~\eqref{eq:00-rel-pK}）}：一旦 $K$ 达到静能的 $5\%$ 以上，比如 $\mathrm{MeV}$ 量级的电子（像 $\beta$ 衰变里跑出来的电子，动能 $1\,\mathrm{MeV}$ 已经超过电子静能 $0.511\,\mathrm{MeV}$ 了！），千万不能用 $\frac{1}{2}mv^2$！
+\end{itemize}
+\end{analogybox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      physplot,
+      width=0.76\linewidth,
+      height=5.2cm,
+      xmin=0, xmax=0.98,
+      ymin=0, ymax=3.2,
+      xlabel={粒子速率与光速之比 $v/c$},
+      ylabel={动能与静能之比 $K / (m_0 c^2)$},
+      xtick={0, 0.2, 0.4, 0.6, 0.8, 1.0},
+      ytick={0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0},
+      legend pos=north west,
+    ]
+      % 安全非相对论绿灯区
+      \fill[tealaccent!14] (axis cs:0,0) rectangle (axis cs:0.15,3.2);
+      \node[font=\scriptsize\bfseries, text=tealaccent, align=center] at (axis cs:0.075, 1.65) {绿灯区\\经典够用};
+      % 精确相对论曲线
+      \addplot[crimson, line width=1.5pt, domain=0:0.96, samples=120] {1/sqrt(1 - x^2) - 1};
+      \addlegendentry{精确相对论 $K = (\gamma - 1)m_0c^2$}
+      % 非相对论近似曲线
+      \addplot[ink, dashed, line width=1.35pt, domain=0:0.96, samples=80] {0.5*x^2};
+      \addlegendentry{经典近似 $K = \frac{1}{2}m_0 v^2$}
+      % 偏差标注
+      \draw[<->, amber!90!black, line width=0.9pt] (axis cs:0.8, 0.32) -- (axis cs:0.8, 0.667);
+      \node[font=\scriptsize\bfseries, text=amber!90!black, align=center] (errlbl) at (axis cs:0.54, 1.35) {$v=0.8c$ 时\\经典误差超 $50\%$};
+      \draw[-{Stealth[length=4pt]}, amber!90!black, line width=0.7pt] (errlbl.south east) -- (axis cs:0.79, 0.52);
+    \end{axis}
+  \end{tikzpicture}
+  \caption{精确相对论动能与经典动能 $\frac{1}{2}m_0 v^2$ 对比。在 $v \lesssim 0.15c$（即 $K \lesssim 1\%\,m_0 c^2$）的浅绿区域内，两条曲线几乎重合，可放心使用经典公式。}
+  \label{fig:00-rel}
+\end{figure}
+
+% ============================================================================
+\section{第四把钥匙：一分钟回想波动与驻波（吉他弦就是量子势阱！）}
+\label{sec:00-4}
+% ============================================================================
+
+量子力学本质上是“波的力学”。下面四个字母贯穿第 22—28 章，请像背乘法口诀一样把它们绑在一起：
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{符号} & \textbf{中文名} & \textbf{与波长/周期的关系} & \textbf{直觉理解} \\
+\midrule
+$\lambda$ & 波长（wavelength） & 相邻两波峰的距离 & 空间上重复一次的长度 \\
+$\nu$（或 $f$） & 频率（frequency） & $\nu = 1/T$ & 每秒振动多少次 \\
+$k$ & 波数（wavenumber） & $k = \dfrac{2\pi}{\lambda}$ & 每走 $1$ 米相位转过多少弧度（空间快慢） \\
+$\omega$ & 角频率（angular freq.） & $\omega = 2\pi\nu = \dfrac{2\pi}{T}$ & 每过 $1$ 秒相位转过多少弧度（时间快慢） \\
+\bottomrule
+\end{tabular}
+\end{center}
+波速满足 $v = \lambda\nu = \dfrac{\omega}{k}$。而在量子力学里，只需要把普朗克常量 $\hbar = \dfrac{h}{2\pi}$ 乘上去，立刻就得到\textbf{德布罗意-爱因斯坦金钥匙}：
+\[
+  E = h\nu = \hbar\omega, \qquad p = \frac{h}{\lambda} = \hbar k.
+\]
+
+\begin{analogybox}[提前剧透：为什么微观粒子的能量会“一份一份量子化”？]
+拨动一根两端钉死的吉他弦（长度 $a$），弦只能以特定形状稳定振动（图~\ref{fig:00-string}）：弦长 $a$ 里必须刚好塞进\textbf{整数个半波长}（$a = n\cdot\frac{\lambda}{2}$），否则波在两端反射后自己把自己抵消掉！
+\begin{itemize}
+  \item 在第 24 章里，把一个电子关进长度为 $a$ 的“盒子”（一维无限深势阱），电子作为物质波两端必须为零，\textbf{数学方程和吉他弦驻波一模一样}！
+  \item 波长只能取分立值 $\lambda_n = \frac{2a}{n}$ $\implies$ 动量只能取分立值 $p_n = \frac{h}{\lambda_n} = \frac{nh}{2a}$ $\implies$ 动能立刻只能取分立值 $E_n = \frac{p_n^2}{2m} = \frac{n^2 h^2}{8ma^2}$！
+\end{itemize}
+看，神秘的“能量量子化”并不是上帝强行规定的，而是\textbf{波被关在有限空间里形成驻波的自然结果}！
+\end{analogybox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \foreach \n/\y/\lbl in {1/3.2/{n=1\text{（基频，}a = \tfrac{1}{2}\lambda_1\text{）}}, 2/1.6/{n=2\text{（二倍频，}a = \lambda_2\text{）}}, 3/0.0/{n=3\text{（三倍频，}a = \tfrac{3}{2}\lambda_3\text{）}}} {
+      % 两端固定墙
+      \fill[ink!20] (-0.18, \y-0.55) rectangle (0, \y+0.55);
+      \fill[ink!20] (6.0, \y-0.55) rectangle (6.18, \y+0.55);
+      \draw[ink, line width=1.1pt] (0, \y-0.55) -- (0, \y+0.55);
+      \draw[ink, line width=1.1pt] (6.0, \y-0.55) -- (6.0, \y+0.55);
+      \draw[linegray, dashed] (0, \y) -- (6.0, \y);
+      % 驻波包络
+      \draw[tealaccent, line width=1.4pt, domain=0:6.0, samples=120, smooth]
+        plot (\x, {\y + 0.48*sin(deg(\n*pi*\x/6.0))});
+      \draw[tealaccent!45, dashed, line width=1.0pt, domain=0:6.0, samples=120, smooth]
+        plot (\x, {\y - 0.48*sin(deg(\n*pi*\x/6.0))});
+      \node[right, font=\footnotesize, text=ink] at (6.35, \y) {$\lbl$};
+    }
+    \draw[<->, slate, line width=0.8pt] (0, -0.82) -- (6.0, -0.82)
+      node[midway, below, font=\footnotesize, text=slate] {弦长（或势阱宽度）$a$};
+  \end{tikzpicture}
+  \caption{两端固定吉他弦的前三种驻波模式。边界固定迫使弦长等于半波长的整数倍——这正是第 24 章一维无限深势阱能量量子化的直观原型。}
+  \label{fig:00-string}
+\end{figure}
+
+% ============================================================================
+\section{第五把钥匙：近代物理单位换算“救命秘籍”}
+\label{sec:00-5}
+% ============================================================================
+
+普通大学生做近代物理计算题，\textbf{一半的失分都不是不会物理，而是拿国际单位制按计算器把 $10^{-34}$、$10^{-19}$、$10^{-31}$ 按错了位数！} 只要掌握下面这套“自然单位速算法”，计算量直接减少 $80\%$：
+
+\begin{lawbox}[考场救命三组神常数（背下它们，彻底告别按错次方！）]
+\begin{enumerate}
+  \item \textbf{能量与长度的新尺子}：
+  \begin{itemize}
+    \item $1\,\mathrm{eV} = 1.602\times 10^{-19}\,\mathrm{J}$（$1$ 个电子经过 $1\,\mathrm{V}$ 电压获得的动能）；$1\,\mathrm{keV} = 10^3\,\mathrm{eV}$；$1\,\mathrm{MeV} = 10^6\,\mathrm{eV}$；$1\,\mathrm{GeV} = 10^9\,\mathrm{eV}$。
+    \item $1\,\mathrm{nm} = 10^{-9}\,\mathrm{m}$（原子/可见光尺度）；$1\,\text{\AA} = 0.1\,\mathrm{nm} = 10^{-10}\,\mathrm{m}$；$1\,\mathrm{pm} = 10^{-12}\,\mathrm{m}$（X 射线尺度）；$1\,\mathrm{fm} = 10^{-15}\,\mathrm{m}$（原子核尺度）。
+  \end{itemize}
+  \item \textbf{光子算能量/波长神器}（无需单独代入 $h$ 和 $c$！）：
+  \begin{equation}
+    hc \approx 1240\,\mathrm{eV\cdot nm} = 1240\,\mathrm{MeV\cdot fm}, \qquad
+    \hbar c = \frac{hc}{2\pi} \approx 197.3\,\mathrm{eV\cdot nm} = 197.3\,\mathrm{MeV\cdot fm}.
+    \label{eq:00-hc}
+  \end{equation}
+  \item \textbf{核与粒子算质量/能量神器}：
+  \begin{align}
+    \me c^2 &= 0.511\,\mathrm{MeV}, &
+    \mpart c^2 &= 938.27\,\mathrm{MeV}, \nonumber\\
+    \mn c^2 &= 939.57\,\mathrm{MeV}, &
+    1\,\mathrm{u}\cdot c^2 &= 931.494\,\mathrm{MeV}.
+    \label{eq:00-mc2}
+  \end{align}
+\end{enumerate}
+\end{lawbox}
+
+\begin{examplebox}[热身小练：10 秒心算三道近代物理高频算式]
+\begin{enumerate}
+  \item \textbf{波长 $250\,\mathrm{nm}$ 的紫外光子能量是多少 $\mathrm{eV}$？（2019 Q1 真题关键一步）}\\
+  直接用 $hc = 1240\,\mathrm{eV\cdot nm}$：
+  \[
+    E = \frac{hc}{\lambda} = \frac{1240\,\mathrm{eV\cdot nm}}{250\,\mathrm{nm}} = 4.96\,\mathrm{eV}.
+  \]
+  （完全不用碰 $6.63\times 10^{-34}$ 和 $1.6\times 10^{-19}$！）
+  \item \textbf{动能 $K = 5\,\mathrm{eV}$ 的中子，德布罗意波长是多少？（2018 Q2 真题第一问）}\\
+  先把公式分子分母同乘 $c$，把质量变成大家熟悉的 $mc^2$：
+  \[
+    \lambda = \frac{h}{\sqrt{2\mn K}} = \frac{hc}{\sqrt{2(\mn c^2) K}}
+    = \frac{1240\,\mathrm{eV\cdot nm}}{\sqrt{2 \times 939.57\times 10^6\,\mathrm{eV} \times 5\,\mathrm{eV}}}
+    = \frac{1240}{9.69\times 10^4}\,\mathrm{nm} = 0.0128\,\mathrm{nm}.
+  \]
+  \item \textbf{质量亏损 $\Delta m = 0.005921\,\mathrm{u}$ 释放多少兆电子伏能量？（2019 Q2 真题）}\\
+  直接乘以 $931.494\,\mathrm{MeV/u}$：$Q = 0.005921 \times 931.494\,\mathrm{MeV} = 5.515\,\mathrm{MeV}$！
+\end{enumerate}
+\end{examplebox}
+
+\noindent 恭喜你！至此你已经备齐了阅读整本近代物理所需的全部工具。接下来，让我们轻松走进第 22 章——看看 1900 年那场改变人类命运的物理学革命是如何拉开序幕的。

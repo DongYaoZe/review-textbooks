@@ -1,0 +1,2661 @@
+% ============================================================================
+% 第24章 薛定谔方程 (Schrodinger Equation) —— 零基础通俗精讲版
+% 严格对齐：26秋大物下PPT (24-1.ppt, 24-2.ppt, 24-3.pptx) + 卢德馨《大学物理学》
+% + 26秋全部作业 (24.3--24.7) + Final2 全部12道历年真题
+% ============================================================================
+
+\chapterbanner{薛定谔方程}{Schr\"{o}dinger Equation}
+  {如果说牛顿的 $F=ma$ 是宏观小球的世界法则，那么薛定谔方程就是微观“概率波”的世界法则。本章带你彻底看懂波函数、势阱、穿墙隧穿、量子弹簧与算符，把全书考得最多、大家最怕的这一章变成你的稳拿分大章！}
+  {24.3, 24.4, 24.5, 24.6, 24.7}
+  {12 题（全书第一核心大章！每年必考 1—2 道大题，拿下本章期末就稳了一大半！）}
+\label{ch:24}
+
+% ============================================================================
+\section{波函数与统计解释}
+\label{sec:24.1}
+% ============================================================================
+
+在第\,23\,章里，我们知道了一个自由飞行的微观粒子对应一列平面物质波（还记得第\,\ref{sec:00-1}\,节的“旋转小指针”吗？）：
+\begin{equation}
+  \Psi(x,t) = A\ee^{\ii(kx - \omega t)} = A\ee^{\frac{\ii}{\hbar}(px - Et)}.
+  \label{eq:24-free-plane}
+\end{equation}
+不过，现实中的电子很少真正“自由飞行”——它往往被原子核拉着，或者被关在芯片的微小空间里，受到外势能 $U(x,t)$ 的约束。这时它的波形不再是简单的平面波，必须用一个更一般的复函数 $\Psi(x,t)$（三维情形写为 $\Psi(\vb{r},t)$）来描述，这就是鼎鼎大名的\term{波函数}{wave function}（符号 $\psi$ 读作“普赛”，是希腊字母第\,23\,个）。
+
+读到这里，几乎所有同学脑子里都会冒出同一个灵魂拷问：\textbf{这个波函数 $\Psi$ 到底在抖动什么？是电子被拍扁摊成了一片水波吗？} 1926\,年，德国物理学家马克斯·玻恩（Max Born）给出了震撼物理界、后来成为量子力学标准答案的\term{统计解释}{statistical interpretation}。
+
+\begin{analogybox}[大白话理解：把 $\abs{\Psi(x,t)}^2$ 想象成抓捕微观小猫的“概率热力图”]
+想象一间漆黑的走廊（$x$ 轴）里藏着一只看不见的微观小猫。你打开手电筒照下去的瞬间，小猫\textbf{永远是一整只完整的小猫}出现在某一个具体位置，绝不会一半在门口、一半在窗边。但在你打开手电筒\textbf{之前}，你能掌握的是一张“小猫出现概率的热力图”——这就是 $\abs{\Psi(x,t)}^2$！
+\begin{itemize}
+  \item \textbf{热力图高的地方（峰顶）}：一照手电筒，抓到小猫的可能性很大；
+  \item \textbf{热力图为零的地方（节点）}：这里绝对不可能抓到小猫；
+  \item \textbf{那为什么不直接写概率，非要多此一举先写复数 $\Psi$ 再取模平方呢？}因为概率只能是非负数，两个正数相加只会越加越大，\textbf{永远没法相互抵消}！但在第\,23\,章的双缝实验里，两束电子波叠加时会出现暗条纹（概率变成零）。只有底层的波函数 $\Psi$ 本身允许取正值、负值甚至复数（像第\,\ref{sec:00-1}\,节带方向的旋转小指针），两列波才能“波峰撞波谷”发生干涉相消；最后再对总波函数取模平方 $\abs{\Psi}^2 = \Psi^*\Psi$，就能保证算出来的概率永远大于等于零！
+\end{itemize}
+\end{analogybox}
+
+玻恩的统计解释，与玻尔的互补原理、海森堡的不确定关系共同构成了量子力学的正统观点——\term{哥本哈根解释}{Copenhagen interpretation}。下面我们把这一节最核心的规则整理成一个“随查随用”的公式框。
+
+\begin{lawbox}[玻恩统计解释、波函数的“三条规矩”与态叠加原理]
+\begin{enumerate}
+  \item \textbf{概率幅与概率密度}：
+  \begin{equation}
+    \rho(\vb{r},t) \equiv \abs{\Psi(\vb{r},t)}^2 = \Psi^*(\vb{r},t)\Psi(\vb{r},t).
+    \label{eq:24-prob-density}
+  \end{equation}
+  \textbf{符号与单位解码}：$\Psi$ 叫\term{概率幅}{probability amplitude}，不能直接测量；右上角星号 $*$ 表示复共轭（把式子里所有 $\ii$ 换成 $-\ii$）；$\rho = \abs{\Psi}^2$ 叫\term{概率密度}{probability density}。
+  \begin{itemize}
+    \item \textbf{一维情形}（考场最常用）：$\abs{\Psi(x,t)}^2$ 的单位是 $\mathrm{m}^{-1}$（“每米长度上的概率”），在区间 $[x_1, x_2]$ 内找到粒子的概率是
+    \begin{equation}
+      P(x_1 \le x \le x_2,\, t) = \int_{x_1}^{x_2} \abs{\Psi(x,t)}^2 \dd x
+      \qquad\text{（无量纲，取值在 }0\text{ 到 }1\text{ 之间）}.
+    \end{equation}
+    \item \textbf{三维情形}：$\abs{\Psi(\vb{r},t)}^2$ 的单位是 $\mathrm{m}^{-3}$，在微小体积元 $\dd\tau = \dd x\dd y\dd z$ 内找到粒子的概率是 $\abs{\Psi(\vb{r},t)}^2\dd\tau$。
+  \end{itemize}
+
+  \item \textbf{波函数必须遵守的三条“自然规矩”（标准条件）}：
+  \begin{itemize}
+    \item \textbf{单值（single-valued）}：同一时刻、同一地点，不能同时给出两个不同的概率值；
+    \item \textbf{有限（finite）}：波函数不能在某个地方爆炸到无穷大，否则总概率会发散；
+    \item \textbf{连续（continuous）}：波函数的图像不能突然“断成两截”，必须连在一起。
+    \item \textbf{外加一条平滑规矩（一阶导数 $\psi'$ 连续）}：只要外势能 $U(x)$ 处处有限（就算有有限高度的“台阶”跳变也行），波曲线就不能突然折出尖角，即左右斜率 $\psi'(x)$ 也必须相等！\textbf{唯一的例外}是理想化的无穷高硬墙（$U=\infty$），波撞上硬墙瞬间归零，此时斜率 $\psi'$ 允许折出尖角。
+  \end{itemize}
+
+  \item \textbf{归一化条件（总概率必须等于 $100\%$）}：粒子反正在整个宇宙里一定能找到，因此把全空间的概率全加起来必须等于 $1$：
+  \begin{equation}
+    \int_{-\infty}^{+\infty}\abs{\Psi(x,t)}^2\dd x = 1
+    \qquad\text{（三维：}\int_{\text{全空间}} \abs{\Psi(\vb{r},t)}^2 \dd\tau = 1\text{）}.
+    \label{eq:24-norm}
+  \end{equation}
+  \textbf{何时使用}：题目说“求归一化系数 $A$（或 $C$）”时，直接套式~\eqref{eq:24-norm}！另外记住：给一个已经归一化的波函数整体乘上一个常数相位因子 $\ee^{\ii\theta}$（$\theta$ 为实数），因为 $\abs{\ee^{\ii\theta}}^2 = 1$，所有概率分布都纹丝不动，代表完全相同的物理状态。
+
+  \item \textbf{态叠加原理}（\textit{principle of superposition}）：如果 $\Psi_1$ 和 $\Psi_2$ 都是粒子允许的状态，那它们的任意复线性组合 $\Psi = C_1\Psi_1 + C_2\Psi_2$ 也是允许的状态。展开模平方会多出“交叉干涉项”：
+  \begin{equation}
+    \abs{\Psi}^2 = \abs{C_1}^2\abs{\Psi_1}^2 + \abs{C_2}^2\abs{\Psi_2}^2
+    + 2\operatorname{Re}\!\left(C_1^* C_2 \Psi_1^*\Psi_2\right),
+  \end{equation}
+  这正是双缝干涉和后面 \textbf{2020 Q5} 振荡现象的根源！
+\end{enumerate}
+\end{lawbox}
+
+\begin{bridgebox}[随用随查小补丁：为什么势能只要有限，波函数斜率 $\psi'$ 就不能折出尖角？]
+后面的势阶、有限深势阱和势垒全靠“$\psi$ 连续、$\psi'$ 连续”这两把钥匙解题。道理其实只有两行微积分：在下节定态方程 $\psi''(x) = \frac{2m}{\hbar^2}[U(x)-E]\psi(x)$ 中，把左右两边在一个极窄的小区间 $[x_0-\varepsilon, x_0+\varepsilon]$ 上积分：
+\[
+  \psi'(x_0+\varepsilon) - \psi'(x_0-\varepsilon)
+  = \frac{2m}{\hbar^2}\int_{x_0-\varepsilon}^{x_0+\varepsilon} \bigl[U(x)-E\bigr]\psi(x)\dd x.
+\]
+想想积分的几何意义就是“求矩形面积”：只要 $U(x)$ 是有限的（哪怕像台阶一样在 $x_0$ 跳了一格），被积函数的高度就是有限的，当底边宽度 $2\varepsilon \to 0$ 时，矩形面积一定趋近于 $0$！所以左右导数必相等：$\psi'(x_0^+) = \psi'(x_0^-)$。只有当 $U(x)$ 变成无穷高的硬墙时，高度无穷大、宽度趋于零，面积才可能不为零，斜率才允许跳变。
+\end{bridgebox}
+
+\subsection{概率流密度：概率是怎么“流来流去”的？}
+
+你可能会好奇两个实际问题：第一，如果波函数在 $t=0$ 时刻已经归一化（总概率是 $1$），过了一会儿，粒子到处乱跑，总概率会不会变成 $0.8$ 或 $1.2$？第二，后面算粒子撞墙的反射率、透射率时，我们怎么衡量“每秒钟有多少概率流过去”？
+
+这就引出了\term{概率流密度}{probability current density} $J(x,t)$。你可以把它类比成\textbf{水管里的水流}：如果一小段水管里的水位（概率密度 $\rho$）在下降，水不可能凭空消失，一定是流出的水量大于流入的水量！在数学上，这就叫\term{连续性方程}{continuity equation}：
+\begin{equation}
+  \pdv{\rho}{t} + \pdv{J}{x} = 0.
+  \label{eq:24-continuity-1d}
+\end{equation}
+
+\begin{bridgebox}[随用随查小补丁：乘法求导法则 $(fg)' = f'g + fg'$]
+下面推导概率流密度只用到大一高数最基础的乘法求导法则：
+\begin{gather*}
+  \pdv{}{t}\bigl(\Psi^*\Psi\bigr) = \pdv{\Psi^*}{t}\Psi + \Psi^*\pdv{\Psi}{t}, \\
+  \pdv{}{x}\left(\Psi^*\pdv{\Psi}{x} - \Psi\pdv{\Psi^*}{x}\right)
+  = \Psi^*\pdv{^2\Psi}{x^2} - \Psi\pdv{^2\Psi^*}{x^2}.
+\end{gather*}
+为什么第二式右边只剩二阶导数？把乘法求导展开看看：第一项展开有 $+\pdv{\Psi^*}{x}\pdv{\Psi}{x}$，第二项展开有 $-\pdv{\Psi}{x}\pdv{\Psi^*}{x}$，它俩一正一负刚好完全抵消！
+\end{bridgebox}
+
+\begin{stepbox}[一步步带你推导：一维概率流密度 $J$ 的公式]
+我们用下节即将认识的一维含时薛定谔方程（设势能 $U(x,t)$ 为实函数）来算 $\pdv{\rho}{t}$：
+\[
+  \ii\hbar\pdv{\Psi}{t} = -\frac{\hbar^2}{2m}\pdv{^2\Psi}{x^2} + U\Psi.
+\]
+\textbf{第一步：取复共轭}。把上面方程里所有 $\ii$ 换成 $-\ii$、$\Psi$ 换成 $\Psi^*$（因为 $\hbar, m, U$ 都是实数不变）：
+\[
+  -\ii\hbar\pdv{\Psi^*}{t} = -\frac{\hbar^2}{2m}\pdv{^2\Psi^*}{x^2} + U\Psi^*.
+\]
+\textbf{第二步：解出两个时间偏导数}。把第一式两边除以 $\ii\hbar$，把第二式两边除以 $-\ii\hbar$：
+\begin{gather*}
+  \pdv{\Psi}{t} = \frac{1}{\ii\hbar}\left(-\frac{\hbar^2}{2m}\pdv{^2\Psi}{x^2} + U\Psi\right), \\
+  \pdv{\Psi^*}{t} = -\frac{1}{\ii\hbar}\left(-\frac{\hbar^2}{2m}\pdv{^2\Psi^*}{x^2} + U\Psi^*\right).
+\end{gather*}
+\textbf{第三步：代入 $\pdv{\rho}{t} = \Psi^*\pdv{\Psi}{t} + \Psi\pdv{\Psi^*}{t}$}。注意含势能 $U$ 的两项分别是 $+\frac{1}{\ii\hbar}U\Psi^*\Psi$ 和 $-\frac{1}{\ii\hbar}U\Psi\Psi^*$，刚好完美抵消！剩下：
+\[
+  \pdv{\rho}{t}
+  = -\frac{\hbar}{2\ii m}\left(\Psi^*\pdv{^2\Psi}{x^2} - \Psi\pdv{^2\Psi^*}{x^2}\right).
+\]
+\textbf{第四步：用上面小补丁把括号收成对 $x$ 的一阶导数}：
+\[
+  \pdv{\rho}{t} = -\pdv{}{x}\left[\frac{\hbar}{2\ii m}\left(\Psi^*\pdv{\Psi}{x} - \Psi\pdv{\Psi^*}{x}\right)\right].
+\]
+把右边移到左边，立刻得到连续性方程 $\pdv{\rho}{t} + \pdv{J}{x} = 0$，方括号里的式子正是我们梦寐以求的\textbf{一维概率流密度}！
+
+把连续性方程从 $x=-\infty$ 积分到 $+\infty$：对于束缚在有限区域里的粒子，无穷远处波函数为零（$J(\pm\infty)=0$），于是 $\dv{}{t}\int_{-\infty}^{+\infty}\rho\dd x = -\bigl[J(x)\bigr]_{-\infty}^{+\infty} = 0$。这证明了一件超级让人安心的事：\textbf{只要波函数一开始总概率是 $1$，以后不管怎么演化，总概率永远自动保持为 $1$！}
+\end{stepbox}
+
+\begin{lawbox}[概率流密度公式与考场必背的三条“一眼看穿”结论]
+一维概率流密度（三维只需把 $\pdv{}{x}$ 换成梯度 $\nabla$）：
+\begin{gather}
+  J(x,t) = \frac{\hbar}{2\ii m}\left(\Psi^*\pdv{\Psi}{x} - \Psi\pdv{\Psi^*}{x}\right) \nonumber\\
+  \text{（三维：}\vb{J} = \frac{\hbar}{2\ii m}\bigl(\Psi^*\nabla\Psi - \Psi\nabla\Psi^*\bigr)\text{）}.
+  \label{eq:24-current-1d}
+\end{gather}
+\textbf{符号与单位解码}：一维 $J$ 的单位是 $\mathrm{s}^{-1}$（每秒流过某点的概率）；$\hbar$ 是约化普朗克常量，$m$ 是粒子质量。记住下面三条高频结论，考场上能省下大量硬算时间：
+\begin{enumerate}
+  \item \textbf{自由平面波} $\Psi(x,t) = A\ee^{\ii(kx-\omega t)}$：因为 $\pdv{\Psi}{x}=\ii k\Psi$、$\pdv{\Psi^*}{x}=-\ii k\Psi^*$，代入得
+  \begin{equation}
+    J = \frac{\hbar}{2\ii m}\bigl[A^*(\ii k)A - A(-\ii k)A^*\bigr]
+    = \frac{\hbar k}{m}\abs{A}^2 = v\abs{A}^2.
+  \end{equation}
+  意思太直观了：\textbf{概率流 $=$ 粒子速度 $v \times$ 概率密度 $\abs{A}^2$}！向右跑的波（$+k$）给出 $J>0$，向左跑的波（$-k$）给出 $J<0$。
+  \item \textbf{任意实波函数（含实定态）}：如果 $\psi(x)$ 是实函数（例如无限深势阱的 $\sin$ 波、谐振子的波函数），则 $\psi^*=\psi$，式~\eqref{eq:24-current-1d} 括号里两项完全一样，一减就是 $0$，所以\textbf{必有 $J \equiv 0$}！（直接命中期末真题 \textbf{2017 Q4}！）
+  \item \textbf{指数衰减波}：如果 $\psi(x) = C\ee^{-\kappa x}$（即使系数 $C$ 是复数，只要衰减率 $\kappa$ 是实数），那么 $\psi^* = C^*\ee^{-\kappa x}$、$\psi' = -\kappa C\ee^{-\kappa x}$、$\psi^{*\prime} = -\kappa C^*\ee^{-\kappa x}$，代入括号得 $(-\kappa\abs{C}^2 - (-\kappa\abs{C}^2))\ee^{-2\kappa x} = 0$，所以\textbf{同样 $J \equiv 0$}！（直接命中期末真题 \textbf{2018 Q5}！）
+\end{enumerate}
+\end{lawbox}
+
+\begin{analogybox}[睡前小故事：爱因斯坦为什么说“上帝不掷骰子”？]
+玻恩的统计解释刚提出时，大名鼎鼎的爱因斯坦其实并不买账——他坚信世界底层不该是随机碰运气的，于是留下一句名言：“上帝不掷骰子。”1935\,年，爱因斯坦和两位同事提出了著名的 \textbf{EPR 佯谬}，猜想微观粒子其实自带某种人类还没看到的“隐藏剧本”（叫做\term{隐变量}{hidden variable}），我们觉得它随机，只是因为我们没看懂剧本。1964\,年，物理学家贝尔（John Bell）想出了一个绝妙的数学判决书——\term{贝尔不等式}{Bell's inequality}：如果宇宙真有这种局域“隐藏剧本”，实验数据就必须满足这个不等式；如果量子力学的概率本质才是真的，实验结果就会打破不等式。后来从 1982\,年到近年的精密光子纠缠实验（获得了 2022\,年诺贝尔物理学奖）一次次打破了贝尔不等式，证明大自然在微观层面确实天生遵循量子概率与非局域纠缠——这一回合，玻恩与玻尔赢了！
+\end{analogybox}
+
+% ============================================================================
+\section{薛定谔方程与定态}
+\label{sec:24.2}
+% ============================================================================
+
+既然波函数 $\Psi(x,t)$ 掌管着微观粒子的全部命运，那下一个问题就顺理成章了：\textbf{如果我知道 $t=0$ 时刻的波函数 $\Psi(x,0)$，怎么算出下一秒、下一小时的波函数 $\Psi(x,t)$？} 1926\,年初，奥地利物理学家薛定谔（Erwin Schr\"{o}dinger）写出了支配整个非相对论量子世界的伟大方程。
+
+\begin{analogybox}[大白话理解：薛定谔方程就是波世界里的 $F = ma$]
+回想大一力学里牛顿第二定律 $F = ma$ 是干嘛的：只要你知道外力（或者势能 $U(x)$），再告诉我小球此刻的位置和速度，解一下 $F=ma$，小球未来每时每刻在哪里就全算出来了。\\
+在量子力学里，\textbf{薛定谔方程扮演的正是完全相同的角色}！你把外部环境（势能函数 $U(x,t)$）填进方程，再告诉我初始波形 $\Psi(x,0)$，方程就能唯一推演出未来任意时刻的波函数 $\Psi(x,t)$！
+\end{analogybox}
+
+\subsection{从自由平面波“猜”出含时薛定谔方程}
+
+和牛顿第二定律一样，薛定谔方程是物理学的基本公设，不能从经典力学“证明”出来，但我们可以用自由粒子的平面波轻松\textbf{启发式地找出来}，这样你一辈子都不会背错方程里的正负号和 $\ii$！
+
+\begin{stepbox}[一步步带你推出含时薛定谔方程（只需要求导！）]
+从自由粒子单色平面波出发（式~\eqref{eq:24-free-plane}）：
+\[
+  \Psi(x,t) = A\ee^{\frac{\ii}{\hbar}(px - Et)}.
+\]
+\textbf{第一步：对时间 $t$ 求一次偏导}（把 $x$ 当常数，用第\,\ref{sec:00-1}\,节的指数求导规则把 $t$ 前面的系数拉下来）：
+\[
+  \pdv{\Psi}{t} = \left(-\frac{\ii E}{\hbar}\right)\Psi.
+\]
+为了把孤零零的 $E$ 凑出来，两边同乘 $\ii\hbar$（注意 $\ii \times (-\ii) = -\ii^2 = +1$！）：
+\[
+  \ii\hbar\pdv{\Psi}{t} = E\Psi
+  \qquad \Longrightarrow \qquad
+  E \longleftrightarrow \ii\hbar\pdv{}{t}.
+\]
+\textbf{第二步：对空间 $x$ 求一次偏导}：
+\[
+  \pdv{\Psi}{x} = \left(+\frac{\ii p}{\hbar}\right)\Psi.
+\]
+为了把 $p$ 凑出来，两边同乘 $-\ii\hbar$（或者等价写作 $\frac{\hbar}{\ii}$，注意 $(-\ii)\times\ii = +1$！）：
+\[
+  -\ii\hbar\pdv{\Psi}{x} = p\Psi
+  \qquad \Longrightarrow \qquad
+  p \longleftrightarrow -\ii\hbar\pdv{}{x} = \frac{\hbar}{\ii}\pdv{}{x}.
+\]
+\textbf{第三步：再对 $x$ 求一次偏导，凑出动能里的 $p^2$}：
+\begin{align*}
+  \left(-\ii\hbar\pdv{}{x}\right)\left(-\ii\hbar\pdv{\Psi}{x}\right)
+  &= (-\ii)^2\hbar^2\pdv{^2\Psi}{x^2} = -\hbar^2\pdv{^2\Psi}{x^2} = p^2\Psi \\
+  &\Longrightarrow\quad p^2 \longleftrightarrow -\hbar^2\pdv{^2}{x^2}.
+\end{align*}
+\textbf{第四步：代进经典的能量守恒公式}！在低速非相对论情形下（还记得第\,\ref{sec:00-3}\,节的“红绿灯法则”吗？只要速率远小于光速 $c$），总能量 $=$ 动能 $+$ 势能：
+\[
+  E = \frac{p^2}{2m} + U(x,t).
+\]
+把刚才找出来的“能量变身规则”和“动量变身规则”塞进去，两边一起作用在波函数 $\Psi(x,t)$ 上，大功告成！
+\[
+  \ii\hbar\pdv{\Psi(x,t)}{t} = -\frac{\hbar^2}{2m}\pdv{^2\Psi(x,t)}{x^2} + U(x,t)\Psi(x,t).
+\]
+\end{stepbox}
+
+\begin{lawbox}[含时薛定谔方程与定态薛定谔方程（全章总开关）]
+\begin{enumerate}
+  \item \textbf{含时薛定谔方程}（TDSE，管“随时间怎么变”）：
+  \begin{equation}
+    \ii\hbar\pdv{\Psi(x,t)}{t}
+    = \left[-\frac{\hbar^2}{2m}\pdv{^2}{x^2} + U(x,t)\right]\Psi(x,t)
+    \equiv \hat{H}\Psi(x,t)
+    \label{eq:24-tdse}
+  \end{equation}
+  （三维情形只需把 $\pdv{^2}{x^2}$ 换成拉普拉斯算符 $\nabla^2 = \pdv{^2}{x^2}+\pdv{^2}{y^2}+\pdv{^2}{z^2}$）。
+  \item \textbf{定态薛定谔方程}（TISE，势能 $U(x)$ 不随时间变化时，用来求能级 $E$ 和波形 $\psi(x)$）：
+  \begin{equation}
+    \left[-\frac{\hbar^2}{2m}\dv{^2}{x^2} + U(x)\right]\psi(x) = E\psi(x),
+    \qquad\text{简记为}\qquad
+    \hat{H}\psi(x) = E\psi(x).
+    \label{eq:24-tise}
+  \end{equation}
+\end{enumerate}
+\textbf{逐一解码每个符号}：
+\begin{itemize}
+  \item $\ii = \sqrt{-1}$ 是虚数单位；$\hbar = h/(2\pi) \approx 1.055\times 10^{-34}\,\mathrm{J\cdot s}$；$m$ 是粒子质量（单位 $\mathrm{kg}$）；
+  \item $U(x)$ 是外势能函数（单位 $\mathrm{J}$ 或 $\mathrm{eV}$），代表粒子所处的环境（比如势阱、弹簧、原子核引力）；
+  \item $\hat{H} \equiv -\dfrac{\hbar^2}{2m}\dv{^2}{x^2} + U(x)$ 叫做\term{哈密顿算符}{Hamiltonian operator}（就是“总能量算符”的学名，第一项是动能算符，第二项是势能）；
+  \item \textbf{什么时候用哪一个？}只要题目给的势能不含时间 $t$，让你求“允许的能量 $E_n$ 和波函数 $\psi_n(x)$”，永远先写\textbf{定态方程~\eqref{eq:24-tise}}；如果题目问波函数如何随时间演化（比如 \textbf{2020 Q5}），或者要求写出含时方程（\textbf{2003 Q2}），就写\textbf{含时方程~\eqref{eq:24-tdse}}！
+\end{itemize}
+\textbf{三大核心性格}：(1) 对 $\Psi$ 是\textbf{线性}的（所以两个解加起来还是解，态叠加原理成立）；(2) 对时间是\textbf{一阶}导数（所以给一个初始 $\Psi(x,0)$ 就能定死整个未来）；(3) 适用于低速\textbf{非相对论}粒子。
+\end{lawbox}
+
+\subsection{分离变量法与什么是“定态”？}
+
+很多同学搞不清：大写的含时波函数 $\Psi(x,t)$ 和小写的定态波函数 $\psi(x)$ 到底是什么关系？它们是通过数学里大名鼎鼎的\textbf{分离变量法}连在一起的。
+
+\begin{bridgebox}[随用随查小补丁：分离变量法到底在干什么？]
+当你遇到一个同时含有位置 $x$ 和时间 $t$ 的偏微分方程时，直接硬解很痛苦。数学家想了个妙招：先试着找长得像“只含 $x$ 的函数 $\times$ 只含 $t$ 的函数”的解，即 $\Psi(x,t) = \psi(x)T(t)$。把它代进方程、整理一下，把\textbf{只含 $t$ 的统统扔到等号左边}，把\textbf{只含 $x$ 的统统扔到等号右边}：
+\[
+  \text{只跟 }t\text{ 有关的式子} \;=\; \text{只跟 }x\text{ 有关的式子}.
+\]
+停下来想一秒！时间 $t$ 在一秒一秒走，位置 $x$ 在一米一米变，它俩完全独立。如果左边换个时间值，右边却不依赖时间、纹丝不动，两边还要永远相等——唯一的可能就是：\textbf{左边和右边谁都不许变，它俩必须都等于同一个常数！} 我们把这个常数记作 $E$，一个吓人的偏微分方程瞬间就拆成了两条超简单的普通微分方程！
+\end{bridgebox}
+
+\begin{stepbox}[一步步带你推导：分离变量 $\Psi(x,t) = \psi(x)T(t)$]
+当势能 $U(x)$ 不含时间 $t$ 时，设 $\Psi(x,t) = \psi(x)T(t)$，代入含时方程~\eqref{eq:24-tdse}：
+\[
+  \ii\hbar\,\psi(x)\dv{T(t)}{t}
+  = -\frac{\hbar^2}{2m}T(t)\dv{^2\psi(x)}{x^2} + U(x)\psi(x)T(t).
+\]
+\textbf{第一步：两边同时除以 $\psi(x)T(t)$}，实现“时间归左、空间归右”：
+\[
+  \frac{\ii\hbar}{T(t)}\dv{T(t)}{t}
+  = \frac{1}{\psi(x)}\left[-\frac{\hbar^2}{2m}\dv{^2\psi(x)}{x^2} + U(x)\psi(x)\right].
+\]
+\textbf{第二步：令左右两边都等于同一个分离常数 $E$}，拆成两个独立方程：
+\begin{enumerate}
+  \item \textbf{时间方程}：
+  \[
+    \ii\hbar\dv{T}{t} = E T
+    \implies \frac{\dd T}{T} = -\frac{\ii E}{\hbar}\dd t
+    \implies \ln T = -\frac{\ii E}{\hbar}t + \text{const}
+    \implies T(t) = \ee^{-\ii Et/\hbar}
+  \]
+  （常数系数可以直接合并到空间函数 $\psi(x)$ 的归一化系数里，不用单独写）。
+  \item \textbf{空间方程}：把分母 $\psi(x)$ 乘回右边，正是定态薛定谔方程~\eqref{eq:24-tise}：
+  \[
+    -\frac{\hbar^2}{2m}\dv{^2\psi(x)}{x^2} + U(x)\psi(x) = E\psi(x).
+  \]
+  这个方程只有在某些特定能量值 $E_n$（叫做\term{能量本征值}{energy eigenvalue}）下，才能解出满足三条自然规矩的波函数 $\psi_n(x)$（叫做\term{能量本征函数}{energy eigenfunction}）。
+\end{enumerate}
+\textbf{第三步：把空间和时间拼回去}，就得到第 $n$ 个\term{定态}{stationary state}：
+\[
+  \Psi_n(x,t) = \psi_n(x)\,\ee^{-\ii E_n t/\hbar}.
+\]
+因为含时方程是线性的，把所有定态按不同权重 $c_n$ 叠加起来，就是一般状态随时间演化的万能通解：
+\begin{equation}
+  \Psi(x,t) = \sum_n c_n \psi_n(x)\ee^{-\ii E_n t/\hbar}.
+  \label{eq:24-general-sol}
+\end{equation}
+\end{stepbox}
+
+另外，既然我们知道了怎么用波函数算概率，再配合算符替换 $p \to -\ii\hbar\pdv{}{x}$，就可以求出任意归一化态下位置和动量的\term{期望值}{expectation value}（也就是拿一万个一模一样的系统分别测量一次，最后取的统计平均值）：
+\begin{equation}
+  \av{x} = \int_{-\infty}^{+\infty}\Psi^*(x,t)\,x\,\Psi(x,t)\dd x,
+  \qquad
+  \av{p} = \int_{-\infty}^{+\infty}\Psi^*(x,t)\left(-\ii\hbar\pdv{}{x}\right)\Psi(x,t)\dd x.
+\end{equation}
+（注意求 $\av{p}$ 时，微分算符 $-\ii\hbar\pdv{}{x}$ 一定要夹在 $\Psi^*$ 和 $\Psi$ 中间，只对右边的 $\Psi$ 求导，千万不能把 $x$ 或算符随便乱挪顺序！更通用的公式我们会在 \S\,\ref{sec:24.6} 彻底讲透。）
+
+\begin{analogybox}[大白话辨析：单个定态为什么“静止不动”，两个定态一叠加为什么就“来回晃动”？]
+很多同学纳闷：定态 $\Psi_n(x,t) = \psi_n(x)\ee^{-\ii E_n t/\hbar}$ 明明带着时间 $t$，凭什么叫“定态（静止的态）”？
+\begin{itemize}
+  \item \textbf{只处于某一个定态时}：算概率热力图 $\abs{\Psi_n(x,t)}^2$，由于纯虚指数的模平方永远是 $1$（第\,\ref{sec:00-1}\,节的“秒针只转圈、长度不变”）：
+  \[
+    \abs{\Psi_n(x,t)}^2 = \abs{\psi_n(x)}^2 \cdot \abs{\ee^{-\ii E_n t/\hbar}}^2 = \abs{\psi_n(x)}^2.
+  \]
+  时间 $t$ 竟然被彻底擦掉了！热力图就像被按下了“暂停键”一样纹丝不动；同样，任何不含时间的物理量平均值 $\av{x}, \av{p}, \av{E}$ 也全都不随时间变——这就是“定态”的名字由来！
+  \item \textbf{把两个不同能量的定态叠加在一起时}：设 $\Psi(x,t) = c_1\psi_1(x)\ee^{-\ii\omega_1 t} + c_2\psi_2(x)\ee^{-\ii\omega_2 t}$（这里 $\omega_j = E_j/\hbar$，且 $E_1 \neq E_2$）。这时候再取模平方，两个秒针转速不一样，交叉项里的指数就抵消不掉了！
+  \[
+    \rho(x,t) = \abs{c_1}^2\abs{\psi_1}^2 + \abs{c_2}^2\abs{\psi_2}^2
+    + 2\operatorname{Re}\!\left[c_1^* c_2 \psi_1^*(x)\psi_2(x)\,\ee^{-\ii(\omega_2-\omega_1)t}\right].
+  \]
+  就像两根不同音高的音叉一起敲会听出“嗡——嗡——”的拍频一样，概率热力图和位置平均值 $\av{x}(t)$ 会以\textbf{玻尔跃迁角频率}
+  \begin{equation}
+    \omega_{21} = \omega_2 - \omega_1 = \frac{E_2 - E_1}{\hbar}
+  \end{equation}
+  在盒子里像钟摆一样来回晃动！这正是期末压轴大题 \textbf{2020 Q5} 的全部物理奥秘！
+\end{itemize}
+\end{analogybox}
+
+% ============================================================================
+\section{一维势阱与周期边界条件}
+\label{sec:24.3}
+% ============================================================================
+
+终于来到本章实战得分率最高的一节！我们把粒子关进四种最经典的“房间”里——一维无限深盒子（标准坐标系和对称坐标系）、闭合小圆环、有限深盒子、三维立方箱——亲眼看看\textbf{能量为什么会一级一级量子化}。
+
+\subsection{一维无限深方势阱（电子版吉他弦！）}
+
+\begin{analogybox}[大白话理解：一维无限深方势阱就是“电子版的吉他弦”]
+想象把一个质量为 $m$ 的小粒子关进一根长度为 $a$ 的光滑直管 $[0,a]$ 里。管子里面完全平坦，势能 $U(x)=0$；但两端 $x=0$ 和 $x=a$ 是两堵无穷高、无穷硬的绝对防弹墙（$U=\infty$），粒子死活穿不出去。\\
+回到第\,\ref{sec:00-4}\,节图\,\ref{fig:00-string}\,里的吉他弦：吉他弦两端被琴枕钉死，振幅必须为零；一维势阱里的电子波撞上两堵硬墙，波函数在两端也必须为零（$\psi(0)=0,\,\psi(a)=0$）！下面你解出来的方程和波浪形状，跟吉他弦驻波简直一模一样！
+\end{analogybox}
+
+势能的数学写法是：
+\begin{equation}
+  U(x) = \begin{cases}
+    0, & 0 < x < a \quad\text{（盒子里面）}, \\
+    \infty, & x \le 0 \text{ 或 } x \ge a \quad\text{（盒子外面）}.
+  \end{cases}
+  \label{eq:24-infwell-U}
+\end{equation}
+
+\begin{bridgebox}[随用随查小补丁：解势阱必备的两件微积分小工具]
+\begin{enumerate}
+  \item \textbf{振荡型二阶微分方程}（复盘第\,\ref{sec:00-2}\,节）：$\dv{^2\psi}{x^2} + k^2\psi = 0$（$k>0$）的通解是
+  \[
+    \psi(x) = A\sin(kx) + B\cos(kx).
+  \]
+  \item \textbf{求归一化常数的半角降幂积分}：怎么算 $\int_0^a \sin^2\!\left(\frac{n\pi x}{a}\right)\dd x$？记住高中三角降幂公式 $\sin^2\theta = \dfrac{1 - \cos(2\theta)}{2}$！代进去一步步算：
+  \begin{align*}
+    \int_0^a \sin^2\!\left(\frac{n\pi x}{a}\right)\dd x
+    &= \int_0^a \frac{1 - \cos\!\left(\frac{2n\pi x}{a}\right)}{2}\dd x
+     = \frac{1}{2}\left[x - \frac{a}{2n\pi}\sin\!\left(\frac{2n\pi x}{a}\right)\right]_0^a \\
+    &= \frac{1}{2}\Bigl[(a - 0) - (0 - 0)\Bigr] = \frac{a}{2}.
+  \end{align*}
+  （直觉记法更好记：$\sin^2$ 在整数个半周期里的平均值正好是 $\frac{1}{2}$，所以积分 $=$ 平均值 $\frac{1}{2} \times$ 区间长度 $a = \frac{a}{2}$！）
+\end{enumerate}
+\end{bridgebox}
+
+\begin{stepbox}[一步步带你求解一维无限深方势阱（$0 \le x \le a$）]
+\textbf{第一步：先看盒子外面}。$x\le 0$ 或 $x\ge a$ 处势能无穷大，粒子绝不可能跑出去，因此 $\psi(x) = 0$。根据波函数连续的规矩，在两堵墙门口必有边界条件：
+\[
+  \psi(0) = 0, \qquad \psi(a) = 0.
+\]
+\textbf{第二步：列盒子里面的定态方程}。在 $0<x<a$ 内 $U(x)=0$，定态方程~\eqref{eq:24-tise} 变为
+\[
+  -\frac{\hbar^2}{2m}\dv{^2\psi}{x^2} = E\psi
+  \iff \dv{^2\psi}{x^2} + k^2\psi = 0,
+  \qquad\text{其中令 } k \equiv \frac{\sqrt{2mE}}{\hbar} > 0.
+\]
+（为什么 $E$ 不能小于等于 $0$？可以试一下，如果 $E\le 0$，解是指数函数或直线，没法在 $0$ 和 $a$ 两处同时为零，除非整个波函数恒为零——那就连粒子都没了！）
+
+\textbf{第三步：写通解并代入左墙 $\psi(0)=0$}。通解为 $\psi(x) = A\sin(kx) + B\cos(kx)$。把 $x=0$ 代进去：
+\[
+  \psi(0) = A\sin 0 + B\cos 0 = B = 0
+  \implies \psi(x) = A\sin(kx).
+\]
+\textbf{第四步：代入右墙 $\psi(a)=0$，能量自动量子化！}
+\[
+  \psi(a) = A\sin(ka) = 0.
+\]
+为了不让粒子消失，振幅 $A$ 不能为零，所以只能要求 $\sin(ka) = 0$！正弦在 $\pi$ 的整数倍处为零，因此：
+\[
+  k_n a = n\pi \implies k_n = \frac{n\pi}{a} \qquad (n = 1, 2, 3, \dots).
+\]
+\textit{新手常问：为什么不取 $n=0$ 或负整数？} 因为 $n=0$ 会让 $\sin(0)=0$，波函数全为零（没有粒子）；而把 $n$ 换成 $-n$，因为 $\sin(-n\pi x/a) = -\sin(n\pi x/a)$，只是整体乘了 $-1$（一个相位因子），概率密度完全相同，不是新状态！所以只取正整数 $n=1,2,3,\dots$。
+
+\textbf{第五步：算出能级 $E_n$}。由 $k_n = \frac{\sqrt{2mE_n}}{\hbar} = \frac{n\pi}{a}$ 两边平方反解 $E_n$：
+\[
+  E_n = \frac{\hbar^2 k_n^2}{2m} = \frac{n^2\pi^2\hbar^2}{2ma^2} = \frac{n^2 h^2}{8ma^2} = n^2 E_1.
+\]
+\textbf{第六步：归一化求出常数 $A$}。用上面小补丁的 $\sin^2$ 积分结果：
+\[
+  1 = \int_0^a \abs{A}^2\sin^2\!\left(\frac{n\pi x}{a}\right)\dd x = \abs{A}^2\cdot\frac{a}{2}
+  \implies A = \sqrt{\frac{2}{a}} \quad\text{（取正实数）}.
+\]
+\end{stepbox}
+
+\begin{lawbox}[一维无限深方势阱（$0 \le x \le a$）必背结果]
+\begin{align}
+  \psi_n(x) &= \begin{cases}
+    \sqrt{\dfrac{2}{a}}\sin\!\left(\dfrac{n\pi x}{a}\right), & 0 < x < a, \\[8pt]
+    0, & x \le 0 \text{ 或 } x \ge a,
+  \end{cases} \nonumber\\[4pt]
+  E_n &= \frac{n^2\pi^2\hbar^2}{2ma^2} = \frac{n^2 h^2}{8ma^2} = n^2 E_1
+  \qquad (n = 1, 2, 3, \dots).
+  \label{eq:24-infwell-sol}
+\end{align}
+\textbf{符号与特性速记}：$a$ 为势阱宽度（单位 $\mathrm{m}$ 或 $\mathrm{nm}$），$n$ 为主量子数（从 $1$ 开始！），$E_1$ 为最低能量（\term{基态零点能}{zero-point energy}）。不同能级的波函数彼此\term{正交归一}{orthonormal}：
+\begin{equation}
+  \int_0^a \psi_m^*(x)\psi_n(x)\dd x
+  = \delta_{mn} \equiv \begin{cases} 1, & m = n, \\ 0, & m \neq n. \end{cases}
+\end{equation}
+\end{lawbox}
+
+把上面的结果画成图（图\,\ref{fig:24-1}），三条超级直观的物理规律立刻浮现出来：
+\begin{enumerate}
+  \item \textbf{粒子永远停不下来（零点能 $E_1 > 0$）}：经典小球可以安安静静躺在盒底不动（能量为 $0$），但量子粒子被关在宽度 $a$ 里，位置不确定度 $\Delta x \sim a$，按海森堡不确定关系必然逼出动量涨落 $\Delta p \gtrsim \hbar/a$，所以必然带有最低动能 $E_1 > 0$！而且盒子越窄（$a$ 越小），把电子挤得越紧，它反抗得越剧烈，$E_1 \propto 1/a^2$ 飙升得越快。
+  \item \textbf{恰好塞进整数个半波长}：$k_n a = n\pi$ 换成波长就是 $a = n\cdot\frac{\lambda_n}{2}$——和第\,\ref{sec:00-4}\,节的吉他弦一字不差！第 $n$ 个态在盒子内部有 $n$ 个鼓包（波腹）和 $n-1$ 个零点（内部节点）。
+  \item \textbf{高能级回归经典（对应原理）}：经典小球在光滑盒子里匀速来回弹，在每个位置被撞见的概率完全均匀，都是 $\rho_{\mathrm{cl}} = 1/a$（图\,\ref{fig:24-1}(b) 里的橙色虚线）。量子基态 $n=1$ 时，电子最爱待在正中央 $a/2$，完全不均匀；但当 $n$ 变得非常大时，波峰密密麻麻挤在一起，模糊一看平均高度正好等于 $1/a$，自然平滑地回到了我们熟悉的宏观经典世界！
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    % ---------- Left Panel: Wave functions psi_n ----------
+    \begin{scope}
+      % Shaded infinite walls
+      \fill[slate!14] (-0.38,0) rectangle (0,5.85);
+      \fill[slate!14] (4.4,0) rectangle (4.78,5.85);
+      \draw[ink, line width=1.4pt] (0,5.85) -- (0,0) -- (4.4,0) -- (4.4,5.85);
+      \node[below, font=\small, text=ink] at (0,0) {$0$};
+      \node[below, font=\small, text=ink] at (2.2,0) {$a/2$};
+      \node[below, font=\small, text=ink] at (4.4,0) {$a$};
+      \draw[slate!50, dotted] (2.2,0) -- (2.2,5.65);
+      \node[above, font=\sffamily\bfseries\small, text=ink] at (2.2,5.95) {(a) 定态波函数 $\psi_n(x)$};
+      \node[font=\footnotesize, text=slate] at (-0.19,3.0) {\rotatebox{90}{$U=\infty$}};
+
+      % n=1 at y=0.55
+      \draw[slate!65, dashed, line width=0.6pt] (0,0.55) -- (4.4,0.55);
+      \fill[ink!12] (0,0.55) -- plot[domain=0:4.4, samples=90] (\x, {0.55 + 0.44*sin(180*\x/4.4)}) -- (4.4,0.55) -- cycle;
+      \draw[ink, line width=1.3pt, domain=0:4.4, samples=100] plot (\x, {0.55 + 0.44*sin(180*\x/4.4)});
+      \node[right, font=\footnotesize\bfseries, text=ink] at (0.18,0.88) {$\psi_1$};
+
+      % n=2 at y=2.20
+      \draw[slate!65, dashed, line width=0.6pt] (0,2.20) -- (4.4,2.20);
+      \fill[tealaccent!14] (0,2.20) -- plot[domain=0:4.4, samples=100] (\x, {2.20 + 0.44*sin(360*\x/4.4)}) -- (4.4,2.20) -- cycle;
+      \draw[tealaccent, line width=1.3pt, domain=0:4.4, samples=120] plot (\x, {2.20 + 0.44*sin(360*\x/4.4)});
+      \fill[white] (2.2,2.20) circle (2.2pt);
+      \draw[tealaccent, thick] (2.2,2.20) circle (2.2pt);
+      \node[right, font=\footnotesize\bfseries, text=tealaccent] at (0.12,2.56) {$\psi_2$};
+
+      % n=3 at y=4.95
+      \draw[slate!65, dashed, line width=0.6pt] (0,4.95) -- (4.4,4.95);
+      \fill[crimson!12] (0,4.95) -- plot[domain=0:4.4, samples=120] (\x, {4.95 + 0.44*sin(540*\x/4.4)}) -- (4.4,4.95) -- cycle;
+      \draw[crimson, line width=1.3pt, domain=0:4.4, samples=140] plot (\x, {4.95 + 0.44*sin(540*\x/4.4)});
+      \fill[white] (1.467,4.95) circle (2.2pt); \draw[crimson, thick] (1.467,4.95) circle (2.2pt);
+      \fill[white] (2.933,4.95) circle (2.2pt); \draw[crimson, thick] (2.933,4.95) circle (2.2pt);
+      \node[right, font=\footnotesize\bfseries, text=crimson] at (0.10,5.32) {$\psi_3$};
+    \end{scope}
+
+    % ---------- Middle Energy Labels (exact 1:4:9 scale) ----------
+    \node[font=\footnotesize\bfseries, text=ink] at (5.85,0.55) {$E_1$};
+    \node[font=\footnotesize\bfseries, text=tealaccent] at (5.85,2.20) {$E_2 = 4E_1$};
+    \node[font=\footnotesize\bfseries, text=crimson] at (5.85,4.95) {$E_3 = 9E_1$};
+    \draw[slate!50, {Stealth[length=4pt]}-{Stealth[length=4pt]}, line width=0.6pt] (5.85,0.82) -- (5.85,1.93)
+      node[midway, fill=white, inner sep=1.5pt, font=\scriptsize, text=slate] {$3E_1$};
+    \draw[slate!50, {Stealth[length=4pt]}-{Stealth[length=4pt]}, line width=0.6pt] (5.85,2.47) -- (5.85,4.68)
+      node[midway, fill=white, inner sep=1.5pt, font=\scriptsize, text=slate] {$5E_1$};
+
+    % ---------- Right Panel: Probability densities |psi_n|^2 ----------
+    \begin{scope}[xshift=7.3cm]
+      \fill[slate!14] (-0.38,0) rectangle (0,5.85);
+      \fill[slate!14] (4.4,0) rectangle (4.78,5.85);
+      \draw[ink, line width=1.4pt] (0,5.85) -- (0,0) -- (4.4,0) -- (4.4,5.85);
+      \node[below, font=\small, text=ink] at (0,0) {$0$};
+      \node[below, font=\small, text=ink] at (2.2,0) {$a/2$};
+      \node[below, font=\small, text=ink] at (4.4,0) {$a$};
+      \node[above, font=\sffamily\bfseries\small, text=ink] at (2.2,5.95) {(b) 概率密度 $\abs{\psi_n(x)}^2$};
+      \node[font=\footnotesize, text=slate] at (4.59,3.0) {\rotatebox{90}{$U=\infty$}};
+
+      % n=1
+      \draw[slate!65, dashed, line width=0.6pt] (0,0.55) -- (4.4,0.55);
+      \draw[amber, densely dotted, line width=0.8pt] (0,0.85) -- (4.4,0.85);
+      \fill[ink!15] (0,0.55) -- plot[domain=0:4.4, samples=100] (\x, {0.55 + 0.60*sin(180*\x/4.4)*sin(180*\x/4.4)}) -- (4.4,0.55) -- cycle;
+      \draw[ink, line width=1.3pt, domain=0:4.4, samples=100] plot (\x, {0.55 + 0.60*sin(180*\x/4.4)*sin(180*\x/4.4)});
+      \node[right, font=\scriptsize, text=amber!90!black] at (3.25,0.98) {$\rho_{\mathrm{cl}}=1/a$};
+
+      % n=2
+      \draw[slate!65, dashed, line width=0.6pt] (0,2.20) -- (4.4,2.20);
+      \draw[amber, densely dotted, line width=0.8pt] (0,2.50) -- (4.4,2.50);
+      \fill[tealaccent!15] (0,2.20) -- plot[domain=0:4.4, samples=120] (\x, {2.20 + 0.60*sin(360*\x/4.4)*sin(360*\x/4.4)}) -- (4.4,2.20) -- cycle;
+      \draw[tealaccent, line width=1.3pt, domain=0:4.4, samples=120] plot (\x, {2.20 + 0.60*sin(360*\x/4.4)*sin(360*\x/4.4)});
+      \node[font=\scriptsize, text=tealaccent] at (2.2,2.04) {节点};
+
+      % n=3
+      \draw[slate!65, dashed, line width=0.6pt] (0,4.95) -- (4.4,4.95);
+      \draw[amber, densely dotted, line width=0.8pt] (0,5.25) -- (4.4,5.25);
+      \fill[crimson!14] (0,4.95) -- plot[domain=0:4.4, samples=140] (\x, {4.95 + 0.60*sin(540*\x/4.4)*sin(540*\x/4.4)}) -- (4.4,4.95) -- cycle;
+      \draw[crimson, line width=1.3pt, domain=0:4.4, samples=140] plot (\x, {4.95 + 0.60*sin(540*\x/4.4)*sin(540*\x/4.4)});
+    \end{scope}
+  \end{tikzpicture}
+  \caption{一维无限深方势阱（$0\le x\le a$）按 $1:4:9$ 真实能量比例画出的前三个定态波函数与概率热力图。空心圆圈是波函数为零的“内部节点”（共有 $n-1$ 个）；右侧橙色点线表示经典小球均匀分布 $\rho_{\mathrm{cl}}=1/a$。}
+  \label{fig:24-1}
+\end{figure}
+
+\noindent\textbf{换个坐标系：对称无限深方势阱（$-a/2 \le x \le a/2$）}。\\
+有时候出题老师会把原点 $0$ 放在盒子的\textbf{正中间}，于是盒子区间变成 $[-a/2, a/2]$（宽度依然是 $a$，所以\textbf{能级 $E_n$ 一模一样，完全不变}！）。只需把图\,\ref{fig:24-1}(a) 的波曲线整体往左挪半格（把 $x$ 换成 $x + a/2$），立刻看出波函数按左右对称性（\term{宇称}{parity}）分成奇偶两队：
+\begin{gather}
+  \psi_n(x) = \begin{cases}
+    \sqrt{\dfrac{2}{a}}\cos\!\left(\dfrac{n\pi x}{a}\right), & n = 1, 3, 5, \dots \quad\text{（左右对称的偶函数）}, \\[8pt]
+    \sqrt{\dfrac{2}{a}}\sin\!\left(\dfrac{n\pi x}{a}\right), & n = 2, 4, 6, \dots \quad\text{（关于原点反对称的奇函数）},
+  \end{cases} \nonumber\\
+  E_n = \frac{n^2\pi^2\hbar^2}{2ma^2}.
+  \label{eq:24-symwell-sol}
+\end{gather}
+
+\begin{pitfallbox}[对称无限深势阱的“奇偶反号陷阱”（专门帮你避开 2019 Q5 的坑！）]
+看清楚了！在对称势阱 $[-a/2, a/2]$ 里，\textbf{奇数 $n = 1,3,5$ 对应的是偶函数 $\cos$，偶数 $n = 2,4,6$ 对应的是奇函数 $\sin$！}千万别凭字面意思把“奇数 $n$”误以为是“奇函数”！\\
+怎么一秒检验自己没写反？只要看\textbf{基态 $n=1$}：图\,\ref{fig:24-1}(a) 里基态是一个拱桥，最高点就在正中央 $x=0$ 处，而两头 $x=\pm a/2$ 处为零——这明明白白就是 $\cos(\pi x/a)$！\\
+如果题目要求用复指数 $\psi = A\ee^{\ii kx} + B\ee^{-\ii kx}$ 来解（正如 \textbf{2019 Q5}），代入 $\psi(a/2)=0$ 得到 $B/A = -\ee^{\ii ka} = -\ee^{\ii n\pi} = (-1)^{n+1}$：奇数 $n$ 得 $B=+A$（凑出 $\cos$），偶数 $n$ 得 $B=-A$（凑出 $\sin$），\textbf{那个负号千万别漏！}
+\end{pitfallbox}
+
+\begin{bridgebox}[随用随查小补丁：用分部积分把平均动能变成“波函数斜率平方积分”（2008 Q2 必考）]
+对任意一维归一化束缚态（满足两端 $\psi=0$），平均动能为 $\av{T} = \int_{-\infty}^{+\infty}\psi^*\left(-\frac{\hbar^2}{2m}\psi''\right)\dd x$。用大一高数分部积分公式 $\int u\dd v = uv - \int v\dd u$（令 $u = \psi^*$，$\dd v = \psi''\dd x$ 即 $v = \psi'$）：
+\begin{align}
+  \av{T} &= -\frac{\hbar^2}{2m}\Bigl[\psi^*(x)\psi'(x)\Bigr]_{-\infty}^{+\infty}
+    + \frac{\hbar^2}{2m}\int_{-\infty}^{+\infty}\psi^{*\prime}(x)\psi'(x)\dd x \nonumber\\
+  &= 0 + \frac{\hbar^2}{2m}\int_{-\infty}^{+\infty}\abs{\psi'(x)}^2\dd x \ge 0.
+  \label{eq:24-kinetic-ibp}
+\end{align}
+这个式子不仅帮你白拿 \textbf{2008 Q2} 的证明分，还给出了一条极好用的物理直觉：\textbf{波曲线扭得越陡、振荡得越急（$\abs{\psi'}$ 越大），粒子的平均动能就越高！}
+\end{bridgebox}
+
+\begin{examplebox}[例 24.1 \textperiodcentered\ 纳米盒子里的电子能级有多大？（26秋 PPT 课堂例题）]
+一个电子被关在宽度 $a = 1\,\mathrm{nm}$ 的一维无限深方势阱里，求它的基态能量 $E_1$、相邻能级间隔 $\Delta E_n = E_{n+1} - E_n$ 以及相对间隔 $\Delta E_n/E_n$，并看看 $n\to\infty$ 时会发生什么。
+\solhead
+别急着按 $h = 6.626\times 10^{-34}$ 和 $\me = 9.11\times 10^{-31}$！掏出第\,\ref{sec:00-5}\,节的“救命秘籍”：分子分母同乘 $c^2$，把常数变成 $hc = 1240\,\mathrm{eV\cdot nm}$ 和 $\me c^2 = 0.511\times 10^6\,\mathrm{eV}$：
+\begin{align*}
+  E_1 &= \frac{h^2}{8\me a^2} = \frac{(hc)^2}{8(\me c^2)a^2}
+       = \frac{(1240\,\mathrm{eV\cdot nm})^2}{8\times 0.511\times 10^6\,\mathrm{eV}\times (1\,\mathrm{nm})^2} \\
+      &= \frac{1.538\times 10^6}{4.088\times 10^6}\,\mathrm{eV}
+       \approx 0.376\,\mathrm{eV}.
+\end{align*}
+你看，$0.376\,\mathrm{eV}$ 跟红外/可见光光子差不多大，所以在纳米尺度（芯片、量子点）下，能量分立非常明显！要是换成宏观大盒子（$a = 1\,\mathrm{cm} = 10^7\,\mathrm{nm}$），$E_1 \propto a^{-2}$ 一下子缩小 $10^{14}$ 倍，变成 $3.76\times 10^{-15}\,\mathrm{eV}$，能级密得根本分不出来。
+
+再算相邻能级间隔：
+\[
+  \Delta E_n = E_{n+1} - E_n = \bigl[(n+1)^2 - n^2\bigr]E_1 = (2n+1)E_1.
+\]
+虽然绝对间隔 $(2n+1)E_1$ 越往上越大，但看它占总能量的比例（相对间隔）：
+\[
+  \frac{\Delta E_n}{E_n} = \frac{2n+1}{n^2} = \frac{2}{n} + \frac{1}{n^2} \xrightarrow{n\to\infty} 0.
+\]
+这意味着当量子数 $n$ 非常大时，一格台阶的高度相对总能量微不足道，离散台阶无缝过渡成经典连续能量！
+\end{examplebox}
+
+\begin{examplebox}[例 24.2 \textperiodcentered\ 一维盒子里的粒子，平均位置永远在正中央（26秋 PPT 课堂例题）]
+证明在一维无限深方势阱（$0\le x\le a$）中，无论粒子处于哪一个定态 $\psi_n(x)$，它的平均位置永远是 $\av{x} = a/2$。
+\solhead
+\textbf{方法一（按部就班硬积分，顺便练练高数手速）}：先代入 $\psi_n(x) = \sqrt{\frac{2}{a}}\sin\!\left(\frac{n\pi x}{a}\right)$，再用降幂公式 $\sin^2\theta = \frac{1-\cos 2\theta}{2}$：
+\begin{align*}
+  \av{x} &= \int_0^a x\abs{\psi_n(x)}^2\dd x
+  = \frac{2}{a}\int_0^a x\sin^2\!\left(\frac{n\pi x}{a}\right)\dd x \\
+  &= \frac{1}{a}\int_0^a x\left[1 - \cos\!\left(\frac{2n\pi x}{a}\right)\right]\dd x
+  = \frac{1}{a}\left[\frac{x^2}{2}\right]_0^a - \frac{1}{a}\int_0^a x\cos\!\left(\frac{2n\pi x}{a}\right)\dd x.
+\end{align*}
+第一项就是 $\frac{1}{a}\cdot\frac{a^2}{2} = \frac{a}{2}$。对第二项记 $K \equiv \frac{2n\pi}{a}$，做一次分部积分（令 $u=x,\;\dd v=\cos(Kx)\dd x \implies v = \frac{\sin(Kx)}{K}$）：
+\begin{align*}
+  \int_0^a x\cos(Kx)\dd x
+  &= \left[\frac{x\sin(Kx)}{K}\right]_0^a - \frac{1}{K}\int_0^a \sin(Kx)\dd x \\
+  &= \frac{a\sin(2n\pi) - 0}{K} + \left[\frac{\cos(Kx)}{K^2}\right]_0^a
+   = 0 + \frac{\cos(2n\pi) - \cos 0}{K^2} = \frac{1 - 1}{K^2} = 0.
+\end{align*}
+所以最终 $\av{x} = \dfrac{a}{2}$，跟 $n$ 是几毫无关系！
+
+\textbf{方法二（偷懒对称法，1 秒出答案）}：看图\,\ref{fig:24-1}(b)！无论 $n$ 是几，概率热力图 $\abs{\psi_n(x)}^2$ 都关于盒子中心 $x = a/2$ 左右完全对称，重心当然死死落在 $a/2$ 上！
+\end{examplebox}
+
+\subsection{周期边界条件与介观圆环（把直线弯成首尾相连的跑道！）}
+
+\begin{analogybox}[大白话理解：圆环上没有墙，波必须“首尾相接”]
+现在把两堵硬墙拆掉，把一条长为 $l$ 的细线弯成一个闭合小圆环（\term{介观圆环}{mesoscopic circular ring}），让电子在环上自由跑圈（沿圆环弧长坐标 $x\in[0,l)$）。\\
+既然没有墙挡路，电子既可以逆时针跑（$+k$），也可以顺时针跑（$-k$），甚至可以原地不动（$k=0$）！那它的能量凭什么还会量子化呢？因为\textbf{你沿着跑道绕一圈走了距离 $l$，回到了同一个物理点！}波函数必须遵守“单值、光滑”的自然规矩，也就是说绕一圈回来后，波的高度和斜率必须完美接上，不能错开一个台阶：
+\begin{equation}
+  \psi(x + l) = \psi(x), \qquad \psi'(x + l) = \psi'(x).
+  \label{eq:24-pbc}
+\end{equation}
+这就叫做\term{周期边界条件}{periodic boundary condition, PBC}！就像画一圈头尾咬合的波浪花纹，一圈周长 $l$ 里必须正好塞进\textbf{整数个完整波长}（$l = \abs{n}\lambda$），而不是刚才的半波长！
+\end{analogybox}
+
+\begin{stepbox}[一步步带你求解周期圆环的能级与波函数（直通 2005 Q2、2017 Q5）]
+\textbf{第一步：列方程、选行波解}。环上 $U=0$，方程 $-\frac{\hbar^2}{2m}\psi'' = E\psi$ 的复指数行波解为 $\psi(x) = A\ee^{\ii kx}$（这里 $k$ 可以是正数、负数或 $0$，正负正好分别代表逆时针与顺时针行波！）。
+
+\textbf{第二步：代入周期边界条件 $\psi(x+l) = \psi(x)$}：
+\[
+  A\ee^{\ii k(x+l)} = A\ee^{\ii kx}
+  \implies \ee^{\ii kl} = 1.
+\]
+想起第\,\ref{sec:00-1}\,节手表秒针的欧拉公式 $\ee^{\ii\theta} = \cos\theta + \ii\sin\theta$：什么时候秒针刚好转回到 $1$（即角度为 $2\pi$ 的整数倍）？当且仅当
+\[
+  k_n l = 2\pi n \implies k_n = \frac{2\pi n}{l} \qquad (n = 0, \pm 1, \pm 2, \dots).
+\]
+顺手检查一下一阶导数：$\psi'(x+l) = \ii k_n\psi(x+l) = \ii k_n\psi(x) = \psi'(x)$，自动满足！
+
+\textbf{第三步：归一化与算能级}。因为 $\abs{\ee^{\ii k_n x}}^2 = 1$，积分超级好算：
+\[
+  1 = \int_0^l \abs{A\ee^{\ii k_n x}}^2\dd x = \abs{A}^2 \int_0^l 1\dd x = \abs{A}^2 l
+  \implies A = \frac{1}{\sqrt{l}}.
+\]
+于是得到圆环的全部定态波函数与能级：
+\begin{gather}
+  \psi_n(x) = \frac{1}{\sqrt{l}}\ee^{\ii\frac{2\pi n}{l}x}, \nonumber\\
+  E_n = \frac{\hbar^2 k_n^2}{2m} = \frac{\hbar^2}{2m}\left(\frac{2\pi n}{l}\right)^2
+      = \frac{2\pi^2\hbar^2 n^2}{ml^2} = \frac{h^2 n^2}{2ml^2}
+  \quad (n \in \mathbb{Z}).
+  \label{eq:24-ring-sol}
+\end{gather}
+\end{stepbox}
+
+\textbf{考场最容易混淆的一对“双胞胎”}：一维无限深势阱和周期圆环！请你花 30 秒把表\,\ref{tab:24-well-vs-ring}\,的 6 行差异刻在脑海里（尤其是能量差了整整 $4$ 倍、圆环允许 $n=0$ 且激发态二重简并，直接护航 \textbf{2005 Q2} 和 \textbf{2017 Q5}！）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{一维无限深势阱（宽度 $a$）与周期圆环（周长 $l$）考前必背对照表}
+  \label{tab:24-well-vs-ring}
+  \small
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\linewidth}{@{} l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    \textbf{对比项} & \textbf{一维无限深势阱 $[0,a]$} & \textbf{周期边界圆环（周长 $l$）} \\
+    \midrule
+    边界条件 & 硬墙归零：$\psi(0)=\psi(a)=0$ & 首尾相接：$\psi(x+l)=\psi(x),\;\psi'(x+l)=\psi'(x)$ \\
+    量子数与波数 & $n = 1,2,3,\dots$，$k_n = \dfrac{n\pi}{a}$（半波长） & $n = 0,\pm 1,\pm 2,\dots$，$k_n = \dfrac{2\pi n}{l}$（整波长） \\
+    归一化波函数 & $\sqrt{\dfrac{2}{a}}\sin\!\left(\dfrac{n\pi x}{a}\right)$（实驻波，$J=0$） & $\dfrac{1}{\sqrt{l}}\ee^{\ii \frac{2\pi n}{l}x}$（复行波，$J = \dfrac{\hbar k_n}{ml}$） \\
+    能级与最低能量 & $E_n = \dfrac{n^2\pi^2\hbar^2}{2ma^2}$，基态 $E_1 > 0$ & $E_n = \dfrac{2\pi^2 n^2\hbar^2}{ml^2}$（\textbf{多因子 $4$！}），基态 $E_0 = 0$ \\
+    简并度（不计自旋） & 全不简并（每个能级 $1$ 个态） & $n=0$ 不简并（$1$ 个态）；$\abs{n}\ge 1$ 二重简并（$\pm n$ 两态） \\
+    动量是否确定？ & \textbf{不确定}（来回反射的驻波，$\av{p}=0$） & \textbf{确定！}（$p_n = \hbar k_n$，是 $\hat{p}$ 和 $\hat{H}$ 共同本征态） \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{一维有限深对称方势阱（墙没那么硬时，波会“渗”进墙里！）}
+
+现实中哪有什么“无穷高”的绝对硬墙？假如盒子的两堵墙只有有限高度 $U_0 > 0$（$-a/2 < x < a/2$ 里面 $U=0$，外面 $\abs{x}\ge a/2$ 处 $U = U_0$），而粒子能量 $0 < E < U_0$（能量不够爬出墙外，被困在阱里，叫\term{束缚态}{bound state}），波函数会变成什么样？
+
+\begin{analogybox}[大白话直觉：墙变软了 $\implies$ 波尾巴漏进墙里 $\implies$ 波长拉长 $\implies$ 能量变低！]
+不要一上来就被超越方程吓倒，先用两句话看穿全部物理本质：
+\begin{enumerate}
+  \item 在墙外面（$\abs{x} > a/2$），虽然经典小球根本进不去（叫\term{经典禁区}{classically forbidden region}），但量子波函数在墙边不需要猛地砸死到零，而是像一条光滑的\textbf{指数衰减尾巴} $\ee^{-\kappa\abs{x}}$ 微微渗进墙体一段距离（特征\term{穿透深度}{penetration depth} $\delta = 1/\kappa$）。
+  \item 正因为波函数往左右两边“漏”出去了一点点，电子相当于住进了一间\textbf{实际更宽敞的房间}！房间变宽了，波不用挤得那么紧，德布罗意波长就变长，动量就变小——因此，\textbf{有限深势阱的每一个能级 $E_n$，都严格低于同样宽度的无限深势阱能级！}
+\end{enumerate}
+\end{analogybox}
+
+\begin{stepbox}[一步步带你列出有限深对称势阱的超越方程（图解法一看就懂）]
+定义两个正参数（分别衡量阱内振荡快慢和阱外衰减快慢）：
+\[
+  k \equiv \frac{\sqrt{2mE}}{\hbar},
+  \qquad
+  \kappa \equiv \frac{\sqrt{2m(U_0 - E)}}{\hbar}.
+\]
+\begin{itemize}
+  \item 阱内（$\abs{x}<a/2$）：方程 $\psi'' + k^2\psi = 0$，解是振荡的 $\cos(kx)$ 或 $\sin(kx)$；
+  \item 阱外（$\abs{x}>a/2$）：方程 $\psi'' - \kappa^2\psi = 0$，为了在 $x\to\pm\infty$ 不爆炸，只留衰减支 $\ee^{-\kappa\abs{x}}$。
+\end{itemize}
+因为势阱左右对称，解分成偶函数和奇函数两类，只需在右墙 $x = a/2$ 处让 $\psi$ 和 $\psi'$ 都连续（直接把两式相除，即让 $\psi'/\psi$ 连续，顺手消掉未知系数 $A,C$！）：
+\begin{enumerate}
+  \item \textbf{偶宇称态}（阱内 $A\cos(kx)$，右墙外 $C\ee^{-\kappa x}$）：在 $x=a/2$ 处
+  \[
+    \frac{-kA\sin(ka/2)}{A\cos(ka/2)} = \frac{-\kappa C\ee^{-\kappa a/2}}{C\ee^{-\kappa a/2}}
+    \implies k\tan\!\left(\frac{ka}{2}\right) = \kappa.
+  \]
+  \item \textbf{奇宇称态}（阱内 $B\sin(kx)$，右墙外 $D\ee^{-\kappa x}$）：在 $x=a/2$ 处
+  \[
+    \frac{kB\cos(ka/2)}{B\sin(ka/2)} = -\kappa
+    \implies -k\cot\!\left(\frac{ka}{2}\right) = \kappa.
+  \]
+\end{enumerate}
+为了画图方便，两边同乘 $a/2$，引入无量纲坐标 $\xi \equiv \frac{ka}{2} > 0$ 和 $\eta \equiv \frac{\kappa a}{2} > 0$，就得到简洁漂亮的方程组：
+\begin{equation}
+  \xi\tan\xi = \eta \quad\text{（偶）},
+  \qquad
+  -\xi\cot\xi = \eta \quad\text{（奇）},
+  \qquad
+  \xi^2 + \eta^2 = \frac{mU_0 a^2}{2\hbar^2} \equiv R^2.
+  \label{eq:24-finwell-eqs}
+\end{equation}
+\end{stepbox}
+
+看图\,\ref{fig:24-2}(b)，把上面两条曲线和半径为 $R$ 的圆弧画在同一张图上，交点就是允许的束缚态！只需记住两条超常考的定性结论：
+\begin{itemize}
+  \item \textbf{不管一维对称势阱有多浅、多窄，至少一定存在 1 个偶宇称束缚态！}（因为圆弧只要半径 $R>0$，就一定会撞到从原点出发的第一支 $\xi\tan\xi$ 曲线！）只有当 $R > \pi/2$ 时才会出现第一个奇宇称态；束缚态总个数是 $N = \lfloor 2R/\pi \rfloor + 1$，偶、奇交替排列。
+  \item 当墙高 $U_0 \to \infty$（圆半径 $R\to\infty$）时，交点全部贴近垂直渐近线 $\xi_n = n\pi/2$，精确还原成无限深方势阱！
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[c]{0.46\linewidth}
+    \centering
+    \begin{tikzpicture}[scale=0.92]
+      % Forbidden regions shading
+      \fill[bgwarm] (-3.1,0) rectangle (-1.4,4.55);
+      \fill[bgwarm] (1.4,0) rectangle (3.1,4.55);
+      % Potential curve
+      \draw[ink, line width=1.4pt] (-3.1,4.55) -- (-1.4,4.55) -- (-1.4,0) -- (1.4,0) -- (1.4,4.55) -- (3.1,4.55);
+      \draw[axisstyle] (0,-0.25) -- (0,5.05) node[above, font=\small, text=ink] {$U(x),E$};
+      \node[below, font=\footnotesize, text=ink] at (-1.4,0) {$-a/2$};
+      \node[below, font=\footnotesize, text=ink] at (1.4,0) {$a/2$};
+      \node[above, font=\footnotesize, text=ink] at (2.55,4.55) {$U_0$};
+      \node[font=\scriptsize, text=amber!90!black] at (2.25,0.42) {经典禁区};
+
+      % Bound state n=1 (even, y=0.90)
+      \draw[slate!60, dashed, line width=0.55pt] (-3.0,0.90) -- (3.0,0.90);
+      \draw[ink, line width=1.25pt, domain=-1.4:1.4, samples=80] plot (\x, {0.90 + 0.45*cos(deg(1.189*\x/1.4))});
+      \draw[ink, line width=1.25pt, domain=1.4:3.0, samples=50] plot (\x, {0.90 + 0.168*exp(-2.11*(\x-1.4))});
+      \draw[ink, line width=1.25pt, domain=-3.0:-1.4, samples=50] plot (\x, {0.90 + 0.168*exp(2.11*(\x+1.4))});
+      \node[left, font=\scriptsize\bfseries, text=ink] at (-2.95,1.08) {$E_1$};
+
+      % Bound state n=2 (odd, y=2.25)
+      \draw[slate!60, dashed, line width=0.55pt] (-3.0,2.25) -- (3.0,2.25);
+      \draw[tealaccent, line width=1.25pt, domain=-1.4:1.4, samples=80] plot (\x, {2.25 + 0.42*sin(deg(2.145*\x/1.4))});
+      \draw[tealaccent, line width=1.25pt, domain=1.4:3.0, samples=50] plot (\x, {2.25 + 0.353*exp(-0.99*(\x-1.4))});
+      \draw[tealaccent, line width=1.25pt, domain=-3.0:-1.4, samples=50] plot (\x, {2.25 - 0.353*exp(0.99*(\x+1.4))});
+      \node[left, font=\scriptsize\bfseries, text=tealaccent] at (-2.95,2.42) {$E_2$};
+
+      % Bound state n=3 (even, y=3.60)
+      \draw[slate!60, dashed, line width=0.55pt] (-3.0,3.60) -- (3.0,3.60);
+      \draw[crimson, line width=1.25pt, domain=-1.4:1.4, samples=90] plot (\x, {3.60 + 0.38*cos(deg(3.55*\x/1.4))});
+      \draw[crimson, line width=1.25pt, domain=1.4:3.0, samples=50] plot (\x, {3.60 - 0.349*exp(-1.10*(\x-1.4))});
+      \draw[crimson, line width=1.25pt, domain=-3.0:-1.4, samples=50] plot (\x, {3.60 - 0.349*exp(1.10*(\x+1.4))});
+      \node[left, font=\scriptsize\bfseries, text=crimson] at (-2.95,3.78) {$E_3$};
+
+      % Penetration depth annotation
+      \draw[amber!90!black, {Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, line width=0.7pt]
+        (1.4,2.85) -- (2.41,2.85) node[midway, above, font=\scriptsize, text=amber!90!black] {$\delta=1/\kappa$};
+    \end{tikzpicture}
+    \par\smallskip{\sffamily\bfseries\footnotesize\color{ink}(a) 束缚态波函数与渗入墙体的指数尾}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.52\linewidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[
+        physplot,
+        width=\linewidth,
+        height=6.2cm,
+        axis equal image,
+        xmin=0, xmax=5.2,
+        ymin=0, ymax=5.2,
+        xlabel={$\xi = ka/2$},
+        ylabel={$\eta = \kappa a/2$},
+        xtick={0, 1.5708, 3.1416, 4.7124},
+        xticklabels={$0$, $\frac{\pi}{2}$, $\pi$, $\frac{3\pi}{2}$},
+        ytick={0, 1, 2, 3, 4, 5},
+        legend style={at={(0.98,0.98)}, anchor=north east, font=\scriptsize},
+      ]
+        % Asymptotes
+        \draw[slate!45, dotted, line width=0.6pt] (axis cs:1.5708,0) -- (axis cs:1.5708,5.2);
+        \draw[slate!45, dotted, line width=0.6pt] (axis cs:3.1416,0) -- (axis cs:3.1416,5.2);
+        \draw[slate!45, dotted, line width=0.6pt] (axis cs:4.7124,0) -- (axis cs:4.7124,5.2);
+
+        % Even branches: xi * tan(xi)
+        \addplot[ink, domain=0:1.39, samples=80] {x*tan(deg(x))};
+        \addlegendentry{偶: $\xi\tan\xi$}
+        \addplot[ink, domain=3.145:4.48, samples=80, forget plot] {x*tan(deg(x))};
+
+        % Odd branches: -xi * cot(xi)
+        \addplot[tealaccent, densely dashed, domain=1.59:2.85, samples=80] {-x/tan(deg(x))};
+        \addlegendentry{奇: $-\xi\cot\xi$}
+        \addplot[tealaccent, densely dashed, domain=4.73:5.18, samples=40, forget plot] {-x/tan(deg(x))};
+
+        % Small circle R1 = 1.2
+        \addplot[amber, dashed, line width=1.1pt, domain=0:90, samples=60] ({1.2*cos(x)}, {1.2*sin(x)});
+        \addlegendentry{$R_1 = 1.2$（1态）}
+
+        % Larger circle R2 = 4.0
+        \addplot[crimson, line width=1.3pt, domain=0:90, samples=90] ({4.0*cos(x)}, {4.0*sin(x)});
+        \addlegendentry{$R_2 = 4.0$（3态）}
+
+        % Intersection dots
+        \fill[amber!90!black] (axis cs:0.819,0.877) circle (2.2pt);
+        \fill[crimson] (axis cs:1.252,3.799) circle (2.4pt);
+        \fill[crimson] (axis cs:2.475,3.142) circle (2.4pt);
+        \fill[crimson] (axis cs:3.595,1.754) circle (2.4pt);
+        \node[above left, font=\scriptsize, text=crimson] at (axis cs:1.25,3.82) {$E_1$};
+        \node[above right, font=\scriptsize, text=crimson] at (axis cs:2.48,3.15) {$E_2$};
+        \node[above right, font=\scriptsize, text=crimson] at (axis cs:3.60,1.75) {$E_3$};
+      \end{axis}
+    \end{tikzpicture}
+    \par\smallskip{\sffamily\bfseries\footnotesize\color{ink}(b) 超越方程图解法}
+  \end{minipage}
+  \caption{一维有限深对称方势阱（$-a/2\le x\le a/2$）。(a) 波函数平滑地渗入经典禁区并呈指数衰减；(b) 圆弧与曲线的交点给出允许能级，可以看出哪怕势阱极浅（如 $R_1=1.2$），也必定至少有 $1$ 个偶宇称束缚态。}
+  \label{fig:24-2}
+\end{figure}
+
+\subsection{三维无限深立方势箱与“能级简并”}
+
+如果把一维细管升级成边长为 $a$ 的\textbf{三维立方体盒子}（$0 < x,y,z < a$ 内势能为零，外面无穷大），$x, y, z$ 三个方向互不干扰，把三个一维势阱的波函数相乘、能量相加就完事了！
+\begin{equation}
+  \psi_{n_x,n_y,n_z}(x,y,z)
+  = \left(\frac{2}{a}\right)^{3/2}\sin\!\left(\frac{n_x\pi x}{a}\right)\sin\!\left(\frac{n_y\pi y}{a}\right)\sin\!\left(\frac{n_z\pi z}{a}\right),
+\end{equation}
+\begin{equation}
+  E_{n_x,n_y,n_z} = \frac{\pi^2\hbar^2}{2ma^2}\bigl(n_x^2 + n_y^2 + n_z^2\bigr)
+  \qquad (n_x, n_y, n_z = 1, 2, 3, \dots).
+  \label{eq:24-3d-box}
+\end{equation}
+
+\begin{analogybox}[大白话理解：什么是“能级简并”？——不同房间，同样房价！]
+在一维盒子里，每个能量 $E_n$ 只对应唯一一个波形。但在三维立方箱里，你会发现 $(n_x,n_y,n_z) = (2,1,1)$、$(1,2,1)$、$(1,1,2)$ 这三个波函数长得完全不同（一个沿 $x$ 轴多抖一下，一个沿 $y$ 轴，一个沿 $z$ 轴），可算出来的能量却都是 $6E_1$！\\
+这就好比酒店同一层楼里朝东、朝南、朝西的三间房——虽然房间不同（量子态不同），但房价一模一样（能量相同）！物理学把这种“\textbf{多个不同量子态共享同一个能量}”的现象叫做\term{能级简并}{energy degeneracy}，共享这个能量的状态个数叫\term{简并度}{degeneracy} $g$：
+\begin{itemize}
+  \item 基态 $(1,1,1)$：$E = 3E_1$，只有 $1$ 个态，$g = 1$（非简并）；
+  \item 第一激发能级 $(2,1,1), (1,2,1), (1,1,2)$：$E = 6E_1$，共有 $3$ 个态，$g = 3$（三重简并）；
+  \item 偶尔还会撞大运出现凑巧相等的情况，比如 $3^2+3^2+3^2 = 5^2+1^2+1^2 = 27$，共 $(3,3,3)$ 和 $(5,1,1)$ 的三个排列，$g = 4$（四重简并）。
+\end{itemize}
+（顺便预告一下：公式~\eqref{eq:24-3d-box} 到了第\,27\,章算金属里的自由电子气时还会再次闪亮登场！）
+\end{analogybox}
+
+% ============================================================================
+\section{势阶与势垒隧穿}
+\label{sec:24.4}
+% ============================================================================
+
+上一节粒子一直被关在“房间”里，能量只能取分立的台阶值。这一节我们把粒子放出来，让一束能量为 $E$ 的粒子从左边飞过来，撞上一级\textbf{台阶（势阶）}或者一堵\textbf{薄墙（势垒）}！这种能自由飞来飞去的状态叫\term{散射态}{scattering state}，我们最关心的问题只有两个：\textbf{有多少比例被弹回去了（反射系数 $R$）？有多少比例冲过去了（透射系数 $T$）？}
+
+\begin{analogybox}[大白话理解：经典滚小球上坡 vs 量子波撞台阶与“穿墙术”]
+想象你在地面上滚一个小球，前方是一座高度为 $U_0$ 的平顶小山坡：
+\begin{itemize}
+  \item \textbf{经典小球的死板剧本}：如果你的小球能量 $E > U_0$，它 $100\%$ 滚上山顶（$T=1,\,R=0$）；如果能量不够 $E < U_0$，它爬到半坡停住滚回来，$100\%$ 反射（$R=1,\,T=0$），一毫米也别想摸到山顶。
+  \item \textbf{量子世界反常识的两大奇迹}：
+  \begin{enumerate}
+    \item \textbf{能量明明够高（$E > U_0$），却照样有一部分被弹回来！} 就像光从空气照到透明玻璃窗上，尽管玻璃是透明的，你照样能看见自己淡淡的反光——波动遇到环境突变，天生就会部分反射！
+    \item \textbf{能量明明不够（$E < U_0$），如果障碍是一堵薄墙（方势垒），电子居然能直接“穿墙”过去！} 波撞上墙并不会立刻死掉，而是像漏进墙里的衰减尾巴；只要墙足够薄，这条尾巴在墙的另一头还没衰减到零，就会重新复活成一列自由行波继续往前飞——这就是神奇的\term{量子隧穿效应}{quantum tunneling effect}！
+  \end{enumerate}
+\end{itemize}
+\end{analogybox}
+
+定量计算时，反射系数 $R$ 与透射系数 $T$ 必须严格按\textbf{概率流密度之比}来定义（也就是“每秒弹回多少粒子”或“每秒穿过去多少粒子”除以“每秒飞进来多少粒子”）：
+\begin{equation}
+  R \equiv \frac{\abs{J_{\mathrm{R}}}}{\abs{J_{\mathrm{I}}}},
+  \qquad
+  T \equiv \frac{\abs{J_{\mathrm{T}}}}{\abs{J_{\mathrm{I}}}},
+  \qquad
+  R + T = 1.
+  \label{eq:24-RT-def}
+\end{equation}
+
+\subsection{一维势阶（台阶势）}
+
+设台阶在原点 $x = 0$ 处拔地而起（左边平地势能为 $0$，右边高台势能为 $U_0 > 0$）：
+\begin{equation}
+  U(x) = U_0\theta(x) = \begin{cases}
+    0, & x < 0 \quad\text{（区域 I：平地）}, \\
+    U_0, & x \ge 0 \quad\text{（区域 II：高台）}.
+  \end{cases}
+\end{equation}
+（其中 $\theta(x)$ 是阶跃函数：$x<0$ 取 $0$，$x\ge 0$ 取 $1$。）粒子从左侧向右飞向台阶。
+
+\subsubsection{情形一：\texorpdfstring{$E > U_0$}{E > U0}（经典必过，量子却会反弹一部分！）}
+
+左右两侧粒子动能都大于零，分别定义两个实正波数：
+\[
+  k_1 = \frac{\sqrt{2mE}}{\hbar},
+  \qquad
+  k_2 = \frac{\sqrt{2m(E - U_0)}}{\hbar}.
+\]
+\begin{stepbox}[一步步匹配势阶（$E > U_0$）：两个一次方程直接出答案！]
+\textbf{第一步：写出左右两区的波函数}。左侧既有右行入射波 $A\ee^{\ii k_1 x}$，也有撞墙反弹的左行反射波 $B\ee^{-\ii k_1 x}$；右侧高台延伸到 $+\infty$，没有东西从右边往回照，所以只有右行透射波 $C\ee^{\ii k_2 x}$：
+\[
+  \psi_{\mathrm{I}}(x) = A\ee^{\ii k_1 x} + B\ee^{-\ii k_1 x} \quad (x < 0),
+  \qquad
+  \psi_{\mathrm{II}}(x) = C\ee^{\ii k_2 x} \quad (x > 0).
+\]
+\textbf{第二步：在 $x = 0$ 处用两条规矩（$\psi$ 连续、$\psi'$ 连续）}。因为 $\ee^0 = 1$，代入超级干脆：
+\[
+  \begin{cases}
+    \psi_{\mathrm{I}}(0) = \psi_{\mathrm{II}}(0) \implies A + B = C, \\
+    \psi_{\mathrm{I}}'(0) = \psi_{\mathrm{II}}'(0) \implies \ii k_1(A - B) = \ii k_2 C
+    \implies A - B = \dfrac{k_2}{k_1}C.
+  \end{cases}
+\]
+\textbf{第三步：加减消元解出 $C/A$ 和 $B/A$}。两式相加得 $2A = \left(1 + \frac{k_2}{k_1}\right)C = \frac{k_1+k_2}{k_1}C$；两式相减得 $2B = \frac{k_1-k_2}{k_1}C$：
+\[
+  \frac{C}{A} = \frac{2k_1}{k_1 + k_2},
+  \qquad
+  \frac{B}{A} = \frac{k_1 - k_2}{k_1 + k_2}.
+\]
+\textbf{第四步：套概率流公式求 $R$ 和 $T$}。用 \S\,\ref{sec:24.1} 平面波概率流公式 $J = \frac{\hbar k}{m}\abs{\text{振幅}}^2$：
+\[
+  J_{\mathrm{I}} = \frac{\hbar k_1}{m}\abs{A}^2,
+  \qquad
+  J_{\mathrm{R}} = -\frac{\hbar k_1}{m}\abs{B}^2,
+  \qquad
+  J_{\mathrm{T}} = \frac{\hbar k_2}{m}\abs{C}^2.
+\]
+相除立刻得到（记住 $\frac{\hbar}{m}$ 全消掉了）：
+\begin{equation}
+  R = \left|\frac{B}{A}\right|^2 = \left(\frac{k_1 - k_2}{k_1 + k_2}\right)^2,
+  \qquad
+  T = \frac{k_2}{k_1}\left|\frac{C}{A}\right|^2 = \frac{4k_1 k_2}{(k_1 + k_2)^2}.
+  \label{eq:24-step-above}
+\end{equation}
+检查一下：$R + T = \dfrac{(k_1-k_2)^2 + 4k_1 k_2}{(k_1+k_2)^2} = \dfrac{(k_1+k_2)^2}{(k_1+k_2)^2} = 1$，完美守恒！
+\end{stepbox}
+
+\begin{pitfallbox}[透射系数千万别漏乘速度比 $k_2/k_1$！（作业 24.5 高频失分点）]
+在势阶问题里，粒子爬上高台后速度变慢了（$v_2 = \frac{\hbar k_2}{m} < v_1 = \frac{\hbar k_1}{m}$），所以每秒流过去的概率流要乘以速度比 $v_2/v_1 = k_2/k_1$！\\
+如果你顺手漏写了 $k_2/k_1$，直接算 $\abs{C/A}^2 = \frac{4k_1^2}{(k_1+k_2)^2}$，由于 $k_1 > k_2$，你会算出一个\textbf{大于 $1$ 的荒谬透射率}！考试时只要检查一下 $R+T$ 是不是等于 $1$，就能立刻抓出这个错误！
+\end{pitfallbox}
+
+\subsubsection{情形二：\texorpdfstring{$0 < E < U_0$}{0 < E < U0}（全部反弹，却会偷偷渗进台阶里面！）}
+
+当粒子能量低于台阶高度时，定义两个正参数：
+\[
+  k = \frac{\sqrt{2mE}}{\hbar},
+  \qquad
+  \kappa = \frac{\sqrt{2m(U_0 - E)}}{\hbar}.
+\]
+右侧方程变为衰减型 $\psi'' - \kappa^2\psi = 0$，通解为 $C\ee^{-\kappa x} + D\ee^{+\kappa x}$。为了让波函数在 $x\to+\infty$ 不爆炸，必须令 $D = 0$，只留衰减项！
+
+\begin{stepbox}[一步步匹配势阶（$0 < E < U_0$）—— 直接拿下真题 2018 Q5！]
+两区波函数为：
+\[
+  \psi_{\mathrm{I}}(x) = A\ee^{\ii kx} + B\ee^{-\ii kx} \quad (x < 0),
+  \qquad
+  \psi_{\mathrm{II}}(x) = C\ee^{-\kappa x} \quad (x \ge 0).
+\]
+\textbf{第一步：在 $x = 0$ 处列两条连续方程}（就两个一次方程，超级简单！）：
+\[
+  \begin{cases}
+    \psi_{\mathrm{I}}(0) = \psi_{\mathrm{II}}(0) \implies A + B = C, \\
+    \psi_{\mathrm{I}}'(0) = \psi_{\mathrm{II}}'(0) \implies \ii k(A - B) = -\kappa C.
+  \end{cases}
+\]
+\textbf{第二步：整理第二式}。两边同除以 $\ii k$，注意 $\dfrac{-1}{\ii} = +\ii$（因为 $\ii^2 = -1$）：
+\[
+  A - B = \frac{-\kappa}{\ii k}C = \frac{\ii\kappa}{k}C.
+\]
+\textbf{第三步：加减消元}。两式相加得 $2A = \left(1 + \frac{\ii\kappa}{k}\right)C = \frac{k+\ii\kappa}{k}C$；两式相减得 $2B = \left(1 - \frac{\ii\kappa}{k}\right)C = \frac{k-\ii\kappa}{k}C$，解出振幅比：
+\begin{equation}
+  \frac{C}{A} = \frac{2k}{k + \ii\kappa},
+  \qquad
+  \frac{B}{A} = \frac{k - \ii\kappa}{k + \ii\kappa}.
+  \label{eq:24-step-below}
+\end{equation}
+\textbf{第四步：算反射系数 $R$ 和透射系数 $T$}。
+\begin{itemize}
+  \item 对于 $R = \abs{B/A}^2$：分子 $k-\ii\kappa$ 和分母 $k+\ii\kappa$ 互为复共轭，模长完全相等（都是 $\sqrt{k^2+\kappa^2}$）！所以
+  \[
+    R = \left|\frac{k - \ii\kappa}{k + \ii\kappa}\right|^2 = \frac{k^2 + \kappa^2}{k^2 + \kappa^2} = 1.
+  \]
+  \item 对于 $T$：右边的波是衰减指数 $C\ee^{-\kappa x}$，还记得 \S\,\ref{sec:24.1} 考场第三条捷径吗？\textbf{指数衰减波的概率流严格为零}（$J_{\mathrm{T}} = 0$）！所以
+  \[
+    T = \frac{\abs{J_{\mathrm{T}}}}{\abs{J_{\mathrm{I}}}} = 0.
+  \]
+\end{itemize}
+\end{stepbox}
+
+\textbf{新手灵魂一问：既然 $C \neq 0$（台阶里明明有波函数），为什么透射率 $T$ 还是 $0$？}\\
+因为 $T=0$ 意思是“没有粒子能一路逃跑到右侧无穷远处”——粒子只是把脑袋探进高台里极浅的一小段距离，然后 $100\%$ 掉头弹回来了！高台里的概率密度 $\abs{\psi_{\mathrm{II}}(x)}^2 = \abs{C}^2\ee^{-2\kappa x}$，衰减到原来的 $1/\ee$ 所需的\textbf{概率穿透深度}为
+\begin{equation}
+  \Delta x \sim \frac{1}{2\kappa} = \frac{\hbar}{2\sqrt{2m(U_0 - E)}}.
+  \label{eq:24-step-penetration}
+\end{equation}
+
+\begin{analogybox}[好玩直觉：用“能量信用卡”估算穿透深度（26秋 PPT 精彩思路）]
+怎么用直观图像理解粒子闯进禁区？假如能量为 $E$ 的粒子想强行爬上高台 $U_0$ 并且留一点点动能 $K > 0$，它得向大自然“借一笔能量” $\Delta E = (U_0 - E) + K$。根据海森堡能量-时间不确定关系，借来的能量必须在极短时间 $\Delta t \sim \frac{\hbar}{\Delta E}$ 内原数奉还！在这段借钱时间里，粒子以速度 $v = \sqrt{2K/m}$ 冲进去再赶紧跑出来，最多能往里探多深？
+\[
+  \Delta x(K) = \frac{1}{2}v\,\Delta t = \frac{1}{2}\sqrt{\frac{2K}{m}}\cdot\frac{\hbar}{(U_0 - E) + K}.
+\]
+对 $K$ 求导找最大值，恰好在 $K = U_0 - E$ 时取得最大单程深度 $\Delta x_{\max} = \dfrac{\hbar}{2\sqrt{2m(U_0-E)}} = \dfrac{1}{2\kappa}$——竟然跟解薛定谔方程算出的~\eqref{eq:24-step-penetration} 分毫不差！
+\end{analogybox}
+
+\subsection{一维方势垒与量子隧穿（神奇的“穿墙术”！）}
+
+现在把高台砍断，只留下一堵宽度为 $a$、高度为 $U_0$ 的薄墙（\term{方势垒}{rectangular potential barrier}）：$0<x<a$ 处 $U=U_0$，左右两边 $x\le 0$ 和 $x\ge a$ 都是平地 $U=0$。当能量 $0 < E < U_0$ 的粒子从左边撞上来时，它在墙里衰减了一段距离 $a$，\textbf{只要还没衰减归零，到了右壁 $x=a$ 就重新变回自由行波飞了出去！}（图\,\ref{fig:24-3}）
+
+\begin{lawbox}[方势垒量子隧穿公式（STM 扫描隧道显微镜的核心原理）]
+定义势垒外波数 $k = \dfrac{\sqrt{2mE}}{\hbar}$、势垒内衰减率 $\kappa = \dfrac{\sqrt{2m(U_0 - E)}}{\hbar}$：
+\begin{enumerate}
+  \item \textbf{精确透射系数公式}（$0 < E < U_0$）：
+  \begin{equation}
+    T = \left[1 + \frac{U_0^2}{4E(U_0 - E)}\sinh^2(\kappa a)\right]^{-1},
+    \qquad R = 1 - T.
+    \label{eq:24-tunnel-exact}
+  \end{equation}
+  \item \textbf{考场最常用近似公式（高宽势垒 $\kappa a \gg 1$）}：此时 $\sinh(\kappa a) \approx \frac{1}{2}\ee^{\kappa a}$，代回上式整理即可化简为：
+  \begin{equation}
+    T \approx T_0\,\ee^{-2\kappa a}
+    = \frac{16E(U_0 - E)}{U_0^2}\exp\!\left(-\frac{2a}{\hbar}\sqrt{2m(U_0 - E)}\right).
+    \label{eq:24-tunnel-approx}
+  \end{equation}
+\end{enumerate}
+\textbf{符号解读与抓重点}：前面的 $T_0 = \frac{16E(U_0-E)}{U_0^2}$ 一般就是 $1$ 到 $4$ 左右的普通数字，真正决定“能不能穿过去”的命门是后面的指数因子 $\ee^{-2\kappa a}$！只要墙宽 $a$ 稍微变厚一点、或者粒子质量 $m$ 稍微重一点（比如从电子换成质子），指数上的数字变大，透射率 $T$ 就会呈断崖式暴跌！\\
+\textit{一句直觉推广}：如果势垒不是方墙而是弯曲山坡 $U(x)$，只需把山坡切成无数片极薄的小方墙串起来，把指数里的 $2\kappa a$ 换成积分 $\dfrac{2}{\hbar}\int_{x_1}^{x_2}\sqrt{2m[U(x)-E]}\dd x$（其中 $x_1, x_2$ 是山坡高度等于 $E$ 的两个进出点），这就是物理学家常用的 WKB 近似，不需要背复杂推导！
+\end{lawbox}
+
+\begin{bridgebox}[随用随查小补丁：双曲正弦 $\sinh$ 和双曲余弦 $\cosh$ 是什么？]
+看到~\eqref{eq:24-tunnel-exact} 里的 $\sinh$ 别发怵！它们只是两个实指数的懒人缩写：
+\[
+  \cosh u \equiv \frac{\ee^{u} + \ee^{-u}}{2},
+  \qquad
+  \sinh u \equiv \frac{\ee^{u} - \ee^{-u}}{2}.
+\]
+记住一条类似三角函数的恒等式（注意中间是\textbf{减号}）：$\cosh^2 u - \sinh^2 u = 1$（即 $\cosh^2 u = 1 + \sinh^2 u$）。而且当 $u$ 较大时 $\ee^{-u} \approx 0$，所以 $\sinh u \approx \frac{1}{2}\ee^{u}$！
+\end{bridgebox}
+
+\begin{stepbox}[想看精确公式~\eqref{eq:24-tunnel-exact} 怎么来的？一步步解给你看（选读不恐慌）]
+把空间分成 I（$x<0$）、II（$0<x<a$，墙内）和 III（$x>a$）三块。注意墙内宽度有限，不会跑到 $+\infty$，所以增、减两支指数都要保留：
+\begin{align*}
+  \psi_{\mathrm{I}}(x) &= A\ee^{\ii kx} + B\ee^{-\ii kx}, \\
+  \psi_{\mathrm{II}}(x) &= C\ee^{\kappa x} + D\ee^{-\kappa x}, \\
+  \psi_{\mathrm{III}}(x) &= F\ee^{\ii kx}.
+\end{align*}
+\textbf{第一步：在左壁 $x=0$ 与右壁 $x=a$ 各列两条连续方程}：
+\begin{align*}
+  x = 0:\quad & A + B = C + D, & \ii k(A - B) &= \kappa(C - D); \\
+  x = a:\quad & C\ee^{\kappa a} + D\ee^{-\kappa a} = F\ee^{\ii ka}, &
+                \kappa\bigl(C\ee^{\kappa a} - D\ee^{-\kappa a}\bigr) &= \ii k F\ee^{\ii ka}.
+\end{align*}
+\textbf{第二步：先从 $x=a$ 两式倒推出 $C, D$（用 $F$ 表示）}。把第二式除以 $\kappa$ 再与第一式加减：
+\[
+  C = \frac{1}{2}\left(1 + \frac{\ii k}{\kappa}\right)\ee^{-\kappa a}\ee^{\ii ka}F,
+  \qquad
+  D = \frac{1}{2}\left(1 - \frac{\ii k}{\kappa}\right)\ee^{+\kappa a}\ee^{\ii ka}F.
+\]
+\textbf{第三步：从 $x=0$ 两式解出 $A$（用 $C, D$ 表示）}。第二式除以 $\ii k$ 得 $A - B = -\frac{\ii\kappa}{k}(C - D)$，与 $A+B=C+D$ 相加除以 $2$：
+\[
+  A = \frac{1}{2}\left[\left(1 - \frac{\ii\kappa}{k}\right)C + \left(1 + \frac{\ii\kappa}{k}\right)D\right].
+\]
+\textbf{第四步：把 $C, D$ 塞进 $A$，整理成 $\cosh$ 和 $\sinh$}！注意乘开复数括号：
+\begin{gather*}
+  \left(1 - \frac{\ii\kappa}{k}\right)\left(1 + \frac{\ii k}{\kappa}\right) = 2 - \ii\left(\frac{\kappa}{k} - \frac{k}{\kappa}\right), \\
+  \left(1 + \frac{\ii\kappa}{k}\right)\left(1 - \frac{\ii k}{\kappa}\right) = 2 + \ii\left(\frac{\kappa}{k} - \frac{k}{\kappa}\right).
+\end{gather*}
+代入合并 $\frac{\ee^{\kappa a}+\ee^{-\kappa a}}{2} = \cosh(\kappa a)$ 和 $\frac{\ee^{\kappa a}-\ee^{-\kappa a}}{2} = \sinh(\kappa a)$：
+\[
+  \frac{A}{F} = \left[\cosh(\kappa a) + \frac{\ii}{2}\left(\frac{\kappa}{k} - \frac{k}{\kappa}\right)\sinh(\kappa a)\right]\ee^{\ii ka}.
+\]
+\textbf{第五步：取模平方倒数求 $T = \abs{F/A}^2$}（两侧平地势能相同，波数都是 $k$，无需乘速度比！）。用 $\cosh^2 = 1 + \sinh^2$ 以及代数恒等式 $1 + \frac{1}{4}\left(\frac{\kappa}{k}-\frac{k}{\kappa}\right)^2 = \frac{1}{4}\left(\frac{\kappa}{k}+\frac{k}{\kappa}\right)^2$：
+\[
+  \frac{1}{T} = \left|\frac{A}{F}\right|^2
+  = 1 + \frac{1}{4}\left(\frac{\kappa}{k} + \frac{k}{\kappa}\right)^2\sinh^2(\kappa a)
+  = 1 + \frac{U_0^2}{4E(U_0 - E)}\sinh^2(\kappa a).
+\]
+取倒数就得到了精确公式~\eqref{eq:24-tunnel-exact}！（如果能量更高 $E>U_0$，把 $\kappa$ 换成 $-\ii k'$，双曲正弦变普通正弦 $\sin(k'a)$，还会出现满足 $a = n\lambda'/2$ 时 $T=1$ 的“共振透射”！）
+\end{stepbox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.90]
+    % ---------- Panel (a): Potential Step (0 < E < U0) ----------
+    \begin{scope}
+      \fill[bgwarm] (3.4,0) rectangle (6.6,3.45);
+      \draw[ink, line width=1.4pt] (0.1,0) -- (3.4,0) -- (3.4,3.45) -- (6.6,3.45);
+      \draw[axisstyle] (0.1,0) -- (6.8,0) node[right, font=\footnotesize, text=ink] {$x$};
+      \draw[slate!65, dashed, line width=0.7pt] (0.1,2.0) -- (6.6,2.0);
+      \node[left, font=\footnotesize\bfseries, text=slate] at (0.1,2.0) {$E$};
+      \node[above, font=\footnotesize\bfseries, text=ink] at (5.9,3.45) {$U_0$};
+      \node[below, font=\footnotesize, text=ink] at (3.4,0) {$0$};
+      \node[font=\scriptsize, text=amber!90!black] at (5.3,0.45) {经典禁区 ($E<U_0$)};
+
+      % Exact C1-matched step wave: k=3.6, phase=0.42, kappa=1.61
+      \draw[tealaccent, line width=1.35pt, domain=0.2:3.4, samples=110]
+        plot (\x, {2.0 + 0.52*cos(deg(3.6*(\x - 3.4) + 0.42))});
+      \draw[crimson, line width=1.35pt, domain=3.4:6.5, samples=80]
+        plot (\x, {2.0 + 0.475*exp(-1.61*(\x - 3.4))});
+      \fill[ink] (3.4,2.475) circle (1.8pt);
+
+      % Incident / reflected arrows
+      \draw[vecarrow, tealaccent] (0.6,2.82) -- (1.8,2.82) node[midway, above, font=\scriptsize, text=tealaccent] {入射 $A\ee^{\ii kx}$};
+      \draw[vecarrow, slate] (1.8,1.22) -- (0.6,1.22) node[midway, below, font=\scriptsize, text=slate] {反射 $B\ee^{-\ii kx}$};
+      \node[above right, font=\scriptsize, text=crimson] at (3.85,2.35) {$C\ee^{-\kappa x}$};
+      \draw[amber!90!black, {Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, line width=0.65pt]
+        (3.4,1.62) -- (4.1,1.62) node[midway, below, font=\scriptsize, text=amber!90!black] {$\Delta x \sim \frac{1}{2\kappa}$};
+      \node[font=\scriptsize\bfseries, text=ink] at (5.0,1.02) {$R=1,\;T=0$};
+      \node[font=\sffamily\bfseries\footnotesize, text=ink] at (3.4,-0.75) {(a) 势阶 ($0<E<U_0$)：全反射但有浅渗透};
+    \end{scope}
+
+    % ---------- Panel (b): Rectangular Barrier Tunneling ----------
+    \begin{scope}[xshift=8.2cm]
+      \fill[bgwarm] (2.4,0) rectangle (3.9,3.45);
+      \draw[ink, line width=1.4pt] (0.1,0) -- (2.4,0) -- (2.4,3.45) -- (3.9,3.45) -- (3.9,0) -- (6.8,0);
+      \draw[axisstyle] (0.1,0) -- (7.0,0) node[right, font=\footnotesize, text=ink] {$x$};
+      \draw[slate!65, dashed, line width=0.7pt] (0.1,2.0) -- (6.8,2.0);
+      \node[left, font=\footnotesize\bfseries, text=slate] at (0.1,2.0) {$E$};
+      \node[above, font=\footnotesize\bfseries, text=ink] at (3.15,3.45) {$U_0$};
+      \node[below, font=\footnotesize, text=ink] at (2.4,0) {$0$};
+      \node[below, font=\footnotesize, text=ink] at (3.9,0) {$a$};
+      \node[font=\scriptsize, text=slate] at (1.2,0.38) {I};
+      \node[font=\scriptsize, text=amber!90!black] at (3.15,0.38) {II};
+      \node[font=\scriptsize, text=slate] at (5.35,0.38) {III};
+
+      % Exact C1-matched barrier wave: k=3.8, phase=0.245, kappa=0.95
+      \draw[tealaccent, line width=1.35pt, domain=0.2:2.4, samples=100]
+        plot (\x, {2.0 + 0.55*cos(deg(3.8*(\x - 2.4) + 0.245))});
+      \draw[crimson, line width=1.35pt, domain=2.4:3.9, samples=60]
+        plot (\x, {2.0 + 0.534*exp(-0.95*(\x - 2.4))});
+      \draw[ink, line width=1.35pt, domain=3.9:6.7, samples=110]
+        plot (\x, {2.0 + 0.132*cos(deg(3.8*(\x - 3.9) + 0.245))});
+      \fill[ink] (2.4,2.534) circle (1.8pt);
+      \fill[ink] (3.9,2.128) circle (1.8pt);
+
+      \draw[vecarrow, ink] (4.55,2.55) -- (6.15,2.55) node[midway, above, font=\scriptsize, text=ink] {透射 $F\ee^{\ii kx}$};
+      \node[font=\scriptsize, text=ink, align=center] at (5.35,1.25) {波长不变、振幅骤降\\ $T \propto \ee^{-2\kappa a}$};
+      \node[font=\sffamily\bfseries\footnotesize, text=ink] at (3.45,-0.75) {(b) 方势垒 ($0<E<U_0$)：量子穿墙隧穿};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{一维势阶与方势垒的量子散射（$0<E<U_0$）。(a) 无限宽的势阶让粒子全反射，但波在禁区里会渗出一条衰减尾巴；(b) 如果势垒只有有限宽度 $a$，衰减尾巴没死透就穿到了右边的平地，重新变成自由行波！}
+  \label{fig:24-3}
+\end{figure}
+
+\begin{examplebox}[例 24.3 \textperiodcentered\ 电子穿墙有多敏感？揭秘扫描隧道显微镜 STM（26秋 PPT 例题）]
+能量为 $E = 5.0\,\mathrm{eV}$ 的电子撞向高度 $U_0 = 10.0\,\mathrm{eV}$ 的一维真空方势垒。\tagq{a} 求势垒内的衰减系数 $\kappa$；\tagq{b} 当势垒宽度分别为 $a_1 = 0.20\,\mathrm{nm}$、$a_2 = 0.30\,\mathrm{nm}$ 和 $a_3 = 1.00\,\mathrm{nm}$ 时，估算透射系数 $T$，看看 STM 为什么能“摸”出单个原子！
+\solhead
+\tagq{a} 继续用第\,\ref{sec:00-5}\,节的速算秘籍（分子分母同乘 $c$），代入 $\me c^2 = 0.511\times 10^6\,\mathrm{eV}$、$U_0 - E = 5.0\,\mathrm{eV}$、$\hbar c = 197.3\,\mathrm{eV\cdot nm}$：
+\begin{align*}
+  \kappa &= \frac{\sqrt{2\me(U_0 - E)}}{\hbar}
+          = \frac{\sqrt{2(\me c^2)(U_0 - E)}}{\hbar c} \\
+         &= \frac{\sqrt{2\times 0.511\times 10^6 \times 5.0}\,\mathrm{eV}}{197.3\,\mathrm{eV\cdot nm}}
+          = \frac{2261}{197.3}\,\mathrm{nm}^{-1} \approx 11.46\,\mathrm{nm}^{-1}.
+\end{align*}
+\tagq{b} 先算前置系数 $T_0 = \dfrac{16E(U_0-E)}{U_0^2} = \dfrac{16\times 5.0\times 5.0}{10.0^2} = 4.0$，再依次代入 $T \approx T_0\ee^{-2\kappa a}$：
+\begin{itemize}
+  \item $a_1 = 0.20\,\mathrm{nm}$：$2\kappa a_1 = 4.58$，$T \approx 4.0\,\ee^{-4.58} \approx 4.1\times 10^{-2}$（大约每 $100$ 个电子有 $4$ 个穿过去！）；
+  \item $a_2 = 0.30\,\mathrm{nm}$：势垒仅仅加厚了 $0.10\,\mathrm{nm}$（才半个原子那么厚！），$2\kappa a_2 = 6.88$，$T \approx 4.0\,\ee^{-6.88} \approx 4.1\times 10^{-3}$——\textbf{隧道电流竟然一下子跌成了原来的十分之一！}
+  \item $a_3 = 1.00\,\mathrm{nm}$：$2\kappa a_3 = 22.9$，$T \approx 4.0\,\ee^{-22.9} \approx 4.5\times 10^{-10}$，几乎彻底穿不过去了。
+\end{itemize}
+\textbf{STM 原理一秒秒懂}：扫描隧道显微镜（1986\,年诺奖）拿一根极细的金属针尖悬在样品表面上方几埃（零点几纳米）处，利用针尖和样品之间的电子隧穿电流来扫描表面。因为表面哪怕凸起半个原子的高度，隧道电流就会暴涨十倍，所以电脑能轻而易举地绘制出单个原子的凹凸地图！
+\end{examplebox}
+
+除了扫描隧道显微镜 STM，量子隧穿在现实科技里处处开花：比如芯片晶体管做太小时电子穿透绝缘层造成的“漏电极限”、半导体\term{隧道二极管}{tunnel diode}、超导\term{约瑟夫森结}{Josephson junction}、放射性原子核的 \textbf{$\alpha$ 衰变}（$\alpha$ 粒子靠隧穿逃出原子核势垒），以及氨分子 \ce{NH3} 的氮原子穿透氢平面翻转（第一台微波激射器的原理）！
+
+% ============================================================================
+\section{一维简谐振子}
+\label{sec:24.5}
+% ============================================================================
+
+如果说无限深势阱是本章的“一号主角”，那么\textbf{一维简谐振子}就是毫无争议的“二号大主角”——历年 Final2 真题里整整考了 \textbf{6 年}（2003、2014、2016、2017、2018、2019）！
+
+\begin{analogybox}[大白话理解：量子世界里的“万能小弹簧”]
+你在大一学过弹簧振子：劲度系数为 $k$ 的弹簧，势能是抛物线 $U(x) = \frac{1}{2}kx^2 = \frac{1}{2}m\omega^2 x^2$（其中固有角频率 $\omega = \sqrt{k/m}$）。为什么物理学家这么迷恋弹簧？因为\textbf{自然界几乎所有分子化学键的振动、固体晶格原子的晃动，在平衡位置附近都可以近似成一根小弹簧！}\\
+把这根弹簧放进量子世界，有两个超漂亮的特点：
+\begin{enumerate}
+  \item \textbf{能量像等高楼梯一样一级一级排开}：从最低层 $E_0 = \frac{1}{2}\hbar\omega$ 起步，每上一层刚好加 $\hbar\omega$！（对比一下：无限深势阱是越往上台阶越高 $E_n \propto n^2$，而弹簧是每一级台阶等高！）
+  \item \textbf{最低能量不是零（零点能 $\frac{1}{2}\hbar\omega$）}：即使降到绝对零度，量子小弹簧也永远在微微抖动，绝不可能彻底停死在 $x=0$！
+\end{enumerate}
+\end{analogybox}
+
+一维简谐振子的哈密顿算符与定态薛定谔方程是：
+\begin{equation}
+  \hat{H} = -\frac{\hbar^2}{2m}\dv{^2}{x^2} + \frac{1}{2}m\omega^2 x^2,
+  \qquad
+  -\frac{\hbar^2}{2m}\dv{^2\psi}{x^2} + \frac{1}{2}m\omega^2 x^2\psi = E\psi.
+  \label{eq:24-sho-tise}
+\end{equation}
+
+\textbf{先给零基础同学吃一颗超级定心丸}：翻开普通量子力学教科书，解方程~\eqref{eq:24-sho-tise} 会用到“幂级数展开、厄米微分方程、级数截断”一大堆吓人的推导。\textbf{好消息是：大物期末考试从来不会让你从零手推厄米微分方程！} 你真正需要弄懂的，只有一个核心参数 $\alpha$，一份 $n=0,1,2,3$ 的波函数清单，以及后面马上教你的\textbf{考场必考三招}！
+
+\begin{itemize}
+  \item \textbf{神秘参数 $\alpha$ 到底是什么？}
+  \[
+    \alpha \equiv \sqrt{\frac{m\omega}{\hbar}} \qquad \left(\text{等价记忆：}\alpha^2 = \frac{m\omega}{\hbar}\right).
+  \]
+  别被字母吓住，算一下它的单位就是 $\mathrm{m}^{-1}$（长度的倒数）！所以它的倒数 $1/\alpha = \sqrt{\hbar/(m\omega)}$ 就是这根量子弹簧的\textbf{天然伸缩宽度}，而 $\xi \equiv \alpha x$ 只是拿这把天然尺子去量位置 $x$ 得到的“无量纲坐标”。记住恒等式 $\dfrac{\hbar^2\alpha^4}{2m} = \dfrac{1}{2}m\omega^2$ 和 $\dfrac{\hbar^2\alpha^2}{2m} = \dfrac{1}{2}\hbar\omega$，等会儿求导验证题一用就灵！
+\end{itemize}
+
+\begin{lawbox}[一维简谐振子必背公式与四大统计规律]
+\begin{gather}
+  E_n = \left(n + \frac{1}{2}\right)\hbar\omega = \left(n + \frac{1}{2}\right)h\nu \qquad (n = 0, 1, 2, \dots), \nonumber\\
+  \psi_n(x) = \left(\frac{\alpha}{\sqrt{\pi}\,2^n n!}\right)^{1/2} H_n(\alpha x)\,\ee^{-\alpha^2 x^2/2}.
+  \label{eq:24-sho-sol}
+\end{gather}
+\textbf{符号解读}：量子数 $n$ \textbf{从 $0$ 开始数！}（无限深势阱从 $1$ 开始，谐振子从 $0$ 开始，千万别记混！）；$H_n(\xi)$ 是 $n$ 次\term{厄米多项式}{Hermite polynomial}（具体长相见表\,\ref{tab:24-sho-states}，考场记熟前三个就行），后面的高斯因子 $\ee^{-\alpha^2 x^2/2}$ 负责把波函数在无穷远处乖乖压回零。
+
+对任意第 $n$ 个定态，牢记下面四条高频性质：
+\begin{enumerate}
+  \item \textbf{奇偶性与节点数}：偶数 $n$ 是偶函数，奇数 $n$ 是奇函数（$\psi_n(-x) = (-1)^n\psi_n(x)$），波函数穿零的节点个数正好等于 $n$！
+  \item \textbf{平均值（对称性送分）}：$\av{x} = 0$，$\av{p} = 0$。
+  \item \textbf{动能与势能平分总能量}：$\av{T} = \av{V} = \dfrac{1}{2}E_n = \dfrac{1}{2}\left(n + \dfrac{1}{2}\right)\hbar\omega$，从而
+  \[
+    \av{x^2} = \frac{n + \frac{1}{2}}{\alpha^2},
+    \qquad
+    \av{p^2} = \left(n + \frac{1}{2}\right)\hbar^2\alpha^2.
+  \]
+  \item \textbf{不确定度乘积}：$\Delta x\,\Delta p = \left(n + \dfrac{1}{2}\right)\hbar \ge \dfrac{\hbar}{2}$——\textbf{只有基态 $n=0$ 刚好踩在海森堡底线 $\hbar/2$ 上！}
+\end{enumerate}
+\end{lawbox}
+
+\begin{table}[htbp]
+  \centering
+  \caption{一维简谐振子前四个定态（$n=0,1,2,3$）考前速查表（$\alpha=\sqrt{m\omega/\hbar},\;\xi=\alpha x$）}
+  \label{tab:24-sho-states}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.38}
+  \begin{tabularx}{\linewidth}{@{} c c c >{\raggedright\arraybackslash}X c c c @{}}
+    \toprule
+    $n$ & $E_n$ & $H_n(\xi)$ & 归一化波函数 $\psi_n(x)$ & 宇称 & 节点数 & 最概然位置 $\alpha x$ \\
+    \midrule
+    $0$ & $\frac{1}{2}\hbar\omega$ & $1$ & $\left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\ee^{-\alpha^2 x^2/2}$ & 偶 & $0$ & $0$ \\
+    $1$ & $\frac{3}{2}\hbar\omega$ & $2\xi$ & $\left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\sqrt{2}\,\alpha x\,\ee^{-\alpha^2 x^2/2}$ & 奇 & $1$ & $\pm 1$ \\
+    $2$ & $\frac{5}{2}\hbar\omega$ & $4\xi^2 - 2$ & $\left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\frac{1}{\sqrt{2}}(2\alpha^2 x^2 - 1)\ee^{-\alpha^2 x^2/2}$ & 偶 & $2$ & $\pm\sqrt{5/2} \approx \pm 1.58$ \\
+    $3$ & $\frac{7}{2}\hbar\omega$ & $8\xi^3 - 12\xi$ & $\left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\frac{1}{\sqrt{3}}(2\alpha^3 x^3 - 3\alpha x)\ee^{-\alpha^2 x^2/2}$ & 奇 & $3$ & $\pm\sqrt{\frac{9+\sqrt{57}}{4}} \approx \pm 2.03$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      physplot,
+      width=0.82\linewidth,
+      height=8.4cm,
+      xmin=-4.2, xmax=5.25,
+      ymin=0, ymax=4.55,
+      xlabel={无量纲位置 $\xi = \alpha x$},
+      ylabel={无量纲能量 $E/(\hbar\omega)$},
+      xtick={-4,-3,-2,-1,0,1,2,3,4},
+      ytick={0.5, 1.5, 2.5, 3.5},
+      yticklabels={$\frac{1}{2}$, $\frac{3}{2}$, $\frac{5}{2}$, $\frac{7}{2}$},
+      clip=true,
+    ]
+      % Potential parabola U(xi)/(hbar omega) = 0.5 * xi^2
+      \addplot[ink, line width=1.6pt, domain=-3.02:3.02, samples=120] {0.5*x^2};
+      \node[font=\footnotesize\bfseries, text=ink] at (axis cs:0,4.22) {$U(\xi)=\frac{1}{2}\xi^2$};
+
+      % Horizontal energy baselines
+      \draw[slate!55, dashed, line width=0.6pt] (axis cs:-3.8,0.5) -- (axis cs:3.8,0.5);
+      \draw[slate!55, dashed, line width=0.6pt] (axis cs:-3.8,1.5) -- (axis cs:3.8,1.5);
+      \draw[slate!55, dashed, line width=0.6pt] (axis cs:-3.8,2.5) -- (axis cs:3.8,2.5);
+      \draw[slate!55, dashed, line width=0.6pt] (axis cs:-3.8,3.5) -- (axis cs:3.8,3.5);
+
+      % n=0 wave function
+      \addplot[ink, line width=1.25pt, domain=-3.8:3.8, samples=160]
+        {0.5 + 0.55*0.7511*exp(-0.5*x^2)};
+      % n=1 wave function
+      \addplot[tealaccent, line width=1.25pt, domain=-3.8:3.8, samples=160]
+        {1.5 + 0.55*0.7511*sqrt(2)*x*exp(-0.5*x^2)};
+      % n=2 wave function
+      \addplot[amber!90!black, line width=1.25pt, domain=-3.8:3.8, samples=160]
+        {2.5 + 0.55*0.7511*(2*x^2 - 1)/sqrt(2)*exp(-0.5*x^2)};
+      % n=3 wave function
+      \addplot[crimson, line width=1.25pt, domain=-3.8:3.8, samples=160]
+        {3.5 + 0.55*0.7511*(2*x^3 - 3*x)/sqrt(3)*exp(-0.5*x^2)};
+
+      % Classical turning points xi_n = +-sqrt(2n+1)
+      \fill[ink] (axis cs:1.000,0.5) circle (2.2pt);
+      \fill[ink] (axis cs:-1.000,0.5) circle (2.2pt);
+      \fill[tealaccent] (axis cs:1.732,1.5) circle (2.2pt);
+      \fill[tealaccent] (axis cs:-1.732,1.5) circle (2.2pt);
+      \fill[amber!90!black] (axis cs:2.236,2.5) circle (2.2pt);
+      \fill[amber!90!black] (axis cs:-2.236,2.5) circle (2.2pt);
+      \fill[crimson] (axis cs:2.646,3.5) circle (2.2pt);
+      \fill[crimson] (axis cs:-2.646,3.5) circle (2.2pt);
+
+      % Right labels
+      \node[right, font=\footnotesize\bfseries, text=ink] at (axis cs:3.82,0.5) {$n=0\;(\psi_0)$};
+      \node[right, font=\footnotesize\bfseries, text=tealaccent] at (axis cs:3.82,1.5) {$n=1\;(\psi_1)$};
+      \node[right, font=\footnotesize\bfseries, text=amber!90!black] at (axis cs:3.82,2.5) {$n=2\;(\psi_2)$};
+      \node[right, font=\footnotesize\bfseries, text=crimson] at (axis cs:3.82,3.5) {$n=3\;(\psi_3)$};
+
+      % Zero-point energy arrow
+      \draw[ink, {Stealth[length=4pt]}-{Stealth[length=4pt]}, line width=0.7pt]
+        (axis cs:-3.3,0.02) -- (axis cs:-3.3,0.48)
+        node[midway, right, font=\scriptsize, text=ink] {零点能 $E_0=\frac{1}{2}\hbar\omega$};
+
+      % Turning point callout
+      \draw[slate, -{Stealth[length=4pt]}, line width=0.65pt]
+        (axis cs:3.55,3.05) -- (axis cs:2.32,2.54);
+      \node[font=\scriptsize, text=slate, fill=white, inner sep=1pt] at (axis cs:3.55,3.12) {经典转折点 $\pm\sqrt{2n+1}$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{一维简谐振子的抛物势阱、等间距能级与前四个波函数。实心小圆点是经典弹簧的最大振幅处（经典转折点 $\pm\sqrt{2n+1}$）；可以看到量子波函数悄悄穿出了抛物线墙外，拖出高斯指数尾巴！}
+  \label{fig:24-4}
+\end{figure}
+
+\subsection{期末考谐振子，翻来覆去只考这 3 招！}
+
+对照全部 Final2 历年真题，考官考谐振子几乎从不偏离下面三大固定套路。我们逐个练熟！
+
+\subsubsection{第一招：求两次导数验证本征函数（直击 2014 Q2、2018 Q3）}
+
+题目直接把一个形如 $C\ee^{-\alpha^2 x^2/2}$ 或 $Nx\ee^{-\alpha^2 x^2/2}$ 的函数拍给你，让你证明“它是 $\hat{H}$ 的本征函数”，也就是验证 $\hat{H}\psi = E\psi$！
+
+\begin{bridgebox}[随用随查小补丁：对高斯函数求导的“链式法则”提醒]
+记住对 $\ee^{-\alpha^2 x^2/2}$ 求一次导，就是把指数 $-\frac{1}{2}\alpha^2 x^2$ 求导得 $-\alpha^2 x$ 拉到前面：
+\[
+  \dv{}{x}\!\left(\ee^{-\alpha^2 x^2/2}\right) = -\alpha^2 x\,\ee^{-\alpha^2 x^2/2}.
+\]
+对 $x\ee^{-\alpha^2 x^2/2}$ 求导时，别忘了乘法法则 $(fg)' = f'g + fg'$！
+\end{bridgebox}
+
+\begin{stepbox}[三行演示：验证基态 $\psi_0(x) = C\ee^{-\alpha^2 x^2/2}$ 是 $\hat{H}$ 的本征函数]
+\textbf{第一步：求一阶导}：$\psi_0'(x) = -\alpha^2 x\,\psi_0(x)$。\\
+\textbf{第二步：再用乘法法则求二阶导}：
+\[
+  \psi_0''(x) = -\alpha^2\psi_0(x) - \alpha^2 x\,\psi_0'(x)
+  = -\alpha^2\psi_0(x) - \alpha^2 x\bigl(-\alpha^2 x\,\psi_0(x)\bigr)
+  = \bigl(\alpha^4 x^2 - \alpha^2\bigr)\psi_0(x).
+\]
+\textbf{第三步：代入 $\hat{H}\psi_0 = -\frac{\hbar^2}{2m}\psi_0'' + \frac{1}{2}m\omega^2 x^2\psi_0$}，利用 $\alpha^2 = m\omega/\hbar$ 替换：
+\begin{align*}
+  \hat{H}\psi_0
+  &= \left[-\frac{\hbar^2}{2m}\alpha^4 x^2 + \frac{\hbar^2}{2m}\alpha^2 + \frac{1}{2}m\omega^2 x^2\right]\psi_0 \\
+  &= \left(-\frac{1}{2}m\omega^2 x^2 + \frac{1}{2}\hbar\omega + \frac{1}{2}m\omega^2 x^2\right)\psi_0
+   = \frac{1}{2}\hbar\omega\,\psi_0.
+\end{align*}
+$x^2$ 项一正一负严丝合缝地抵消了！剩下常数 $\frac{1}{2}\hbar\omega$ 乘以 $\psi_0$，证毕！
+\end{stepbox}
+
+\subsubsection{第二招：套\texorpdfstring{第\,\ref{ch:00}\,章}{第0章}高斯积分算归一化、最概然位置与期望值（直击 2017 Q4、2019 Q6）}
+
+\begin{itemize}
+  \item \textbf{算归一化系数与 $\av{x^2}$}：直接调取第\,\ref{sec:00-2}\,节式~\eqref{eq:00-gauss}\,的高斯积分（令 $c = \alpha^2$）：
+  \begin{gather*}
+    \int_{-\infty}^{+\infty}\ee^{-\alpha^2 x^2}\dd x = \frac{\sqrt{\pi}}{\alpha},
+    \qquad
+    \int_{-\infty}^{+\infty}x^2\ee^{-\alpha^2 x^2}\dd x = \frac{\sqrt{\pi}}{2\alpha^3}, \\
+    \int_{-\infty}^{+\infty}x^{2k+1}\ee^{-\alpha^2 x^2}\dd x = 0.
+  \end{gather*}
+  \item \textbf{找最概然位置（most probable positions）}：就是找概率热力图 $\rho(x) = \abs{\psi(x)}^2$ 的最高峰！把 $\rho(x)$ 对 $x$ 求一阶导数令其等于 $0$，再排除掉值为 $0$ 的极小值点（波函数节点）就行！
+  \item \textbf{为什么零点能 $E_0 = \frac{1}{2}\hbar\omega$ 消不掉？（2019 Q6 问答题高分模板）}：
+  如果把弹簧硬按在中心不动（$\Delta x \to 0$），按海森堡不确定关系 $\Delta p \ge \frac{\hbar}{2\Delta x}$，动量涨落会爆炸导致动能 $\av{T} = \frac{(\Delta p)^2}{2m}$ 飙升；如果把弹簧拉得很宽（$\Delta x$ 很大），势能 $\av{V} = \frac{1}{2}m\omega^2(\Delta x)^2$ 又会飙升！用高中均值不等式 $a + b \ge 2\sqrt{ab}$ 一算：
+  \begin{align*}
+    \av{H} &= \frac{(\Delta p)^2}{2m} + \frac{1}{2}m\omega^2(\Delta x)^2
+            \ge \frac{\hbar^2}{8m(\Delta x)^2} + \frac{1}{2}m\omega^2(\Delta x)^2 \\
+           &\ge 2\sqrt{\frac{\hbar^2}{8m(\Delta x)^2}\cdot\frac{1}{2}m\omega^2(\Delta x)^2}
+            = \frac{1}{2}\hbar\omega.
+  \end{align*}
+  动能和势能互相妥协，恰好在 $\av{T} = \av{V} = \frac{1}{4}\hbar\omega$ 处达到能量最低点 $E_0 = \frac{1}{2}\hbar\omega$！
+\end{itemize}
+
+另外顺便对比一下经典弹簧：能量为 $E_n$ 的经典弹簧在两个\term{经典转折点}{classical turning points} $\pm x_0 = \pm\frac{\sqrt{2n+1}}{\alpha}$ 之间来回晃，它在正中央跑得最快、停留时间最短，在两端速度为零、停留概率最大（呈 $U$ 形分布 $P_{\mathrm{cl}}(x) = \frac{1}{\pi\sqrt{x_0^2 - x^2}}$）。量子基态 $n=0$ 正好跟经典反着来（最爱待在正中央 $x=0$！），但随着 $n$ 越来越大，$\abs{\psi_n}^2$ 最外侧的两个峰越来越高，逐渐靠拢经典转折点 $\pm x_0$，再次印证了对应原理！
+
+\subsubsection{第三招：半谐振子“硬墙切一半”技巧（直击 2003 Q2）}
+
+如果把一维谐振子的左半边（$x<0$）砌成一堵无穷高的硬墙，右半边（$x\ge 0$）保持弹簧势能 $\frac{1}{2}m\omega^2 x^2$ 不变，这就叫\term{半谐振子}{half harmonic oscillator}！完全不用重新解方程，记住两句大白话就能直接写出全部答案（对照图\,\ref{fig:24-5}）：
+\begin{enumerate}
+  \item \textbf{硬墙杀掉所有偶态，只留奇态！} 左半边 $x<0$ 波函数必须为零，连续性要求原点 $\psi^{(+)}(0) = 0$。回头看全轴谐振子的波函数：所有偶数态（$n=0,2,4,\dots$）在 $x=0$ 处都鼓包不为零，统统违章被淘汰；只有奇数态（$n=1,3,5,\dots$，记作 $n=2j+1,\, j=0,1,2,\dots$）天生就在原点过零，全部幸存！
+  \item \textbf{左半边切掉了，右半边振幅乘以 $\sqrt{2}$ 补回归一化！} 原来全轴奇态左右对称，左右两半面积各占 $1/2$；现在砍掉左半边，右半边面积只剩 $1/2$，给波函数乘以 $\sqrt{2}$，平方后面积正好乘 $2$ 变回 $1$！
+\end{enumerate}
+因此半谐振子的定态波函数与能级直接写出：
+\begin{equation}
+  \psi_j^{(+)}(x) = \begin{cases}
+    0, & x < 0, \\
+    \sqrt{2}\,\psi_{2j+1}(x), & x \ge 0,
+  \end{cases}
+  \qquad
+  E_j^{(+)} = \left(2j + \frac{3}{2}\right)\hbar\omega
+  \qquad (j = 0, 1, 2, \dots).
+  \label{eq:24-half-sho}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    % Left infinite wall (x < 0)
+    \fill[pattern=north east lines, pattern color=slate!35] (-2.3,0) rectangle (0,4.35);
+    \draw[ink, line width=1.6pt] (0,4.35) -- (0,0);
+    \draw[axisstyle] (-2.4,0) -- (3.9,0) node[right, font=\small, text=ink] {$\xi=\alpha x$};
+    \node[font=\footnotesize\bfseries, text=slate, fill=white, inner sep=2pt] at (-1.15,3.95) {$U=\infty$（硬墙）};
+
+    % Right harmonic parabola
+    \draw[ink, line width=1.5pt, domain=0:2.92, samples=90] plot (\x, {0.5*\x*\x});
+    \node[font=\footnotesize, text=ink] at (2.85,4.28) {$U=\frac{1}{2}\xi^2$};
+
+    % Forbidden even levels (n=0, n=2)
+    \draw[crimson!50, dotted, line width=0.65pt] (-2.1,0.5) -- (3.5,0.5);
+    \draw[crimson!70, dashed, line width=1.0pt, domain=-2.0:2.2, samples=80]
+      plot (\x, {0.5 + 0.36*exp(-0.5*\x*\x)});
+    \node[text=crimson, font=\bfseries\small] at (0,0.86) {$\times$};
+    \node[right, font=\scriptsize, text=crimson] at (3.52,0.5) {$n=0$ 偶态淘汰（$\psi_0(0)\neq 0$）};
+
+    \draw[crimson!50, dotted, line width=0.65pt] (-2.1,2.5) -- (3.5,2.5);
+    \draw[crimson!70, dashed, line width=1.0pt, domain=-2.0:2.8, samples=100]
+      plot (\x, {2.5 + 0.25*(2*\x*\x - 1)*exp(-0.5*\x*\x)});
+    \node[text=crimson, font=\bfseries\small] at (0,2.25) {$\times$};
+    \node[right, font=\scriptsize, text=crimson] at (3.52,2.5) {$n=2$ 偶态淘汰（$\psi_2(0)\neq 0$）};
+
+    % Surviving odd level j=0 (n=1) at y=1.5
+    \draw[slate!55, dashed, line width=0.6pt] (0,1.5) -- (3.5,1.5);
+    % Original psi_1 (faint)
+    \draw[tealaccent!50, densely dashed, line width=0.9pt, domain=0:3.2, samples=80]
+      plot (\x, {1.5 + 0.42*\x*exp(-0.5*\x*\x)});
+    % Boosted sqrt(2)*psi_1 (bold)
+    \draw[tealaccent, line width=1.5pt, domain=0:3.2, samples=80]
+      plot (\x, {1.5 + 0.594*\x*exp(-0.5*\x*\x)});
+    \fill[tealaccent] (0,1.5) circle (2.2pt);
+    \node[right, font=\scriptsize\bfseries, text=tealaccent] at (3.52,1.5) {$E_0^{(+)}=\frac{3}{2}\hbar\omega$（$\sqrt{2}\psi_1$ 存活）};
+
+    % Surviving odd level j=1 (n=3) at y=3.5
+    \draw[slate!55, dashed, line width=0.6pt] (0,3.5) -- (3.5,3.5);
+    % Original psi_3 (faint)
+    \draw[ink!45, densely dashed, line width=0.9pt, domain=0:3.4, samples=100]
+      plot (\x, {3.5 + 0.25*(2*\x*\x*\x - 3*\x)/1.732*exp(-0.5*\x*\x)});
+    % Boosted sqrt(2)*psi_3 (bold)
+    \draw[ink, line width=1.5pt, domain=0:3.4, samples=100]
+      plot (\x, {3.5 + 0.354*(2*\x*\x*\x - 3*\x)/1.732*exp(-0.5*\x*\x)});
+    \fill[ink] (0,3.5) circle (2.2pt);
+    \node[right, font=\scriptsize\bfseries, text=ink] at (3.52,3.5) {$E_1^{(+)}=\frac{7}{2}\hbar\omega$（$\sqrt{2}\psi_3$ 存活）};
+
+    % Boost arrow annotation
+    \draw[tealaccent, -{Stealth[length=4pt]}, line width=0.7pt] (1.0,1.76) -- (1.0,1.86);
+    \node[above, font=\scriptsize, text=tealaccent] at (1.35,1.88) {振幅 $\times\sqrt{2}$};
+    \node[below, font=\footnotesize, text=ink] at (0,0) {$0$};
+  \end{tikzpicture}
+  \caption{半谐振子（$x<0$ 为无穷高硬墙）的“淘汰与放大”图解。偶态 $\psi_0,\psi_2$ 在原点不为零被直接淘汰（红色虚线）；奇态 $\psi_1,\psi_3$ 在原点自然过零存活，右半边振幅乘以 $\sqrt{2}$ 补回总概率 $1$。}
+  \label{fig:24-5}
+\end{figure}
+
+% ============================================================================
+\section{量子力学的形式理论（26秋课件必考增补）}
+\label{sec:24.6}
+% ============================================================================
+
+2026\,年秋季课件专门增补了本节（\textit{The formal theory of quantum mechanics}）。很多同学一听“算符”“厄米性”“本征展开”“希尔伯特空间”这些高大上的词，瞬间血压升高。别怕！其实这些吓人的术语，全都是你\textbf{大一刚学过的线性代数}换了一套衣服！
+
+\begin{analogybox}[大白话理解：用大一线性代数，3 分钟彻底听懂量子力学形式理论！]
+把下面五组“翻译对照”看完，你就会忍不住笑出声——原来量子力学算符这么简单！
+\begin{enumerate}
+  \item \textbf{波函数 $\psi(x)$ $\longleftrightarrow$ 线代里的向量 $\vb{v}$}：就像向量有坐标 $(v_1, v_2, v_3)$，波函数 $\psi(x)$ 就是把每个位置 $x$ 处的数值排成一长列（连续维向量）。
+  \item \textbf{算符 $\hat{Q}$ $\longleftrightarrow$ 线代里的矩阵 $M$}：矩阵是一台“加工机器”，吃进一个向量，吐出一个新向量；算符也是一台“加工机器”（比如求导 $-\ii\hbar\dv{}{x}$），吃进一个函数，吐出一个新函数！
+  \item \textbf{本征值方程 $\hat{Q}\psi_n = q_n\psi_n$ $\longleftrightarrow$ 特征值方程 $M\vb{v}_n = \lambda_n\vb{v}_n$}：把本征函数 $\psi_n$ 喂给算符 $\hat{Q}$，吐出来的还是它自己，只不过被拉长了 $q_n$ 倍！这个拉长倍数 $q_n$ 就是你测量这个物理量时可能读出来的数值！
+  \item \textbf{内积 $\braket{\phi}{\psi} = \int \phi^*(x)\psi(x)\dd x$ $\longleftrightarrow$ 向量点乘 $\vb{u}\cdot\vb{v}$}：内积等于 $0$ 就是两个波函数“互相垂直（正交）”；自己跟自己内积等于 $1$ 就是“单位向量（归一化）”！
+  \item \textbf{厄米算符（Hermitian operator） $\longleftrightarrow$ 实对称矩阵！} 回想大一线代考过的黄金定理：\textbf{实对称矩阵的特征值一定是实数，且不同特征值的特征向量一定互相垂直！} 量子力学里的“厄米算符两大定理”跟它完完全全是一回事——只不过物理测量值必须是实数，所以所有物理量算符都得长得像实对称矩阵！
+\end{enumerate}
+\end{analogybox}
+
+\subsection{量子力学的四大基本假设与常用算符表}
+
+有了上面的线代滤镜，26\,秋课件的四大基本公设读起来简直毫无压力！
+
+\begin{lawbox}[量子力学的四大基本假设（对齐 26秋 `24-3.pptx`，逐条大白话解读）]
+\begin{enumerate}
+  \item \textbf{假设一（每个物理量对应一台“算符机器”）}：任何经典物理量 $Q(\vb{r},\vb{p})$，把里面的位置保留不动、动量替换成微分算符 $\vb{p} \to -\ii\hbar\nabla$（一维为 $-\ii\hbar\dv{}{x}$），就得到对应的线性\term{厄米算符}{Hermitian operator} $\hat{Q}$。体系处于波函数 $\Psi$ 时，测量该物理量的\textbf{统计平均值（期望值）}为（若 $\Psi$ 已归一化则分母为 $1$）：
+  \begin{equation}
+    \av{Q} = \frac{\int \Psi^*\,\hat{Q}\Psi\dd\tau}{\int \Psi^*\Psi\dd\tau}.
+    \label{eq:24-postulate1-exp}
+  \end{equation}
+  \item \textbf{假设二（单次测量只能测出“特征值”）}：对物理量 $Q$ 做一次精密测量，仪表盘上\textbf{唯一可能跳出来的数字}，只能是本征方程
+  \begin{equation}
+    \hat{Q}\psi_n = q_n\psi_n
+    \label{eq:24-eigeneq}
+  \end{equation}
+  的某个本征值 $q_n$！
+  \item \textbf{假设三（正交分解算概率——把态矢量投影到坐标轴上！）}：算符 $\hat{Q}$ 的所有正交归一的本征函数 $\{\psi_n\}$（满足 $\int \psi_n^*\psi_m\dd\tau = \delta_{nm}$）就像一组互相垂直的“单位坐标轴”。任何归一化状态 $\phi$ 都可以拆成这些坐标轴的线性叠加：
+  \begin{equation}
+    \phi(\vb{r}) = \sum_n c_n \psi_n(\vb{r}),
+    \qquad
+    c_n = \braket{\psi_n}{\phi} = \int \psi_n^*(\vb{r})\phi(\vb{r})\dd\tau.
+    \label{eq:24-expansion}
+  \end{equation}
+  \textbf{大白话规律}：此时去测物理量 $Q$，测出结果 $q_n$ 的概率，就等于对应“坐标分量”的模平方！
+  \begin{equation}
+    P(q_n) = \abs{c_n}^2, \qquad \sum_n \abs{c_n}^2 = 1.
+    \label{eq:24-born-gen}
+  \end{equation}
+  \item \textbf{假设四（时间怎么往前走）}：波函数随时间的演化完全由含时薛定谔方程 $\ii\hbar\pdv{\Psi}{t} = \hat{H}\Psi$ 决定。
+\end{enumerate}
+\end{lawbox}
+
+表\,\ref{tab:24-operators}\,汇总了考场会遇到的全部常见算符（严格对应 `24-3.pptx`）：
+
+\begin{table}[htbp]
+  \centering
+  \caption{常见经典物理量与量子算符对照表}
+  \label{tab:24-operators}
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{} l c c c @{}}
+    \toprule
+    \textbf{物理量} & \textbf{经典写法} & \textbf{三维量子算符} & \textbf{一维量子算符} \\
+    \midrule
+    位置（Position） & $\vb{r}$ & $\hat{\vb{r}} = \vb{r}$ & $\hat{x} = x$ \\
+    动量（Momentum） & $\vb{p}$ & $\hat{\vb{p}} = -\ii\hbar\nabla = \dfrac{\hbar}{\ii}\nabla$ & $\hat{p} = -\ii\hbar\dv{}{x} = \dfrac{\hbar}{\ii}\dv{}{x}$ \\
+    轨道角动量（Angular momentum） & $\vb{L} = \vb{r}\times\vb{p}$ & $\hat{\vb{L}} = -\ii\hbar\,\vb{r}\times\nabla$ & — \\
+    动能（Kinetic energy） & $T = \dfrac{\vb{p}^2}{2m}$ & $\hat{T} = -\dfrac{\hbar^2}{2m}\nabla^2$ & $\hat{T} = -\dfrac{\hbar^2}{2m}\dv{^2}{x^2}$ \\
+    总能量 / 哈密顿量（Total energy） & $H = \dfrac{\vb{p}^2}{2m} + U(\vb{r})$ & $\hat{H} = -\dfrac{\hbar^2}{2m}\nabla^2 + U(\vb{r})$ & $\hat{H} = -\dfrac{\hbar^2}{2m}\dv{^2}{x^2} + U(x)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{算符的先后顺序不能乱换：对易关系 \texorpdfstring{$[\hat{x},\hat{p}]=\ii\hbar$}{[x,p]=i hbar}}
+
+在线性代数里，矩阵乘法 $AB$ 和 $BA$ 一般不相等！量子算符也一样，先作用 $\hat{p}$ 再乘 $x$，跟先乘 $x$ 再作用 $\hat{p}$，结果竟然不一样！我们把两者的差值叫做\term{对易子}{commutator}：
+\[
+  [\hat{A}, \hat{B}] \equiv \hat{A}\hat{B} - \hat{B}\hat{A}.
+\]
+
+\begin{pitfallbox}[算对易子唯一的黄金铁律：永远请一个“工具人函数 $f(x)$”帮忙！]
+新手算 $[\hat{x}, \hat{p}]$ 时，千万不要对着光秃秃的 $x\dv{}{x} - \dv{}{x}x$ 凭空发呆！一定要在右边临时补一个光滑的“工具人函数” $f(x)$，老老实实用乘法求导法则算完，最后再把 $f(x)$ 划掉！
+\end{pitfallbox}
+
+\begin{stepbox}[一步步算清量子力学第一恒等式：{$[\hat{x}, \hat{p}] = \ii\hbar$}（直击 2018 Q3！）]
+请来工具人函数 $f(x)$，依次按从右往左的顺序作用算符：
+\begin{enumerate}
+  \item 先算第一项 $\hat{x}\hat{p}\,f(x)$（先对 $f$ 求导乘 $-\ii\hbar$，再乘 $x$）：
+  \[
+    \hat{x}\hat{p}\,f(x) = x\left(-\ii\hbar\dv{f}{x}\right) = -\ii\hbar\,x f'(x).
+  \]
+  \item 再算第二项 $\hat{p}\hat{x}\,f(x)$（先把 $x$ 乘到 $f$ 上变成 $xf(x)$，再整体求导——\textbf{注意用乘法求导法则} $(xf)' = 1\cdot f + x f'$！）：
+  \[
+    \hat{p}\hat{x}\,f(x) = -\ii\hbar\dv{}{x}\bigl(xf(x)\bigr)
+    = -\ii\hbar\bigl(f(x) + x f'(x)\bigr)
+    = -\ii\hbar f(x) - \ii\hbar\,x f'(x).
+  \]
+  \item 两式相减！含 $x f'(x)$ 的两项完全抵消，负负得正：
+  \[
+    [\hat{x}, \hat{p}]f(x)
+    = \bigl(-\ii\hbar\,x f'(x)\bigr) - \bigl(-\ii\hbar f(x) - \ii\hbar\,x f'(x)\bigr)
+    = +\ii\hbar\,f(x).
+  \]
+\end{enumerate}
+因为这对任意工具人函数 $f(x)$ 都成立，把 $f(x)$ 擦掉，就得到大名鼎鼎的\term{典范对易关系}{canonical commutation relation}：
+\begin{equation}
+  [\hat{x}, \hat{p}] = \hat{x}\hat{p} - \hat{p}\hat{x} = \ii\hbar.
+  \label{eq:24-commutator}
+\end{equation}
+这也正是 \textbf{2018 Q3} 里 $\av{\hat{x}\hat{p}}$ 与 $\av{\hat{p}\hat{x}}$ 相差 $\ii\hbar$ 的根源，而且正是因为 $[\hat{x},\hat{p}] \neq 0$，数学上才能推导出海森堡不确定关系 $\Delta x\,\Delta p \ge \frac{1}{2}\abs{\av{[\hat{x},\hat{p}]}} = \frac{\hbar}{2}$！
+\end{stepbox}
+
+\subsection{厄米算符与两大必会定理（跟实对称矩阵一模一样！）}
+
+在数学上，如果算符 $\hat{Q}$ 对任意两个波函数 $\psi, \phi$ 都满足“\textbf{把算符从右边挪到左边，积分值不变}”：
+\begin{equation}
+  \int \psi^*(\hat{Q}\phi)\dd\tau = \int (\hat{Q}\psi)^*\phi\dd\tau
+  \qquad\text{（简记为 }\braket{\psi}{\hat{Q}\phi} = \braket{\hat{Q}\psi}{\phi}\text{）},
+  \label{eq:24-hermitian-def}
+\end{equation}
+就称 $\hat{Q}$ 是\term{厄米算符}{Hermitian operator}。例如验证一维动量算符 $\hat{p} = -\ii\hbar\dv{}{x}$ 是厄米算符，只需要做一次分部积分（束缚态或周期边界下边界项为零）：
+\begin{align*}
+  \int \psi^*\left(-\ii\hbar\dv{\phi}{x}\right)\dd x
+  &= \Bigl[-\ii\hbar\psi^*\phi\Bigr]_{\text{边界}} + \ii\hbar\int \dv{\psi^*}{x}\phi\dd x \\
+  &= 0 + \int \left(-\ii\hbar\dv{\psi}{x}\right)^*\phi\dd x
+   = \int (\hat{p}\psi)^*\phi\dd x.
+\end{align*}
+（注意把 $+\ii\hbar$ 塞进复共轭括号 $(\cdots)^*$ 里面时会变号成 $-\ii\hbar$，刚好凑出 $(\hat{p}\psi)^*$！）类似地，$\hat{x}, \hat{T}, \hat{H}$ 全都是厄米算符；但单个乘积 $\hat{x}\hat{p}$ 不是厄米算符（所以 2018 Q3 算出来的 $\av{\hat{x}\hat{p}} = \ii\hbar/2$ 是虚数！）。
+
+\begin{stepbox}[一步步带你证明：厄米算符的两大基本定理（26秋 PPT 必会！）]
+设 $\hat{Q}$ 满足厄米定义~\eqref{eq:24-hermitian-def}。证明过程出奇的短，每条只需要三行！
+
+\textbf{定理 1：厄米算符的本征值一定是实数（保证物理测量结果是实数！）。}\\
+设 $\hat{Q}\psi_n = q_n\psi_n$，且 $\psi_n$ 已归一化（$\int \psi_n^*\psi_n\dd\tau = 1$）。用两种方法算同一个积分 $\int \psi_n^*\hat{Q}\psi_n\dd\tau$：
+\begin{itemize}
+  \item \textbf{方法一（直接向右作用）}：把 $\hat{Q}\psi_n$ 换成 $q_n\psi_n$，常数 $q_n$ 提出来：
+  \[
+    \int \psi_n^*\hat{Q}\psi_n\dd\tau = q_n\int \psi_n^*\psi_n\dd\tau = q_n \cdot 1 = q_n.
+  \]
+  \item \textbf{方法二（先挪到左边再作用）}：用厄米定义~\eqref{eq:24-hermitian-def}，把 $\hat{Q}$ 挪进左边的复共轭里，常数 $q_n$ 从复共轭里提出来变成 $q_n^*$：
+  \[
+    \int \psi_n^*\hat{Q}\psi_n\dd\tau = \int (\hat{Q}\psi_n)^*\psi_n\dd\tau
+    = \int (q_n\psi_n)^*\psi_n\dd\tau = q_n^*\int \psi_n^*\psi_n\dd\tau = q_n^*.
+  \]
+\end{itemize}
+两种方法算的是同一个积分，所以 $q_n = q_n^*$——一个数等于它自己的复共轭，它必然是\textbf{实数}！证毕！
+
+\textbf{定理 2：属于不同本征值的本征函数一定互相正交（像垂直的坐标轴！）。}\\
+设 $\hat{Q}\psi_n = q_n\psi_n$、$\hat{Q}\psi_m = q_m\psi_m$，且两个本征值不相等（$q_n \neq q_m$）。依然用两种方法算同一个积分 $\int \psi_n^*\hat{Q}\psi_m\dd\tau$：
+\begin{itemize}
+  \item \textbf{方法一（直接向右作用）}：$\displaystyle \int \psi_n^*\hat{Q}\psi_m\dd\tau = q_m\int \psi_n^*\psi_m\dd\tau$。
+  \item \textbf{方法二（用厄米性挪到左边，再用定理 1 知 $q_n^* = q_n$）}：
+  \[
+    \int \psi_n^*\hat{Q}\psi_m\dd\tau = \int (\hat{Q}\psi_n)^*\psi_m\dd\tau
+    = q_n^*\int \psi_n^*\psi_m\dd\tau = q_n\int \psi_n^*\psi_m\dd\tau.
+  \]
+\end{itemize}
+两式相减：$(q_m - q_n)\int \psi_n^*\psi_m\dd\tau = 0$。因为前面说了 $q_m \neq q_n$（括号里不为零），所以后面的积分只能等于零：$\int \psi_n^*\psi_m\dd\tau = 0$！证毕！
+\end{stepbox}
+
+表\,\ref{tab:24-hilbert}\,把大一线代里的三维箭头向量与量子波函数空间并排对照（忠实对齐 `24-3.pptx`），一眼就能融会贯通。
+
+\begin{table}[htbp]
+  \centering
+  \caption{从大一向量空间到量子波函数空间（希尔伯特空间）的一一对应}
+  \label{tab:24-hilbert}
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\linewidth}{@{} l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    \textbf{概念} & \textbf{高中/大一三维向量 $\mathbb{R}^3$} & \textbf{$n$ 维复向量 $\mathbb{C}^n$} & \textbf{量子态空间（希尔伯特空间）} \\
+    \midrule
+    向量 / 态 & $\vb{A} = (A_x, A_y, A_z)$ & $\vb{A} = (a_1,\dots,a_n)^{\mathsf{T}}$ & 波函数 $\phi(\vb{r})$ \\
+    内积（点乘） & $\vb{A}\cdot\vb{B} = \sum_{i=1}^3 A_i B_i$ & $\vb{A}^\dagger\vb{B} = \sum_{i=1}^n a_i^* b_i$ & $\braket{\phi}{\psi} = \int \phi^*(\vb{r})\psi(\vb{r})\dd\tau$ \\
+    长度（模长） & $\abs{\vb{A}} = \sqrt{\sum A_i^2}$ & $\|\vb{A}\| = \sqrt{\sum \abs{a_i}^2}$ & $\|\phi\| = \sqrt{\int \abs{\phi}^2\dd\tau}$ \\
+    单位正交基 & $\uv{e}_i\cdot\uv{e}_j = \delta_{ij}$ & $\uv{e}_i^\dagger\uv{e}_j = \delta_{ij}$ & $\braket{\psi_m}{\psi_n} = \int \psi_m^*\psi_n\dd\tau = \delta_{mn}$ \\
+    分解与分量 & $\vb{A} = \sum a_i\uv{e}_i$,\quad $a_i = \uv{e}_i\cdot\vb{A}$ & $\vb{A} = \sum a_i\uv{e}_i$,\quad $a_i = \uv{e}_i^\dagger\vb{A}$ & $\phi = \sum_n c_n\psi_n$,\quad $c_n = \braket{\psi_n}{\phi}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{考场超级省时大招：叠加态的“高中概率论捷径”！}
+
+一旦你把某个归一化状态写成了算符 $\hat{Q}$ 的正交归一特征态叠加 $\phi = \sum_n c_n\psi_n$（其中 $\hat{Q}\psi_n = q_n\psi_n$），\textbf{千万别傻傻去算二阶微分积分！}直接把 $\phi$ 塞进期望值定义，正交归一性会把所有交叉项统统清零，瞬间变回你高中就学过的离散随机变量期望与标准差！
+
+\begin{lawbox}[考场省时神器：叠加态概率、平均值与不确定度公式（通吃 2016 Q5、2017 Q5！）]
+只要 $\psi = \sum_n c_n\psi_n$ 是正交归一特征态的叠加，且满足归一化 $\sum_n \abs{c_n}^2 = 1$：
+\begin{equation}
+  P(q_n) = \abs{c_n}^2,
+  \qquad
+  \av{Q} = \sum_n \abs{c_n}^2 q_n,
+  \qquad
+  \av{Q^2} = \sum_n \abs{c_n}^2 q_n^2,
+  \qquad
+  \Delta Q = \sqrt{\av{Q^2} - \av{Q}^2}.
+  \label{eq:24-discrete-moments}
+\end{equation}
+\textbf{什么时候用？} 只要题目给的波函数长得像 $c_1\psi_1 + c_2\psi_2$（或者让你能一眼拆成谐振子 $\psi_0, \psi_1$ 的叠加，正如 \textbf{2016 Q5}！），\textbf{零积分！直接拿系数模平方当概率做加权平均就行！}
+\end{lawbox}
+
+\begin{examplebox}[例 24.4 \textperiodcentered\ 体验“零积分捷径”：叠加态能量均值、不确定度与时间演化]
+粒子在宽度为 $a$ 的一维无限深势阱 $[0,a]$ 中，已知 $t=0$ 时刻的波函数为 $\Psi(x,0) = A\bigl(2\psi_1(x) + \ii\psi_2(x) - 2\psi_3(x)\bigr)$，其中 $\psi_n(x)$ 为归一化定态，能量为 $E_n = n^2 E_1$。\tagq{a} 求正归一化常数 $A$；\tagq{b} 此时测能量可能测出哪些数、概率各是多少？\tagq{c} 求平均能量 $\av{E}$ 和能量不确定度 $\Delta E$；\tagq{d} 写出任意时刻 $t$ 的波函数 $\Psi(x,t)$，并判断测出各能量的概率会不会随时间变。
+\solhead
+\tagq{a} 因为 $\psi_1, \psi_2, \psi_3$ 已经正交归一，总概率直接等于系数模平方之和（注意 $\abs{\ii}^2 = 1$！）：
+\[
+  1 = A^2\bigl(\abs{2}^2 + \abs{\ii}^2 + \abs{-2}^2\bigr) = A^2(4 + 1 + 4) = 9A^2
+  \implies A = \frac{1}{3}.
+\]
+所以三个展开系数是 $c_1 = \frac{2}{3}$、$c_2 = \frac{\ii}{3}$、$c_3 = -\frac{2}{3}$。
+
+\tagq{b} 由假设二、三，测能量只可能得到 $E_1$、$E_2 = 4E_1$、$E_3 = 9E_1$ 这三个数，概率为系数模平方：
+\[
+  P(E_1) = \left|\frac{2}{3}\right|^2 = \frac{4}{9}, \qquad
+  P(4E_1) = \left|\frac{\ii}{3}\right|^2 = \frac{1}{9}, \qquad
+  P(9E_1) = \left|-\frac{2}{3}\right|^2 = \frac{4}{9}.
+\]
+（检查概率之和：$\frac{4}{9}+\frac{1}{9}+\frac{4}{9} = 1$，完全正确！）
+
+\tagq{c} 直接套公式~\eqref{eq:24-discrete-moments}，完全不用写一个积分号！
+\[
+  \av{E} = \frac{4}{9}E_1 + \frac{1}{9}(4E_1) + \frac{4}{9}(9E_1) = \frac{4 + 4 + 36}{9}E_1 = \frac{44}{9}E_1,
+\]
+\[
+  \av{E^2} = \frac{4}{9}E_1^2 + \frac{1}{9}(4E_1)^2 + \frac{4}{9}(9E_1)^2
+  = \frac{4 + 16 + 324}{9}E_1^2 = \frac{344}{9}E_1^2,
+\]
+\begin{align*}
+  \Delta E &= \sqrt{\av{E^2} - \av{E}^2}
+  = \sqrt{\frac{344}{9} - \frac{44^2}{81}}\,E_1
+  = \frac{\sqrt{344\times 9 - 1936}}{9}\,E_1 \\
+  &= \frac{\sqrt{3096 - 1936}}{9}\,E_1
+  = \frac{\sqrt{1160}}{9}\,E_1 = \frac{2\sqrt{290}}{9}\,E_1 \approx 3.78 E_1.
+\end{align*}
+
+\tagq{d} 怎么加上时间 $t$？记住公式~\eqref{eq:24-general-sol}：给每一项定态 $\psi_n$ 挂上它\textbf{各自对应}的旋转因子 $\ee^{-\ii E_n t/\hbar}$！
+\[
+  \Psi(x,t) = \frac{2}{3}\psi_1(x)\ee^{-\ii E_1 t/\hbar}
+  + \frac{\ii}{3}\psi_2(x)\ee^{-\ii 4E_1 t/\hbar}
+  - \frac{2}{3}\psi_3(x)\ee^{-\ii 9E_1 t/\hbar}.
+\]
+在任意时刻 $t$，系数的模平方 $\abs{c_n\ee^{-\ii E_n t/\hbar}}^2 = \abs{c_n}^2$ 纹丝不动，所以\textbf{能量概率分布、平均能量和不确定度全都不随时间变化}——这就是孤立量子系统的能量守恒！
+\end{examplebox}
+
+% ============================================================================
+\section{本章 26 秋作业保姆级精解}
+\label{sec:24.7}
+% ============================================================================
+
+2026\,年秋季课件第\,24\,章共布置五道必做作业：\textbf{24.3, 24.4, 24.5, 24.6, 24.7}。别看题目只有五道，它们正好把“均值方差、对称势阱、势阶反射透射、谐振子高斯积分、零点能数值计算”五大基本功全练了一遍。下面每一步积分都不跳步，陪你稳稳吃透！
+
+\begin{hwbox}[作业 24.3 \textperiodcentered\ 区间均匀分布的均值与不确定度]
+设粒子出现在 $0 \le x \le a$ 的区间内任一点的概率是相同的，而在该区间以外出现的概率为零。\tagq{a} 求粒子位置的平均值 $\av{x}$；\tagq{b} 求位置的不确定度 $\Delta x$。
+\solhead
+题目说粒子在 $[0,a]$ 里各点出现的概率完全一样，意思是概率密度 $\rho(x)$ 在 $[0,a]$ 内是一个常数 $C$，区间外是 $0$。先用归一化条件（总概率等于 $1$）定出常数 $C$：
+\[
+  1 = \int_{-\infty}^{+\infty}\rho(x)\dd x = \int_0^a C\dd x = Ca
+  \implies C = \frac{1}{a}.
+\]
+所以概率密度就是 $\rho(x) = \dfrac{1}{a}$（$0\le x\le a$），区间外为 $0$。
+
+\tagq{a} 求位置的平均值（期望值）：
+\[
+  \av{x} = \int_0^a x\,\rho(x)\dd x = \frac{1}{a}\int_0^a x\dd x
+  = \frac{1}{a}\left[\frac{x^2}{2}\right]_0^a = \frac{1}{a}\cdot\frac{a^2}{2} = \frac{a}{2} = 0.5a.
+\]
+
+\tagq{b} 记住算不确定度（标准差）的万能公式：$\Delta x = \sqrt{\av{x^2} - \av{x}^2}$。先算位置平方的平均值 $\av{x^2}$：
+\[
+  \av{x^2} = \int_0^a x^2\,\rho(x)\dd x = \frac{1}{a}\int_0^a x^2\dd x
+  = \frac{1}{a}\left[\frac{x^3}{3}\right]_0^a = \frac{1}{a}\cdot\frac{a^3}{3} = \frac{a^2}{3}.
+\]
+把 $\av{x^2}$ 和 $\av{x}$ 代进标准差公式并通分：
+\[
+  \Delta x = \sqrt{\av{x^2} - \av{x}^2}
+  = \sqrt{\frac{a^2}{3} - \left(\frac{a}{2}\right)^2}
+  = \sqrt{\frac{4a^2 - 3a^2}{12}}
+  = \sqrt{\frac{a^2}{12}} = \frac{a}{2\sqrt{3}} \approx 0.289a.
+\]
+（\textit{对比预告}：这其实就是经典小球在盒子里均匀乱逛的位置不确定度；下一题马上来对比量子基态，你会发现量子基态更往中间聚拢，$\Delta x$ 更小！）
+\end{hwbox}
+
+\begin{hwbox}[作业 24.4 \textperiodcentered\ 对称一维盒基态波函数与位置不确定度]
+设限制在一维盒子中的粒子的波函数为
+\[
+  \psi(x) = \sqrt{\frac{2}{a}}\cos\!\left(\pi\frac{x}{a}\right)
+  \quad \left(-\frac{a}{2} \le x \le \frac{a}{2}\right),
+  \qquad
+  \psi(x) = 0 \quad \left(x < -\frac{a}{2},\; x > \frac{a}{2}\right).
+\]
+\tagq{a} 画出该波函数的图像；\tagq{b} 粒子处在该状态的量子数是多少？\tagq{c} 证明粒子的位置不确定度是
+\[
+  \Delta x = a\sqrt{\frac{1}{12} - \frac{1}{2\pi^2}}.
+\]
+\solhead
+\tagq{a} 当 $x$ 从 $-a/2$ 走到 $+a/2$ 时，括号里的角度 $\frac{\pi x}{a}$ 正好从 $-\frac{\pi}{2}$ 走到 $+\frac{\pi}{2}$，所以这是一个从 $0$ 升到最高点 $\sqrt{2/a}$ 再落回 $0$ 的半个余弦拱桥，区间外全贴着横轴为零：
+\begin{center}
+  \begin{tikzpicture}[scale=0.92]
+    \draw[axisstyle] (-3.3,0) -- (3.5,0) node[right, font=\small, text=ink] {$x$};
+    \draw[axisstyle] (0,-0.35) -- (0,2.45) node[above, font=\small, text=ink] {$\psi(x)$};
+    \fill[ink!10] (-2,0) -- plot[domain=-2:2, samples=100] (\x, {1.9*cos(90*\x/2)}) -- (2,0) -- cycle;
+    \draw[ink, line width=1.4pt, domain=-2:2, samples=100] plot (\x, {1.9*cos(90*\x/2)});
+    \draw[ink, line width=1.4pt] (-3.1,0) -- (-2,0);
+    \draw[ink, line width=1.4pt] (2,0) -- (3.1,0);
+    \draw[slate!65, dashed] (-2,0) -- (-2,1.1);
+    \draw[slate!65, dashed] (2,0) -- (2,1.1);
+    \node[below, font=\footnotesize, text=ink] at (-2,0) {$-a/2$};
+    \node[below, font=\footnotesize, text=ink] at (2,0) {$a/2$};
+    \node[below left, font=\footnotesize, text=slate] at (0,0) {$0$};
+    \node[above right, font=\footnotesize, text=ink] at (0,1.88) {$\sqrt{2/a}$};
+  \end{tikzpicture}
+\end{center}
+
+\tagq{b} 从图像一眼看出：在盒子内部 $(-a/2, a/2)$ 没有任何穿零的内部节点（节点数 $=0$），或者对照对称势阱公式~\eqref{eq:24-symwell-sol}（$\cos(n\pi x/a)$ 中 $n=1$），波数 $k = \pi/a$ 对应最低能级 $E_1 = \frac{\pi^2\hbar^2}{2ma^2}$，所以粒子处于\textbf{基态}，量子数 $n = 1$！
+
+\tagq{c} 先看平均值 $\av{x}$：概率密度 $\abs{\psi(x)}^2 = \frac{2}{a}\cos^2\!\left(\frac{\pi x}{a}\right)$ 是偶函数，乘上 $x$ 变成奇函数；在对称区间 $[-a/2, a/2]$ 上积分（第\,\ref{sec:00-2}\,节奇函数对称积分），直接得 $\av{x} = 0$！
+
+再算 $\av{x^2}$。用高中三角降幂公式 $\cos^2\theta = \dfrac{1 + \cos(2\theta)}{2}$ 拆成两项：
+\begin{align*}
+  \av{x^2}
+  &= \frac{2}{a}\int_{-a/2}^{a/2} x^2\cos^2\!\left(\frac{\pi x}{a}\right)\dd x
+   = \frac{1}{a}\int_{-a/2}^{a/2} x^2\left[1 + \cos\!\left(\frac{2\pi x}{a}\right)\right]\dd x \\
+  &= \frac{1}{a}\int_{-a/2}^{a/2} x^2\dd x
+     + \frac{1}{a}\int_{-a/2}^{a/2} x^2\cos\!\left(\frac{2\pi x}{a}\right)\dd x.
+\end{align*}
+\begin{itemize}
+  \item \textbf{第一项}直接积分：
+  \[
+    \frac{1}{a}\left[\frac{x^3}{3}\right]_{-a/2}^{a/2}
+    = \frac{1}{3a}\left[\frac{a^3}{8} - \left(-\frac{a^3}{8}\right)\right]
+    = \frac{a^2}{12}.
+  \]
+  \item \textbf{第二项}记 $K \equiv \dfrac{2\pi}{a}$，连续做两次分部积分（把 $x^2$ 降成 $x$，再降成常数）：
+  \begin{align*}
+    \int x^2\cos(Kx)\dd x
+    &= x^2\frac{\sin(Kx)}{K} - \int 2x\frac{\sin(Kx)}{K}\dd x \\
+    &= \frac{x^2}{K}\sin(Kx) - \frac{2}{K}\left[x\left(-\frac{\cos(Kx)}{K}\right) - \int \left(-\frac{\cos(Kx)}{K}\right)\dd x\right] \\
+    &= \frac{x^2}{K}\sin(Kx) + \frac{2x}{K^2}\cos(Kx) - \frac{2}{K^3}\sin(Kx).
+  \end{align*}
+  现在代入上下限 $x = \pm a/2$！注意这时 $Kx = \frac{2\pi}{a}\cdot\left(\pm\frac{a}{2}\right) = \pm\pi$，而 $\sin(\pm\pi) = 0$、$\cos(\pm\pi) = -1$，所以含 $\sin$ 的项全消失，只剩中间那一项：
+  \[
+    \frac{1}{a}\int_{-a/2}^{a/2} x^2\cos(Kx)\dd x
+    = \frac{1}{a}\left[\frac{2(a/2)}{K^2}(-1) - \frac{2(-a/2)}{K^2}(-1)\right]
+    = \frac{1}{a}\left(-\frac{a}{K^2} - \frac{a}{K^2}\right)
+    = -\frac{2}{K^2}.
+  \]
+  把 $K = 2\pi/a$ 代回去：$-\dfrac{2}{(2\pi/a)^2} = -\dfrac{2a^2}{4\pi^2} = -\dfrac{a^2}{2\pi^2}$！
+\end{itemize}
+两项合并得 $\av{x^2} = a^2\left(\dfrac{1}{12} - \dfrac{1}{2\pi^2}\right)$，因为 $\av{x}=0$，开根号即证：
+\[
+  \Delta x = \sqrt{\av{x^2} - \av{x}^2} = a\sqrt{\frac{1}{12} - \frac{1}{2\pi^2}} \approx 0.181a.
+\]
+（确实比作业 24.3 的经典均匀分布 $0.289a$ 小了一大截！）
+\end{hwbox}
+
+\begin{hwbox}[作业 24.5 \textperiodcentered\ 势阶散射（$E > U_0$）的反射与透射系数]
+求能量为 $E$ 的粒子在阶梯势 $U(x) = U_0\theta(x)$ 上的反射系数和透射系数，设 $E > U_0$。
+\solhead
+设粒子从左侧（$x<0$，平地 $U=0$）射向右侧高台（$x>0$，$U=U_0$）。定义两区实正波数：
+\[
+  k_1 = \frac{\sqrt{2mE}}{\hbar},
+  \qquad
+  k_2 = \frac{\sqrt{2m(E - U_0)}}{\hbar}.
+\]
+两区域的定态波函数为（右侧无向左反射波）：
+\[
+  \psi_{\mathrm{I}}(x) = A\ee^{\ii k_1 x} + B\ee^{-\ii k_1 x} \quad (x < 0),
+  \qquad
+  \psi_{\mathrm{II}}(x) = C\ee^{\ii k_2 x} \quad (x > 0).
+\]
+在台阶处 $x=0$，由于势能跳变高度 $U_0$ 有限，波函数与一阶导数均须连续：
+\[
+  \begin{cases}
+    \psi_{\mathrm{I}}(0) = \psi_{\mathrm{II}}(0) \implies A + B = C, \\
+    \psi_{\mathrm{I}}'(0) = \psi_{\mathrm{II}}'(0) \implies \ii k_1(A - B) = \ii k_2 C
+    \implies A - B = \dfrac{k_2}{k_1}C.
+  \end{cases}
+\]
+两式相加得 $2A = \dfrac{k_1 + k_2}{k_1}C \implies \dfrac{C}{A} = \dfrac{2k_1}{k_1 + k_2}$；两式相减得 $2B = \dfrac{k_1 - k_2}{k_1}C \implies \dfrac{B}{A} = \dfrac{k_1 - k_2}{k_1 + k_2}$。
+
+下面用平面波概率流公式 $J = \dfrac{\hbar k}{m}\abs{\text{振幅}}^2$ 分别写出三股概率流（\textbf{切记两侧速度不同！}）：
+\[
+  J_{\mathrm{I}} = \frac{\hbar k_1}{m}\abs{A}^2,
+  \qquad
+  J_{\mathrm{R}} = -\frac{\hbar k_1}{m}\abs{B}^2,
+  \qquad
+  J_{\mathrm{T}} = \frac{\hbar k_2}{m}\abs{C}^2.
+\]
+相除即得反射系数 $R$ 与透射系数 $T$：
+\begin{gather*}
+  R = \frac{\abs{J_{\mathrm{R}}}}{\abs{J_{\mathrm{I}}}} = \left|\frac{B}{A}\right|^2
+  = \left(\frac{k_1 - k_2}{k_1 + k_2}\right)^2, \\
+  T = \frac{\abs{J_{\mathrm{T}}}}{\abs{J_{\mathrm{I}}}} = \frac{k_2}{k_1}\left|\frac{C}{A}\right|^2
+  = \frac{k_2}{k_1}\cdot\frac{4k_1^2}{(k_1 + k_2)^2}
+  = \frac{4k_1 k_2}{(k_1 + k_2)^2}.
+\end{gather*}
+最后顺手验算 $R + T = \dfrac{(k_1-k_2)^2 + 4k_1 k_2}{(k_1+k_2)^2} = 1$，绝对不会漏乘 $k_2/k_1$！
+\end{hwbox}
+
+\begin{hwbox}[作业 24.6 \textperiodcentered\ 谐振子波函数的归一化与正交性直接积分证明]
+通过直接积分的方法证明一维谐振子的波函数 $\psi_0$ 和 $\psi_1$ 是归一化的，而且 $\psi_0$ 与 $\psi_1$、$\psi_2$ 均正交。
+\solhead
+先从表\,\ref{tab:24-sho-states}\,抄下前三个波函数（$\alpha = \sqrt{m\omega/\hbar}$）：
+\begin{align*}
+  \psi_0(x) &= \left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\ee^{-\alpha^2 x^2/2}, \\
+  \psi_1(x) &= \left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\sqrt{2}\,\alpha x\,\ee^{-\alpha^2 x^2/2}, \\
+  \psi_2(x) &= \left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\frac{1}{\sqrt{2}}\bigl(2\alpha^2 x^2 - 1\bigr)\ee^{-\alpha^2 x^2/2}.
+\end{align*}
+再调出第\,\ref{sec:00-2}\,节式~\eqref{eq:00-gauss}\,的两条高频高斯积分（令其中的指数系数为 $\alpha^2$）：
+\[
+  \int_{-\infty}^{+\infty}\ee^{-\alpha^2 x^2}\dd x = \frac{\sqrt{\pi}}{\alpha},
+  \qquad
+  \int_{-\infty}^{+\infty}x^2\ee^{-\alpha^2 x^2}\dd x = \frac{\sqrt{\pi}}{2\alpha^3}.
+\]
+下面逐条代入核验，每一步都非常清爽：
+
+\textbf{1. 证明 $\psi_0$ 归一化}（平方时指数 $-\frac{1}{2}\alpha^2 x^2$ 乘 $2$ 变成 $-\alpha^2 x^2$）：
+\[
+  \int_{-\infty}^{+\infty}\abs{\psi_0(x)}^2\dd x
+  = \frac{\alpha}{\sqrt{\pi}}\int_{-\infty}^{+\infty}\ee^{-\alpha^2 x^2}\dd x
+  = \frac{\alpha}{\sqrt{\pi}}\cdot\frac{\sqrt{\pi}}{\alpha} = 1.
+\]
+
+\textbf{2. 证明 $\psi_1$ 归一化}：
+\begin{align*}
+  \int_{-\infty}^{+\infty}\abs{\psi_1(x)}^2\dd x
+  &= \frac{\alpha}{\sqrt{\pi}}\cdot 2\alpha^2\int_{-\infty}^{+\infty}x^2\ee^{-\alpha^2 x^2}\dd x \\
+  &= \frac{2\alpha^3}{\sqrt{\pi}}\cdot\frac{\sqrt{\pi}}{2\alpha^3} = 1.
+\end{align*}
+
+\textbf{3. 证明 $\psi_0$ 与 $\psi_1$ 正交}：
+\[
+  \int_{-\infty}^{+\infty}\psi_0^*(x)\psi_1(x)\dd x
+  = \frac{\sqrt{2}\,\alpha^2}{\sqrt{\pi}}\int_{-\infty}^{+\infty}x\,\ee^{-\alpha^2 x^2}\dd x = 0.
+\]
+（因为被积函数 $x\ee^{-\alpha^2 x^2}$ 是奇函数，在对称区间 $(-\infty,+\infty)$ 上左右正负抵消，直接为零！）
+
+\textbf{4. 证明 $\psi_0$ 与 $\psi_2$ 正交}：
+\begin{align*}
+  \int_{-\infty}^{+\infty}\psi_0^*(x)\psi_2(x)\dd x
+  &= \frac{\alpha}{\sqrt{2\pi}}\int_{-\infty}^{+\infty}\bigl(2\alpha^2 x^2 - 1\bigr)\ee^{-\alpha^2 x^2}\dd x \\
+  &= \frac{\alpha}{\sqrt{2\pi}}\left(2\alpha^2\int_{-\infty}^{+\infty}x^2\ee^{-\alpha^2 x^2}\dd x
+     - \int_{-\infty}^{+\infty}\ee^{-\alpha^2 x^2}\dd x\right) \\
+  &= \frac{\alpha}{\sqrt{2\pi}}\left(2\alpha^2\cdot\frac{\sqrt{\pi}}{2\alpha^3} - \frac{\sqrt{\pi}}{\alpha}\right)
+   = \frac{\alpha}{\sqrt{2\pi}}\left(\frac{\sqrt{\pi}}{\alpha} - \frac{\sqrt{\pi}}{\alpha}\right) = 0.
+\end{align*}
+全部证毕！
+\end{hwbox}
+
+\begin{hwbox}[作业 24.7 \textperiodcentered\ 一维、三维及二氧化碳分子谐振子的零点能与能级间距]
+\tagq{a} 设一维谐振子的振动频率为 $400\,\mathrm{Hz}$，分别计算其零点能和能级间距；\tagq{b} 对三维各向同性谐振子重复以上计算；\tagq{c} 在二氧化碳分子中，两个氧原子的振动频率为 $6.43\times 10^{11}\,\mathrm{Hz}$，则其零点能和能级间距是多少？
+\solhead
+取普朗克常量 $h = 6.626\times 10^{-34}\,\mathrm{J\cdot s}$。
+
+\tagq{a} 一维谐振子能级为 $E_n = \left(n + \frac{1}{2}\right)h\nu$（$n=0,1,2,\dots$）。能级间距是 $\Delta E = E_{n+1} - E_n = h\nu$，零点能（$n=0$）是 $E_0 = \frac{1}{2}h\nu$。代入 $\nu = 400\,\mathrm{Hz}$：
+\[
+  \Delta E = h\nu = 6.626\times 10^{-34}\times 400\,\mathrm{J} \approx 2.65\times 10^{-31}\,\mathrm{J},
+\]
+\[
+  E_0 = \frac{1}{2}h\nu \approx 1.33\times 10^{-31}\,\mathrm{J}.
+\]
+
+\tagq{b} 三维各向同性谐振子就是 $x, y, z$ 三个完全独立的一维弹簧合体，总能量等于三个方向能量相加：
+\[
+  E_{n_x,n_y,n_z}
+  = \left(n_x + \frac{1}{2}\right)h\nu + \left(n_y + \frac{1}{2}\right)h\nu + \left(n_z + \frac{1}{2}\right)h\nu
+  = \left(N + \frac{3}{2}\right)h\nu,
+\]
+其中 $N = n_x + n_y + n_z = 0,1,2,\dots$。所以三维零点能（$N=0$）是一维的 $3$ 倍：
+\[
+  E_0^{(3\mathrm{D})} = \frac{3}{2}h\nu \approx 3.98\times 10^{-31}\,\mathrm{J},
+\]
+而相邻能级间距仍然是每升一级加 $1$ 份 $h\nu$：$\Delta E = E_{N+1}-E_N = h\nu \approx 2.65\times 10^{-31}\,\mathrm{J}$。
+
+\tagq{c} 两个氧原子沿分子轴线伸缩振动属于一维振动模式。按卢德馨教材正文给定频率 $\nu = 6.43\times 10^{11}\,\mathrm{Hz}$ 代入：
+\[
+  \Delta E = h\nu = 6.626\times 10^{-34}\times 6.43\times 10^{11}\,\mathrm{J} \approx 4.26\times 10^{-22}\,\mathrm{J},
+\]
+\[
+  E_0 = \frac{1}{2}h\nu \approx 2.13\times 10^{-22}\,\mathrm{J}.
+\]
+（\textit{教材版本小贴士}：以上与教材书末标准答案 $2.13\times 10^{-22}\,\mathrm{J}$ 完全一致；如果部分辅导书将其改印为真实 \ce{CO2} 红外伸缩频率 $\nu = 6.43\times 10^{13}\,\mathrm{Hz}$，把答案乘以 $100$ 即可，得 $\Delta E \approx 4.26\times 10^{-20}\,\mathrm{J}$、$E_0 \approx 2.13\times 10^{-20}\,\mathrm{J}$。）
+\end{hwbox}
+
+% ============================================================================
+\section{本章 Final2 历年期末真题保姆级通关（全 12 题）}
+\label{sec:24.8}
+% ============================================================================
+
+下面把 2003—2020 年全部 \textbf{12 道 Final2 真题}按年份排好，每道题都配备了专属的\textbf{【审题翻译官 / 破题第一步】}——专门教你如何一眼认出英文原题里的“关键词信号”，瞬间锁定要套的公式模板！把这 12 题亲手刷一遍，考场上见到第 24 章题目你会觉得像见了老朋友一样亲切！
+
+\begin{exambox}[2003 Q2 \textperiodcentered\ 半谐振子（硬墙切一半）]
+\enhead \tagq{a} Write the time-dependent and stationary Schr\"{o}dinger equations for a particle of mass $m$ in the potential $U = kx^2/2$. \tagq{b} On the full line $E_n = (n+\frac{1}{2})\hbar\omega$, $\psi_n(x) = N_n \ee^{-\alpha^2 x^2/2} H_n(\alpha x)$, where $\omega = \sqrt{k/m}$, $\alpha = \sqrt{m\omega/\hbar}$, and $N_n^2 = \alpha/(\sqrt{\pi}\,2^n n!)$. The Hermite polynomial $H_n$ has parity $(-1)^n$. Find the stationary wave functions and energies if $U$ is unchanged for $x \ge 0$ but becomes infinite for $x < 0$.
+\cnhead \tagq{a} 质量为 $m$ 的粒子处在一维势 $U = kx^2/2$ 中，写出其含时薛定谔方程与定态薛定谔方程。\tagq{b} 全轴谐振子的能级、归一化波函数及参数如上，$n$ 次厄米多项式具有宇称 $(-1)^n$。现将 $x < 0$ 处的势能升至无穷大，右半轴保持不变，求新的定态波函数和能级。
+\cuehead 看到英文关键词 \textit{“time-dependent and stationary Schr\"{o}dinger equations”} $\to$ 立刻写出 TDSE（左边 $\ii\hbar\pdv{\Psi}{t}$）和 TISE（右边 $E\psi$），注意把 $U = \frac{1}{2}kx^2$ 填进去！看到 \textit{“parity $(-1)^n$”} 和 \textit{“becomes infinite for $x < 0$”} $\to$ 瞬间触发 \S\,\ref{sec:24.5} 第三招\textbf{半谐振子模板}：硬墙要求 $\psi(0)=0$ $\to$ 淘汰偶态、只留奇态 $n=2j+1$，右半边振幅乘以 $\sqrt{2}$！
+\anshead
+\tagq{a} 将势能 $U(x) = \dfrac{1}{2}kx^2$ 代入式~\eqref{eq:24-tdse} 与式~\eqref{eq:24-tise}，得含时与定态薛定谔方程分别为：
+\[
+  \ii\hbar\pdv{\Psi(x,t)}{t} = -\frac{\hbar^2}{2m}\pdv{^2\Psi(x,t)}{x^2} + \frac{1}{2}kx^2\Psi(x,t),
+\]
+\[
+  -\frac{\hbar^2}{2m}\dv{^2\psi(x)}{x^2} + \frac{1}{2}kx^2\psi(x) = E\psi(x).
+\]
+
+\tagq{b} 一步步用边界条件筛选并重新归一化：
+\begin{enumerate}
+  \item \textbf{写左半轴与原点边界条件}：因为 $x < 0$ 处 $U = \infty$，粒子不可能进入左半轴，故 $\psi^{(+)}(x) = 0$（$x<0$）。由波函数连续性，在原点必须满足 $\psi^{(+)}(0) = 0$。
+  \item \textbf{在右半轴筛选全轴本征态}：当 $x > 0$ 时，微分方程与 $x\to+\infty$ 趋零条件都和全轴谐振子一模一样，所以右半轴的解必然正比于满足 $\psi_n(0)=0$ 的全轴本征态。已知 $H_n(-\xi) = (-1)^n H_n(\xi)$：
+  \begin{itemize}
+    \item 当 $n = 2j$ 为偶数时，$H_{2j}$ 是偶函数且 $H_{2j}(0) \neq 0 \implies \psi_{2j}(0) \neq 0$，违反原点为零的条件，全部淘汰；
+    \item 当 $n = 2j+1$ 为奇数（$j = 0,1,2,\dots$）时，$H_{2j+1}$ 是奇函数，必有 $H_{2j+1}(0) = 0 \implies \psi_{2j+1}(0) = 0$，全部存活！
+  \end{itemize}
+  \item \textbf{重新归一化}：因为 $\abs{\psi_{2j+1}(x)}^2$ 是偶函数且在全轴上积分为 $1$，它在右半轴的积分恰好是全轴的一半：
+  \[
+    \int_0^{+\infty}\abs{\psi_{2j+1}(x)}^2\dd x = \frac{1}{2}\int_{-\infty}^{+\infty}\abs{\psi_{2j+1}(x)}^2\dd x = \frac{1}{2}.
+  \]
+  为了把总概率拉回 $1$，波函数乘以 $\sqrt{2}$！注意化简系数：
+  \[
+    \sqrt{2}\,N_{2j+1} = \sqrt{2}\cdot\left(\frac{\alpha}{\sqrt{\pi}\,2^{2j+1}(2j+1)!}\right)^{1/2}
+    = \left(\frac{\alpha}{\sqrt{\pi}\,2^{2j}(2j+1)!}\right)^{1/2}.
+  \]
+\end{enumerate}
+因此半谐振子的归一化定态波函数与能级为（对照图\,\ref{fig:24-5}）：
+\[
+  \psi_j^{(+)}(x) = \begin{cases}
+    0, & x < 0, \\
+    \sqrt{2}\,\psi_{2j+1}(x) = \left(\dfrac{\alpha}{\sqrt{\pi}\,2^{2j}(2j+1)!}\right)^{1/2} H_{2j+1}(\alpha x)\,\ee^{-\alpha^2 x^2/2}, & x \ge 0,
+  \end{cases}
+\]
+\[
+  E_j^{(+)} = E_{2j+1} = \left(2j + \frac{3}{2}\right)\hbar\omega
+  \qquad (j = 0, 1, 2, \dots).
+\]
+\end{exambox}
+
+\begin{exambox}[2005 Q2 \textperiodcentered\ 介观圆环（周期边界条件）]
+\enhead An electron moves on a circular mesoscopic ring of circumference $l$. \tagq{a} Write its Schr\"{o}dinger equation and the boundary condition. \tagq{b} Obtain the energy levels and corresponding stationary wave functions. \tagq{c} Find the degeneracies.
+\cnhead 电子沿周长为 $l$ 的介观圆环自由运动。\tagq{a} 写出其定态薛定谔方程与边界条件。\tagq{b} 求能级与对应的定态波函数。\tagq{c} 求各能级的简并度。
+\cuehead 看到 \textit{“circular mesoscopic ring of circumference $l$”} $\to$ 千万别套成无限深势阱！立刻激活表\,\ref{tab:24-well-vs-ring}\,右列的\textbf{周期圆环模板}：$\psi(x+l)=\psi(x)$ $\implies$ $\ee^{\ii kl}=1$ $\implies$ $k_n = 2\pi n/l$（记住有因子 $2$，且 $n$ 可取 $0$ 和负整数！）。看到 \textit{“degeneracies”}（简并度）$\to$ 立刻分开讨论 $n=0$（不简并 $g=1$）和 $\abs{n}\ge 1$（正负方向能量相同，$g=2$）！
+\anshead
+\tagq{a} 取沿圆环的弧长 $x \in [0,l)$ 为坐标，电子在环上自由运动（$U=0$），定态薛定谔方程为：
+\[
+  -\frac{\hbar^2}{2\me}\dv{^2\psi(x)}{x^2} = E\psi(x).
+\]
+绕环一圈回到同一点，波函数与一阶导数必须单值衔接，即周期边界条件：
+\[
+  \psi(x + l) = \psi(x), \qquad \psi'(x + l) = \psi'(x).
+\]
+
+\tagq{b} 令 $k^2 = \dfrac{2\me E}{\hbar^2}$，选用复指数行波解 $\psi(x) = A\ee^{\ii kx}$（其中 $k\in\mathbb{R}$ 可正、可负、可为零）。代入 $\psi(x+l)=\psi(x)$：
+\[
+  A\ee^{\ii k(x+l)} = A\ee^{\ii kx}
+  \implies \ee^{\ii kl} = 1
+  \implies kl = 2\pi n
+  \implies k_n = \frac{2\pi n}{l} \qquad (n = 0, \pm 1, \pm 2, \dots).
+\]
+验证导数周期性：$\psi'(x+l) = \ii k_n\psi(x+l) = \ii k_n\psi(x) = \psi'(x)$，自动满足。
+
+再做归一化：
+\[
+  1 = \int_0^l \abs{A\ee^{\ii k_n x}}^2\dd x = \abs{A}^2\int_0^l 1\dd x = \abs{A}^2 l
+  \implies A = \frac{1}{\sqrt{l}}.
+\]
+把 $k_n = \dfrac{2\pi n}{l}$ 代回 $E_n = \dfrac{\hbar^2 k_n^2}{2\me}$：
+\begin{gather*}
+  \psi_n(x) = \frac{1}{\sqrt{l}}\ee^{\ii\frac{2\pi n}{l}x}, \\
+  E_n = \frac{\hbar^2}{2\me}\left(\frac{2\pi n}{l}\right)^2 = \frac{2\pi^2\hbar^2 n^2}{\me l^2} = \frac{h^2 n^2}{2\me l^2}
+  \qquad (n \in \mathbb{Z}).
+\end{gather*}
+（\textit{往年错解预警}：旧参考答案误把圆环和势阱搞混，漏掉了系数 $4$ 而误写成 $\frac{\pi^2\hbar^2 n^2}{2\me l^2}$！考场务必认准 $k_n = 2\pi n/l$！）
+
+\tagq{c} 不计电子自旋时：
+\begin{itemize}
+  \item 当 $n = 0$（基态 $E_0 = 0$，波函数 $\psi_0 = 1/\sqrt{l}$）：只有 $1$ 个态，\textbf{非简并}（简并度 $g_0 = 1$）；
+  \item 当 $\abs{n} \ge 1$（激发态）：逆时针行波 $\psi_{+n}$ 与顺时针行波 $\psi_{-n}$ 是两个不同量子态，但能量 $E_{+n} = E_{-n}$ 相等，故为\textbf{二重简并}（简并度 $g_{\abs{n}} = 2$）。
+\end{itemize}
+（若题目额外声明计入电子自旋 $s=1/2$ 的两种取向，则上述简并度各乘以 $2$，分别为 $2$ 和 $4$。）
+\end{exambox}
+
+\begin{exambox}[2008 Q2 \textperiodcentered\ 无限深阱与动能期望]
+\enhead An electron is confined by $V = 0$ on $[0,a]$ and $+\infty$ elsewhere. \tagq{a} Write its Schr\"{o}dinger equation. \tagq{b} Obtain the energy levels and stationary wave functions. \tagq{c} For a normalized 1D bound state with $\psi(\pm\infty)=0$, show that $\av{T} = \av{\hat{p}^2/(2m)} = \dfrac{\hbar^2}{2m}\int_{-\infty}^{+\infty}\abs{\psi'(x)}^2\dd x$.
+\cnhead 电子被限制在势能于 $[0,a]$ 内为零、外部为 $+\infty$ 的一维势阱中。\tagq{a} 写出其定态薛定谔方程。\tagq{b} 求能级与定态波函数。\tagq{c} 对无穷远处趋于零的归一化一维束缚态，证明上述动能期望值公式。
+\cuehead (a)(b) 看到 \textit{“$V=0$ on $[0,a]$ and $+\infty$ elsewhere”} $\to$ 最标准的一维无限深势阱模板（\S\,\ref{sec:24.3} 一步步默写即可）；(c) 看到 \textit{“$\psi(\pm\infty)=0$”} 和证明含 $\abs{\psi'(x)}^2$ 的积分 $\to$ 瞬间识别出\textbf{一次分部积分把二阶导数变成两个一阶导数相乘}（式~\eqref{eq:24-kinetic-ibp}）！
+\anshead
+\tagq{a} 在势阱内部 $0 < x < a$，$V(x) = 0$，定态薛定谔方程为
+\[
+  -\frac{\hbar^2}{2\me}\dv{^2\psi(x)}{x^2} = E\psi(x),
+\]
+阱外（$x\le 0$ 或 $x\ge a$）恒有 $\psi(x) = 0$，边界条件为 $\psi(0) = \psi(a) = 0$。
+
+\tagq{b} 令 $k = \dfrac{\sqrt{2\me E}}{\hbar} > 0$，阱内方程 $\psi'' + k^2\psi = 0$ 的通解为 $\psi(x) = A\sin(kx) + B\cos(kx)$。
+\begin{itemize}
+  \item 代入 $\psi(0) = 0$ 得 $B = 0$，故 $\psi(x) = A\sin(kx)$；
+  \item 代入 $\psi(a) = A\sin(ka) = 0$（要求 $A \neq 0$），得 $k_n a = n\pi \implies k_n = \dfrac{n\pi}{a}$（$n = 1,2,3,\dots$）；
+  \item 归一化：利用 $\sin^2\theta = \frac{1-\cos 2\theta}{2}$，
+  \[
+    1 = \int_0^a A^2\sin^2\!\left(\frac{n\pi x}{a}\right)\dd x = A^2\cdot\frac{a}{2}
+    \implies A = \sqrt{\frac{2}{a}}.
+  \]
+\end{itemize}
+由此得全部定态波函数与能级：
+\begin{gather*}
+  \psi_n(x) = \begin{cases}
+    \sqrt{\dfrac{2}{a}}\sin\!\left(\dfrac{n\pi x}{a}\right), & 0 < x < a, \\
+    0, & \text{其他},
+  \end{cases} \\
+  E_n = \frac{\hbar^2 k_n^2}{2\me} = \frac{n^2\pi^2\hbar^2}{2\me a^2}
+  \qquad (n = 1,2,3,\dots).
+\end{gather*}
+
+\tagq{c} 动能算符为 $\hat{T} = \dfrac{\hat{p}^2}{2m} = -\dfrac{\hbar^2}{2m}\dv{^2}{x^2}$。写出期望值积分，并用分部积分 $\int u\dd v = uv - \int v\dd u$（取 $u = \psi^*(x)$，$\dd v = \psi''(x)\dd x \implies v = \psi'(x)$）：
+\begin{align*}
+  \av{T}
+  &= \int_{-\infty}^{+\infty}\psi^*(x)\left(-\frac{\hbar^2}{2m}\dv{^2\psi(x)}{x^2}\right)\dd x \\
+  &= -\frac{\hbar^2}{2m}\Bigl[\psi^*(x)\psi'(x)\Bigr]_{-\infty}^{+\infty}
+     + \frac{\hbar^2}{2m}\int_{-\infty}^{+\infty}\dv{\psi^*(x)}{x}\dv{\psi(x)}{x}\dd x.
+\end{align*}
+因为束缚态满足 $\psi(\pm\infty) = 0$（从而 $\psi^*(\pm\infty) = 0$），前面方括号里的边界项严格等于 $0$；而后面 $\psi^{*\prime}(x)\psi'(x) = \abs{\psi'(x)}^2$，立即得证：
+\[
+  \av{T} = \frac{\hbar^2}{2m}\int_{-\infty}^{+\infty}\abs{\psi'(x)}^2\dd x.
+\]
+\end{exambox}
+
+\begin{exambox}[2014 Q2 \textperiodcentered\ 谐振子第一激发态（求导验证）]
+\enhead Consider a one-dimensional harmonic oscillator of mass $m$ and natural angular frequency $\omega$. \tagq{a} Write its Hamiltonian. \tagq{b} Show that $\psi(x) = N x\exp(-\alpha^2 x^2/2)$ is an eigenfunction of $\hat{H}$, where $\alpha = \sqrt{m\omega/\hbar}$ and $N$ is a constant. \tagq{c} Find $\av{x}$ in this state.
+\cnhead 考虑质量为 $m$、固有角频率为 $\omega$ 的一维简谐振子。\tagq{a} 写出其哈密顿算符。\tagq{b} 证明 $\psi(x) = N x\exp(-\alpha^2 x^2/2)$（其中 $\alpha = \sqrt{m\omega/\hbar}$，$N$ 为常数）是 $\hat{H}$ 的本征函数。\tagq{c} 求该态下的位置期望值 $\av{x}$。
+\cuehead 看到 \textit{“Show that $\psi(x) = \dots$ is an eigenfunction of $\hat{H}$”} $\to$ 瞬间触发 \S\,\ref{sec:24.5} 第一招\textbf{“求两次导数代入 $\hat{H}\psi$”}，目标就是把 $x^2$ 项消掉、化成“某个常数 $\times \psi$”！看到 \textit{“Find $\av{x}$”} $\to$ 千万别傻算积分，先看奇偶性！
+\anshead
+\tagq{a} 一维简谐振子的哈密顿算符为（动能算符 $+$ 弹簧势能）：
+\[
+  \hat{H} = -\frac{\hbar^2}{2m}\dv{^2}{x^2} + \frac{1}{2}m\omega^2 x^2.
+\]
+
+\tagq{b} 老老实实用乘法求导法则 $(fg)' = f'g + fg'$ 和链式法则对 $\psi(x) = N x\,\ee^{-\alpha^2 x^2/2}$ 连求两次导：
+\begin{itemize}
+  \item \textbf{一阶导数}（把 $x$ 看成 $f$，$\ee^{-\alpha^2 x^2/2}$ 看成 $g$）：
+  \[
+    \psi'(x) = N\cdot 1\cdot\ee^{-\alpha^2 x^2/2} + N x\cdot\bigl(-\alpha^2 x\,\ee^{-\alpha^2 x^2/2}\bigr)
+    = N\bigl(1 - \alpha^2 x^2\bigr)\ee^{-\alpha^2 x^2/2}.
+  \]
+  \item \textbf{二阶导数}（把 $1-\alpha^2 x^2$ 看成 $f$，$\ee^{-\alpha^2 x^2/2}$ 看成 $g$）：
+  \begin{align*}
+    \psi''(x)
+    &= N\bigl(-2\alpha^2 x\bigr)\ee^{-\alpha^2 x^2/2}
+       + N\bigl(1 - \alpha^2 x^2\bigr)\bigl(-\alpha^2 x\,\ee^{-\alpha^2 x^2/2}\bigr) \\
+    &= N\bigl(-2\alpha^2 x - \alpha^2 x + \alpha^4 x^3\bigr)\ee^{-\alpha^2 x^2/2}
+     = \bigl(\alpha^4 x^2 - 3\alpha^2\bigr)\cdot\underbrace{N x\,\ee^{-\alpha^2 x^2/2}}_{\psi(x)}.
+  \end{align*}
+  \item \textbf{代入 $\hat{H}\psi$}，记住 $\alpha^2 = \dfrac{m\omega}{\hbar}$，所以 $\dfrac{\hbar^2\alpha^4}{2m} = \dfrac{1}{2}m\omega^2$ 且 $\dfrac{3\hbar^2\alpha^2}{2m} = \dfrac{3}{2}\hbar\omega$：
+  \begin{align*}
+    \hat{H}\psi
+    &= -\frac{\hbar^2}{2m}\bigl(\alpha^4 x^2 - 3\alpha^2\bigr)\psi + \frac{1}{2}m\omega^2 x^2\psi \\
+    &= \left(-\frac{1}{2}m\omega^2 x^2 + \frac{3}{2}\hbar\omega + \frac{1}{2}m\omega^2 x^2\right)\psi
+     = \frac{3}{2}\hbar\omega\,\psi.
+  \end{align*}
+\end{itemize}
+$x^2$ 项精准抵消，满足 $\hat{H}\psi = E_1\psi$，因此 $\psi(x)$ 确实是 $\hat{H}$ 的本征函数（即第一激发态 $n=1$），对应能量本征值为 $E_1 = \dfrac{3}{2}\hbar\omega$！
+
+\tagq{c} 概率密度 $\abs{\psi(x)}^2 = \abs{N}^2 x^2\ee^{-\alpha^2 x^2}$ 是偶函数，乘以 $x$ 后 $x\abs{\psi(x)}^2 = \abs{N}^2 x^3\ee^{-\alpha^2 x^2}$ 是\textbf{奇函数}。在对称区间 $(-\infty,+\infty)$ 上积分严格为零：
+\[
+  \av{x} = \frac{\int_{-\infty}^{+\infty}x\abs{\psi(x)}^2\dd x}{\int_{-\infty}^{+\infty}\abs{\psi(x)}^2\dd x} = 0.
+\]
+\end{exambox}
+
+\begin{exambox}[2016 Q5 \textperiodcentered\ 谐振子叠加态（零积分概率捷径！）]
+\enhead A 1D harmonic oscillator of mass $m$ and angular frequency $\omega$ is in the normalized state $\psi(x) = (\alpha/\sqrt{\pi})^{1/2}(c + \alpha x)\ee^{-\alpha^2 x^2/2}$, where $\alpha = \sqrt{m\omega/\hbar}$. \tagq{a} Determine the positive constant $c$. \tagq{b} Is this state an eigenstate of the Hamiltonian $\hat{H}$? \tagq{c} Find the average energy $\av{H}$. \tagq{d} Find the energy uncertainty $\Delta E$.
+\cnhead 质量为 $m$、角频率为 $\omega$ 的一维谐振子处于上述归一化态。\tagq{a} 求正系数 $c$。\tagq{b} 该态是否为哈密顿量的本征态？\tagq{c} 求平均能量 $\av{H}$。\tagq{d} 求能量不确定度 $\Delta E$。
+\cuehead 一眼盯住括号里的 $(c + \alpha x)\ee^{-\alpha^2 x^2/2}$！常项 $1\cdot\ee^{-\alpha^2 x^2/2}$ 长得就是基态 $\psi_0$，一次项 $\alpha x\,\ee^{-\alpha^2 x^2/2}$ 长得就是第一激发态 $\psi_1$！千万别去硬算二阶求导和积分！立刻把它拆成 $\psi = c\psi_0 + \frac{1}{\sqrt{2}}\psi_1$，然后整道题用 \S\,\ref{sec:24.6} 的\textbf{高中概率论捷径~\eqref{eq:24-discrete-moments}}三分钟全通！
+\anshead
+对照表\,\ref{tab:24-sho-states}\,中谐振子已正交归一的基态与第一激发态：
+\begin{align*}
+  \psi_0(x) &= \left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\ee^{-\alpha^2 x^2/2} \quad \left(E_0 = \frac{1}{2}\hbar\omega\right), \\
+  \psi_1(x) &= \left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\sqrt{2}\,\alpha x\,\ee^{-\alpha^2 x^2/2} \quad \left(E_1 = \frac{3}{2}\hbar\omega\right).
+\end{align*}
+对比题目给的波函数（注意 $\alpha x$ 前面缺一个 $\sqrt{2}$，乘一个 $\sqrt{2}$ 再除一个 $\sqrt{2}$ 凑成 $\psi_1$）：
+\begin{align*}
+  \psi(x) &= c\left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\ee^{-\alpha^2 x^2/2}
+             + \frac{1}{\sqrt{2}}\left[\left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}\sqrt{2}\,\alpha x\,\ee^{-\alpha^2 x^2/2}\right] \\
+          &= c\,\psi_0(x) + \frac{1}{\sqrt{2}}\psi_1(x).
+\end{align*}
+
+\tagq{a} 因为 $\psi_0$ 和 $\psi_1$ 已经正交归一，总概率等于两个系数平方之和等于 $1$：
+\[
+  c^2 + \left(\frac{1}{\sqrt{2}}\right)^2 = 1
+  \implies c^2 + \frac{1}{2} = 1
+  \implies c^2 = \frac{1}{2}
+  \implies c = \frac{1}{\sqrt{2}} \quad (c > 0).
+\]
+
+\tagq{b} 把 $\hat{H}$ 作用到 $\psi = \frac{1}{\sqrt{2}}\psi_0 + \frac{1}{\sqrt{2}}\psi_1$ 上：
+\[
+  \hat{H}\psi = \frac{1}{\sqrt{2}}E_0\psi_0 + \frac{1}{\sqrt{2}}E_1\psi_1
+  = \frac{\hbar\omega}{2\sqrt{2}}\psi_0 + \frac{3\hbar\omega}{2\sqrt{2}}\psi_1.
+\]
+注意两项前面乘的数字不同（一个是 $\frac{1}{2}\hbar\omega$，一个是 $\frac{3}{2}\hbar\omega$），没法提出一个公共常数还原成“常数 $\times\psi$”，所以它\textbf{不是哈密顿量的本征态}！（记住一句话：不同能量的本征态叠在一起，永远不是能量本征态！）
+
+\tagq{c} 测得 $E_0 = \frac{1}{2}\hbar\omega$ 的概率 $P_0 = \left(\frac{1}{\sqrt{2}}\right)^2 = \frac{1}{2}$，测得 $E_1 = \frac{3}{2}\hbar\omega$ 的概率 $P_1 = \left(\frac{1}{\sqrt{2}}\right)^2 = \frac{1}{2}$。直接做加权平均：
+\[
+  \av{H} = P_0 E_0 + P_1 E_1
+  = \frac{1}{2}\left(\frac{1}{2}\hbar\omega\right) + \frac{1}{2}\left(\frac{3}{2}\hbar\omega\right)
+  = \frac{1+3}{4}\hbar\omega = \hbar\omega.
+\]
+
+\tagq{d} 先算能量平方的加权平均 $\av{H^2}$：
+\begin{align*}
+  \av{H^2} &= P_0 E_0^2 + P_1 E_1^2
+            = \frac{1}{2}\left(\frac{1}{2}\hbar\omega\right)^2 + \frac{1}{2}\left(\frac{3}{2}\hbar\omega\right)^2 \\
+           &= \frac{1}{2}\left(\frac{1}{4} + \frac{9}{4}\right)(\hbar\omega)^2
+            = \frac{5}{4}(\hbar\omega)^2.
+\end{align*}
+代入标准差公式：
+\[
+  \Delta E = \sqrt{\av{H^2} - \av{H}^2}
+  = \sqrt{\frac{5}{4}(\hbar\omega)^2 - (\hbar\omega)^2}
+  = \sqrt{\frac{1}{4}}\,\hbar\omega = \frac{1}{2}\hbar\omega.
+\]
+\end{exambox}
+
+\begin{exambox}[2017 Q4 \textperiodcentered\ 概率峰与概率流]
+\enhead A particle of mass $m$ in a 1D harmonic oscillator of angular frequency $\omega$ is in the normalized stationary state $\psi(x) = C x\ee^{-\alpha^2 x^2/2}$, where $\alpha = \sqrt{m\omega/\hbar}$. \tagq{a} Find $C > 0$. \tagq{b} Find the most probable positions of the particle. \tagq{c} Find the probability current density $J = \dfrac{\hbar}{2\ii m}\bigl(\psi^*\psi' - \psi\psi^{*\prime}\bigr)$.
+\cnhead 质量为 $m$、角频率为 $\omega$ 的一维谐振子处于归一化定态 $\psi(x) = C x\ee^{-\alpha^2 x^2/2}$。\tagq{a} 求正归一化系数 $C$。\tagq{b} 求粒子出现的最概然位置。\tagq{c} 按所给公式求概率流密度 $J$。
+\cuehead 三个小问全是直球送分！(a) 看到 \textit{“normalized ... Find $C>0$”} $\to$ 套第\,\ref{sec:00-2}\,节二阶高斯积分 $I_2 = \sqrt{\pi}/(2\alpha^3)$；(b) 看到 \textit{“most probable positions”}（最概然位置）$\to$ 对概率密度 $\rho(x) = \abs{\psi(x)}^2$ 求一阶导数令等于 $0$，挑出极大值点！；(c) 看到 \textit{“probability current density $J$”} 且 $\psi(x)$ 处处是实函数 $\to$ 触发 \S\,\ref{sec:24.1} 捷径二：实波函数必有 $\psi^*=\psi \implies J=0$！
+\anshead
+\tagq{a} 写出归一化条件，调用二阶高斯积分 $\int_{-\infty}^{+\infty}x^2\ee^{-\alpha^2 x^2}\dd x = \dfrac{\sqrt{\pi}}{2\alpha^3}$：
+\[
+  1 = \int_{-\infty}^{+\infty}\abs{\psi(x)}^2\dd x
+  = C^2\int_{-\infty}^{+\infty}x^2\ee^{-\alpha^2 x^2}\dd x
+  = C^2\cdot\frac{\sqrt{\pi}}{2\alpha^3}.
+\]
+反解出正系数 $C$：
+\[
+  C^2 = \frac{2\alpha^3}{\sqrt{\pi}}
+  \implies C = \sqrt{\frac{2\alpha^3}{\sqrt{\pi}}} = \left(\frac{4\alpha^6}{\pi}\right)^{1/4}.
+\]
+
+\tagq{b} 先写出概率密度函数：
+\[
+  \rho(x) = \abs{\psi(x)}^2 = C^2 x^2\ee^{-\alpha^2 x^2}.
+\]
+用乘法求导法则对 $x$ 求一阶导数并令其等于 $0$：
+\[
+  \dv{\rho}{x}
+  = C^2\Bigl[2x\cdot\ee^{-\alpha^2 x^2} + x^2\cdot(-2\alpha^2 x\,\ee^{-\alpha^2 x^2})\Bigr]
+  = 2C^2 x\bigl(1 - \alpha^2 x^2\bigr)\ee^{-\alpha^2 x^2} = 0.
+\]
+因为 $C>0$ 且 $\ee^{-\alpha^2 x^2}>0$，解得三个驻点：$x = 0$ 与 $x = \pm\dfrac{1}{\alpha}$。验证哪个是最大值：
+\begin{itemize}
+  \item 在 $x = 0$ 处，$\rho(0) = 0$，显然是最小值（波函数节点）；
+  \item 在 $0 < x < 1/\alpha$ 时 $\dv{\rho}{x} > 0$（上升），在 $x > 1/\alpha$ 时 $\dv{\rho}{x} < 0$（下降），结合偶对称性可知在 $x = \pm\dfrac{1}{\alpha}$ 处均取得极大值！
+\end{itemize}
+因此粒子出现的最概然位置是
+\[
+  x = \pm\frac{1}{\alpha} = \pm\sqrt{\frac{\hbar}{m\omega}}.
+\]
+
+\tagq{c} 因为 $C>0$、$\alpha\in\mathbb{R}$，波函数 $\psi(x)$ 是处处实值的函数，所以复共轭就是它自己：$\psi^*(x) = \psi(x)$，进而 $\psi^{*\prime}(x) = \psi'(x)$。直接代入题给公式：
+\[
+  J = \frac{\hbar}{2\ii m}\bigl(\psi^*\psi' - \psi\psi^{*\prime}\bigr)
+  = \frac{\hbar}{2\ii m}\bigl(\psi\psi' - \psi\psi'\bigr) = 0.
+\]
+（哪怕补上含时因子 $\ee^{-\ii E_1 t/\hbar}$，它在 $\Psi^*\pdv{\Psi}{x}$ 中也恰好抵消，结果依然恒为 $0$！）
+\end{exambox}
+
+\begin{exambox}[2017 Q5 \textperiodcentered\ 周期边界与动量（共同本征态 + 概率捷径）]
+\enhead A particle of mass $m$ moves freely on $[0,a]$ with periodic boundary condition $\psi(0) = \psi(a)$. Let $\psi_n(x) = \ee^{\ii k_n x}/\sqrt{a}$ inside $[0,a]$ and zero outside, with $k_n = 2\pi n/a$ ($n \in \mathbb{Z}$). \tagq{a} Show that $\psi_n$ are simultaneous eigenfunctions of $\hat{p}$ and $\hat{H}$. \tagq{b} Prove that $\int_0^a \psi_m^*(x)\psi_n(x)\dd x = \delta_{mn}$ (unity for $m=n$ and zero otherwise). \tagq{c} For the normalized state $\psi = \frac{1}{2}(\psi_{-1} + \psi_1) + c\psi_5$, find $c > 0$. \tagq{d} Find the expectation value $\av{p}$ and uncertainty $\Delta p$.
+\cnhead 质量为 $m$ 的粒子在 $[0,a]$ 内势能为零、满足周期边界条件，区间外波函数记为零。\tagq{a} 证明所给平面波 $\psi_n$ 是动量算符 $\hat{p}$ 与哈密顿算符 $\hat{H}$ 的共同本征函数。\tagq{b} 证明正交归一关系 $\int_0^a \psi_m^*\psi_n\dd x = \delta_{mn}$。\tagq{c} 求归一化叠加态 $\psi = \frac{1}{2}(\psi_{-1}+\psi_1) + c\psi_5$ 中的正系数 $c$。\tagq{d} 求该态下的动量平均值 $\av{p}$ 与动量不确定度 $\Delta p$。
+\cuehead 看到 \textit{“simultaneous eigenfunctions of $\hat{p}$ and $\hat{H}$”} $\to$ 分别拿 $-\ii\hbar\dv{}{x}$ 和 $-\frac{\hbar^2}{2m}\dv{^2}{x^2}$ 作用在 $\ee^{\ii k_n x}$ 上求导就行！看到 \textit{“$\psi = \frac{1}{2}(\psi_{-1}+\psi_1) + c\psi_5$”} $\to$ 立刻激活 \S\,\ref{sec:24.6} \textbf{叠加态概率论捷径}：$\psi_{-1}, \psi_1, \psi_5$ 已经是 $\hat{p}$ 的正交归一特征态，直接拿系数平方 $\frac{1}{4}, \frac{1}{4}, c^2$ 算动量的均值和标准差，零积分！
+\anshead
+\tagq{a} 在 $(0,a)$ 内粒子自由运动（$U=0$），动量算符 $\hat{p} = -\ii\hbar\dv{}{x}$，哈密顿算符 $\hat{H} = -\dfrac{\hbar^2}{2m}\dv{^2}{x^2}$。直接对 $\psi_n(x) = \dfrac{1}{\sqrt{a}}\ee^{\ii k_n x}$ 求一阶、二阶导数：
+\[
+  \hat{p}\psi_n = -\ii\hbar\dv{}{x}\!\left(\frac{1}{\sqrt{a}}\ee^{\ii k_n x}\right)
+  = -\ii\hbar(\ii k_n)\psi_n
+  = \hbar k_n\psi_n = \frac{2\pi n\hbar}{a}\psi_n,
+\]
+\begin{align*}
+  \hat{H}\psi_n
+  &= -\frac{\hbar^2}{2m}\dv{^2}{x^2}\!\left(\frac{1}{\sqrt{a}}\ee^{\ii k_n x}\right)
+   = -\frac{\hbar^2}{2m}(\ii k_n)^2\psi_n \\
+  &= \frac{\hbar^2 k_n^2}{2m}\psi_n = \frac{2\pi^2 n^2\hbar^2}{ma^2}\psi_n.
+\end{align*}
+（注意 $(-\ii)\cdot\ii = +1$，$-(\ii^2) = +1$！）可见 $\hat{p}\psi_n = p_n\psi_n$ 且 $\hat{H}\psi_n = E_n\psi_n$，故 $\psi_n$ 是 $\hat{p}$ 与 $\hat{H}$ 的共同本征函数，对应动量本征值 $p_n = \dfrac{2\pi n\hbar}{a}$、能量本征值 $E_n = \dfrac{p_n^2}{2m} = \dfrac{2\pi^2 n^2\hbar^2}{ma^2}$。
+
+\tagq{b} 写出内积积分（注意 $\psi_m^*(x) = \dfrac{1}{\sqrt{a}}\ee^{-\ii k_m x}$）：
+\[
+  \int_0^a \psi_m^*(x)\psi_n(x)\dd x
+  = \frac{1}{a}\int_0^a \ee^{-\ii k_m x}\ee^{\ii k_n x}\dd x
+  = \frac{1}{a}\int_0^a \ee^{\ii\frac{2\pi(n-m)}{a}x}\dd x.
+\]
+分两种情况计算：
+\begin{itemize}
+  \item \textbf{当 $m = n$ 时}：指数上为 $0$，$\ee^0 = 1$，积分 $= \dfrac{1}{a}\int_0^a 1\dd x = \dfrac{a}{a} = 1$；
+  \item \textbf{当 $m \neq n$ 时}：$n-m$ 是非零整数，按指数积分公式 $\int \ee^{\alpha x}\dd x = \frac{1}{\alpha}\ee^{\alpha x}$ 计算：
+  \[
+    \frac{1}{a}\left[\frac{a}{2\pi\ii(n-m)}\ee^{\ii\frac{2\pi(n-m)}{a}x}\right]_0^a
+    = \frac{\ee^{\ii 2\pi(n-m)} - \ee^0}{2\pi\ii(n-m)}
+    = \frac{1 - 1}{2\pi\ii(n-m)} = 0.
+  \]
+  （因为任意整数倍 $2\pi$ 的复指数 $\ee^{\ii 2\pi(n-m)} = \cos[2\pi(n-m)] + \ii\sin[2\pi(n-m)] = 1$！）
+\end{itemize}
+合并即证 $\int_0^a \psi_m^*(x)\psi_n(x)\dd x = \delta_{mn}$。
+
+\tagq{c} 因为 $\psi_{-1}, \psi_1, \psi_5$ 彼此正交归一，总概率等于三个系数模平方相加等于 $1$：
+\[
+  \left(\frac{1}{2}\right)^2 + \left(\frac{1}{2}\right)^2 + c^2 = 1
+  \implies \frac{1}{4} + \frac{1}{4} + c^2 = 1
+  \implies c^2 = \frac{1}{2}
+  \implies c = \frac{1}{\sqrt{2}} \quad (c > 0).
+\]
+
+\tagq{d} 为了算起来清爽不易出错，把动量基本单位记作 $p_0 \equiv \dfrac{2\pi\hbar}{a}$！那么三个成分对应的动量本征值和出现概率分别是：
+\begin{itemize}
+  \item $\psi_{-1}$：动量 $-p_0$，概率 $P(-p_0) = \left(\frac{1}{2}\right)^2 = \frac{1}{4}$；
+  \item $\psi_{+1}$：动量 $+p_0$，概率 $P(+p_0) = \left(\frac{1}{2}\right)^2 = \frac{1}{4}$；
+  \item $\psi_{+5}$：动量 $5p_0$，概率 $P(5p_0) = \left(\frac{1}{\sqrt{2}}\right)^2 = \frac{1}{2}$。
+\end{itemize}
+直接套离散加权平均公式~\eqref{eq:24-discrete-moments}：
+\[
+  \av{p} = \frac{1}{4}(-p_0) + \frac{1}{4}(+p_0) + \frac{1}{2}(5p_0)
+  = \frac{5}{2}p_0 = \frac{5}{2}\cdot\frac{2\pi\hbar}{a} = \frac{5\pi\hbar}{a},
+\]
+\[
+  \av{p^2} = \frac{1}{4}(-p_0)^2 + \frac{1}{4}(+p_0)^2 + \frac{1}{2}(5p_0)^2
+  = \left(\frac{1}{4} + \frac{1}{4} + \frac{25}{2}\right)p_0^2
+  = 13p_0^2,
+\]
+\begin{align*}
+  \Delta p &= \sqrt{\av{p^2} - \av{p}^2}
+            = \sqrt{13 - \frac{25}{4}}\,p_0
+            = \sqrt{\frac{52 - 25}{4}}\,p_0 \\
+           &= \frac{\sqrt{27}}{2}\,p_0
+            = \frac{3\sqrt{3}}{2}\cdot\frac{2\pi\hbar}{a}
+            = \frac{3\sqrt{3}\,\pi\hbar}{a}.
+\end{align*}
+\end{exambox}
+
+\begin{exambox}[2018 Q3 \textperiodcentered\ 谐振子基态与算符次序]
+\enhead A particle of mass $m$ in a 1D harmonic potential of natural angular frequency $\omega$ has normalized stationary wave function $\psi(x) = C\ee^{-\alpha^2 x^2/2}$, where $\alpha = \sqrt{m\omega/\hbar}$. \tagq{a} Write the Hamiltonian $\hat{H}$ and find $C > 0$. \tagq{b} Is $\psi$ an eigenfunction of $\hat{H}$? \tagq{c} Find $\av{xp}$ and $\av{px}$ for position $\hat{x}$ and momentum $\hat{p}$.
+\cnhead 质量为 $m$、固有角频率为 $\omega$ 的一维谐振子处于归一化定态 $\psi(x) = C\ee^{-\alpha^2 x^2/2}$。\tagq{a} 写出哈密顿算符 $\hat{H}$ 并求正归一化系数 $C$。\tagq{b} $\psi$ 是否为 $\hat{H}$ 的本征函数？\tagq{c} 分别求位置和动量两种乘积次序的期望值 $\av{xp}$ 与 $\av{px}$。
+\cuehead (a)(b) 是 \S\,\ref{sec:24.5} 谐振子最基础的“高斯归一化 $+$ 求两次导数验证本征函数”；(c) 看到 \textit{“Find $\av{xp}$ and $\av{px}$”} $\to$ 瞬间警惕算符次序不能交换！先算出 $\hat{p}\psi = -\ii\hbar\psi' = \ii\hbar\alpha^2 x\psi$ 得出 $\av{\hat{x}\hat{p}}$，然后用对易关系 $\hat{x}\hat{p} - \hat{p}\hat{x} = \ii\hbar$（或直接用乘法法则求导）算出 $\av{\hat{p}\hat{x}}$，两个结果竟然是互为相反数的纯虚数！
+\anshead
+\tagq{a} 一维简谐振子的哈密顿算符为
+\[
+  \hat{H} = -\frac{\hbar^2}{2m}\dv{^2}{x^2} + \frac{1}{2}m\omega^2 x^2.
+\]
+用基本高斯积分 $\int_{-\infty}^{+\infty}\ee^{-\alpha^2 x^2}\dd x = \dfrac{\sqrt{\pi}}{\alpha}$ 归一化：
+\begin{align*}
+  1 &= \int_{-\infty}^{+\infty}\abs{\psi(x)}^2\dd x
+     = C^2\int_{-\infty}^{+\infty}\ee^{-\alpha^2 x^2}\dd x
+     = C^2\frac{\sqrt{\pi}}{\alpha} \\
+    &\implies C = \left(\frac{\alpha}{\sqrt{\pi}}\right)^{1/2}
+                = \left(\frac{\alpha^2}{\pi}\right)^{1/4} \quad (C>0).
+\end{align*}
+
+\tagq{b} 对 $\psi(x) = C\ee^{-\alpha^2 x^2/2}$ 连续求两次导：
+\[
+  \psi'(x) = -\alpha^2 x\,\psi(x),
+  \qquad
+  \psi''(x) = -\alpha^2\psi(x) - \alpha^2 x\bigl(-\alpha^2 x\,\psi(x)\bigr) = \bigl(\alpha^4 x^2 - \alpha^2\bigr)\psi(x).
+\]
+代入 $\hat{H}\psi$，利用 $\alpha^2 = m\omega/\hbar$（故 $\frac{\hbar^2\alpha^4}{2m} = \frac{1}{2}m\omega^2$ 且 $\frac{\hbar^2\alpha^2}{2m} = \frac{1}{2}\hbar\omega$）：
+\begin{align*}
+  \hat{H}\psi
+  &= \left[-\frac{\hbar^2}{2m}\bigl(\alpha^4 x^2 - \alpha^2\bigr) + \frac{1}{2}m\omega^2 x^2\right]\psi \\
+  &= \left(-\frac{1}{2}m\omega^2 x^2 + \frac{1}{2}\hbar\omega + \frac{1}{2}m\omega^2 x^2\right)\psi
+   = \frac{1}{2}\hbar\omega\,\psi.
+\end{align*}
+因此 $\psi$ 是 $\hat{H}$ 的本征函数（即基态），能量本征值为 $E_0 = \dfrac{1}{2}\hbar\omega$。
+
+\tagq{c} 先准备 $\av{x^2}$ 的数值（用二阶高斯积分 $\int_{-\infty}^{+\infty}x^2\ee^{-\alpha^2 x^2}\dd x = \dfrac{\sqrt{\pi}}{2\alpha^3}$）：
+\begin{align*}
+  \av{x^2} &= \int_{-\infty}^{+\infty}x^2\abs{\psi(x)}^2\dd x
+            = \frac{\alpha}{\sqrt{\pi}}\int_{-\infty}^{+\infty}x^2\ee^{-\alpha^2 x^2}\dd x \\
+           &= \frac{\alpha}{\sqrt{\pi}}\cdot\frac{\sqrt{\pi}}{2\alpha^3} = \frac{1}{2\alpha^2}.
+\end{align*}
+\begin{itemize}
+  \item \textbf{算 $\av{\hat{x}\hat{p}}$}：先用 $\hat{p} = -\ii\hbar\dv{}{x}$ 作用在 $\psi$ 上：
+  \[
+    \hat{p}\psi = -\ii\hbar\psi' = -\ii\hbar\bigl(-\alpha^2 x\,\psi\bigr) = +\ii\hbar\alpha^2 x\,\psi.
+  \]
+  再左乘 $x$ 并积分：
+  \begin{align*}
+    \av{\hat{x}\hat{p}}
+    &= \int_{-\infty}^{+\infty}\psi^*(x)\,x\,(\hat{p}\psi)\dd x
+     = \ii\hbar\alpha^2\int_{-\infty}^{+\infty}x^2\abs{\psi(x)}^2\dd x \\
+    &= \ii\hbar\alpha^2\av{x^2}
+     = \ii\hbar\alpha^2\cdot\frac{1}{2\alpha^2} = \frac{\ii\hbar}{2}.
+  \end{align*}
+  \item \textbf{算 $\av{\hat{p}\hat{x}}$}：
+  \textbf{方法一（直接用对易关系~\eqref{eq:24-commutator}）}：由 $\hat{x}\hat{p} - \hat{p}\hat{x} = \ii\hbar \implies \hat{p}\hat{x} = \hat{x}\hat{p} - \ii\hbar$，两边取期望值立刻得：
+  \[
+    \av{\hat{p}\hat{x}} = \av{\hat{x}\hat{p}} - \ii\hbar = \frac{\ii\hbar}{2} - \ii\hbar = -\frac{\ii\hbar}{2}.
+  \]
+  \textbf{方法二（老实求导验证）}：$\hat{p}(x\psi) = -\ii\hbar\dv{}{x}(x\psi) = -\ii\hbar(\psi + x\psi') = -\ii\hbar(1 - \alpha^2 x^2)\psi$，两边左乘 $\psi^*$ 积分得：
+  \[
+    \av{\hat{p}\hat{x}} = -\ii\hbar\bigl(1 - \alpha^2\av{x^2}\bigr) = -\ii\hbar\left(1 - \frac{1}{2}\right) = -\frac{\ii\hbar}{2}.
+  \]
+\end{itemize}
+（\textit{别怀疑自己算错了！} $\av{\hat{x}\hat{p}}$ 和 $\av{\hat{p}\hat{x}}$ 之所以都是纯虚数，是因为单个乘积 $\hat{x}\hat{p}$ 不是厄米算符！）
+\end{exambox}
+
+\begin{exambox}[2018 Q5 \textperiodcentered\ 势阶与全反射]
+\enhead For the potential step $U(x) = 0$ at $x < 0$ and $U(x) = U_0 > 0$ at $x \ge 0$, particles of mass $m$ and energy $0 < E < U_0$ arrive from the left. Let $\psi_{\mathrm{L}}(x) = A\ee^{\ii kx} + B\ee^{-\ii kx}$ ($x<0$) and $\psi_{\mathrm{R}}(x) = C\ee^{-\kappa x}$ ($x\ge 0$), where $k = \sqrt{2mE}/\hbar$ and $\kappa = \sqrt{2m(U_0-E)}/\hbar$. \tagq{a} Interpret the physical meaning of each term. \tagq{b} Use the boundary conditions at $x=0$ to find $B/A$ and $C/A$. \tagq{c} Find the reflection coefficient $R$ and transmission coefficient $T$.
+\begin{center}
+  \begin{tikzpicture}[scale=0.85]
+    \fill[bgwarm] (2.4,0) rectangle (4.8,2.1);
+    \draw[ink, line width=1.3pt] (0,0) -- (2.4,0) -- (2.4,2.1) -- (4.8,2.1);
+    \draw[axisstyle] (0,0) -- (5.1,0) node[right, font=\footnotesize, text=ink] {$x$};
+    \draw[slate!65, dashed] (0,1.2) -- (4.8,1.2);
+    \draw[vecarrow, tealaccent] (0.5,1.45) -- (1.85,1.45) node[midway, above, font=\scriptsize, text=tealaccent] {入射粒子 ($E$)};
+    \node[below, font=\footnotesize, text=ink] at (2.4,0) {$0$};
+    \node[left, font=\footnotesize, text=slate] at (0,1.2) {$E$};
+    \node[above, font=\footnotesize, text=ink] at (4.3,2.1) {$U_0$};
+    \node[font=\scriptsize, text=amber!90!black] at (3.6,0.55) {$0 < E < U_0$};
+  \end{tikzpicture}
+\end{center}
+\cnhead 质量为 $m$、能量为 $0 < E < U_0$ 的粒子从左侧射向原点处的势阶（左势为零，右势为 $U_0$），两侧定态波函数与参数如上。\tagq{a} 解释波函数中各项的物理意义。\tagq{b} 利用 $x=0$ 处的边界条件求振幅比 $B/A$ 与 $C/A$。\tagq{c} 求反射系数 $R$ 与透射系数 $T$。
+\cuehead 看到 \textit{“potential step ... $0 < E < U_0$”} 和波函数已经帮你写好了！直接触发 \S\,\ref{sec:24.4} 情形二模板：在 $x=0$ 处列两条连续方程 $A+B=C$ 与 $\ii k(A-B) = -\kappa C$，加减消元秒解 $B/A, C/A$；然后记住\textbf{衰减波 $C\ee^{-\kappa x}$ 概率流 $J_{\mathrm{T}}=0$}，立刻得 $R=1, T=0$！
+\anshead
+\tagq{a} 补上定态含时因子 $\ee^{-\ii Et/\hbar}$ 后看每一项的传播方向：
+\begin{itemize}
+  \item $A\ee^{\ii kx}$（完整为 $A\ee^{\ii(kx-\omega t)}$）：从左侧向右（$+x$ 方向）射向势阶的\textbf{入射波}；
+  \item $B\ee^{-\ii kx}$（完整为 $B\ee^{\ii(-kx-\omega t)}$）：在势阶处向左（$-x$ 方向）弹回的\textbf{反射波}；
+  \item $C\ee^{-\kappa x}$：渗入经典禁区 $x > 0$ 的指数衰减\textbf{倏逝波}（另一数学解 $\ee^{+\kappa x}$ 在 $x\to+\infty$ 处发散，已被有限性条件舍去）。
+\end{itemize}
+
+\tagq{b} 因为势阶高度 $U_0$ 有限，在交界点 $x = 0$ 处波函数与一阶导数都必须连续（利用 $\ee^0 = 1$）：
+\[
+  \begin{cases}
+    \psi_{\mathrm{L}}(0) = \psi_{\mathrm{R}}(0) \implies A + B = C, \\[4pt]
+    \psi_{\mathrm{L}}'(0) = \psi_{\mathrm{R}}'(0) \implies \ii k(A - B) = -\kappa C.
+  \end{cases}
+\]
+把第二式两边除以 $\ii k$（利用 $\dfrac{-1}{\ii} = +\ii$）：
+\[
+  A - B = \frac{\ii\kappa}{k}C.
+\]
+两式相加消去 $B$：
+\[
+  2A = \left(1 + \frac{\ii\kappa}{k}\right)C = \frac{k + \ii\kappa}{k}C
+  \implies \frac{C}{A} = \frac{2k}{k + \ii\kappa}.
+\]
+两式相减消去 $A$：
+\[
+  2B = \left(1 - \frac{\ii\kappa}{k}\right)C = \frac{k - \ii\kappa}{k}C
+  \implies \frac{B}{A} = \frac{k - \ii\kappa}{2k}\cdot\frac{C}{A} = \frac{k - \ii\kappa}{k + \ii\kappa}.
+\]
+
+\tagq{c} 计算三股概率流密度（$J = \frac{\hbar}{2\ii m}(\psi^*\psi' - \psi\psi^{*\prime})$）：
+\begin{itemize}
+  \item 入射流 $J_{\mathrm{I}} = \dfrac{\hbar k}{m}\abs{A}^2$，反射流 $J_{\mathrm{R}} = -\dfrac{\hbar k}{m}\abs{B}^2$；
+  \item 右侧禁区里的透射流：由 $\psi_{\mathrm{R}} = C\ee^{-\kappa x}$ 得 $\psi_{\mathrm{R}}' = -\kappa\psi_{\mathrm{R}}$、$\psi_{\mathrm{R}}^{*\prime} = -\kappa\psi_{\mathrm{R}}^*$，代入得
+  \begin{align*}
+    J_{\mathrm{T}}
+    &= \frac{\hbar}{2\ii m}\bigl(\psi_{\mathrm{R}}^*(-\kappa\psi_{\mathrm{R}}) - \psi_{\mathrm{R}}(-\kappa\psi_{\mathrm{R}}^*)\bigr) \\
+    &= \frac{\hbar}{2\ii m}\bigl(-\kappa\abs{\psi_{\mathrm{R}}}^2 + \kappa\abs{\psi_{\mathrm{R}}}^2\bigr) = 0.
+  \end{align*}
+\end{itemize}
+因此反射系数与透射系数分别为：
+\begin{gather*}
+  R = \frac{\abs{J_{\mathrm{R}}}}{\abs{J_{\mathrm{I}}}} = \left|\frac{B}{A}\right|^2
+    = \frac{\abs{k - \ii\kappa}^2}{\abs{k + \ii\kappa}^2}
+    = \frac{k^2 + \kappa^2}{k^2 + \kappa^2} = 1, \\
+  T = \frac{\abs{J_{\mathrm{T}}}}{\abs{J_{\mathrm{I}}}} = 0.
+\end{gather*}
+粒子发生 $100\%$ 全反射（$R+T=1$），但在 $x>0$ 处存在非零的指数渗透尾巴（概率穿透深度 $\Delta x \sim \frac{1}{2\kappa}$）。
+\end{exambox}
+
+\begin{exambox}[2019 Q5 \textperiodcentered\ 对称无限深势阱（小心奇偶反号陷阱！）]
+\enhead An electron of mass $m$ is confined by $U(x) = 0$ for $\abs{x} \le a/2$ and $+\infty$ outside, where $a > 0$. \tagq{a} Write the stationary Schr\"{o}dinger equation. \tagq{b} For $\psi(x) = A\ee^{\ii kx} + B\ee^{-\ii kx}$ inside and zero outside ($k>0,\,A>0$), use the boundary conditions to determine $k$. \tagq{c} Find the allowed energies. \tagq{d} Normalize the wave function to obtain $A$ and $B$.
+\cnhead 质量为 $m$ 的电子被限制在关于原点对称、宽度为 $a$ 的一维无限深势阱（$\abs{x}\le a/2$ 内势能为零，阱外为 $+\infty$）内。\tagq{a} 写出定态薛定谔方程。\tagq{b} 阱内取 $\psi(x) = A\ee^{\ii kx} + B\ee^{-\ii kx}$（$k>0,\,A>0$，注：原卷第二个指数误印为 $-\ii ka$），用边界条件确定 $k$。\tagq{c} 求能级。\tagq{d} 归一化求出系数 $A$ 与 $B$。
+\cuehead 看到 \textit{“$\abs{x} \le a/2$”} 和 \textit{“$\psi(x) = A\ee^{\ii kx} + B\ee^{-\ii kx}$”} $\to$ 警报拉响！这是 \S\,\ref{sec:24.3} 专门提醒过的\textbf{对称势阱复指数陷阱题}！把 $x = \pm a/2$ 代入归零方程，算出 $B/A = -\ee^{\ii ka}$ 时\textbf{死死盯住那个负号}，求出 $B = (-1)^{n+1}A$ 后，一定要拿 $n=1$ 代回去检验 $\psi_1(\pm a/2)$ 是否等于 $0$！
+\anshead
+\tagq{a} 在阱内 $-a/2 < x < a/2$ 中 $U(x)=0$，定态薛定谔方程为
+\[
+  -\frac{\hbar^2}{2m}\dv{^2\psi(x)}{x^2} = E\psi(x),
+\]
+阱外 $\psi(x) = 0$，边界条件为 $\psi(-a/2) = 0$ 与 $\psi(a/2) = 0$。
+
+\tagq{b} 把 $\psi(x) = A\ee^{\ii kx} + B\ee^{-\ii kx}$ 分别代入左右两堵墙的边界条件：
+\begin{align*}
+  \psi\!\left(\frac{a}{2}\right) = 0 &\implies A\ee^{\ii ka/2} + B\ee^{-\ii ka/2} = 0
+  \implies \frac{B}{A} = -\frac{\ee^{\ii ka/2}}{\ee^{-\ii ka/2}} = -\ee^{\ii ka}, \\
+  \psi\!\left(-\frac{a}{2}\right) = 0 &\implies A\ee^{-\ii ka/2} + B\ee^{\ii ka/2} = 0
+  \implies \frac{B}{A} = -\frac{\ee^{-\ii ka/2}}{\ee^{\ii ka/2}} = -\ee^{-\ii ka}.
+\end{align*}
+两式算出的 $B/A$ 必须相等，故
+\[
+  -\ee^{\ii ka} = -\ee^{-\ii ka}
+  \iff \ee^{\ii ka} - \ee^{-\ii ka} = 0
+  \iff 2\ii\sin(ka) = 0
+  \iff \sin(ka) = 0.
+\]
+题目限定 $k > 0$，所以 $ka$ 只能取 $\pi$ 的正整数倍：
+\[
+  k_n a = n\pi \implies k_n = \frac{n\pi}{a} \qquad (n = 1, 2, 3, \dots).
+\]
+
+\tagq{c} 把 $\psi_n''(x) = -k_n^2\psi_n(x)$ 代回定态方程 $-\frac{\hbar^2}{2m}\psi_n'' = E_n\psi_n$，得允许能级：
+\[
+  E_n = \frac{\hbar^2 k_n^2}{2m} = \frac{n^2\pi^2\hbar^2}{2ma^2} \qquad (n = 1, 2, 3, \dots).
+\]
+
+\tagq{d} \textbf{最关键一步}：把 $k_n a = n\pi$ 代回 $B/A = -\ee^{\ii k_n a}$（利用欧拉公式 $\ee^{\ii n\pi} = \cos(n\pi) = (-1)^n$）：
+\[
+  \frac{B}{A} = -\ee^{\ii n\pi} = -(-1)^n = (-1)^{n+1}
+  \implies B = (-1)^{n+1}A.
+\]
+\textit{立刻用 $n=1$ 验算一下}：$n=1$ 时 $(-1)^{1+1} = +1$，得 $B = +A$，波函数为 $\psi_1(x) = A(\ee^{\ii\pi x/a} + \ee^{-\ii\pi x/a}) = 2A\cos(\pi x/a)$，代入边界 $x = \pm a/2$ 得 $\cos(\pm\pi/2) = 0$，完全正确！而 $n=2$ 时 $B = -A$，波函数为 $2\ii A\sin(2\pi x/a)$，边界处 $\sin(\pm\pi)=0$，也完全正确！
+
+下面算归一化积分（注意 $A>0$ 且 $B = (-1)^{n+1}A$ 是实数）：
+\begin{align*}
+  \abs{\psi_n(x)}^2
+  &= \bigl(A\ee^{-\ii k_n x} + B\ee^{\ii k_n x}\bigr)\bigl(A\ee^{\ii k_n x} + B\ee^{-\ii k_n x}\bigr) \\
+  &= A^2 + B^2 + AB\bigl(\ee^{2\ii k_n x} + \ee^{-2\ii k_n x}\bigr)
+   = 2A^2 + 2(-1)^{n+1}A^2\cos\!\left(\frac{2n\pi x}{a}\right).
+\end{align*}
+在 $[-a/2, a/2]$ 上积分：
+\begin{align*}
+  1 = \int_{-a/2}^{a/2}\abs{\psi_n(x)}^2\dd x
+  &= 2A^2\cdot a + 2(-1)^{n+1}A^2\left[\frac{a}{2n\pi}\sin\!\left(\frac{2n\pi x}{a}\right)\right]_{-a/2}^{a/2} \\
+  &= 2aA^2 + 2(-1)^{n+1}A^2\cdot\frac{a}{2n\pi}\bigl[\sin(n\pi) - \sin(-n\pi)\bigr]
+   = 2aA^2 + 0 = 2aA^2.
+\end{align*}
+因为题目给定 $A > 0$，解得：
+\[
+  A = \frac{1}{\sqrt{2a}},
+  \qquad
+  B = \frac{(-1)^{n+1}}{\sqrt{2a}}.
+\]
+（\textit{往年原解勘误}：往年参考解答漏了 $B/A = -\ee^{\ii ka}$ 里的负号而误写成 $B = (-1)^n A$，那样 $n=1$ 时会变成 $\sin(\pi x/a)$，在边界 $\pm a/2$ 竟然不等于 $0$！请务必记住“拿 $n=1$ 代边界验算”这一绝招！）
+\end{exambox}
+
+\begin{exambox}[2019 Q6 \textperiodcentered\ 谐振子基态零点能与不确定关系]
+\enhead A 1D harmonic oscillator has Hamiltonian $\hat{H} = \hat{p}^2/(2m) + \frac{1}{2}m\omega^2 x^2$, $\hat{p} = -\ii\hbar\dv{}{x}$, and normalized ground state $\psi_0(x) = (\alpha/\sqrt{\pi})^{1/2}\ee^{-\alpha^2 x^2/2}$, where $\alpha = \sqrt{m\omega/\hbar}$. \tagq{a} Find $\av{x}$ and $\av{p}$. \tagq{b} Find $\Delta x$ and $\Delta p$ using $(\Delta A)^2 = \av{A^2} - \av{A}^2$, and verify the Heisenberg uncertainty principle. \tagq{c} Find the mean kinetic energy $\av{T}$ and mean potential energy $\av{V}$. Explain why they are nonzero and compare their magnitudes.
+\cnhead 一维谐振子的哈密顿量、动量算符与归一化基态波函数如上。\tagq{a} 求位置与动量的平均值 $\av{x},\av{p}$。\tagq{b} 利用 $(\Delta A)^2 = \av{A^2}-\av{A}^2$ 求 $\Delta x,\Delta p$ 并验证海森堡不确定关系。\tagq{c} 求平均动能 $\av{T}$ 与平均势能 $\av{V}$，解释二者为何非零并比较其大小。
+\cuehead 看到 \textit{“normalized ground state $\psi_0$ ... verify the Heisenberg uncertainty principle ... Explain why they are nonzero”} $\to$ 完全对应 \S\,\ref{sec:24.5} 第二招！(a) 奇偶对称直接出 $0$；(b) 二阶高斯积分算 $\av{x^2}$，分部积分 $\av{p^2} = \hbar^2\int\abs{\psi_0'}^2\dd x$ 算 $\av{p^2}$，乘起来正好等于 $\hbar/2$；(c) 算出 $\av{T} = \av{V} = \frac{1}{4}\hbar\omega$，用“海森堡不确定关系禁止同时 $x=0, p=0$”一针见血作答！
+\anshead
+\tagq{a} 概率密度 $\abs{\psi_0(x)}^2 = \dfrac{\alpha}{\sqrt{\pi}}\ee^{-\alpha^2 x^2}$ 是偶函数，所以 $x\abs{\psi_0(x)}^2$ 是奇函数，在对称区间上积分为零：
+\[
+  \av{x} = \frac{\alpha}{\sqrt{\pi}}\int_{-\infty}^{+\infty}x\,\ee^{-\alpha^2 x^2}\dd x = 0.
+\]
+又由 $\psi_0'(x) = -\alpha^2 x\,\psi_0(x)$，代入 $\av{p}$：
+\[
+  \av{p} = \int_{-\infty}^{+\infty}\psi_0^*(x)\left(-\ii\hbar\dv{\psi_0}{x}\right)\dd x
+  = \ii\hbar\alpha^2\int_{-\infty}^{+\infty}x\abs{\psi_0(x)}^2\dd x = 0.
+\]
+
+\tagq{b} 先用二阶高斯积分 $\int_{-\infty}^{+\infty}x^2\ee^{-\alpha^2 x^2}\dd x = \dfrac{\sqrt{\pi}}{2\alpha^3}$ 算出 $\av{x^2}$：
+\[
+  \av{x^2} = \frac{\alpha}{\sqrt{\pi}}\int_{-\infty}^{+\infty}x^2\ee^{-\alpha^2 x^2}\dd x
+  = \frac{\alpha}{\sqrt{\pi}}\cdot\frac{\sqrt{\pi}}{2\alpha^3} = \frac{1}{2\alpha^2}.
+\]
+再算 $\av{p^2}$：用分部积分技巧（2008 Q2 证过的 $\av{p^2} = \hbar^2\int_{-\infty}^{+\infty}\abs{\psi_0'(x)}^2\dd x$，或者直接代入 $\psi_0'' = (\alpha^4 x^2 - \alpha^2)\psi_0$ 也一样简单！），代入 $\psi_0' = -\alpha^2 x\,\psi_0$：
+\begin{align*}
+  \av{p^2} &= \hbar^2\int_{-\infty}^{+\infty}\abs{-\alpha^2 x\,\psi_0(x)}^2\dd x
+            = \hbar^2\alpha^4\int_{-\infty}^{+\infty}x^2\abs{\psi_0(x)}^2\dd x \\
+           &= \hbar^2\alpha^4\av{x^2}
+            = \hbar^2\alpha^4\cdot\frac{1}{2\alpha^2} = \frac{1}{2}\hbar^2\alpha^2.
+\end{align*}
+因为 $\av{x} = \av{p} = 0$，所以标准差为：
+\[
+  \Delta x = \sqrt{\av{x^2} - 0} = \frac{1}{\sqrt{2}\,\alpha} = \sqrt{\frac{\hbar}{2m\omega}},
+  \qquad
+  \Delta p = \sqrt{\av{p^2} - 0} = \frac{\hbar\alpha}{\sqrt{2}} = \sqrt{\frac{m\hbar\omega}{2}}.
+\]
+验证海森堡不确定关系：
+\[
+  \Delta x\,\Delta p = \frac{1}{\sqrt{2}\,\alpha}\cdot\frac{\hbar\alpha}{\sqrt{2}} = \frac{\hbar}{2},
+\]
+不仅满足 $\Delta x\,\Delta p \ge \dfrac{\hbar}{2}$，而且\textbf{恰好取到等号（最小不确定度态）}！
+
+\tagq{c} 把 $\av{p^2}$、$\av{x^2}$ 以及 $\alpha^2 = m\omega/\hbar$ 分别代入平均动能与平均势能：
+\[
+  \av{T} = \frac{\av{p^2}}{2m} = \frac{\hbar^2\alpha^2}{4m} = \frac{\hbar^2(m\omega/\hbar)}{4m} = \frac{1}{4}\hbar\omega,
+\]
+\[
+  \av{V} = \frac{1}{2}m\omega^2\av{x^2} = \frac{1}{2}m\omega^2\cdot\frac{1}{2\alpha^2} = \frac{m\omega^2}{4(m\omega/\hbar)} = \frac{1}{4}\hbar\omega.
+\]
+\textbf{大小比较与物理解释}：平均动能与平均势能\textbf{严格相等}（$\av{T} = \av{V} = \dfrac{1}{4}\hbar\omega$），各占基态零点能 $E_0 = \dfrac{1}{2}\hbar\omega$ 的一半。它们之所以不能为零，是因为海森堡不确定关系 $\Delta x\,\Delta p \ge \hbar/2$ 禁止粒子像经典小球那样同时停死在 $x=0$ 且 $p=0$ 的状态：如果把粒子死死压在中心附近减小势能（$\Delta x \to 0$），动量涨落 $\Delta p$ 会剧烈飙升导致动能爆炸；反之放宽 $\Delta x$ 降低动能，势能又会暴涨。两者折中妥协的结果，就是必须保留不可消除的零点振动能量！
+\end{exambox}
+
+\begin{exambox}[2020 Q5 \textperiodcentered\ 两定态干涉振荡（本章压轴大题保姆级通关！）]
+\enhead A particle of mass $m$ is in a 1D infinite square well with $U(x) = 0$ for $0 < x < a$ and $+\infty$ elsewhere. Let $u_j(x) = \sqrt{2/a}\sin(k_j x)$, $k_j = j\pi/a$, and $\omega_j = \hbar k_j^2/(2m)$ for $j = 1, 2$. The normalized wave function is $\Psi(x,t) = \frac{3}{5}u_1(x)\ee^{-\ii\omega_1 t} + A u_2(x)\ee^{-\ii\omega_2 t}$ inside $(0,a)$ and zero elsewhere. \tagq{a} Verify that $\Psi(x,t)$ satisfies the time-dependent Schr\"{o}dinger equation and boundary conditions. \tagq{b} Find $A$. \tagq{c} Find the probability density $\rho(x,t)$. \tagq{d} Find the expectation value $\av{x}(t)$.
+\cnhead 质量为 $m$ 的粒子处在 $(0,a)$ 内势能为零的一维无限深势阱中，其归一化波函数为上述前两个定态的线性叠加，阱外为零。\tagq{a} 验证该波函数满足含时薛定谔方程及边界条件。\tagq{b} 求系数 $A$。\tagq{c} 求概率密度 $\rho(x,t)$。\tagq{d} 求位置平均值 $\av{x}(t)$ 随时间的变化规律。
+\cuehead 看到 \textit{“$\Psi(x,t) = \frac{3}{5}u_1(x)\ee^{-\ii\omega_1 t} + A u_2(x)\ee^{-\ii\omega_2 t}$”} 和 \textit{“Find $\av{x}(t)$”} $\to$ 瞬间识别为 \S\,\ref{sec:24.2} 剧透过的\textbf{双定态拍频振荡大题}！四个小问环环相扣：(a) 分别验证两项满足 TDSE 再用线性叠加，再检查 $x=0,a$ 处归零；(b) 正交归一得 $\left(\frac{3}{5}\right)^2 + \abs{A}^2 = 1 \implies \abs{A} = \frac{4}{5}$（别忘了可以带任意相位 $\ee^{\ii\delta}$！）；(c) 展开 $\Psi^*\Psi$ 时\textbf{千万别漏掉交叉项里的系数 $2$}；(d) 交叉积分 $\int_0^a x\sin(\pi x/a)\sin(2\pi x/a)\dd x$ 用“积化和差 $+$ 一次分部积分”稳稳拿下！
+\anshead
+\tagq{a} 在阱内 $(0,a)$ 中 $U(x)=0$，含时薛定谔方程为 $\ii\hbar\pdv{\Psi}{t} = -\dfrac{\hbar^2}{2m}\pdv{^2\Psi}{x^2}$。对单个分量 $\Psi_j(x,t) = u_j(x)\ee^{-\ii\omega_j t}$（$j=1,2$）分别算等式两边：
+\begin{itemize}
+  \item 左边：$\displaystyle \ii\hbar\pdv{\Psi_j}{t} = \ii\hbar(-\ii\omega_j)\Psi_j = \hbar\omega_j\Psi_j = \frac{\hbar^2 k_j^2}{2m}\Psi_j$；
+  \item 右边：$\displaystyle -\frac{\hbar^2}{2m}\pdv{^2\Psi_j}{x^2} = -\frac{\hbar^2}{2m}\bigl(-k_j^2\bigr)\Psi_j = \frac{\hbar^2 k_j^2}{2m}\Psi_j$。
+\end{itemize}
+左右严格相等，说明 $\Psi_1$ 和 $\Psi_2$ 各自满足含时薛定谔方程。因为含时薛定谔方程是线性的，它们的线性组合 $\Psi(x,t) = \frac{3}{5}\Psi_1 + A\Psi_2$ 也一定满足该方程！\\
+再检查边界条件：对 $j=1,2$，$u_j(0) = \sqrt{\frac{2}{a}}\sin 0 = 0$，$u_j(a) = \sqrt{\frac{2}{a}}\sin(j\pi) = 0$，因此对一切时刻 $t$ 均有 $\Psi(0,t) = \Psi(a,t) = 0$，与阱外 $\Psi \equiv 0$ 连续衔接。
+
+\tagq{b} 因为一维无限深势阱本征函数正交归一（$\int_0^a u_i(x)u_j(x)\dd x = \delta_{ij}$），归一化条件展开后交叉项积分为零，直接得：
+\[
+  1 = \int_0^a \abs{\Psi(x,t)}^2\dd x
+  = \left(\frac{3}{5}\right)^2\cdot 1 + \abs{A}^2\cdot 1
+  \implies \abs{A}^2 = 1 - \frac{9}{25} = \frac{16}{25}
+  \implies \abs{A} = \frac{4}{5}.
+\]
+一般地，$A$ 可以带任意实常数相位 $\delta$：$A = \dfrac{4}{5}\ee^{\ii\delta}$（如果取正实数即 $\delta = 0$，则 $A = \dfrac{4}{5}$）。
+
+\tagq{c} 把 $A = \dfrac{4}{5}\ee^{\ii\delta}$ 代入，为书写清晰，记时间相位差 $D(t) \equiv (\omega_2 - \omega_1)t - \delta$（其中玻尔拍频 $\omega_2 - \omega_1 = \dfrac{\hbar(4-1)\pi^2}{2ma^2} = \dfrac{3\pi^2\hbar}{2ma^2}$）。因为 $u_1(x), u_2(x)$ 都是实函数，老老实实把 $\Psi^*\Psi$ 乘开（\textbf{一共四项，别漏交叉项！}）：
+\begin{align*}
+  \rho(x,t) &= \Psi^*(x,t)\Psi(x,t) \\
+  &= \left(\frac{3}{5}u_1\ee^{+\ii\omega_1 t} + \frac{4}{5}\ee^{-\ii\delta}u_2\ee^{+\ii\omega_2 t}\right)
+     \left(\frac{3}{5}u_1\ee^{-\ii\omega_1 t} + \frac{4}{5}\ee^{+\ii\delta}u_2\ee^{-\ii\omega_2 t}\right) \\
+  &= \frac{9}{25}u_1^2(x) + \frac{16}{25}u_2^2(x)
+     + \frac{12}{25}u_1(x)u_2(x)\Bigl(\ee^{-\ii[(\omega_2-\omega_1)t-\delta]}
+     + \ee^{+\ii[(\omega_2-\omega_1)t-\delta]}\Bigr).
+\end{align*}
+利用欧拉公式 $\ee^{-\ii D} + \ee^{+\ii D} = 2\cos D$（\textbf{看清这里乘以 $2$：$\frac{12}{25}\times 2 = \frac{24}{25}$！}）：
+\[
+  \rho(x,t) = \frac{9}{25}u_1^2(x) + \frac{16}{25}u_2^2(x)
+  + \frac{24}{25}u_1(x)u_2(x)\cos\Bigl((\omega_2 - \omega_1)t - \delta\Bigr).
+\]
+
+\tagq{d} 把 $\rho(x,t)$ 代入 $\av{x}(t) = \int_0^a x\,\rho(x,t)\dd x$，拆成三个积分：
+\[
+  \av{x}(t) = \frac{9}{25}\int_0^a x u_1^2(x)\dd x
+  + \frac{16}{25}\int_0^a x u_2^2(x)\dd x
+  + \frac{24}{25}\cos D(t)\int_0^a x u_1(x)u_2(x)\dd x.
+\]
+前两个积分在例\,24.2 里早已算过（对称性直接看出）：$\int_0^a x u_1^2\dd x = \int_0^a x u_2^2\dd x = \dfrac{a}{2}$！所以前两项合起来就是 $\left(\frac{9}{25} + \frac{16}{25}\right)\frac{a}{2} = \dfrac{a}{2}$。
+
+下面\textbf{一步不跳地手算}最关键的第三个积分 $x_{12} \equiv \int_0^a x u_1(x)u_2(x)\dd x$：
+\begin{enumerate}
+  \item \textbf{第一步：代入 $u_1, u_2$ 并用高中“积化和差”公式} $\sin\alpha\sin\beta = \dfrac{1}{2}\bigl[\cos(\alpha-\beta) - \cos(\alpha+\beta)\bigr]$（令 $\alpha = \frac{\pi x}{a},\,\beta = \frac{2\pi x}{a}$，注意 $\cos(-\theta) = \cos\theta$）：
+  \begin{align*}
+    x_{12}
+    &= \frac{2}{a}\int_0^a x\sin\!\left(\frac{\pi x}{a}\right)\sin\!\left(\frac{2\pi x}{a}\right)\dd x \\
+    &= \frac{2}{a}\cdot\frac{1}{2}\int_0^a x\left[\cos\!\left(\frac{\pi x}{a}\right) - \cos\!\left(\frac{3\pi x}{a}\right)\right]\dd x \\
+    &= \frac{1}{a}\int_0^a x\cos\!\left(\frac{\pi x}{a}\right)\dd x
+       - \frac{1}{a}\int_0^a x\cos\!\left(\frac{3\pi x}{a}\right)\dd x.
+  \end{align*}
+  \item \textbf{第二步：用一次分部积分算出通用公式} $J_m \equiv \int_0^a x\cos\!\left(\frac{m\pi x}{a}\right)\dd x$（令 $u=x,\;\dd v = \cos\!\left(\frac{m\pi x}{a}\right)\dd x \implies v = \frac{a}{m\pi}\sin\!\left(\frac{m\pi x}{a}\right)$）：
+  \begin{align*}
+    J_m
+    &= \left[x\cdot\frac{a}{m\pi}\sin\!\left(\frac{m\pi x}{a}\right)\right]_0^a
+       - \frac{a}{m\pi}\int_0^a \sin\!\left(\frac{m\pi x}{a}\right)\dd x \\
+    &= (0 - 0) - \frac{a}{m\pi}\left[-\frac{a}{m\pi}\cos\!\left(\frac{m\pi x}{a}\right)\right]_0^a \\
+    &= \frac{a^2}{m^2\pi^2}\bigl[\cos(m\pi) - \cos 0\bigr]
+     = \frac{a^2}{m^2\pi^2}\bigl[(-1)^m - 1\bigr].
+  \end{align*}
+  \item \textbf{第三步：分别代入 $m=1$ 和 $m=3$}（都是奇数，所以 $(-1)^m - 1 = -1 - 1 = -2$！）：
+  \[
+    J_1 = -\frac{2a^2}{\pi^2},
+    \qquad
+    J_3 = -\frac{2a^2}{9\pi^2}.
+  \]
+  相减再除以 $a$，立刻得到 $x_{12}$：
+  \[
+    x_{12} = \frac{1}{a}(J_1 - J_3)
+    = \frac{1}{a}\left(-\frac{2a^2}{\pi^2} - \left(-\frac{2a^2}{9\pi^2}\right)\right)
+    = \left(-2 + \frac{2}{9}\right)\frac{a}{\pi^2}
+    = -\frac{16a}{9\pi^2}.
+  \]
+\end{enumerate}
+最后把 $x_{12} = -\dfrac{16a}{9\pi^2}$ 代回 $\av{x}(t)$ 并约分（$\dfrac{24}{25}\times\dfrac{16}{9} = \dfrac{8\times 16}{25\times 3} = \dfrac{128}{75}$）：
+\[
+  \av{x}(t) = \frac{a}{2} + \frac{24}{25}\left(-\frac{16a}{9\pi^2}\right)\cos D(t)
+  = \frac{a}{2} - \frac{128a}{75\pi^2}\cos\!\Bigl((\omega_2 - \omega_1)t - \delta\Bigr).
+\]
+（\textit{往年原卷参考解勘误预警}：原答案不仅默认 $\delta = 0$，还在第 (c) 问合并 $\ee^{\ii D} + \ee^{-\ii D} = 2\cos D$ 时漏掉了因子 $2$，导致最终振幅算小了一半，误写成 $\frac{64a}{75\pi^2}$！考场上记住 $2\operatorname{Re}(c_1^*c_2)$ 里的“$2$”就能稳拿满分！）
+\end{exambox}
+
+% ============================================================================
+\section{本章 3 分钟复习清单（必背公式 + 考前五大题型口诀）}
+\label{sec:24.9}
+% ============================================================================
+
+考前最后 3 分钟，只看这一节就够了！先扫一眼表\,\ref{tab:24-summary}\,核对全部核心公式，再默念一遍下面五大题型口诀和口袋积分卡，第 24 章妥妥稳拿高分！
+
+\begin{table}[htbp]
+  \centering
+  \caption{第 24 章核心模型与必背公式 3 分钟速查表}
+  \label{tab:24-summary}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.34}
+  \begin{tabularx}{\linewidth}{@{} l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    \textbf{模型 / 专题} & \textbf{必背公式} & \textbf{一句话提醒与避坑点} \\
+    \midrule
+    \textbf{概率密度与概率流} &
+    $\rho = \abs{\Psi}^2$；$\pdv{\rho}{t}+\pdv{J}{x}=0$；\newline
+    $J = \dfrac{\hbar}{2\ii m}\bigl(\Psi^*\pdv{\Psi}{x}-\Psi\pdv{\Psi^*}{x}\bigr)$ &
+    有限势下 $\psi,\psi'$ 均连续；硬墙 $\psi=0$ 而 $\psi'$ 可折尖角；平面波 $J=v\abs{A}^2$；\textbf{实函数与衰减波均 $J=0$} \\
+    \textbf{薛定谔方程} &
+    $\ii\hbar\pdv{\Psi}{t}=\hat{H}\Psi$；$\hat{H}\psi_n=E_n\psi_n$；\newline
+    $\Psi(x,t)=\sum c_n\psi_n(x)\ee^{-\ii E_n t/\hbar}$ &
+    单定态热力图静止；两定态叠加干涉项以 $\omega_{21}=(E_2-E_1)/\hbar$ 振荡（2020 Q5 别漏因子 $2$！） \\
+    \textbf{无限深阱 $[0,a]$} &
+    $\psi_n=\sqrt{\frac{2}{a}}\sin\!\left(\frac{n\pi x}{a}\right)$，$E_n=\dfrac{n^2\pi^2\hbar^2}{2ma^2}$ ($n\ge 1$) &
+    $\av{x}=a/2$，$\av{T}=\frac{\hbar^2}{2m}\int\abs{\psi'}^2\dd x$；$1\,\mathrm{nm}$ 电子 $E_1=0.376\,\mathrm{eV}$ \\
+    \textbf{对称阱 $[-a/2,a/2]$} &
+    奇 $n$：$\sqrt{\frac{2}{a}}\cos\!\left(\frac{n\pi x}{a}\right)$；偶 $n$：$\sqrt{\frac{2}{a}}\sin\!\left(\frac{n\pi x}{a}\right)$ &
+    复指数解 $B=(-1)^{n+1}A$；\textbf{奇 $n$ 是偶函数 $\cos$，偶 $n$ 是奇函数 $\sin$}（2019 Q5 拿 $n=1$ 验边界！） \\
+    \textbf{周期边界 / 圆环} &
+    $k_n=\dfrac{2\pi n}{l}$，$E_n=\dfrac{2\pi^2\hbar^2 n^2}{ml^2}$，$\psi_n=\dfrac{1}{\sqrt{l}}\ee^{\ii k_n x}$ ($n\in\mathbb{Z}$) &
+    能量比势阱\textbf{多因子 $4$}；$n=0$ 非简并 ($E_0=0$)，$\abs{n}\ge 1$ 二重简并；$\hat{p},\hat{H}$ 共同本征态 \\
+    \textbf{有限深对称阱} &
+    偶：$\xi\tan\xi=\eta$；奇：$-\xi\cot\xi=\eta$；\newline
+    $\xi^2+\eta^2=\dfrac{mU_0 a^2}{2\hbar^2}\equiv R^2$ &
+    任意浅阱至少 $1$ 个偶束缚态；波漏进墙里，能级低于无限深阱 \\
+    \textbf{势阶 $U_0\theta(x)$} &
+    $E>U_0$：$R=\left(\frac{k_1-k_2}{k_1+k_2}\right)^2$，$T=\frac{4k_1 k_2}{(k_1+k_2)^2}$；\newline
+    $E<U_0$：$\frac{B}{A}=\frac{k-\ii\kappa}{k+\ii\kappa}$，$\frac{C}{A}=\frac{2k}{k+\ii\kappa}$，$R=1,T=0$ &
+    $E>U_0$ 透射必乘波数比 $k_2/k_1$；$E<U_0$ 全反射但有渗透 $\Delta x\sim\frac{1}{2\kappa}$（2018 Q5） \\
+    \textbf{方势垒隧穿} &
+    $T=\left[1+\dfrac{U_0^2\sinh^2(\kappa a)}{4E(U_0-E)}\right]^{-1} \approx \dfrac{16E(U_0-E)}{U_0^2}\ee^{-2\kappa a}$ &
+    $\kappa=\sqrt{2m(U_0-E)}/\hbar$；对墙宽 $a$ 极度指数敏感（STM 原子级分辨原理） \\
+    \textbf{一维简谐振子} &
+    $E_n=(n+\frac{1}{2})\hbar\omega$ ($n\ge 0$)，$\alpha=\sqrt{m\omega/\hbar}$；\newline
+    $\psi_0\propto\ee^{-\alpha^2 x^2/2}$，$\psi_1\propto \alpha x\,\ee^{-\alpha^2 x^2/2}$ &
+    $\av{T}=\av{V}=\frac{1}{2}E_n$；基态取等 $\Delta x\Delta p=\hbar/2$；半谐振子留奇态 $E_j^{(+)}=(2j+\frac{3}{2})\hbar\omega$、振幅 $\times\sqrt{2}$ \\
+    \textbf{形式理论与算符} &
+    $\hat{p}=-\ii\hbar\dv{}{x}$，$[\hat{x},\hat{p}]=\ii\hbar$；$\braket{\psi}{\hat{Q}\phi}=\braket{\hat{Q}\psi}{\phi}$；\newline
+    $\phi=\sum c_n\psi_n \implies P_n=\abs{c_n}^2,\;\av{Q}=\sum\abs{c_n}^2 q_n$ &
+    厄米算符本征值为实、异本征值本征态正交；$\Delta Q=\sqrt{\av{Q^2}-\av{Q}^2}$（叠加态零积分捷径！） \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{analogybox}[考前必看：第 24 章五大题型“条件反射”通关口诀]
+\begin{enumerate}
+  \item \textbf{见到“无限深阱 / 对称阱 / 圆环”}：先看边界是硬墙（$k_n = n\pi/a$）还是圆环（$k_n = 2\pi n/l$，能量多 $4$ 倍、允许 $n=0$）！对称阱 $[-a/2, a/2]$ 务必用 $n=1$ 回代检验奇偶符号！
+  \item \textbf{见到“势阶 / 势垒”}：交界点列 $\psi$ 连续、$\psi'$ 连续两个方程；算透射率 $T$ 先看左右势能相不相同（不同必乘 $k_2/k_1$），遇到右侧衰减波 $C\ee^{-\kappa x}$ 直接判 $J_{\mathrm{T}}=0 \implies T=0, R=1$！
+  \item \textbf{见到“谐振子”}：验证本征函数就老实求两次导数消掉 $x^2$；算归一化与 $\av{x^2}$ 直接套高斯积分；求最概然位置就对 $\abs{\psi}^2$ 求导找峰顶；看到 $x<0$ 变硬墙就“删偶留奇乘 $\sqrt{2}$”！
+  \item \textbf{见到“叠加态求系数、均值与不确定度”}：先把波函数写成正交归一特征态的线性组合 $\sum c_n\psi_n$，再也不用算积分——直接用 $\sum\abs{c_n}^2=1$ 求系数，用 $\sum\abs{c_n}^2 q_n$ 求均值，用 $\sqrt{\av{Q^2}-\av{Q}^2}$ 求不确定度！
+  \item \textbf{见到“两定态含时叠加求 $\rho(x,t)$ 与 $\av{x}(t)$”}：展开 $\Psi^*\Psi$ 牢记交叉项乘以 $2\cos[(\omega_2-\omega_1)t-\delta]$，交叉积分 $\int_0^a x u_1 u_2\dd x$ 用积化和差 $+$ 一次分部积分稳拿 $-\frac{16a}{9\pi^2}$！
+\end{enumerate}
+\end{analogybox}
+
+\begin{bridgebox}[考场常备 5 条救命积分口袋卡（设 $c > 0$）]
+\begin{gather*}
+  \int_{-\infty}^{+\infty}\ee^{-cx^2}\dd x = \sqrt{\frac{\pi}{c}},
+  \qquad
+  \int_{-\infty}^{+\infty}x^2\ee^{-cx^2}\dd x = \frac{1}{2c}\sqrt{\frac{\pi}{c}}, \\
+  \int_{-\infty}^{+\infty}x^4\ee^{-cx^2}\dd x = \frac{3}{4c^2}\sqrt{\frac{\pi}{c}},
+  \qquad
+  \int_{-\infty}^{+\infty}x^{2k+1}\ee^{-cx^2}\dd x = 0, \\
+  \int_0^a x\sin\!\left(\frac{\pi x}{a}\right)\sin\!\left(\frac{2\pi x}{a}\right)\dd x = -\frac{8a^2}{9\pi^2}
+  \;\Longrightarrow\;
+  \int_0^a x u_1 u_2\dd x = -\frac{16a}{9\pi^2}.
+\end{gather*}
+\end{bridgebox}

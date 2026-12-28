@@ -1,0 +1,1465 @@
+% ============================================================================
+% 第 23 章 物质的波动性质 (Wave-like Properties of Matter)
+% 零基础通俗精讲版（26秋）
+% ============================================================================
+
+\chapterbanner{物质的波动性质}{Wave-like Properties of Matter}
+  {上一章我们刚被“光这种波竟然像一粒粒小球一样蹦出来”震惊到；这一章物理学家反手开了个更大的脑洞：“既然波能当粒子用，那电子、质子、中子这些实打实的粒子，会不会反过来也是波？”掌握德布罗意波长速算、镍单晶衍射、电子双缝和海森堡不确定关系，本章的作业和期末真题全都能稳稳拿下！}
+  {23.2, 23.6, 23.8}
+  {3 题（高频基础送分题：热中子波长、能级自然宽度与反冲、中子束传播）}
+\label{ch:23}
+
+% ----------------------------------------------------------------------------
+\section{物质波与德布罗意假说}
+\label{sec:23-1}
+% ----------------------------------------------------------------------------
+
+在第 22 章里，我们见识了一个颠覆常识的事实：原本被大家当成纯粹电磁波的光，在黑体辐射、光电效应和康普顿散射中竟然表现得像一粒粒“光子”，每个光子都带着确定的能量 $E = h\nu = \hbar\omega$ 和动量 $p = h/\lambda = \hbar k$。
+
+这时，一位极具艺术气质的法国年轻物理学家站了出来——\textbf{路易·德布罗意}（Louis Victor de Broglie，1929 年诺贝尔物理学奖得主）。1923--1924 年，他在\textbf{完全没有任何直接实验证据}的情况下，在自己的博士论文里提出了一个惊世骇俗的猜想：\term{德布罗意假说}{de Broglie's hypothesis}。
+
+\begin{analogybox}[大白话理解：自然界喜欢“对称”，既然波像粒子，粒子能像波吗？]
+德布罗意的想法其实非常朴素、甚至有点“对称强迫症”：
+\begin{itemize}
+  \item \textbf{旧谜题}：光本来是波，结果发现它带有“粒子性”（有能量 $E$、有动量 $p$）。
+  \item \textbf{新脑洞}：那电子、质子、中子、甚至整个原子分子这些传统意义上的“实物粒子”，会不会反过来也带有“波动性”（有频率 $\nu$、有波长 $\lambda$）？
+\end{itemize}
+当时答辩委员会的教授们看了他的博士论文都犯了嘀咕，赶紧把论文寄给爱因斯坦把关。爱因斯坦读完拍案叫绝，回信称赞这篇论文“\textbf{掀开了大自然帷幕的一角}”！历史很快证明，任何运动着的实物粒子，都伴随有一种\term{物质波}{matter wave}（也叫\term{德布罗意波}{de Broglie wave}）。
+\end{analogybox}
+
+\subsection{德布罗意基本公式与“圆形吉他弦”解释玻尔轨道}
+
+德布罗意直接借用了光子的公式，把普朗克常数 $h$ 当作连接“粒子世界”和“波动世界”的万能翻译官：
+
+\begin{lawbox}[德布罗意基本关系（De Broglie Relations）]
+对于\textbf{任意}实物粒子（无论运动得慢还是接近光速），只要它具有能量 $E$ 和动量 $\vb{p}$，就必然伴随有频率为 $\nu$、波长为 $\lambda$ 的物质波：
+\begin{equation}
+  E = h\nu = \hbar\omega, \qquad \vb{p} = \hbar\vb{k} \quad \Longleftrightarrow \quad \lambda = \frac{h}{p}.
+  \label{eq:23-debroglie}
+\end{equation}
+\textbf{每个符号什么意思？怎么用？}
+\begin{itemize}
+  \item $E$：粒子的能量（单位 $\mathrm{J}$ 或 $\mathrm{eV}$）；$\nu$：物质波频率（单位 $\mathrm{Hz}$）；$\omega = 2\pi\nu$：角频率（单位 $\mathrm{rad/s}$）。
+  \item $p$：粒子动量大小（单位 $\mathrm{kg\cdot m/s}$；做题时更常写成 $pc$，单位直接是 $\mathrm{eV}$）；$\lambda$：粒子的\term{德布罗意波长}{de Broglie wavelength}（单位 $\mathrm{m}$ 或 $\mathrm{nm}$）；$k = 2\pi/\lambda$：角波数（波矢 $\vb{k}$ 与动量 $\vb{p}$ 同向）。
+  \item $h = 6.626\times 10^{-34}\,\mathrm{J\cdot s}$ 为普朗克常数，$\hbar = h/(2\pi) \approx 1.055\times 10^{-34}\,\mathrm{J\cdot s}$ 为约化普朗克常数。
+  \item \textbf{何时使用}：只要题目让你求某粒子的“德布罗意波长”，出发点永远是 $\lambda = h/p = hc/(pc)$！
+\end{itemize}
+\end{lawbox}
+
+德布罗意提出这个假说后，立刻顺手解开了一个困扰物理学界整整十年的大谜团：\textbf{在第 22 章的玻尔氢原子模型里，为什么电子的轨道角动量只能取 $L = n\hbar$（$n=1,2,3,\dots$）这些分立的整数倍，不能取 $1.3\hbar$？}
+
+还记得我们在第~\ref{sec:00-4}~节看过的\textbf{吉他弦驻波}吗？把一根两端固定的吉他弦掰弯，首尾相连围成一个半径为 $r$ 的圆圈，这就是电子绕着原子核转圈的轨道！
+\begin{itemize}
+  \item 如果轨道周长 $2\pi r$ 恰好等于物质波波长的\textbf{整数倍}，电子波绕行一圈回到起点时，波峰正好对准波峰、波谷正好对准波谷，首尾无缝衔接，形成稳定的闭合\term{驻波}{standing wave}（图~\ref{fig:23-1}(a)）：
+  \begin{equation}
+    2\pi r = n\lambda \qquad (n = 1, 2, 3, \dots).
+    \label{eq:23-standing-wave}
+  \end{equation}
+  \item 如果 $2\pi r$ 不是 $\lambda$ 的整数倍，电子波每转一圈相位就错开一点，转上几圈波峰和波谷互相打架、彻底抵消（图~\ref{fig:23-1}(b)），这样的轨道根本无法稳定存在！
+\end{itemize}
+
+现在只需要做一步最简单的代入——把德布罗意波长 $\lambda = h/p$ 塞进式~\eqref{eq:23-standing-wave}：
+\begin{equation}
+  2\pi r = n\frac{h}{p}
+  \quad\Longrightarrow\quad
+  r p = n\frac{h}{2\pi}
+  \quad\Longrightarrow\quad
+  L = mvr = n\hbar.
+\end{equation}
+看，玻尔当年硬着头皮“拍脑袋”写下的角动量量子化条件，竟然自然而然地从“圆形吉他弦闭合驻波”里掉了出来！物理学最迷人的瞬间，莫过于此。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    % -------- 左图：n=4 相长闭合驻波 --------
+    \begin{scope}[shift={(0,0)}]
+      % 虚线玻尔圆轨道
+      \draw[slate, dashed, line width=0.8pt] (0,0) circle (1.85);
+      % 反相包络虚线（体现驻波节与腹）
+      \draw[tealaccent!35, densely dashed, line width=0.9pt, domain=0:360, samples=220]
+        plot ({(1.85 - 0.30*sin(4*\x))*cos(\x)}, {(1.85 - 0.30*sin(4*\x))*sin(\x)});
+      % 实线闭合驻波
+      \draw[tealaccent, line width=1.4pt, domain=0:360, samples=220]
+        plot ({(1.85 + 0.30*sin(4*\x))*cos(\x)}, {(1.85 + 0.30*sin(4*\x))*sin(\x)});
+      % 波节标记
+      \foreach \ang in {0,45,90,135,180,225,270,315} {
+        \fill[ink] ({1.85*cos(\ang)}, {1.85*sin(\ang)}) circle (1.6pt);
+      }
+      % 原子核
+      \fill[crimson] (0,0) circle (3pt);
+      \node[below, font=\footnotesize, text=crimson] at (0,-0.12) {$+Ze$};
+      % 半径 r
+      \draw[vecarrow, ink] (0,0) -- ({1.85*cos(22.5)}, {1.85*sin(22.5)});
+      \node[above left, font=\small, text=ink] at (0.98, 0.38) {$r$};
+      % 标注一个波长 lambda（从 0 度到 90 度）
+      \draw[{Stealth[length=4.5pt]}-{Stealth[length=4.5pt]}, amber, line width=0.9pt]
+        ({2.38*cos(2)}, {2.38*sin(2)}) arc (2:88:2.38);
+      \node[above right, font=\small, text=amber!90!black] at ({2.40*cos(45)}, {2.40*sin(45)}) {$\lambda$};
+      % 底部标题
+      \node[font=\small\bfseries, text=ink] at (0, -2.65) {(a) 闭合驻波：$2\pi r = n\lambda$（$n=4$）};
+      \node[font=\footnotesize, text=slate] at (0, -3.05) {首尾同相叠加 $\Rightarrow$ 稳定定态};
+    \end{scope}
+
+    % -------- 右图：非整数倍波长相消干涉 --------
+    \begin{scope}[shift={(7.4,0)}]
+      % 虚线参考圆轨道
+      \draw[slate, dashed, line width=0.8pt] (0,0) circle (1.85);
+      % 第一圈波（0 到 360 度）
+      \draw[crimson, line width=1.35pt, domain=0:360, samples=220]
+        plot ({(1.85 + 0.28*sin(4.35*\x))*cos(\x)}, {(1.85 + 0.28*sin(4.35*\x))*sin(\x)});
+      % 第二圈延续波（360 到 560 度，相位错开）
+      \draw[amber, densely dashed, line width=1.15pt, domain=360:560, samples=140]
+        plot ({(1.85 + 0.28*sin(4.35*\x))*cos(\x)}, {(1.85 + 0.28*sin(4.35*\x))*sin(\x)});
+      % 原子核
+      \fill[crimson] (0,0) circle (3pt);
+      \node[below, font=\footnotesize, text=crimson] at (0,-0.12) {$+Ze$};
+      % 标记起点与一圈后的错位点
+      \fill[ink] (1.85, 0) circle (1.8pt);
+      \fill[amber!90!black] ({1.85 + 0.28*sin(4.35*360)}, 0) circle (1.8pt);
+      % 引出标注相位失配
+      \draw[vecarrow, crimson, line width=0.8pt] (2.68, 0.72) -- (2.10, 0.12);
+      \node[right, font=\footnotesize, text=crimson, align=left] at (2.66, 0.85) {绕行一周后\\相位错开};
+      % 底部标题
+      \node[font=\small\bfseries, text=ink] at (0, -2.65) {(b) 非整数倍周长：$2\pi r \neq n\lambda$};
+      \node[font=\footnotesize, text=slate] at (0, -3.05) {多次绕行相消干涉 $\Rightarrow$ 轨道被禁止};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{德布罗意驻波就像把第 0 章的吉他弦弯成一个圆圈。(a) 周长刚好装下整数个波长（图中 $n=4$），首尾无缝衔接，等价于玻尔条件 $L = n\hbar$；(b) 周长不是整数倍波长时，绕几圈后波自己把自己抵消掉，轨道无法稳定存在。}
+  \label{fig:23-1}
+\end{figure}
+
+\subsection{德布罗意波长怎么算？一张表搞定考场全部 4 种题型}
+
+在作业和期末考试里，题目很少直接告诉你动量 $p$ 是多少，而是常常给你\textbf{加速电压 $V$}、\textbf{动能 $K$} 或者\textbf{温度 $T$}。下面我们一步步把动量 $p$ 换算成这些已知量，最后总结成一张“看条件秒选公式”的考场决策表。
+
+\begin{bridgebox}[随用随查小补丁：动手前先复习第 0 章的两件法宝]
+\begin{enumerate}
+  \item \textbf{相对论红绿灯}（见第~\ref{sec:00-3}~节）：拿粒子动能 $K$ 和它的静能 $m_0 c^2$ 比大小（记住电子 $\me c^2 = 0.511\,\mathrm{MeV} = 511\,\mathrm{keV}$，质子/中子 $\approx 939\,\mathrm{MeV}$）。只要 $K \ll m_0 c^2$，就是\textbf{绿灯}，放心用经典公式 $pc = \sqrt{2(m_0 c^2)K}$；如果 $K$ 和 $m_0 c^2$ 差不多甚至更大，就是\textbf{红灯}，必须用相对论公式 $pc = \sqrt{K(K + 2m_0 c^2)}$！
+  \item \textbf{省心算常数}（见第~\ref{sec:00-5}~节）：把 $\lambda = h/p$ 分子分母同乘一个光速 $c$，写成 $\lambda = \dfrac{hc}{pc}$，就能直接代入 $hc \approx 1240\,\mathrm{eV\cdot nm}$ 和 $m_0 c^2$（单位 $\mathrm{eV}$ 或 $\mathrm{MeV}$），彻底告别在计算器上狂按 $10^{-34}$ 和 $10^{-31}$ 的痛苦！
+  \item \textbf{能量均分定理}（大物上热学回顾）：处于热平衡、温度为 $T$ 的单原子气体分子或自由中子，在 $x, y, z$ 三个空间方向上各有 $1$ 个平动自由度，每个自由度平均分得 $\frac{1}{2}\kB T$ 的动能，因此它的平均平动动能是 $\bar{\varepsilon} = \frac{3}{2}\kB T$（其中 $\kB = 8.617\times 10^{-5}\,\mathrm{eV/K} = 1.381\times 10^{-23}\,\mathrm{J/K}$）。
+\end{enumerate}
+\end{bridgebox}
+
+\begin{stepbox}[一步步带你推导：相对论与非相对论波长公式怎么来的？]
+\textbf{第一步：写出普适的相对论精确公式。}\\
+设粒子静质量为 $m_0$、静能为 $E_0 = m_0 c^2$、动能为 $K$，那么总能量就是 $E = K + m_0 c^2$。把它代入第 0 章的“能量--动量勾股定理” $E^2 = (pc)^2 + (m_0 c^2)^2$（式~\eqref{eq:00-rel-Ep}），移项并展开平方：
+\begin{align*}
+  (pc)^2 &= E^2 - (m_0 c^2)^2
+          = (K + m_0 c^2)^2 - (m_0 c^2)^2 \\
+         &= K^2 + 2K m_0 c^2 + \cancel{(m_0 c^2)^2} - \cancel{(m_0 c^2)^2}
+          = K(K + 2m_0 c^2).
+\end{align*}
+两边开根号得 $pc = \sqrt{K(K + 2m_0 c^2)}$，代入 $\lambda = \dfrac{hc}{pc}$，立刻得到\textbf{无论速度多快都精确成立}的万能波长公式：
+\begin{equation}
+  \lambda = \frac{hc}{\sqrt{K(K + 2m_0 c^2)}}.
+  \label{eq:23-rel-lambda}
+\end{equation}
+
+\textbf{第二步：绿灯区（低速非相对论，$K \ll m_0 c^2$）的化简。}\\
+如果 $K$ 远远小于 $2m_0 c^2$，括号里的 $K + 2m_0 c^2$ 几乎就等于 $2m_0 c^2$，于是式~\eqref{eq:23-rel-lambda} 立刻退化为简洁的非相对论公式：
+\begin{equation}
+  \lambda \approx \frac{hc}{\sqrt{2(m_0 c^2) K}} = \frac{h}{\sqrt{2m_0 K}} = \frac{h}{m_0 v}.
+  \label{eq:23-nonrel-lambda}
+\end{equation}
+（对电子而言，只要 $K \lesssim 10\,\mathrm{keV}$，这个近似的误差还不到 $0.5\%$；但到了 $50\,\mathrm{keV}$ 以上就要改用精确式~\eqref{eq:23-rel-lambda} 了。）
+
+\textbf{第三步：电子经电压 $V$ 加速时的“一键速算公式”。}\\
+静止电子经过电势差 $V$（单位伏特 $\mathrm{V}$）加速，获得的动能是 $K = eV$。只要 $V \lesssim 10\,\mathrm{kV}$，代入绿灯公式~\eqref{eq:23-nonrel-lambda}，取 $hc = 1239.84\,\mathrm{eV\cdot nm}$ 和 $2\me c^2 = 1.022\times 10^6\,\mathrm{eV}$：
+\begin{align}
+  \lambda &= \frac{1239.84\,\mathrm{eV\cdot nm}}{\sqrt{1.022\times 10^6\,\mathrm{eV} \times (eV)}}
+           = \sqrt{\frac{1.504\,\mathrm{eV}}{K}}\,\mathrm{nm} \nonumber \\
+          &\approx \frac{1.226}{\sqrt{V\,(\mathrm{V})}}\,\mathrm{nm}
+           = \frac{12.26}{\sqrt{V\,(\mathrm{V})}}\,\text{\AA}.
+  \label{eq:23-electron-V}
+\end{align}
+
+\textbf{第四步：两种特殊情况（极端高速与热平衡粒子）。}
+\begin{itemize}
+  \item \textbf{极端相对论（$K \gg m_0 c^2$）}：此时括号里的 $2m_0 c^2$ 可以忽略，式~\eqref{eq:23-rel-lambda} 变成和光子一模一样的简洁公式：
+  \begin{equation}
+    \lambda \approx \frac{hc}{K} = \frac{1240\,\mathrm{eV\cdot nm}}{K} = \frac{1240\,\mathrm{MeV\cdot fm}}{K}.
+    \label{eq:23-ultrarel-lambda}
+  \end{equation}
+  \item \textbf{温度为 $T$ 的热平衡粒子（热中子、单原子气体）}：先把平均动能 $\bar{\varepsilon} = \frac{3}{2}\kB T$ 代入绿灯公式~\eqref{eq:23-nonrel-lambda}，里面的 $2 \times \frac{3}{2}$ 约掉分母 $2$，变成 $3$：
+  \begin{equation}
+    \lambda = \frac{h}{\sqrt{3m\kB T}} = \frac{hc}{\sqrt{3(mc^2)\kB T}}.
+    \label{eq:23-thermal-lambda}
+  \end{equation}
+  （小提示：到了第 28 章统计物理，教材会定义一个相差一个常系数的“热波长” $\lambda_{\mathrm{th}} = h/\sqrt{2\pi m\kB T}$；但在\textbf{本章的作业和历年期末真题里}，算热中子、氦原子波长时一律按 $\bar{\varepsilon} = \frac{3}{2}\kB T$ 与式~\eqref{eq:23-thermal-lambda} 计算！）
+\end{itemize}
+\end{stepbox}
+
+为了让你在考场上 3 秒内找对公式，我们把上面四种情况浓缩成下面这张决策表：
+
+\begin{lawbox}[德布罗意波长“看条件秒选公式”考场决策表]
+\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}l>{\hsize=1.05\hsize\raggedright\arraybackslash}X>{\hsize=0.95\hsize\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{题目给的条件} & \textbf{直接套用的公式} & \textbf{使用前提与单位提醒} \\
+  \midrule
+  \textbf{情况 1}：电子经电压 $V$ 加速 & $\lambda \approx \dfrac{1.226}{\sqrt{V}}\,\mathrm{nm} = \dfrac{12.26}{\sqrt{V}}\,\text{\AA}$ & $V$ 代伏特数（$\mathrm{V}$），仅限电子且 $V \lesssim 10^4\,\mathrm{V}$ \\
+  \textbf{情况 2}：给动能 $K$ 且 $K \ll m_0 c^2$（绿灯） & $\lambda = \dfrac{hc}{\sqrt{2(m_0 c^2)K}}$（或低速给 $v$ 用 $\dfrac{h}{m_0 v}$） & $m_0 c^2$ 与 $K$ 统一用 $\mathrm{eV}$，$hc = 1240\,\mathrm{eV\cdot nm}$ \\
+  \textbf{情况 3}：给温度 $T$（热中子/氦原子） & 第一步 $\bar{\varepsilon} = \dfrac{3}{2}\kB T$；第二步代入情况 2（即 $\lambda = \dfrac{hc}{\sqrt{3(m_0 c^2)\kB T}}$） & $T$ 用开尔文（$\mathrm{K}$），$\kB = 8.617\times 10^{-5}\,\mathrm{eV/K}$ \\
+  \textbf{情况 4}：高能 $K$ 接近或超过 $m_0 c^2$（红灯） & $\lambda = \dfrac{hc}{\sqrt{K(K + 2m_0 c^2)}}$（$K \gg m_0 c^2$ 时 $\approx \dfrac{hc}{K}$） & 任何速度都精确！高能电子/质子必用 \\
+  \bottomrule
+\end{tabularx}
+\end{lawbox}
+
+既然万物都有德布罗意波长，那你肯定会好奇：“我每天走路、骑车，怎么从没见过自己穿过教室门发生衍射？”下面这道 26 秋课堂例题算完四个数字，你立刻就明白了！
+
+\begin{examplebox}[例 23.1 $\cdot$ 汽车、子弹、灰尘和电子的德布罗意波长（26-PPT 课堂例题）]
+计算下列四种物体的德布罗意波长，并比较它们的波动性在现实中能否被观测到：
+\begin{enumerate}
+  \item[(1)] 质量 $1000\,\mathrm{kg}$、速率 $100\,\mathrm{m/s}$ 的汽车；
+  \item[(2)] 质量 $10\,\mathrm{g}$、速率 $500\,\mathrm{m/s}$ 的子弹；
+  \item[(3)] 质量 $10^{-6}\,\mathrm{g}$、速率 $1\,\mathrm{cm/s}$ 的烟尘微粒（尺寸约和 $\mathrm{PM}2.5$ 相当）；
+  \item[(4)] 动能为 $1.0\,\mathrm{eV}$ 的电子。
+\end{enumerate}
+\solhead
+前三种物体的速度都远远小于光速，直接用低速公式 $\lambda = h/(mv)$（取 $h \approx 6.63\times 10^{-34}\,\mathrm{J\cdot s}$，先把质量和速度都统一换算成国际单位 $\mathrm{kg}$ 和 $\mathrm{m/s}$）：
+\begin{align*}
+  \text{(1) 汽车：}\quad \lambda_1 &= \frac{6.63\times 10^{-34}\,\mathrm{J\cdot s}}{1000\,\mathrm{kg}\times 100\,\mathrm{m/s}} \approx 6.6\times 10^{-39}\,\mathrm{m}, \\
+  \text{(2) 子弹：}\quad \lambda_2 &= \frac{6.63\times 10^{-34}\,\mathrm{J\cdot s}}{0.010\,\mathrm{kg}\times 500\,\mathrm{m/s}} \approx 1.3\times 10^{-34}\,\mathrm{m}, \\
+  \text{(3) 烟尘：}\quad \lambda_3 &= \frac{6.63\times 10^{-34}\,\mathrm{J\cdot s}}{10^{-9}\,\mathrm{kg}\times 0.01\,\mathrm{m/s}} \approx 6.6\times 10^{-23}\,\mathrm{m}.
+\end{align*}
+对于 (4)，电子动能 $K = 1.0\,\mathrm{eV}$ 远小于电子静能 $5.11\times 10^5\,\mathrm{eV}$（大绿灯！），相当于经 $V = 1.0\,\mathrm{V}$ 电压加速，直接套用电子速算公式~\eqref{eq:23-electron-V}：
+\[
+  \lambda_4 = \frac{1.226}{\sqrt{1.0}}\,\mathrm{nm} \approx 1.23\,\mathrm{nm} = 12.3\,\text{\AA}.
+\]
+\textbf{算完一对比，真相大白}：波发生明显衍射的条件是“障碍物/狭缝尺寸和波长差不多大”。汽车、子弹哪怕微小的灰尘，波长都比原子核（$\sim 10^{-15}\,\mathrm{m}$）还要小许多个数量级，宇宙里根本找不到那么小的缝隙让它们衍射，所以它们看起来老老实实走直线！而 $1\,\mathrm{eV}$ 电子的波长达到 $1.23\,\mathrm{nm}$，刚好和晶体里原子的间距差不多，波动性立刻原形毕露！
+\end{examplebox}
+
+\subsection{波包、相速度与群速度：相速度超光速并不违背相对论}
+
+接下来我们解决一个很多同学看教材时都会冒出来的疑问：\textbf{一个真实的粒子明明局域在空间的一小块地方跑，可单色平面波 $\ee^{\ii(kx-\omega t)}$ 却像一条无限长的波浪铺满全宇宙，怎么用波来代表一个“小粒子”呢？}
+
+答案是把许多波长略有不同的平面波叠加在一起——让它们在粒子所在的位置“波峰对波峰”互相加强，在离粒子远的地方“波峰对波谷”互相抵消，这样就捏出了一个鼓起来的小鼓包，叫做\term{波包}{wave packet}。
+
+\begin{analogybox}[大白话理解：把波包想象成“池塘里的一团波浪”或“一群飞行的候鸟”]
+往平静池塘里扔一颗小石子，一圈波浪（波包）会整体往外扩散。如果你盯着这团波浪仔细看，会发现里面同时藏着\textbf{两种不同的速度}：
+\begin{enumerate}
+  \item \textbf{群速度 $v_g$}（整个波包外壳往前跑的速度）：就像一整群候鸟整体的前进速度。波包走到哪儿，粒子出现在哪儿的概率就最大，所以\textbf{群速度 $v_g$ 就是粒子真正的运动速度 $v$}！
+  \item \textbf{相速度 $v_p$}（波包内部某个小波峰往前钻的速度）：你紧盯池塘波团里的某一个波峰，常常会发现它从波团尾部冒出来、快速穿过波团、跑到波团最前端又消失了——小波峰自己的滑行速度就是相速度 $v_p$，它完全可以和波团整体的前进速度 $v_g$ 不一样！
+\end{enumerate}
+\end{analogybox}
+
+\begin{bridgebox}[随用随查小补丁：用高中“和差化积”一秒看懂 $v_p = \omega/k$ 和 $v_g = \dv{\omega}{k}$]
+不用一上来就啃复杂的傅里叶积分！我们先只把\textbf{两列}频率和波数略有不同的余弦波加在一起（设 $k_1 = k_0 + \Delta k$，$k_2 = k_0 - \Delta k$，$\omega_1 = \omega_0 + \Delta\omega$，$\omega_2 = \omega_0 - \Delta\omega$），套用高中三角函数的和差化积公式 $\cos\alpha + \cos\beta = 2\cos\frac{\alpha-\beta}{2}\cos\frac{\alpha+\beta}{2}$：
+\begin{align*}
+  \psi(x,t) &= \cos(k_1 x - \omega_1 t) + \cos(k_2 x - \omega_2 t) \\
+            &= \underbrace{2\cos\!\bigl(\Delta k\cdot x - \Delta\omega\cdot t\bigr)}_{\text{缓慢起伏的外部大包络}}
+               \cdot \underbrace{\cos\!\bigl(k_0 x - \omega_0 t\bigr)}_{\text{内部快速振荡的小载波}}.
+\end{align*}
+盯住两项的相位不变（即让括号里的数等于常数）：
+\begin{itemize}
+  \item 内部小波峰（载波）要保持 $k_0 x - \omega_0 t = \text{常数}$，移项除以 $t$，移动速度就是\textbf{相速度} $v_p = \dfrac{\omega_0}{k_0}$；
+  \item 外部大鼓包（包络）要保持 $\Delta k\cdot x - \Delta\omega\cdot t = \text{常数}$，移动速度就是\textbf{群速度} $v_g = \dfrac{\Delta\omega}{\Delta k}$！
+\end{itemize}
+把两列波推广到连续无穷多列波叠加（$\psi(x,t) = \int A(k)\ee^{\ii[kx-\omega(k)t]}\dd k$），$\Delta k \to 0$ 时比值 $\Delta\omega/\Delta k$ 就成了导数，这就是大名鼎鼎的群速度公式 $v_g = \dv{\omega}{k}$！
+\end{bridgebox}
+
+\begin{lawbox}[自由粒子物质波的相速度 $v_p$ 与群速度 $v_g$]
+结合德布罗意关系 $E = \hbar\omega$ 与 $p = \hbar k$，相速度与群速度可直接写成能量与动量的形式：
+\begin{equation}
+  v_p = \frac{\omega}{k} = \frac{E}{p}, \qquad v_g = \dv{\omega}{k} = \dv{E}{p} = v.
+\end{equation}
+\begin{itemize}
+  \item \textbf{非相对论情形}（仅算动能 $E_{\mathrm{nr}} = \frac{p^2}{2m}$）：$v_g = v$，$v_p = \dfrac{v}{2}$。
+  \item \textbf{相对论精确情形}（总能量 $E = \gamma m_0 c^2$）：对任何有静质量的粒子（$v < c$），恒有
+  \begin{equation}
+    v_g = v < c, \qquad v_p = \frac{c^2}{v} > c, \qquad v_p v_g = c^2.
+    \label{eq:23-vpvg}
+  \end{equation}
+\end{itemize}
+其中 $v$ 为粒子在实验室中真实测得的运动速率，$c$ 为真空光速。
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导：非相对论与相对论下的 $v_g$ 和 $v_p$]
+\textbf{第一步：把 $\omega, k$ 换成 $E, p$。}\\
+由 $E = \hbar\omega$ 和 $p = \hbar k$，分子分母里的常数 $\hbar$ 恰好约掉：
+\[
+  v_p = \frac{\omega}{k} = \frac{\hbar\omega}{\hbar k} = \frac{E}{p}, \qquad
+  v_g = \dv{\omega}{k} = \dv{(\hbar\omega)}{(\hbar k)} = \dv{E}{p}.
+\]
+
+\textbf{第二步：代入非相对论动能 $E_{\mathrm{nr}} = \dfrac{p^2}{2m}$。}\\
+先求群速度（对 $p$ 求一次导数，记得 $(p^2)' = 2p$）：
+\[
+  v_g^{(\mathrm{nr})} = \dv{}{p}\!\left(\frac{p^2}{2m}\right) = \frac{2p}{2m} = \frac{p}{m} = v.
+\]
+再求相速度（直接把 $E_{\mathrm{nr}}$ 除以 $p$）：
+\[
+  v_p^{(\mathrm{nr})} = \frac{E_{\mathrm{nr}}}{p} = \frac{p^2/(2m)}{p} = \frac{p}{2m} = \frac{v}{2}.
+\]
+（顺带一提：因为 $\omega = E_{\mathrm{nr}}/\hbar = \frac{\hbar k^2}{2m}$，不同波数 $k$ 的波跑得快慢不一样，所以即使在真空中，实物粒子的物质波包也会随时间慢慢变宽“发胖”！）
+
+\textbf{第三步：代入相对论精确关系 $E^2 = (pc)^2 + (m_0 c^2)^2$。}\\
+把等式两边同时对 $p$ 求导——左边用复合函数求导法则 $\dv{(E^2)}{p} = 2E\dv{E}{p}$，右边第一项导数是 $2pc^2$，第二项 $(m_0 c^2)^2$ 是常数、导数为 $0$：
+\[
+  2E\dv{E}{p} = 2pc^2 \implies v_g = \dv{E}{p} = \frac{pc^2}{E}.
+\]
+把相对论动量 $p = \gamma m_0 v$ 和总能量 $E = \gamma m_0 c^2$ 代入，上下约去 $\gamma m_0 c^2$：
+\[
+  v_g = \frac{(\gamma m_0 v)c^2}{\gamma m_0 c^2} = v.
+\]
+再把 $E = \gamma m_0 c^2$ 和 $p = \gamma m_0 v$ 相除，立刻得到相对论相速度：
+\[
+  v_p = \frac{E}{p} = \frac{\gamma m_0 c^2}{\gamma m_0 v} = \frac{c^2}{v}.
+\]
+把两者相乘，自然有 $v_p v_g = \dfrac{c^2}{v}\cdot v = c^2$。因为粒子真实速率 $v < c$，所以 $v_p = c^2/v$ 一定大于光速 $c$！
+\end{stepbox}
+
+\begin{pitfallbox}[解开两大心结：$v_p > c$ 违背相对论吗？为什么两种算法 $v_p$ 不一样？]
+\begin{enumerate}
+  \item \textbf{为什么 $v_p = c^2/v > c$ 并不违背狭义相对论？}\\
+  相对论禁止的是\textbf{能量、物质或信息}超光速传播。相速度 $v_p$ 只是无限长平面波里等相位面的几何扫动速度，它既不搬运粒子，也不传递任何消息（就像你拿一支超级激光笔快速甩过月球表面，光斑在月面上扫过的速度可以轻松超光速，但月球上两点之间并没有任何信号超光速传递）。真正扛着粒子、携带能量和信息往前跑的是波包包络，它的速度是\textbf{群速度 $v_g = v < c$}，和相对论严丝合缝！
+  \item \textbf{为什么非相对论算出 $v_p = v/2$，相对论却算出 $v_p = c^2/v$？}\\
+  罪魁祸首只是\textbf{能量零点选得不一样}！非相对论能量 $E_{\mathrm{nr}} = E - m_0 c^2$ 硬生生减掉了一大块常数静能 $m_0 c^2$，于是 $v_p = E/p$ 的分子凭空少了一大截。这正好说明相速度 $v_p$ 取决于你把能量零点定在哪，是一个不可直接观测的量；而群速度 $v_g = \dv{E}{p}$ 是对能量求导——常数求导等于零，所以不管你怎么选能量零点，$v_g$ 永远稳如泰山地等于粒子的真实速度 $v$！
+\end{enumerate}
+\end{pitfallbox}
+
+% ----------------------------------------------------------------------------
+\section{戴维孙--革末实验与物质波衍射}
+\label{sec:23-2}
+% ----------------------------------------------------------------------------
+
+德布罗意在纸上写下 $\lambda = h/p$ 仅仅三年后，大自然就用一场精彩的实验给出了响亮的回答——而且这场诺奖级大发现的契机，竟然源自实验室里一次意外的“爆炸事故”！
+
+\subsection{戴维孙--革末实验：镍单晶里的电子衍射}
+
+1923 年，美国贝尔实验室的克林顿·戴维孙（Clinton Davisson）用慢电子束轰击金属铂片，意外发现反射电子的强度在某些角度上冒出了古怪的小鼓包。德国理论物理学家马克斯·玻恩看到数据后敏锐地猜到：这该不会就是德布罗意说的电子波发生干涉了吧？
+
+1925--1927 年，戴维孙和助手莱斯特·革末（Lester Germer）继续用镍靶做实验。有一次，实验室里的液态空气瓶突然炸裂，震碎了真空管，镍靶被空气烤得发黑氧化。为了去除氧化层，他们把镍靶放进高温炉里长时间烘烤退火——\textbf{结果因祸得福}！原本杂乱无章的多晶镍，在高温退火后重结晶成了几块排列极其整齐的\textbf{镍（\ce{Ni}）单晶}！正是这几块完美的单晶，让他们完成了载入史册的\term{戴维孙--革末实验}{Davisson--Germer experiment}。
+
+\begin{analogybox}[大白话理解：为什么非要用晶体，而不用光学实验里的普通光栅？]
+普通可见光的波长大约是 $500\,\mathrm{nm}$，我们用精密刻划机就能造出缝距几微米的光学光栅。可几十伏特加速出来的电子，德布罗意波长只有 $0.1\text{--}0.2\,\mathrm{nm}$，比可见光短了几千倍——人类没有任何刀片能刻出这么细的缝隙！幸运的是，固体晶体里的原子本来就像阅兵方阵一样整整齐齐排成行，相邻原子的间距正好就是 $0.2\,\mathrm{nm}$ 左右。\textbf{晶体就是大自然免费送给物理学家的超精密三维光栅！}
+\end{analogybox}
+
+实验装置如图~\ref{fig:23-2} 所示：电子枪里的慢电子被电压 $V$ 加速后，垂直射向镍单晶表面，旁边有一个能绕着转动的探测器，用来测量不同偏转角（散射角）$\phi$ 方向上飞出来的电子有多少。实验发现：当加速电压调到 $V = 54\,\mathrm{V}$ 时，散射电子强度在 $\phi = 50^\circ$ 方向猛然窜出一个极其尖锐的高峰！
+
+要算清楚这个高峰为什么恰好出现在 $\phi = 50^\circ$，先花 30 秒用初中几何把图~\ref{fig:23-2}(a) 里的三个角和两条边理顺——这可是考场上最容易搞混的地方！
+
+\begin{bridgebox}[随用随查小补丁：用初中直角三角形看懂为什么 $d = D\sin(\phi/2) = D\cos\theta$！]
+请对照图~\ref{fig:23-2}(a)，跟着这 4 步走一遍，绝对再也不会记反：
+\begin{enumerate}
+  \item \textbf{找准“倾斜小镜子”（布拉格晶面）}：电子束竖直向下打进来，往右上角偏转了角度 $\phi$ 飞出去。如果我们把这次散射等效成某族倾斜平行晶面（图中青色斜线）的“镜面反射”，按照初中光学的“入射角 $=$ 反射角”，晶面的法线（点划线）刚好平分入射线和散射线的夹角 $\phi$，所以入射角和反射角都等于 $\phi/2$。
+  \item \textbf{找准掠射角（布拉格角）$\theta$}：$\theta$ 是入射线和青色斜晶面本身的夹角。法线与晶面垂直（$90^\circ$），所以 $\theta$ 和入射角 $\phi/2$ 互余：
+  \[
+    \theta = 90^\circ - \frac{\phi}{2}.
+  \]
+  当 $\phi = 50^\circ$ 时，一眼算出 $\theta = 90^\circ - 25^\circ = 65^\circ$。
+  \item \textbf{找准晶面和水平表面的夹角}：水平表面的法线就是竖直入射线，青色晶面的法线与竖直入射线夹角为 $\phi/2$；两条直线的夹角等于它们法线的夹角，所以\textbf{倾斜晶面与水平表面的夹角正好也是 $\phi/2$}！
+  \item \textbf{解直角三角形求晶面间距 $d$}：看图~\ref{fig:23-2}(a) 左边那个带着橙色箭头 $d$ 的直角三角形——斜边是表面相邻两原子的间距 $D$，夹角 $\phi/2$ 所对的直角边就是相邻两晶面的垂直间距 $d$！用初中正弦定义 $\sin(\text{角}) = \text{对边}/\text{斜边}$，立刻得到：
+  \begin{equation}
+    d = D\sin\!\left(\frac{\phi}{2}\right) = D\sin(90^\circ - \theta) = D\cos\theta.
+    \label{eq:23-dg-d}
+  \end{equation}
+\end{enumerate}
+\end{bridgebox}
+
+\begin{lawbox}[戴维孙--革末实验衍射公式（两种完全等价的写法）]
+电子束垂直入射表面晶格常数为 $D$（卢德馨教材与 26 秋课件记作 $a = 0.215\,\mathrm{nm}$）的单晶，在散射角 $\phi$ 处出现衍射极大（加强峰）的条件为：
+\begin{equation}
+  D\sin\phi = 2d\sin\theta = n\lambda \qquad (n = 1, 2, 3, \dots).
+  \label{eq:23-dg-equiv}
+\end{equation}
+\textbf{符号与用法说明}：
+\begin{itemize}
+  \item $D$（或 $a$）：晶体\textbf{表面}相邻原子行的间距（镍单晶 $D = 0.215\,\mathrm{nm}$）；$\phi$：散射线与入射线的夹角（散射角）。
+  \item $d$：晶体内部那族倾斜布拉格晶面的垂直间距，$d = D\sin(\phi/2) = D\cos\theta$；$\theta = 90^\circ - \phi/2$ 为布拉格掠射角。
+  \item $n = 1, 2, 3, \dots$ 为衍射级次，$\lambda$ 为电子的德布罗意波长。
+  \item \textbf{考场小窍门}：如果题目给的是表面间距 $D$ 和散射角 $\phi$，直接用左边的 $D\sin\phi = n\lambda$ 最快；如果题目问的是晶面间距 $d$ 和布拉格角 $\theta$，就用中间的 $2d\sin\theta = n\lambda$！
+\end{itemize}
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导：表面光栅公式与布拉格反射公式完全等价，顺手验算 $V = 54\,\mathrm{V}$！]
+\textbf{第一部分：为什么 $D\sin\phi$ 和 $2d\sin\theta$ 是一回事？}
+\begin{enumerate}
+  \item \textbf{视角一（只看表面第一排原子）}：把晶体表面一排间距为 $D$ 的原子当成反射光栅。电子束垂直入射、以角度 $\phi$ 斜着飞出，相邻两个表面原子反射波走过的路程差正好是 $D\sin\phi$，加强条件就是 $D\sin\phi = n\lambda$。
+  \item \textbf{视角二（看内部一叠倾斜的布拉格晶面）}：电子束穿过相邻两层间距为 $d$ 的平行晶面发生反射（图~\ref{fig:23-2}(a) 红色加粗线段），下面那条光线比上面那条多走了两段 $d\sin\theta$，总路程差是 $2d\sin\theta$，加强条件就是布拉格公式 $2d\sin\theta = n\lambda$。
+  \item \textbf{二倍角公式合体}：把刚才用初中几何推出的 $d = D\sin(\phi/2)$ 和 $\theta = 90^\circ - \phi/2$ 代进 $2d\sin\theta$：
+  \begin{align*}
+    2d\sin\theta &= 2\left(D\sin\frac{\phi}{2}\right)\sin\!\left(90^\circ - \frac{\phi}{2}\right) \\
+                 &= 2D\sin\frac{\phi}{2}\cos\frac{\phi}{2}
+                  = D\sin\phi.
+  \end{align*}
+  （最后一步用了高中三角函数二倍角公式 $2\sin\alpha\cos\alpha = \sin 2\alpha$！）可见两个公式完全等价！
+\end{enumerate}
+
+\textbf{第二部分：把戴维孙--革末的实测数据代进去核对一下！}\\
+已知镍单晶 $D = 0.215\,\mathrm{nm}$，在 $V = 54\,\mathrm{V}$ 时一级衍射极大（$n=1$）出现在 $\phi = 50^\circ$：
+\begin{itemize}
+  \item \textbf{用实验衍射角度反推波长}：
+  \[
+    \lambda_{\mathrm{exp}} = D\sin 50^\circ = 0.215\,\mathrm{nm} \times 0.7660 \approx 0.165\,\mathrm{nm}.
+  \]
+  （也可以先算 $d = 0.215\sin 25^\circ \approx 0.0909\,\mathrm{nm}$，再算 $2d\sin 65^\circ = 2\times 0.0909\times 0.9063 \approx 0.165\,\mathrm{nm}$，结果分毫不差！）
+  \item \textbf{用德布罗意理论速算公式~\eqref{eq:23-electron-V} 预测波长}：
+  \[
+    \lambda_{\mathrm{dB}} = \frac{1.226}{\sqrt{54}}\,\mathrm{nm} = \frac{1.226}{7.348}\,\mathrm{nm} \approx 0.167\,\mathrm{nm}.
+  \]
+\end{itemize}
+对比 $0.165\,\mathrm{nm}$ 和 $0.167\,\mathrm{nm}$，理论与实验吻合度高达\textbf{$99\%$}！德布罗意假说一战封神！
+\end{stepbox}
+
+\begin{pitfallbox}[新手避坑：别背反 $d = D\cos\theta$，顺便搞懂那 $1\%$ 的微小差距哪来的]
+\begin{itemize}
+  \item \textbf{切勿把 $d = D\cos\theta$ 错背成 $D\sin\theta$}：记住检验绝招——把 $d$ 代回 $2d\sin\theta$ 必须能凑出 $2\sin\theta\cos\theta = \sin 2\theta = \sin\phi$！如果错写成 $d = D\sin\theta$，就会凑出 $2D\sin^2\theta$，凑不出 $D\sin\phi$！
+  \item \textbf{那 $0.165\,\mathrm{nm}$ 和 $0.167\,\mathrm{nm}$ 之间 $1\%$ 的微小差距，是实验测歪了吗？}
+  不是的！电子钻进金属镍晶格内部时，金属里带正电的离子点阵会对带负电的电子产生一点整体吸引力——叫做\term{内势}{inner potential} $V_0$（对镍约为 $15\text{--}18\,\mathrm{V}$）。这相当于电子进晶体时被额外悄悄加速了一把，动能变成 $e(V + V_0)$，速度略快了一点，所以\textbf{晶体里面的电子波长会略微变短}（好比光从空气钻进玻璃发生折射，等效折射率 $n_{\mathrm{ref}} = \sqrt{1 + V_0/V} > 1$）。算上这个折射修正后，实验结果和德布罗意公式在所有电压下都严丝合缝！
+\end{itemize}
+\end{pitfallbox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    % -------- 左图 (a)：戴维孙-革末晶体衍射几何（phi=50 deg, phi/2=25 deg, theta=65 deg）--------
+    \begin{scope}[scale=0.88, shift={(0,0)}]
+      % 晶体表面水平参考线
+      \draw[slate!60, dashed, line width=0.6pt] (0.2, 0) -- (7.35, 0);
+      \node[below left, font=\scriptsize, text=slate] at (7.35, -0.06) {Ni 表面};
+
+      % 倾斜布拉格晶面族（斜率 -tan(25 deg) = -0.4663）
+      % 晶面 1 经过 A2(4.0,0) 与 (7.0,-1.40)
+      \draw[tealaccent!70, line width=0.85pt] (0.8, 1.492) -- (7.35, -1.562);
+      % 晶面 2 经过 A1(1.0,0) 与 (4.0,-1.40) 与 (7.0,-2.80)
+      \draw[tealaccent!70, line width=0.85pt] (0.4, 0.280) -- (7.35, -2.961);
+      \node[below left, font=\scriptsize, text=tealaccent] at (7.35, -2.96) {布拉格晶面族};
+
+      % 晶体点阵原子（两排，完美落在布拉格晶面上）
+      \foreach \x in {1.0, 4.0, 7.0} {
+        \fill[ink] (\x, 0) circle (2.8pt);
+        \fill[ink!75] (\x, -1.40) circle (2.5pt);
+      }
+      \fill[ink!55] (1.0, -2.80) circle (2.2pt);
+      \fill[ink!55] (4.0, -2.80) circle (2.2pt);
+      \fill[ink!55] (7.0, -2.80) circle (2.2pt);
+
+      % 表面晶格常数 D (a) 标注
+      \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, ink, line width=0.85pt] (1.08, -0.28) -- (3.92, -0.28);
+      \node[below, font=\footnotesize, text=ink] at (2.42, -0.28) {$D\,(a)$};
+
+      % 晶面间距 d = D sin(phi/2)（从 A1(1.0,0) 到上晶面垂足 F(1.536, 1.149)）
+      \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, amber!90!black, line width=0.95pt] (1.0, 0) -- (1.536, 1.149);
+      % 直角符号于 F(1.536, 1.149)
+      \draw[amber!90!black, line width=0.6pt]
+        (1.663, 1.090) -- (1.604, 0.963) -- (1.477, 1.022);
+      \node[left, font=\footnotesize, text=amber!90!black] at (1.18, 0.68) {$d$};
+
+      % 晶面与表面夹角 phi/2 于 A1 下方
+      \draw[slate, line width=0.65pt] (1.68, 0) arc (0:-25:0.68);
+      \node[right, font=\scriptsize, text=slate] at (1.66, -0.14) {$\frac{\phi}{2}$};
+
+      % 电子枪示意（顶部入射光束上方）
+      \draw[ink, fill=bgice, line width=0.8pt] (3.42, 3.10) rectangle (4.06, 3.55);
+      \node[font=\scriptsize\bfseries, text=ink] at (3.74, 3.33) {$+V$};
+      \node[left, font=\scriptsize, text=ink] at (3.36, 3.33) {电子枪};
+
+      % 光线 1：垂直入射到 A2(4.0,0)，以 phi=50 deg 反射
+      \draw[ink, line width=1.15pt, postaction={decorate}, decoration={markings, mark=at position 0.45 with {\arrow{Stealth[length=5pt]}}}]
+        (4.0, 3.05) -- (4.0, 0);
+      \draw[ink, line width=1.15pt, postaction={decorate}, decoration={markings, mark=at position 0.72 with {\arrow{Stealth[length=5pt]}}}]
+        (4.0, 0) -- (6.20, 1.85);
+
+      % 探测器示意（反射光线末端）
+      \begin{scope}[shift={(6.36, 1.98)}, rotate=-50]
+        \draw[tealaccent, fill=bgmint, line width=0.85pt] (-0.28, -0.12) rectangle (0.28, 0.34);
+      \end{scope}
+      \node[above, font=\scriptsize\bfseries, text=tealaccent] at (6.45, 2.34) {探测器};
+
+      % 光线 2：垂直入射到 Q(3.464, -1.149) 并反射
+      \draw[ink!85, line width=1.0pt, postaction={decorate}, decoration={markings, mark=at position 0.42 with {\arrow{Stealth[length=4.5pt]}}}]
+        (3.464, 3.05) -- (3.464, 0);
+      % 高亮光程差两段：P1(3.464,0)->Q(3.464,-1.149) 与 Q->R(4.344,-0.410)
+      \draw[crimson, line width=1.5pt] (3.464, 0) -- (3.464, -1.149) -- (4.344, -0.410);
+      \draw[ink!85, line width=1.0pt, postaction={decorate}, decoration={markings, mark=at position 0.65 with {\arrow{Stealth[length=4.5pt]}}}]
+        (4.344, -0.410) -- (5.90, 0.90);
+
+      % 从 A2(4.0,0) 引出的两波前垂线
+      \draw[crimson, densely dotted, line width=0.8pt] (4.0, 0) -- (3.464, 0);
+      \draw[crimson, densely dotted, line width=0.8pt] (4.0, 0) -- (4.344, -0.410);
+      \node[below left, font=\scriptsize, text=crimson] at (3.44, -0.78) {$d\sin\theta$};
+
+      % A2 处的晶面法线（虚线，方向 (0.4226, 0.9063)）
+      \draw[slate, dash dot, line width=0.75pt] (3.464, -1.149) -- (4.93, 2.00);
+
+      % 角度标注于 A2(4.0,0)：theta = 65 deg（90 到 155 度）
+      \draw[tealaccent, line width=0.8pt] (4.0, 0.78) arc (90:155:0.78);
+      \node[font=\footnotesize, text=tealaccent] at (3.62, 0.92) {$\theta$};
+
+      % 角度标注：phi = 50 deg（40 到 90 度，半径 1.48）
+      \draw[ink, line width=0.8pt] (4.0, 1.48) arc (90:40:1.48);
+      \node[above right, font=\footnotesize, text=ink] at (4.55, 1.40) {$\phi$};
+
+      % 底部标题
+      \node[font=\small\bfseries, text=ink] at (3.8, -3.55) {(a) 镍单晶衍射几何（$D\sin\phi = 2d\sin\theta$）};
+    \end{scope}
+
+    % -------- 右图 (b)：V = 54 V 散射强度曲线 --------
+    \begin{scope}[shift={(8.55, -2.20)}]
+      \begin{axis}[
+        physplot,
+        width=6.3cm, height=5.4cm,
+        xmin=0, xmax=90,
+        ymin=0, ymax=1.15,
+        xtick={0,20,40,50,60,80},
+        ytick={0,0.5,1.0},
+        yticklabels={$0$, $0.5$, $1.0$},
+        xlabel={散射角 $\phi\,/\,(^\circ)$},
+        ylabel={相对散射强度 $I$},
+        axis lines=left,
+        clip=false,
+      ]
+        % 拟合实验分布曲线（主峰在 phi = 50 deg，低谷在 35 deg）
+        \addplot[tealaccent, line width=1.45pt, domain=18:82, samples=120]
+          {0.34*exp(-((x-18)/14)^2) + 0.90*exp(-((x-50)/7.8)^2) + 0.04};
+        % 模拟典型实验数据点
+        \addplot[only marks, mark=*, mark size=1.4pt, ink] coordinates {
+          (20,0.37) (26,0.29) (32,0.18) (35,0.15) (41,0.28) (45,0.68)
+          (49,0.93) (50,0.95) (52,0.89) (57,0.52) (62,0.22) (68,0.10) (76,0.05)
+        };
+        % 50 度峰值垂线
+        \draw[crimson, dashed, line width=0.9pt] (axis cs:50, 0) -- (axis cs:50, 0.95);
+        \fill[crimson] (axis cs:50, 0.95) circle (2.2pt);
+        % 峰值说明框
+        \node[
+          draw=crimson!50, fill=bgpitfall, rounded corners=2pt,
+          font=\scriptsize, text=ink, align=left, inner sep=3.2pt
+        ] at (axis cs:73, 0.85) {%
+          $V = 54\,\mathrm{V}$\\
+          $\phi = 50^\circ,\,n=1$\\
+          $\lambda_{\mathrm{exp}} = 0.165\,\mathrm{nm}$%
+        };
+        \draw[vecarrow, crimson, line width=0.7pt] (axis cs:59, 0.85) -- (axis cs:51.5, 0.94);
+        \node[font=\small\bfseries, text=ink] at (axis description cs:0.5, -0.36) {(b) $V=54\,\mathrm{V}$ 时散射强度分布};
+      \end{axis}
+    \end{scope}
+  \end{tikzpicture}
+  \caption{戴维孙--革末实验原理与结果。(a) 电子束垂直射向镍单晶表面（$D = 0.215\,\mathrm{nm}$），通过初中直角三角形可见 $d = D\sin(\phi/2) = D\cos\theta$，从而 $2d\sin\theta = D\sin\phi = n\lambda$；(b) 加速电压 $V = 54\,\mathrm{V}$ 时，散射强度在 $\phi = 50^\circ$ 处出现尖锐的衍射主峰。}
+  \label{fig:23-2}
+\end{figure}
+
+\subsection{G. P. 汤姆孙衍射环、父子诺奖佳话与电子显微镜}
+
+就在戴维孙和革末用低能慢电子在晶体表面“弹回”衍射波的同一年（1927 年），大西洋彼岸的英国物理学家\textbf{乔治·帕吉特·汤姆孙}（G. P. Thomson）换了一套打法：他把较高能量的电子束（最初约 $600\,\mathrm{eV}$，对应波长 $\lambda \approx 0.050\,\mathrm{nm} = 0.5\,\text{\AA}$，后来提高到几万电子伏特）直接“打穿”极薄的多晶铝箔和金箔。因为多晶薄膜里藏着无数朝向杂乱的微小晶粒，凡是角度刚好满足布拉格条件 $2d\sin\theta = n\lambda$ 的晶粒都会把电子偏转 $2\theta$ 角，最后在底片上印出了一圈圈漂亮的同心圆环——\term{德拜--谢乐衍射环}{Debye--Scherrer rings}，和 X 射线穿过粉末留下的衍射环如出一辙！
+
+\begin{analogybox}[物理学史最奇妙的佳话：爸爸靠“粒子”拿诺奖，儿子靠“波”拿诺奖！（26-PPT 专题）]
+1937 年，戴维孙与 G. P. 汤姆孙因为独立发现电子衍射共同获得诺贝尔物理学奖。最有意思的是，G. P. 汤姆孙的父亲正是大名鼎鼎的\textbf{J. J. 汤姆孙}（1906 年诺贝尔物理学奖得主）——\textbf{爸爸靠证明电子是“粒子”拿了诺奖，儿子靠证明电子是“波”拿了诺奖}！父子俩联手写下了波粒二象性最浪漫的一段注脚。
+
+26 秋课件里还顺带讲了 J. J. 汤姆孙执掌剑桥卡文迪许实验室时的传奇“诺奖摇篮”：他自己（1906 物理）带出了多达七位诺奖得主——卢瑟福（1908 化学，研究生）、W. L. 布拉格（1915 物理，研究助理）、阿斯顿（1922 化学）、理查森（1928 物理）、儿子 G. P. 汤姆孙（1937 物理）、阿普尔顿（1947 物理）以及马克斯·玻恩（1954 物理，博士后），堪称物理学史上的“顶配师门”。
+\end{analogybox}
+
+电子衍射成功之后，科学家陆续把物质波玩出了花，催生出许多改变现代科技的超级“显微镜”：
+\begin{itemize}
+  \item \textbf{中子衍射}（热中子 $\lambda \sim 0.1\,\mathrm{nm}$）：中子不带电、穿透力强，专门和原子核打交道。X 射线碰到电子很少的氢原子常常“看不清”，热中子却能清清楚楚定位像苯分子里的氢原子，还能探测材料内部的磁性结构（2016 Q1 真题考的就是热中子！）。
+  \item \textbf{高能质子/电子散射}：$1\,\mathrm{GeV}$ 质子的波长小到 $10^{-15}\,\mathrm{m} = 1\,\mathrm{fm}$，刚好用来“照亮”原子核内部甚至核子里的夸克。
+  \item \textbf{原子、大分子衍射与量子围栏}：不只是电子和中子，连整个 \ce{He} 原子、\ce{Na} 原子，甚至由 60 个碳原子拼成的“足球烯” \ce{C_{60}} 大分子（1999 年奥地利蔡林格团队）都做出了清晰的衍射条纹！IBM 科学家还用扫描隧道显微镜（STM）把铁原子在铜表面摆成一圈\term{量子围栏}{quantum corral}，直接“拍”出了围栏里表面电子驻波的阵阵涟漪。
+  \item \textbf{电子显微镜的逆天分辨率}：显微镜能看清多小的东西，受限于照明波的波长（分辨极限约半个波长）。普通光学显微镜用的可见光波长有 $400\text{--}700\,\mathrm{nm}$，极限只能看到约 $200\,\mathrm{nm}$（病毒都勉强）；而透射电子显微镜里经 $100\,\mathrm{kV}$ 电压加速的电子，波长只有 $3.7\,\mathrm{pm}$（已计入相对论修正），短了整整十万倍！现代像差校正电子显微镜已经能清清楚楚拍到一颗颗排列整齐的单个原子！
+\end{itemize}
+
+% ----------------------------------------------------------------------------
+\section{电子双缝实验与波粒二象性}
+\label{sec:23-3}
+% ----------------------------------------------------------------------------
+
+著名物理学家理查德·费曼（Richard Feynman）曾说：\term{双缝干涉实验}{double-slit experiment}“把量子力学全部的奥秘都装在里面了”。如果你把大物上光学课的杨氏双缝实验（明纹 $d\sin\theta = m\lambda$，暗纹 $d\sin\theta = (m+\frac{1}{2})\lambda$）里的光束换成电子束，就会亲眼见证微观世界最匪夷所思的魔术。
+
+\subsection{子弹、水波与“会自我干涉的单个电子”}
+
+1961 年，德国物理学家克劳斯·琼森（Claus J\"onsson）首次在实验室里做成了真正的电子双缝实验（用 $50\,\mathrm{keV}$ 电子穿过缝宽 $0.5\,\mu\mathrm{m}$、缝距 $2.0\,\mu\mathrm{m}$ 的极细铜箔双缝），在荧光屏上看到了和光的杨氏双缝一模一样的明暗条纹。更让人目瞪口呆的是后来的\textbf{单电子逐个发射实验}（1974 年 Merli 团队，1989 年日本外村彰 Akira Tonomura 团队给出了极其震撼的高清记录）。让我们像费曼在科普演讲里那样，把\textbf{子弹、水波和电子}拉到同一块双缝挡板前比一比：
+
+\begin{analogybox}[大白话理解：子弹、水波与单个电子的三场对决]
+\begin{enumerate}
+  \item \textbf{第一场：机关枪打子弹（纯粒子）}。每发子弹穿过缝 $S_1$ 或 $S_2$，在后墙上砸出一个独立的弹坑。两条缝同时打开时，墙上弹坑的分布就是“只开缝 1 的分布”加上“只开缝 2 的分布”：$P_{12} = P_1 + P_2$。你永远不会看到两条缝都开着时，墙上某块原本有弹坑的地方反而一颗子弹都打不到！
+  \item \textbf{第二场：水池拍水波（纯波动）}。水波同时穿过两条缝，在后面互相交错叠加。波峰碰波峰的地方剧烈拍岸（明纹），波峰碰波谷的地方风平浪静（暗纹），能量连续涂满整面墙，强度满足振幅先加再平方：$I_{12} \propto \abs{A_1 + A_2}^2$。
+  \item \textbf{第三场：极弱电子枪逐个射电子（量子魔法！）}。把电子束调得极弱，弱到整台仪器里同一时刻\textbf{最多只有一个电子在飞}——前一个电子砸中屏幕之后，下一个电子才慢悠悠从枪口出发。结果你看到了极其分裂的一幕：
+  \begin{itemize}
+    \item \textbf{看单次落点，活脱脱是子弹}：每个电子打在屏幕上，永远只“啪”地亮起一个干脆利落的小点，绝不会像水波那样糊成一片。
+    \item \textbf{看长期累积，活脱脱是水波}：前几十个亮点看起来毫无规律；可当你耐着性子等几万个互不相干的电子逐个打完，屏幕上的小点竟然自动排成了明暗相间的干涉条纹（图~\ref{fig:23-3}）！
+  \end{itemize}
+\end{enumerate}
+\textbf{这说明了一件惊天动地的事}：干涉条纹根本不是一大群电子互相推搡撞出来的，而是\textbf{“单个电子自己跟自己干涉”}！在飞行途中，每个孤零零的电子都像一列概率波一样同时经过了两条缝；只有在撞到屏幕的那一瞬间，它才按照概率幅叠加再取模平方的规则 $P_{12} = \abs{\psi_1 + \psi_2}^2$，随机挑一个亮点现出粒子原形！
+\end{analogybox}
+
+\begin{table}[htbp]
+  \centering
+  \caption{经典子弹、经典水波与量子电子在双缝实验中的行为大对比}
+  \label{tab:23-slit-compare}
+  \small
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{比较项目} & \textbf{经典子弹（纯粒子）} & \textbf{经典水波（纯波动）} & \textbf{量子电子（波粒二象性）} \\
+    \midrule
+    单次撞击屏幕 & 独立的单个弹孔 & 能量连续涂抹整面屏 & 独立的单个亮点（粒子性） \\
+    双缝都开时的规律 & 概率直接相加：$P_{12} = P_1 + P_2$ & 振幅先加再平方：$I_{12} \propto \abs{A_1 + A_2}^2$ & 概率幅先加再模平方：$P_{12} = \abs{\psi_1 + \psi_2}^2$ \\
+    有没有干涉条纹？ & 没有 & 有（连续明暗条纹） & 有（大量亮点统计拼出条纹） \\
+    一次只发一个 & 依然是 $P_1 + P_2$ & 没有“单个水波”概念 & 逐点累积后照样拼出干涉条纹！ \\
+    偷偷探测走哪条缝 & 分布完全不变 & --- & 干涉条纹立刻消失，退化成 $P_1 + P_2$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    % -------- 左图 (a)：电子双缝装置与路径 --------
+    \begin{scope}[scale=0.90, shift={(0,0)}]
+      % 电子源
+      \draw[ink, fill=bgice, line width=0.85pt, rounded corners=2pt] (-0.2, -0.45) rectangle (0.65, 0.45);
+      \node[font=\scriptsize\bfseries, text=ink, align=center] at (0.22, 0) {电子\\源};
+      % 入射束
+      \draw[vecarrow, ink!80, line width=1.0pt] (0.65, 0) -- (2.15, 0);
+      \draw[vecarrow, ink!55, line width=0.8pt] (0.65, 0.22) -- (2.15, 0.65);
+      \draw[vecarrow, ink!55, line width=0.8pt] (0.65, -0.22) -- (2.15, -0.65);
+
+      % 双缝挡板（x = 2.35，两缝中心 y = +0.75 与 -0.75，缝宽 0.24）
+      \fill[ink] (2.28, 0.87) rectangle (2.42, 2.35);
+      \fill[ink] (2.28, -0.63) rectangle (2.42, 0.63);
+      \fill[ink] (2.28, -2.35) rectangle (2.42, -0.87);
+      \node[left, font=\scriptsize, text=ink] at (2.26, 0.75) {$S_1$};
+      \node[left, font=\scriptsize, text=ink] at (2.26, -0.75) {$S_2$};
+
+      % 缝距 d 标注
+      \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, amber!90!black, line width=0.8pt]
+        (1.88, -0.75) -- (1.88, 0.75);
+      \node[left, font=\footnotesize, text=amber!90!black] at (1.86, 0.0) {$d$};
+
+      % 惠更斯子波波前（裁剪在挡板与屏之间）
+      \begin{scope}
+        \clip (2.45, -2.3) rectangle (6.15, 2.3);
+        \foreach \r in {0.55, 1.10, 1.65, 2.20, 2.75, 3.30} {
+          \draw[tealaccent!32, line width=0.6pt] (2.35, 0.75) circle (\r);
+          \draw[tealaccent!32, line width=0.6pt] (2.35, -0.75) circle (\r);
+        }
+      \end{scope}
+
+      % 中心光轴
+      \draw[slate, dashed, line width=0.7pt] (2.42, 0) -- (6.30, 0);
+
+      % 到屏上 P 点的两条路径
+      \coordinate (P) at (6.30, 1.38);
+      \draw[crimson, line width=0.95pt] (2.42, 0.75) -- (P);
+      \draw[crimson, line width=0.95pt] (2.42, -0.75) -- (P);
+      \draw[ink!75, densely dotted, line width=0.8pt] (2.42, 0) -- (P);
+      % 夹角 theta
+      \draw[ink, line width=0.75pt] (3.45, 0) arc (0:19.6:1.03);
+      \node[right, font=\footnotesize, text=ink] at (3.48, 0.19) {$\theta$};
+
+      % 探测屏
+      \fill[slate!25] (6.30, -2.35) rectangle (6.46, 2.35);
+      \draw[ink, line width=1.1pt] (6.30, -2.35) -- (6.30, 2.35);
+      \fill[crimson] (P) circle (2.2pt);
+      \node[right, font=\footnotesize, text=crimson] at (6.48, 1.38) {$P$};
+
+      % 底部说明
+      \node[font=\scriptsize, text=slate] at (2.35, -2.62) {双缝挡板};
+      \node[font=\scriptsize, text=slate] at (6.35, -2.62) {探测屏};
+      \node[font=\small\bfseries, text=ink] at (3.3, -3.22) {(a) 电子双缝干涉光路};
+    \end{scope}
+
+    % -------- 右图 (b)：量子干涉 vs 经典概率相加 --------
+    \begin{scope}[shift={(8.15, -1.95)}]
+      \begin{axis}[
+        physplot,
+        width=6.8cm, height=4.9cm,
+        xmin=-3.2, xmax=3.2,
+        ymin=0, ymax=1.18,
+        xtick={-3,-2,-1,0,1,2,3},
+        ytick={0,0.5,1.0},
+        xlabel={屏上位置 $y\,/\,(\lambda D / d)$},
+        ylabel={相对概率密度 $P$},
+        legend style={
+          at={(0.5,1.04)}, anchor=south, legend columns=2,
+          font=\scriptsize, /tikz/every even column/.style={column sep=5pt}
+        },
+        clip=false,
+      ]
+        % 量子干涉曲线 |psi1+psi2|^2（取 d/a = 4，偶数采样点避开 x=0 零除）
+        \addplot[
+          tealaccent, line width=1.4pt, fill=bgmint, fill opacity=0.65,
+          domain=-3.2:3.2, samples=260
+        ]
+          {(sin(180*x/4)/(pi*x/4))^2 * (cos(180*x))^2} \closedcycle;
+        \addlegendentry{量子干涉 $\abs{\psi_1+\psi_2}^2$}
+
+        % 经典概率和 / 路径探测后 P1+P2（无干涉项，高度为包络的 1/2，满足总概率守恒）
+        \addplot[
+          crimson, dashed, line width=1.3pt,
+          domain=-3.2:3.2, samples=160
+        ]
+          {0.5 * (sin(180*x/4)/(pi*x/4))^2};
+        \addlegendentry{经典/路径探测 $P_1+P_2$}
+
+        % 单缝衍射包络
+        \addplot[
+          slate, dotted, line width=0.95pt,
+          domain=-3.2:3.2, samples=120
+        ]
+          {(sin(180*x/4)/(pi*x/4))^2};
+        \addlegendentry{单缝衍射包络}
+
+        % 标注中央明纹与暗纹
+        \node[font=\scriptsize, text=ink] at (axis cs:0, 1.08) {中央明纹};
+        \draw[vecarrow, slate, line width=0.65pt] (axis cs:1.5, 0.24) -- (axis cs:1.5, 0.03);
+        \node[above, font=\scriptsize, text=slate] at (axis cs:1.5, 0.23) {暗纹};
+        \node[font=\small\bfseries, text=ink] at (axis description cs:0.5, -0.42) {(b) 屏上强度/概率分布对比（$d/a=4$）};
+      \end{axis}
+    \end{scope}
+  \end{tikzpicture}
+  \caption{电子双缝干涉实验。(a) 电子波穿过间距为 $d$ 的双缝后在探测屏上发生相干叠加；(b) 不偷看路径时出现明暗相间的量子干涉条纹 $\abs{\psi_1+\psi_2}^2$（青色实线），一旦加装探测器偷看电子走了哪条缝，干涉条纹立刻塌成毫无波纹的红色虚线 $P_1+P_2$。}
+  \label{fig:23-3}
+\end{figure}
+
+\subsection{偷看路径的代价与玻尔互补原理}
+
+听到这里，几乎每个同学都会不服气地举手发问：“我就不信邪！我在双缝后面架一支小手电筒（一束探测光），电子一钻出来我就拿光子照它一下，亲眼看看它到底钻了 $S_1$ 还是 $S_2$，同时再看屏幕上还有没有干涉条纹，行不行？”
+
+答案是：\textbf{绝对不行！你只要一看清它走了哪条缝，屏幕上的干涉条纹就会像被橡皮擦抹掉一样瞬间消失！}这并不是电子“害羞有意识”，而是极其硬核的物理定律在起作用：
+
+\begin{stepbox}[一步步算清楚：为什么一“偷看”，干涉条纹就灰飞烟灭？]
+\textbf{第一步：手电筒的光波长不能太长。}\\
+在光学里，要想分清相距为 $d$ 的两条狭缝，所用探测光子的波长 $\lambda_\gamma$ 必须不大于缝距 $d$（即 $\lambda_\gamma \lesssim d$），否则照出来的光斑糊成一团，根本分不清电子从哪条缝出来的。
+
+\textbf{第二步：光子一照，就顺手“踢”了电子一脚。}\\
+还记得第 22 章的康普顿散射吗？光子是有动量的！当波长为 $\lambda_\gamma$ 的光子撞上电子并反射进你的眼睛时，光子会给电子一个大小不可预知的横向反冲动量（“踢力”）：
+\[
+  \Delta p_y \sim p_\gamma = \frac{h}{\lambda_\gamma} \gtrsim \frac{h}{d}.
+\]
+
+\textbf{第三步：这一脚刚好把电子踢歪了一个完整条纹！}\\
+原本向前飞行的电子动量是 $p_e = h/\lambda_e$。挨了横向一脚后，它的飞行方向随机偏转了一个角度 $\Delta\theta$：
+\[
+  \Delta\theta \sim \frac{\Delta p_y}{p_e} \gtrsim \frac{h/d}{h/\lambda_e} = \frac{\lambda_e}{d}.
+\]
+巧得令人头皮发麻——回忆一下光学里的双缝干涉公式，屏幕上相邻两条明纹之间的角间距恰恰就是 $\Delta\theta_{\text{条纹}} = \dfrac{\lambda_e}{d}$！也就是说，\textbf{任何足以分辨电子路径的观测，都会随机把电子的落点踢偏至少一整个条纹周期}，原本的明纹和暗纹被彻底搅拌均匀，只剩下光秃秃的经典概率和 $P_1 + P_2$！
+\end{stepbox}
+
+尼尔斯·玻尔把这种奇妙的“鱼与熊掌不可兼得”总结为\term{玻尔互补原理}{Bohr's principle of complementarity}：波动性和粒子性就像一枚硬币的正反两面，缺了哪一面都无法完整描述微观粒子；但在同一次实验测量中，\textbf{确切路径（粒子性）和干涉条纹（波动性）是互斥的}——你想测路径，条纹就没了；你想看条纹，就必须老老实实别去打听它走了哪条路。
+
+% ----------------------------------------------------------------------------
+\section{海森堡不确定关系}
+\label{sec:23-4}
+% ----------------------------------------------------------------------------
+
+刚才电子双缝里“看清位置就踢乱动量”的窘境，并非人类仪器太笨拙，而是\textbf{波与生俱来的数学铁律}。1927 年，年轻的德国物理学家维尔纳·海森堡（Werner Heisenberg，1932 年诺贝尔物理学奖得主）将其提炼成了整个量子力学最负盛名的支柱之一——\term{海森堡不确定关系}{Heisenberg uncertainty relation}（又称测不准原理）。
+
+\begin{analogybox}[大白话理解：为什么拍一下巴掌听不出音高，拉长音小提琴却能听清？]
+在看任何数学公式之前，先用耳朵感受一下“不确定关系”——其实你从小就天天在听它！
+\begin{itemize}
+  \item \textbf{短促拍一下巴掌}：你“啪！”地一拍手，声音持续时间 $\Delta t$ 极短（也许只有 $0.01$ 秒）。你能够极其精准地指出“响声发生在第几秒”，但你完全说不出这声巴掌是简谱里的 Do、Re 还是 Mi——它的频率范围 $\Delta\nu$ 极大，各种频率的声波全挤在一起！
+  \item \textbf{小提琴拉一段悠长的纯音}：要想让你听清一个极其纯粹的标准 A 音（$440\,\mathrm{Hz}$，频率不确定度 $\Delta\nu$ 极小），琴弓必须稳稳拉出好几秒钟绵长的声波（持续时间 $\Delta t$ 必须很长），这时你反而没法说“这个音只发生在某一瞬间”。
+\end{itemize}
+\textbf{这就是一切波的铁律}：你把波在时间（或空间）里捏得越短、越窄，它里面就不得不混入越宽的频率（或波数）范围！把它翻译成物质波的语言——时间对应能量（$E=h\nu$），空间位置对应动量（$p=h/\lambda$）——立刻就得到了海森堡不确定关系。\textbf{它绝对不是“尺子太差量不准”，而是粒子作为波的内在天性！}
+\end{analogybox}
+
+\subsection{位置--动量与能量--时间不确定关系}
+
+在数学上，一个物理量 $A$ 测量结果的“胖瘦”（不确定度）用概率统计里的\term{标准差}{standard deviation}来严格衡量：
+\begin{equation}
+  \Delta A \equiv \sqrt{\av{A^2} - \av{A}^2}.
+  \label{eq:23-std-def}
+\end{equation}
+如果每次测出来都一模一样，$\Delta A = 0$；如果测出来东一个西一个非常分散，$\Delta A$ 就很大。
+
+\begin{lawbox}[海森堡不确定关系（Heisenberg Uncertainty Relations）]
+微观粒子的以下两对物理量无法在同一个量子态里同时做到无限精确：
+\begin{enumerate}
+  \item \textbf{位置--动量不确定关系}（必须是\textbf{同一坐标轴方向}！）：
+  \begin{equation}
+    \Delta x\,\Delta p_x \ge \frac{\hbar}{2}, \qquad
+    \Delta y\,\Delta p_y \ge \frac{\hbar}{2}, \qquad
+    \Delta z\,\Delta p_z \ge \frac{\hbar}{2}.
+    \label{eq:23-heisenberg-xp}
+  \end{equation}
+  \item \textbf{能量--时间不确定关系}：
+  \begin{equation}
+    \Delta E\,\Delta t \ge \frac{\hbar}{2}.
+    \label{eq:23-heisenberg-et}
+  \end{equation}
+\end{enumerate}
+\textbf{符号解读与使用提醒}：
+\begin{itemize}
+  \item $\Delta x, \Delta p_x$ 分别是粒子沿 $x$ 方向的位置不确定度（单位 $\mathrm{m}$）和动量不确定度（单位 $\mathrm{kg\cdot m/s}$）；\textbf{不同方向互不干涉}，比如 $x$ 和 $p_y$ 可以同时测得任意准！
+  \item $\Delta E$ 是量子态的能量不确定度（单位 $\mathrm{J}$ 或 $\mathrm{eV}$），$\Delta t$ 是这个量子态能够维持的特征时间（例如激发态平均寿命 $\tau$，单位 $\mathrm{s}$）。
+  \item $\hbar \approx 1.055\times 10^{-34}\,\mathrm{J\cdot s} \approx 6.582\times 10^{-16}\,\mathrm{eV\cdot s}$；做核物理和原子估算时，$\hbar c \approx 197.3\,\mathrm{MeV\cdot fm} = 197.3\,\mathrm{eV\cdot nm}$ 更是绝世神器！
+\end{itemize}
+\end{lawbox}
+
+\begin{pitfallbox}[考场必辨：为什么有的题写 $\hbar/2$，有的写 $\hbar$，有的写 $h$？到底用哪个？]
+很多同学翻书和刷真题时最容易晕的地方，就是不确定关系右边一会儿是 $\hbar/2$、一会儿是 $\hbar$、一会儿又是 $h$。别慌，记住下面三条\textbf{考场口径}就行：
+\begin{itemize}
+  \item \textbf{用 $\hbar/2$（严格下界）}：按标准差~\eqref{eq:23-std-def} 严格算出来的底线，只有钟形的“高斯波包”（包括一维谐振子基态）能刚好踩在等号上。凡是题目问“\textbf{最小速度下界}”（作业 23.8）或“\textbf{谐振子精确零点能}”（例 23.5(a)），优先用 $\Delta x\,\Delta p_x \ge \hbar/2$！
+  \item \textbf{用 $\hbar$ 或 $h$（粗略量级估算）}：当题目给的是“原子核直径”“狭缝宽度”这种几何尺寸（不是严格标准差）时，用 $\hbar/2$ 还是 $\hbar$ 只差 $2$ 倍，都属于同一个数量级。答卷时只要把你用的式子（例如“由 $\Delta x\,\Delta p \sim \hbar$”）大方写出来，老师都会给满分！
+  \item \textbf{算激发态能级自然宽度用 $\Delta E = \Gamma = \hbar/\tau$（没有 $1/2$！）}：这是原子光谱、核物理以及 \textbf{2017 Q1 真题} 的全球通用标准口径！
+\end{itemize}
+\end{pitfallbox}
+
+\subsection{不确定关系从哪来？单缝衍射与波包直觉}
+
+为什么把粒子往小空间里一关，它的动量就一定会发散？我们用两个最接地气的方法带你亲手推出来：
+
+\subsubsection{方法一：单缝衍射实验（最直观！）}
+
+\begin{examplebox}[例 23.2 $\cdot$ 单缝衍射导出不确定关系（教材例 23.3 / 26-PPT）]
+如图~\ref{fig:23-4}(b) 所示，一束沿水平方向以确定动量 $p_0$ 飞行的平行粒子束，垂直射向宽度为 $a$ 的一条狭缝，穿过后落在距狭缝为 $D$ 的接收屏上。试用单缝衍射规律说明为什么 $\Delta y\,\Delta p_y$ 不可能同时趋近于零。
+\solhead
+\textbf{第一步：看粒子过缝之前。}\\
+平行粒子束笔直向右飞，竖直方向动量确定为零：$p_y = 0, \Delta p_y = 0$。但粒子可能出现在整束粒子里的任意高度，所以竖直位置完全未知（$\Delta y = \infty$）。
+
+\textbf{第二步：过缝瞬间，位置被“掐”住了。}\\
+要想穿过宽度为 $a$ 的狭缝，粒子的竖直位置就被牢牢框死在狭缝内部，因此位置不确定度变成了：
+\[
+  \Delta y \approx a.
+\]
+
+\textbf{第三步：衍射让粒子获得了随机的竖直动量。}\\
+物质波穿过宽为 $a$ 的狭缝会发生单缝夫琅禾费衍射，绝大多数粒子都会落在中央主亮纹里。回忆光学里的单缝衍射第一暗纹公式，中央亮纹边缘对应的偏转角 $\theta_1$ 满足：
+\[
+  a\sin\theta_1 = \lambda = \frac{h}{p_0} \implies \sin\theta_1 = \frac{h}{a p_0}.
+\]
+看图~\ref{fig:23-4}(b) 右下角那个小小的动量直角三角形：原本只有水平动量 $p_0$ 的粒子，偏转了 $\theta_1$ 角飞向中央亮纹边缘，说明它突然冒出了一个竖直方向的动量分量 $\Delta p_y$：
+\[
+  \Delta p_y = p_0\sin\theta_1 = p_0 \cdot \frac{h}{a p_0} = \frac{h}{a}.
+\]
+把刚才两步的结果乘在一起，缝宽 $a$ 居然干脆利落地约掉了：
+\[
+  \Delta y\,\Delta p_y \approx a \cdot \frac{h}{a} = h > \frac{\hbar}{2}.
+\]
+\textbf{拍案叫绝的结论}：你越想把狭缝缩窄（减小 $\Delta y = a$）来精准锁定粒子的位置，衍射角 $\theta_1$ 反而张得越大（$\Delta p_y = h/a$ 飙升），屏幕上砸出来的光斑非但没变细，反而猛地变胖了！
+\end{examplebox}
+
+\subsubsection{方法二：极端波、数波法与高斯波包}
+
+从波本身来看，两个极端情况（26 秋课件第 30--31 页）也能让你一秒开悟：
+\begin{itemize}
+  \item \textbf{动量完全确定（$\Delta p = 0$）}：粒子是一列无限长的标准单色平面波 $\psi(x,t) = A\ee^{\ii(px-Et)/\hbar}$。算一下它在各处出现的概率密度 $\abs{\psi}^2 = \abs{A}^2 = \text{常数}$——它在全宇宙每一处出现的概率都一模一样，位置完全无法确定（$\Delta x = \infty$）！
+  \item \textbf{位置完全确定（$\Delta x = 0$）}：要把波死死捏成一个只出现在某一点 $x'$ 的无限尖峰（$\delta$ 函数），你必须把全宇宙所有不同波长（也就是所有不同动量 $p$）的平面波以相等权重叠加起来，于是动量彻底不确定（$\Delta p = \infty$）！
+\end{itemize}
+
+卢德馨教材还介绍了一个非常可爱的“\textbf{数波法}”：假如波只存在于一段长度为 $\Delta x$ 的区间内，你怎么测它的波长 $\lambda$？当然是数一数这段长度里装了几个完整波峰，设为 $n$ 个，于是 $\lambda = \Delta x / n$，波长的倒数（每米含多少个波）是 $1/\lambda = n/\Delta x$。但在区间两端掐头去尾数波时，你最多会数错 $\pm 1$ 个波，所以 $1/\lambda$ 的不确定度大约是 $\Delta(1/\lambda) \sim 1/\Delta x$。给等式两边乘以 $h$（因为 $p = h/\lambda$），立刻得到 $\Delta p \sim h/\Delta x$，即 $\Delta x\,\Delta p \sim h$！
+
+那严格下界 $\hbar/2$ 又是怎么算出来的呢？如果你对微积分有兴趣，可以花 1 分钟看看下面这个只用到第 0 章高斯积分的优美推导（不考证明，重在看懂结论！）：
+
+\begin{stepbox}[选读加餐：为什么最紧凑的“高斯波包”正好踩在 $\hbar/2$ 上？]
+想象一个中间高、两边平滑衰减的钟形波包——\term{高斯波包}{Gaussian wave packet}（见图~\ref{fig:23-4}(a) 上图），它的空间概率密度是大家在概率论里最熟悉的正态分布：
+\[
+  \abs{\psi(x)}^2 = \frac{1}{\sqrt{2\pi}\,\sigma_x}\exp\!\left(-\frac{x^2}{2\sigma_x^2}\right),
+\]
+这里直接就能读出位置标准差 $\Delta x = \sigma_x$。对应的波函数就是开方再加上相位振荡：
+\[
+  \psi(x) = \left(2\pi\sigma_x^2\right)^{-1/4} \exp\!\left(-\frac{x^2}{4\sigma_x^2} + \ii k_0 x\right).
+\]
+用傅里叶变换把 $\psi(x)$ 分解成各种波数 $k$ 的平面波成分 $\phi(k) = \frac{1}{\sqrt{2\pi}}\int_{-\infty}^{+\infty}\psi(x)\ee^{-\ii kx}\dd x$。通过配方法套用第 0 章式~\eqref{eq:00-gauss} 的高斯积分 $\int_{-\infty}^{+\infty}\ee^{-\alpha u^2}\dd u = \sqrt{\pi/\alpha}$，算出来的波数分布居然\textbf{还是一个钟形高斯分布}（图~\ref{fig:23-4}(a) 下图）：
+\begin{align*}
+  \abs{\phi(k)}^2 &= \sqrt{\frac{2\sigma_x^2}{\pi}}\exp\!\left[-2\sigma_x^2(k - k_0)^2\right] \\
+                  &= \frac{1}{\sqrt{2\pi}\,\sigma_k}\exp\!\left[-\frac{(k-k_0)^2}{2\sigma_k^2}\right].
+\end{align*}
+对比指数上的系数：$\dfrac{1}{2\sigma_k^2} = 2\sigma_x^2 \implies \sigma_k^2 = \dfrac{1}{4\sigma_x^2} \implies \Delta k = \sigma_k = \dfrac{1}{2\sigma_x}$。
+两者一乘，立刻得到 $\Delta x\,\Delta k = \sigma_x \cdot \dfrac{1}{2\sigma_x} = \dfrac{1}{2}$！两边乘上 $\hbar$（因为 $p_x = \hbar k$），正好就是
+\[
+  \Delta x\,\Delta p_x = \frac{\hbar}{2}.
+\]
+数学上可以进一步证明，高斯波包是所有形状的波包中“最省空间”的冠军，其他任何形状的波包都会更松散，严格满足 $\Delta x\,\Delta p_x > \hbar/2$！
+\end{stepbox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    % -------- 左图 (a)：高斯波包 x 空间与 k 空间对偶 --------
+    \begin{scope}[shift={(0,0)}]
+      % 上子图：实空间波包 psi(x)
+      \begin{axis}[
+        physplot,
+        width=6.4cm, height=3.3cm,
+        at={(0, 2.7cm)},
+        xmin=-3.4, xmax=3.4,
+        ymin=-1.20, ymax=1.45,
+        xtick={-2,0,2}, ytick={-1,0,1},
+        xlabel={$x$}, ylabel={$\operatorname{Re}\psi(x)$},
+        xlabel style={at={(axis description cs:0.97,0.16)}, anchor=north},
+        ylabel style={at={(axis description cs:0.52,1.03)}, anchor=south, font=\footnotesize},
+        axis lines=middle,
+        grid=none,
+        clip=false,
+      ]
+        % 高斯包络线
+        \addplot[ink, dashed, line width=0.9pt, domain=-3.2:3.2, samples=100]
+          {exp(-x^2/2)};
+        \addplot[ink, dashed, line width=0.9pt, domain=-3.2:3.2, samples=100]
+          {-exp(-x^2/2)};
+        % 载波振荡
+        \addplot[tealaccent, line width=1.25pt, domain=-3.2:3.2, samples=200]
+          {exp(-x^2/2)*cos(deg(5.5*x))};
+        % 标注 Delta x（置于波包上方左侧，避开纵轴标题）
+        \draw[crimson!70, densely dotted, line width=0.7pt] (axis cs:-1.0, 0.606) -- (axis cs:-1.0, 1.18);
+        \draw[crimson!70, densely dotted, line width=0.7pt] (axis cs:1.0, 0.606) -- (axis cs:1.0, 1.18);
+        \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, crimson, line width=0.95pt]
+          (axis cs:-1.0, 1.12) -- (axis cs:1.0, 1.12);
+        \node[above, font=\scriptsize\bfseries, text=crimson, inner sep=1pt]
+          at (axis cs:-0.55, 1.15) {$\Delta x$};
+        % 标注包络群速度 v_g 与载波相速度 v_p
+        \draw[vecarrow, ink, line width=0.85pt] (axis cs:1.50, 0.85) -- (axis cs:2.65, 0.85);
+        \node[above, font=\scriptsize, text=ink] at (axis cs:2.08, 0.88) {包络 $v_g$};
+        \draw[vecarrow, tealaccent, line width=0.85pt] (axis cs:1.50, -0.78) -- (axis cs:2.85, -0.78);
+        \node[below, font=\scriptsize, text=tealaccent] at (axis cs:2.18, -0.82) {载波 $v_p$};
+      \end{axis}
+
+      % 下子图：k 空间傅里叶幅值 |phi(k)|
+      \begin{axis}[
+        physplot,
+        width=6.4cm, height=2.65cm,
+        at={(0, -0.35cm)},
+        xmin=2.2, xmax=8.8,
+        ymin=0, ymax=1.22,
+        xtick={5.5}, xticklabels={$k_0$},
+        ytick=\empty,
+        xlabel={$k$}, ylabel={$\abs{\phi(k)}$},
+        xlabel style={at={(axis description cs:0.97,0.02)}, anchor=north},
+        ylabel style={font=\footnotesize},
+        axis lines=left,
+        grid=none,
+        clip=false,
+      ]
+        \addplot[
+          ink, line width=1.25pt, fill=bgice, fill opacity=0.85,
+          domain=2.5:8.5, samples=120
+        ]
+          {exp(-1.5*(x-5.5)^2)} \closedcycle;
+        \draw[slate, dashed, line width=0.7pt] (axis cs:5.5, 0) -- (axis cs:5.5, 1.0);
+        \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, amber!90!black, line width=0.95pt]
+          (axis cs:4.78, 0.46) -- (axis cs:6.22, 0.46);
+        \node[above, font=\scriptsize\bfseries, text=amber!90!black, fill=bgice, inner sep=1pt]
+          at (axis cs:5.5, 0.50) {$\Delta k$};
+        \node[font=\scriptsize\bfseries, text=ink, align=center]
+          at (axis cs:7.65, 0.85) {$\Delta x\,\Delta k = \dfrac{1}{2}$};
+        \node[font=\small\bfseries, text=ink] at (axis description cs:0.5, -0.52) {(a) 高斯波包的实空间与 $k$ 空间对偶};
+      \end{axis}
+    \end{scope}
+
+    % -------- 右图 (b)：单缝衍射推导不确定关系 --------
+    \begin{scope}[scale=0.94, shift={(6.75, 2.52)}]
+      % 入射平行粒子束
+      \foreach \yy in {-0.85, -0.35, 0.35, 0.85} {
+        \draw[vecarrow, ink!75, line width=0.9pt] (0.15, \yy) -- (1.42, \yy);
+      }
+      \node[above, font=\footnotesize, text=ink] at (0.78, 0.98) {入射束 $p_0$};
+
+      % 狭缝挡板（x = 1.65，缝宽 a：y 从 -0.52 到 +0.52）
+      \fill[ink] (1.58, 0.52) rectangle (1.72, 2.55);
+      \fill[ink] (1.58, -2.55) rectangle (1.72, -0.52);
+      % 缝宽 a = Delta y 标注
+      \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, crimson, line width=0.85pt]
+        (1.36, -0.52) -- (1.36, 0.52);
+      \node[left, font=\scriptsize\bfseries, text=crimson, align=right] at (1.34, 0) {$\Delta y$\\$= a$};
+
+      % 光轴
+      \draw[slate, dashed, line width=0.75pt] (1.72, 0) -- (5.55, 0);
+
+      % 第一极小衍射射线（上下对称，到达屏 x = 5.35, y = +-1.30）
+      \draw[tealaccent, line width=1.1pt] (1.72, 0) -- (5.35, 1.30);
+      \draw[tealaccent!65, dashed, line width=0.9pt] (1.72, 0) -- (5.35, -1.30);
+
+      % 夹角 theta_1
+      \draw[tealaccent, line width=0.85pt] (2.90, 0) arc (0:19.7:1.18);
+      \node[right, font=\footnotesize, text=tealaccent] at (2.92, 0.22) {$\theta_1$};
+
+      % 小动量分解三角形（置于下衍射射线下方空白区域，零遮挡）
+      \draw[vecarrow, ink, line width=0.95pt] (2.85, -2.18) -- (4.35, -2.18);
+      \draw[vecarrow, crimson, line width=0.95pt] (4.35, -2.18) -- (4.35, -1.64);
+      \draw[vecarrow, tealaccent, line width=0.95pt] (2.85, -2.18) -- (4.35, -1.64);
+      \node[below, font=\scriptsize, text=ink] at (3.60, -2.20) {$p_0$};
+      \node[right, font=\scriptsize, text=crimson] at (4.37, -1.91) {$\Delta p_y$};
+      \node[above left, font=\scriptsize, text=tealaccent] at (3.72, -1.86) {$\theta_1$};
+
+      % 接收屏（x = 5.35）
+      \draw[ink, line width=1.1pt] (5.35, -2.55) -- (5.35, 2.55);
+      % 屏右侧绘制 sinc^2 衍射强度分布（偶数采样点严格避开 x=0，第一零点 y = +-1.30）
+      \fill[bgmint, opacity=0.8]
+        (5.35, -2.50) --
+        plot[domain=-2.50:2.50, samples=160, smooth]
+          ({5.35 + 1.55*(sin(180*\x/1.30)/(pi*\x/1.30))^2}, \x)
+        -- (5.35, 2.50) -- cycle;
+      \draw[tealaccent, line width=1.3pt, domain=-2.50:2.50, samples=160, smooth]
+        plot ({5.35 + 1.55*(sin(180*\x/1.30)/(pi*\x/1.30))^2}, \x);
+
+      % 标记第一极小点与强度曲线
+      \fill[crimson] (5.35, 1.30) circle (2.0pt);
+      \node[right, font=\scriptsize, text=crimson] at (5.48, 1.38) {第一极小};
+      \node[above right, font=\scriptsize, text=tealaccent] at (6.40, 0.55) {$I(y)$};
+
+      % 底部距离 D 标注
+      \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, slate, line width=0.75pt]
+        (1.72, -2.72) -- (5.35, -2.72);
+      \node[below, font=\footnotesize, text=slate] at (3.53, -2.74) {$D$};
+
+      % 底部标题
+      \node[font=\small\bfseries, text=ink] at (3.65, -3.72) {(b) 单缝衍射导得 $\Delta y\,\Delta p_y \approx h$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{海森堡不确定关系的双图像理解。(a) 高斯波包在实空间越窄（$\Delta x$ 越小），在波数空间就越宽（$\Delta k$ 越大），乘积恒为 $1/2$，同时标出了包络群速度 $v_g$ 与内部载波相速度 $v_p$；(b) 单缝把粒子横向位置框死在 $\Delta y = a$ 里，衍射自动迫使横向动量展开 $\Delta p_y = h/a$。}
+  \label{fig:23-4}
+\end{figure}
+
+\subsection{能量--时间不确定关系与能级自然宽度}
+
+现在回想一下开头的“拍巴掌 vs 小提琴”类比：如果一个原子或原子核处于\textbf{不稳定的激发态}，它平均只能停留极短的一段时间 $\tau$（\term{平均寿命}{mean lifetime}）就会掉回基态并发出一个光子。这就好比拉小提琴拉了极短的一瞬间就停了——这个激发态的能量本身就不可能是一条细如发丝的绝对精准直线，而必然具有一点天生的模糊宽度，叫做\term{能级自然宽度}{natural level width}！
+
+\begin{lawbox}[激发态能级自然宽度（2017 Q1 期末真题直接考点！）]
+\begin{itemize}
+  \item \textbf{稳定基态}：能永远待下去（寿命 $\tau \to \infty$），所以基态能级无限尖锐（$\Delta E \to 0$）。
+  \item \textbf{不稳定激发态}：存在概率按指数衰减 $P(t) = \ee^{-t/\tau}$，平均寿命为 $\tau$，其能级自然宽度（对应光谱洛伦兹峰的半高全宽）为：
+  \begin{equation}
+    \Delta E = \Gamma = \frac{\hbar}{\tau}.
+    \label{eq:23-natural-width}
+  \end{equation}
+\end{itemize}
+\textbf{符号与单位速查}：$\tau$ 为激发态平均寿命（单位 $\mathrm{s}$）；$\hbar = 6.582\times 10^{-16}\,\mathrm{eV\cdot s}$；$\Delta E$（或 $\Gamma$）为自然宽度（单位 $\mathrm{eV}$）。\\
+\textbf{物理直觉}：\textbf{激发态寿命越短，能级越“胖”，发出的光谱线就越宽！}例如普通原子激发态寿命 $\tau \sim 10^{-8}\,\mathrm{s}$，算出来自然宽度只有 $\Delta E \sim 10^{-7}\,\mathrm{eV}$；而后面 2017 Q1 真题里 $^{57}\mathrm{Fe}$ 核激发态的寿命 $\tau = 141\,\mathrm{ns}$，我们将亲手算出它精细到令人惊叹的自然宽度！
+\end{lawbox}
+
+\subsection{不确定关系的三大经典应用（26-PPT 课堂例题全精讲）}
+
+不确定关系最神奇的本事是：\textbf{不用去解复杂的薛定谔微分方程，三行代数就能一眼识破错误物理模型，甚至直接估算出原子的大小和最低能量！}下面三道例题都是 26 秋课堂的重点，我们一步都不跳过，手把手算一遍。
+
+\begin{examplebox}[例 23.3 $\cdot$ 为什么电子绝不可能预先“住”在原子核里？（教材例 23.4 / 26-PPT）]
+在发现中子之前，物理学家曾猜想原子核是由质子和电子组成的，$\beta$ 衰变就是核里的电子跑了出来。请用不确定关系算一算：电子能不能被关在尺度大约 $\Delta x \sim 10^{-14}\,\mathrm{m} = 10\,\mathrm{fm}$ 的原子核里面？
+\solhead
+\textbf{第一步：用不确定关系算出“住进原子核”必须付出的动量代价。}\\
+假如电子真的被关在原子核里，它的位置不确定度最多就只有核直径那么大：$\Delta x \sim 10^{-14}\,\mathrm{m} = 10\,\mathrm{fm}$。由不确定关系 $\Delta p \sim \hbar/\Delta x$，它至少具有的动量量级为：
+\[
+  p \gtrsim \Delta p \sim \frac{\hbar}{\Delta x}
+  = \frac{1.055\times 10^{-34}\,\mathrm{J\cdot s}}{10^{-14}\,\mathrm{m}}
+  \approx 1.05\times 10^{-20}\,\mathrm{kg\cdot m/s}.
+\]
+改用第 0 章的神常数 $\hbar c \approx 197.3\,\mathrm{MeV\cdot fm}$，一行就能心算出 $pc$：
+\[
+  pc \sim \frac{\hbar c}{\Delta x} = \frac{197.3\,\mathrm{MeV\cdot fm}}{10\,\mathrm{fm}} \approx 20\,\mathrm{MeV}.
+\]
+
+\textbf{第二步：先看红绿灯！别急着套 $\frac{p^2}{2m}$！}\\
+电子的静止能量只有 $\me c^2 = 0.511\,\mathrm{MeV}$，而这里 $pc \approx 20\,\mathrm{MeV}$ 远远超过电子静能（亮大红灯！极端相对论状态！），必须用相对论公式 $K = \sqrt{(pc)^2 + (\me c^2)^2} - \me c^2$ 来算动能：
+\[
+  K = \sqrt{20^2 + 0.511^2} - 0.511 \approx 20.007 - 0.511 \approx 19.5\,\mathrm{MeV} \sim 20\,\mathrm{MeV}.
+\]
+（哪怕按最保守的严格下界 $\Delta p \ge \hbar/(2\Delta x)$ 来算，最小动能也高达 $10\,\mathrm{MeV}$；对较轻的原子核 $\Delta x \sim 5\,\mathrm{fm}$，动能更是高达 $20\text{--}40\,\mathrm{MeV}$！）
+
+\textbf{第三步：拿数据和现实一对比，谣言不攻自破！}\\
+原子核对电子的静电吸引力最多只有几个 $\mathrm{MeV}$，根本拉不住动能高达 $20\,\mathrm{MeV}$ 的“狂暴电子”；而且实验上测到 $\beta$ 衰变跑出来的电子，动能普遍还不到 $1\,\mathrm{MeV}$（小提醒：卢德馨教材此处印成“$1\,\mathrm{eV}$”是印刷笔误，26 秋课件已订正为“$1\,\mathrm{MeV}$”）。\\
+\textbf{结论}：原子核里根本没有住着电子！$\beta$ 衰变的电子是衰变瞬间通过弱相互作用 $\mathrm{n} \to \mathrm{p} + \mathrm{e}^- + \bar{\nu}_{\mathrm{e}}$ 临时变出来并立刻发射出去的。
+
+\textbf{顺手反问一句：那为什么质子和中子就能安安稳稳住在原子核里？}\\
+同样被关在 $\Delta x \sim 10\,\mathrm{fm}$ 里，质子/中子的 $pc$ 也是约 $20\,\mathrm{MeV}$。但它们的“体重”大得多——静能高达 $\mpart c^2 \approx 938\,\mathrm{MeV}$，远远大于 $20\,\mathrm{MeV}$（大绿灯！非相对论状态！），所以动能只有：
+\[
+  K_{\mathrm{p}} \approx \frac{(pc)^2}{2\mpart c^2} \approx \frac{20^2}{2 \times 938}\,\mathrm{MeV} \approx 0.21\,\mathrm{MeV}
+\]
+（就算按核子间距 $\sim 2\,\mathrm{fm}$ 算，动能也才几个 $\mathrm{MeV}$），强核力轻轻松松就能把它们牢牢锁在核里！
+\end{examplebox}
+
+\begin{examplebox}[例 23.4 $\cdot$ 趣味对照：从“量子硬壳西瓜”到原子内的电子（26-PPT 课堂专题）]
+通过下面四个脑洞大开的场景，体会为什么宏观世界感受不到不确定性，而微观原子世界里“经典轨道”却彻底失效：
+\begin{enumerate}
+  \item[(1)] \textbf{量子国度的硬壳西瓜}（26-PPT 趣味题）：假如在某个平行宇宙里，普朗克常数变得非常大：$\hbar' = 10^{-3}\,\mathrm{J\cdot s}$。那里有一个直径 $20\,\mathrm{cm}$ 的硬壳西瓜，每粒西瓜籽质量 $m = 0.1\,\mathrm{g}$。为什么在这个国度里切西瓜是件高危工作？
+  \item[(2)] \textbf{飞行的高尔夫球}（教材例 23.5）：质量 $45\,\mathrm{g}$、速率 $40\,\mathrm{m/s}$，如果动量测准到了 $1\%$，位置不确定度有多大？
+  \item[(3)] \textbf{老式电视显像管里的电子}（26-PPT）：电子动能 $K = 3000\,\mathrm{eV}$，飞行距离 $d = 20\,\mathrm{cm}$，荧光屏上亮点直径 $\delta = 0.01\,\mathrm{cm}$。设计电视机时还能把电子当经典小球画轨迹吗？
+  \item[(4)] \textbf{原子里绕核转的电子}（26-PPT）：原子大小约 $\Delta x \sim 10^{-8}\,\mathrm{cm} = 0.1\,\mathrm{nm}$，电子速率约 $v \sim 10^8\,\mathrm{cm/s} = 10^6\,\mathrm{m/s}$。此时还能画经典轨道吗？
+\end{enumerate}
+\solhead
+\begin{enumerate}
+  \item[(1)] 西瓜籽被硬壳关在半径 $\Delta x \approx 0.1\,\mathrm{m}$ 的空间里，由 $\Delta x\,\Delta p \approx \hbar'$ 得：
+  \[
+    \Delta p \approx \frac{\hbar'}{\Delta x} = \frac{10^{-3}\,\mathrm{J\cdot s}}{0.1\,\mathrm{m}} = 10^{-2}\,\mathrm{kg\cdot m/s}.
+  \]
+  换成速度不确定度（$m = 0.1\,\mathrm{g} = 10^{-4}\,\mathrm{kg}$）：
+  \[
+    \Delta v = \frac{\Delta p}{m} = \frac{10^{-2}\,\mathrm{kg\cdot m/s}}{10^{-4}\,\mathrm{kg}} = 100\,\mathrm{m/s}.
+  \]
+  刀刚切破西瓜硬壳，里面的西瓜籽就会以每秒 $100$ 米的恐怖速度像子弹一样四散爆射！还好我们宇宙的 $\hbar$ 只有 $10^{-34}\,\mathrm{J\cdot s}$，切西瓜非常安全！
+  \item[(2)] 先算高尔夫球的动量 $p = mv = 0.045\,\mathrm{kg} \times 40\,\mathrm{m/s} = 1.8\,\mathrm{kg\cdot m/s}$，动量不确定度 $\Delta p = 1\%\,p = 0.018\,\mathrm{kg\cdot m/s}$。由此算出位置不确定度：
+  \[
+    \Delta x \sim \frac{h}{\Delta p} = \frac{6.63\times 10^{-34}\,\mathrm{J\cdot s}}{0.018\,\mathrm{kg\cdot m/s}} \approx 3.7\times 10^{-32}\,\mathrm{m},
+  \]
+  小到根本没法察觉，宏观物体完全服从牛顿力学。
+  \item[(3)] $K = 3000\,\mathrm{eV} = 3000\times 1.602\times 10^{-19}\,\mathrm{J} = 4.81\times 10^{-16}\,\mathrm{J} \ll \me c^2$（绿灯），电子动量：
+  \begin{align*}
+    p &= \sqrt{2\me K} = \sqrt{2\times 9.11\times 10^{-31}\times 4.81\times 10^{-16}} \\
+      &\approx 3.0\times 10^{-23}\,\mathrm{kg\cdot m/s}.
+  \end{align*}
+  要打中直径 $\delta = 0.01\,\mathrm{cm}$ 的亮点，飞行 $d = 20\,\mathrm{cm}$ 允许的角度偏差是 $\Delta\theta = \delta/d = 0.01/20 = 5\times 10^{-4}\,\mathrm{rad}$，对应的横向动量不确定度是 $\Delta p_\perp \approx p\,\Delta\theta = 1.5\times 10^{-26}\,\mathrm{kg\cdot m/s}$。代进不确定关系算横向位置模糊量：
+  \[
+    \Delta x_\perp \approx \frac{\hbar}{\Delta p_\perp} = \frac{1.055\times 10^{-34}}{1.5\times 10^{-26}} \approx 7\times 10^{-9}\,\mathrm{m} \sim 10^{-6}\,\mathrm{cm}.
+  \]
+  $10^{-6}\,\mathrm{cm}$ 远远小于亮点直径 $0.01\,\mathrm{cm}$，所以在电视机、粒子加速器这类大尺度的装置里，照样可以放心按经典电磁轨道来设计电子路线！
+  \item[(4)] 原子内的电子被关在 $\Delta x \sim 10^{-10}\,\mathrm{m}$ 这么小的房间里，它的速度不确定度至少高达：
+  \begin{align*}
+    \Delta v &\ge \frac{\hbar}{2\me\Delta x}
+              = \frac{1.055\times 10^{-34}\,\mathrm{J\cdot s}}{2 \times 9.11\times 10^{-31}\,\mathrm{kg} \times 10^{-10}\,\mathrm{m}} \\
+             &\approx 5.8\times 10^5\,\mathrm{m/s}
+              \approx 0.6\times 10^8\,\mathrm{cm/s}.
+  \end{align*}
+  电子本身的速度也就 $10^8\,\mathrm{cm/s}$ 左右，速度的不确定度居然和它自己的速度差不多大！这就好比导航告诉你“你的车速是 $100 \pm 60\,\mathrm{km/h}$”，所谓“清晰的圆周轨道”在原子内部彻底失去了意义——下一章我们就正式用\textbf{波函数概率云}来取代经典轨道！
+\end{enumerate}
+\end{examplebox}
+
+最后这道例题非常精彩：我们将亲眼看看，单靠海森堡不确定关系，居然能把\textbf{谐振子基态能量}和\textbf{氢原子大小与基态能量}全给估出来，甚至还顺带回答了终极哲学问题——\textbf{“带负电的电子为什么没有一头栽进带正电的原子核，让整个宇宙塌缩成一个小黑点？”}
+
+\begin{bridgebox}[随用随查小补丁：求表达式最小值的两把瑞士军刀]
+下面例 23.5 里我们要找“总能量 $E$ 的最小值”，只需要用到高中和大一最基础的两招，任选其一：
+\begin{enumerate}
+  \item \textbf{均值不等式（两正数相加）}：对任意正数 $A, B$，恒有 $A + B \ge 2\sqrt{AB}$，当且仅当 $A = B$ 时取得最小值 $2\sqrt{AB}$！
+  \item \textbf{求导等于零}：求 $E(r)$ 的极小值时，计算导数 $\dv{E}{r} = 0$。顺手复习幂函数求导公式 $(r^n)' = n r^{n-1}$，所以 $(r^{-2})' = -2r^{-3}$，$(r^{-1})' = -r^{-2}$！
+\end{enumerate}
+\end{bridgebox}
+
+\begin{examplebox}[例 23.5 $\cdot$ 无需解方程！用不确定关系估算谐振子零点能与氢原子基态（教材例 23.6）]
+利用海森堡不确定关系，分别估算：
+\begin{enumerate}
+  \item[(a)] 质量为 $\mu$、固有角频率为 $\omega$ 的一维弹簧振子（简谐振子）的最低能量（零点能）；
+  \item[(b)] 氢原子的基态大小（玻尔半径）与基态能量，并解释为什么原子不会塌缩。
+\end{enumerate}
+\solhead
+\textbf{(a) 一维简谐振子（精确算出零点能！）}\\
+弹簧振子的总能量等于动能加弹性势能，取平均值（期望值）：
+\[
+  E = \frac{\av{p^2}}{2\mu} + \frac{1}{2}\mu\omega^2\av{x^2}.
+\]
+因为振子围绕平衡点 $x=0$ 左右对称来回晃动，所以平均位置 $\av{x} = 0$，平均动量 $\av{p} = 0$。代进标准差定义~\eqref{eq:23-std-def}：
+\[
+  (\Delta x)^2 = \av{x^2} - \av{x}^2 = \av{x^2}, \qquad
+  (\Delta p)^2 = \av{p^2} - \av{p}^2 = \av{p^2}.
+\]
+把它们换进总能量式，再利用严格不确定关系 $\Delta p \ge \dfrac{\hbar}{2\Delta x}$（两边平方得 $(\Delta p)^2 \ge \dfrac{\hbar^2}{4(\Delta x)^2}$）：
+\begin{align*}
+  E &= \frac{(\Delta p)^2}{2\mu} + \frac{1}{2}\mu\omega^2(\Delta x)^2 \\
+    &\ge \underbrace{\frac{\hbar^2}{8\mu(\Delta x)^2}}_{A} + \underbrace{\frac{1}{2}\mu\omega^2(\Delta x)^2}_{B}.
+\end{align*}
+注意看：如果把振子按在原点不动（$\Delta x \to 0$），弹性势能 $B$ 变小了，但量子动能 $A$ 却飙升到无穷大！套用均值不等式 $A + B \ge 2\sqrt{AB}$，乘积里的 $(\Delta x)^2$ 和 $\mu$ 奇迹般地全约掉了：
+\begin{align*}
+  E_{\min} &= 2\sqrt{\frac{\hbar^2}{8\cancel{\mu}\cancel{(\Delta x)^2}} \cdot \frac{1}{2}\cancel{\mu}\omega^2\cancel{(\Delta x)^2}} \\
+           &= 2\sqrt{\frac{\hbar^2\omega^2}{16}}
+            = 2\cdot\frac{\hbar\omega}{4}
+            = \frac{1}{2}\hbar\omega.
+\end{align*}
+神奇的是，第 24 章严格解薛定谔方程算出来的一维谐振子基态能量，分毫不差正好就是 $E_0 = \frac{1}{2}\hbar\omega$！（因为谐振子基态波函数恰好就是最紧凑的高斯波包！）
+
+\textbf{(b) 氢原子基态（揭示宇宙不塌缩的秘密！）}\\
+设电子被束缚在半径为 $r$ 的球形空间里。按量级估算取 $\Delta x \sim r$，由不确定关系得特征动量 $p \sim \hbar/r$。电子总能量等于动能加上原子核吸引它的负库仑势能：
+\[
+  E(r) \approx \frac{p^2}{2\me} - \frac{e^2}{4\pi\varepsilon_0 r}
+       \approx \frac{\hbar^2}{2\me} r^{-2} - \frac{e^2}{4\pi\varepsilon_0} r^{-1}.
+\]
+为了让总能量最低，对 $r$ 求导并令导数为零（用刚才的补丁 $(r^{-2})' = -2r^{-3}$，$(r^{-1})' = -r^{-2}$）：
+\begin{align*}
+  \dv{E}{r} &= \frac{\hbar^2}{2\me}(-2r^{-3}) - \frac{e^2}{4\pi\varepsilon_0}(-r^{-2}) \\
+            &= -\frac{\hbar^2}{\me r^3} + \frac{e^2}{4\pi\varepsilon_0 r^2} = 0.
+\end{align*}
+移项后两边同乘 $r^3$，解出最稳定的轨道半径：
+\[
+  \frac{\hbar^2}{\me r^3} = \frac{e^2}{4\pi\varepsilon_0 r^2}
+  \quad\Longrightarrow\quad
+  r_{\min} = \frac{4\pi\varepsilon_0\hbar^2}{\me e^2} = \aB \approx 0.0529\,\mathrm{nm}.
+\]
+把 $r_{\min} = \aB$ 代回 $E(r)$，立刻得到基态最低能量：
+\[
+  E_{\min} = \frac{\hbar^2}{2\me \aB^2} - \frac{e^2}{4\pi\varepsilon_0 \aB}
+           = -\frac{\me e^4}{2(4\pi\varepsilon_0)^2\hbar^2} \approx -13.6\,\mathrm{eV}.
+\]
+\textbf{为什么原子不会塌缩？}如果库仑引力硬把电子往原子核里拉（$r \to 0$），负势能虽然按 $-1/r$ 往下掉，但被挤扁的电子会因为海森堡不确定关系爆发出一股按 $+\hbar^2/(2\me r^2)$ 猛烈飙升的“量子反抗动能”！平方反比涨得比一次反比快得多，硬生生在 $r = 0.0529\,\mathrm{nm}$ 处把电子顶住了——正是海森堡不确定关系撑起了整个原子和世间万物的体积！
+\end{examplebox}
+
+% ----------------------------------------------------------------------------
+\section{本章 26 秋作业保姆级精解}
+\label{sec:23-5}
+% ----------------------------------------------------------------------------
+
+本节把 26 秋课件第 46 页布置的全部 3 道课后作业（\textbf{23.2, 23.6, 23.8}）一步不落地带你做一遍。
+
+\begin{hwbox}[作业 23.2 $\cdot$ 子弹的德布罗意波长与宏观衍射判据]
+质量为 $40\,\mathrm{g}$ 的子弹以 $450\,\mathrm{m/s}$ 的速率运动，计算其波长。由此解释为什么没有可观测的衍射效应？
+\solhead
+\textbf{第一步：统一换算成国际单位，判断红绿灯。}\\
+子弹质量 $m = 40\,\mathrm{g} = 0.040\,\mathrm{kg}$，速率 $v = 450\,\mathrm{m/s} \ll c = 3\times 10^8\,\mathrm{m/s}$，妥妥的低速绿灯区，直接用经典动量 $p = mv$：
+\[
+  p = mv = 0.040\,\mathrm{kg} \times 450\,\mathrm{m/s} = 18.0\,\mathrm{kg\cdot m/s}.
+\]
+
+\textbf{第二步：代入德布罗意波长公式 $\lambda = h/p$。}\\
+取普朗克常数 $h = 6.626\times 10^{-34}\,\mathrm{J\cdot s}$：
+\[
+  \lambda = \frac{h}{p}
+          = \frac{6.626\times 10^{-34}\,\mathrm{J\cdot s}}{18.0\,\mathrm{kg\cdot m/s}}
+          \approx 3.68\times 10^{-35}\,\mathrm{m}.
+\]
+
+\textbf{第三步：解释为什么看不到衍射。}\\
+波要发生明显衍射，障碍物或狭缝的尺寸 $a$ 必须与波长 $\lambda$ 大致相当（衍射偏转角 $\theta \sim \lambda/a$ 才能达到仪器能分辨的大小）。这里子弹的波长小到了 $3.7\times 10^{-35}\,\mathrm{m}$，比原子核（$\sim 10^{-15}\,\mathrm{m}$）还要小 $20$ 个数量级！现实中根本造不出这么微小的狭缝；即便让子弹穿过 $a = 1\,\mathrm{cm}$ 的孔洞，衍射角也只有 $\theta \sim 10^{-33}\,\mathrm{rad}$，彻底无法观测，所以子弹老老实实走牛顿经典直线。
+\end{hwbox}
+
+\begin{hwbox}[作业 23.6 $\cdot$ 室温常压下氦气的德布罗意波长与经典质点近似]
+考虑处于室温及一个标准大气压下的氦气球。
+\begin{enumerate}
+  \item[(a)] 将氦原子的德布罗意波长与其原子间的平均距离作一比较；
+  \item[(b)] 由比较的结果说明我们是否可以将该气体分子作为质点来处理。
+\end{enumerate}
+\solhead
+\textbf{(a) 分别算出波长 $\lambda$ 和平均间距 $d$，再拿它们做个除法！}\\
+室温取 $T = 300\,\mathrm{K}$，标准大气压 $P = 1.013\times 10^5\,\mathrm{Pa}$。氦原子（\ce{^4He}）质量约为 $m \approx 4.003\,\mathrm{u} = 4.003 \times 1.6605\times 10^{-27}\,\mathrm{kg} \approx 6.646\times 10^{-27}\,\mathrm{kg}$。
+
+\textbf{1. 算氦原子的热德布罗意波长 $\lambda$：}\\
+看到题目给温度 $T$，套用决策表“情况 3”！氦气是单原子理想气体，平均平动动能 $\bar{\varepsilon} = \frac{3}{2}\kB T$，动量 $p = \sqrt{2m\bar{\varepsilon}} = \sqrt{3m\kB T}$：
+\begin{align*}
+  p &= \sqrt{3 \times 6.646\times 10^{-27}\,\mathrm{kg} \times 1.381\times 10^{-23}\,\mathrm{J/K} \times 300\,\mathrm{K}} \\
+    &= \sqrt{8.260\times 10^{-47}}\,\mathrm{kg\cdot m/s}
+     \approx 9.09\times 10^{-24}\,\mathrm{kg\cdot m/s}.
+\end{align*}
+代入 $\lambda = h/p$：
+\[
+  \lambda = \frac{6.626\times 10^{-34}\,\mathrm{J\cdot s}}{9.09\times 10^{-24}\,\mathrm{kg\cdot m/s}}
+          \approx 7.29\times 10^{-11}\,\mathrm{m} \approx 0.073\,\mathrm{nm}.
+\]
+（小贴士：如果用统计物理第 28 章的热波长定义 $\lambda_{\mathrm{th}} = h/\sqrt{2\pi m\kB T}$，算出来是 $0.050\,\mathrm{nm}$，处于完全相同的量级。）
+
+\textbf{2. 算氦原子之间的平均距离 $d$：}\\
+回忆大物上热学的理想气体状态方程 $PV = N\kB T$，移项就能算出每立方米里装了多少个氦原子（数密度 $n$）：
+\[
+  n = \frac{N}{V} = \frac{P}{\kB T}
+    = \frac{1.013\times 10^5\,\mathrm{Pa}}{1.381\times 10^{-23}\,\mathrm{J/K} \times 300\,\mathrm{K}}
+    \approx 2.45\times 10^{25}\,\mathrm{m}^{-3}.
+\]
+把总空间平分给每个原子，平均每个原子独享一个小正方体房间，房间体积为 $V_1 = 1/n \approx 4.09\times 10^{-26}\,\mathrm{m}^3$。那么相邻原子之间的平均距离就是这个小正方体的边长 $d = V_1^{1/3} = n^{-1/3}$：
+\begin{align*}
+  d &\approx \left(4.09\times 10^{-26}\,\mathrm{m}^3\right)^{1/3}
+     = \left(40.9\times 10^{-27}\right)^{1/3}\,\mathrm{m} \\
+    &\approx 3.45\times 10^{-9}\,\mathrm{m} \approx 3.45\,\mathrm{nm}.
+\end{align*}
+
+\textbf{3. 拿两者比一下大小：}
+\[
+  \frac{\lambda}{d} \approx \frac{0.073\,\mathrm{nm}}{3.45\,\mathrm{nm}} \approx 0.021 \ll 1 \qquad (\text{即 } \lambda \text{ 只有 } d \text{ 的约 } 1/50).
+\]
+
+\textbf{(b) 结论：可以放心当经典质点处理！}\\
+因为氦原子的物质波波长比原子之间的平均间距小了足足 50 倍，相邻原子的波包在空间里“老死不相往来”、几乎完全没有重叠，量子干涉和全同粒子交换效应都可以忽略不计。所以在室温常压下，我们完全可以把氦气球里的氦原子当成一个个经典小球来处理。（剧透一下：如果把氦气猛降到 $T \sim 2\,\mathrm{K}$ 的极低温，波长 $\lambda$ 会变长到和间距 $d$ 差不多，波包互相重叠成一片，量子效应立刻大爆发，就会出现神奇的液氦超流现象——第 28 章等你来看！）
+\end{hwbox}
+
+\begin{hwbox}[作业 23.8 $\cdot$ 受限球形空间内质子的最小速度估算]
+一质子被限制在一直径为 $1.0\,\mathrm{m}$ 的球形空间中，估算其最小速度。
+\solhead
+\textbf{第一步：确定位置不确定度 $\Delta x$。}\\
+质子被关在直径 $D = 1.0\,\mathrm{m}$ 的球形容器里，沿着任意一条直径方向，它的位置不确定度最大约为球径量级：$\Delta x \approx D = 1.0\,\mathrm{m}$。
+
+\textbf{第二步：用不确定关系严格下界算出最小动量。}\\
+求“最小速度下界”，优先使用严格不等式 $\Delta x\,\Delta p \ge \hbar/2$：
+\[
+  \Delta p \ge \frac{\hbar}{2\Delta x}
+           = \frac{1.055\times 10^{-34}\,\mathrm{J\cdot s}}{2 \times 1.0\,\mathrm{m}}
+           \approx 5.27\times 10^{-35}\,\mathrm{kg\cdot m/s}.
+\]
+因为球内对称静止态的平均动量 $\av{p} = 0$，质子不可能绝对一动不动，它至少拥有特征动量 $p_{\min} \sim \Delta p$。
+
+\textbf{第三步：除以质子质量，得出最小速度。}\\
+查质子静质量 $\mpart = 1.673\times 10^{-27}\,\mathrm{kg}$（速度显然极小，绿灯区直接用 $p = \mpart v$）：
+\[
+  v_{\min} \approx \frac{\Delta p}{\mpart}
+           = \frac{5.27\times 10^{-35}\,\mathrm{kg\cdot m/s}}{1.673\times 10^{-27}\,\mathrm{kg}}
+           \approx 3.15\times 10^{-8}\,\mathrm{m/s}.
+\]
+\textbf{多口径安心提示}：如果有的同学把 $\Delta x$ 取成球半径 $R = 0.5\,\mathrm{m}$（或者用粗略量级式 $\Delta x\,\Delta p \sim \hbar$），算出来大约是 $6.3\times 10^{-8}\,\mathrm{m/s}$；如果严格解三维球形势阱，均方根速度是 $h/(\mpart D) \approx 3.96\times 10^{-7}\,\mathrm{m/s}$。无论哪种估算口径，最小速度都在 $10^{-8}\text{--}10^{-7}\,\mathrm{m/s}$ 量级（走 $1$ 厘米都要花上好几天！），在宏观世界里微不足道。
+\end{hwbox}
+
+% ----------------------------------------------------------------------------
+\section{本章 Final2 历年期末真题保姆级通关}
+\label{sec:23-6}
+% ----------------------------------------------------------------------------
+
+历年 Final2 期末试卷中共有 3 道题目直接考查第 23 章（2016 Q1、2017 Q1、2018 Q2）。这三道题堪称\textbf{全卷最友好的基础送分题}——只要你学会下面每个框里的“审题翻译官”，看到对应的英文关键词一秒掏对公式，考试稳拿满分！
+
+\begin{exambox}[2016 Q1 $\cdot$ 热中子（Thermal Neutrons）]
+\enhead Neutrons in thermal equilibrium in a reactor obey equipartition. \tagq{a} At $300\,\mathrm{K}$, what is their mean kinetic energy $\bar{\varepsilon}$? \tagq{b} Given $\mn = 1.0087\,\mathrm{u}$, find the corresponding de Broglie wavelength.
+
+\cnhead 反应堆内热平衡中子满足能量均分定理。\tagq{a} 求 $300\,\mathrm{K}$ 时的平均动能 $\bar{\varepsilon}$。\tagq{b} 已知中子质量 $\mn = 1.0087\,\mathrm{u}$，求该动能对应的德布罗意波长。
+
+\cuehead
+\begin{itemize}
+  \item 看到英文 \textbf{\texttt{thermal equilibrium}}（热平衡）$+$ \textbf{\texttt{equipartition}}（能量均分）$\implies$ \textbf{第一步直接写} $\bar{\varepsilon} = \frac{3}{2}\kB T$！直接代入 $\kB = 8.617\times 10^{-5}\,\mathrm{eV/K}$，答案直接是 $\mathrm{eV}$！
+  \item 看到 \textbf{\texttt{de Broglie wavelength}} 且给了原子质量单位 \textbf{\texttt{u}} $\implies$ 先乘以 $931.5\,\mathrm{MeV/u}$ 算出静能 $\mn c^2$；发现 $\bar{\varepsilon} \ll \mn c^2$（绿灯！），立刻套决策表情况 2：$pc = \sqrt{2(\mn c^2)\bar{\varepsilon}}$，再算 $\lambda = hc/(pc)$！
+\end{itemize}
+
+\anshead
+\tagq{a} 自由中子有 $x, y, z$ 共 $3$ 个平动自由度，按能量均分定理每个自由度平均分得 $\frac{1}{2}\kB T$ 的动能。代入 $\kB = 8.617\times 10^{-5}\,\mathrm{eV/K}$ 和 $T = 300\,\mathrm{K}$：
+\[
+  \bar{\varepsilon} = \frac{3}{2}\kB T
+                    = 1.5 \times 8.617\times 10^{-5}\,\mathrm{eV/K} \times 300\,\mathrm{K}
+                    = 0.0388\,\mathrm{eV}.
+\]
+（如果需要焦耳单位，乘以 $1.602\times 10^{-19}\,\mathrm{J/eV}$ 得 $\bar{\varepsilon} \approx 6.21\times 10^{-21}\,\mathrm{J}$。）
+
+\tagq{b} 第一步，用神常数 $1\,\mathrm{u}\cdot c^2 = 931.5\,\mathrm{MeV}$ 把中子质量换成静能量（单位统一换成 $\mathrm{eV}$）：
+\[
+  \mn c^2 = 1.0087 \times 931.5\,\mathrm{MeV} = 939.6\,\mathrm{MeV} = 9.396\times 10^8\,\mathrm{eV}.
+\]
+第二步，看红绿灯：$\bar{\varepsilon} = 0.0388\,\mathrm{eV}$ 比 $9.396\times 10^8\,\mathrm{eV}$ 小了十个数量级，大绿灯！套用非相对论公式算出 $pc$：
+\begin{align*}
+  pc &= \sqrt{2(\mn c^2)\bar{\varepsilon}}
+      = \sqrt{2 \times 9.396\times 10^8\,\mathrm{eV} \times 0.0388\,\mathrm{eV}} \\
+     &= \sqrt{7.29\times 10^7}\,\mathrm{eV}
+      = \sqrt{72.9\times 10^6}\,\mathrm{eV}
+      \approx 8.54\times 10^3\,\mathrm{eV}.
+\end{align*}
+第三步，用 $hc = 1240\,\mathrm{eV\cdot nm}$ 一秒算出德布罗意波长：
+\[
+  \lambda = \frac{hc}{pc}
+          = \frac{1240\,\mathrm{eV\cdot nm}}{8.54\times 10^3\,\mathrm{eV}}
+          \approx 0.145\,\mathrm{nm} = 1.45\,\text{\AA}.
+\]
+\textbf{物理评注}：本题几乎原封不动改编自教材习题 23.3！室温热中子波长 $0.145\,\mathrm{nm}$ 正好和固体晶体的原子间距差不多大，这就是热中子束特别适合做中子衍射的原因。
+\end{exambox}
+
+\begin{exambox}[2017 Q1 $\cdot$ 铁核谱线宽度与反冲（$^{57}\mathrm{Fe}$ Linewidth \& Recoil）]
+\enhead The first excited state of \ce{^{57}Fe} decays to the ground state by emitting a $14.4\,\mathrm{keV}$ photon. Its mean lifetime is $141\,\mathrm{ns}$. \tagq{a} Estimate the energy width $\Delta E$. \tagq{b} What recoil energy does an initially stationary nucleus acquire?
+
+\cnhead 铁 57 核（\ce{^{57}Fe}）的第一激发态平均寿命为 $141\,\mathrm{ns}$，发出能量为 $14.4\,\mathrm{keV}$ 的 $\gamma$ 光子回到基态。\tagq{a} 估计能级宽度 $\Delta E$。\tagq{b} 求原来静止的核获得的反冲动能。
+
+\cuehead
+\begin{itemize}
+  \item \tagq{a} 看到英文 \textbf{\texttt{mean lifetime}}（平均寿命 $\tau$）$+$ \textbf{\texttt{energy width}}（能级宽度 $\Delta E$）$\implies$ \textbf{条件反射直接写} $\Delta E \simeq \hbar/\tau$！直接代入 $\hbar = 6.582\times 10^{-16}\,\mathrm{eV\cdot s}$，注意把 $\mathrm{ns}$ 换成 $10^{-9}\,\mathrm{s}$！
+  \item \tagq{b} 看到 \textbf{\texttt{recoil energy}}（反冲动能）$+$ \textbf{\texttt{initially stationary}}（原来静止）$\implies$ \textbf{立刻用动量守恒}：原本总动量为 $0$，光子往右飞走带走动量 $p_\gamma = E_\gamma/c$，原子核往左后退就必须获得同样大小的反冲动量 $p_{\text{核}} = p_\gamma = E_\gamma/c$！核很重（$M \approx 57\,\mathrm{u}$，绿灯！），套非相对论动能 $K_R = \frac{p_{\text{核}}^2}{2M} = \frac{(p_{\text{核}}c)^2}{2Mc^2} = \frac{E_\gamma^2}{2Mc^2}$！
+\end{itemize}
+
+\anshead
+\tagq{a} 已知激发态平均寿命 $\tau = 141\,\mathrm{ns} = 141\times 10^{-9}\,\mathrm{s} = 1.41\times 10^{-7}\,\mathrm{s}$。代入自然能级宽度公式~\eqref{eq:23-natural-width}（取 $\hbar = 6.582\times 10^{-16}\,\mathrm{eV\cdot s}$）：
+\[
+  \Delta E \simeq \frac{\hbar}{\tau}
+           = \frac{6.582\times 10^{-16}\,\mathrm{eV\cdot s}}{1.41\times 10^{-7}\,\mathrm{s}}
+           \approx 4.67\times 10^{-9}\,\mathrm{eV}.
+\]
+（小贴士：如果只按严格不确定关系下界 $\Delta E_{\min} = \hbar/(2\tau)$ 写，数值是 $2.33\times 10^{-9}\,\mathrm{eV}$；核光谱和历年标准答案都习惯写自然宽度 $\Gamma = \hbar/\tau = 4.67\times 10^{-9}\,\mathrm{eV}$。）
+
+\tagq{b} 第一步，算 \ce{^{57}Fe} 原子核的静能。题目没另给精确核质量，直接按质量数 $A = 57$ 取 $M \approx 57\,\mathrm{u}$：
+\begin{align*}
+  Mc^2 &\approx 57 \times 931.5\,\mathrm{MeV} = 53095.5\,\mathrm{MeV} \\
+       &\approx 5.310\times 10^4\,\mathrm{MeV} = 5.310\times 10^{10}\,\mathrm{eV}.
+\end{align*}
+第二步，由动量守恒，反冲原子核的动量大小等于飞走光子的动量：
+\[
+  p_{\text{核}} = p_\gamma = \frac{E_\gamma}{c}
+  \quad\Longrightarrow\quad
+  p_{\text{核}} c = E_\gamma = 14.4\,\mathrm{keV} = 1.44\times 10^4\,\mathrm{eV}.
+\]
+第三步，看红绿灯：$p_{\text{核}}c = 1.44\times 10^4\,\mathrm{eV}$ 远远小于 $Mc^2 = 5.310\times 10^{10}\,\mathrm{eV}$，绝对绿灯！把 $p_{\text{核}}^2/(2M)$ 上下同乘 $c^2$ 写成 $E_\gamma^2/(2Mc^2)$ 再代入：
+\begin{align*}
+  K_R &= \frac{p_{\text{核}}^2}{2M}
+       = \frac{(p_{\text{核}} c)^2}{2Mc^2}
+       = \frac{E_\gamma^2}{2Mc^2} \\
+      &= \frac{\left(1.44\times 10^4\,\mathrm{eV}\right)^2}{2 \times 5.310\times 10^{10}\,\mathrm{eV}}
+       = \frac{2.074\times 10^8\,\mathrm{eV}^2}{1.062\times 10^{11}\,\mathrm{eV}}
+       \approx 1.95\times 10^{-3}\,\mathrm{eV}.
+\end{align*}
+
+\textbf{背后藏着的诺奖故事（穆斯堡尔效应）}：对比 (a) 和 (b) 的结果非常有趣——原子核自由发射光子时的反冲能量损失 $K_R \approx 1.95\times 10^{-3}\,\mathrm{eV}$，居然是能级自身宽度 $\Delta E \approx 4.67\times 10^{-9}\,\mathrm{eV}$ 的整整 $42$ 万倍！这就好比你在一条光滑冰面上往前扔球，自己向后滑了一大截，球的速度掉了一大块，对面的另一个原子核就接不住（无法共振吸收）！1958 年穆斯堡尔（1961 诺贝尔物理学奖）想出绝招：把 \ce{^{57}Fe} 核“焊死”在低温固体晶体里，发射光子时由\textbf{整块宏观晶体}一起承受反冲（质量 $M_{\text{晶}}$ 极大 $\implies K_R \to 0$），实现“无反冲共振吸收”！科学家甚至靠这条超高精度的 $14.4\,\mathrm{keV}$ 谱线，在教学楼里仅仅 $22.5\,\mathrm{m}$ 的高度差上就亲手测出了爱因斯坦预言的引力红移！
+\end{exambox}
+
+\begin{exambox}[2018 Q2 $\cdot$ 中子束的传播（Propagation of a Neutron Beam）]
+\enhead A directed beam consists of neutrons of kinetic energy $5\,\mathrm{eV}$ and half-life $10.2\,\mathrm{min}$. \tagq{a} Find the de Broglie wavelength. \tagq{b} How far does the beam travel before its intensity halves? \tagq{c} How far does a neutron travel on average before decaying?
+
+\cnhead 定向中子束中每个中子动能为 $5\,\mathrm{eV}$，半衰期为 $10.2\,\mathrm{min}$。求：\tagq{a} 德布罗意波长；\tagq{b} 束强减半所行进的距离；\tagq{c} 中子衰变前的平均路程。
+
+\cuehead
+\begin{itemize}
+  \item \tagq{a} 看到 \textbf{\texttt{kinetic energy 5 eV}}（远小于 $\mn c^2 = 939.6\,\mathrm{MeV}$，大绿灯！）$\implies$ 立刻用 $pc = \sqrt{2(\mn c^2)K}$ 和 $\lambda = hc/(pc)$！
+  \item \tagq{b} 看到 \textbf{\texttt{intensity halves}}（束强减半）$\implies$ 用的时间就是题目直接给的\textbf{半衰期} \textbf{\texttt{half-life}} $T_{1/2}$！距离 $d_{1/2} = v T_{1/2}$。\textbf{强烈建议}先用无量纲比值 $v/c = \sqrt{2K/(\mn c^2)}$ 算速度，绝对不会把次方开错！
+  \item \tagq{c} 看到 \textbf{\texttt{on average before decaying}}（衰变前平均）$\implies$ 千万别直接用半衰期！必须先换算成\textbf{平均寿命} $\tau = T_{1/2}/\ln 2$，再算平均路程 $\bar{d} = v\tau = d_{1/2}/\ln 2$！
+\end{itemize}
+
+\anshead
+\tagq{a} 中子静能 $\mn c^2 = 939.6\,\mathrm{MeV} = 9.396\times 10^8\,\mathrm{eV}$。动能 $K = 5\,\mathrm{eV} \ll \mn c^2$（绿灯），套用非相对论公式算 $pc$：
+\begin{align*}
+  pc &= \sqrt{2(\mn c^2)K}
+      = \sqrt{2 \times 9.396\times 10^8\,\mathrm{eV} \times 5\,\mathrm{eV}} \\
+     &= \sqrt{9.396\times 10^9}\,\mathrm{eV}
+      = \sqrt{93.96\times 10^8}\,\mathrm{eV}
+      \approx 9.693\times 10^4\,\mathrm{eV}.
+\end{align*}
+由此得德布罗意波长（取 $hc = 1240\,\mathrm{eV\cdot nm}$）：
+\[
+  \lambda = \frac{hc}{pc}
+          = \frac{1240\,\mathrm{eV\cdot nm}}{9.693\times 10^4\,\mathrm{eV}}
+          \approx 0.0128\,\mathrm{nm} = 0.128\,\text{\AA}.
+\]
+
+\tagq{b} 由非相对论动能 $K = \frac{1}{2}\mn v^2 = \frac{1}{2}(\mn c^2)\left(\frac{v}{c}\right)^2$，解出无量纲速度比 $v/c$：
+\begin{align*}
+  \frac{v}{c} &= \sqrt{\frac{2K}{\mn c^2}}
+               = \sqrt{\frac{2 \times 5\,\mathrm{eV}}{9.396\times 10^8\,\mathrm{eV}}} \\
+              &= \sqrt{1.064\times 10^{-8}}
+               \approx 1.032\times 10^{-4}.
+\end{align*}
+（顺便验算：刚才算出 $pc = 9.693\times 10^4\,\mathrm{eV}$，而 $v/c = (pc)/(\mn c^2) = 9.693\times 10^4 / (9.396\times 10^8) = 1.032\times 10^{-4}$，两次互相印证，100\% 放心！）\\
+乘以光速 $c = 2.998\times 10^8\,\mathrm{m/s}$，得中子运动速率：
+\[
+  v = 1.032\times 10^{-4} \times 2.998\times 10^8\,\mathrm{m/s}
+    \approx 3.093\times 10^4\,\mathrm{m/s}.
+\]
+由于 $v/c \sim 10^{-4}$ 极小，相对论时间膨胀效应可完全忽略。把半衰期换算成秒：
+\[
+  T_{1/2} = 10.2\,\mathrm{min} = 10.2 \times 60\,\mathrm{s} = 612\,\mathrm{s}.
+\]
+中子束强度减半时走过的距离为：
+\[
+  d_{1/2} = v T_{1/2}
+          = 3.093\times 10^4\,\mathrm{m/s} \times 612\,\mathrm{s}
+          \approx 1.89\times 10^7\,\mathrm{m}.
+\]
+
+\tagq{c} 中子衰变服从指数衰减规律 $N(t) = N_0\ee^{-t/\tau}$。经过一个半衰期 $t = T_{1/2}$ 时剩下了一半，即 $\ee^{-T_{1/2}/\tau} = \frac{1}{2}$，两边取自然对数得 $-T_{1/2}/\tau = -\ln 2$，因此\textbf{平均寿命} $\tau$ 与半衰期的关系为（可验证平均时间 $\bar{t} = \int_0^\infty t\cdot\frac{1}{\tau}\ee^{-t/\tau}\dd t = \tau$）：
+\[
+  \tau = \frac{T_{1/2}}{\ln 2} = \frac{612\,\mathrm{s}}{0.6931} \approx 883\,\mathrm{s}.
+\]
+单个中子在衰变前飞行的平均路程为：
+\[
+  \bar{d} = v\tau = \frac{d_{1/2}}{\ln 2}
+          = \frac{1.893\times 10^7\,\mathrm{m}}{0.6931}
+          \approx 2.73\times 10^7\,\mathrm{m}.
+\]
+
+\textbf{【往年参考答案勘误提醒】} 往年流传的原解答在直接用 $v = \sqrt{2K/\mn}$ 代入国际单位开方时，把科学计数法的指数开错了，导致算出的速度以及 (b)、(c) 两问的距离全都偏大！考场上强烈推荐按上面示范的无量纲写法 $v/c = \sqrt{2K/(\mn c^2)}$（还可以拿 $v/c = (pc)/(\mn c^2)$ 顺手验算），既快又绝不踩坑！
+\end{exambox}
+
+% ----------------------------------------------------------------------------
+\section{本章 3 分钟复习清单（必背公式与题型口诀）}
+\label{sec:23-7}
+% ----------------------------------------------------------------------------
+
+考前合上书，花 3 分钟扫一眼这张清单，第 23 章就稳稳装进兜里了！
+
+\begin{lawbox}[第 23 章必背公式与考场常数速查表]
+\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}l>{\hsize=1.08\hsize\raggedright\arraybackslash}X>{\hsize=0.92\hsize\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{考点模块} & \textbf{必背公式} & \textbf{大白话记忆提示} \\
+  \midrule
+  德布罗意关系 & $E = h\nu = \hbar\omega$，$\lambda = \dfrac{h}{p} = \dfrac{hc}{pc}$ & 所有物质波计算的总起点 \\
+  波长四合一 & 电子电压 $\lambda \approx \dfrac{1.226}{\sqrt{V}}\,\mathrm{nm}$；绿灯 $\dfrac{hc}{\sqrt{2(m_0 c^2)K}}$；热平衡 $\bar{\varepsilon} = \dfrac{3}{2}\kB T$；红灯 $\dfrac{hc}{\sqrt{K(K+2m_0 c^2)}}$ & 先拿 $K$ 跟静能 $m_0 c^2$ 比大小判断红绿灯！ \\
+  玻尔驻波条件 & $2\pi r = n\lambda \iff L = mvr = n\hbar$ & 圆形吉他弦必须装下整数个波长 \\
+  群速与相速 & $v_g = \dv{\omega}{k} = \dv{E}{p} = v$；$v_p = \dfrac{\omega}{k} = \dfrac{E}{p}$ & 相对论 $v_p = \dfrac{c^2}{v} > c,\; v_p v_g = c^2$；信息按 $v_g < c$ 传播 \\
+  戴维孙--革末 & $D\sin\phi = 2d\sin\theta = n\lambda$，$\theta = 90^\circ - \dfrac{\phi}{2}$，$d = D\sin\dfrac{\phi}{2} = D\cos\theta$ & 镍单晶 $D = 0.215\,\mathrm{nm}$；$V = 54\,\mathrm{V}$ 时 $\phi = 50^\circ$ \\
+  电子双缝 & 量子 $P_{12} = \abs{\psi_1+\psi_2}^2$；单缝第一暗纹 $a\sin\theta_1 = \lambda$ & 偷看路径必踢乱动量、摧毁条纹（互补原理） \\
+  不确定关系 & $\Delta x\,\Delta p_x \ge \dfrac{\hbar}{2}$；$\Delta E\,\Delta t \ge \dfrac{\hbar}{2}$；自然宽度 $\Delta E = \Gamma = \dfrac{\hbar}{\tau}$ & 同方向才互斥；寿命越短，能级越“胖” \\
+  \midrule
+  \multicolumn{3}{@{}p{\linewidth}@{}}{%
+    \textbf{考场救命常数}：$hc \approx 1240\,\mathrm{eV\cdot nm} = 1240\,\mathrm{MeV\cdot fm}$；$\hbar c \approx 197.3\,\mathrm{MeV\cdot fm}$；$\hbar \approx 6.582\times 10^{-16}\,\mathrm{eV\cdot s}$；$\me c^2 = 0.511\,\mathrm{MeV}$；$\mpart c^2 = 938.3\,\mathrm{MeV}$；$\mn c^2 = 939.6\,\mathrm{MeV}$；$1\,\mathrm{u}\cdot c^2 = 931.5\,\mathrm{MeV}$；$\kB = 8.617\times 10^{-5}\,\mathrm{eV/K}$。%
+  } \\
+  \bottomrule
+\end{tabularx}
+\end{lawbox}
+
+\begin{analogybox}[考场 4 句题型破题口诀]
+\begin{enumerate}
+  \item \textbf{“给温先均分，给能先看灯”}：见到热平衡温度 $T$，第一步写 $\bar{\varepsilon} = \frac{3}{2}\kB T$；见到动能 $K$，先跟静能 $m_0 c^2$ 比大小，绿灯用 $\sqrt{2m_0 c^2 K}$，红灯用 $\sqrt{K(K+2m_0 c^2)}$！
+  \item \textbf{“算速用比值，开方不出错”}：低速微观粒子求速率，尽量写 $v/c = \sqrt{2K/(m_0 c^2)}$，避开国际单位开方踩坑！
+  \item \textbf{“半衰减半用 $T_{1/2}$，平均寿命除 $\ln 2$”}：问束强减半距离直接乘 $T_{1/2}$，问单个粒子平均路程一定先算 $\tau = T_{1/2}/\ln 2$！
+  \item \textbf{“寿命求线宽用 $\hbar/\tau$，静止发射算反冲用 $E_\gamma^2/(2Mc^2)$”}：2017 Q1 经典搭档，背下两式一分钟拿满分！
+\end{enumerate}
+\end{analogybox}

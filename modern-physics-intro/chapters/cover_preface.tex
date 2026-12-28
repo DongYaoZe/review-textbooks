@@ -1,0 +1,192 @@
+% ============================================================================
+% 封面、零基础读者前言与期末周复习路线图
+% ============================================================================
+
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % 温和明亮的蓝青渐变背景
+  \shade[top color=ink, bottom color=tealaccent!78!black]
+    (current page.north west) rectangle (current page.south east);
+
+  % 柔和光晕层次
+  \fill[amber!70!white, opacity=0.14]
+    ($(current page.north east)+(-2.2cm,-1.8cm)$) circle (7.2cm);
+  \fill[inklight, opacity=0.26]
+    ($(current page.south west)+(2.8cm,3.8cm)$) circle (8.0cm);
+
+  % 左侧暖橙+青绿装饰条
+  \fill[amber!88!white]
+    (current page.north west) rectangle ($(current page.south west)+(1.05cm,0)$);
+  \fill[bgwarm]
+    ($(current page.north west)+(1.05cm,0)$) rectangle ($(current page.south west)+(1.24cm,0)$);
+
+  % 右上角轻量原子轨线装饰
+  \begin{scope}[shift={($(current page.center)+(4.7cm,3.4cm)$)}, opacity=0.22, white]
+    \draw[line width=1.1pt, rotate=20] (0,0) ellipse (3.7cm and 1.30cm);
+    \draw[line width=1.1pt, rotate=-40] (0,0) ellipse (3.7cm and 1.30cm);
+    \draw[line width=1.1pt, rotate=80] (0,0) ellipse (3.7cm and 1.30cm);
+    \fill (0,0) circle (5pt);
+    \fill[amber!90!white, opacity=1] (3.20, 1.30) circle (3.5pt);
+    \fill[white, opacity=1] (-2.65, 2.25) circle (3.0pt);
+  \end{scope}
+
+  % 底部简洁驻波与概率曲线装饰
+  \begin{scope}[shift={($(current page.south west)+(1.24cm,3.3cm)$)}]
+    \draw[white, opacity=0.16, line width=0.6pt] (0,0) -- (19.7cm,0);
+    \draw[bgwarm, opacity=0.55, line width=1.4pt, domain=0:19.5, samples=220, smooth]
+      plot (\x, {1.45*exp(-0.07*(\x-9.7)^2)*cos(deg(2.6*(\x-9.7)))});
+    \draw[amber!80!white, opacity=0.50, line width=1pt, dashed, domain=0:19.5, samples=140, smooth]
+      plot (\x, {1.45*exp(-0.07*(\x-9.7)^2)});
+  \end{scope}
+
+  % 顶部系列标识
+  \node[anchor=north west, text=amber!50!white, font=\sffamily\bfseries\normalsize]
+    at ($(current page.north west)+(2.4cm,-2.3cm)$)
+    {NANJING UNIVERSITY \enspace\textbar\enspace UNIVERSITY PHYSICS II \enspace\textbar\enspace EASY-READ EDITION};
+
+  \draw[amber!88!white, line width=1.5pt]
+    ($(current page.north west)+(2.4cm,-3.12cm)$) -- ++(5.8cm,0);
+
+  % 中文主书名
+  \node[anchor=north west, text=white, font=\sffamily\bfseries\fontsize{34}{43}\selectfont, align=left]
+    at ($(current page.north west)+(2.4cm,-4.1cm)$)
+    {大学物理 II：近代物理\\零基础通俗精讲版};
+
+  % 英文主副标题
+  \node[anchor=north west, text=white!88!bgice, font=\sffamily\Large\itshape, align=left]
+    at ($(current page.north west)+(2.4cm,-7.6cm)$)
+    {A Friendly, Zero-Competition Guide to Modern Physics\\
+     Warm-Up Toolbox, Full Derivations, Homework \& Past Finals};
+
+  % 核心特色卡片
+  \node[
+    anchor=north west,
+    fill=white,
+    fill opacity=0.12,
+    text opacity=1,
+    draw=white!40,
+    rounded corners=5pt,
+    inner sep=12pt,
+    text width=14.6cm,
+    text=white
+  ] at ($(current page.north west)+(2.4cm,-10.1cm)$) {%
+    {\sffamily\bfseries\color{amber!55!white}\large 专为“没学过物理竞赛”的普通大学生编写}\par\vspace{6pt}
+    {\normalsize
+      \faCheckCircle\enspace \textbf{独创第 0 章预热工具箱}：15 分钟补齐复数欧拉公式、微积分常用积分、够用版相对论、驻波与 \texttt{hc=1240} 单位换算，告别“第一步就看不懂”。\par\vspace{4pt}
+      \faCheckCircle\enspace \textbf{先讲大白话，再写数学式}：剔除吓人的超纲竞赛黑话，先用生活类比建立物理直觉，每个公式配字母解释，所有推导一步不跳。\par\vspace{4pt}
+      \faCheckCircle\enspace \textbf{26 秋考纲 100\% 精准覆盖}：对齐 26 秋大物下 PPT（含大白话版 \S\,24.6 形式理论）、48 幅高清矢量插图、40 道 26 秋作业与 55 道 Final2 真题保姆级精讲。
+    }
+  };
+
+  % 章节导览条
+  \node[anchor=north west, text=white!82!bgice, font=\sffamily\small, text width=15.0cm]
+    at ($(current page.north west)+(2.4cm,-16.8cm)$)
+    {\textbf{本书内容（零基础预热 + 期末全范围）：}\enspace
+     Ch.\,0 预热工具箱 \textbullet\ Ch.\,22 能量量子化 \textbullet\ Ch.\,23 物质波 \textbullet\ Ch.\,24 薛定谔方程 \textbullet\
+     Ch.\,25 原子 \textbullet\ Ch.\,26 分子和团簇 \textbullet\ Ch.\,27 费米与玻色统计 \textbullet\
+     Ch.\,28 凝聚态 \textbullet\ Ch.\,29 核物理 \textbullet\ Ch.\,30 轻子和夸克};
+
+  % 底部栏（严格避免左右文字重叠）
+  \fill[black, opacity=0.25]
+    ($(current page.south west)+(1.24cm,0)$) rectangle ($(current page.south east)+(0,2.2cm)$);
+  \node[anchor=west, text=white!90!bgice, font=\sffamily\small, align=left, text width=12.6cm]
+    at ($(current page.south west)+(2.4cm,1.15cm)$)
+    {\textbf{零基础通俗精讲版} \enspace\textbar\enspace 适用对象：常规高中物理与高数基础即可顺畅阅读\\
+     {\footnotesize 参考底本：26秋大物下PPT \textbullet\ 卢德馨《大学物理学（第二版）》\textbullet\ university-physics-solutions \textbullet\ Final2 九套真题}};
+  \node[anchor=east, text=amber!75!white, font=\sffamily\bfseries\normalsize]
+    at ($(current page.south east)+(-1.1cm,1.15cm)$)
+    {2026 年秋季学期};
+\end{tikzpicture}
+\end{titlepage}
+
+% ============================================================================
+% 写给普通大学生读者的话
+% ============================================================================
+\chapter*{前言：写给没学过物理竞赛的你}
+\addcontentsline{toc}{chapter}{前言：写给没学过物理竞赛的你}
+\markboth{前言：写给没学过物理竞赛的你}{}
+
+如果你翻开《大学物理学》近代物理部分或者全英文 PPT 时，心里曾冒出过这样的念头——
+\begin{quote}
+  \textit{“波函数为什么是复数？薛定谔方程里那个 $\ii\hbar\pdv{}{t}$ 到底是怎么冒出来的？费米能、态密度、简并度听起来像外星语……而且期末试卷还是全英文的，我没学过物理竞赛，期末周真的来得及吗？”}
+\end{quote}
+那么，\textbf{这本书就是专门为你写的}。
+
+你完全不需要物理竞赛底子，也不需要把大一的力学、热学、电磁学背得滚瓜烂熟。只要你\textbf{学过普通高中物理和大一微积分（会求导和最基本的积分）}，跟着本书一页一页往下读，不仅能真正把近代物理的逻辑想通、看懂，还能稳稳拿下南京大学《大学物理 II》期末考试（26 秋范围：\textbf{第 22—30 章}，期中前的电磁学不考）。
+
+\section*{一、这本“零基础通俗版”帮你做了哪些减负？}
+\begin{enumerate}
+  \item \textbf{先补工具，再进正文（专属第 0 章）}：普通教材默认你对复数指数、高斯积分、狭义相对论能量动量关系、电子伏特换算信手拈来，实际很多同学早就生疏了。本书在正式开讲前专门写了 15 分钟就能读完的\textbf{第 0 章《零基础预热工具箱》}，把后面会用到的数学和旧物理一次性打包讲透。
+  \item \textbf{说人话，先给画面再写公式}：删掉那些只适合竞赛生或研究生的吓人名词，每个陌生概念出场前，都先用一个生活里的比喻（比如把势阱比作吉他弦、把波函数比作概率地图、把费米子/玻色子比作看演唱会选座位）让你先在脑子里“看见”它，再写出精确的数学公式，并逐个解释每个字母的含义。
+  \item \textbf{推导绝不“易得”“显然”}：凡是用到换元、分部积分、解微分方程或单位换算的地方，一步一步写给你看；如果中间突然用到了某个高数或旧物理小知识，旁边立刻附上一个蓝色的\textbf{「随用随查小补丁」}，不用自己满世界翻书。
+  \item \textbf{专治全英文考卷“看不懂题”}：书里完整收录了 26 秋全部 40 道布置作业和 2003—2020 年全部 55 道 \texttt{Final2} 期末真题。每道真题不仅有英中对照和详细解答，还特设了\textbf{「审题翻译官 / 破题第一步」}，教你看到英文题干里的哪些关键词，就能在 5 秒钟内锁定要套哪条公式！
+\end{enumerate}
+
+\clearpage
+\section*{二、期末考什么？先看一张“真题分布图”心里有底}
+
+南京大学大物 II 期末试卷通常采用\textbf{“六道大题任选五道作答，每题 20 分”}的规则。我们把 2003—2020 九套真题共 55 道题按章节画成柱状图（图~\ref{fig:exam-dist}），你会立刻发现一个让人极其安心的事实：\textbf{期末考点高度集中！}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  physplot,
+  ybar,
+  every axis plot/.style={line width=0.8pt},
+  width=0.86\linewidth,
+  height=3.8cm,
+  bar width=16pt,
+  ymin=0, ymax=18.5,
+  ylabel={Final2 真题数（题）},
+  symbolic x coords={Ch.22,Ch.23,Ch.24,Ch.25,Ch.26,Ch.27,Ch.28,Ch.29,Ch.30},
+  xtick=data,
+  x tick label style={font=\footnotesize\sffamily\bfseries, color=ink},
+  nodes near coords,
+  nodes near coords style={font=\footnotesize\sffamily\bfseries, color=ink, yshift=2pt},
+  enlarge x limits=0.08,
+]
+  \addplot[fill=tealaccent!80!ink, draw=ink] coordinates {
+    (Ch.22,7) (Ch.23,3) (Ch.24,12) (Ch.25,1) (Ch.26,0)
+    (Ch.27,9) (Ch.28,0) (Ch.29,9) (Ch.30,14)
+  };
+\end{axis}
+\end{tikzpicture}
+\caption{Final2（2003—2020 共 55 题）按章节分布。最核心的五章（Ch.\,22、24、27、29、30）合计占了 \textbf{51/55（92.7\%）}！只要稳稳吃透这五章，考试六选五就游刃有余。}
+\label{fig:exam-dist}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\vspace{-4pt}
+\caption{零基础同学期末周 4 天稳妥复习计划表}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}c c c X@{}}
+\toprule
+\textbf{安排} & \textbf{章节} & \textbf{真题占比} & \textbf{学习目标（按这个节奏最轻松、最稳）} \\
+\midrule
+\rowcolor{bgwarm}
+\textbf{热身} & 第 0 章 & 工具基石 & 花 15—20 分钟看完复数、高斯积分、相对论与 $hc=1240$ 换算，打通任督二脉 \\
+\rowcolor{bgice}
+\textbf{Day 1} & Ch.\,22, 23, 29 & 19 / 55 (35\%) & 最容易上手拿满分的“送分三连”：光电效应、康普顿、玻尔、德布罗意波长、放射性衰变与核反应 $Q$ 值 \\
+\rowcolor{bgmint!70}
+\textbf{Day 2} & Ch.\,30, 27 & 23 / 55 (42\%) & 性价比最高的“规律题两巨头”：夸克填表、反应守恒判断、镜像画图；费米/玻色排布、费米能与光子气热力学 \\
+\rowcolor{bgexam}
+\textbf{Day 3} & Ch.\,24 & 12 / 55 (22\%) & 全书最核心的量子力学大章：一步步吃透无限深势阱、圆环、势阶、谐振子与叠加态平均值的套路 \\
+\textbf{Day 4} & Ch.\,25, 26, 28 & 1 题 + 概念 & 重点掌握 Ch.\,25 氢原子径向概率分布（2020 Q4），速览 Ch.\,26 分子键级/振转与 Ch.\,28 晶体/能带，并复盘书末附录 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\vspace{-4pt}
+\section*{三、本书栏目导航：不同颜色代表什么？}
+\begin{itemize}[itemsep=1pt, topsep=1pt, parsep=0.5pt]
+  \item \textbf{\color{amber!90!black}\faCommentDots\enspace 大白话理解 / 生活类比（暖橙框）}：最先看！不谈复杂数学，先把物理画面讲明白。
+  \item \textbf{\color{bridgeblue!95!black}\faWrench\enspace 随用随查小补丁（晴蓝框）}：忘了某个积分公式、导数技巧或大一旧知识？直接在这里现查现用。
+  \item \textbf{\color{ink}\faBookmark\enspace 核心公式与解读（深蓝框）}：必记核心公式，附每个字母含义与常用单位。
+  \item \textbf{\color{tealaccent}\faPenNib\enspace 一步步带你推导（青绿框）}：完整展开计算过程，一步不跳。
+  \item \textbf{\color{crimson}\faExclamationTriangle\enspace 新手最容易踩的坑（浅红框）}：提前帮你排掉历年最容易丢分的小陷阱。
+  \item \textbf{\color{tealaccent}\faChalkboardTeacher\enspace 课堂例题}、\textbf{\color{inklight}\faBookOpen\enspace 26 秋作业精解}与\textbf{\color{examindigo}\faGraduationCap\enspace Final2 真题保姆级通关}：理论学完当场练题，含英文关键词拆解。
+\end{itemize}
