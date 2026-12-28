@@ -1,0 +1,1006 @@
+\chapter{凸优化的典型应用}
+\chapsub{Applications: Approximation, Fitting, Projection, and Classification}
+
+\begin{examkey}[2026 期末复习重点与命题导向（高权重应用章，\fstar \fstar \fstar ）]
+本章独占 2026 期末考纲四大核心应用专题，\textbf{判断题}与\textbf{问答题}均高频出题，务必逐项夯实：
+\begin{itemize}
+  \item \textbf{Norm Approximation（范数逼近）}：熟记 $\ell_2$ 最小二乘的正规方程 $A\T A x = A\T b$ 与列满秩闭式解 $x\opt = (A\T A)^{-1}A\T b$；熟练将 $\ell_1$ 与 $\ell_\infty$（切比雪夫）逼近等价化归为线性规划（LP）并写通双向等价证明；辨析不同罚函数（$\ell_1$、$\ell_2$、死区线性、对数障碍、Huber）对残差分布与\textbf{离群点（outliers）敏感度}的差异（判断题高频）。
+  \item \textbf{Least-norm Problems（最小范数问题）}：掌握欠定方程 $Ax=b$（$A$ 行满秩）的最小 $\ell_2$ 范数闭式解 $x\opt = A\T(AA\T)^{-1}b$（能用 KKT 一分钟推出！）；理解最小 $\ell_1$ 范数化 LP 后为何由 $\ell_1$ 球尖顶几何特性产生\textbf{稀疏解}。
+  \item \textbf{Regularization（正则化）}：掌握双准则权衡与 Tikhonov 正则化 $\min \norm{Ax-b}_2^2 + \delta\norm{x}_2^2$（$\delta>0$）的无条件可逆闭式解 $x\opt(\delta)=(A\T A+\delta I)^{-1}A\T b$（无需 $A$ 列满秩），及其两个极限行为（$\delta\to 0^+$ 收敛至最小范数伪逆解 $A^\dagger b$，$\delta\to+\infty$ 收敛至 $0$）。
+  \item \textbf{Projection（集合投影）}：熟记闭凸集欧氏投影的\textbf{变分不等式刻画} $(P_C(x_0)-x_0)\T(y-P_C(x_0))\ge 0$、广义勾股定理与非扩张性；务必闭卷默写 6 类高频闭式投影公式：\textbf{超平面、半空间、盒约束、欧氏球、非负象限 $\R_+^n$、半正定锥 $\Snp$}（特征值截断与 Moreau 正交分解）。
+  \item \textbf{SVM 补充提醒}：虽然软间隔支持向量机未单独列在复习重点标题中，但作为 \textbf{2026 HW3 压轴大题}（作业精讲~\ref{hw:hw3-p5}），它综合考查等价去松弛变量、Slater 条件、拉格朗日对偶与 KKT 恢复偏置 $\beta\opt$，仍须闭卷独立写通！
+\end{itemize}
+\end{examkey}
+
+前面各章系统构建了凸集、凸函数、凸优化标准问题以及拉格朗日对偶与 KKT 条件等理论基石。本章将把这些理论工具落地到数据科学、信号处理与机器学习中最为核心的五大类应用问题：范数与罚函数逼近（norm and penalty function approximation）、最小范数与稀疏恢复（least-norm problems）、正则化与双准则权衡（regularized approximation）、集合上的投影（projection on a set）以及线性分类与支持向量机（linear classification and support vector machines）。通过本章的学习，读者将深刻体会“同一几何或统计直觉如何在不同范数与约束下演化为不同的凸优化模型”。
+
+% =====================================================================
+\section{范数逼近问题}
+% =====================================================================
+
+\subsection{基本范数逼近问题}
+
+考虑最基本的\textbf{范数逼近问题（norm approximation problem）}：
+\begin{equation}\label{eq:ch10-norm-approx}
+\min_{x\in\Rn}\; \norm{Ax - b},
+\end{equation}
+其中 $A\in\Rmn$ 与 $b\in\Rm$ 为已知问题数据，$x\in\Rn$ 为优化变量，$\norm{\cdot}$ 是 $\Rm$ 上的任意范数。向量
+\[
+r = Ax - b \in \Rm
+\]
+称为\textbf{残差（residual）}。由于任意范数都是凸函数且与仿射映射复合后保持凸性，\eqref{eq:ch10-norm-approx} 恒为无约束凸优化问题。如果 $b\in\Range(A)$，则存在 $x$ 满足 $Ax=b$，最优值为 $0$；真正有意义且最常见的是\textbf{超定情形（overdetermined case）}，即 $m>n$（矩阵 $A$ 为“瘦高”矩阵）且 $b\notin\Range(A)$，此时方程 $Ax=b$ 无精确解，只能在范数 $\norm{\cdot}$ 意义下寻找最优近似解 $Ax\approx b$。
+
+范数逼近问题在不同学科领域有三种经典的解释：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{逼近与回归解释（approximation / regression interpretation）}：记 $a_1,\dots,a_n\in\Rm$ 为矩阵 $A$ 的各列，则 $Ax = x_1 a_1 + \dots + x_n a_n$。问题~\eqref{eq:ch10-norm-approx} 旨在用基向量（回归元，regressors）$a_1,\dots,a_n$ 的线性组合来最佳逼近目标向量 $b$，所得 $Ax$ 即为 $b$ 的回归（regression）。
+  \item \textbf{统计估计解释（estimation interpretation）}：考虑线性观测模型 $y = Ax + v$，其中 $y\in\Rm$ 为观测向量，$x\in\Rn$ 为待估参数向量，$v\in\Rm$ 为未知但假设较小的测量噪声。假设较小的噪声 $\norm{v}$ 具有更高的合理性（似然度），则参数估计量可取为 $\hat{x} = \argmin_x \norm{Ax - y}$。
+  \item \textbf{几何解释（geometric interpretation）}：令 $\mathcal{A} = \Range(A)\subseteq\Rm$ 为 $A$ 的列空间。将 $\mathcal{A}$ 中任意元素参数化为 $u=Ax$，则~\eqref{eq:ch10-norm-approx} 等价于
+  \[
+    \min_{u\in\mathcal{A}}\; \norm{u - b},
+  \]
+  即在范数 $\norm{\cdot}$ 下求点 $b$ 到子空间 $\mathcal{A}$ 的\textbf{投影（projection）}。
+\end{enumerate}
+
+若不同残差分量的重要性或噪声方差不同，还可引入加权矩阵 $W\in\R^{m\times m}$（通常为对角矩阵）构成\textbf{加权范数逼近问题（weighted norm approximation）}：
+\[
+\min_{x\in\Rn}\; \norm{W(Ax - b)}.
+\]
+它既可视作使用原范数 $\norm{\cdot}$ 与变换后数据 $\tilde{A}=WA,\,\tilde{b}=Wb$ 的基本范数逼近，也可视作使用原数据 $A,b$ 与 $W$-加权范数 $\norm{z}_W = \norm{Wz}$ 的基本范数逼近。
+
+选择不同的范数会导出性质截然不同的经典优化问题：
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{最小二乘逼近（least-squares approximation，$\ell_2$ 范数）}：极小化欧氏范数等价于极小化其平方
+  \[
+    \min_{x\in\Rn}\; \norm{Ax - b}_2^2 = r_1^2 + r_2^2 + \dots + r_m^2
+    = x\T A\T A x - 2b\T A x + b\T b.
+  \]
+  这是一个光滑凸二次函数，点 $x$ 为全局极小点的充要条件是梯度为零，即满足\textbf{正规方程（normal equations）}：
+  \[
+    \nabla f(x) = 2A\T A x - 2A\T b = 0 \iff A\T A x = A\T b.
+  \]
+  当 $A$ 列满秩时，$A\T A\succ 0$ 可逆，存在唯一的闭式解析解：
+  \begin{equation}\label{eq:ch10-ls}
+    x\opt = (A\T A)^{-1} A\T b.
+  \end{equation}
+
+  \item \textbf{切比雪夫或极小极大逼近（Chebyshev / minimax approximation，$\ell_\infty$ 范数）}：
+  \[
+    \min_{x\in\Rn}\; \norm{Ax - b}_\infty = \max\set{\abs{r_1},\dots,\abs{r_m}}.
+  \]
+  记 $a_i\T$ 为 $A$ 的第 $i$ 行（$i=1,\dots,m$）。引入标量上境图变量 $t\in\R$，按步等价转化为线性规划（LP）：
+  \[
+    \begin{aligned}
+      \min_{x,t}\; t \quad \st\; t \ge \max_{i=1,\dots,m}\abs{a_i\T x - b_i}
+      &\iff \min_{x,t}\; t \quad \st\; t \ge \abs{a_i\T x - b_i},\; i=1,\dots,m \\
+      &\iff \min_{x,t}\; t \quad \st\; -t \le a_i\T x - b_i \le t,\; i=1,\dots,m,
+    \end{aligned}
+  \]
+  写成紧凑向量形式即为关于变量 $x\in\Rn$ 与 $t\in\R$ 的 LP：
+  \begin{equation}\label{eq:ch10-chebyshev-lp}
+    \min_{x\in\Rn,\, t\in\R}\; t \qquad \st\quad -t\mathbf{1} \preceq Ax - b \preceq t\mathbf{1}.
+  \end{equation}
+
+  \item \textbf{绝对残差和逼近（sum of absolute residuals approximation，$\ell_1$ 范数）}：
+  \[
+    \min_{x\in\Rn}\; \norm{Ax - b}_1 = \abs{r_1} + \dots + \abs{r_m}.
+  \]
+  同样引入辅助向量 $t\in\Rm$ 以界定每个残差绝对值（$-t_i \le r_i \le t_i$），可等价化为关于变量 $x\in\Rn$ 与 $t\in\Rm$ 的 LP：
+  \begin{equation}\label{eq:ch10-l1-lp}
+    \min_{x\in\Rn,\, t\in\Rm}\; \mathbf{1}\T t \qquad \st\quad -t \preceq Ax - b \preceq t.
+  \end{equation}
+\end{enumerate}
+
+\subsection{罚函数逼近与残差分布分析}
+
+对于一般的 $\ell_p$ 范数逼近（$1\le p<\infty$），极小化 $\bigl(\abs{r_1}^p+\dots+\abs{r_m}^p\bigr)^{1/p}$ 等价于极小化可分离且对称的目标函数 $\abs{r_1}^p+\dots+\abs{r_m}^p$，它仅依赖于残差各分量的幅度分布。将这一结构进一步推广，便得到\textbf{罚函数逼近（penalty function approximation）}问题：
+\begin{equation}\label{eq:ch10-penalty-approx}
+\begin{aligned}
+\min_{x,r} \quad & \phi(r_1) + \dots + \phi(r_m) \\
+\st \quad & r = Ax - b,
+\end{aligned}
+\end{equation}
+其中 $\phi:\R\to\R\cup\set{\infty}$ 称为\textbf{罚函数（penalty function）}，要求它是\textbf{凸的、对称的（$\phi(-u)=\phi(u)$）、非负的}，且满足 $\phi(0)=0$。直观而言，$\phi(u)$ 量化了我们对“某个残差分量为 $u$”的厌恶程度，问题~\eqref{eq:ch10-penalty-approx} 即极小化所有残差带来的总惩罚。
+
+常见的凸罚函数包括：
+\begin{itemize}
+  \item \textbf{$\ell_p$ 罚函数}：$\phi(u) = \abs{u}^p$（$p\ge 1$），特别包含二次罚函数 $\phi_2(u)=u^2$ 与绝对值罚函数 $\phi_1(u)=\abs{u}$。
+  \item \textbf{死区线性罚函数（deadzone-linear penalty）}：给定死区宽度 $a>0$，
+  \[
+    \phi_{\mathrm{dz}}(u) = \max\set{0,\, \abs{u} - a}
+    = \begin{cases}
+      0, & \abs{u} \le a, \\
+      \abs{u} - a, & \abs{u} > a.
+    \end{cases}
+  \]
+  在区间 $[-a,a]$ 内完全免罚，超出后按线性惩罚。
+  \item \textbf{对数障碍罚函数（log-barrier penalty）}：给定硬阈值 $a>0$，
+  \[
+    \phi_{\mathrm{lb}}(u) = \begin{cases}
+      -a^2 \log\bigl(1 - (u/a)^2\bigr), & \abs{u} < a, \\
+      \infty, & \abs{u} \ge a.
+    \end{cases}
+  \]
+  它在 $\abs{u}\ge a$ 时施加无穷大惩罚（即严格禁止幅度达到或超过 $a$ 的残差）；而当 $\abs{u/a}\le 0.25$ 时，由泰勒展开 $-\log(1-z) = z + \frac{1}{2}z^2 + \frac{1}{3}z^3 + \dots$ 可知
+  \[
+    -a^2\log\bigl(1 - (u/a)^2\bigr) = u^2 + \frac{u^4}{2a^2} + \frac{u^6}{3a^4} + \dots \approx u^2,
+  \]
+  其与二次罚函数 $u^2$ 的相对偏差不足 $3.3\%$，表现几乎与最小二乘一致！
+  \item \textbf{Huber 罚函数（Huber penalty）}：给定切换阈值 $M>0$，
+  \[
+    \phi_{\mathrm{hub}}(u) = \begin{cases}
+      u^2, & \abs{u} \le M, \\
+      M(2\abs{u} - M), & \abs{u} > M.
+    \end{cases}
+  \]
+  它在原点附近为光滑二次函数、在大残差尾部转为线性增长，兼具 $\ell_2$ 的局部光滑性与 $\ell_1$ 对离群点（outliers）的稳健性。
+\end{itemize}
+
+图~\ref{fig:ch10-penalties} 在同一坐标系下对比了上述五种罚函数的形状。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=10.2cm,
+  height=6.2cm,
+  xlabel={$u$},
+  ylabel={$\phi(u)$},
+  xmin=-1.55, xmax=1.55,
+  ymin=0, ymax=2.05,
+  xtick={-1.5,-1,-0.5,0,0.5,1,1.5},
+  ytick={0,0.5,1,1.5,2},
+  grid=major,
+  grid style={color=RuleGray!65, dashed},
+  axis lines=left,
+  label style={font=\small\sffamily, color=Navy},
+  tick label style={font=\scriptsize},
+  legend pos=north east,
+  legend style={
+    font=\scriptsize\sffamily,
+    fill=white,
+    fill opacity=0.92,
+    draw=RuleGray,
+    rounded corners=2pt
+  }
+]
+  % 1. 二次罚函数 u^2
+  \addplot[domain=-1.45:1.45, samples=80, very thick, color=Navy] {x^2};
+  \addlegendentry{二次罚函数 $u^2$ ($\ell_2$)}
+
+  % 2. 绝对值罚函数 |u|
+  \addplot[domain=-1.5:1.5, samples=81, very thick, color=Crimson] {abs(x)};
+  \addlegendentry{绝对值罚函数 $\abs{u}$ ($\ell_1$)}
+
+  % 3. 死区线性罚函数 a=0.25
+  \addplot[domain=-1.5:-0.25, samples=20, very thick, dashed, color=Teal] {-x - 0.25};
+  \addlegendentry{死区线性 ($a=0.25$)}
+  \addplot[domain=-0.25:0.25, samples=5, very thick, dashed, color=Teal, forget plot] {0};
+  \addplot[domain=0.25:1.5, samples=20, very thick, dashed, color=Teal, forget plot] {x - 0.25};
+
+  % 4. Huber 罚函数 M=0.7
+  \addplot[domain=-1.5:-0.7, samples=20, very thick, dashdotted, color=Amber] {0.7*(-2*x - 0.7)};
+  \addlegendentry{Huber ($M=0.7$)}
+  \addplot[domain=-0.7:0.7, samples=40, very thick, dashdotted, color=Amber, forget plot] {x^2};
+  \addplot[domain=0.7:1.5, samples=20, very thick, dashdotted, color=Amber, forget plot] {0.7*(2*x - 0.7)};
+
+  % 5. 对数障碍罚函数 a=1
+  \addplot[domain=-0.935:0.935, samples=120, very thick, color=Forest] {-ln(1 - x^2)};
+  \addlegendentry{对数障碍 ($a=1$)}
+
+  % 渐近线 u = +-1
+  \draw[thin, dotted, color=Forest!80] (axis cs:-1,0) -- (axis cs:-1,2.05);
+  \draw[thin, dotted, color=Forest!80] (axis cs:1,0) -- (axis cs:1,2.05);
+\end{axis}
+\end{tikzpicture}
+\caption{五种典型凸罚函数的形状对比。原点附近 $\abs{u}\gg u^2$，大残差处 $u^2\gg \abs{u}$；对数障碍函数在 $\abs{u}\le 0.25$ 处紧贴二次函数，并在 $\abs{u}\to 1^-$ 时发散至无穷。}
+\label{fig:ch10-penalties}
+\end{figure}
+
+罚函数的形状直接决定了最优残差 $r\opt = Ax\opt - b$ 的统计分布特征。课程中对一个随机实例 $A\in\R^{100\times 30},\, b\in\R^{100}$ 的实验直观展示了四种罚函数所对应的残差直方图差异，其核心规律总结于表~\ref{tab:ch10-penalty-compare}。
+
+\begin{table}[htbp]
+\centering
+\caption{不同罚函数对小残差、大残差的权重及其最优残差分布特征对比}
+\label{tab:ch10-penalty-compare}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\textwidth}{>{\sffamily\bfseries\color{Navy}}l p{3.6cm} X}
+\toprule
+罚函数类型 & 权重特征 & 最优残差 $r\opt = Ax\opt-b$ 的典型分布特征 \\
+\midrule
+$\ell_1$ 绝对值 $\abs{u}$ & 对小残差相对权重最大（$\abs{u}\gg u^2$），对大残差权重最小 & 产生\textbf{大量精确为零或极小的残差}，同时允许相对较多的较大残差；对离群点不敏感（鲁棒）。 \\
+$\ell_2$ 二次 $u^2$ & 对小残差权重极小，对大残差权重显著增大（$u^2\gg\abs{u}$） & 产生大量\textbf{中等幅度}的残差，几乎没有极大幅度残差；对个别大离群点高度敏感。 \\
+死区线性（如 $a=0.5$） & 对 $\abs{u}\le a$ 零惩罚，对大残差线性轻罚 & 大量残差恰好堆积在“免费区”边界 $r_i = \pm a$ 处（形成双尖峰），少量残差超出死区。 \\
+对数障碍（如 $a=1$） & 小残差近似 $\ell_2$，$\abs{u}\gtrsim 0.8$ 急剧增大，$\abs{u}\ge 1$ 无穷惩罚 & 所有残差严格受限于 $(-1,1)$ 区间内（无超界残差），区间内部整体分布类似 $\ell_2$。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{带约束的范数逼近}
+
+在实际应用中，我们往往拥有关于待估参数 $x$、逼近向量 $Ax$ 或误差 $v$ 的先验知识，或者希望将 $b$ 投影到比线性子空间更复杂的凸集上。只需在~\eqref{eq:ch10-norm-approx} 中加入凸约束，便得到如下四类最典型的\textbf{带约束范数逼近问题}：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{变量非负约束}：
+  \[
+    \min_{x}\; \norm{Ax - b} \qquad \st\quad x \succeq 0.
+  \]
+  表示用 $A$ 的列向量的非负线性组合逼近 $b$，几何上即求 $b$ 在列向量所生成的\textbf{多面体锥（cone）}$\set{Ax\given x\succeq 0}$ 上的投影。
+  \item \textbf{变量上下界（盒约束）}：
+  \[
+    \min_{x}\; \norm{Ax - b} \qquad \st\quad l \preceq x \preceq u.
+  \]
+  利用各参数分量的先验区间，几何上即求 $b$ 在长方体（box）经线性映射 $A$ 所得像集上的投影。
+  \item \textbf{概率分布约束（单纯形约束）}：
+  \[
+    \min_{x}\; \norm{Ax - b} \qquad \st\quad x \succeq 0,\; \mathbf{1}\T x = 1.
+  \]
+  常用于比例或相对频率估计，几何上即用 $A$ 的列向量的\textbf{凸组合}逼近 $b$（投影到列向量的凸包上）。
+  \item \textbf{范数球约束}：
+  \[
+    \min_{x}\; \norm{Ax - b} \qquad \st\quad \norm{x - x_0} \le d.
+  \]
+  其中 $x_0$ 为参数 $x$ 的先验猜测，$d>0$ 为允许的最大偏离半径。
+\end{enumerate}
+
+% =====================================================================
+\section{最小范数问题与稀疏解}
+% =====================================================================
+
+与“方程个数多于未知数个数（$m>n$）”的超定逼近问题正好相对，另一类基本问题是\textbf{欠定情形（underdetermined case）}，即 $m<n$（矩阵 $A$ 为“矮胖”矩阵）。此时线性方程组 $Ax=b$ 存在无穷多解，我们需要从中挑选一个范数最小的解。
+
+\subsection{基本最小范数问题与解析 $\ell_2$ 解}
+
+考虑\textbf{基本最小范数问题（basic least-norm problem）}：
+\begin{equation}\label{eq:ch10-least-norm}
+\begin{aligned}
+\min_{x\in\Rn} \quad & \norm{x} \\
+\st \quad & Ax = b,
+\end{aligned}
+\end{equation}
+其中 $A\in\Rmn$（$m<n$），$b\in\Rm$，$\norm{\cdot}$ 是 $\Rn$ 上的任意范数。该问题是凸优化问题，具有以下核心性质与解释：
+\begin{itemize}
+  \item \textbf{等价转化为无约束范数逼近}：设 $x_0$ 为 $Ax=b$ 的任一特解，矩阵 $Z\in\R^{n\times k}$ 的列向量构成 $A$ 的零空间 $\Null(A)$ 的一组基，则可行集可写为 $\set{x\given Ax=b} = \set{x_0 + Zu \given u\in\R^k}$。于是~\eqref{eq:ch10-least-norm} 等价于无约束范数逼近问题
+  \[
+    \min_{u\in\R^k}\; \norm{x_0 + Zu}.
+  \]
+  \item \textbf{估计解释}：拥有 $m<n$ 条精确无噪声线性测量 $Ax=b$，但测量数不足以唯一确定 $x$；在先验认为较小的参数 $x$ 更合理的前提下，选择与所有测量一致且范数最小的参数。
+  \item \textbf{几何解释}：可行集 $\set{x\given Ax=b}$ 是仿射集，目标函数为 $x$ 到原点 $0$ 的距离，因此最小范数问题即求原点 $0$ 在仿射集 $\set{x\given Ax=b}$ 上的\textbf{投影}。
+\end{itemize}
+
+\begin{proposition}[线性方程组的最小二乘（最小 $\ell_2$ 范数）解]\label{prop:ch10-least-l2}
+设 $A\in\Rmn$ 行满秩（$\rank(A)=m$），考虑问题
+\[
+\min_{x\in\Rn}\; \norm{x}_2^2 \qquad \st\quad Ax = b.
+\]
+引入等式约束对偶变量 $\nu\in\Rm$，由第九章的 KKT 条件（平稳性与原可行性）得
+\[
+2x\opt + A\T\nu\opt = 0, \qquad A x\opt = b.
+\]
+由第一式得 $x\opt = -\frac{1}{2}A\T\nu\opt$，代入第二式有 $-\frac{1}{2}AA\T\nu\opt = b$。因 $A$ 行满秩，$AA\T\succ 0$ 可逆，故解得
+\begin{equation}\label{eq:ch10-least-l2-sol}
+\nu\opt = -2(AA\T)^{-1}b, \qquad x\opt = A\T(AA\T)^{-1}b.
+\end{equation}
+\end{proposition}
+
+\subsection{最小罚函数问题与 $\ell_1$ 最小范数稀疏解}
+
+类似范数逼近向罚函数逼近的推广，将~\eqref{eq:ch10-least-norm} 的目标推广为一般凸罚函数之和，即得\textbf{最小罚函数问题（least-penalty problem）}：
+\[
+\min_{x\in\Rn}\; \phi(x_1) + \dots + \phi(x_n) \qquad \st\quad Ax = b.
+\]
+前一节关于不同罚函数如何影响残差分布的全部结论，可以一字不差地平移到解向量 $x$ 各分量的分布上！特别是取绝对值罚函数 $\phi(u)=\abs{u}$，即\textbf{最小 $\ell_1$ 范数问题（基追踪，Basis Pursuit）}：
+\begin{equation}\label{eq:ch10-basis-pursuit}
+\min_{x\in\Rn}\; \norm{x}_1 \qquad \st\quad Ax = b,
+\end{equation}
+它可等价转化为线性规划 $\min \mathbf{1}\T t$ s.t.\ $-t\preceq x\preceq t,\, Ax=b$ 高效求解。
+
+与最小 $\ell_2$ 范数解通常所有分量非零（稠密解）形成鲜明对比，\textbf{最小 $\ell_1$ 范数问题倾向于产生高度稀疏的解}——通常仅有至多 $m$ 个非零分量，其余 $n-m$ 个分量精确为零！
+
+\begin{intuition}[为什么 $\ell_1$ 产生稀疏解？组合复杂度与几何直觉]
+先问一个基本问题：方程 $Ax=b$（$A\in\Rmn$ 行满秩，$m<n$）是否一定存在仅有至多 $m$ 个非零分量的解？答案是\textbf{肯定的}——只要从 $A$ 中选出 $m$ 个线性无关的列组成可逆方阵 $\tilde{A}\in\R^{m\times m}$，解出 $\tilde{A}\tilde{x}=b$ 并将未选列对应的分量置零即可。然而，若要在所有稀疏模式中寻找“使某种准则最优或具有更少非零项”的稀疏解，暴力枚举所有 $m$ 列子集需要检验多达
+\[
+\binom{n}{m} = \frac{n!}{m!\,(n-m)!}
+\]
+种组合，随维度呈指数爆炸。而最小 $\ell_1$ 范数问题~\eqref{eq:ch10-basis-pursuit} 只需解一个多项式时间可解的凸 LP！
+
+其背后的几何机理如图~\ref{fig:ch10-l1-vs-l2} 所示：在二维平面上，以原点为中心不断膨胀范数球直至首次触及仿射直线 $Ax=b$。$\ell_2$ 范数球是光滑圆盘，切点一般落在坐标轴之外（所有分量非零）；而 $\ell_1$ 范数球是带尖顶的多面体（菱形），膨胀过程中极大概率由位于坐标轴上的尖顶点率先触及直线，从而令其余坐标精确为零！
+\end{intuition}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.55]
+  % 坐标轴
+  \draw[axis style] (-1.45,0) -- (2.85,0) node[right, font=\small] {$x_1$};
+  \draw[axis style] (0,-1.25) -- (0,1.65) node[above, font=\small] {$x_2$};
+
+  % l1 单位菱形 |x1|+|x2| <= 1
+  \fill[TealLight, opacity=0.85] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+  \draw[very thick, color=Teal] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+  \node[font=\scriptsize\sffamily, color=Teal!90!black] at (-0.98,-0.78) {$\ell_1$ 球 $\norm{x}_1\le 1$};
+
+  % l2 球半径 r2 = 2.5 / sqrt(7.25) = 0.9285
+  \draw[very thick, dashed, color=Navy] (0,0) circle (0.9285);
+  \node[font=\scriptsize\sffamily, color=Navy] at (1.15,-0.78) {$\ell_2$ 球 $\norm{x}_2\le r_2$};
+
+  % 仿射可行集直线 x1 + 2.5 x2 = 2.5 => x2 = 1 - 0.4 x1
+  \draw[very thick, color=Crimson] (-1.0, 1.4) -- (2.75, -0.1);
+  \node[font=\scriptsize\sffamily, color=Crimson] at (2.15, 0.55) {仿射集 $Ax=b$};
+
+  % 从原点到 l2 切点的法向量虚线 (0.345, 0.862)
+  \draw[thin, dotted, color=Navy] (0,0) -- (0.345, 0.862);
+
+  % l1 最优解 (0,1) —— 稀疏解
+  \fill[Teal!90!black] (0,1) circle (1.6pt);
+  \node[above right, font=\scriptsize\sffamily, color=Teal!90!black, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] at (0.04, 1.08) {$x\opt_{\ell_1}=(0,1)\T$（稀疏解）};
+
+  % l2 最优解 (0.345, 0.862) —— 稠密解
+  \fill[Navy] (0.345, 0.862) circle (1.6pt);
+  \draw[->, thin, color=Navy] (1.35, 1.05) -- (0.41, 0.88);
+  \node[right, font=\scriptsize\sffamily, color=Navy] at (1.35, 1.05) {$x\opt_{\ell_2}$（稠密解）};
+\end{tikzpicture}
+\caption{最小 $\ell_1$ 范数与最小 $\ell_2$ 范数解的几何对比（以约束 $x_1 + 2.5 x_2 = 2.5$ 为例）。$\ell_1$ 菱形以其位于纵轴上的尖顶点 $(0,1)\T$ 率先触及直线，自然产生稀疏解 $x_1\opt=0$；光滑的 $\ell_2$ 圆盘则在第一象限内部与直线相切，产生全非零稠密解。}
+\label{fig:ch10-l1-vs-l2}
+\end{figure}
+
+% =====================================================================
+\section{正则化逼近与双准则权衡}
+% =====================================================================
+
+在许多统计回归与反问题中，我们既希望拟合残差 $\norm{Ax-b}$ 尽可能小，又希望参数向量本身的规模 $\norm{x}$ 不要过大（例如为了防止过拟合、抑制噪声放大或降低控制能量）。这自然引出了\textbf{正则化逼近（regularized approximation）}的双准则框架。
+
+\subsection{双准则向量优化与标量化}
+
+将拟合误差与参数规模并列为两个目标，构成关于非负象限锥 $\R_+^2$ 的凸向量优化问题（bi-criterion vector optimization）：
+\begin{equation}\label{eq:ch10-bicrit}
+\min\; (\text{w.r.t. } \R_+^2) \qquad \bigl(\norm{Ax - b},\; \norm{x}\bigr).
+\end{equation}
+问题~\eqref{eq:ch10-bicrit} 的 Pareto 最优解集合刻画了两个目标之间的\textbf{最优权衡曲线（optimal trade-off curve）}。曲线的两个端点分别对应两个极端情形：
+\begin{itemize}
+  \item 令 $\norm{x}$ 取最小值 $0$（即 $x=0$），此时残差范数为 $\norm{b}$；
+  \item 记 $C = \argmin_x \norm{Ax-b}$ 为最小残差解集，则 $C$ 中范数最小的点对应另一个 Pareto 极端点。
+\end{itemize}
+
+回忆第七章中凸向量优化的\textbf{标量化（scalarization）}方法：选取严格正权向量 $\lambda\succ_{K^*} 0$（此处即 $\lambda_1,\lambda_2 > 0$），求解标量凸优化问题 $\min \lambda\T f_0(x)$，其最优解必为原向量优化问题的 Pareto 最优解。取权比 $\gamma = \lambda_2/\lambda_1 > 0$，即得两种最常用的\textbf{正则化（regularization）}形式：
+\begin{align}
+\text{（范数加权和）}\qquad & \min_{x\in\Rn}\; \norm{Ax - b} + \gamma\norm{x}, \qquad \gamma > 0, \label{eq:ch10-reg-sum} \\
+\text{（平方范数加权和）}\qquad & \min_{x\in\Rn}\; \norm{Ax - b}^2 + \delta\norm{x}^2, \qquad \delta > 0. \label{eq:ch10-reg-sq}
+\end{align}
+随着参数 $\gamma$（或 $\delta$）在 $(0,\infty)$ 上连续变化，上述问题的最优解扫出完整的最优权衡曲线。
+
+\subsection{Tikhonov 正则化（岭回归）}
+
+当~\eqref{eq:ch10-reg-sq} 采用欧氏 $\ell_2$ 范数时，便得到大名鼎鼎的 \textbf{Tikhonov 正则化（Tikhonov regularization）}（在统计学中称为\textbf{岭回归，ridge regression}）：
+\begin{equation}\label{eq:ch10-tikhonov}
+\min_{x\in\Rn}\; \norm{Ax - b}_2^2 + \delta\norm{x}_2^2
+= x\T (A\T A + \delta I) x - 2b\T A x + b\T b, \qquad \delta > 0.
+\end{equation}
+由于对任意 $\delta > 0$ 都有 $A\T A \succeq 0$ 且 $\delta I \succ 0$，故海森矩阵 $2(A\T A + \delta I) \succ 0$ 恒严格正定。令梯度为零，立即得到唯一的闭式解析解：
+\begin{equation}\label{eq:ch10-tikhonov-sol}
+x(\delta) = (A\T A + \delta I)^{-1} A\T b.
+\end{equation}
+\textbf{关键优势：} 与普通最小二乘公式~\eqref{eq:ch10-ls} 不同，因为 $A\T A + \delta I\succ 0$ 对任意 $\delta>0$ 恒可逆，\textbf{Tikhonov 正则化对矩阵 $A$ 不需要任何秩假设}（即便 $A$ 列不满秩甚至 $m<n$，解依然唯一存在且数值稳定！）。
+
+从双准则视角（对应 Boyd \& Vandenberghe 第 4.7.6 节），记 $F_1(x)=\norm{Ax-b}_2^2$、$F_2(x)=\norm{x}_2^2$，标量化目标为 $\lambda_1 F_1(x)+\lambda_2 F_2(x)$，令 $\mu = \lambda_2/\lambda_1 > 0$，则解为 $x(\mu)=(A\T A + \mu I)^{-1}A\T b$：
+\begin{itemize}
+  \item 当 $\lambda=(0,1)$（即 $\mu\to\infty$）时，$x(\mu)\to 0$，位于权衡曲线右下端点 $(\norm{b}_2^2,\, 0)$；
+  \item 当 $\lambda\to(1,0)$（即 $\mu\to 0^+$）时，$x(\mu)\to A^\dagger b$（其中 $A^\dagger$ 为矩阵 $A$ 的 Moore--Penrose 伪逆，即最小二乘解集中 $\ell_2$ 范数最小的解！），位于权衡曲线左上端点。
+\end{itemize}
+图~\ref{fig:ch10-pareto} 描绘了正则化最小二乘的典型最优权衡曲线（Pareto 前沿）及其可达目标值区域。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=9.2cm,
+  height=6.2cm,
+  xlabel={$F_1(x) = \norm{Ax-b}_2^2$（拟合残差）},
+  ylabel={$F_2(x) = \norm{x}_2^2$（参数规模）},
+  xmin=0, xmax=12.5,
+  ymin=0, ymax=11.5,
+  xtick={0,2,4,6,8,10,12},
+  ytick={0,2,4,6,8,10},
+  axis lines=left,
+  grid=major,
+  grid style={color=RuleGray!60, dashed},
+  label style={font=\small\sffamily, color=Navy},
+  tick label style={font=\scriptsize}
+]
+  % 可达区域示意填充（位于 Pareto 曲线右上方）
+  % 参数化曲线: sigma1=1.2, b1=2.2; sigma2=0.6, b2=1.4; b_perp^2=2.0
+  % mu = exp(t), t in [-6, 6]
+  % F1(mu) = 2 + (mu*2.2/(1.44+mu))^2 + (mu*1.4/(0.36+mu))^2
+  % F2(mu) = (1.2*2.2/(1.44+mu))^2 + (0.6*1.4/(0.36+mu))^2
+  \addplot[
+    draw=none,
+    fill=NavyLight,
+    opacity=0.85,
+    domain=-6:6,
+    samples=90,
+    variable=\t
+  ]
+  ({2 + (exp(\t)*2.2/(1.44+exp(\t)))^2 + (exp(\t)*1.4/(0.36+exp(\t)))^2},
+   {(1.2*2.2/(1.44+exp(\t)))^2 + (0.6*1.4/(0.36+exp(\t)))^2})
+  -- (axis cs:12.5, 0) -- (axis cs:12.5, 11.5) -- (axis cs:2.0, 11.5) -- cycle;
+
+  % 可达区域上边界示意虚线
+  \draw[thin, dashed, color=Slate!70] (axis cs:2.0, 8.806) .. controls (axis cs:2.1, 10.2) .. (axis cs:2.55, 11.5);
+  \draw[thin, dashed, color=Slate!70] (axis cs:8.80, 0) .. controls (axis cs:10.5, 0.15) .. (axis cs:12.5, 0.65);
+
+  % 最优权衡曲线（Pareto 前沿）
+  \addplot[
+    very thick,
+    color=Navy,
+    domain=-6:6,
+    samples=120,
+    variable=\t
+  ]
+  ({2 + (exp(\t)*2.2/(1.44+exp(\t)))^2 + (exp(\t)*1.4/(0.36+exp(\t)))^2},
+   {(1.2*2.2/(1.44+exp(\t)))^2 + (0.6*1.4/(0.36+exp(\t)))^2});
+
+  % 两个极端点
+  \fill[Crimson] (axis cs:2.0, 8.806) circle (2.3pt);
+  \fill[Crimson] (axis cs:8.80, 0) circle (2.3pt);
+
+  % 标注
+  \node[right, font=\scriptsize\sffamily, color=Crimson] at (axis cs:2.35, 8.95) {$\mu\to 0^+$：$x = A^\dagger b$};
+  \node[above, font=\scriptsize\sffamily, color=Crimson] at (axis cs:9.2, 0.45) {$\mu\to\infty$：$x=0$};
+  \node[font=\small\sffamily, color=Slate] at (axis cs:7.8, 6.2) {可达目标值区域};
+  \draw[->, thick, color=Teal] (axis cs:5.2, 4.2) -- (axis cs:3.55, 2.35);
+  \node[above right, font=\scriptsize\sffamily, color=Teal!90!black] at (axis cs:5.15, 4.15) {最优权衡曲线（Pareto 前沿）};
+\end{axis}
+\end{tikzpicture}
+\caption{正则化最小二乘（Tikhonov 正则化）的最优权衡曲线。浅蓝色区域为所有 $x\in\Rn$ 对应的可达点 $(F_1(x), F_2(x))$，深蓝色下左边界为 Pareto 前沿，由 $x(\mu)=(A\T A+\mu I)^{-1}A\T b$ 随 $\mu\in(0,\infty)$ 扫出。}
+\label{fig:ch10-pareto}
+\end{figure}
+
+\subsection{$\ell_1$ 范数正则化与稀疏回归元选择}
+
+若希望同时追求较小的欧氏拟合残差与解向量 $x$ 的\textbf{稀疏性（sparsity）}，则采用 $\ell_1$ 范数作为正则项：
+\begin{equation}\label{eq:ch10-l1-reg}
+\min_{x\in\Rn}\; \norm{Ax - b}_2 + \gamma\norm{x}_1, \qquad \gamma > 0
+\end{equation}
+（其平方残差变体 $\min \frac{1}{2}\norm{Ax-b}_2^2 + \gamma\norm{x}_1$ 即统计学中著名的 \textbf{Lasso} 回归）。随着 $\gamma>0$ 变化，\eqref{eq:ch10-l1-reg} 扫出 $\norm{Ax-b}_2$ 与 $\norm{x}_1$ 之间的最优权衡曲线，并可作为 $\norm{Ax-b}_2$ 与非零元素个数（基数，cardinality）$\card(x)$ 之间真实权衡曲线的高质量凸近似。
+
+\begin{example}[稀疏回归元选择问题（Regressor Selection）]\label{ex:ch10-regressor}
+考虑如下基数约束最小二乘问题（仅允许最多选择 $k$ 个回归元）：
+\[
+\min_{x\in\Rn}\; \norm{Ax - b}_2 \qquad \st\quad \card(x) \le k.
+\]
+由于 $\card(x)\le k$ 是非凸组合约束，直接求精确最优解需枚举全部 $\binom{n}{k} = \frac{n!}{k!\,(n-k)!}$ 种非零位置组合（稀疏模式），并对每种模式求解一次子问题最小二乘，在高维情形下完全不可行。
+
+一种在实践中极为有效的\textbf{两阶段 $\ell_1$ 正则化启发式算法}如下：
+\begin{enumerate}[label=\arabic*.]
+  \item 对一系列不同的正则化参数 $\gamma>0$ 求解凸问题~\eqref{eq:ch10-l1-reg}，找到使最优解恰好满足 $\card(x)=k$ 的最小 $\gamma$ 值（由此确定被选中的 $k$ 个回归元下标集，即稀疏模式）；
+  \item \textbf{去偏（debiasing）}：固定上述稀疏模式（令其余 $n-k$ 个分量保持为 $0$），在选出的 $k$ 个回归元上求解无正则化的最小二乘问题 $\min \norm{Ax-b}_2$，以消除 $\ell_1$ 正则化对非零系数幅度的收缩偏差。
+\end{enumerate}
+课程中对 $A\in\R^{10\times 20}$ 的数值对比（Boyd \& Vandenberghe 图 6.7）表明，该凸启发式方法得到的（残差，基数）阶梯曲线非常接近通过穷举获得的真实 Pareto 前沿，但计算量却由指数级降至多项式级！
+\end{example}
+
+% =====================================================================
+\section{集合上的投影}
+% =====================================================================
+
+集合投影既是前面范数逼近与最小范数问题的统一几何本质，也是投影梯度法等一阶优化算法的核心子程序。
+
+\subsection{距离、投影与非凸集合示例}
+
+\begin{definition}[点到集合的距离与投影]\label{def:ch10-proj}
+设 $C\subseteq\Rn$ 为非空\textbf{闭集}，$\norm{\cdot}$ 为 $\Rn$ 上的任意范数。点 $x_0\in\Rn$ 到集合 $C$ 的\textbf{距离（distance）}定义为
+\[
+\operatorname{dist}(x_0, C) = \inf\set{\norm{x_0 - x} \given x\in C}.
+\]
+由于 $C$ 为闭集且范数强制（coercive），上述下确界\textbf{总能达到}。满足 $\norm{z - x_0} = \operatorname{dist}(x_0,C)$ 的任意点 $z\in C$ 称为 $x_0$ 在 $C$ 上的一个\textbf{投影（projection）}，记作 $P_C(x_0) \in \argmin_{x\in C}\norm{x - x_0}$。
+\end{definition}
+
+需要特别注意投影的\textbf{唯一性条件}：一般情况下，$x_0$ 在 $C$ 上的投影可能不唯一；\textbf{当 $C$ 为闭凸集且范数 $\norm{\cdot}$ 严格凸（例如 $\ell_2$ 欧氏范数）时，投影 $P_C(x_0)$ 存在且唯一！}
+
+\begin{example}[投影不唯一与非凸集投影的经典例子]\label{ex:ch10-nonconvex-proj}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{二维单位正方形边界}：令 $C = \set{x\in\R^2 \given \norm{x}_\infty = 1}$（闭但非凸），取 $x_0 = 0$。
+  \begin{itemize}
+    \item 在 $\ell_1$ 范数下，四个点 $(1,0),(0,-1),(-1,0),(0,1)$ 均距原点最近，距离 $\operatorname{dist}(0,C)=1$，投影共有 $4$ 个；
+    \item 在 $\ell_\infty$ 范数下，$C$ 上每一个点到原点的距离都等于 $1$，因此 $C$ 整体都是投影！
+  \end{itemize}
+  \item \textbf{秩不超过 $k$ 的矩阵集合（低秩投影）}：令 $C = \set{X\in\Rmn \given \rank(X)\le k}$（$k\le\min\set{m,n}$），这是一个重要的闭非凸集。设 $X_0\in\Rmn$ 的奇异值分解（SVD）为 $X_0 = \sum_{i=1}^r \sigma_i u_i v_i\T$（其中 $\sigma_1\ge\sigma_2\ge\dots\ge\sigma_r > 0$）。由经典的 Eckart--Young--Mirsky 定理，在谱范数 $\norm{\cdot}_2$（以及 Frobenius 范数 $\norm{\cdot}_F$）下，$X_0$ 在 $C$ 上的投影恰好是截断 SVD：
+  \[
+    P_C(X_0) = \sum_{i=1}^{\min\set{k,r}} \sigma_i u_i v_i\T.
+  \]
+  \item \textbf{思考延伸（课件第 56 页问题：$k$-稀疏向量集合的投影）}：与低秩矩阵完全平行，若考虑 $k$-稀疏向量集合 $C = \set{x\in\Rn \given \card(x)\le k}$，则向量 $x_0$ 在欧氏范数下的投影 $P_C(x_0)$ 只需保留 $x_0$ 中绝对值最大的 $k$ 个分量，并将其余分量置零（称为\textbf{硬阈值算子，hard thresholding}）。
+\end{enumerate}
+\end{example}
+
+\subsection{凸集上的欧氏投影与性质}
+
+当 $C$ 是由凸不等式 $f_i(x)\le 0$（$i=1,\dots,m$）与线性等式 $Ax=b$ 刻画的闭凸集时，求投影 $P_C(x_0)$ 本身就是一个标准的凸优化问题：
+\[
+\min_{x\in\Rn}\; \norm{x - x_0} \qquad \st\quad f_i(x)\le 0\; (i=1,\dots,m),\quad Ax = b,
+\]
+且该问题可行当且仅当 $C$ 非空。下面重点总结最常用的\textbf{欧氏投影（Euclidean projection，使用 $\norm{\cdot}_2^2$）}在几类重要凸集上的解析公式：
+
+\begin{proposition}[常见凸集上的欧氏投影解析公式]\label{prop:ch10-euclid-proj}
+设 $x_0\in\Rn$，则：
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{多面体} $C = \set{x\given Ax\preceq b}$：欧氏投影归结为凸二次规划 $\min \norm{x-x_0}_2^2$ s.t.\ $Ax\preceq b$。
+  \item \textbf{超平面} $C = \set{x\given a\T x = b}$（$a\neq 0$）：
+  \[
+    P_C(x_0) = x_0 + \frac{b - a\T x_0}{\norm{a}_2^2}\,a.
+  \]
+  （证明：由 KKT 条件 $2(x-x_0) + \nu a = 0$ 与 $a\T x = b$ 直接解出 $\nu = 2(a\T x_0 - b)/\norm{a}_2^2$ 即得。）
+  \item \textbf{半空间} $C = \set{x\given a\T x \le b}$（$a\neq 0$）：
+  \[
+    P_C(x_0) = \begin{cases}
+      x_0 + \dfrac{b - a\T x_0}{\norm{a}_2^2}\,a, & a\T x_0 > b, \\[8pt]
+      x_0, & a\T x_0 \le b.
+    \end{cases}
+  \]
+  \item \textbf{长方体（盒约束）} $C = \set{x\given l\preceq x\preceq u}$：各分量完全解耦，逐分量截断为
+  \[
+    \bigl(P_C(x_0)\bigr)_k = \begin{cases}
+      l_k, & x_{0k} \le l_k, \\
+      x_{0k}, & l_k \le x_{0k} \le u_k, \\
+      u_k, & u_k \le x_{0k},
+    \end{cases}
+    \qquad k = 1,\dots,n.
+  \]
+  \item \textbf{欧氏球} $C = \set{x\given \norm{x-c}_2\le r}$（$r>0$）：若 $\norm{x_0-c}_2\le r$ 则 $P_C(x_0)=x_0$，否则 $P_C(x_0) = c + r\frac{x_0-c}{\norm{x_0-c}_2}$。
+\end{enumerate}
+\end{proposition}
+
+欧氏投影在凸集上还满足一条极为重要的\textbf{非扩张性（nonexpansiveness）}，它是证明投影梯度法与交替投影法收敛性的基石。
+
+\begin{theorem}[凸集上欧氏投影的非扩张性]\label{thm:ch10-nonexpansive}
+设 $C\subseteq\Rn$ 为非空闭凸集，则对任意 $x,y\in\Rn$，恒有
+\begin{equation}\label{eq:ch10-nonexp}
+\norm{P_C(x) - P_C(y)}_2 \le \norm{x - y}_2.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+对任意 $x\in\Rn$，目标函数 $f_0(z)=\frac{1}{2}\norm{z-x}_2^2$ 在凸集 $C$ 上于 $P_C(x)$ 处取极小，由可微凸优化一阶最优性准则知，对所有 $z\in C$ 有 $\bigl(P_C(x) - x\bigr)\T\bigl(z - P_C(x)\bigr) \ge 0$。分别取 $(x, z=P_C(y))$ 与 $(y, z=P_C(x))$：
+\[
+\bigl(P_C(x) - x\bigr)\T\bigl(P_C(y) - P_C(x)\bigr) \ge 0, \qquad
+\bigl(P_C(y) - y\bigr)\T\bigl(P_C(x) - P_C(y)\bigr) \ge 0.
+\]
+两式相加整理得
+\[
+\norm{P_C(x) - P_C(y)}_2^2 \le (x - y)\T \bigl(P_C(x) - P_C(y)\bigr)
+\le \norm{x - y}_2 \norm{P_C(x) - P_C(y)}_2,
+\]
+其中最后一步用了 Cauchy--Schwarz 不等式。两边消去 $\norm{P_C(x)-P_C(y)}_2$ 即得~\eqref{eq:ch10-nonexp}。
+\end{proof}
+
+\subsection{真锥上的欧氏投影与 Moreau 分解}
+
+现在将欧氏投影应用于第九章学习的广义不等式框架：求点 $x_0\in\Rn$ 在真锥 $K\subseteq\Rn$ 上的欧氏投影：
+\[
+\min_{x\in\Rn}\; \frac{1}{2}\norm{x - x_0}_2^2 \qquad \st\quad x \succeq_K 0.
+\]
+（因 $K$ 为真锥，内点非空，广义 Slater 条件自动满足！）将约束写为 $-x\preceq_K 0$ 并引入对偶锥乘子 $z\succeq_{K^*} 0$，由定理~\ref{thm:ch09-gen-kkt} 写出全部 KKT 条件：
+\[
+x \succeq_K 0, \qquad (x - x_0) - z = 0, \qquad z \succeq_{K^*} 0, \qquad z\T x = 0.
+\]
+记 $x_+ = x = P_K(x_0)$ 且 $x_- = z$（注：同样可验证 $x_- = P_{K^*}(-x_0)$），则 KKT 条件等价于著名的 \textbf{Moreau 正交分解（Moreau decomposition）}：
+\begin{equation}\label{eq:ch10-moreau}
+x_0 = x_+ - x_-, \qquad x_+ \succeq_K 0, \qquad x_- \succeq_{K^*} 0, \qquad x_+\T x_- = 0.
+\end{equation}
+也就是说，任何向量 $x_0$ 都可唯一分解为两个相互正交的元素之差：一个属于真锥 $K$，另一个属于其对偶锥 $K^*$！下面两个特例在优化算法中几乎无处不在：
+
+\begin{example}[非负象限与半正定锥上的投影]\label{ex:ch10-cone-proj}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{非负象限 $K = \R_+^n$}（自对偶 $K^*=\R_+^n$）：将所有负分量置零即可，
+  \[
+    \bigl(P_{\R_+^n}(x_0)\bigr)_k = \max\set{x_{0k},\, 0}, \qquad k=1,\dots,n.
+  \]
+  相应分解中 $(x_-)_k = \max\set{-x_{0k}, 0}$，显然 $x_+\succeq 0,\, x_-\succeq 0,\, x_+\T x_- = 0$。
+  \item \textbf{半正定矩阵锥 $K = \Snp$}（在 Frobenius 内积 $\ip{X}{Y}=\tr(XY)$ 下自对偶 $K^*=\Snp$）：设对称矩阵 $X_0\in\Sn$ 的谱分解（特征值分解）为
+  \[
+    X_0 = \sum_{i=1}^n \lambda_i v_i v_i\T,
+  \]
+  其中 $\lambda_1,\dots,\lambda_n\in\R$ 为特征值，$v_1,\dots,v_n$ 为标准正交特征向量。只需丢弃所有负特征值对应的项（特征值截断），即可得 $X_0$ 在 $\Snp$ 上的 Frobenius 投影：
+  \begin{equation}\label{eq:ch10-psd-proj}
+    P_{\Snp}(X_0) = \sum_{i=1}^n \max\set{0,\, \lambda_i}\, v_i v_i\T.
+  \end{equation}
+  验证 Moreau 分解~\eqref{eq:ch10-moreau}：令 $X_+ = \sum_{\lambda_i>0}\lambda_i v_i v_i\T \in \Snp$，$X_- = \sum_{\lambda_i<0}(-\lambda_i) v_i v_i\T \in \Snp$，立即有 $X_0 = X_+ - X_-$ 且 $\tr(X_+ X_-) = 0$（因为 $v_i\T v_j = 0$ 对 $i\neq j$ 成立）！
+\end{enumerate}
+\end{example}
+
+\begin{intuition}[投影与两凸集分离的联系]
+将点到集合的投影问题稍作推广，便得到求两个不相交凸集 $C_1, C_2\subseteq\Rn$ 之间最近距离的问题：$\min \norm{x-y}_2$ s.t.\ $x\in C_1,\, y\in C_2$。若 $(x\opt, y\opt)$ 为最优解且 $x\opt\neq y\opt$，则垂直平分线段 $x\opt y\opt$ 的超平面正是分离 $C_1$ 与 $C_2$ 的最大间隔分离超平面（读者可回顾第六章与第二次作业相关内容）。这一思想将在下一节的线性分类与支持向量机中再次大放异彩！
+\end{intuition}
+
+\begin{pastproblem}[2023 习题课拓展 — 概率单纯形上的 Bregman 投影（KL 散度投影）]\label{past:p20}
+记概率单纯形为 $\Delta^n = \{x\in\Rn \mid x\succeq 0,\; \mathbf{1}\T x = 1\}$。取定义在 $\R_+^n$ 上的负熵函数 $R(x) = \sum_{i=1}^n x_i \ln x_i$（约定 $0\ln 0 = 0$），其由 $R$ 生成的 \textbf{Bregman 散度}（参见往年真题与习题精选~\ref{past:p09}）对任意 $x\in\R_+^n$ 与 $y\in\Rpp^n$ 为
+\[
+  \Delta_R(x, y)
+  = R(x) - R(y) - \nabla R(y)\T (x - y)
+  = \sum_{i=1}^n x_i \ln\frac{x_i}{y_i} - \sum_{i=1}^n (x_i - y_i),
+\]
+即广义 Kullback--Leibler（KL）散度。给定任意正向量 $y\in\Rpp^n$，考虑 $y$ 在概率单纯形 $\Delta^n$ 上的 \textbf{Bregman 投影（信息投影）}：
+\[
+  \Pi_{\Delta^n}^R(y) = \argmin_{x\in\Delta^n}\; \Delta_R(x, y).
+\]
+证明该问题存在唯一的闭式最优解，即简单的 $\ell_1$-归一化映射：
+\[
+  x_i\opt = \frac{y_i}{\sum_{j=1}^n y_j}, \qquad i = 1, \dots, n,
+\]
+并求出对应的最小 Bregman 散度值。
+\end{pastproblem}
+
+\begin{pastsolution}
+\textbf{解题思路：} 本题将第 4 章的 Bregman 散度（往年真题与习题精选~\ref{past:p09}）、第 9 章单纯形上的负熵正则化（往年真题与习题精选~\ref{past:p15}）与本章的凸集投影思想融为一体。相比欧氏投影到单纯形需通过水填充（water-filling）阈值求解，负熵 Bregman 投影竟有极其优雅的闭式归一化解，这正是镜像下降（Mirror Descent）与指数权重算法（Exponentiated Gradient）高效运行的数学根源。下面给出 KKT 条件法与 Gibbs 不等式法两种闭卷高分证法。
+
+\medskip
+\noindent\textbf{第一步：验证广义 KL 散度表达式并简化目标函数。}
+对 $y\in\Rpp^n$，负熵函数 $R(y) = \sum_{i=1}^n y_i \ln y_i$ 的梯度分量为 $(\nabla R(y))_i = 1 + \ln y_i$。直接展开 Bregman 散度：
+\begin{align*}
+  \Delta_R(x, y)
+  &= \sum_{i=1}^n x_i \ln x_i - \sum_{i=1}^n y_i \ln y_i - \sum_{i=1}^n (1 + \ln y_i)(x_i - y_i) \\
+  &= \sum_{i=1}^n x_i \ln\frac{x_i}{y_i} - \sum_{i=1}^n (x_i - y_i).
+\end{align*}
+在概率单纯形 $\Delta^n$ 上恒有 $\sum_{i=1}^n x_i = 1$，因此 $-\sum_{i=1}^n (x_i - y_i) = \sum_{i=1}^n y_i - 1$ 是与 $x$ 无关的常数。于是原投影问题等价于
+\[
+  \min_{x\in\R_+^n}\; f_0(x) \coloneqq \sum_{i=1}^n x_i \ln\frac{x_i}{y_i}
+  \qquad \st\quad \sum_{i=1}^n x_i = 1.
+\]
+由于 $f_0$ 在 $\R_+^n$ 上连续且在开集 $\Rpp^n$ 上满足 $\nabla^2 f_0(x) = \diag(1/x_1, \dots, 1/x_n) \succ 0$，故 $f_0$ 在紧凸集 $\Delta^n$ 上\textbf{严格凸}，从而全局最优解存在且\textbf{唯一}。
+
+\medskip
+\noindent\textbf{证法一（KKT 条件与一阶最优性验证）：}
+在严格正可行点区域 $\Rpp^n$ 上构造拉格朗日函数（对约束 $-x_i\le 0$ 引入 $\lambda_i\ge 0$，对等式 $\sum_{i=1}^n x_i - 1 = 0$ 引入 $\nu\in\R$）：
+\[
+  L(x, \lambda, \nu) = \sum_{i=1}^n x_i \ln\frac{x_i}{y_i} - \sum_{i=1}^n \lambda_i x_i + \nu\left(\sum_{i=1}^n x_i - 1\right).
+\]
+预期最优解落在严格正内部（此时互补松弛要求 $\lambda_i\opt = 0$），令平稳性条件 $\frac{\partial L}{\partial x_i} = 0$：
+\[
+  \ln\frac{x_i\opt}{y_i} + 1 + \nu\opt = 0
+  \implies x_i\opt = y_i e^{-(1 + \nu\opt)} > 0, \qquad i = 1, \dots, n.
+\]
+代入原等式约束 $\sum_{i=1}^n x_i\opt = 1$，记归一化常数 $Z = \sum_{j=1}^n y_j > 0$，立得
+\[
+  e^{-(1 + \nu\opt)} Z = 1
+  \implies e^{-(1 + \nu\opt)} = \frac{1}{Z},
+  \qquad \nu\opt = \ln Z - 1,
+\]
+从而解得
+\[
+  x_i\opt = \frac{y_i}{Z} = \frac{y_i}{\sum_{j=1}^n y_j}, \qquad i = 1, \dots, n.
+\]
+严谨验证 $x\opt$ 在包含边界点（某些 $x_i = 0$）的整个 $\Delta^n$ 上均为全局最优：注意到 $x\opt \in \Rpp^n$，故 $f_0$ 在 $x\opt$ 处可微，且 $(\nabla f_0(x\opt))_i = \ln(x_i\opt/y_i) + 1 = 1 - \ln Z$ 对所有 $i$ 相同，即 $\nabla f_0(x\opt) = (1 - \ln Z)\mathbf{1}$。由凸函数的一阶支撑性质，对\textbf{任意} $x\in\Delta^n$（包含边界点）均有
+\[
+  f_0(x) \ge f_0(x\opt) + \nabla f_0(x\opt)\T (x - x\opt)
+  = f_0(x\opt) + (1 - \ln Z)\,\mathbf{1}\T (x - x\opt)
+  = f_0(x\opt),
+\]
+其中最后一步用到 $\mathbf{1}\T x = \mathbf{1}\T x\opt = 1$。再结合 $f_0$ 的严格凸性，$x\opt = y / Z$ 即为唯一最优解。
+
+\medskip
+\noindent\textbf{证法二（Gibbs 不等式 / Bregman 散度非负性秒杀）：}
+直接令 $Z = \sum_{j=1}^n y_j > 0$ 与 $x\opt = y / Z \in \Delta^n$。对任意 $x\in\Delta^n$，将 $y_i = Z x_i\opt$ 代入并利用 $\sum_{i=1}^n x_i = 1$：
+\begin{align*}
+  \Delta_R(x, y)
+  &= \sum_{i=1}^n x_i \ln\frac{x_i}{Z x_i\opt} - (1 - Z) \\
+  &= \underbrace{\sum_{i=1}^n x_i \ln\frac{x_i}{x_i\opt}}_{\Delta_R(x,\, x\opt) \ge 0} + Z - 1 - \ln Z.
+\end{align*}
+由严格凸函数生成的 Bregman 散度非负性（往年真题与习题精选~\ref{past:p09}，亦即信息论中的 Gibbs 不等式），恒有 $\Delta_R(x, x\opt) \ge 0$，且等号成立当且仅当 $x = x\opt$！因此 $\Pi_{\Delta^n}^R(y) = x\opt = y / \sum_{j=1}^n y_j$ 唯一最优，且最小 Bregman 散度值为
+\[
+  \Delta_R(x\opt, y) = Z - 1 - \ln Z = \sum_{j=1}^n y_j - 1 - \ln\!\left(\sum_{j=1}^n y_j\right) \ge 0,
+\]
+等号成立当且仅当 $Z = 1$（即 $y$ 本身已在概率单纯形 $\Delta^n$ 上）。
+\end{pastsolution}
+
+% =====================================================================
+\section{线性分类与支持向量机}
+% =====================================================================
+
+分类（classification）或模式识别（pattern recognition）是机器学习最核心的问题之一。给定 $\Rn$ 中的两组标记样本点：正类集合 $\set{x_1,\dots,x_N}$ 与负类集合 $\set{y_1,\dots,y_M}$，我们的目标是寻找一个判别函数 $f:\Rn\to\R$，使其在第一组点上取正值、在第二组点上取负值：
+\[
+f(x_i) > 0 \quad (i=1,\dots,N), \qquad f(y_j) < 0 \quad (j=1,\dots,M).
+\]
+函数 $f$ 或其零水平集 $\set{x\in\Rn \given f(x)=0}$ 称为两类样本的\textbf{分类器（classifier）}或\textbf{判别面（discriminant）}。
+
+\subsection{线性判别与鲁棒最大间隔分类}
+
+最简单也最基础的模型是\textbf{线性判别（linear discrimination）}，即取仿射判别函数 $f(x) = a\T x - b$（$a\in\Rn,\, b\in\R$），此时零水平集为分离超平面 $\set{z \given a\T z = b}$。严格的线性可分条件为：
+\[
+a\T x_i - b > 0 \quad (i=1,\dots,N), \qquad a\T y_j - b < 0 \quad (j=1,\dots,M).
+\]
+注意到这些严格不等式关于 $(a,b)$ 是\textbf{正齐次的}（将 $(a,b)$ 同乘以任意正数 $s>0$ 不改变不等式成立性）。由于样本点有限，只要存在严格分离超平面，总可以通过适当放大 $(a,b)$ 使最小间隔至少为 $1$。因此，上述严格不等式组等价于如下\textbf{非严格线性不等式组（LP 可行性问题）}：
+\begin{equation}\label{eq:ch10-lin-sep}
+a\T x_i - b \ge 1 \quad (i=1,\dots,N), \qquad a\T y_j - b \le -1 \quad (j=1,\dots,M).
+\end{equation}
+
+然而，当两组点线性可分时，满足~\eqref{eq:ch10-lin-sep} 的超平面往往有无穷多个，其中有些超平面可能极其贴近某些样本点，泛化能力很差。为了找到最具鲁棒性的分离超平面，我们希望最大化两类样本到超平面的最小“间隔（gap）”，从而得到\textbf{鲁棒线性判别（robust linear discrimination）}问题：
+\begin{equation}\label{eq:ch10-robust-ld}
+\begin{aligned}
+\max_{a,b,t} \quad & t \\
+\st \quad & a\T x_i - b \ge t, && i=1,\dots,N, \\
+  & a\T y_j - b \le -t, && j=1,\dots,M, \\
+  & \norm{a}_2 \le 1.
+\end{aligned}
+\end{equation}
+这是一个凸优化问题（具体而言是二阶锥规划，SOCP），具有极清晰的几何含义：
+\begin{itemize}
+  \item 最优值 $t\opt > 0$ 当且仅当两组点严格线性可分（且此时最优解必满足归一化等式 $\norm{a\opt}_2 = 1$，否则放大 $a,b,t$ 会严格增大目标）；
+  \item 当 $\norm{a}_2 = 1$ 时，$a\T x_i - b$ 恰好是正类点 $x_i$ 到超平面 $a\T z = b$ 的欧氏距离，$b - a\T y_j$ 恰好是负类点 $y_j$ 到该超平面的欧氏距离；
+  \item 因此，问题~\eqref{eq:ch10-robust-ld} 几何上就是在两类样本之间寻找\textbf{最厚的分离板带（thickest separating slab）}$\set{z \given -t \le a\T z - b \le t}$，其总厚度为 $2t\opt$！
+\end{itemize}
+（若将 $\norm{a}_2=1$ 重新缩放为令间隔边界处于 $\pm 1$，即记 $w = a/t,\,\beta = -b/t$，则最大化厚度 $2t = 2/\norm{w}_2$ 等价于极小化 $\frac{1}{2}\norm{w}_2^2$，这正是经典的\textbf{硬间隔支持向量机（hard-margin SVM）}二次规划形式！）
+
+\subsection{支持向量分类器（软间隔 SVM）}
+
+在真实数据中，两类样本往往由于噪声或类别重叠而\textbf{无法线性可分}。此时~\eqref{eq:ch10-lin-sep} 无解，直观上我们希望寻找使\textbf{误分类样本个数最少}的超平面；但极小化误分类数（$0$-$1$ 损失）是一个 NP-难的组合优化问题。
+
+为了将其松弛为凸优化问题，引入两组非负\textbf{松弛变量（slack variables）} $u_1,\dots,u_N \ge 0$ 与 $v_1,\dots,v_M \ge 0$，将严格间隔约束~\eqref{eq:ch10-lin-sep} 放宽为：
+\begin{equation}\label{eq:ch10-svc-slack}
+a\T x_i - b \ge 1 - u_i \quad (i=1,\dots,N), \qquad
+a\T y_j - b \le -(1 - v_j) \quad (j=1,\dots,M).
+\end{equation}
+当 $u=0,v=0$ 时恢复原始硬间隔约束；而只要 $u,v$ 足够大，不等式组~\eqref{eq:ch10-svc-slack} 总是可行的。我们希望 $u,v$ 尽可能\textbf{稀疏}（非零分量尽可能少，对应违反间隔的点尽可能少）。借鉴前面最小 $\ell_1$ 范数的稀疏诱导思想，先尝试极小化 $\norm{u}_1 + \norm{v}_1 = \mathbf{1}\T u + \mathbf{1}\T v$，得到一个线性规划：
+\begin{equation}\label{eq:ch10-svc-lp}
+\begin{aligned}
+\min_{a,b,u,v} \quad & \mathbf{1}\T u + \mathbf{1}\T v \\
+\st \quad & a\T x_i - b \ge 1 - u_i, && i=1,\dots,N, \\
+  & a\T y_j - b \le -(1 - v_j), && j=1,\dots,M, \\
+  & u \succeq 0, \qquad v \succeq 0.
+\end{aligned}
+\end{equation}
+注意此处松弛变量的分类含义：若 $u_i=0$，点 $x_i$ 被正确分类且位于间隔带之外；若 $0<u_i<1$，点 $x_i$ 虽被 $a\T x - b > 0$ 正确分类，但落入了间隔带内部，仍会产生损失 $u_i$；若 $u_i\ge 1$，则点 $x_i$ 落到超平面上或被误分类。
+
+然而，纯粹的 LP~\eqref{eq:ch10-svc-lp} 有一个明显缺陷：\textbf{它忽略了“最大化分离板带宽度”的目标！}（如图 8.10 所示，当数据近乎可分时，LP 往往给出一条极窄的分离板带。）
+
+为了在“减少分类误差（稀疏 $u,v$）”与“最大化分离板带 $\set{z\given -1\le a\T z - b \le 1}$ 的宽度 $2/\norm{a}_2$”之间取得最优权衡，我们在目标中加入正则化项 $\norm{a}_2$，便得到\textbf{支持向量分类器（support vector classifier，即软间隔 SVM）}：
+\begin{equation}\label{eq:ch10-svc}
+\begin{aligned}
+\min_{a,b,u,v} \quad & \norm{a}_2 + \gamma\bigl(\mathbf{1}\T u + \mathbf{1}\T v\bigr) \\
+\st \quad & a\T x_i - b \ge 1 - u_i, && i=1,\dots,N, \\
+  & a\T y_j - b \le -(1 - v_j), && j=1,\dots,M, \\
+  & u \succeq 0, \qquad v \succeq 0,
+\end{aligned}
+\end{equation}
+其中 $\gamma>0$ 是权衡参数。如果将两类样本统一记为 $\set{(a_i, y_i)}_{i=1}^m$（其中特征向量 $a_i\in\R^d$，类别标签 $y_i\in\set{-1,+1}$），把判别超平面写为 $w\T x + \beta = 0$，把松弛变量统一记为 $\xi_i\ge 0$，并用平方范数 $\frac{1}{2}\norm{w}_2^2$ 替代 $\norm{w}_2$（两者沿不同正则化参数 $C>0$ 扫出完全相同的 Pareto 权衡路径！），便得到机器学习文献中最标准的\textbf{二次规划形式软间隔支持向量机（soft-margin SVM）}：
+\begin{equation}\label{eq:ch10-svm-qp}
+\begin{aligned}
+\min_{w\in\R^d,\,\beta\in\R,\,\xi\in\Rm} \quad & \frac{1}{2}\norm{w}_2^2 + C\sum_{i=1}^m \xi_i \\
+\st \quad & y_i(a_i\T w + \beta) \ge 1 - \xi_i, \qquad \xi_i \ge 0, \qquad i=1,\dots,m.
+\end{aligned}
+\end{equation}
+软间隔 SVM 的几何结构及不同样本点对应的松弛变量与对偶乘子特征如图~\ref{fig:ch10-svm} 所示，其完整的拉格朗日对偶与 KKT 推导将在下一节的 2026 作业精讲中逐行展开。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.02]
+  % 坐标系内画出倾斜超平面: 设 w = (1, -1)/sqrt(2) 等价地用直线 y = x (即 x1 - x2 = 0)
+  % 正类在右下方 (x1 - x2 >= 1.2 => y <= x - 1.2)
+  % 负类在左上方 (x1 - x2 <= -1.2 => y >= x + 1.2)
+  \begin{scope}
+    \clip (-3.2,-2.6) rectangle (3.6,2.8);
+    % 间隔带填充 -1 <= w^T x + beta <= 1
+    \fill[NavyLight, opacity=0.85] (-4,-2.8) -- (4,5.2) -- (4,2.8) -- (-4,-5.2) -- cycle;
+    % 决策超平面 w^T x + beta = 0
+    \draw[very thick, color=Navy] (-3.2,-3.2) -- (3.2,3.2);
+    % 间隔边界 w^T x + beta = +1 (y = x - 1.2)
+    \draw[thick, dashed, color=Teal] (-2.2,-3.4) -- (4.0,2.8);
+    % 间隔边界 w^T x + beta = -1 (y = x + 1.2)
+    \draw[thick, dashed, color=Crimson] (-4.0,-2.8) -- (2.2,3.4);
+  \end{scope}
+
+  % 间隔宽度双箭头 2 / ||w||_2 (从 (-1.5,-0.3) 到 (-0.3,-1.5) 垂直于 y=x)
+  \draw[<->, thick, color=Slate] (-1.5,-0.3) -- (-0.3,-1.5);
+  \node[below left, font=\scriptsize\sffamily, color=Slate, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] at (-1.15,-1.05) {间隔宽度 $\dfrac{2}{\norm{w}_2}$};
+
+  % 超平面标签
+  \node[rotate=45, font=\scriptsize\sffamily, color=Navy] at (2.15,2.35) {$w\T x + \beta = 0$};
+  \node[rotate=45, font=\scriptsize\sffamily, color=Teal] at (2.48,0.95) {$w\T x + \beta = +1$};
+  \node[rotate=45, font=\scriptsize\sffamily, color=Crimson] at (0.35,1.88) {$w\T x + \beta = -1$};
+
+  % ===== 正类样本 y_i = +1 (青色实心圆) =====
+  % 严格在间隔外 (alpha_i=0, xi_i=0)
+  \foreach \x/\y in {1.8/-0.6, 2.5/0.2, 2.9/-0.9, 1.4/-1.6, 2.3/-1.8, 0.7/-2.0} {
+    \fill[Teal] (\x,\y) circle (2.6pt);
+  }
+  % 恰好在间隔边界 y = x - 1.2 上的自由支持向量 (0 < alpha_i < C, xi_i = 0)
+  \foreach \x/\y in {0.4/-0.8, 1.7/0.5} {
+    \fill[Teal] (\x,\y) circle (2.6pt);
+    \draw[thick, color=Amber] (\x,\y) circle (5.2pt);
+  }
+  % 落入间隔内但分类正确的正类支持向量 (alpha_i = C, 0 < xi_i < 1)
+  % 点 (1.0, 0.45): 距正边界 y=x-1.2 沿法向偏移
+  \coordinate (Pslack) at (0.95, 0.45);
+  \fill[Teal] (Pslack) circle (2.6pt);
+  \draw[thick, color=Amber] (Pslack) circle (5.2pt);
+  \draw[->, thick, dotted, color=Amber!90!black] (1.30, 0.10) -- (Pslack);
+  \node[right, font=\scriptsize\sffamily, color=Amber!90!black] at (1.35, -0.02) {$\xi_i\in(0,1)$};
+
+  % ===== 负类样本 y_i = -1 (深红实心方框) =====
+  % 严格在间隔外 (alpha_i=0, xi_i=0)
+  \foreach \x/\y in {-2.3/0.4, -1.7/1.3, -2.6/1.8, -0.9/2.1, -1.9/2.3, -0.2/2.3} {
+    \fill[Crimson] (\x-0.08,\y-0.08) rectangle (\x+0.08,\y+0.08);
+  }
+  % 恰好在间隔边界 y = x + 1.2 上的自由支持向量 (0 < alpha_i < C, xi_i = 0)
+  \foreach \x/\y in {-1.0/0.2, 0.5/1.7} {
+    \fill[Crimson] (\x-0.08,\y-0.08) rectangle (\x+0.08,\y+0.08);
+    \draw[thick, color=Amber] (\x,\y) circle (5.2pt);
+  }
+  % 跨过决策面被误分类的负类支持向量 (alpha_i = C, xi_i > 1)
+  \coordinate (Nmis) at (0.45, 0.15);
+  \fill[Crimson] (0.45-0.08, 0.15-0.08) rectangle (0.45+0.08, 0.15+0.08);
+  \draw[thick, color=Amber] (Nmis) circle (5.2pt);
+  \draw[->, thick, dotted, color=Crimson] (-0.30, 0.90) -- (Nmis);
+  \node[above left, font=\scriptsize\sffamily, color=Crimson] at (-0.18, 0.65) {误分 $\xi_j>1$};
+
+  % 标注自由支持向量
+  \draw[->, thin, color=Amber!90!black] (-2.25,-0.55) -- (-1.12, 0.10);
+  \node[below, font=\scriptsize\sffamily, color=Amber!90!black, align=center] at (-2.35,-0.55) {边界支持向量\\$0<\alpha_i\opt<C,\,\xi_i\opt=0$};
+
+  % 右下角图例
+  \node[draw=RuleGray, fill=white, rounded corners=2pt, font=\scriptsize\sffamily, align=left, anchor=north west] at (3.75, 2.4) {
+    \textcolor{Teal}{$\bullet$} 正类样本 ($y_i=+1$)\\[2pt]
+    \textcolor{Crimson}{$\blacksquare$} 负类样本 ($y_i=-1$)\\[2pt]
+    \textcolor{Amber}{$\bigcirc$} 支持向量 ($\alpha_i\opt>0$)\\[4pt]
+    \textbf{KKT 分层结构：}\\
+    $\bullet$ 间隔外：$\alpha_i\opt=0,\,\xi_i\opt=0$\\
+    $\bullet$ 边界上：$0<\alpha_i\opt<C,\,\xi_i\opt=0$\\
+    $\bullet$ 违约/误分：$\alpha_i\opt=C,\,\xi_i\opt>0$
+  };
+\end{tikzpicture}
+\caption{软间隔支持向量机（Soft-Margin SVM）的几何示意图。浅蓝色带状区域为宽度 $2/\norm{w}_2$ 的最大间隔板带；被琥珀色圆环圈出的点为支持向量（$\alpha_i\opt>0$），其中严格落在间隔边界上的自由支持向量（$0<\alpha_i\opt<C$）直接决定了偏置项 $\beta\opt$。}
+\label{fig:ch10-svm}
+\end{figure}
+
+% =====================================================================
+\section{本章 2026 作业精讲}
+% =====================================================================
+
+本节完整精讲 2026 秋季课程第三次作业的压轴大题（HW3 Problem 5），将第九章的拉格朗日对偶、Slater 条件、KKT 条件与本章的软间隔支持向量机深度融合。
+
+\begin{hwproblem}[2026 HW3 Problem 5 — 软间隔支持向量机的对偶与 KKT 求解]\label{hw:hw3-p5}
+给定样本点 $a_i\in\R^d$、类别标签 $y_i\in\set{-1,1}$（$i=1,\dots,m$）以及常数 $C>0$，考虑如下软间隔支持向量机（soft-margin SVM）问题：
+\[
+\begin{aligned}
+\min_{w\in\R^d,\,\beta\in\R,\,\xi\in\Rm} \quad & \frac{1}{2}\norm{w}_2^2 + C\sum_{i=1}^m \xi_i \\
+\st \quad & y_i(a_i\T w + \beta) \ge 1 - \xi_i, \qquad \xi_i \ge 0, \qquad i=1,\dots,m.
+\end{aligned}
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 消去松弛变量 $\xi$，得到关于 $(w,\beta)$ 的等价无约束优化问题。针对上述带约束形式给出一个严格可行点，并说明这对强对偶性意味着什么。
+  \item 对约束 $1 - \xi_i - y_i(a_i\T w + \beta) \le 0$ 引入乘子 $\alpha_i \ge 0$，对约束 $-\xi_i \le 0$ 引入乘子 $\mu_i \ge 0$。推导拉格朗日对偶问题，消去 $\mu$ 并明确写出全部对偶约束。
+  \item 写出全部 KKT 条件。如果某个最优对偶解存在下标 $i$ 满足 $0 < \alpha_i\opt < C$，证明如何利用该样本与 $w\opt$ 恢复出最优偏置 $\beta\opt$。
+\end{enumerate}
+\end{hwproblem}
+
+\begin{hwsolution}
+\textbf{解题思路：} 本题串联了等价变形（消去松弛变量得合页损失）、Slater 条件验证、二次规划拉格朗日对偶推导（得到经典的 SVM 核化对偶形式），以及利用互补松弛条件从自由支持向量恢复截距 $\beta\opt$ 的核心技巧。
+
+\medskip
+\noindent\textbf{(a) 消去 $\xi$ 得等价无约束问题、构造严格可行点与强对偶结论。}
+固定任意 $w\in\R^d$ 与 $\beta\in\R$，对于每个 $i=1,\dots,m$，两条约束合在一起等价于
+\[
+\xi_i \ge 1 - y_i(a_i\T w + \beta) \quad\text{且}\quad \xi_i \ge 0
+\iff \xi_i \ge \max\set{0,\, 1 - y_i(a_i\T w + \beta)}.
+\]
+因为惩罚系数 $C > 0$ 且各 $\xi_i$ 在目标函数中彼此独立，极小化 $C\sum_{i=1}^m \xi_i$ 必然在每个分量的下界处同时取等号，即
+\[
+\xi_i\opt(w,\beta) = \max\set{0,\, 1 - y_i(a_i\T w + \beta)}, \qquad i=1,\dots,m.
+\]
+将其代回目标函数，即得关于 $(w,\beta)$ 的等价无约束优化问题（称为带 $\ell_2$ 正则化的\textbf{合页损失，hinge loss} 极小化问题）：
+\[
+\min_{w\in\R^d,\,\beta\in\R}\; \frac{1}{2}\norm{w}_2^2 + C\sum_{i=1}^m \max\set{0,\, 1 - y_i(a_i\T w + \beta)}.
+\]
+
+\textbf{构造严格可行点与强对偶性：} 原带约束问题的目标函数 $\frac{1}{2}\norm{w}_2^2 + C\sum_{i=1}^m \xi_i$ 是凸二次函数，全部约束都是仿射不等式，定义域为 $\R^d\times\R\times\Rm$，因此是标准的凸优化问题（凸 QP）。取点
+\[
+\bar{w} = 0\in\R^d, \qquad \bar{\beta} = 0\in\R, \qquad \bar{\xi} = 2\mathbf{1}\in\Rm \quad (\text{即 }\bar{\xi}_i = 2,\; i=1,\dots,m).
+\]
+直接检验所有不等式约束（写成 $\le 0$ 标准形式）：
+\[
+1 - \bar{\xi}_i - y_i(a_i\T \bar{w} + \bar{\beta}) = 1 - 2 - 0 = -1 < 0,
+\qquad
+-\bar{\xi}_i = -2 < 0,
+\qquad i=1,\dots,m.
+\]
+因此 $(\bar{w},\bar{\beta},\bar{\xi})$ 是严格可行点，Slater 条件成立（事实上，因约束全为仿射且可行集非空，精细 Slater 条件也自动成立）。又因为原目标函数在可行集上有下界 $0$（故最优值 $p\opt\ge 0 > -\infty$），由 Slater 定理立即推得：\textbf{强对偶性成立（$p\opt = d\opt$），且对偶最优解必可达到！}
+
+\medskip
+\noindent\textbf{(b) 推导拉格朗日对偶问题。}
+将不等式约束写为标准形式 $1 - \xi_i - y_i(a_i\T w + \beta) \le 0$（乘子 $\alpha_i\ge 0$）和 $-\xi_i \le 0$（乘子 $\mu_i\ge 0$），构建拉格朗日函数：
+\begin{align*}
+L(w,\beta,\xi,\alpha,\mu)
+&= \frac{1}{2}\norm{w}_2^2 + C\sum_{i=1}^m \xi_i
+   + \sum_{i=1}^m \alpha_i \bigl(1 - \xi_i - y_i(a_i\T w + \beta)\bigr)
+   - \sum_{i=1}^m \mu_i \xi_i \\
+&= \frac{1}{2}\norm{w}_2^2 - \left(\sum_{i=1}^m \alpha_i y_i a_i\right)\T w
+   - \beta\left(\sum_{i=1}^m \alpha_i y_i\right)
+   + \sum_{i=1}^m (C - \alpha_i - \mu_i)\xi_i
+   + \sum_{i=1}^m \alpha_i.
+\end{align*}
+下面求对偶函数 $g(\alpha,\mu) = \inf_{w,\beta,\xi} L(w,\beta,\xi,\alpha,\mu)$，变量 $w,\beta,\xi$ 彼此解耦，可分别取下确界：
+\begin{enumerate}[label=(\roman*)]
+  \item 关于 $\beta\in\R$ 极小化：线性项 $-\beta\sum_{i=1}^m \alpha_i y_i$ 的下确界有限（等于 $0$）当且仅当
+  \[
+    \sum_{i=1}^m \alpha_i y_i = 0;
+  \]
+  \item 关于 $\xi_i\in\R$ 极小化：线性项 $(C - \alpha_i - \mu_i)\xi_i$ 的下确界有限（等于 $0$）当且仅当
+  \[
+    C - \alpha_i - \mu_i = 0, \qquad i=1,\dots,m;
+  \]
+  \item 关于 $w\in\R^d$ 极小化：这是关于 $w$ 的严格凸二次函数，令 $\nabla_w L = 0$ 得唯一极小点
+  \[
+    w = \sum_{i=1}^m \alpha_i y_i a_i.
+  \]
+  将其代回前两项，得
+  \[
+    \frac{1}{2}\norm{w}_2^2 - w\T w = -\frac{1}{2}\norm{w}_2^2
+    = -\frac{1}{2}\norm{\sum_{i=1}^m \alpha_i y_i a_i}_2^2
+    = -\frac{1}{2}\sum_{i=1}^m \sum_{j=1}^m \alpha_i \alpha_j y_i y_j a_i\T a_j.
+  \]
+\end{enumerate}
+综合以上三步，对偶函数在满足 $\sum_{i=1}^m \alpha_i y_i = 0$ 且 $\alpha_i + \mu_i = C$（$i=1,\dots,m$）时为
+\[
+g(\alpha,\mu) = \sum_{i=1}^m \alpha_i - \frac{1}{2}\sum_{i=1}^m \sum_{j=1}^m \alpha_i \alpha_j y_i y_j a_i\T a_j,
+\]
+否则为 $-\infty$。
+
+最后消去乘子 $\mu$：由等式 $\mu_i = C - \alpha_i$，对偶非负约束 $\mu_i \ge 0$ 等价于 $C - \alpha_i \ge 0$，即 $\alpha_i \le C$。将其与 $\alpha_i \ge 0$ 合并为盒约束 $0 \le \alpha_i \le C$。于是，消去 $\mu$ 后的\textbf{拉格朗日对偶问题}为：
+\[
+\begin{aligned}
+\max_{\alpha\in\Rm} \quad & \sum_{i=1}^m \alpha_i - \frac{1}{2}\sum_{i=1}^m \sum_{j=1}^m \alpha_i \alpha_j y_i y_j (a_i\T a_j) \\
+\st \quad & 0 \le \alpha_i \le C, \qquad i=1,\dots,m, \\
+  & \sum_{i=1}^m \alpha_i y_i = 0.
+\end{aligned}
+\]
+（注：对偶目标仅通过样本内积 $a_i\T a_j$ 依赖于特征向量，这正是支持向量机能够直接引入核技巧（kernel trick）将 $a_i\T a_j$ 替换为核函数 $K(a_i,a_j)$ 的理论根源！）
+
+\medskip
+\noindent\textbf{(c) 全部 KKT 条件与偏置 $\beta\opt$ 的恢复。}
+记原--对偶最优解为 $(w\opt,\beta\opt,\xi\opt,\alpha\opt,\mu\opt)$。由于原问题是可微凸问题且满足 Slater 条件，全部 KKT 条件包含以下四组（均为充要条件）：
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{原可行性}：
+  \[
+    1 - \xi_i\opt - y_i(a_i\T w\opt + \beta\opt) \le 0, \qquad \xi_i\opt \ge 0, \qquad i=1,\dots,m;
+  \]
+  \item \textbf{对偶可行性}：
+  \[
+    \alpha_i\opt \ge 0, \qquad \mu_i\opt \ge 0, \qquad i=1,\dots,m;
+  \]
+  \item \textbf{互补松弛性}：
+  \[
+    \alpha_i\opt\bigl(1 - \xi_i\opt - y_i(a_i\T w\opt + \beta\opt)\bigr) = 0, \qquad
+    \mu_i\opt \xi_i\opt = 0, \qquad i=1,\dots,m;
+  \]
+  \item \textbf{平稳性}（$\nabla_{(w,\beta,\xi)} L = 0$）：
+  \[
+    w\opt = \sum_{i=1}^m \alpha_i\opt y_i a_i, \qquad
+    \sum_{i=1}^m \alpha_i\opt y_i = 0, \qquad
+    C - \alpha_i\opt - \mu_i\opt = 0 \quad (i=1,\dots,m).
+  \]
+\end{enumerate}
+
+\textbf{从 $0 < \alpha_i\opt < C$ 恢复 $\beta\opt$：}
+假设存在下标 $i\in\set{1,\dots,m}$ 满足 $0 < \alpha_i\opt < C$（称该样本为\textbf{自由支持向量}）。
+\begin{itemize}
+  \item 首先，由平稳性条件 $\mu_i\opt = C - \alpha_i\opt$ 及 $\alpha_i\opt < C$，得 $\mu_i\opt > 0$。结合互补松弛条件 $\mu_i\opt \xi_i\opt = 0$，立即推出 $\xi_i\opt = 0$；
+  \item 其次，由 $\alpha_i\opt > 0$ 及互补松弛条件 $\alpha_i\opt\bigl(1 - \xi_i\opt - y_i(a_i\T w\opt + \beta\opt)\bigr) = 0$，立即推出
+  \[
+    1 - \xi_i\opt - y_i(a_i\T w\opt + \beta\opt) = 0.
+  \]
+  将已证得的 $\xi_i\opt = 0$ 代入上式，得
+  \[
+    y_i(a_i\T w\opt + \beta\opt) = 1.
+  \]
+  \item 最后，因为标签 $y_i\in\set{-1,1}$ 满足 $y_i^2 = 1$，将上式两边同乘 $y_i$ 即得 $a_i\T w\opt + \beta\opt = y_i$，从而唯一恢复出最优偏置：
+  \[
+    \beta\opt = y_i - a_i\T w\opt = y_i - \sum_{j=1}^m \alpha_j\opt y_j (a_j\T a_i).
+  \]
+\end{itemize}
+（实践提示：当存在多个自由支持向量 $i\in\mathcal{S}_{\mathrm{free}} = \set{k \given 0 < \alpha_k\opt < C}$ 时，理论上每个样本算出的 $\beta\opt$ 都完全相同；数值计算中通常对所有 $i\in\mathcal{S}_{\mathrm{free}}$ 取平均值 $\beta\opt = \frac{1}{\abs{\mathcal{S}_{\mathrm{free}}}}\sum_{i\in\mathcal{S}_{\mathrm{free}}}(y_i - a_i\T w\opt)$ 以减小浮点误差。）
+\end{hwsolution}
+
+\begin{chaptersummary}
+\begin{itemize}
+  \item \textbf{范数与罚函数逼近}：超定问题 $\min\norm{Ax-b}$ 具有回归、统计估计与子空间投影三重解释；$\ell_2$ 给出正规方程解析解 $(A\T A)^{-1}A\T b$，$\ell_\infty$（切比雪夫）与 $\ell_1$ 均可化为 LP。罚函数形状决定残差分布：$\ell_1$ 产生大量零残差且抗离群点，$\ell_2$ 残差居中，死区线性在 $\pm a$ 堆积，对数障碍严格截断残差幅度。
+  \item \textbf{最小范数与稀疏恢复}：欠定问题 $\min\norm{x}$ s.t.\ $Ax=b$ 等价于原点向仿射集的投影；$\ell_2$ 解析解为 $A\T(AA\T)^{-1}b$；$\ell_1$ 最小范数（LP）凭借多面体尖顶几何特性产生稀疏解，避免了 $\binom{n}{m}$ 的组合搜索。
+  \item \textbf{正则化与双准则权衡}：标量化双准则问题 $(\norm{Ax-b},\norm{x})$ 导出正则化；Tikhonov 正则化解析解 $(A\T A+\delta I)^{-1}A\T b$ 无需 $A$ 满秩，在 $\delta\to 0^+$ 与 $\delta\to\infty$ 时分别收敛至 $A^\dagger b$ 与 $0$；$\ell_1$ 正则化配合去偏构成回归元选择的高效凸启发式。
+  \item \textbf{集合投影与 Moreau 分解}：闭凸集上的欧氏投影存在唯一且满足非扩张性 $\norm{P_C(x)-P_C(y)}_2\le\norm{x-y}_2$；超平面、半空间、盒约束、非负象限与半正定锥 $\Snp$（特征值截断）均有解析投影公式；真锥投影由 Moreau 正交分解 $x_0 = x_+ - x_-$ 刻画。
+  \item \textbf{分类与支持向量机}：严格线性可分对应 LP 可行性；最大间隔鲁棒线性判别对应 SOCP；非可分情形引入松弛变量并结合间隔最大化即得软间隔 SVM（凸 QP），其对偶问题是仅依赖样本内积 $a_i\T a_j$ 的盒约束二次规划，且由自由支持向量（$0<\alpha_i\opt<C$）经 KKT 互补松弛直接恢复偏置 $\beta\opt = y_i - a_i\T w\opt$。
+\end{itemize}
+\end{chaptersummary}

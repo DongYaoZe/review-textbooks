@@ -1,0 +1,863 @@
+\chapter{无约束优化（上）：强凸性、光滑性与下降方法}
+\chapsub{Unconstrained Minimization (I): Strong Convexity, Smoothness, and Descent Methods}
+
+\begin{examkey}[2026 新增期末核心考点与命题导向（高权重理论章，\fstar \fstar \fstar ）]
+与往年考纲相比，2026 年期末显著加强了第 11--12 章无约束算法理论的考查权重，本章两大模块均明确列入期末复习重点，\textbf{判断题}与\textbf{推导证明题}必考：
+\begin{itemize}
+  \item \textbf{Strongly Convex \& Smooth（强凸性与光滑性）}：
+  \begin{enumerate}[label=(\arabic*)]
+    \item 牢记二阶矩阵不等式定义 $m I \preceq \nabla^2 f(x) \preceq M I$（$0 < m \le M$）及其导出的\textbf{二次上下界夹逼不等式}：
+    \[
+      \frac{m}{2}\norm{y - x}_2^2 \le f(y) - f(x) - \nabla f(x)\T(y - x) \le \frac{M}{2}\norm{y - x}_2^2.
+    \]
+    \item 务必能闭卷独立推导强凸性的两大核心推论（定理~\ref{thm:ch11-sc-conseq}）：\textbf{PL 次优性不等式} $f(x) - p\opt \le \frac{1}{2m}\norm{\nabla f(x)}_2^2$（解释为何可拿梯度范数作停机准则！）以及\textbf{解距离界} $\norm{x - x\opt}_2 \le \frac{2}{m}\norm{\nabla f(x)}_2$。
+    \item 理解\textbf{条件数} $\kappa = M / m \ge 1$ 的几何意义（下水平集椭球长短轴长度平方比的上界），以及为何 $\kappa$ 越大优化问题越病态。
+  \end{enumerate}
+  \item \textbf{Descent Methods（下降方法与线搜索）}：
+  \begin{enumerate}[label=(\arabic*)]
+    \item 掌握\textbf{下降方向}的充要条件 $\nabla f(x)\T \Delta x < 0$（对凸函数可微点）。
+    \item 对比\textbf{精确线搜索}（$\argmin_{t\ge 0} f(x + t\Delta x)$）与\textbf{回溯线搜索}（Armijo 充分下降条件 $f(x + t\Delta x) \le f(x) + \alpha t \nabla f(x)\T \Delta x$，规范参数范围 $\alpha \in (0, 0.5)$、$\beta \in (0, 1)$）。
+    \item 掌握回溯线搜索的\textbf{有限终止性}与在 $M$-光滑假设下的\textbf{输出步长下界}证明（定理~\ref{thm:ch11-bt-term}）。
+  \end{enumerate}
+\end{itemize}
+\end{examkey}
+
+在前十章中，我们系统学习了凸集、凸函数、凸优化问题的标准形式以及拉格朗日对偶理论，并领略了凸优化在逼近、估计与几何问题中的广泛应用。从本章开始，我们将正式步入\textbf{数值优化算法（numerical optimization algorithms）}的核心领域，首先聚焦于最基础也最重要的情形——\textbf{无约束凸优化问题（unconstrained convex optimization problems）}。
+
+本章（对应课程 Lecture 11）旨在为无约束优化算法建立坚实的理论框架与通用算法范式：首先明确无约束凸优化的基本假设、一阶最优性条件、次优性证明与初始条件，并通过二次规划、最小二乘、无约束几何规划及线性不等式解析中心四个经典实例加深理解；其次引入刻画目标函数局部与全局几何形态的两大核心性质——\textbf{强凸性（strong convexity）}与\textbf{光滑性（smoothness）}，系统推导它们所蕴含的二次上下界、次优性估计与\textbf{条件数（condition number）}；最后提出求解无约束问题的\textbf{一般下降方法（general descent method）}框架，并深入剖析\textbf{精确线搜索（exact line search）}与\textbf{回溯线搜索（backtracking line search）}的原理、几何意义与终止性保证。
+
+% =====================================================================
+\section{无约束优化问题与基本概念}
+% =====================================================================
+
+\subsection{问题形式与基本假设}
+
+我们考虑如下形式的\textbf{无约束优化问题（unconstrained optimization problem）}：
+\begin{equation}\label{eq:ch11-unconstrained}
+  \min_{x}\; f(x),
+\end{equation}
+其中目标函数 $f : \Rn \to \R$ 满足以下四条基本假设：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{凸性}：$f$ 是凸函数。
+  \item \textbf{定义域}：$f$ 总伴随一个隐式定义域 $\dom f$，可能为全空间 $\dom f = \Rn$，也可能是真子集 $\dom f \subset \Rn$。因此，“无约束”是指不存在显式的等式或不等式约束，但决策变量仍须落在 $\dom f$ 内。
+  \item \textbf{二阶连续可微性}：$f$ 是二阶连续可微函数（$f \in C^2$）。这一假设同时蕴含 $\dom f$ 是开集（例如一维情形的 $(0, +\infty)$），且梯度 $\nabla f(x)$ 与海森矩阵（Hessian matrix）$\nabla^2 f(x)$ 在 $\dom f$ 上处处存在并连续。
+  \item \textbf{可解性（solvability）}：问题~\eqref{eq:ch11-unconstrained} 存在至少一个有限的最优解 $x\opt \in \dom f$，记最优值为
+  \[
+    p\opt = \inf_{x} f(x) = f(x\opt).
+  \]
+\end{enumerate}
+
+对于满足上述假设的无约束凸优化问题，最优解的判定具有极其简洁的充要刻画。
+
+\begin{theorem}[无约束凸优化的一阶最优性条件]\label{thm:ch11-foc}
+设 $f : \Rn \to \R$ 为凸函数且在开集 $\dom f$ 上可微，则 $x\opt \in \dom f$ 是无约束优化问题 $\min f(x)$ 的全局最优解，当且仅当
+\begin{equation}\label{eq:ch11-foc}
+  \nabla f(x\opt) = 0.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+（必要性）若 $x\opt \in \dom f$ 为最优解，由于 $\dom f$ 为开集，对任意方向 $v \in \Rn$，当充分小的标量 $t \in \R$ 满足 $x\opt + t v \in \dom f$ 时，一元函数 $g(t) = f(x\opt + tv)$ 在 $t = 0$ 处取得最小值，故 $g'(0) = \nabla f(x\opt)\T v = 0$。由 $v$ 的任意性立得 $\nabla f(x\opt) = 0$。
+
+（充分性）若 $\nabla f(x\opt) = 0$，由凸函数的一阶条件，对任意 $y \in \dom f$ 有
+\[
+  f(y) \ge f(x\opt) + \nabla f(x\opt)\T (y - x\opt) = f(x\opt),
+\]
+因此 $x\opt$ 是全局最优解。
+\end{proof}
+
+由此可见，求解无约束凸优化问题 $\min f(x)$ 在数学上完全等价于求解非线性方程组 $\nabla f(x\opt) = 0$。在极少数特殊情形（如凸二次函数）下，方程~\eqref{eq:ch11-foc} 存在闭式解析解（closed-form solution）；但在绝大多数一般情形下，方程组是非线性的，无法解析求解，必须借助\textbf{迭代算法（iterative algorithm）}逐步逼近最优解。
+
+具体而言，迭代算法从初始点出发，生成一个位于 $\dom f$ 内的迭代点序列
+\[
+  x^{(0)},\; x^{(1)},\; x^{(2)},\; \dots \in \dom f,
+\]
+使其目标函数值满足
+\[
+  f\bigl(x^{(k)}\bigr) \to p\opt \qquad \text{当 } k \to \infty.
+\]
+满足这一极限性质的点列称为该优化问题的\textbf{极小化序列（minimizing sequence）}。在数值计算中，我们不可能执行无穷步迭代，而是设定一个容差精度 $\epsilon > 0$，期望算法在满足
+\begin{equation}\label{eq:ch11-stop-ideal}
+  f\bigl(x^{(k)}\bigr) - p\opt \le \epsilon
+\end{equation}
+时终止，此时称 $x^{(k)}$ 是原问题的 \textbf{$\epsilon$-次优解（$\epsilon$-suboptimal solution）}。
+
+\subsection{次优性证明与迭代算法的基本前提}
+
+仔细审视终止条件~\eqref{eq:ch11-stop-ideal}，立刻会发现一个关键难题：\textbf{在求解完成之前，最优值 $p\opt$ 本身是未知的！}因此我们无法直接检验 $f(x^{(k)}) - p\opt \le \epsilon$ 是否成立。
+
+回顾第 8 章的拉格朗日对偶理论，我们在带约束优化问题中曾经通过\textbf{次优性证明（certificate of suboptimality）}解决过类似问题：对任意一对对偶可行解 $(\lambda, \nu)$，由弱对偶性恒有对偶函数给出原问题最优值的下界 $p\opt \ge g(\lambda, \nu)$。于是对任意原问题可行点 $x$，无需知道 $p\opt$ 的精确值，即可通过可计算的对偶间隙上界界定其次优性：
+\[
+  f_0(x) - p\opt \le f_0(x) - g(\lambda, \nu) = \epsilon,
+\]
+从而确凿地证明 $x$ 至少是 $\epsilon$-次优的。那么，在没有显式约束和对偶变量的无约束优化中，如何构造类似的“次优性证明”呢？我们将在第~\ref{sec:ch11-strong-convexity} 节看到，\textbf{强凸性}恰好通过可计算的梯度范数 $\norm{\nabla f(x)}_2$ 提供了 $f(x) - p\opt$ 的显式上界，从而完美充当了无约束问题的次优性证明与停机准则。
+
+此外，为保证迭代算法的良定性与收敛性分析的严谨性，我们对初始点与目标函数提出以下两项基本要求：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{合适的初始点（initial point）}：必须给定一个落在定义域内部的初始点 $x^{(0)} \in \dom f$。
+  \item \textbf{下水平集封闭（closed sublevel set）}：由初始点确定的初始\textbf{下水平集（sublevel set）}
+  \begin{equation}\label{eq:ch11-sublevel}
+    S = \set{x \in \dom f \given f(x) \le f\bigl(x^{(0)}\bigr)}
+  \end{equation}
+  必须是闭集。
+\end{enumerate}
+
+若目标函数 $f$ 是\textbf{闭函数（closed function）}，则对任意 $x^{(0)} \in \dom f$，其下水平集 $S$ 自动是闭集。实践中，以下两类常见情形均能保证 $f$ 是闭函数：
+\begin{itemize}
+  \item $f$ 在全空间 $\dom f = \Rn$ 上连续；
+  \item $f$ 在开定义域 $\dom f$ 上连续，且当 $x$ 趋近于定义域边界 $\bd\dom f$ 时，有 $f(x) \to +\infty$。
+\end{itemize}
+
+\begin{intuition}[为何要求初始下水平集 $S$ 封闭？]
+后文介绍的下降方法保证目标函数值单调不增，因此全部迭代点均停留在集合 $S$ 内。若 $S$ 是闭集且（在强凸性下）有界，则 $S$ 为紧集（compact set）。由海森矩阵 $\nabla^2 f(x)$ 的连续性，在紧集 $S$ 上可以保证最大特征值有上界（光滑性），且不会出现迭代点逼近 $\dom f$ 边界却“掉出”定义域的病态现象。
+\end{intuition}
+
+% =====================================================================
+\section{典型无约束优化实例}
+% =====================================================================
+
+下面通过四个在理论与工程中高频出现的无约束凸优化实例，说明一阶最优性条件、闭式解的存在性以及初始点选取的差异。
+
+\begin{example}[凸二次极小化问题（Convex Quadratic Minimization）]\label{ex:ch11-quadratic}
+考虑如下无约束二次优化问题：
+\[
+  \min_{x \in \Rn}\; f(x) = \frac{1}{2} x\T P x + q\T x + r,
+\]
+其中 $P \in \Snp$（对称半正定矩阵），$q \in \Rn$，$r \in \R$。由于 $\nabla^2 f(x) = P \succeq 0$，$f$ 是全空间 $\Rn$ 上的凸函数。令梯度为零，得到一阶最优性条件（线性方程组）：
+\[
+  \nabla f(x\opt) = P x\opt + q = 0.
+\]
+根据矩阵 $P$ 的正定性与向量 $q$ 的位置，解的结构可分为以下三种情形：
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{$P \succ 0$（对称正定）}：$P$ 可逆，存在唯一的闭式最优解
+  \[
+    x\opt = -P^{-1} q, \qquad p\opt = -\frac{1}{2} q\T P^{-1} q + r.
+  \]
+  \item \textbf{$P$ 奇异（半正定但非正定）且 $q \in \Range(P)$}：线性方程组 $P x\opt + q = 0$ 相容且有无穷多解，其任意一个解均构成全局最优解（解集是一个仿射子空间）。
+  \item \textbf{$q \notin \Range(P)$}：方程组无解，且原问题\textbf{无下界（unbounded below）}，$p\opt = -\infty$。
+
+  \textbf{无下界性证明}：因为 $P$ 对称，其值域与零空间正交分解全空间：$\Rn = \Range(P) \oplus \Null(P)$。由于 $q \notin \Range(P)$，可将 $q$ 唯一正交分解为
+  \[
+    q = a + b, \qquad a \in \Range(P),\quad b \perp \Range(P),\quad a \perp b,
+  \]
+  且必有 $b \neq 0$。因为 $b \perp \Range(P) = \Null(P)^{\perp}$，故 $b \in \Null(P)$，即 $Pb = 0$。沿着射线 $x = t b$（$t \in \R$）计算目标函数值：
+  \[
+    \frac{1}{2} x\T P x + q\T x + r
+    = \frac{1}{2} t^2 b\T \underbrace{P b}_{=0} + t (a + b)\T b + r
+    = t \norm{b}_2^2 + r.
+  \]
+  由于 $\norm{b}_2^2 > 0$，令 $t \to -\infty$ 即得 $f(tb) \to -\infty$，故目标函数无下界。
+\end{enumerate}
+\end{example}
+
+\begin{example}[最小二乘问题（Least-Squares Problem）]\label{ex:ch11-ls}
+给定问题数据 $A \in \Rmn$ 与 $b \in \Rm$，考虑最小二乘问题：
+\[
+  \min_{x \in \Rn}\; f(x) = \norm{Ax - b}_2^2 = x\T A\T A x - 2 b\T A x + b\T b.
+\]
+这是例~\ref{ex:ch11-quadratic} 的重要特例（取 $P = 2A\T A \in \Snp$，$q = -2A\T b$，$r = b\T b$）。其一阶最优性条件为
+\[
+  \nabla f(x\opt) = 2 A\T A x\opt - 2 A\T b = 0,
+\]
+即经典的\textbf{正规方程（normal equations）}：
+\[
+  A\T A x\opt = A\T b.
+\]
+与一般半正定二次问题不同，最小二乘问题的正规方程\textbf{总是有解}的。事实上，因为 $\Null(A\T A) = \Null(A)$，两边取正交补得 $\Range(A\T A) = \Range(A\T)$，所以右端项 $A\T b \in \Range(A\T) = \Range(A\T A)$ 恒成立（对应例~\ref{ex:ch11-quadratic} 的情形 1 或情形 2，绝不会出现无下界的情形 3）。特别地，当 $A$ 列满秩时，$A\T A \succ 0$，唯一最优解为 $x\opt = (A\T A)^{-1} A\T b$。
+\end{example}
+
+\begin{example}[无约束几何规划（Unconstrained Geometric Programming）]\label{ex:ch11-gp}
+考虑对数-指数和（log-sum-exp）极小化问题：
+\[
+  \min_{x \in \Rn}\; f(x) = \log \left( \sum_{i=1}^{m} \exp\bigl(a_i\T x + b_i\bigr) \right),
+\]
+其中 $a_i \in \Rn$，$b_i \in \R$（$i = 1, \dots, m$）。其一阶最优性条件为
+\[
+  \nabla f(x\opt) = \frac{\sum_{i=1}^{m} \exp\bigl(a_i\T x\opt + b_i\bigr) a_i}{\sum_{i=1}^{m} \exp\bigl(a_i\T x\opt + b_i\bigr)} = 0.
+\]
+一般而言，该非线性方程组\textbf{不存在闭式解析解}，必须采用迭代算法求解。好消息是 $f$ 在全空间 $\dom f = \Rn$ 上光滑且连续，因此它是一个闭函数，\textbf{任意} $x^{(0)} \in \Rn$ 均可作为合法的初始点。
+\end{example}
+
+\begin{example}[线性不等式的解析中心（Analytic Center of Linear Inequalities）]\label{ex:ch11-ac}
+给定线性不等式组 $a_i\T x < b_i$（$i = 1, 2, \dots, m$），考虑如下无约束优化问题：
+\[
+  \min_{x}\; f(x) = -\sum_{i=1}^{m} \log\bigl(b_i - a_i\T x\bigr).
+\]
+该函数的有效定义域为严格满足所有线性不等式的开多面体内部：
+\[
+  \dom f = \set{x \in \Rn \given a_i\T x < b_i,\; i = 1, 2, \dots, m}.
+\]
+函数 $f$ 称为不等式组 $a_i\T x < b_i$ 的\textbf{对数障碍函数（logarithmic barrier）}，其极小值点 $x\opt$ 称为该线性不等式组的\textbf{解析中心（analytic center）}。当 $x$ 趋近于多面体边界 $\bd\dom f$（即某条约束趋于紧致 $b_i - a_i\T x \to 0^+$）时，$-\log(b_i - a_i\T x) \to +\infty$，故 $f(x) \to +\infty$。因此 $f$ 依然是闭函数，对任意合法初始点均有闭的下水平集 $S$。
+
+然而，采用迭代算法求解时必须注意：初始点 $x^{(0)}$ 不能任取，而必须严格可行，即满足 $a_i\T x^{(0)} < b_i$（$i = 1, \dots, m$）；同时在每一步迭代中都需确保更新点不越出 $\dom f$。
+\end{example}
+
+% =====================================================================
+\section{强凸性及其重要推论}\label{sec:ch11-strong-convexity}
+% =====================================================================
+
+仅有凸性尚不足以在一般情形下保证迭代算法的快速收敛，也无法仅凭梯度范数判断距离最优值的差距。为此，我们引入更强的曲率下界假设——\textbf{强凸性（strong convexity）}。
+
+\begin{definition}[强凸性（Strong Convexity）]\label{def:ch11-sc}
+设 $f : \Rn \to \R$ 在初始下水平集 $S = \set{x \in \dom f \given f(x) \le f(x^{(0)})}$ 上二阶连续可微。若存在常数 $m > 0$，使得对所有 $x \in S$ 均有
+\begin{equation}\label{eq:ch11-sc-def}
+  \nabla^2 f(x) \succeq m I,
+\end{equation}
+则称函数 $f$ 在集合 $S$ 上是\textbf{$m$-强凸的（$m$-strongly convex）}（简称强凸函数）。
+\end{definition}
+
+矩阵不等式 $\nabla^2 f(x) \succeq m I$ 等价于：对任意 $x \in S$，海森矩阵的最小特征值满足 $\lambda_{\min}(\nabla^2 f(x)) \ge m > 0$，亦即对任意非零向量 $v \in \Rn$ 有 $v\T \nabla^2 f(x) v \ge m \norm{v}_2^2$。几何上，这表明函数 $f$ 在集合 $S$ 内沿任何方向都至少具有不低于 $m$ 的正向弯曲程度，不存在“平坦”的方向。
+
+强凸性带来了三条极具威力的数学推论，构成了后续收敛性分析与停机准则的基石。
+
+\begin{theorem}[强凸性的三大核心性质]\label{thm:ch11-sc-conseq}
+设凸函数 $f \in C^2$ 在下水平集 $S$ 上满足强凸条件 $\nabla^2 f(x) \succeq m I$（$m > 0$），则以下结论成立：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{二次下界（Quadratic Lower Bound）}：对任意 $x, y \in S$，有
+  \begin{equation}\label{eq:ch11-sc-quad}
+    f(y) \ge f(x) + \nabla f(x)\T (y - x) + \frac{m}{2}\norm{y - x}_2^2.
+  \end{equation}
+  当 $m = 0$ 时，式~\eqref{eq:ch11-sc-quad} 退化为一般凸函数的一阶条件 $f(y) \ge f(x) + \nabla f(x)\T (y - x)$。
+  \item \textbf{次优性条件（PL 不等式 / Suboptimality Condition）}：对任意 $x \in S$，有
+  \begin{equation}\label{eq:ch11-pl}
+    f(x) - p\opt \le \frac{1}{2m}\norm{\nabla f(x)}_2^2.
+  \end{equation}
+  特别地，若 $\norm{\nabla f(x)}_2 \le (2m\epsilon)^{1/2}$，则必有 $f(x) - p\opt \le \epsilon$。
+  \item \textbf{到最优解的距离上界、解的唯一性与下水平集有界性}：对任意 $x \in S$，有
+  \begin{equation}\label{eq:ch11-dist-bound}
+    \norm{x\opt - x}_2 \le \frac{2}{m}\norm{\nabla f(x)}_2.
+  \end{equation}
+  由此立刻推得：当 $\nabla f(x) \to 0$ 时必有 $x \to x\opt$；最优解 $x\opt$ 是\textbf{唯一}的；且初始下水平集 $S$ 是\textbf{有界集}。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+我们依次给出这三条结论的完整推导。
+
+\textbf{证明 (1)（二次下界）}：因为 $f$ 是凸函数，其下水平集 $S$ 是凸集。故对任意 $x, y \in S$，连接两点的线段 $[x, y] = \set{x + \theta(y - x) \given \theta \in [0, 1]}$ 完全包含于 $S$。对 $f$ 在 $x$ 处作带拉格朗日余项的二阶泰勒展开，存在某点 $z \in [x, y] \subseteq S$，使得
+\begin{align*}
+  f(y) &= f(x) + \nabla f(x)\T (y - x) + \frac{1}{2}(y - x)\T \nabla^2 f(z)(y - x) \\
+       &\ge f(x) + \nabla f(x)\T (y - x) + \frac{m}{2}\norm{y - x}_2^2,
+\end{align*}
+其中不等号直接利用了 $z \in S$ 处的强凸条件 $\nabla^2 f(z) \succeq m I$。
+
+\textbf{证明 (2)（次优性条件）}：固定 $x \in S$，将不等式~\eqref{eq:ch11-sc-quad} 右端视为关于变量 $y \in \Rn$ 的凸二次函数
+\[
+  q_m(y) = f(x) + \nabla f(x)\T (y - x) + \frac{m}{2}\norm{y - x}_2^2.
+\]
+令其关于 $y$ 的梯度为零：
+\[
+  \nabla_y q_m(y) = \nabla f(x) + m(y - x) = 0 \implies \tilde{y} = x - \frac{1}{m}\nabla f(x).
+\]
+将极小值点 $\tilde{y}$ 代入 $q_m(y)$，得右端关于 $y$ 的全局最小值为
+\begin{align*}
+  \min_{y \in \Rn} q_m(y)
+  &= f(x) + \nabla f(x)\T (\tilde{y} - x) + \frac{m}{2}\norm{\tilde{y} - x}_2^2 \\
+  &= f(x) - \frac{1}{m}\norm{\nabla f(x)}_2^2 + \frac{m}{2}\cdot\frac{1}{m^2}\norm{\nabla f(x)}_2^2 \\
+  &= f(x) - \frac{1}{2m}\norm{\nabla f(x)}_2^2.
+\end{align*}
+于是对任意 $y \in S$，均有 $f(y) \ge q_m(y) \ge \min_{y'} q_m(y') = f(x) - \frac{1}{2m}\norm{\nabla f(x)}_2^2$。特别地，因为最优解 $x\opt$ 满足 $f(x\opt) = p\opt \le f(x^{(0)})$，故 $x\opt \in S$，令 $y = x\opt$ 即得
+\[
+  p\opt = f(x\opt) \ge f(x) - \frac{1}{2m}\norm{\nabla f(x)}_2^2.
+\]
+移项即得式~\eqref{eq:ch11-pl}：$f(x) - p\opt \le \frac{1}{2m}\norm{\nabla f(x)}_2^2$。显然，若 $\norm{\nabla f(x)}_2 \le (2m\epsilon)^{1/2}$，两边平方除以 $2m$ 便得 $f(x) - p\opt \le \epsilon$。
+
+\textbf{证明 (3)（距离上界、唯一性与有界性）}：对 $x \in S$ 与 $y = x\opt \in S$ 应用二次下界~\eqref{eq:ch11-sc-quad}，再利用柯西--施瓦茨不等式（Cauchy--Schwarz inequality）$\nabla f(x)\T (x\opt - x) \ge -\norm{\nabla f(x)}_2 \norm{x\opt - x}_2$ 以及 $f(x) \ge p\opt$，得
+\begin{align*}
+  p\opt = f(x\opt)
+  &\ge f(x) + \nabla f(x)\T (x\opt - x) + \frac{m}{2}\norm{x\opt - x}_2^2 \\
+  &\ge f(x) - \norm{\nabla f(x)}_2 \norm{x\opt - x}_2 + \frac{m}{2}\norm{x\opt - x}_2^2 \\
+  &\ge p\opt - \norm{\nabla f(x)}_2 \norm{x\opt - x}_2 + \frac{m}{2}\norm{x\opt - x}_2^2.
+\end{align*}
+两边消去 $p\opt$ 并移项，得
+\[
+  \frac{m}{2}\norm{x\opt - x}_2^2 \le \norm{\nabla f(x)}_2 \norm{x\opt - x}_2.
+\]
+若 $x = x\opt$，式~\eqref{eq:ch11-dist-bound} 平凡成立；若 $x \neq x\opt$，两边同除以 $\frac{m}{2}\norm{x\opt - x}_2 > 0$，即证得
+\[
+  \norm{x\opt - x}_2 \le \frac{2}{m}\norm{\nabla f(x)}_2.
+\]
+下面验证三条推论：
+\begin{itemize}
+  \item 当 $\nabla f(x) \to 0$ 时，由式~\eqref{eq:ch11-dist-bound} 立知 $\norm{x\opt - x}_2 \to 0$，即 $x \to x\opt$。
+  \item 若存在另一最优解 $\hat{x}\opt \in S$，则 $\nabla f(\hat{x}\opt) = 0$，代入式~\eqref{eq:ch11-dist-bound} 得 $\norm{x\opt - \hat{x}\opt}_2 \le \frac{2}{m}\norm{\nabla f(\hat{x}\opt)}_2 = 0$，故 $\hat{x}\opt = x\opt$，最优解唯一。
+  \item 对任意 $x \in S$，在~\eqref{eq:ch11-sc-quad} 中以 $x\opt$ 替换 $x$、以 $x$ 替换 $y$，并利用 $\nabla f(x\opt) = 0$，得
+  \[
+    f\bigl(x^{(0)}\bigr) \ge f(x) \ge f(x\opt) + \frac{m}{2}\norm{x - x\opt}_2^2 \implies \norm{x - x\opt}_2 \le \sqrt{\frac{2}{m}\bigl(f(x^{(0)}) - p\opt\bigr)},
+  \]
+  这说明 $S$ 包含在以 $x\opt$ 为球心的有限半径欧氏球内，故 $S$ 有界。
+\end{itemize}
+\end{proof}
+
+\begin{intuition}[关于强凸性推论的两点注记]
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{梯度范数充当次优性证明}：不等式~\eqref{eq:ch11-pl}（现代优化文献中常称为 \textbf{Polyak--Lojasiewicz（PL）不等式}）意义重大——它表明只要某点的梯度足够小，该函数值就必然足够接近全局最优值 $p\opt$。即便不知道 $p\opt$，若已知 $m$ 的下界估计，即可直接以 $\norm{\nabla f(x)}_2 \le \sqrt{2m\epsilon}$ 作为 $\epsilon$-次优性的严格判据。
+  \item \textbf{更紧的距离上界}：在式~\eqref{eq:ch11-dist-bound} 的推导中，若同时利用 $\nabla f(x\opt) = 0$ 与二次下界相加，可进一步得到更紧的估计 $\norm{x - x\opt}_2 \le \frac{1}{m}\norm{\nabla f(x)}_2$ 以及 $\norm{x - x\opt}_2 \le \sqrt{\frac{2}{m}(f(x) - p\opt)}$。教材与课件中给出的 $\frac{2}{m}\norm{\nabla f(x)}_2$ 无需使用 $\nabla f(x\opt) = 0$，推导更为直接，足以建立唯一性与收敛性。
+\end{enumerate}
+\end{intuition}
+
+% =====================================================================
+\section{光滑性与条件数}\label{sec:ch11-smoothness}
+% =====================================================================
+
+强凸性给出了海森矩阵特征值的\textbf{下界} $m > 0$，保证了下水平集 $S$ 有界。结合 $S$ 封闭的假设，可知 $S$ 是 $\Rn$ 中的紧集。由于 $f$ 二阶连续可微，海森矩阵的最大特征值 $\lambda_{\max}(\nabla^2 f(x))$ 是关于 $x$ 的连续函数，因此在紧集 $S$ 上必然达到有限的最大值！这就自然引出了与强凸性对偶的另一大核心概念——\textbf{光滑性（smoothness）}。
+
+\begin{definition}[光滑性（Smoothness）]\label{def:ch11-smooth}
+设 $f : \Rn \to \R$ 在集合 $S$ 上二阶连续可微。若存在常数 $M > 0$，使得对所有 $x \in S$ 均有
+\begin{equation}\label{eq:ch11-smooth-def}
+  \nabla^2 f(x) \preceq M I,
+\end{equation}
+则称函数 $f$ 在集合 $S$ 上是\textbf{$M$-光滑的（$M$-smooth）}。
+\end{definition}
+
+矩阵不等式 $\nabla^2 f(x) \preceq M I$ 意味着海森矩阵的最大特征值处处不超过 $M$，函数在任何方向上的弯曲速率都不会超过曲率为 $M$ 的二次抛物面（等价于梯度 $\nabla f$ 在 $S$ 上是 $M$-Lipschitz 连续的，即 $\norm{\nabla f(y) - \nabla f(x)}_2 \le M\norm{y - x}_2$）。
+
+与强凸性完全对称，光滑性给出目标函数的\textbf{二次上界}与\textbf{梯度范数上界}。
+
+\begin{theorem}[光滑性的两大核心性质]\label{thm:ch11-smooth-conseq}
+设凸函数 $f \in C^2$ 在下水平集 $S$ 上满足光滑性条件 $\nabla^2 f(x) \preceq M I$（$M > 0$），则以下结论成立：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{二次上界（Quadratic Upper Bound）}：对任意 $x, y \in S$，有
+  \begin{equation}\label{eq:ch11-smooth-quad}
+    f(y) \le f(x) + \nabla f(x)\T (y - x) + \frac{M}{2}\norm{y - x}_2^2.
+  \end{equation}
+  \item \textbf{梯度的上界（或次优间隙的下界）}：对任意 $x \in S$，有
+  \begin{equation}\label{eq:ch11-grad-upper}
+    \frac{1}{2M}\norm{\nabla f(x)}_2^2 \le f(x) - p\opt.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{证明 (1)（二次上界）}：对任意 $x, y \in S$，由 $S$ 的凸性与二阶泰勒展开，存在 $z \in [x, y] \subseteq S$ 使得
+\begin{align*}
+  f(y) &= f(x) + \nabla f(x)\T (y - x) + \frac{1}{2}(y - x)\T \nabla^2 f(z)(y - x) \\
+       &\le f(x) + \nabla f(x)\T (y - x) + \frac{M}{2}\norm{y - x}_2^2.
+\end{align*}
+
+\textbf{证明 (2)（梯度的上界）}：固定 $x \in S$，考察式~\eqref{eq:ch11-smooth-quad} 右端的二次函数
+\[
+  q_M(y) = f(x) + \nabla f(x)\T (y - x) + \frac{M}{2}\norm{y - x}_2^2.
+\]
+对 $q_M(y)$ 关于 $y$ 求极小，令 $\nabla_y q_M(y) = \nabla f(x) + M(y - x) = 0$，得唯一极小值点
+\[
+  \tilde{y} = x - \frac{1}{M}\nabla f(x),
+\]
+对应的最小值为
+\[
+  q_M(\tilde{y}) = f(x) + \nabla f(x)\T (\tilde{y} - x) + \frac{M}{2}\norm{\tilde{y} - x}_2^2 = f(x) - \frac{1}{2M}\norm{\nabla f(x)}_2^2.
+\]
+对式~\eqref{eq:ch11-smooth-quad} 两端关于 $y$ 取极小（严谨而言，沿着线段 $y(t) = x - t\nabla f(x)$ 从 $t = 0$ 增大到 $t = 1/M$，二次上界保持不大于 $f(x) \le f(x^{(0)})$，可确保 $\tilde{y} \in S$），立得
+\[
+  p\opt = \min_{y} f(y) \le f(\tilde{y}) \le q_M(\tilde{y}) = f(x) - \frac{1}{2M}\norm{\nabla f(x)}_2^2.
+\]
+移项即证得 $\frac{1}{2M}\norm{\nabla f(x)}_2^2 \le f(x) - p\opt$。
+\end{proof}
+
+将强凸性的二次下界~\eqref{eq:ch11-sc-quad} 与光滑性的二次上界~\eqref{eq:ch11-smooth-quad} 放在一起，我们得到极为优美的\textbf{双边夹逼关系}：对任意 $x, y \in S$，
+\begin{equation}\label{eq:ch11-quad-sandwich}
+  f(x) + \nabla f(x)\T(y - x) + \frac{m}{2}\norm{y - x}_2^2
+  \;\le\; f(y) \;\le\;
+  f(x) + \nabla f(x)\T(y - x) + \frac{M}{2}\norm{y - x}_2^2,
+\end{equation}
+相应地，目标函数的次优间隙 $f(x) - p\opt$ 也被梯度范数的平方双向夹逼：
+\begin{equation}\label{eq:ch11-pl-sandwich}
+  \frac{1}{2M}\norm{\nabla f(x)}_2^2 \;\le\; f(x) - p\opt \;\le\; \frac{1}{2m}\norm{\nabla f(x)}_2^2.
+\end{equation}
+图~\ref{fig:ch11-sandwich} 直观展示了强凸二次下界抛物线与光滑二次上界抛物线在切点 $x$ 处对目标函数 $f(y)$ 的双向夹逼几何图像。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=10.2cm, height=6.4cm,
+      axis lines=middle,
+      xlabel={$y$}, ylabel={},
+      xlabel style={at={(ticklabel* cs:1.01)}, anchor=west, font=\small},
+      xmin=-1.35, xmax=2.35,
+      ymin=-1.9, ymax=4.7,
+      xtick={0, 1},
+      xticklabels={$0$, $x$},
+      ytick=\empty,
+      samples=120,
+      domain=-1.2:2.15,
+      legend pos=north west,
+      legend style={font=\footnotesize, fill=white, fill opacity=0.92, draw=RuleGray, rounded corners=2pt, cells={anchor=west}},
+      clip=true,
+    ]
+      % 函数 f(y) = 0.8 y^2 + 0.04 y^3，在 x=1 处 f(1)=0.84, f'(1)=1.72, f''(y)=1.6+0.24y in [1.24,2.20]
+      % 取 m=0.6 (m/2=0.3), M=3.2 (M/2=1.6)
+      \addplot[very thick, color=Crimson, domain=-0.65:2.05] {0.84 + 1.72*(x-1) + 1.6*(x-1)^2};
+      \addlegendentry{光滑二次上界 $q_M(y)$（曲率 $M$）}
+
+      \addplot[very thick, color=Navy, domain=-1.2:2.1] {0.8*x^2 + 0.04*x^3};
+      \addlegendentry{目标函数 $f(y)$}
+
+      \addplot[very thick, color=Teal, domain=-1.2:2.15] {0.84 + 1.72*(x-1) + 0.3*(x-1)^2};
+      \addlegendentry{强凸二次下界 $q_m(y)$（曲率 $m$）}
+
+      \addplot[thick, dashed, color=Amber, domain=-0.95:2.15] {0.84 + 1.72*(x-1)};
+      \addlegendentry{一阶切线 $f(x) + f'(x)(y-x)$}
+
+      % 切点 (1, 0.84)
+      \draw[dotted, thick, color=Slate!70] (axis cs:1, 0) -- (axis cs:1, 0.84);
+      \fill[Navy] (axis cs:1, 0.84) circle (2.6pt);
+      \node[anchor=north west, font=\footnotesize, color=Navy] at (axis cs:1.03, 0.84) {$(x, f(x))$};
+
+      % 标注二次上界最小值点 \tilde{y}_M = 1 - 1.72/3.2 = 0.4625, q_M = 0.84 - 1.72^2/6.4 = 0.37775
+      \fill[Crimson] (axis cs:0.4625, 0.3778) circle (2pt);
+      \draw[->, thin, color=Crimson] (axis cs:0.05, 1.35) -- (axis cs:0.44, 0.43);
+      \node[anchor=south, font=\scriptsize, color=Crimson, align=center] at (axis cs:-0.05, 1.35) {$q_M$ 极小点\\$\tilde{y}=x-\frac{1}{M}\nabla f(x)$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{强凸性与光滑性的二次夹逼几何示意：在任意点 $x$ 处，目标函数 $f(y)$ 位于一阶切线上方，并被强凸二次下界 $q_m(y)$ 与光滑二次上界 $q_M(y)$ 紧密夹在中间。}
+  \label{fig:ch11-sandwich}
+\end{figure}
+
+\subsection{条件数及其几何意义}
+
+设 $A \in \Snpp$ 为对称正定矩阵，回忆线性代数中矩阵的\textbf{条件数（condition number）}定义为最大特征值与最小特征值之比：
+\[
+  \operatorname{cond}(A) = \frac{\lambda_{\max}(A)}{\lambda_{\min}(A)}.
+\]
+当目标函数 $f$ 在初始下水平集 $S$ 上同时满足强凸性与光滑性，即
+\begin{equation}\label{eq:ch11-sc-smooth}
+  m I \preceq \nabla^2 f(x) \preceq M I, \qquad \forall x \in S,
+\end{equation}
+我们定义函数 $f$ 的条件数如下。
+
+\begin{definition}[函数的条件数（Condition Number of $f$）]\label{def:ch11-cond}
+若 $f \in C^2$ 在 $S$ 上满足 $m I \preceq \nabla^2 f(x) \preceq M I$（$0 < m \le M$），则称比值
+\begin{equation}\label{eq:ch11-kappa}
+  \kappa = \frac{M}{m}
+\end{equation}
+为函数 $f$（在 $S$ 上）的\textbf{条件数（condition number）}。显然，对任意 $x \in S$，均有
+\[
+  \kappa = \frac{M}{m} \ge \frac{\lambda_{\max}(\nabla^2 f(x))}{\lambda_{\min}(\nabla^2 f(x))} = \operatorname{cond}\bigl(\nabla^2 f(x)\bigr) \ge 1.
+\]
+\end{definition}
+
+条件数 $\kappa = M/m$ 深刻刻画了目标函数下水平集的几何形状（扁平程度或离心率），并对一阶优化算法的效率具有决定性影响：
+\begin{itemize}
+  \item 以二次函数 $f(x) = \frac{1}{2}(x - x\opt)\T P (x - x\opt)$（$P \succ 0$）为例，其下水平集 $S_c = \set{x \given f(x) \le c}$ 是以 $x\opt$ 为中心的椭球，最长半轴与最短半轴长度之比为 $\sqrt{\lambda_{\max}(P)/\lambda_{\min}(P)} = \sqrt{\kappa}$（椭球的条件数——最大宽度与最小宽度之比的平方——恰好等于 $\kappa$）。
+  \item 当 $\kappa \approx 1$ 时（称为\textbf{良态的，well-conditioned}），等值线近似为同心圆，各方向曲率均衡，任意点处的负梯度 $-\nabla f(x)$ 几乎直接指向最优点 $x\opt$。
+  \item 当 $\kappa \gg 1$ 时（称为\textbf{病态的，ill-conditioned}），等值线被强烈拉长为狭长“峡谷”状椭圆，曲率在陡峭方向与平缓方向之间悬殊巨大；此时负梯度 $-\nabla f(x)$ 主要指向狭窄的谷壁而非遥远的谷底 $x\opt$，极易导致一阶算法产生剧烈的锯齿形振荡（第 12 章将对此进行定量证明）。
+\end{itemize}
+
+图~\ref{fig:ch11-cond} 对比了良态问题（$\kappa \approx 1$）与病态问题（$\kappa \gg 1$）的等值线几何形态与负梯度方向。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    % 左图：良态（近圆形等值线，kappa ~ 1）
+    \begin{scope}[shift={(-4.3, 0)}]
+      \draw[axis style] (-2.7, 0) -- (2.9, 0) node[right, font=\small] {$x_1$};
+      \draw[axis style] (0, -2.5) -- (0, 2.7) node[above, font=\small] {$x_2$};
+      \foreach \r in {0.6, 1.15, 1.7, 2.25} {
+        \draw[thick, color=Navy!65] (0,0) ellipse ({\r} and {0.92*\r});
+      }
+      \fill[Crimson] (0, 0) circle (2.2pt) node[below left, font=\footnotesize, color=Crimson] {$x\opt$};
+
+      % 选一点 x = (1.65, 1.15)
+      \coordinate (P1) at (1.58, 1.12);
+      \fill[Navy] (P1) circle (2.2pt) node[above right, font=\footnotesize, color=Navy] {$x$};
+      % 指向 x* 的虚线
+      \draw[dashed, color=Slate!70] (P1) -- (0, 0);
+      % 负梯度近似直接指向原点（对于 x1^2 + 1.18 x2^2, -grad = (-1.58, -1.32)）
+      \draw[->, very thick, color=Teal] (P1) -- ++(-0.85, -0.71) node[below right, font=\footnotesize, color=Teal] {$-\nabla f(x)$};
+
+      \node[font=\small\sffamily\bfseries, color=Navy] at (0, -2.95) {(a) 良态问题（$\kappa \approx 1$）};
+      \node[font=\footnotesize, color=Slate] at (0, -3.45) {等值线近圆形，负梯度几乎直指 $x\opt$};
+    \end{scope}
+
+    % 右图：病态（狭长椭圆等值线，kappa >> 1）
+    \begin{scope}[shift={(4.3, 0)}]
+      \draw[axis style] (-3.1, 0) -- (3.3, 0) node[right, font=\small] {$x_1$};
+      \draw[axis style] (0, -2.5) -- (0, 2.7) node[above, font=\small] {$x_2$};
+      \foreach \r in {0.8, 1.5, 2.2, 2.9} {
+        \draw[thick, color=Navy!65] (0,0) ellipse ({\r} and {0.28*\r});
+      }
+      \fill[Crimson] (0, 0) circle (2.2pt) node[below left, font=\footnotesize, color=Crimson] {$x\opt$};
+
+      % 选一点在最外层椭圆上：(2.15, 0.54)
+      \coordinate (P2) at (2.15, 0.54);
+      \fill[Navy] (P2) circle (2.2pt) node[above right, font=\footnotesize, color=Navy] {$x$};
+      \draw[dashed, color=Slate!70] (P2) -- (0, 0);
+      % 病态椭圆 x1^2 + 12.7 x2^2，法向几乎垂直向下
+      \draw[->, very thick, color=Crimson] (P2) -- ++(-0.22, -1.25) node[right, font=\footnotesize, color=Crimson] {$-\nabla f(x)$};
+
+      % 标注半轴比
+      \draw[<->, thin, color=Amber] (0, -1.15) -- (2.9, -1.15) node[midway, below, font=\scriptsize, color=Amber] {长半轴 $\propto 1/\sqrt{m}$};
+      \draw[<->, thin, color=Amber] (-3.15, 0) -- (-3.15, 0.81);
+      \node[anchor=east, font=\scriptsize, color=Amber, align=right] at (-3.18, 0.45) {短半轴\\$\propto 1/\sqrt{M}$};
+
+      \node[font=\small\sffamily\bfseries, color=Navy] at (0, -2.95) {(b) 病态问题（$\kappa = M/m \gg 1$）};
+      \node[font=\footnotesize, color=Slate] at (0, -3.45) {等值线狭长，负梯度近乎垂直于指向 $x\opt$ 的方向};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{条件数 $\kappa = M/m$ 对等值线几何形态与负梯度方向的影响：半轴比约为 $\sqrt{\kappa}$。}
+  \label{fig:ch11-cond}
+\end{figure}
+
+\begin{intuition}[关于参数 $m$ 与 $M$ 的实践讨论]
+在实际工程与机器学习问题中，必须清醒认识强凸系数 $m$ 与光滑系数 $M$ 的角色：
+\begin{itemize}
+  \item \textbf{通常未知}：除极少数显式二次函数或人为添加强凸正则项（如岭回归 $\frac{\lambda}{2}\norm{x}_2^2$）的情形外，$m$ 与 $M$ 的精确数值往往难以事先得知。
+  \item \textbf{重要的理论价值}：即便不知道其具体数值，$m$ 与 $M$ 的存在性依然能够保证算法收敛，并清晰揭示收敛速率如何依赖于条件数 $\kappa = M/m$，从而指导我们判断何时需要预处理（preconditioning）或改用二阶方法。
+  \item \textbf{实践应对策略}：在实际计算中，通常采取两种思路——其一是通过局部信息或问题结构估计 $m, M$ 的值；其二是设计\textbf{无需参数（parameter-free）}的自适应算法（例如本章第~\ref{sec:ch11-linesearch} 节的回溯线搜索，它完全不需要知道 $m$ 和 $M$ 即可保证收敛）。
+\end{itemize}
+\end{intuition}
+
+% =====================================================================
+\section{一般下降方法}\label{sec:ch11-descent}
+% =====================================================================
+
+现在我们转入算法设计。求解无约束优化问题 $\min f(x)$ 的绝大多数迭代方法都采取如下形式生成极小化序列：
+\begin{equation}\label{eq:ch11-iter}
+  x^{(k+1)} = x^{(k)} + t^{(k)} \Delta x^{(k)}, \qquad k = 0, 1, 2, \dots
+\end{equation}
+其中：
+\begin{itemize}
+  \item $k$ 表示迭代步数（iteration number）；
+  \item $x^{(k)} \in \dom f$ 为第 $k$ 步的迭代输出点；
+  \item $\Delta x^{(k)} \in \Rn$ 称为\textbf{步进方向}或\textbf{搜索方向（step / search direction）}；
+  \item 标量 $t^{(k)} \ge 0$ 称为\textbf{步长（step size / step length）}。
+\end{itemize}
+在书写单步算法逻辑时，常略去上标，简记为 $x := x + t\Delta x$。
+
+\subsection{下降方法与下降方向}
+
+若一个迭代算法保证每一步都严格降低目标函数值，即只要 $x^{(k)}$ 尚未达到最优解就有
+\begin{equation}\label{eq:ch11-descent-cond}
+  f\bigl(x^{(k+1)}\bigr) < f\bigl(x^{(k)}\bigr),
+\end{equation}
+则称该算法为\textbf{下降方法（descent method）}。由数学归纳法立知，下降方法生成的全体迭代点均满足 $f(x^{(k)}) \le f(x^{(0)})$，从而自动停留在初始下水平集内：
+\[
+  x^{(k)} \in S = \set{x \in \dom f \given f(x) \le f\bigl(x^{(0)}\bigr)}, \qquad \forall k \ge 0.
+\]
+
+对于凸函数 $f$，并非任意方向都能实现函数值下降。下面的命题给出了搜索方向必须满足的充要几何条件。
+
+\begin{proposition}[下降方向的充要条件]\label{prop:ch11-descent-dir}
+设 $f$ 在开集 $\dom f$ 上凸且可微，$x \in \dom f$ 不是最优解（即 $\nabla f(x) \neq 0$）。若存在步长 $t > 0$ 使得 $f(x + t\Delta x) < f(x)$，则搜索方向 $\Delta x$ 必须满足
+\begin{equation}\label{eq:ch11-descent-dir}
+  \nabla f(x)\T \Delta x < 0.
+\end{equation}
+反之，任意满足 $\nabla f(x)\T \Delta x < 0$ 的向量 $\Delta x$ 均存在足够小的 $t > 0$ 使得 $f(x + t\Delta x) < f(x)$。我们称满足式~\eqref{eq:ch11-descent-dir} 的方向 $\Delta x$ 为 $f$ 在点 $x$ 处的\textbf{下降方向（descent direction）}。
+\end{proposition}
+
+\begin{proof}
+（必要性）采用反证法。假设 $\nabla f(x^{(k)})\T \Delta x^{(k)} \ge 0$。由于步长 $t^{(k)} \ge 0$ 且 $x^{(k+1)} - x^{(k)} = t^{(k)} \Delta x^{(k)}$，必有
+\[
+  \nabla f\bigl(x^{(k)}\bigr)\T \bigl(x^{(k+1)} - x^{(k)}\bigr) = t^{(k)} \nabla f\bigl(x^{(k)}\bigr)\T \Delta x^{(k)} \ge 0.
+\]
+结合凸函数的一阶条件 $f(x^{(k+1)}) \ge f(x^{(k)}) + \nabla f(x^{(k)})\T (x^{(k+1)} - x^{(k)})$，立刻推得
+\[
+  f\bigl(x^{(k+1)}\bigr) \ge f\bigl(x^{(k)}\bigr),
+\]
+这与严格下降要求 $f(x^{(k+1)}) < f(x^{(k)})$ 矛盾！因此必有 $\nabla f(x^{(k)})\T \Delta x^{(k)} < 0$。
+
+（充分性）若 $\nabla f(x)\T \Delta x < 0$，由于 $\dom f$ 为开集，对充分小的 $t > 0$ 有 $x + t\Delta x \in \dom f$，且由一阶泰勒展开得
+\[
+  f(x + t\Delta x) = f(x) + t\,\nabla f(x)\T \Delta x + o(t) = f(x) + t\Bigl(\nabla f(x)\T \Delta x + \frac{o(t)}{t}\Bigr).
+\]
+当 $t \to 0^+$ 时 $o(t)/t \to 0$，故对充分小的 $t > 0$ 括号内严格为负，从而 $f(x + t\Delta x) < f(x)$。
+\end{proof}
+
+从几何角度看，条件 $\nabla f(x)\T \Delta x < 0$ 等价于 $(-\nabla f(x))\T \Delta x > 0$，即\textbf{搜索方向 $\Delta x$ 与负梯度 $-\nabla f(x)$ 之间必须成锐角}。如图~\ref{fig:ch11-descent-dir} 所示，梯度 $\nabla f(x)$ 垂直于过 $x$ 点的等值面并指向函数值增大的外侧，过 $x$ 点的等值面切超平面将空间一分为二，所有下降方向恰好构成朝向负梯度一侧的开半空间 $\set{\Delta x \given \nabla f(x)\T \Delta x < 0}$。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.05]
+    % 等值线（以 (0,0) 为最优点）
+    \foreach \r/\op in {0.65/80, 1.3/65, 1.95/50, 2.65/40} {
+      \draw[thick, color=Navy!\op] (0,0) ellipse ({\r*1.35} and {\r*0.78});
+    }
+    \fill[Crimson] (0,0) circle (2.2pt) node[below left, font=\small, color=Crimson] {$x\opt$};
+
+    % 点 x 在第三个椭圆上：theta = 38 deg => (1.95*1.35*cos 38, 1.95*0.78*sin 38) = (2.075, 0.936)
+    % 法向（梯度方向）：(x1/(1.35^2), x2/(0.78^2)) = (1.139, 1.539) => 单位化 (0.595, 0.804)
+    % 切向：(-0.804, 0.595)
+    \coordinate (X) at (2.075, 0.936);
+
+    % 下降方向开半空间（在切线靠近原点一侧涂淡青色）
+    \begin{scope}
+      \clip (-1.5, -1.6) rectangle (4.6, 2.9);
+      \fill[Teal!12, opacity=0.7]
+        ($(X) + 3.8*(-0.804, 0.595)$) --
+        ($(X) + 3.8*(0.804, -0.595)$) --
+        ($(X) + 3.8*(0.804, -0.595) + 4.0*(-0.595, -0.804)$) --
+        ($(X) + 3.8*(-0.804, 0.595) + 4.0*(-0.595, -0.804)$) -- cycle;
+    \end{scope}
+
+    % 过 X 的切线（法向 (0.595, 0.804)）
+    \draw[thick, dashed, color=Slate]
+      ($(X) + 2.3*(-0.804, 0.595)$) -- ($(X) + 2.1*(0.804, -0.595)$);
+    \node[anchor=west, font=\scriptsize, color=Slate] at ($(X) + 1.55*(0.804, -0.595) + (0.05, 0.1)$) {切超平面 $\nabla f(x)\T \Delta x = 0$};
+
+    % 梯度向量
+    \draw[->, very thick, color=Crimson] (X) -- ++(0.95, 1.28) node[right, font=\small, color=Crimson] {$\nabla f(x)$};
+    % 负梯度向量
+    \draw[->, very thick, color=Navy] (X) -- ++(-0.95, -1.28) node[below right, font=\small, color=Navy] {$-\nabla f(x)$};
+    % 一般下降方向（与负梯度成锐角）
+    \draw[->, very thick, color=Teal] (X) -- ++(-1.45, -0.42) node[above left, font=\small, color=Teal] {$\Delta x$};
+
+    % 标注锐角 theta
+    \draw[thick, color=Amber] ($(X) + (-0.30, -0.40)$) arc[start angle=233.5, end angle=196.2, radius=0.50];
+    \node[font=\scriptsize, color=Amber] at ($(X) + (-0.58, -0.45)$) {$\theta < 90^\circ$};
+
+    % 半空间标注
+    \node[font=\footnotesize, color=Teal!90!black, fill=white, fill opacity=0.8, text opacity=1, inner sep=2pt, rounded corners=2pt]
+      at (-1.2, 1.95) {下降方向开半空间：$\nabla f(x)\T \Delta x < 0$};
+
+    \fill[Navy] (X) circle (2.5pt) node[right, xshift=3pt, yshift=3pt, font=\small, color=Navy] {$x$};
+  \end{tikzpicture}
+  \caption{下降方向的几何刻画：梯度 $\nabla f(x)$ 垂直于过 $x$ 点的等值面，所有满足 $\nabla f(x)\T \Delta x < 0$（与 $-\nabla f(x)$ 成锐角）的向量构成图中的阴影开半空间。}
+  \label{fig:ch11-descent-dir}
+\end{figure}
+
+\subsection{一般下降方法框架}
+
+综上所述，任何下降方法都可以抽象为算法~\ref{alg:ch11-general-descent} 所示的通用迭代框架：每一步包含“选定下降方向 $\Delta x$”“沿射线确定步长 $t$（线搜索）”与“状态更新”三个环节。
+
+\begin{algorithm}[htbp]
+  \caption{一般下降方法（General Descent Method）}
+  \label{alg:ch11-general-descent}
+  \KwIn{目标函数 $f$，初始点 $x \in \dom f$，停机容差 $\eta > 0$}
+  \KwOut{近似最优解 $x$}
+  \Repeat{满足停机准则（例如 $\norm{\nabla f(x)}_2 \le \eta$）}{
+    \textbf{确定下降方向}：选取满足 $\nabla f(x)\T \Delta x < 0$ 的方向 $\Delta x$\;
+    \textbf{线搜索（Line Search）}：沿射线 $\set{x + t\Delta x \given t \in \Rp}$ 选择步长 $t \ge 0$\;
+    \textbf{更新迭代点}：$x := x + t\Delta x$\;
+  }
+  \KwReturn{$x$}\;
+\end{algorithm}
+
+关于算法~\ref{alg:ch11-general-descent} 的停机准则，实践中最常采用梯度范数判据
+\[
+  \norm{\nabla f(x)}_2 \le \eta,
+\]
+其中 $\eta > 0$ 为预设的极小正数。其理论依据正是强凸性的次优性不等式~\eqref{eq:ch11-pl}：若 $f$ 为 $m$-强凸函数，则当 $\norm{\nabla f(x)}_2 \le \eta$ 时，能够自动保证 $f(x) - p\opt \le \frac{\eta^2}{2m}$。
+
+不同的下降方向 $\Delta x$ 对应不同的优化算法（如最速下降法/梯度下降法取 $\Delta x = -\nabla f(x)$，牛顿法取 $\Delta x = -(\nabla^2 f(x))^{-1}\nabla f(x)$）；而在给定方向 $\Delta x$ 后，如何在射线 $\set{x + t\Delta x \given t \ge 0}$ 上确定步长 $t$，则属于\textbf{线搜索（line search）}的核心任务。
+
+% =====================================================================
+\section{线搜索策略：精确线搜索与回溯线搜索}\label{sec:ch11-linesearch}
+% =====================================================================
+
+线搜索的本质是在给定当前点 $x \in \dom f$ 与下降方向 $\Delta x$ 后，考察一元凸函数 $g(s) = f(x + s\Delta x)$（$s \ge 0$），并选取一个合适的正步长 $t > 0$ 以降低目标函数值。下面介绍两类最经典的线搜索策略。
+
+\subsection{精确线搜索（Exact Line Search）}
+
+\textbf{精确线搜索}直接在射线上求一元函数的全局极小值：
+\begin{equation}\label{eq:ch11-exact-ls}
+  t = \argmin_{s \ge 0}\; f(x + s\Delta x).
+\end{equation}
+求解一元凸优化问题 $\min_{s \ge 0} f(x + s\Delta x)$ 的计算开销远低于原高维问题（例如可采用二分法、黄金分割法或一维牛顿法快速求精）；在某些特殊问题中，精确步长甚至具有显式闭式解。
+
+\begin{example}[凸二次函数的精确线搜索闭式步长]\label{ex:ch11-quad-exact-ls}
+设 $f(x) = \frac{1}{2}x\T P x + q\T x + r$（$P \succ 0$），给定当前点 $x$ 与下降方向 $\Delta x$（满足 $\nabla f(x)\T \Delta x = (Px + q)\T \Delta x < 0$）。展开一元二次函数：
+\[
+  g(s) = f(x + s\Delta x) = f(x) + s\,(Px + q)\T \Delta x + \frac{s^2}{2}\Delta x\T P \Delta x.
+\]
+由于 $P \succ 0$ 且 $\Delta x \neq 0$，二次项系数 $\Delta x\T P \Delta x > 0$。令 $g'(s) = 0$，立即解得唯一的正精确步长：
+\[
+  t_{\text{exact}} = -\frac{(Px + q)\T \Delta x}{\Delta x\T P \Delta x} = -\frac{\nabla f(x)\T \Delta x}{\Delta x\T P \Delta x} > 0.
+\]
+\end{example}
+
+尽管精确线搜索在每一步都能沿当前射线获得最大可能的函数值下降，但对一般非线性函数而言，反复调用一维优化求解器会带来不可忽视的函数求值代价；更重要的是，第 12 章的理论与实验将表明，精确线搜索相比于非精确线搜索往往并不能显著减少总迭代次数。因此，工程实践中更广泛采用的是\textbf{非精确线搜索（inexact line search）}——只要求沿射线使 $f$ 获得“充分下降（enough decrease）”即可。
+
+\subsection{回溯线搜索（Backtracking Line Search）}
+
+\textbf{回溯线搜索（backtracking line search）}是最简洁、高效且广为使用的非精确线搜索方法。它依赖于两个用户预设的超参数：
+\[
+  \alpha \in (0, 0.5), \qquad \beta \in (0, 1).
+\]
+其核心思想是：先大胆尝试单位步长 $t = 1$；只要当前步长无法满足充分下降条件（又称 \textbf{Armijo 条件}）
+\begin{equation}\label{eq:ch11-armijo}
+  f(x + t\Delta x) \le f(x) + \alpha t\,\nabla f(x)\T \Delta x,
+\end{equation}
+就将步长按比例 $\beta$ 不断回溯缩减（$t := \beta t$），直至条件~\eqref{eq:ch11-armijo} 首次成立为止。完整过程见算法~\ref{alg:ch11-backtracking}。
+
+\begin{algorithm}[htbp]
+  \caption{回溯线搜索（Backtracking Line Search）}
+  \label{alg:ch11-backtracking}
+  \KwIn{当前点 $x \in \dom f$，下降方向 $\Delta x$（满足 $\nabla f(x)\T \Delta x < 0$），参数 $\alpha \in (0, 0.5)$，$\beta \in (0, 1)$}
+  \KwOut{满足充分下降条件的步长 $t > 0$}
+  \KwInit{$t := 1$}
+  \tcp{当 $\dom f \neq \Rn$ 时，先确保试探点落入定义域}
+  \While{$x + t\Delta x \notin \dom f$}{
+    $t := \beta t$\;
+  }
+  \tcp{检验 Armijo 充分下降条件}
+  \While{$f(x + t\Delta x) > f(x) + \alpha t\,\nabla f(x)\T \Delta x$}{
+    $t := \beta t$\;
+  }
+  \KwReturn{$t$}\;
+\end{algorithm}
+
+\subsubsection*{参数含义、有限终止性与步长下界}
+
+由于 $\Delta x$ 是下降方向，$\nabla f(x)\T \Delta x < 0$，一阶线性外推所预测的函数值下降量为 $-t\nabla f(x)\T \Delta x > 0$。退出条件~\eqref{eq:ch11-armijo} 可等价改写为
+\[
+  f(x) - f(x + t\Delta x) \ge \alpha \Bigl(-t\,\nabla f(x)\T \Delta x\Bigr),
+\]
+因此，参数 $\alpha \in (0, 0.5)$ 的直观含义是：\textbf{我们要求实际函数下降量至少达到线性外推预测下降量的 $\alpha$ 倍}。而 $\beta \in (0, 1)$ 则控制每次回溯时步长缩小的倍率。
+
+下面的定理严格保证回溯线搜索不会陷入死循环，且输出的步长不会被过度压小。
+
+\begin{theorem}[回溯线搜索的有限终止性与步长下界]\label{thm:ch11-bt-term}
+设 $f$ 在开集 $\dom f$ 上可微且凸，$x \in \dom f$，$\Delta x$ 为下降方向（$\nabla f(x)\T \Delta x < 0$），$\alpha \in (0, 0.5)$，$\beta \in (0, 1)$。则：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{有限步终止}：算法~\ref{alg:ch11-backtracking} 必在有限步内终止。
+  \item \textbf{步长下界}：设一元函数 $g(t) = f(x + t\Delta x)$ 与直线 $l_\alpha(t) = f(x) + \alpha t\,\nabla f(x)\T \Delta x$ 的唯一正交点为 $t_0 > 0$（即退出不等式~\eqref{eq:ch11-armijo} 对所有 $t \in (0, t_0]$ 成立；若无正交点则记 $t_0 = +\infty$）。则回溯线搜索终止时返回的步长 $t$ 满足
+  \begin{equation}\label{eq:ch11-bt-bound}
+    t = 1 \quad \text{或} \quad t \in (\beta t_0,\; t_0],
+  \end{equation}
+  从而统一满足下界估计
+  \begin{equation}\label{eq:ch11-bt-min}
+    t \ge \min\set{1,\; \beta t_0}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{证明 (1)}：因为 $\dom f$ 为开集且 $x \in \dom f$，当 $t > 0$ 充分小时必有 $x + t\Delta x \in \dom f$，故第一个 \textbf{while} 循环在有限步内退出。进一步，由一阶泰勒近似，当 $t \to 0^+$ 时有
+\[
+  f(x + t\Delta x) = f(x) + t\,\nabla f(x)\T \Delta x + o(t).
+\]
+由于 $\nabla f(x)\T \Delta x < 0$ 且 $0 < \alpha < 0.5 < 1$，有
+\[
+  t\,\nabla f(x)\T \Delta x < \alpha t\,\nabla f(x)\T \Delta x,
+\]
+两者之差 $(1 - \alpha) t \nabla f(x)\T \Delta x$ 与 $t$ 同阶且为负，必将在 $t$ 足够小时压倒高阶无穷小 $o(t)$。因而存在 $\delta > 0$，使得对所有 $t \in (0, \delta]$ 均有
+\[
+  f(x + t\Delta x) \approx f(x) + t\,\nabla f(x)\T \Delta x < f(x) + \alpha t\,\nabla f(x)\T \Delta x.
+\]
+由于 $\beta \in (0, 1)$，不断执行 $t := \beta t$ 会使 $t = \beta^j \to 0$（$j \to \infty$），故必在有限次缩减后落入 $(0, \delta]$ 并满足退出条件~\eqref{eq:ch11-armijo}。
+
+\textbf{证明 (2)}：由 $g(t) = f(x + t\Delta x)$ 的凸性，函数 $h(t) = g(t) - l_\alpha(t)$ 是关于 $t \ge 0$ 的凸函数，满足 $h(0) = 0$ 且 $h'(0) = (1 - \alpha)\nabla f(x)\T \Delta x < 0$。故 $h(t) \le 0$ 的正数解集必为区间 $(0, t_0]$（其中 $t_0 > 0$ 为 $h(t) = 0$ 的唯一正根，若不存在正根则 $t_0 = +\infty$）。
+
+考察算法终止时的步长 $t$：
+\begin{itemize}
+  \item 若初始步长 $t = 1$ 即满足条件（此时必有 $1 \le t_0$），则算法直接返回 $t = 1$；
+  \item 若算法至少执行了一次缩减 $t := \beta t$ 才终止，则最终步长 $t$ 满足退出条件（故 $t \le t_0$），但其前一步的试探步长 $t / \beta$ 必然不满足退出条件（故 $t / \beta > t_0$），由此立得 $t > \beta t_0$，即 $t \in (\beta t_0, t_0]$。
+\end{itemize}
+合并两种情形，恒有 $t \ge \min\set{1, \beta t_0}$。
+\end{proof}
+
+图~\ref{fig:ch11-backtracking} 清晰呈现了回溯线搜索的几何图景：随着 $t$ 从 $0$ 增大，曲线 $f(x + t\Delta x)$ 起初位于切线 $f(x) + t\nabla f(x)\T \Delta x$ 上方、但在斜率更平缓的 Armijo 直线 $f(x) + \alpha t\nabla f(x)\T \Delta x$ 下方；在交点 $t_0$ 左侧的整个区间 $(0, t_0]$ 内，回溯退出条件均成立。当 $t = 1 > t_0$ 被拒绝后，乘以 $\beta$ 回溯一步便恰好落入可接受区间 $(\beta t_0, t_0]$ 并顺利终止。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=10.5cm, height=6.4cm,
+      axis lines=left,
+      xlabel={$t$}, ylabel={},
+      xlabel style={at={(ticklabel* cs:1.01)}, anchor=west, font=\small},
+      xmin=-0.12, xmax=1.28,
+      ymin=0.55, ymax=2.45,
+      xtick={0, 0.42, 0.6, 0.7, 1.0},
+      xticklabels={$0$, $\beta t_0$, $t=\beta$, $t_0$, $1$},
+      xticklabel style={font=\footnotesize},
+      ytick=\empty,
+      samples=120,
+      clip=false,
+    ]
+      % g(t) = 2.0 - 2.4 t + 2.4 t^2, g'(0) = -2.4, alpha = 0.3 => l_alpha(t) = 2.0 - 0.72 t
+      % 交点 t0 = 0.7 (g(0.7) = 1.496); beta = 0.6 => beta*t0 = 0.42, t = beta = 0.6 (g(0.6)=1.424, l_alpha(0.6)=1.568)
+      % 阴影标注可接受区间 (0, t0] 上的曲线与直线间区域
+      \addplot[name path=curveG, very thick, color=Navy, domain=-0.08:1.15] {2.0 - 2.4*x + 2.4*x^2};
+      \addplot[name path=lineA, thick, dashed, color=Teal, domain=0:1.22] {2.0 - 0.72*x};
+      \addplot[Teal!14, opacity=0.7] fill between[of=curveG and lineA, soft clip={domain=0:0.7}];
+
+      % 切线 l1(t) = 2.0 - 2.4 t
+      \addplot[thick, dashed, color=Amber, domain=0:0.58] {2.0 - 2.4*x};
+
+      % 标注曲线与直线
+      \node[anchor=west, font=\footnotesize, color=Navy] at (axis cs:1.15, 2.38) {$f(x + t\Delta x)$};
+      \node[anchor=west, font=\footnotesize, color=Teal] at (axis cs:0.86, 1.12) {$f(x) + \alpha t\nabla f(x)\T\Delta x$};
+      \node[anchor=west, font=\footnotesize, color=Amber] at (axis cs:0.35, 0.72) {$f(x) + t\nabla f(x)\T\Delta x$};
+
+      % 垂直辅助虚线
+      \draw[dotted, thick, color=Slate!70] (axis cs:0.7, 0.55) -- (axis cs:0.7, 1.496);
+      \draw[dotted, thick, color=Slate!70] (axis cs:0.42, 0.55) -- (axis cs:0.42, 1.415);
+      \draw[dotted, thick, color=Forest!80] (axis cs:0.6, 0.55) -- (axis cs:0.6, 1.424);
+      \draw[dotted, thick, color=Crimson!70] (axis cs:1.0, 0.55) -- (axis cs:1.0, 2.0);
+
+      % 高亮 (beta t0, t0] 区间在横轴上
+      \draw[line width=2.4pt, color=Teal] (axis cs:0.42, 0.55) -- (axis cs:0.7, 0.55);
+
+      % 标记 t=1 被拒绝点
+      \fill[Crimson] (axis cs:1.0, 2.0) circle (2.6pt);
+      \node[anchor=south east, font=\scriptsize, color=Crimson, align=center] at (axis cs:0.99, 2.03) {$t=1$ 拒绝\\（高于 Armijo 线）};
+
+      % 标记 t=beta 被接受点
+      \fill[Forest] (axis cs:0.6, 1.424) circle (2.6pt);
+      \draw[->, thin, color=Forest] (axis cs:0.58, 1.05) -- (axis cs:0.6, 1.38);
+      \node[anchor=north, font=\scriptsize, color=Forest, align=center] at (axis cs:0.60, 1.04) {$t=\beta$ 接受\\落入 $(\beta t_0, t_0]$};
+
+      % 回溯箭头从 t=1 到 t=beta
+      \draw[->, thick, color=Crimson!80, bend right=28] (axis cs:0.98, 2.02) to node[above, font=\scriptsize, color=Crimson] {回溯 $t := \beta t$} (axis cs:0.62, 1.48);
+
+      % 交点 t0
+      \fill[Teal] (axis cs:0.7, 1.496) circle (2.3pt);
+
+      % 退出区域提示框
+      \node[draw=Teal!70, fill=TealLight, rounded corners=2pt, font=\scriptsize, align=left, inner sep=4pt]
+        at (axis cs:0.28, 2.24) {阴影区（$t \in (0, t_0]$）：\\满足 $f(x+t\Delta x) \le f(x)+\alpha t\nabla f(x)\T\Delta x$};
+      \draw[->, thin, color=Teal] (axis cs:0.28, 2.06) -- (axis cs:0.32, 1.62);
+    \end{axis}
+  \end{tikzpicture}
+  \caption{回溯线搜索的几何解释：退出不等式在区间 $(0, t_0]$ 上成立；算法从 $t = 1$ 出发按倍率 $\beta$ 缩减步长，最终必然停在 $t = 1$ 或区间 $(\beta t_0, t_0]$ 内，从而满足 $t \ge \min\set{1, \beta t_0}$。}
+  \label{fig:ch11-backtracking}
+\end{figure}
+
+\subsubsection*{实践实现细节与参数经验取值}
+
+在实际编写回溯线搜索代码时，还需注意两点（见算法~\ref{alg:ch11-backtracking}）：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{处理 $\dom f \neq \Rn$ 的情形}：例如对数障碍函数（例~\ref{ex:ch11-ac}），若直接用 $t = 1$ 计算 $f(x + t\Delta x)$，可能因 $x + t\Delta x \notin \dom f$ 而触发对数负数报错。标准的两阶段实现方法是：先不断令 $t := \beta t$ 直至 $x + t\Delta x \in \dom f$，随后再检验 Armijo 不等式 $f(x + t\Delta x) \le f(x) + \alpha t\nabla f(x)\T \Delta x$ 是否成立。
+  \item \textbf{经验参数范围}：实际应用中通常选取
+  \[
+    \alpha \in [0.01,\; 0.3], \qquad \beta \in [0.1,\; 0.8].
+  \]
+  若 $\alpha$ 过小，退出条件过于宽松，接受的下降量可能偏少；若 $\beta$ 接近 $1$（如 $\beta = 0.8$），搜索更精细、步长下界 $\beta t_0$ 更紧，但可能多消耗几次函数求值；若 $\beta$ 较小（如 $\beta = 0.1$），回溯次数极少但搜索较粗糙。一般而言，算法性能对 $\alpha, \beta$ 的具体取值并不十分敏感。
+\end{enumerate}
+
+% =====================================================================
+\section{本章小结}
+% =====================================================================
+
+\begin{chaptersummary}[第 11 章核心知识点与复习清单]
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{无约束凸优化与最优性条件}：对于二阶连续可微且可解的凸问题 $\min f(x)$，$x\opt$ 最优 $\iff \nabla f(x\opt) = 0$。迭代算法需给定 $x^{(0)} \in \dom f$ 且初始下水平集 $S = \set{x \in \dom f \given f(x) \le f(x^{(0)})}$ 封闭。
+  \item \textbf{四大典型实例}：
+  \begin{itemize}
+    \item 凸二次问题（$Px\opt + q = 0$，分 $P \succ 0$、$q \in \Range(P)$、$q \notin \Range(P)$ 无下界三类）；
+    \item 最小二乘问题（正规方程 $A\T A x\opt = A\T b$ 恒有解）；
+    \item 无约束几何规划（$\dom f = \Rn$，无解析解，初始点任选）；
+    \item 线性不等式解析中心（对数障碍函数，$\dom f = \set{x \given a_i\T x < b_i}$ 需严格可行初始点）。
+  \end{itemize}
+  \item \textbf{强凸性（$\nabla^2 f(x) \succeq m I$）三大推论}：
+  \begin{itemize}
+    \item 二次下界：$f(y) \ge f(x) + \nabla f(x)\T (y - x) + \frac{m}{2}\norm{y - x}_2^2$；
+    \item 次优性证明（PL 不等式）：$f(x) - p\opt \le \frac{1}{2m}\norm{\nabla f(x)}_2^2$（$\norm{\nabla f(x)}_2 \le \sqrt{2m\epsilon} \implies f(x) - p\opt \le \epsilon$）；
+    \item 距离上界与唯一性：$\norm{x\opt - x}_2 \le \frac{2}{m}\norm{\nabla f(x)}_2$，最优解唯一且 $S$ 有界。
+  \end{itemize}
+  \item \textbf{光滑性（$\nabla^2 f(x) \preceq M I$）与条件数}：
+  \begin{itemize}
+    \item 二次上界：$f(y) \le f(x) + \nabla f(x)\T (y - x) + \frac{M}{2}\norm{y - x}_2^2$；
+    \item 梯度上界：$\frac{1}{2M}\norm{\nabla f(x)}_2^2 \le f(x) - p\opt$；
+    \item 条件数 $\kappa = M/m \ge \operatorname{cond}(\nabla^2 f(x))$ 刻画下水平集的扁平程度，主导一阶算法的收敛速度。
+  \end{itemize}
+  \item \textbf{下降方法与线搜索}：
+  \begin{itemize}
+    \item 下降方向充要条件：$\nabla f(x)\T \Delta x < 0$（与负梯度成锐角）；
+    \item 精确线搜索：$t = \argmin_{s \ge 0} f(x + s\Delta x)$；
+    \item 回溯线搜索（$\alpha \in (0, 0.5), \beta \in (0, 1)$）：从 $t = 1$ 按 $t := \beta t$ 缩减直至 $f(x + t\Delta x) \le f(x) + \alpha t \nabla f(x)\T \Delta x$，有限步终止且满足 $t \ge \min\set{1, \beta t_0}$。
+  \end{itemize}
+\end{enumerate}
+\end{chaptersummary}

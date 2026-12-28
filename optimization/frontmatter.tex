@@ -1,0 +1,179 @@
+% =====================================================================
+%  frontmatter.tex —— 封面、前言与符号说明
+% =====================================================================
+
+% ---------- 精装学术封面 ----------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % 顶部深藏青色块
+  \fill[Navy] (current page.north west) rectangle ([yshift=-7.6cm]current page.north east);
+  % 左侧青蓝装饰竖条
+  \fill[Teal] (current page.north west) rectangle ([xshift=0.55cm]current page.south west);
+  % 细金色分隔线
+  \fill[Amber!85] ([xshift=0.55cm, yshift=-7.6cm]current page.north west) rectangle ([yshift=-7.75cm]current page.north east);
+
+  % 顶部几何凸优化装饰图案（右上角半透明等高线与支撑超平面）
+  \begin{scope}[shift={([xshift=-4.0cm, yshift=-3.8cm]current page.north east)}, opacity=0.20]
+    \draw[white, thick] (0,0) ellipse (2.6cm and 1.35cm);
+    \draw[white, thick] (0,0) ellipse (1.9cm and 0.98cm);
+    \draw[white, thick] (0,0) ellipse (1.2cm and 0.62cm);
+    \draw[white, thick] (0,0) ellipse (0.55cm and 0.28cm);
+    \fill[Amber!80] (0,0) circle (2.5pt);
+    \draw[Amber!80, very thick] (-2.8,-0.9) -- (1.8,-1.75);
+    \draw[white, thick, ->] (2.1,1.1) -- (1.25,0.45) -- (0.7,0.38) -- (0.32,0.12) -- (0.05,0.03);
+  \end{scope}
+
+  % 底部细线装饰
+  \draw[Navy!25, thick] ([xshift=2.2cm, yshift=3.2cm]current page.south west) -- ([xshift=-2.2cm, yshift=3.2cm]current page.south east);
+\end{tikzpicture}
+
+\vspace*{0.6cm}
+\begin{flushleft}
+  {\sffamily\fontsize{13}{16}\selectfont\color{TealLight!90}
+    南京大学人工智能学院 \quad 2026 年秋季学期课程精编复习课本}\\[0.45cm]
+  {\sffamily\bfseries\fontsize{34}{42}\selectfont\color{white}
+    最优化方法导论}\\[0.4cm]
+  {\sffamily\fontsize{14}{20}\selectfont\color{NavyLight!95}
+    \textit{Introduction to Optimization Methods} —— 讲义精编、图解推导与习题全解}
+\end{flushleft}
+
+\vspace*{2.7cm}
+
+% 中部精美凸优化概念几何封面插图
+\begin{center}
+\begin{tikzpicture}[scale=1.05]
+  % 左侧：光滑凸函数上境图与切线
+  \begin{scope}[xshift=-3.8cm]
+    \draw[axis style] (-2.2,0) -- (2.4,0) node[right, font=\small] {$x$};
+    \draw[axis style] (0,-0.4) -- (0,3.1) node[above, font=\small] {$f(x)$};
+    \fill[TealLight, opacity=0.85] plot[domain=-1.75:1.75, samples=50] (\x, {0.75*\x*\x + 0.4}) -- (1.75,2.9) -- (-1.75,2.9) -- cycle;
+    \draw[curve primary, domain=-1.75:1.75, samples=60] plot (\x, {0.75*\x*\x + 0.4});
+    % 切线 at x=0.8: y = 0.88 + 1.2*(x-0.8) = 1.2x - 0.08
+    \draw[curve dashed] (-0.25, -0.38) -- (2.15, 2.50);
+    \fill[Crimson] (0.8, 0.88) circle (2.2pt);
+    \fill[Navy] (0, 0.4) circle (2.2pt) node[below right, font=\footnotesize] {$x^\star$};
+    \node[Teal, font=\small\sffamily\bfseries] at (0, 2.2) {$\epi f$};
+    \node[Slate, font=\footnotesize\sffamily] at (0, -0.85) {凸函数上境图与一阶全局下界};
+  \end{scope}
+
+  % 右侧：可行域、等高线与梯度下降轨迹
+  \begin{scope}[xshift=3.8cm]
+    \draw[axis style] (-2.2,0) -- (2.4,0) node[right, font=\small] {$x_1$};
+    \draw[axis style] (0,-0.4) -- (0,3.1) node[above, font=\small] {$x_2$};
+    % 凸多面体可行域
+    \fill[NavyLight, opacity=0.8] (-1.4,0.4) -- (1.5,0.2) -- (1.9,1.8) -- (0.3,2.5) -- (-1.6,1.6) -- cycle;
+    \draw[Navy, thick] (-1.4,0.4) -- (1.5,0.2) -- (1.9,1.8) -- (0.3,2.5) -- (-1.6,1.6) -- cycle;
+    % 椭圆等高线
+    \draw[Teal!70, dashed] (0.3, 1.2) ellipse (1.35cm and 0.65cm);
+    \draw[Teal!85, dashed] (0.3, 1.2) ellipse (0.85cm and 0.40cm);
+    \draw[Teal, dashed] (0.3, 1.2) ellipse (0.40cm and 0.19cm);
+    % 迭代轨迹
+    \draw[Crimson, very thick, ->] (-1.1,1.65) -- (-0.45,0.85) -- (0.05,1.38) -- (0.22,1.15) -- (0.3,1.2);
+    \fill[Crimson] (-1.1,1.65) circle (2pt);
+    \fill[Navy] (0.3,1.2) circle (2.4pt) node[above right, font=\footnotesize] {$x^\star$};
+    \node[Slate, font=\footnotesize\sffamily] at (0, -0.85) {凸可行域、等高线与下降轨迹};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\vspace*{1.6cm}
+
+% 信息卡片
+\begin{tcolorbox}[
+  enhanced,
+  colback=SlateLight, colframe=Navy!30,
+  boxrule=0.6pt, leftrule=4pt, colframe=Navy,
+  arc=3pt, top=10pt, bottom=10pt, left=14pt, right=14pt
+]
+\sffamily\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+  \textbf{\color{Navy}依据版本} & 2026 年秋季全部 12 讲课件 + 2026 期末考纲与口述重点 + 2023--2026 四年作业与习题课 \\[4pt]
+  \textbf{\color{Navy}期末考试} & 2027-01-10（周日）14:00--16:00 \quad 地点：仙I-106 \quad 类型：闭卷（判断 + 问答） \\[4pt]
+  \textbf{\color{Navy}任课教师} & 张利军 教授（南京大学人工智能学院） \\[4pt]
+  \textbf{\color{Navy}主要教材} & Stephen Boyd \& Lieven Vandenberghe, \textit{Convex Optimization} \\[4pt]
+  \textbf{\color{Navy}配套参考} & Kaare B. Petersen \& Michael S. Pedersen, \textit{The Matrix Cookbook}（本目录另附简体中文译本） \\[4pt]
+  \textbf{\color{Navy}编写定位} & 中文精译 $\cdot$ 推导补全 $\cdot$ 50+ 矢量插图 $\cdot$ 考纲星级标注 $\cdot$ 四年习题融合的期末冲刺课本
+\end{tabularx}
+\end{tcolorbox}
+
+\vfill
+\begin{center}
+  {\sffamily\small\color{Slate!85} 2026 年秋季学期期末冲刺版（v2） \quad $\cdot$ \quad \LaTeX\ / TikZ 矢量精排}
+\end{center}
+\end{titlepage}
+
+% ---------- 前言与复习指南 ----------
+\chapter*{前言与复习指南}
+\addcontentsline{toc}{chapter}{前言与复习指南}
+\markboth{前言与复习指南}{前言与复习指南}
+
+本书以南京大学人工智能学院张利军教授 2026 年秋季学期《最优化方法导论》（\textit{Introduction to Optimization Methods}）的全部 12 讲课件（Lecture 1--12）及 3 次课后作业（Homework 1--3，共 15 道大题）为蓝本，经完整 \LaTeX\ 化、中文学术精译、推导补全与矢量插图重绘整理而成，旨在打造一本\textbf{结构清晰、图文并茂、推导严谨、知识点与作业紧密结合}的复习用书。
+
+\section*{本书特色与使用方式}
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{严格以 2026 秋季版为准}：全书 12 章与 Lecture 1--12 一一对应，完整覆盖课件中的每一个定义、定理、证明、例题与总结，并在核心术语首次出现时附注英文原名，便于对照原课件与 Boyd--Vandenberghe 原著复习。
+  \item \textbf{推导丝滑补全}：针对原幻灯片中较精炼的跳步推导，本书均补全了中间代数变形与逻辑衔接，并以\textcolor{Amber}{\sffamily\bfseries 琥珀色「几何直觉与注记」框}提炼直观图像、适用条件与常见易错点。
+  \item \textbf{全矢量插图}：全书重绘了课件中的关键几何示意图，并新增大量帮助理解的矢量插图（单位范数球、对偶范数、二阶锥、上境图、Huber 损失、共轭函数几何意义、对偶间隙、水注法、$\ell_1$ 稀疏性、软间隔 SVM、回溯线搜索与病态二次函数的梯度下降“之字形”轨迹等）。
+  \item \textbf{知识点结合四年真题/习题（v2 迭代升级）}：2026 秋季作业 HW1--HW3 全部 15 题以\textcolor{Crimson}{\sffamily\bfseries 绛红色「作业精讲」框}呈现，并精选 2023--2025 往年高频作业与期末习题课经典题 20 道，以\textcolor{Violet}{\sffamily\bfseries 靛紫色「往年真题与习题精选」框}精准融入对应章节；同时每章章首设有\textcolor{Crimson}{\sffamily\bfseries 「2026 期末闭卷复习重点与命题导向」}导航框，书末\textbf{附录~A} 与\textbf{附录~B} 分别提供作业索引、公式速查卡、\textbf{闭卷判断题 30 题精练与反例库}以及\textbf{8 大问答题必考母题模板}。
+\end{enumerate}
+
+\section*{全书知识脉络与复习路线图}
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.65cm,
+  block/.style={rectangle, rounded corners=3pt, draw=Navy, fill=NavyLight, thick,
+    text width=3.8cm, align=center, font=\sffamily\footnotesize, minimum height=1.2cm},
+  block2/.style={block, draw=Teal, fill=TealLight},
+  block3/.style={block, draw=Amber!90!black, fill=AmberLight},
+  block4/.style={block, draw=Forest, fill=MintLight},
+  arr/.style={->, thick, color=Slate}
+]
+  \node[block] (c12) {\textbf{基础篇（第 1--2 章）}\\绪论与数学基础\\范数、导数、矩阵分析};
+  \node[block2, right=of c12] (c35) {\textbf{凸分析篇（第 3--5 章）}\\凸集、凸函数、保凸运算\\共轭、拟凸与广义凸};
+  \node[block3, right=of c35] (c67) {\textbf{问题建模篇（第 6--7 章）}\\标准型、等价变换、最优性\\LP/QP/SOCP/GP/SDP/多目标};
+  \node[block4, below=0.8cm of c67] (c89) {\textbf{对偶理论篇（第 8--9 章）}\\Lagrange 对偶、Slater 条件\\鞍点、KKT 与对偶重构};
+  \node[block2, left=of c89] (c10) {\textbf{应用篇（第 10 章）}\\范数逼近、正则化\\凸集投影与支持向量机};
+  \node[block, left=of c10] (c1112) {\textbf{算法篇（第 11--12 章）}\\强凸与光滑性、线搜索\\梯度下降收敛性分析};
+
+  \draw[arr] (c12) -- (c35);
+  \draw[arr] (c35) -- (c67);
+  \draw[arr] (c67) -- (c89);
+  \draw[arr] (c89) -- (c10);
+  \draw[arr] (c10) -- (c1112);
+\end{tikzpicture}
+\end{center}
+
+% ---------- 全书符号说明 ----------
+\chapter*{全书主要符号说明}
+\addcontentsline{toc}{chapter}{全书主要符号说明}
+\markboth{全书主要符号说明}{全书主要符号说明}
+
+为保持与 Boyd--Vandenberghe 原著及 2026 课件一致，本书默认使用斜体小写字母 $x,y,a,b \in \Rn$ 表示列向量，斜体大写字母 $A,X,P,Q \in \Rmn$ 表示矩阵，标量在上下文明确时亦以小写字母表示。
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{} >{\centering\arraybackslash}p{4.6cm} X @{}}
+\toprule
+\textbf{\color{Navy}符号} & \textbf{\color{Navy}含义} \\
+\midrule
+$\R,\, \Rn,\, \Rmn$ & 实数集、$n$ 维实向量空间、$m\times n$ 实矩阵空间 \\
+$\Rp,\, \Rpp,\, \Rn_+,\, \Rn_{++}$ & 非负实数、正实数、非负象限、正象限 \\
+$\Sn,\, \Snp,\, \Snpp$ & $n\times n$ 对称矩阵集、对称半正定矩阵锥、对称正定矩阵锥 \\
+$x\T y,\, \ip{x}{y},\, \tr(A\T B)$ & 向量内积与矩阵标准内积（Frobenius 内积） \\
+$\norm{x}_p,\, \norm{x}_2,\, \norm{x}_*,\, \norm{A}_F$ & $\ell_p$ 范数、欧氏范数、对偶范数、Frobenius 范数 \\
+$A \succeq B,\, A \succ B$ & 矩阵广义不等式：$A - B \in \Snp$ 或 $A - B \in \Snpp$ \\
+$x \preceq_K y,\, x \prec_K y$ & 由正常锥 $K$ 诱导的广义不等式：$y-x \in K$ 或 $y-x \in \intr K$ \\
+$K^*$ & 锥 $K$ 的对偶锥：$\set{y \mid x\T y \ge 0,\; \forall x \in K}$ \\
+$\intr C,\, \cl C,\, \bd C,\, \relint C$ & 集合 $C$ 的内部、闭包、边界、相对内部 \\
+$\aff C,\, \conv C,\, \cone C$ & 仿射包、凸包、锥包 \\
+$\dom f,\, \epi f,\, \tilde{f}$ & 函数 $f$ 的定义域、上境图、扩展值延拓 \\
+$\nabla f(x),\, Df(x),\, \nabla^2 f(x)$ & 梯度向量、Jacobian（导数）矩阵、Hessian 矩阵 \\
+$f^*(y)$ & 函数 $f$ 的共轭函数：$\sup_{x\in\dom f}(y\T x - f(x))$ \\
+$p\opt,\, d\opt,\, x\opt,\, (\lambda\opt,\nu\opt)$ & 原问题最优值、对偶最优值、原问题最优解、对偶最优解 \\
+$\Null(A),\, \Range(A)$ & 矩阵 $A$ 的零空间（核）与值域（列空间） \\
+$\Pi_C(y)$ & 点 $y$ 到非空闭凸集 $C$ 的欧氏投影 \\
+\bottomrule
+\end{tabularx}
+\end{table}

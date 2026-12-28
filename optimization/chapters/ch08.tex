@@ -1,0 +1,1063 @@
+\chapter{对偶理论（上）：Lagrange 对偶与强弱对偶性}
+\chapsub{Duality (I): Lagrange Dual Function, Weak Duality, and Strong Duality}
+
+\begin{examkey}[2026 期末复习重点与命题导向（对偶理论核心考点）]
+本章精准对应 2026 年期末闭卷复习提纲中的核心条目 \textbf{Dual Problem, Duality (Weak, Strong)}，张老师在复习导学中重点强调以下四条主线：
+\begin{itemize}
+  \item \textbf{无条件成立的基石性质}：无论原问题是否凸，Lagrange 对偶函数 $g(\lambda,\nu) = \inf_{x\in\mathcal{D}} L(x,\lambda,\nu)$ \textbf{恒为凹函数}，对偶问题\textbf{恒为凸优化问题}，且\textbf{弱对偶性} $d\opt \le p\opt$ 恒成立（须能独立写出定理~\ref{thm:ch08-lower-bound} 的三行证明）。
+  \item \textbf{手算对偶函数与对偶问题的硬功夫}：熟练掌握由 $L(x,\lambda,\nu)$ 求无约束下确界、精准识别 $\dom g$ 中的\textbf{隐式约束}并将其显式写入对偶问题的标准流程（LP、QP/最小二乘、熵最大化等必考题型）。
+  \item \textbf{借助共轭函数推导对偶}：牢记线性约束公式 $g(\lambda,\nu) = -b\T\lambda - d\T\nu - f_0^*(-A\T\lambda - C\T\nu)$，将其与第五章共轭函数计算（如 $\ell_p$ 范数、负熵、Hinge 损失）联动使用。
+  \item \textbf{强对偶性与 Slater 条件的逻辑边界}：准确表述精细 Slater 条件（仿射不等式无需严格成立），彻底辨析“Slater 失败 $\not\Rightarrow$ 强对偶必失败”与“强对偶成立 $\not\Rightarrow$ 对偶可达”——务必对照复习作业精讲~\ref{hw:hw3-p2} 与往年精选~\ref{past:p14}！
+\end{itemize}
+\end{examkey}
+
+\textbf{对偶理论（duality theory）}是现代最优化理论的基石。其核心思想极具洞察力：对于任意一个带约束的优化问题（甚至不必是凸的），我们可以将约束通过加权惩罚的方式吸收到目标函数中，构造出一个\textbf{总是凹的}对偶函数，进而形成一个\textbf{总是凸的}对偶优化问题。对偶问题不仅天然提供原问题最优值的下界（弱对偶性），而且在满足适当的约束规范（如 Slater 条件）时，二者的最优值完全相等（强对偶性），从而为我们带来全新的算法路径、最优性证书以及深刻的灵敏度解释。
+
+% =====================================================================
+\section{Lagrange 对偶函数}
+\label{sec:ch08-dual-func}
+% =====================================================================
+
+\subsection{Lagrangian 与 Lagrange 对偶函数}
+
+考虑如下标准形式的优化问题（本节\textbf{不假设}该问题是凸的）：
+\begin{equation}
+\label{eq:ch08-primal}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & f_0(x) \\
+  \st \quad & f_i(x) \le 0, \quad i = 1, \dots, m, \\
+            & h_i(x) = 0, \quad i = 1, \dots, p.
+\end{aligned}
+\end{equation}
+假设该问题的定义域
+\[
+  \mathcal{D} = \bigcap_{i=0}^{m} \dom f_i \cap \bigcap_{i=1}^{p} \dom h_i
+\]
+非空，记其最优值为 $p\opt$。为了区别于稍后构造的对偶问题，称~\eqref{eq:ch08-primal} 为\textbf{原问题（primal problem）}，变量 $x$ 为\textbf{原变量（primal variable）}。
+
+\begin{definition}[Lagrangian 函数与 Lagrange 对偶函数]
+\label{def:ch08-lagrangian}
+\begin{enumerate}[label=(\arabic*)]
+  \item 与原问题~\eqref{eq:ch08-primal} 关联的 \textbf{Lagrangian 函数} $L : \Rn \times \Rm \times \R^p \to \R$（定义域为 $\dom L = \mathcal{D} \times \Rm \times \R^p$）定义为
+  \begin{equation}
+  \label{eq:ch08-lagrangian}
+    L(x, \lambda, \nu) = f_0(x) + \sum_{i=1}^{m} \lambda_i f_i(x) + \sum_{i=1}^{p} \nu_i h_i(x),
+  \end{equation}
+  其中 $\lambda_i$ 称为与第 $i$ 个不等式约束 $f_i(x) \le 0$ 关联的\textbf{Lagrange 乘子（Lagrange multiplier）}，$\nu_i$ 称为与第 $i$ 个等式约束 $h_i(x) = 0$ 关联的 Lagrange 乘子；向量 $\lambda \in \Rm$ 和 $\nu \in \R^p$ 统称为\textbf{对偶变量（dual variables）}或 Lagrange 乘子向量。
+
+  \item \textbf{Lagrange 对偶函数（Lagrange dual function）} $g : \Rm \times \R^p \to \R \cup \set{-\infty}$ 定义为 Lagrangian 函数关于原变量 $x \in \mathcal{D}$ 的逐点下确界：
+  \begin{equation}
+  \label{eq:ch08-dual-func}
+    g(\lambda, \nu) = \inf_{x \in \mathcal{D}} L(x, \lambda, \nu)
+    = \inf_{x \in \mathcal{D}} \left( f_0(x) + \sum_{i=1}^{m} \lambda_i f_i(x) + \sum_{i=1}^{p} \nu_i h_i(x) \right).
+  \end{equation}
+  若对给定的 $(\lambda, \nu)$，函数 $L(\cdot, \lambda, \nu)$ 在 $\mathcal{D}$ 上无下界，则规定 $g(\lambda, \nu) = -\infty$。
+\end{enumerate}
+\end{definition}
+
+观察定义~\ref{def:ch08-lagrangian} 可立即得出两个极为关键的结构性质：
+\begin{itemize}
+  \item \textbf{$g(\lambda, \nu)$ 恒为凹函数（concavity）：} 对每一个固定的 $x \in \mathcal{D}$，$L(x, \lambda, \nu)$ 是关于 $(\lambda, \nu)$ 的仿射函数；因此 $g(\lambda, \nu)$ 是一族仿射函数的逐点下确界，\textbf{无论原问题~\eqref{eq:ch08-primal} 是否凸}，$g$ 永远是凹函数！
+  \item \textbf{下确界是无约束的：} 在计算 $g(\lambda, \nu)$ 时，不再施加原问题中的显式不等式与等式约束，仅在定义域 $\mathcal{D}$ 上求无约束下确界。
+\end{itemize}
+
+\subsection{最优值的下界性质与线性惩罚解释}
+
+对偶函数最重要的基本性质是：只要不等式约束对应的乘子非负，它就能给出原问题最优值 $p\opt$ 的一个可靠下界。
+
+\begin{theorem}[下界性质，Lower Bound Property]
+\label{thm:ch08-lower-bound}
+对任意 $\lambda \succeq 0$ 以及任意 $\nu \in \R^p$，恒有
+\begin{equation}
+\label{eq:ch08-lower-bound}
+  g(\lambda, \nu) \le p\opt.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+设 $\tilde{x} \in \mathcal{D}$ 是原问题~\eqref{eq:ch08-primal} 的任意可行点，则 $f_i(\tilde{x}) \le 0$（$i=1,\dots,m$）且 $h_i(\tilde{x}) = 0$（$i=1,\dots,p$）。由于 $\lambda \succeq 0$，每一项 $\lambda_i f_i(\tilde{x}) \le 0$ 且 $\nu_i h_i(\tilde{x}) = 0$，故
+\[
+  \sum_{i=1}^{m} \lambda_i f_i(\tilde{x}) + \sum_{i=1}^{p} \nu_i h_i(\tilde{x}) \le 0.
+\]
+从而
+\[
+  g(\lambda, \nu) = \inf_{x \in \mathcal{D}} L(x, \lambda, \nu)
+  \le L(\tilde{x}, \lambda, \nu)
+  = f_0(\tilde{x}) + \sum_{i=1}^{m} \lambda_i f_i(\tilde{x}) + \sum_{i=1}^{p} \nu_i h_i(\tilde{x})
+  \le f_0(\tilde{x}).
+\]
+因为 $g(\lambda, \nu) \le f_0(\tilde{x})$ 对原问题的\textbf{一切}可行点 $\tilde{x}$ 均成立，对右端关于所有可行点取下确界即得 $g(\lambda, \nu) \le p\opt$。（若原问题不可行，则 $p\opt = +\infty$，不等式自动成立。）
+\end{proof}
+
+显然，当 $g(\lambda, \nu) = -\infty$ 时，下界 $-\infty \le p\opt$ 是平凡（空洞）的。只有当 $\lambda \succeq 0$ 且 $(\lambda, \nu) \in \dom g = \set{(\lambda, \nu) \given g(\lambda, \nu) > -\infty}$ 时，定理~\ref{thm:ch08-lower-bound} 才给出有意义的非平凡下界。我们称满足 $\lambda \succeq 0$ 且 $(\lambda, \nu) \in \dom g$ 的对偶变量对 $(\lambda, \nu)$ 为\textbf{对偶可行（dual feasible）}的。
+
+图~\ref{fig:ch08-nonconvex-dual} 通过一个一维非凸优化例子（$x \in \R, m = 1, p = 0$）直观展示了这一现象：即便目标函数 $f_0$ 与约束函数 $f_1$ 均非凸，每个 $\lambda \ge 0$ 所对应的 $L(x, \lambda)$ 在可行集上都位于 $f_0(x)$ 下方，因而其全局最小值 $g(\lambda) \le p\opt$；且最终得到的对偶函数 $g(\lambda)$ 是一条标准的凹曲线（在本例中存在非零对偶间隙）。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=6.9cm, height=5.5cm,
+        xlabel={$x$},
+        xmin=-0.96, xmax=0.96,
+        ymin=-1.35, ymax=3.4,
+        xtick={-0.9, -0.46, 0, 0.46, 0.9},
+        xticklabels={$-0.9$, $-0.46$, $0$, $0.46$, $0.9$},
+        ytick={-1, 0, 1, 2, 3},
+        grid=major,
+        grid style={dashed, RuleGray!65},
+        label style={font=\sffamily\small},
+        tick label style={font=\footnotesize},
+        legend style={font=\footnotesize, at={(0.98,0.98)}, anchor=north east, fill=white, fill opacity=0.88, draw=RuleGray}
+      ]
+        % Feasible region shading [-0.46, 0.46]
+        \fill[TealLight!75] (axis cs:-0.46, -1.35) rectangle (axis cs:0.46, 3.4);
+        \draw[dotted, Teal, thick] (axis cs:-0.46, -1.35) -- (axis cs:-0.46, 3.4);
+        \draw[dotted, Teal, thick] (axis cs:0.46, -1.35) -- (axis cs:0.46, 3.4);
+
+        % f_0(x) = 2.0 + 0.5x - 0.8x^2 + 0.6x^4 + 0.08/(1-x^2)
+        \addplot[Navy, very thick, domain=-0.92:0.92, samples=120]
+          {2.0 + 0.5*x - 0.8*x^2 + 0.6*x^4 + 0.08/(1 - x^2)};
+        \addlegendentry{$f_0(x)$}
+
+        % f_1(x) = 1.6*x^2/(x^2 + 0.127) - 1
+        \addplot[Slate, dashed, thick, domain=-0.92:0.92, samples=100]
+          {1.6*x^2/(x^2 + 0.127) - 1};
+        \addlegendentry{$f_1(x)$}
+
+        % Family of L(x, lambda) for lambda = 0.25, 0.55, 0.85
+        \addplot[Amber, densely dotted, thick, domain=-0.92:0.92, samples=100]
+          {2.0 + 0.5*x - 0.8*x^2 + 0.6*x^4 + 0.08/(1 - x^2) + 0.25*(1.6*x^2/(x^2 + 0.127) - 1)};
+        \addlegendentry{$L(x,\lambda)$}
+        \addplot[Amber, densely dotted, thick, domain=-0.92:0.92, samples=100, forget plot]
+          {2.0 + 0.5*x - 0.8*x^2 + 0.6*x^4 + 0.08/(1 - x^2) + 0.55*(1.6*x^2/(x^2 + 0.127) - 1)};
+        \addplot[Amber, densely dotted, thick, domain=-0.92:0.92, samples=100, forget plot]
+          {2.0 + 0.5*x - 0.8*x^2 + 0.6*x^4 + 0.08/(1 - x^2) + 0.85*(1.6*x^2/(x^2 + 0.127) - 1)};
+
+        % Optimal point (-0.46, 1.729)
+        \addplot[only marks, mark=*, mark size=2.3pt, Crimson, forget plot] coordinates {(-0.46, 1.729)};
+        \node[above left, Crimson, font=\footnotesize] at (axis cs:-0.46, 1.78) {$(x\opt, p\opt)$};
+        \node[Teal!90!black, font=\sffamily\scriptsize] at (axis cs:0, -1.16) {可行集 $[-0.46, 0.46]$};
+      \end{axis}
+    \end{tikzpicture}
+    \caption{非凸原问题与 Lagrangian 曲线族}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=6.9cm, height=5.5cm,
+        xlabel={$\lambda$},
+        ylabel={$g(\lambda)$},
+        xmin=0, xmax=1.0,
+        ymin=1.0, ymax=1.82,
+        xtick={0, 0.2, 0.4, 0.6, 0.8, 1.0},
+        ytick={1.0, 1.2, 1.4, 1.6, 1.8},
+        grid=major,
+        grid style={dashed, RuleGray!65},
+        label style={font=\sffamily\small},
+        tick label style={font=\footnotesize},
+      ]
+        % Horizontal dashed line p* = 1.729
+        \addplot[Crimson, dashed, thick, domain=0:1] {1.729};
+        \node[anchor=south east, Crimson, font=\footnotesize] at (axis cs:0.98, 1.735) {$p\opt \approx 1.73$};
+
+        % Concave dual function g(lambda):
+        % For lambda in [0, 0.435]: min in left well ~ 1.545 + 0.31*lambda - 0.08*lambda^2
+        % For lambda in [0.435, 1.0]: min in central well ~ 2.075 - 0.99*lambda - 0.02*(lambda-0.435)^2
+        % Check junction at 0.435: left = 1.545 + 0.13485 - 0.0151 = 1.6647; right = 2.075 - 0.43065 = 1.6443.
+        % Match continuously at lambda* = 0.42:
+        % Left: 1.545 + 0.30*x - 0.05*x^2 => at 0.42: 1.545 + 0.126 - 0.0088 = 1.6622
+        % Right: 1.6622 - 0.99*(x - 0.42) - 0.03*(x - 0.42)^2 => at 1.0: 1.6622 - 0.5742 - 0.0101 = 1.078
+        \addplot[Navy, very thick, domain=0:0.42, samples=50]
+          {1.545 + 0.30*x - 0.05*x^2};
+        \addplot[Navy, very thick, domain=0.42:1.0, samples=50]
+          {1.6622 - 0.99*(x - 0.42) - 0.03*(x - 0.42)^2};
+
+        % Dual optimum (0.42, 1.6622)
+        \addplot[only marks, mark=*, mark size=2.3pt, Teal] coordinates {(0.42, 1.6622)};
+        \node[anchor=north east, Teal, font=\footnotesize] at (axis cs:0.42, 1.64) {$(\lambda\opt, d\opt)$};
+
+        % Annotate duality gap
+        \draw[<->, Crimson, thick] (axis cs:0.42, 1.665) -- (axis cs:0.42, 1.726);
+        \node[anchor=west, Crimson, font=\sffamily\scriptsize] at (axis cs:0.45, 1.695) {对偶间隙 $p\opt - d\opt > 0$};
+        \node[Navy, font=\sffamily\footnotesize] at (axis cs:0.78, 1.38) {凹函数 $g(\lambda)$};
+      \end{axis}
+    \end{tikzpicture}
+    \caption{恒为凹的对偶函数 $g(\lambda) \le p\opt$}
+  \end{subfigure}
+  \caption{一维非凸优化问题的 Lagrangian 与对偶函数示意图。(a) $f_0$ 与 $f_1$ 均非凸，在可行集 $[-0.46, 0.46]$ 上 $f_1(x) \le 0$，故对所有 $\lambda > 0$ 有 $L(x,\lambda) \le f_0(x)$，其下确界 $g(\lambda)$ 必不超过 $p\opt$；(b) 对偶函数 $g(\lambda)$ 恒为凹函数，且在本例中最大值 $d\opt$ 严格小于 $p\opt$。}
+  \label{fig:ch08-nonconvex-dual}
+\end{figure}
+
+\begin{intuition}[硬指示惩罚与软线性近似的直观解释]
+从无约束重构的视角看，原问题~\eqref{eq:ch08-primal} 可以等价地写为无约束极小化问题：
+\begin{equation}
+\label{eq:ch08-indicator-form}
+  \min_{x \in \mathcal{D}} \quad f_0(x) + \sum_{i=1}^{m} I_-(f_i(x)) + \sum_{i=1}^{p} I_0(h_i(x)),
+\end{equation}
+其中 $I_- : \R \to \set{0, +\infty}$ 是非正实数集的\textbf{指示函数（indicator function）}，$I_0$ 是单点集 $\set{0}$ 的指示函数：
+\[
+  I_-(u) = \begin{cases} 0, & u \le 0, \\ +\infty, & u > 0, \end{cases}
+  \qquad\qquad
+  I_0(u) = \begin{cases} 0, & u = 0, \\ +\infty, & u \neq 0. \end{cases}
+\]
+在~\eqref{eq:ch08-indicator-form} 中，$I_-(u)$ 与 $I_0(u)$ 刻画了我们对违背约束的“硬惩罚（无穷大不满）”：只要满足约束，不满度为 $0$；一旦稍微违背，不满度瞬间跃升为 $+\infty$。
+
+现在将硬指示函数 $I_-(u)$ 替换为\textbf{线性“软”惩罚函数} $\lambda_i u$（$\lambda_i \ge 0$），并将 $I_0(u)$ 替换为 $\nu_i u$，目标函数就变成了 Lagrangian $L(x, \lambda, \nu)$，而求解
+\[
+  \min_{x \in \mathcal{D}} \quad f_0(x) + \sum_{i=1}^{m} \lambda_i f_i(x) + \sum_{i=1}^{p} \nu_i h_i(x)
+\]
+所得的最优值恰好就是对偶函数值 $g(\lambda, \nu)$！在软惩罚模型中：违背不等式约束（$f_i(x) > 0$）时惩罚随违背程度线性增长；而当约束有严格裕度（$f_i(x) < 0$）时，$\lambda_i f_i(x) < 0$ 反而会带来“奖励”（目标值降低）。
+
+最美妙的是，如图~\ref{fig:ch08-indicator-penalty} 所示，对任意 $\lambda_i \ge 0$、$\nu_i \in \R$ 与一切 $u \in \R$，线性函数恒为指示函数的\textbf{全局下估计（underestimator）}：
+\[
+  \lambda_i u \le I_-(u), \qquad \nu_i u \le I_0(u).
+\]
+因此对一切 $x \in \mathcal{D}$ 有
+\[
+  f_0(x) + \sum_{i=1}^{m} I_-(f_i(x)) + \sum_{i=1}^{p} I_0(h_i(x))
+  \ge f_0(x) + \sum_{i=1}^{m} \lambda_i f_i(x) + \sum_{i=1}^{p} \nu_i h_i(x) = L(x, \lambda, \nu).
+\]
+对不等式两侧同时关于 $x \in \mathcal{D}$ 取下确界，立刻以两行推导重现了下界性质 $p\opt \ge g(\lambda, \nu)$！
+\end{intuition}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.92, font=\sffamily\small]
+      % Axes
+      \draw[axis style] (-2.6, 0) -- (2.6, 0) node[right] {$u$};
+      \draw[axis style] (0, -2.0) -- (0, 2.5) node[above] {惩罚值};
+
+      % Hard indicator I_-(u): 0 for u<=0, +infty for u>0
+      \draw[Navy, line width=2.2pt] (-2.4, 0) -- (0, 0);
+      \fill[Navy] (0, 0) circle (2.4pt);
+      \draw[Navy, thick, dashed, ->] (0.04, 0.15) -- (0.04, 2.35);
+      \node[Navy, anchor=south west, font=\footnotesize] at (0.12, 1.85) {$I_-(u) = +\infty\;(u>0)$};
+      \node[Navy, anchor=south, font=\footnotesize] at (-1.45, 0.12) {$I_-(u) = 0$};
+
+      % Linear soft penalty lambda_i * u (lambda_i > 0)
+      \draw[Crimson, very thick] (-2.2, -1.65) -- (2.2, 1.65);
+      \node[Crimson, anchor=west, font=\footnotesize] at (1.35, 1.0) {$\lambda_i u\;(\lambda_i > 0)$};
+
+      % Highlight underestimator gap for u < 0
+      \draw[<->, Teal, thick] (-1.5, -1.125) -- (-1.5, -0.04);
+      \node[Teal, anchor=east, font=\sffamily\scriptsize] at (-1.55, -0.58) {裕度奖励};
+      \node[Slate!80, font=\footnotesize] at (0.1, -2.25) {$\lambda_i u \le I_-(u),\;\; \forall u \in \R$};
+    \end{tikzpicture}
+    \caption{不等式约束：硬指示 $I_-(u)$ 与软惩罚 $\lambda_i u$}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.92, font=\sffamily\small]
+      % Axes
+      \draw[axis style] (-2.6, 0) -- (2.6, 0) node[right] {$u$};
+      \draw[axis style] (0, -2.0) -- (0, 2.5) node[above] {惩罚值};
+
+      % Hard indicator I_0(u): 0 at u=0, +infty elsewhere
+      \fill[Navy] (0, 0) circle (2.6pt);
+      \draw[Navy, thick, dashed, ->] (-0.08, 0.15) -- (-0.08, 2.35);
+      \draw[Navy, thick, dashed, ->] (0.08, 0.15) -- (0.08, 2.35);
+      \node[Navy, anchor=west, font=\footnotesize] at (0.2, 1.95) {$I_0(u) = +\infty\;(u\neq 0)$};
+      \node[Navy, anchor=north west, font=\footnotesize] at (0.05, -0.05) {$0$};
+
+      % Linear soft penalty nu_i * u (both signs allowed!)
+      \draw[Crimson, very thick] (-2.2, -1.45) -- (2.2, 1.45);
+      \node[Crimson, anchor=west, font=\footnotesize] at (1.5, 1.05) {$\nu_i u\;(\nu_i > 0)$};
+      \draw[Amber, thick, dashed] (-2.1, 1.35) -- (2.1, -1.35);
+      \node[Amber!90!black, anchor=west, font=\footnotesize] at (1.25, -1.15) {$\nu_i u\;(\nu_i < 0)$};
+
+      \node[Slate!80, font=\footnotesize] at (0.1, -2.25) {$\nu_i u \le I_0(u),\;\; \forall u \in \R$};
+    \end{tikzpicture}
+    \caption{等式约束：硬指示 $I_0(u)$ 与软惩罚 $\nu_i u$}
+  \end{subfigure}
+  \caption{Lagrange 对偶下界性质的线性近似解释。因为任何非负斜率直线 $\lambda_i u$ 恒在 $I_-(u)$ 下方、任何过原点直线 $\nu_i u$ 恒在 $I_0(u)$ 下方，所以 Lagrangian 恒为硬约束等价目标函数的逐点下估计。}
+  \label{fig:ch08-indicator-penalty}
+\end{figure}
+
+\subsection{计算 Lagrange 对偶函数的典型实例}
+
+\begin{example}[线性方程组的最小二乘（最小范数）解]
+\label{ex:ch08-least-norm}
+考虑仅有 $p$ 个线性等式约束的凸二次规划（$A \in \R^{p \times n}$）：
+\[
+\begin{aligned}
+  \min_{x \in \Rn} \quad & x\T x \\
+  \st \quad & A x = b.
+\end{aligned}
+\]
+其 Lagrangian 函数定义在 $\Rn \times \R^p$ 上：
+\[
+  L(x, \nu) = x\T x + \nu\T (Ax - b).
+\]
+由于 $L(\cdot, \nu)$ 是关于 $x$ 的严格凸二次函数，其无约束极小点由梯度为零唯一确定：
+\[
+  \nabla_x L(x, \nu) = 2x + A\T \nu = 0 \implies x = -\frac{1}{2} A\T \nu.
+\]
+代回 Lagrangian 即得 Lagrange 对偶函数：
+\[
+  g(\nu) = L\!\left(-\frac{1}{2} A\T \nu,\, \nu\right)
+  = \frac{1}{4}\nu\T A A\T \nu + \nu\T \!\left(-\frac{1}{2} A A\T \nu - b\right)
+  = -\frac{1}{4}\nu\T A A\T \nu - b\T \nu.
+\]
+容易看出 $g(\nu)$ 是关于 $\nu$ 的凹二次函数（因 $-A A\T \preceq 0$）。由下界性质（定理~\ref{thm:ch08-lower-bound}），对任意 $\nu \in \R^p$ 恒有
+\[
+  -\frac{1}{4}\nu\T A A\T \nu - b\T \nu \le \inf\set{x\T x \given Ax = b}.
+\]
+\end{example}
+
+\begin{example}[标准型线性规划的对偶函数]
+\label{ex:ch08-std-lp-dual-func}
+考虑标准型线性规划
+\[
+\begin{aligned}
+  \min_{x \in \Rn} \quad & c\T x \\
+  \st \quad & A x = b, \\
+            & x \succeq 0.
+\end{aligned}
+\]
+将非负约束 $x \succeq 0$ 写成标准不等式形式 $f_i(x) = -x_i \le 0$（$i=1,\dots,n$）。引入乘子 $\lambda \in \Rn$ 与 $\nu \in \R^p$，构造 Lagrangian：
+\[
+  L(x, \lambda, \nu) = c\T x - \sum_{i=1}^{n} \lambda_i x_i + \nu\T (Ax - b)
+  = -b\T \nu + (c + A\T \nu - \lambda)\T x.
+\]
+由于关于 $x$ 的线性函数 $a\T x$ 在全空间 $\Rn$ 上的下确界仅当 $a = 0$ 时为 $0$、否则为 $-\infty$，所以对偶函数为
+\[
+  g(\lambda, \nu) = -b\T \nu + \inf_{x \in \Rn} (c + A\T \nu - \lambda)\T x
+  = \begin{cases}
+      -b\T \nu, & A\T \nu - \lambda + c = 0, \\
+      -\infty,  & \text{其他情形}.
+    \end{cases}
+\]
+可见，该下界仅在 $\lambda \succeq 0$ 且 $A\T \nu - \lambda + c = 0$ 时是非平凡的（此时 $-b\T \nu \le p\opt$）。
+\end{example}
+
+\begin{example}[拓展实例：二路划分问题（Two-Way Partitioning）的非凸对偶下界]
+\label{ex:ch08-two-way-partition}
+为了展示对偶函数在\textbf{非凸组合优化}中的威力，考虑经典的二路划分问题（Boolean quadratic program）：
+\[
+\begin{aligned}
+  \min_{x \in \Rn} \quad & x\T W x \\
+  \st \quad & x_i^2 = 1, \quad i = 1, \dots, n,
+\end{aligned}
+\]
+其中 $W \in \Sn$（这是一个 NP-难问题，可行集仅由 $2^n$ 个离散顶点 $\set{-1, 1}^n$ 组成）。引入等式乘子 $\nu \in \Rn$，Lagrangian 为
+\[
+  L(x, \nu) = x\T W x + \sum_{i=1}^{n} \nu_i (x_i^2 - 1)
+  = x\T \bigl(W + \diag(\nu)\bigr) x - \bm{1}\T \nu.
+\]
+二次型 $x\T (W + \diag(\nu)) x$ 在 $\Rn$ 上有下界（下确界为 $0$）当且仅当矩阵 $W + \diag(\nu) \succeq 0$，否则下确界为 $-\infty$。于是对偶函数为
+\[
+  g(\nu) = \begin{cases}
+    -\bm{1}\T \nu, & W + \diag(\nu) \succeq 0, \\
+    -\infty,       & \text{其他情形}.
+  \end{cases}
+\]
+例如，直接取特解 $\nu = -\lambda_{\min}(W)\bm{1}$ 满足 $W + \diag(\nu) \succeq 0$，立刻得到一个免费且解析的全局下界 $p\opt \ge n\lambda_{\min}(W)$；而最大化 $g(\nu)$ 则导出求解该 NP-难问题高质量下界的半定规划松弛（SDP relaxation）！
+\end{example}
+
+% =====================================================================
+\section{Lagrange 对偶函数与共轭函数}
+\label{sec:ch08-conjugate}
+% =====================================================================
+
+回顾第五章定义的\textbf{共轭函数（conjugate function）}：对任意函数 $f : \Rn \to \R$，其共轭定义为
+\[
+  f^*(y) = \sup_{x \in \dom f} \bigl(y\T x - f(x)\bigr), \qquad
+  \dom f^* = \set{y \given f^*(y) < +\infty}.
+\]
+注意两者优美的对称性：共轭函数 $f^*$ 恒为\textbf{凸函数}（仿射函数的逐点上确界），而 Lagrange 对偶函数 $g$ 恒为\textbf{凹函数}（仿射函数的逐点下确界）。当优化问题的约束全是线性（仿射）约束时，对偶函数可以直接通过目标函数的共轭函数写出！
+
+先看最简单的情形：$\min f(x)$，约束为 $x = 0$。其 Lagrangian 为 $L(x, \nu) = f(x) + \nu\T x$，从而
+\[
+  g(\nu) = \inf_{x} \bigl(f(x) + \nu\T x\bigr)
+  = -\sup_{x} \bigl((-\nu)\T x - f(x)\bigr)
+  = -f^*(-\nu).
+\]
+
+推广到一般带线性不等式与线性等式约束的问题：
+\begin{equation}
+\label{eq:ch08-linear-const-prob}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & f_0(x) \\
+  \st \quad & A x \preceq b, \\
+            & C x = d.
+\end{aligned}
+\end{equation}
+其 Lagrangian 为 $L(x, \lambda, \nu) = f_0(x) + \lambda\T(Ax - b) + \nu\T(Cx - d)$。将不含 $x$ 的项提出，并把 $\inf$ 化为 $-\sup$：
+\begin{align*}
+  g(\lambda, \nu)
+  &= \inf_{x} \bigl(f_0(x) + \lambda\T(Ax - b) + \nu\T(Cx - d)\bigr) \\
+  &= -b\T \lambda - d\T \nu + \inf_{x} \bigl(f_0(x) + (A\T \lambda + C\T \nu)\T x\bigr) \\
+  &= -b\T \lambda - d\T \nu - \sup_{x} \bigl((-A\T \lambda - C\T \nu)\T x - f_0(x)\bigr).
+\end{align*}
+由共轭函数的定义，立得如下极为实用的公式：
+
+\begin{proposition}[线性约束问题的共轭对偶公式]
+\label{prop:ch08-dual-conjugate}
+对于具有线性约束的优化问题~\eqref{eq:ch08-linear-const-prob}，其 Lagrange 对偶函数为
+\begin{equation}
+\label{eq:ch08-dual-conjugate}
+  g(\lambda, \nu) = -b\T \lambda - d\T \nu - f_0^*(-A\T \lambda - C\T \nu),
+\end{equation}
+其有效定义域为 $\dom g = \set{(\lambda, \nu) \given -A\T \lambda - C\T \nu \in \dom f_0^*}$。
+\end{proposition}
+
+\begin{example}[等式约束范数最小化，Equality Constrained Norm Minimization]
+\label{ex:ch08-norm-min}
+考虑问题 $\min \norm{x}$，约束为 $Cx = d$，其中 $\norm{\cdot}$ 为 $\Rn$ 上的任意范数。我们在第五章已求得范数的共轭函数是对偶范数单位球的指示函数：
+\[
+  f_0^*(y) = \begin{cases} 0, & \norm{y}_* \le 1, \\ +\infty, & \text{其他情形}. \end{cases}
+\]
+直接代入公式~\eqref{eq:ch08-dual-conjugate}（无不等式约束），由于 $\norm{-C\T \nu}_* = \norm{C\T \nu}_*$，立即得到
+\[
+  g(\nu) = -d\T \nu - f_0^*(-C\T \nu)
+  = \begin{cases}
+      -d\T \nu, & \norm{C\T \nu}_* \le 1, \\
+      -\infty,  & \text{其他情形}.
+    \end{cases}
+\]
+\end{example}
+
+\begin{example}[最大熵问题，Entropy Maximization]
+\label{ex:ch08-entropy-max}
+考虑带有线性不等式与概率单纯形约束的负熵最小化问题：
+\[
+\begin{aligned}
+  \min_{x \in \Rpp^n} \quad & f_0(x) = \sum_{i=1}^{n} x_i \log x_i \\
+  \st \quad & A x \preceq b, \\
+            & \bm{1}\T x = 1,
+\end{aligned}
+\]
+其中 $A = [a_1, a_2, \dots, a_n] \in \R^{m \times n}$（这里 $a_i \in \Rm$ 表示矩阵 $A$ 的第 $i$ 列）。因为 $f_0$ 可分，其共轭函数为各分量负熵共轭之和：
+\[
+  f_0^*(y) = \sum_{i=1}^{n} \sup_{x_i > 0} (y_i x_i - x_i \log x_i) = \sum_{i=1}^{n} e^{y_i - 1}.
+\]
+应用公式~\eqref{eq:ch08-dual-conjugate}（这里 $C = \bm{1}\T, d = 1$，故 $\nu \in \R$ 为标量），注意到向量 $-A\T \lambda - \nu \bm{1}$ 的第 $i$ 个分量为 $-a_i\T \lambda - \nu$，于是得到光滑的闭式对偶函数：
+\begin{align*}
+  g(\lambda, \nu)
+  &= -b\T \lambda - \nu - f_0^*(-A\T \lambda - \nu \bm{1}) \\
+  &= -b\T \lambda - \nu - \sum_{i=1}^{n} e^{-a_i\T \lambda - \nu - 1} \\
+  &= -b\T \lambda - \nu - e^{-\nu - 1} \sum_{i=1}^{n} e^{-a_i\T \lambda}.
+\end{align*}
+\end{example}
+
+% =====================================================================
+\section{Lagrange 对偶问题与显式化对偶约束}
+\label{sec:ch08-dual-problem}
+% =====================================================================
+
+既然对每个 $\lambda \succeq 0$ 和 $\nu \in \R^p$ 都有 $g(\lambda, \nu) \le p\opt$，自然要问：\textbf{利用对偶函数能得到的最优（最大）下界是多少？}这一问题直接导向 Lagrange 对偶问题的定义。
+
+\begin{definition}[Lagrange 对偶问题，Lagrange Dual Problem]
+\label{def:ch08-dual-prob}
+与原问题~\eqref{eq:ch08-primal} 对应的 \textbf{Lagrange 对偶问题}定义为
+\begin{equation}
+\label{eq:ch08-dual-prob}
+\begin{aligned}
+  \max_{\lambda \in \Rm,\, \nu \in \R^p} \quad & g(\lambda, \nu) \\
+  \st \quad & \lambda \succeq 0.
+\end{aligned}
+\end{equation}
+记其最优值为 $d\opt$。满足 $\lambda \succeq 0$ 且 $g(\lambda, \nu) > -\infty$ 的点称为\textbf{对偶可行点（dual feasible）}；若 $(\lambda\opt, \nu\opt)$ 达到最优值 $d\opt$，则称之为\textbf{对偶最优解（dual optimal）}或\textbf{最优 Lagrange 乘子（optimal Lagrange multipliers）}。
+\end{definition}
+
+由于目标函数 $g(\lambda, \nu)$ 恒为凹函数、约束集合 $\set{(\lambda,\nu) \given \lambda \succeq 0}$ 是凸集，\textbf{Lagrange 对偶问题~\eqref{eq:ch08-dual-prob} 永远是一个凸优化问题}（等价于最小化凸函数 $-g(\lambda,\nu)$），完全不受原问题是否为凸的影响！
+
+\subsection{显式化隐藏的对偶约束}
+
+在对偶问题~\eqref{eq:ch08-dual-prob} 中，只显式写出了 $\lambda \succeq 0$，但实际上还包含隐式定义域约束 $(\lambda, \nu) \in \dom g = \set{(\lambda,\nu) \given g(\lambda,\nu) > -\infty}$。往往 $\dom g$ 的维数严格小于 $m + p$（即其中隐含了等式约束）。在具体应用与求解时，把这些“隐藏”在 $\dom g$ 中的等式与不等式约束显式写出来至关重要。
+
+\begin{example}[标准型 LP 与不等式型 LP 的互为对偶性]
+\label{ex:ch08-lp-dual-symmetry}
+\textbf{(1) 标准型 LP 的对偶问题：}
+回到例~\ref{ex:ch08-std-lp-dual-func} 中的标准型 LP：$\min c\T x$，s.t.\ $Ax = b,\; x \succeq 0$。其对偶问题为
+\[
+\begin{aligned}
+  \max_{\lambda, \nu} \quad & g(\lambda, \nu) = \begin{cases} -b\T \nu, & A\T \nu - \lambda + c = 0, \\ -\infty, & \text{其他情形}, \end{cases} \\
+  \st \quad & \lambda \succeq 0.
+\end{aligned}
+\]
+将隐藏在 $\dom g$ 中的等式约束显式化，得到等价问题：
+\[
+\begin{aligned}
+  \max_{\lambda, \nu} \quad & -b\T \nu \\
+  \st \quad & A\T \nu - \lambda + c = 0, \\
+            & \lambda \succeq 0.
+\end{aligned}
+\]
+注意到 $\lambda = A\T \nu + c$ 实际上扮演了松弛变量的角色，消去 $\lambda$ 立即得到一个\textbf{不等式型 LP}：
+\begin{equation}
+\label{eq:ch08-dual-of-std-lp}
+\begin{aligned}
+  \max_{\nu \in \R^p} \quad & -b\T \nu \\
+  \st \quad & A\T \nu + c \succeq 0.
+\end{aligned}
+\end{equation}
+
+\textbf{(2) 不等式型 LP 的对偶问题：}
+反过来，考察不等式型 LP：$\min c\T x$，s.t.\ $Ax \preceq b$。其 Lagrangian 为
+\[
+  L(x, \lambda) = c\T x + \lambda\T (Ax - b) = -b\T \lambda + (A\T \lambda + c)\T x,
+\]
+故对偶函数为
+\[
+  g(\lambda) = \inf_{x \in \Rn} L(x, \lambda)
+  = \begin{cases}
+      -b\T \lambda, & A\T \lambda + c = 0, \\
+      -\infty,      & \text{其他情形}.
+    \end{cases}
+\]
+将隐式等式约束显式化，对偶问题恰是一个\textbf{标准型 LP}：
+\begin{equation}
+\label{eq:ch08-dual-of-ineq-lp}
+\begin{aligned}
+  \max_{\lambda \in \Rm} \quad & -b\T \lambda \\
+  \st \quad & A\T \lambda + c = 0, \\
+            & \lambda \succeq 0.
+\end{aligned}
+\end{equation}
+由此可见线性规划中极为优美的对称结构：
+\[
+  \fbox{\text{标准型 LP}} \;\xLeftrightarrow[\text{Lagrange 对偶}]{\text{Lagrange 对偶}}\; \fbox{\text{不等式型 LP}}
+\]
+\end{example}
+
+% =====================================================================
+\section{弱对偶性}
+\label{sec:ch08-weak-duality}
+% =====================================================================
+
+由定理~\ref{thm:ch08-lower-bound}，对任意 $\lambda \succeq 0$ 与 $\nu$ 均有 $g(\lambda, \nu) \le p\opt$。对左端关于一切 $\lambda \succeq 0, \nu \in \R^p$ 取上确界，立即得到优化理论中最普适的定理——\textbf{弱对偶性（weak duality）}。
+
+\begin{theorem}[弱对偶性，Weak Duality]
+\label{thm:ch08-weak-duality}
+对\textbf{任意}优化问题~\eqref{eq:ch08-primal}（\textbf{无需凸性假设}），其原问题最优值 $p\opt$ 与 Lagrange 对偶问题最优值 $d\opt$ 恒满足
+\begin{equation}
+\label{eq:ch08-weak-duality}
+  d\opt \le p\opt.
+\end{equation}
+\end{theorem}
+
+弱对偶性虽然证明只有一行，却在扩展实数意义下（$p\opt, d\opt \in [-\infty, +\infty]$）蕴含着非常实用的推论：
+\begin{itemize}
+  \item \textbf{无界性与不可行性的互相判定：}
+  \begin{itemize}
+    \item 若原问题无下界（$p\opt = -\infty$），则必有 $d\opt = -\infty$，即\textbf{对偶问题不可行}；
+    \item 若对偶问题无上界（$d\opt = +\infty$），则必有 $p\opt = +\infty$，即\textbf{原问题不可行}。
+  \end{itemize}
+  \item \textbf{最优对偶间隙（optimal duality gap）：} 差值 $p\opt - d\opt \ge 0$ 称为最优对偶间隙，它衡量了由 Lagrange 对偶所给出的最佳下界与真实最优值之间的距离（图~\ref{fig:ch08-duality-gap}）。
+  \item \textbf{非凸问题的下界与算法停机准则：} 当原问题非凸且极难求解时（例如例~\ref{ex:ch08-two-way-partition}），由于对偶问题总是凸的，求解对偶问题得到的 $d\opt$ 可高效提供原问题最优值 $p\opt$ 的非平凡下界；此外，对任意原可行解 $x$ 和对偶可行解 $(\lambda, \nu)$，有 $g(\lambda, \nu) \le d\opt \le p\opt \le f_0(x)$，于是 $f_0(x) - p\opt \le f_0(x) - g(\lambda, \nu)$，一旦差值小于容差 $\epsilon$，即可严格证明 $x$ 是 $\epsilon$-次优解。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\sffamily\small]
+    % Left panel: Weak duality (gap > 0)
+    \begin{scope}[xshift=-3.4cm]
+      \node[Navy, font=\sffamily\bfseries] at (0, 3.05) {弱对偶（存在非零对偶间隙）};
+      \draw[axis style] (0, -2.1) -- (0, 2.6) node[above] {目标值};
+
+      % Primal feasible values region (above p*)
+      \draw[Navy, line width=3.2pt] (0, 0.75) -- (0, 2.3);
+      \fill[Navy] (0, 0.75) circle (3.2pt);
+      \node[right, Navy] at (0.18, 0.75) {$p\opt$};
+      \node[right, Navy!85, font=\footnotesize] at (0.18, 1.65) {原可行目标值 $f_0(x)$};
+
+      % Dual feasible values region (below d*)
+      \draw[Teal, line width=3.2pt] (0, -1.8) -- (0, -0.35);
+      \fill[Teal] (0, -0.35) circle (3.2pt);
+      \node[right, Teal] at (0.18, -0.35) {$d\opt$};
+      \node[right, Teal!90!black, font=\footnotesize] at (0.18, -1.15) {对偶可行值 $g(\lambda,\nu)$};
+
+      % Gap brace
+      \draw[decorate, decoration={brace, amplitude=5pt, mirror}, Crimson, thick]
+        (-0.22, 0.72) -- (-0.22, -0.32)
+        node[midway, left=6pt, Crimson, font=\footnotesize, align=right]
+          {最优对偶间隙\\$p\opt - d\opt > 0$};
+    \end{scope}
+
+    % Divider
+    \draw[RuleGray, thick, dashed] (0, -2.1) -- (0, 3.2);
+
+    % Right panel: Strong duality (gap = 0)
+    \begin{scope}[xshift=3.2cm]
+      \node[Forest, font=\sffamily\bfseries] at (0, 3.05) {强对偶（对偶间隙为零）};
+      \draw[axis style] (0, -2.1) -- (0, 2.6) node[above] {目标值};
+
+      % Primal region (above p*=d*)
+      \draw[Navy, line width=3.2pt] (0, 0.25) -- (0, 2.3);
+      \node[right, Navy!85, font=\footnotesize] at (0.18, 1.45) {原可行目标值 $f_0(x)$};
+
+      % Dual region (below p*=d*)
+      \draw[Teal, line width=3.2pt] (0, -1.8) -- (0, 0.25);
+      \node[right, Teal!90!black, font=\footnotesize] at (0.18, -0.95) {对偶可行值 $g(\lambda,\nu)$};
+
+      % Meeting point p* = d*
+      \fill[Crimson] (0, 0.25) circle (3.6pt);
+      \node[right, Crimson, font=\sffamily\bfseries] at (0.18, 0.25) {$p\opt = d\opt$};
+      \node[left, Forest, font=\footnotesize, align=right] at (-0.25, 0.25)
+        {下界完全紧致\\$p\opt - d\opt = 0$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{弱对偶与强对偶的数值轴对比示意图。弱对偶保证一切对偶值不超过任何原可行值（$d\opt \le p\opt$）；强对偶则意味着二者在共同极值处无缝对接（$d\opt = p\opt$）。}
+  \label{fig:ch08-duality-gap}
+\end{figure}
+
+% =====================================================================
+\section{强对偶性与 Slater 约束规范}
+\label{sec:ch08-strong-duality}
+% =====================================================================
+
+\subsection{强对偶性与 Slater 条件}
+
+如果等号
+\begin{equation}
+\label{eq:ch08-strong-duality}
+  d\opt = p\opt
+\end{equation}
+成立，则称\textbf{强对偶性（strong duality）}成立。此时最优对偶间隙为零，说明通过 Lagrange 对偶函数能够得到的最佳下界是完全紧致（tight）的。
+
+一般而言，强对偶性并不成立（图~\ref{fig:ch08-nonconvex-dual} 即是一例）。但对于标准\textbf{凸优化问题}
+\begin{equation}
+\label{eq:ch08-convex-primal}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & f_0(x) \\
+  \st \quad & f_i(x) \le 0, \quad i = 1, \dots, m, \\
+            & A x = b,
+\end{aligned}
+\end{equation}
+（其中 $f_0, f_1, \dots, f_m$ 均为凸函数），强对偶性\textbf{通常}成立，只需要原问题满足某种温和的附加条件，这类保证强对偶性成立的充分条件称为\textbf{约束规范（constraint qualifications）}。其中最简洁、最重要的一条便是 \textbf{Slater 条件}。
+
+\begin{theorem}[Slater 约束规范，Slater's Constraint Qualification]
+\label{thm:ch08-slater}
+考虑凸优化问题~\eqref{eq:ch08-convex-primal}。
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{标准形式：} 若存在点 $x \in \relint \mathcal{D}$ 满足
+  \begin{equation}
+  \label{eq:ch08-slater}
+    f_i(x) < 0, \quad i = 1, \dots, m, \qquad A x = b,
+  \end{equation}
+  （称此类点 $x$ 为\textbf{严格可行点，strictly feasible}），则\textbf{强对偶性成立}（$d\opt = p\opt$）；并且，只要 $d\opt > -\infty$，\textbf{对偶最优值必可达到}（即存在对偶可行解 $(\lambda\opt, \nu\opt)$ 使得 $g(\lambda\opt, \nu\opt) = d\opt$）。
+
+  \item \textbf{更弱（改进）形式：} 若前 $k$ 个不等式约束函数 $f_1, \dots, f_k$ 均为\textbf{仿射函数}，则 Slater 条件可放宽为：存在 $x \in \relint \mathcal{D}$ 满足
+  \begin{equation}
+  \label{eq:ch08-slater-refined}
+    f_i(x) \le 0\;(i = 1, \dots, k), \qquad
+    f_i(x) < 0\;(i = k+1, \dots, m), \qquad
+    A x = b.
+  \end{equation}
+  换言之，\textbf{仿射不等式约束无需严格成立}！特别地，当所有约束均为线性等式与线性不等式且 $\dom f_0$ 为开集时，改进 Slater 条件直接退化为\textbf{原问题可行性}。
+\end{enumerate}
+\end{theorem}
+
+\begin{intuition}[关于 Slater 条件的两个关键提醒]
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{充分非必要：} Slater 条件是强对偶性的\textbf{充分条件}而非必要条件——即使 Slater 条件不成立，强对偶性依然可能成立（例如本章末尾的作业精讲~\ref{hw:hw3-p2}），甚至某些非凸问题也会满足强对偶性（见下文的例~\ref{ex:ch08-trust-region}）。
+  \item \textbf{强对偶与对偶可达性并非一回事：} Slater 条件同时保证了\textbf{两件事}：$d\opt = p\opt$，以及（当 $d\opt > -\infty$ 时）存在有限的 $(\lambda\opt, \nu\opt)$ 达到 $d\opt$。当 Slater 条件失效时，可能出现“$d\opt = p\opt$ 成立，但对偶最优值无法在有限点达到”的微妙现象（作业精讲~\ref{hw:hw3-p2} 正是这一现象的绝佳教科书反例！）。
+\end{enumerate}
+\end{intuition}
+
+\subsection{强对偶性的经典正例与反例}
+
+下面通过五类极具代表性的例子，全面考察强对偶性成立与失效的各种边界情形。
+
+\begin{example}[线性方程组的最小范数解：强对偶恒成立]
+\label{ex:ch08-strong-least-norm}
+回顾例~\ref{ex:ch08-least-norm}：原问题 $\min x\T x$，s.t.\ $Ax = b$；对偶问题 $\max -\frac{1}{4}\nu\T A A\T \nu - b\T \nu$。
+
+该问题仅有线性等式约束且 $\dom f_0 = \Rn$ 为开集，因此改进 Slater 条件等价于原问题可行，即 $b \in \Range(A)$，此时由定理~\ref{thm:ch08-slater} 强对偶性成立。事实上，\textbf{即使 $b \notin \Range(A)$，强对偶性仍然成立}！原因如下：若 $b \notin \Range(A)$，原问题不可行，故 $p\opt = +\infty$；另一方面，由线性代数基本子空间正交关系 $\Range(A)^\perp = \Null(A\T)$，存在 $z \in \Null(A\T)$（即 $A\T z = 0$）使得 $b\T z < 0$。令 $\nu = t z$（$t > 0$），则对偶目标为
+\[
+  g(tz) = -\frac{t^2}{4} \norm{A\T z}_2^2 - t (b\T z) = -t (b\T z) \xrightarrow{t \to +\infty} +\infty,
+\]
+故 $d\opt = +\infty = p\opt$。因此该问题的强对偶性\textbf{无条件成立}。
+\end{example}
+
+\begin{example}[线性规划的强对偶性]
+\label{ex:ch08-strong-lp}
+回顾例~\ref{ex:ch08-lp-dual-symmetry}，标准型 LP 与不等式型 LP 互为 Lagrange 对偶。
+\begin{itemize}
+  \item 若\textbf{原问题可行}，因为 LP 所有约束均是仿射的且定义域为 $\Rn$，由改进 Slater 条件（定理~\ref{thm:ch08-slater}(2)）立即得出强对偶性成立（$p\opt = d\opt$）。
+  \item 若\textbf{对偶问题可行}，因为对偶问题本身也是一个 LP，且对偶问题的对偶恰好还原为原问题，同样由改进 Slater 条件知强对偶性成立。
+  \item \textbf{唯一可能失败的情形：} 当原问题与对偶问题\textbf{同时不可行}时，原问题最优值 $p\opt = +\infty$，而对偶问题最优值 $d\opt = -\infty$，强对偶性失效。
+\end{itemize}
+\end{example}
+
+\begin{example}[QCQP 与 SDP 的对偶及 Slater 条件]
+\label{ex:ch08-strong-qcqp}
+考虑如下严格凸目标的 QCQP：
+\[
+\begin{aligned}
+  \min_{x \in \Rn} \quad & \frac{1}{2} x\T P_0 x + q_0\T x + r_0 \\
+  \st \quad & \frac{1}{2} x\T P_i x + q_i\T x + r_i \le 0, \quad i = 1, \dots, m,
+\end{aligned}
+\]
+其中 $P_0 \in \Snpp$，$P_i \in \Snp$（$i=1,\dots,m$）。记
+\[
+  P(\lambda) = P_0 + \sum_{i=1}^{m} \lambda_i P_i, \qquad
+  q(\lambda) = q_0 + \sum_{i=1}^{m} \lambda_i q_i, \qquad
+  r(\lambda) = r_0 + \sum_{i=1}^{m} \lambda_i r_i.
+\]
+当 $\lambda \succeq 0$ 时，因 $P_0 \succ 0$ 且 $P_i \succeq 0$，必有 $P(\lambda) \succ 0$。于是 $L(x,\lambda) = \frac{1}{2}x\T P(\lambda)x + q(\lambda)\T x + r(\lambda)$ 在 $x = -P(\lambda)^{-1} q(\lambda)$ 处取得唯一全局极小值，导出对偶问题：
+\[
+\begin{aligned}
+  \max_{\lambda \in \Rm} \quad & -\frac{1}{2} q(\lambda)\T P(\lambda)^{-1} q(\lambda) + r(\lambda) \\
+  \st \quad & \lambda \succeq 0.
+\end{aligned}
+\]
+这里的 Slater 条件是：存在 $x \in \Rn$ 满足严格不等式 $\frac{1}{2}x\T P_i x + q_i\T x + r_i < 0$（$i = 1, \dots, m$）。只要该条件成立，强对偶性成立且对偶最优解可达。
+
+类似地，对于半定规划 $\min c\T x$，s.t.\ $x_1 F_1 + \cdots + x_n F_n + G \preceq 0, \; Ax = b$，其广义不等式版本的 Slater 条件为存在 $x \in \Rn$ 满足严格负定 $x_1 F_1 + \cdots + x_n F_n + G \prec 0$ 且 $Ax = b$，此时强对偶性同样成立。
+\end{example}
+
+\begin{example}[非凸二次问题（信赖域子问题）：无凸性却有强对偶！]
+\label{ex:ch08-trust-region}
+考虑如下经典的\textbf{信赖域子问题（trust-region subproblem）}：
+\begin{equation}
+\label{eq:ch08-trust-region}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & x\T A x + 2 b\T x \\
+  \st \quad & x\T x \le 1,
+\end{aligned}
+\end{equation}
+其中 $A \in \Sn$ 但\textbf{$A \not\succeq 0$}（即 $A$ 至少有一个负特征值，$\lambda_{\min}(A) < 0$），$b \in \Rn$。因此目标函数是非凸的，~\eqref{eq:ch08-trust-region} 是一个\textbf{非凸优化问题}！
+
+构造其 Lagrangian：
+\[
+  L(x, \lambda) = x\T A x + 2 b\T x + \lambda(x\T x - 1)
+  = x\T (A + \lambda I) x + 2 b\T x - \lambda.
+\]
+考察二次函数 $x\T (A + \lambda I) x + 2 b\T x$ 关于 $x \in \Rn$ 的下确界：
+\begin{itemize}
+  \item 若 $A + \lambda I \not\succeq 0$，沿负特征值对应的特征向量方向取 $x = t v$（$t \to \infty$）即趋于 $-\infty$；
+  \item 若 $A + \lambda I \succeq 0$ 但 $b \notin \Range(A + \lambda I) = \Null(A + \lambda I)^\perp$，则存在 $v \in \Null(A + \lambda I)$ 使 $b\T v < 0$，取 $x = tv$ 同样趋于 $-\infty$；
+  \item 仅当 $A + \lambda I \succeq 0$ 且 $b \in \Range(A + \lambda I)$ 时，驻点方程 $(A + \lambda I)x = -b$ 有解 $x = -(A + \lambda I)^\dagger b$（Moore--Penrose 伪逆），最小值为 $-b\T (A + \lambda I)^\dagger b$。
+\end{itemize}
+因此 Lagrange 对偶函数为
+\[
+  g(\lambda) = \begin{cases}
+    -b\T (A + \lambda I)^\dagger b - \lambda, & A + \lambda I \succeq 0 \text{ 且 } b \in \Range(A + \lambda I), \\
+    -\infty, & \text{其他情形}.
+  \end{cases}
+\]
+将隐式约束显式化（注意因 $A \not\succeq 0$，约束 $A + \lambda I \succeq 0$ 蕴含 $\lambda \ge -\lambda_{\min}(A) > 0$，自动涵盖 $\lambda \ge 0$），对偶问题写作
+\[
+\begin{aligned}
+  \max_{\lambda \in \R} \quad & -b\T (A + \lambda I)^\dagger b - \lambda \\
+  \st \quad & A + \lambda I \succeq 0, \quad b \in \Range(A + \lambda I).
+\end{aligned}
+\]
+进一步对对称阵 $A$ 作谱分解 $A = \sum_{i=1}^{n} \lambda_i q_i q_i\T$（其中 $\lambda_i$ 为特征值，$q_i$ 为对应的单位正交特征向量），对偶问题化为极其简洁的一维凸优化问题：
+\[
+\begin{aligned}
+  \max_{\lambda \in \R} \quad & -\sum_{i=1}^{n} \frac{(q_i\T b)^2}{\lambda_i + \lambda} - \lambda \\
+  \st \quad & \lambda \ge -\lambda_{\min}(A)
+\end{aligned}
+\]
+（约定当 $\lambda_i + \lambda = 0$ 时，若 $q_i\T b = 0$ 则该项为 $0$，若 $q_i\T b \neq 0$ 则该项为 $+\infty$，即要求 $\lambda > -\lambda_{\min}(A)$）。
+
+令人惊叹的是（由著名的 \textbf{S-引理} 可证）：\textbf{对于任意具有二次目标函数与单条二次不等式约束的优化问题（即便非凸），只要 Slater 条件成立，强对偶性必然成立！}在问题~\eqref{eq:ch08-trust-region} 中，$x = 0$ 显然满足 $0\T 0 = 0 < 1$，故强对偶性成立！这意味着我们只需高效求解上述一维凸对偶问题，就能精确求得原本非凸问题~\eqref{eq:ch08-trust-region} 的全局最优值。
+\end{example}
+
+\begin{example}[凸优化中强对偶性失效的反例]
+\label{ex:ch08-strong-fail}
+作为对比，看一个不满足 Slater 条件且\textbf{强对偶性失效}的凸优化问题：
+\[
+\begin{aligned}
+  \min_{x \in \R,\, y > 0} \quad & e^{-x} \\
+  \st \quad & \frac{x^2}{y} \le 0,
+\end{aligned}
+\]
+其定义域为 $\mathcal{D} = \set{(x, y) \in \R^2 \given y > 0}$。由于 $e^{-x}$ 为凸函数，二次分式函数 $f_1(x, y) = x^2 / y$ 在 $\R \times \Rpp$ 上也是凸函数，这是一个标准的凸优化问题。
+\begin{itemize}
+  \item \textbf{原问题：} 约束 $x^2 / y \le 0$（配以 $y > 0$）迫使 $x = 0$（$y > 0$ 任意）。因此可行集为 $\set{(0, y) \given y > 0}$，不存在严格可行点（Slater 条件失败），且原最优值为 $p\opt = e^{0} = 1$。
+  \item \textbf{对偶问题：} 对任意 $\lambda \ge 0$，
+  \[
+    g(\lambda) = \inf_{x \in \R,\, y > 0} \left( e^{-x} + \lambda \frac{x^2}{y} \right).
+  \]
+  任取 $x > 0$，令 $y \to +\infty$ 可使 $\lambda x^2 / y \to 0$，再令 $x \to +\infty$ 可使 $e^{-x} \to 0$；同时两项均非负，故对一切 $\lambda \ge 0$ 恒有 $g(\lambda) = 0$！于是 $d\opt = \sup_{\lambda \ge 0} g(\lambda) = 0$。
+\end{itemize}
+由此得到 $p\opt - d\opt = 1 - 0 = 1 > 0$，说明在凸优化中如果缺少 Slater 等约束规范，强对偶性确实可能失效。
+\end{example}
+
+% =====================================================================
+\section{本章作业精讲}
+\label{sec:ch08-homework}
+% =====================================================================
+
+下面精讲 2026 年课程作业 3 的第 2 题。这道题极其经典：它构造了一个一维凸优化问题，在其中 \textbf{Slater 条件失效}，但\textbf{强对偶性依然成立}（$p\opt = d\opt = 0$），然而\textbf{对偶最优值不可达}，进而导致 KKT 条件无解！将其与例~\ref{ex:ch08-strong-fail} 对照复习，能彻底理清“凸性、Slater 条件、强对偶性、对偶可达性与 KKT 条件”五者之间的严密逻辑关系。
+
+\begin{hwproblem}[2026 HW3 Problem 2 — 强对偶性与对偶可达性]
+\label{hw:hw3-p2}
+考虑如下一维凸优化问题：
+\[
+  \min_{x \in \R} \quad x
+  \qquad\st\quad x^2 \le 0.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 求可行集、原问题最优解以及原问题最优值 $p\opt$。
+  \item 推导对每个 $\lambda \ge 0$ 的 Lagrange 对偶函数 $g(\lambda)$（需单独讨论 $\lambda = 0$ 的情形）。写出对偶问题，求其最优值 $d\opt$，并判断对偶问题是否存在最优解（即对偶最优值是否可达）。
+  \item Slater 条件是否成立？强对偶性是否成立？写出该问题的 KKT 条件，并判断是否存在满足 KKT 条件的原--对偶变量对 $(x, \lambda)$。解释为何你的全部结论在逻辑上是完全自洽的。
+\end{enumerate}
+\end{hwproblem}
+
+\begin{hwsolution}
+\textbf{解题思路：}
+本题目标函数 $f_0(x) = x$ 为仿射（从而凸）函数，不等式约束函数 $f_1(x) = x^2$ 为凸函数，定义域 $\mathcal{D} = \R$，故原问题为凸优化问题。计算 $g(\lambda)$ 时务必区分 $\lambda = 0$（线性函数无下界）与 $\lambda > 0$（严格凸二次函数配方求极小）；分析 (c) 时，须准确把握 Slater 条件（充分非必要）以及 KKT 必要性定理对“强对偶 + 对偶可达”的双重要求。
+
+\medskip
+\noindent\textbf{(a) 原问题求解：}
+不等式约束 $x^2 \le 0$ 对实数 $x \in \R$ 仅当 $x = 0$ 时成立。因此：
+\begin{itemize}
+  \item \textbf{可行集：} $\mathcal{F} = \set{x \in \R \given x^2 \le 0} = \set{0}$；
+  \item \textbf{原问题最优解：} $x\opt = 0$（唯一可行点，亦为唯一最优解）；
+  \item \textbf{原问题最优值：} $p\opt = f_0(x\opt) = 0$。
+\end{itemize}
+
+\medskip
+\noindent\textbf{(b) Lagrange 对偶函数与对偶问题：}
+引入不等式约束乘子 $\lambda \ge 0$，Lagrangian 函数为
+\[
+  L(x, \lambda) = x + \lambda x^2, \qquad x \in \R,\; \lambda \ge 0.
+\]
+对偶函数 $g(\lambda) = \inf_{x \in \R} (x + \lambda x^2)$ 分两种情形计算：
+\begin{itemize}
+  \item \textbf{情形 1（$\lambda = 0$）：} $L(x, 0) = x$ 在 $\R$ 上无下界，故
+  \[
+    g(0) = \inf_{x \in \R} x = -\infty.
+  \]
+  \item \textbf{情形 2（$\lambda > 0$）：} $L(x, \lambda) = \lambda x^2 + x$ 是开口向上的严格凸二次函数，令导数为零（或直接配方）：
+  \[
+    \frac{\partial L}{\partial x} = 2\lambda x + 1 = 0 \implies x = -\frac{1}{2\lambda},
+  \]
+  代回得
+  \[
+    g(\lambda) = \lambda\!\left(-\frac{1}{2\lambda}\right)^2 + \left(-\frac{1}{2\lambda}\right)
+    = \frac{1}{4\lambda} - \frac{1}{2\lambda} = -\frac{1}{4\lambda}.
+  \]
+\end{itemize}
+综上，对一切 $\lambda \ge 0$，Lagrange 对偶函数为
+\[
+  g(\lambda) = \begin{cases}
+    -\infty, & \lambda = 0, \\
+    -\dfrac{1}{4\lambda}, & \lambda > 0.
+  \end{cases}
+\]
+其有效定义域为 $\dom g = \set{\lambda \in \R \given \lambda > 0}$。相应的 \textbf{Lagrange 对偶问题}为
+\[
+  \max_{\lambda \ge 0} \quad g(\lambda)
+  \qquad \Longleftrightarrow \qquad
+  \max_{\lambda > 0} \quad -\frac{1}{4\lambda}.
+\]
+如图~\ref{fig:ch08-hw3-p2} 所示，当 $\lambda > 0$ 时，$g(\lambda) = -\frac{1}{4\lambda}$ 严格单调递增，且对所有 $\lambda > 0$ 严格满足 $g(\lambda) < 0$；当 $\lambda \to +\infty$ 时，$\lim_{\lambda \to +\infty} \bigl(-\frac{1}{4\lambda}\bigr) = 0$。因此：
+\begin{itemize}
+  \item \textbf{对偶最优值：} $d\opt = \sup_{\lambda \ge 0} g(\lambda) = \sup_{\lambda > 0} \bigl(-\frac{1}{4\lambda}\bigr) = 0$；
+  \item \textbf{对偶最优解的存在性（可达性）：} \textbf{不存在}任何有限实数 $\lambda \ge 0$ 使得 $g(\lambda) = 0$（因为 $\lambda = 0$ 时 $g(0) = -\infty$，而任意有限 $\lambda > 0$ 都有 $g(\lambda) = -\frac{1}{4\lambda} < 0$）。故对偶问题\textbf{没有最优解}，对偶最优值\textbf{不可达}。
+\end{itemize}
+
+\medskip
+\noindent\textbf{(c) Slater 条件、强对偶性与 KKT 条件的一致性分析：}
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{Slater 条件不成立：} 约束函数 $f_1(x) = x^2$ 是非线性凸函数，Slater 条件要求存在 $x \in \relint \mathcal{D} = \R$ 使得 $x^2 < 0$。但对一切实数 $x \in \R$ 恒有 $x^2 \ge 0$，故不存在严格可行点，Slater 条件\textbf{失败}。
+
+  \item \textbf{强对偶性成立：} 比较 (a) 与 (b) 的结果，有
+  \[
+    p\opt = 0 = d\opt,
+  \]
+  最优对偶间隙 $p\opt - d\opt = 0$，因此\textbf{强对偶性依然成立}！
+
+  \item \textbf{KKT 条件无解：} 该问题的四组 KKT 条件（将在下一章系统讲授）为：
+  \begin{itemize}
+    \item 原可行性：$x^2 \le 0$；
+    \item 对偶可行性：$\lambda \ge 0$；
+    \item 互补松弛性：$\lambda x^2 = 0$；
+    \item 驻点条件：$\nabla_x L(x, \lambda) = 1 + 2\lambda x = 0$。
+  \end{itemize}
+  由原可行性 $x^2 \le 0$ 必得 $x = 0$。将其代入驻点条件，得到
+  \[
+    1 + 2\lambda \cdot 0 = 0 \implies 1 = 0,
+  \]
+  这是矛盾的！因此\textbf{不存在任何原--对偶变量对 $(x, \lambda)$ 满足 KKT 条件}。
+
+  \item \textbf{结论的逻辑自洽性：} 所有现象完全符合优化理论，不存在任何矛盾：
+  \begin{itemize}
+    \item 首先，Slater 条件只是强对偶性的\textbf{充分条件}而非必要条件，因此 Slater 条件失败并不妨碍强对偶性 $p\opt = d\opt = 0$ 成立。
+    \item 其次，回顾定理~\ref{thm:ch08-slater}：Slater 条件不仅保证强对偶性，还保证了当 $d\opt > -\infty$ 时的\textbf{对偶可达性}。本题中正是由于 Slater 条件失效，才出现了“强对偶成立但对偶最优值不可达（最优乘子逃逸至 $\lambda \to +\infty$）”的边界现象。
+    \item 最后，对于可微优化问题，KKT 条件成立（作为原最优解 $x\opt$ 的必要条件）的前提是\textbf{同时满足强对偶性并且存在有限的对偶最优解 $\lambda\opt$}（使得 $L(x, \lambda\opt)$ 在 $x\opt$ 处取极小）。由于本题不存在有限的 $\lambda\opt$ 达到 $d\opt$，所以 KKT 必要性定理的前提并不满足，从而 KKT 系统无解是完全合情合理的！
+  \end{itemize}
+\end{enumerate}
+\end{hwsolution}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=8.8cm, height=5.4cm,
+      xlabel={$\lambda$},
+      ylabel={$g(\lambda)$},
+      xmin=-0.3, xmax=8.2,
+      ymin=-2.6, ymax=0.55,
+      xtick={0, 1, 2, 4, 6, 8},
+      ytick={-2, -1, 0},
+      axis lines=middle,
+      grid=major,
+      grid style={dashed, RuleGray!65},
+      label style={font=\sffamily\small},
+      tick label style={font=\footnotesize},
+      clip=true
+    ]
+      % Asymptote d* = p* = 0
+      \addplot[Crimson, dashed, very thick, domain=0:8.1] {0};
+
+      % Concave dual function g(lambda) = -1/(4*lambda) for lambda > 0
+      \addplot[Navy, very thick, domain=0.105:8.0, samples=160] {-1/(4*x)};
+
+      % Vertical asymptote near lambda = 0
+      \draw[Teal, dotted, thick] (axis cs:0, -2.5) -- (axis cs:0, 0);
+
+      % Annotations
+      \node[anchor=south east, Crimson, font=\sffamily\small] at (axis cs:7.9, 0.08)
+        {水平渐近线 $d\opt = p\opt = 0$（不可达）};
+      \node[anchor=north west, Navy, font=\sffamily\small] at (axis cs:1.35, -0.45)
+        {$g(\lambda) = -\dfrac{1}{4\lambda}\;(\lambda > 0)$};
+      \node[anchor=west, Teal!90!black, font=\sffamily\footnotesize] at (axis cs:0.22, -2.25)
+        {$g(0) = -\infty$};
+
+      % Sample points showing strict approach without reaching 0
+      \addplot[only marks, mark=*, mark size=2pt, Navy] coordinates {(0.25, -1) (1, -0.25) (4, -0.0625)};
+      \node[anchor=west, Slate, font=\scriptsize] at (axis cs:0.32, -1.05) {$(0.25, -1)$};
+      \node[anchor=north, Slate, font=\scriptsize] at (axis cs:1.0, -0.35) {$(1, -0.25)$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{作业精讲~\ref{hw:hw3-p2} 中对偶函数 $g(\lambda) = -\frac{1}{4\lambda}$（$\lambda > 0$）的图像。当 $\lambda \to +\infty$ 时 $g(\lambda)$ 严格单调递增趋近于 $d\opt = p\opt = 0$，但对任意有限 $\lambda \ge 0$ 恒有 $g(\lambda) < 0$，直观呈现了“强对偶成立但对偶最优值不可达”的典型结构。}
+  \label{fig:ch08-hw3-p2}
+\end{figure}
+
+% =====================================================================
+\section{往年真题与经典习题精讲}
+\label{sec:ch08-past}
+% =====================================================================
+
+例~\ref{ex:ch08-strong-fail} 简要提及了凸优化中强对偶性失效的经典反例；下面我们以 2024 年作业 3 第 2 题的标准考题形式，给出该问题的完整严谨证明（包括二次分式凸性的 Hessian 检验与显式极小化序列 $y = x^3$ 的构造），并与 2026 年作业精讲~\ref{hw:hw3-p2} 作深度对照。
+
+\begin{pastproblem}[2024 HW3 Problem 2 — 强对偶失效的经典凸优化反例]\label{past:p14}
+考虑定义域为 $\mathcal{D} = \{(x, y) \in \R^2 \mid y > 0\}$ 的如下优化问题：
+\[
+\begin{aligned}
+  \min_{x,\, y} \quad & e^{-x} \\
+  \st \quad & \frac{x^2}{y} \le 0.
+\end{aligned}
+\]
+\begin{enumerate}[label=(\arabic*)]
+  \item 严格验证这是一个标准凸优化问题，并求出其可行集与原问题最优值 $p\opt$。
+  \item 严格推导 Lagrange 对偶函数 $g(\lambda)$（$\lambda \ge 0$）、写出对偶问题、求对偶最优值 $d\opt$ 及其最优解集合，并计算最优对偶间隙 $p\opt - d\opt$。
+  \item 说明为何 Slater 条件不成立，并将本题与 2026 年作业精讲~\ref{hw:hw3-p2}（$\min x\;\st\;x^2 \le 0$）进行系统对比，总结无 Slater 条件时可能出现的不同对偶形态。
+\end{enumerate}
+\end{pastproblem}
+
+\begin{pastsolution}
+\textbf{解题思路：}第~(1) 问通过二阶条件分别验证 $e^{-x}$ 与二次分式函数 $x^2/y$ 在 $y>0$ 上的凸性；第~(2) 问利用夹逼思想证明 $g(\lambda) = 0$：一方面由非负性得下界 $g(\lambda)\ge 0$，另一方面沿着显式抛物/三次曲线 $y = x^3$（令 $x\to+\infty$）证明上界 $g(\lambda)\le 0$；第~(3) 问揭示两个“Slater 失效”范例的根本差异。
+
+\medskip
+\noindent\textbf{(1) 凸性验证与原问题最优值：}
+\begin{itemize}
+  \item \textbf{定义域的凸性：} $\mathcal{D} = \R \times \Rpp = \{(x,y)\in\R^2 \mid y>0\}$ 是开半平面，为非空开凸集。
+  \item \textbf{目标函数的凸性：} $f_0(x,y) = e^{-x}$ 仅依赖 $x$，且其关于 $(x,y)$ 的 Hessian 矩阵为 $\nabla^2 f_0(x,y) = \diag(e^{-x}, 0) \succeq 0$，故 $f_0$ 在 $\mathcal{D}$ 上是凸函数。
+  \item \textbf{约束函数的凸性：} 对二次分式函数 $f_1(x,y) = x^2 / y$，在 $\mathcal{D}$ 上直接计算一阶梯度与二阶 Hessian 矩阵：
+  \[
+    \nabla f_1(x,y) = \begin{bmatrix} \dfrac{2x}{y} \\[6pt] -\dfrac{x^2}{y^2} \end{bmatrix},
+    \qquad
+    \nabla^2 f_1(x,y) = \begin{bmatrix} \dfrac{2}{y} & -\dfrac{2x}{y^2} \\[6pt] -\dfrac{2x}{y^2} & \dfrac{2x^2}{y^3} \end{bmatrix}
+    = \frac{2}{y^3} \begin{bmatrix} y \\ -x \end{bmatrix} \begin{bmatrix} y & -x \end{bmatrix}.
+  \]
+  由于 $y > 0$，有 $\frac{2}{y^3} > 0$，而秩 $1$ 矩阵 $[y,\,-x]\T[y,\,-x]$ 半正定，故 $\nabla^2 f_1(x,y) \succeq 0$ 在 $\mathcal{D}$ 上恒成立，$f_1$ 是凸函数。
+\end{itemize}
+因此原问题是标准凸优化问题。在定义域 $y > 0$ 内，不等式约束 $x^2/y \le 0$ 等价于 $x^2 \le 0$，即 $x = 0$（$y > 0$ 可取任意正实数）。故可行集为正纵轴
+\[
+  X = \{(0, y) \in \R^2 \mid y > 0\}.
+\]
+在可行集上，目标函数恒为 $f_0(0, y) = e^0 = 1$，因此原问题最优值为
+\[
+  p\opt = 1
+\]
+（且 $X$ 中每一点 $(0, y)$ 均达到该最优值）。
+
+\medskip
+\noindent\textbf{(2) 对偶函数、对偶问题与最优对偶间隙：}
+引入不等式乘子 $\lambda \ge 0$，Lagrangian 函数为
+\[
+  L(x, y, \lambda) = e^{-x} + \lambda \frac{x^2}{y}, \qquad (x, y) \in \mathcal{D},\;\; \lambda \ge 0.
+\]
+对任意固定的 $\lambda \ge 0$，求 $g(\lambda) = \inf_{x\in\R,\, y>0} \bigl(e^{-x} + \lambda \frac{x^2}{y}\bigr)$：
+\begin{itemize}
+  \item \textbf{下界估计：}对所有 $x \in \R$、$y > 0$ 与 $\lambda \ge 0$，因 $e^{-x} > 0$ 且 $\lambda x^2 / y \ge 0$，严格有
+  \[
+    L(x, y, \lambda) = e^{-x} + \lambda \frac{x^2}{y} > 0,
+  \]
+  从而取下确界得 $g(\lambda) \ge 0$。
+  \item \textbf{上界估计（构造显式路径）：}沿定义域 $\mathcal{D}$ 内的曲线 $y = x^3$（取 $x > 0$，显然满足 $y = x^3 > 0$），代入 Lagrangian 得
+  \[
+    g(\lambda) \le L(x, x^3, \lambda) = e^{-x} + \lambda \frac{x^2}{x^3} = e^{-x} + \frac{\lambda}{x}.
+  \]
+  令 $x \to +\infty$，右端满足 $\lim_{x \to +\infty} (e^{-x} + \lambda/x) = 0$，由此必有 $g(\lambda) \le 0$。
+\end{itemize}
+综合上下界，对\textbf{一切} $\lambda \ge 0$ 恒有
+\[
+  g(\lambda) = 0.
+\]
+于是 Lagrange 对偶问题为
+\[
+  \max_{\lambda \ge 0} \; 0,
+\]
+其对偶最优值为 $d\opt = 0$，且\textbf{每一个非负实数 $\lambda \ge 0$ 都是对偶最优解}（对偶最优值可达）。
+
+比较原、对偶最优值，得到严格为正的最优对偶间隙：
+\[
+  p\opt - d\opt = 1 - 0 = 1 > 0,
+\]
+故\textbf{强对偶性失效}！
+
+\medskip
+\noindent\textbf{(3) Slater 条件失效原因及与作业精讲~\ref{hw:hw3-p2} 的深度对比：}
+因约束函数 $f_1(x,y) = x^2/y$ 非仿射，Slater 条件要求存在 $(\tilde{x}, \tilde{y}) \in \relint\mathcal{D} = \mathcal{D}$（即 $\tilde{y} > 0$）满足严格不等式 $\tilde{x}^2/\tilde{y} < 0$。但对一切实数 $\tilde{x}$ 和 $\tilde{y} > 0$ 恒有 $\tilde{x}^2/\tilde{y} \ge 0$，故不存在严格可行点，Slater 条件失效。
+
+将本题与 2026 年作业精讲~\ref{hw:hw3-p2}（$\min_{x\in\R} x\;\st\;x^2 \le 0$）并排对比，可看清 Slater 条件作为\textbf{充分非必要条件}的全部逻辑层次：
+\begin{itemize}
+  \item \textbf{本题（往年精选~\ref{past:p14}）：}凸优化 + Slater 条件失效 $\Longrightarrow$ \textbf{强对偶失效}（存在严格正对偶间隙 $p\opt - d\opt = 1 > 0$），但\textbf{对偶最优值可达}（所有 $\lambda \ge 0$ 均达 $d\opt = 0$）；
+  \item \textbf{作业精讲~\ref{hw:hw3-p2}：}凸优化 + Slater 条件失效 $\Longrightarrow$ \textbf{强对偶依然成立}（$p\opt = d\opt = 0$），但\textbf{对偶最优值不可达}（$\lambda \to +\infty$），导致 KKT 方程组无解！
+\end{itemize}
+这两道姊妹题共同警示我们：在凸优化中，只有当 Slater 等约束规范成立时，才能同时保证“零对偶间隙（强对偶）”与“有限最优乘子存在（对偶可达）”。
+\end{pastsolution}
+
+% =====================================================================
+\begin{chaptersummary}[本章核心知识点与复习清单]
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{Lagrangian 与 Lagrange 对偶函数：}
+  \begin{itemize}
+    \item $L(x, \lambda, \nu) = f_0(x) + \sum_{i=1}^m \lambda_i f_i(x) + \sum_{i=1}^p \nu_i h_i(x)$，$g(\lambda, \nu) = \inf_{x\in\mathcal{D}} L(x, \lambda, \nu)$。
+    \item 无论原问题是否凸，$g(\lambda, \nu)$ \textbf{恒为凹函数}，且对一切 $\lambda \succeq 0$ 与 $\nu$ 满足\textbf{下界性质} $g(\lambda, \nu) \le p\opt$。
+    \item 深刻理解线性近似解释：$\lambda_i u \le I_-(u)$ 与 $\nu_i u \le I_0(u)$ 意味着 Lagrangian 是硬约束指示函数的全局下估计。
+  \end{itemize}
+  \item \textbf{对偶函数与共轭函数的联系：}
+  \begin{itemize}
+    \item 熟记线性约束问题 $\min f_0(x)$ s.t.\ $Ax \preceq b, Cx = d$ 的共轭对偶公式：$g(\lambda,\nu) = -b\T\lambda - d\T\nu - f_0^*(-A\T\lambda - C\T\nu)$。
+    \item 熟练推导最小范数方程解、标准型/不等式型 LP、等式约束范数最小化与最大熵问题的对偶函数。
+  \end{itemize}
+  \item \textbf{Lagrange 对偶问题与弱对偶性：}
+  \begin{itemize}
+    \item 对偶问题 $\max g(\lambda, \nu)$ s.t.\ $\lambda \succeq 0$ 永远是凸优化问题；实战中须将 $\dom g$ 中的隐式约束显式写出（如标准型 LP 与不等式型 LP 互为对偶）。
+    \item \textbf{弱对偶性} $d\opt \le p\opt$ 无条件成立（不依赖凸性），可导出无界/不可行判据与非凸问题下界。
+  \end{itemize}
+  \item \textbf{强对偶性、Slater 条件与对偶可达性：}
+  \begin{itemize}
+    \item \textbf{Slater 条件（凸问题）：} 存在 $x \in \relint\mathcal{D}$ 使所有非线性不等式严格成立 $f_i(x) < 0$、仿射不等式 $f_i(x) \le 0$ 及等式 $Ax = b$ 成立 $\implies$ 强对偶性 $d\opt = p\opt$ 成立\textbf{且}对偶最优值（当 $d\opt > -\infty$ 时）可达。
+    \item 牢记典型案例：LP 在原或对偶可行时强对偶成立；单二次不等式非凸二次问题（信赖域子问题）在 Slater 条件下强对偶亦成立；反例 $\min e^{-x}$ s.t.\ $x^2/y \le 0$ 说明无 Slater 时强对偶可失效；作业题 $\min x$ s.t.\ $x^2 \le 0$ 说明无 Slater 时可出现“强对偶成立但对偶不可达、KKT 无解”。
+  \end{itemize}
+\end{enumerate}
+\end{chaptersummary}

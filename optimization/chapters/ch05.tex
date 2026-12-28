@@ -1,0 +1,1214 @@
+\chapter{凸函数（下）：共轭函数、拟凸性与广义凸性}
+\chapsub{Convex Functions (II): Conjugates, Quasiconvexity, Log-Convexity, and Generalized Convexity}
+
+\begin{examkey}
+\textbf{2026 期末闭卷复习重点与考纲变化提醒}：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{The Conjugate Function（第~5.1~节，核心必考！）}：\textbf{张老师课堂反复强调}，共轭函数不仅本身是计算与证明大题的常客，而且会\textbf{直接用于第~8~章拉格朗日对偶问题的构造}！务必熟练掌握定义 $f^*(y) = \sup_{x \in \dom f}(y\T x - f(x))$、恒凸性、Fenchel 不等式、二次共轭 $f^{**} = f$、常见初等函数与机器学习损失函数（Hinge/Logistic/Huber/范数）的共轭推导（见往年真题~\ref{past:p10}），以及仿射复合与可分和规则。
+  \item \textbf{Quasiconvex / Quasiconcave Functions（第~5.2~节，重点理解）}：熟练掌握\textbf{下水平集定义}、修正 Jensen 不等式、一阶/二阶判别条件；清晰辨析拟凸函数与凸函数的区别（特别注意：\textbf{拟凸函数之和未必拟凸}，且驻点 $\nabla f(x) = 0$ 未必是全局极小点！）；理解第~6~章中拟凸优化如何借助一族凸不等式 $\phi_t(x) \le 0$ 与二分法转化为凸可行性问题。
+  \item \textbf{2026 考纲删减提示}：相比 2025 年考纲，\textbf{2026 期末复习重点已删去 Log-concave and Log-convex Functions}。因此本章\textbf{第~5.3~节（对数凹/凸函数）与第~5.4~节（广义不等式下的凸性）可作为拓展与概念了解}，闭卷复习重心请集中在\textbf{第~5.1~节与第~5.2~节}！
+\end{enumerate}
+\end{examkey}
+
+在第~4~章中，我们系统建立了凸函数的基本定义、一阶与二阶判定准则以及保凸运算。本章将进一步深入凸分析的四个核心进阶主题：\textbf{共轭函数}（conjugate function）、\textbf{拟凸函数}（quasiconvex function）、\textbf{对数凹与对数凸函数}（log-concave and log-convex function），以及\textbf{关于广义不等式的凸性}（convexity with respect to generalized inequalities）。这些概念不仅极大拓宽了凸分析的适用边界，而且将在后续章节的拉格朗日对偶理论、拟凸优化二分求解算法以及半定规划中发挥基石作用。
+
+% =====================================================================
+\section{共轭函数}
+% =====================================================================
+
+\subsection{定义与几何解释}
+
+共轭函数（又称 Fenchel 共轭）是凸分析中最深刻的对偶变换之一。它将一个定义在原空间 $\Rn$ 上的函数 $f$ 映射到对偶空间（同样同构于 $\Rn$）上的另一个函数 $f^*$。
+
+\begin{definition}[共轭函数]
+\label{def:ch05-conjugate}
+设函数 $f:\Rn \to \R$。定义其\textbf{共轭函数}（conjugate function）$f^*:\Rn \to \R$ 为
+\begin{equation}
+  f^*(y) = \sup_{x \in \dom f} \bigl( y\T x - f(x) \bigr).
+  \label{eq:ch05-conj-def}
+\end{equation}
+共轭函数的有效定义域由使上述上确界有限的所有 $y$ 构成：
+\[
+  \dom f^* = \set{ y \in \Rn \given f^*(y) < \infty }.
+\]
+\end{definition}
+
+一个极其重要且令人惊讶的事实是：在定义~\ref{def:ch05-conjugate} 中，我们\textbf{并不要求原函数 $f$ 是凸函数}，但其共轭函数 $f^*$ 总是凸函数！
+
+\begin{proposition}[共轭函数的恒凸性]
+\label{prop:ch05-conj-convex}
+无论原函数 $f:\Rn \to \R$ 是否为凸函数，其共轭函数 $f^*$ 恒为闭凸函数。
+\end{proposition}
+
+\begin{proof}
+对每一个固定的 $x \in \dom f$，考察关于变量 $y \in \Rn$ 的函数 $g_x(y) = y\T x - f(x)$。显然 $g_x(y)$ 是关于 $y$ 的仿射函数，因而既是凸函数又是闭函数（其上境图是闭半空间）。由定义~\eqref{eq:ch05-conj-def}，
+\[
+  f^*(y) = \sup_{x \in \dom f} g_x(y)
+\]
+是一族仿射函数的逐点上确界。根据第~4~章保凸运算（任意族凸函数的逐点上确界仍为凸函数），$f^*$ 必为凸函数；进一步地，$\epi f^* = \bigcap_{x \in \dom f} \epi g_x$ 是任意多个闭半空间的交集，故为闭集，从而 $f^*$ 是闭凸函数。
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[
+    width=10.2cm, height=6.4cm,
+    axis lines=middle,
+    axis line style={axis style},
+    xlabel={$x$}, ylabel={},
+    xlabel style={at={(ticklabel* cs:1.01)}, anchor=west},
+    xmin=-2.35, xmax=2.45,
+    ymin=-1.45, ymax=2.85,
+    xtick=\empty, ytick=\empty,
+    clip=false,
+  ]
+    % 非凸函数 f(x) = 0.32*(x-1.3)^2*((x+1.1)^2+0.35) - 0.75 + 0.9*x
+    \addplot[curve primary, domain=-2.08:2.02, samples=140]
+      {0.32*(x-1.3)^2*((x+1.1)^2+0.35) - 0.75 + 0.9*x};
+    \node[Navy, font=\small] at (axis cs:-1.75, 2.35) {$f(x)$};
+
+    % 过原点的斜率直线 yx (y = 0.9)
+    \addplot[Slate!75, thick, dashed, domain=-1.45:2.35, samples=2] {0.9*x};
+    \node[Slate, font=\small] at (axis cs:2.28, 2.28) {$yx$};
+
+    % 下移 f^*(y) = 0.75 的支撑切线 yx - f^*(y)
+    \addplot[Teal, thick, dashed, domain=-0.65:2.35, samples=2] {0.9*x - 0.75};
+    \node[Teal, font=\small, anchor=west] at (axis cs:1.78, 0.72) {$yx - f^*(y)$};
+
+    % 切点 (1.3, 0.42) 与上方对应点 (1.3, 1.17)
+    \fill[Navy] (axis cs:1.3, 0.42) circle (2.2pt);
+    \draw[<->, Crimson, very thick] (axis cs:1.3, 0.45) -- (axis cs:1.3, 1.15);
+    \node[Crimson, font=\small, anchor=east] at (axis cs:1.24, 0.80) {$f^*(y)$};
+
+    % 纵轴截距 (0, -f^*(y)) = (0, -0.75)
+    \fill[Teal] (axis cs:0, -0.75) circle (2.2pt);
+    \node[Teal, font=\small, anchor=west] at (axis cs:0.08, -0.82) {$(0,\, -f^*(y))$};
+
+    % 原点标记
+    \node[Slate!80, font=\footnotesize, anchor=north west] at (axis cs:0.02, -0.02) {$0$};
+  \end{axis}
+\end{tikzpicture}
+\caption{共轭函数 $f^*(y)$ 的几何解释：对于给定的斜率 $y$，$f^*(y)$ 等于直线 $yx$ 位于曲线 $f(x)$ 上方的最大竖直间距；将直线 $yx$ 向下平移 $f^*(y)$ 即得斜率为 $y$ 的支撑直线 $yx - f^*(y)$，其在纵轴上的截距恰为 $-f^*(y)$。}
+\label{fig:ch05-conjugate-geom}
+\end{figure}
+
+\begin{intuition}[共轭函数的几何直觉]
+如图~\ref{fig:ch05-conjugate-geom} 所示，对于一维函数 $f:\R \to \R$ 及给定的斜率 $y \in \R$：
+\begin{enumerate}[label=(\arabic*)]
+  \item $y x - f(x)$ 度量了过原点的直线 $yx$ 与函数图像 $f(x)$ 在横坐标 $x$ 处的有向竖直差，因此 $f^*(y)$ 即为直线 $yx$ 与 $f(x)$ 之间的最大竖直间距。
+  \item 若 $f$ 可微，则在达到上确界的点 $x\opt$ 处必有 $f'(x\opt) = y$，即切线斜率等于 $y$。此时直线 $z = yx - f^*(y)$ 恰好从下方紧贴（支撑）函数 $f$ 的图像，而 $-f^*(y)$ 正是所有斜率为 $y$ 且位于 $f$ 下方的仿射支撑直线中\textbf{最大的纵轴截距}。
+  \item 在高维情形下，共轭函数 $f^*(y)$ 完整记录了上境图 $\epi f$ 在各个非垂直法向量 $(y, -1)$ 方向上的支撑超平面信息。
+\end{enumerate}
+\end{intuition}
+
+\subsection{常见函数的共轭}
+
+计算共轭函数的标准步骤是：先固定 $y$，分析目标函数 $h_y(x) = y\T x - f(x)$ 在 $\dom f$ 上是否有上界（从而确定 $\dom f^*$）；再对 $y \in \dom f^*$，利用微积分求驻点、不等式放缩或对偶范数定义求出精确上确界。下面逐一推导课程中全部十类核心例子。
+
+\begin{example}[一元基本初等函数的共轭]
+\label{ex:ch05-conj-1d}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{仿射函数}：$f(x) = ax + b$，$\dom f = \R$。
+  \[
+    f^*(y) = \sup_{x \in \R} \bigl( (y - a)x - b \bigr).
+  \]
+  若 $y \neq a$，则 $(y-a)x - b$ 随 $x$ 趋于 $+\infty$ 或 $-\infty$ 而无上界，故 $f^*(y) = +\infty$；仅当 $y = a$ 时上确界有限且恒等于 $-b$。因此
+  \[
+    \dom f^* = \set{a}, \qquad f^*(a) = -b.
+  \]
+  （高维推广：对 $f(x) = a\T x + b$，同理有 $\dom f^* = \set{a}$，$f^*(a) = -b$。）
+
+  \item \textbf{负对数函数}：$f(x) = -\log x$，$\dom f = \Rpp$。
+  \[
+    f^*(y) = \sup_{x > 0} (yx + \log x).
+  \]
+  若 $y \ge 0$，令 $x \to +\infty$，则 $yx + \log x \to +\infty$，故 $f^*(y) = +\infty$。若 $y < 0$，函数 $h_y(x) = yx + \log x$ 在 $\Rpp$ 上严格凹，令其导数 $h_y'(x) = y + 1/x = 0$ 得唯一驻点 $x\opt = -1/y > 0$，代入得
+  \[
+    \dom f^* = -\Rpp, \qquad f^*(y) = y\left(-\frac{1}{y}\right) + \log\left(-\frac{1}{y}\right) = -\log(-y) - 1.
+  \]
+
+  \item \textbf{指数函数}：$f(x) = e^x$，$\dom f = \R$。
+  \[
+    f^*(y) = \sup_{x \in \R} (xy - e^x).
+  \]
+  分三种情形讨论：
+  \begin{itemize}
+    \item 若 $y < 0$，令 $x \to -\infty$，则 $xy \to +\infty$ 且 $e^x \to 0$，故 $f^*(y) = +\infty$；
+    \item 若 $y = 0$，则 $f^*(0) = \sup_{x \in \R} (-e^x) = 0$（当 $x \to -\infty$ 时趋近于 $0$）；
+    \item 若 $y > 0$，由 $h_y'(x) = y - e^x = 0$ 得唯一极大值点 $x\opt = \log y$，代入得 $f^*(y) = y\log y - y$。
+  \end{itemize}
+  按连续性约定 $0 \log 0 = 0$，合并得
+  \[
+    \dom f^* = \Rp, \qquad f^*(y) = y\log y - y.
+  \]
+
+  \item \textbf{负熵函数}：$f(x) = x\log x$，$\dom f = \Rp$（约定 $0\log 0 = 0$）。
+  \[
+    f^*(y) = \sup_{x \ge 0} (yx - x\log x).
+  \]
+  对任意 $y \in \R$，当 $x \to +\infty$ 时 $x\log x$ 的增长速度远超 $yx$，故 $h_y(x) \to -\infty$。在 $x > 0$ 上求导得 $h_y'(x) = y - \log x - 1 = 0$，解得唯一极大值点 $x\opt = e^{y-1} > 0$。由于 $h_y(x\opt) = e^{y-1} > 0 = h_y(0)$，上确界在 $x\opt$ 处取得：
+  \[
+    \dom f^* = \R, \qquad f^*(y) = e^{y-1}.
+  \]
+
+  \item \textbf{倒数函数}：$f(x) = 1/x$，$\dom f = \Rpp$。
+  \[
+    f^*(y) = \sup_{x > 0} \left(xy - \frac{1}{x}\right).
+  \]
+  若 $y > 0$，令 $x \to +\infty$ 得 $f^*(y) = +\infty$；若 $y = 0$，则 $\sup_{x > 0}(-1/x) = 0$；若 $y < 0$，令 $h_y'(x) = y + 1/x^2 = 0$ 得 $x\opt = (-y)^{-1/2} > 0$，代入得 $f^*(y) = -(-y)^{1/2} - (-y)^{1/2} = -2(-y)^{1/2}$。合并 $y = 0$ 得
+  \[
+    \dom f^* = -\Rp, \qquad f^*(y) = -2(-y)^{1/2}.
+  \]
+\end{enumerate}
+\end{example}
+
+\begin{example}[多元二次函数与矩阵对数行列式函数的共轭]
+\label{ex:ch05-conj-quad-logdet}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{严格凸二次函数}：$f(x) = \frac{1}{2} x\T Q x$，其中 $Q \in \Snpp$，$\dom f = \Rn$。
+  \[
+    f^*(y) = \sup_{x \in \Rn} \left( y\T x - \frac{1}{2} x\T Q x \right).
+  \]
+  由于 $Q \succ 0$，目标函数关于 $x$ 严格凹且处处可微。令梯度为零：
+  \[
+    \nabla_x \left( y\T x - \frac{1}{2} x\T Q x \right) = y - Qx = 0 \implies x\opt = Q^{-1} y.
+  \]
+  代回即得
+  \[
+    \dom f^* = \Rn, \qquad f^*(y) = y\T Q^{-1} y - \frac{1}{2} (Q^{-1} y)\T Q (Q^{-1} y) = \frac{1}{2} y\T Q^{-1} y.
+  \]
+
+  \item \textbf{对数行列式函数}：$f(X) = \log\det X^{-1} = -\log\det X$，$\dom f = \Snpp$。
+
+  在对称矩阵空间 $\Sn$ 上采用标准内积 $\ip{X}{Y} = \tr(XY)$，共轭函数定义为
+  \[
+    f^*(Y) = \sup_{X \in \Snpp} \bigl( \tr(XY) + \log\det X \bigr).
+  \]
+  我们先确定 $\dom f^*$：若 $Y \notin -\Snpp$，即 $-Y$ 不正定，则存在单位特征向量 $v \in \Rn$（$\norm{v}_2 = 1$）与特征值 $\lambda \ge 0$ 满足 $Yv = \lambda v$。构造正定矩阵族 $X(t) = I + t v v\T \in \Snpp$（$t > 0$），则
+  \[
+    \tr\bigl(X(t) Y\bigr) + \log\det X(t) = \tr(Y) + t v\T Y v + \log(1 + t) = \tr(Y) + \lambda t + \log(1 + t).
+  \]
+  因 $\lambda \ge 0$，当 $t \to +\infty$ 时上式趋于 $+\infty$，故 $f^*(Y) = +\infty$。
+
+  现设 $Y \in -\Snpp$（即 $-Y \succ 0$）。函数 $h_Y(X) = \tr(XY) + \log\det X$ 在 $\Snpp$ 上严格凹，利用矩阵微积分梯度公式 $\nabla_X \tr(XY) = Y$ 与 $\nabla_X \log\det X = X^{-1}$，令梯度为零：
+  \[
+    Y + X^{-1} = 0 \implies X\opt = (-Y)^{-1} \in \Snpp.
+  \]
+  将 $X\opt = (-Y)^{-1}$ 代入目标函数，注意到 $\tr((-Y)^{-1} Y) = \tr(-I_n) = -n$，即得
+  \[
+    \dom f^* = -\Snpp, \qquad f^*(Y) = \log\det (-Y)^{-1} - n.
+  \]
+  不难看出，当 $n = 1$ 时这恰退化为例~\ref{ex:ch05-conj-1d} 中负对数函数的共轭 $-\log(-y) - 1$。
+\end{enumerate}
+\end{example}
+
+\begin{example}[示性函数、支撑函数与范数类的共轭]
+\label{ex:ch05-conj-norm}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{示性函数（indicator function）与支撑函数（support function）}：设 $S \subseteq \Rn$ 为任意非空集合（\textbf{不要求 $S$ 为凸集}），其示性函数定义为 $I_S(x) = 0$（$\dom I_S = S$；扩展值形式在 $x \notin S$ 处取 $+\infty$）。则其共轭函数为
+  \[
+    I_S^*(y) = \sup_{x \in S} y\T x.
+  \]
+  一般地，对于任意非空集合 $C \subseteq \Rn$，称函数
+  \[
+    S_C(x) = \sup \set{ x\T y \given y \in C }, \qquad \dom S_C = \set{ x \in \Rn \given \sup_{y \in C} x\T y < \infty }
+  \]
+  为集合 $C$ 的\textbf{支撑函数}（support function）。可见，集合 $S$ 的示性函数的共轭恰好就是 $S$ 的支撑函数：$I_S^* = S_S$。
+
+  \item \textbf{范数函数}：$f(x) = \norm{x}$，$\dom f = \Rn$，记其对偶范数为 $\norm{y}_* = \sup_{\norm{x} \le 1} y\T x$。计算
+  \[
+    f^*(y) = \sup_{x \in \Rn} \bigl( x\T y - \norm{x} \bigr).
+  \]
+  分两种情形讨论：
+  \begin{itemize}
+    \item 若 $\norm{y}_* \le 1$，由对偶范数的广义 Cauchy--Schwarz 不等式，对任意 $x \in \Rn$ 均有 $x\T y \le \norm{x}\norm{y}_* \le \norm{x}$，从而 $x\T y - \norm{x} \le 0$；又当 $x = 0$ 时取到等号 $0$，故 $f^*(y) = 0$。
+    \item 若 $\norm{y}_* > 1$，由上确界定义必存在向量 $z \in \Rn$ 满足 $\norm{z} \le 1$ 且 $z\T y > 1$。取 $x = tz$（$t > 0$），则 $x\T y - \norm{x} = t(z\T y - \norm{z}) \ge t(z\T y - 1) \to +\infty$（$t \to +\infty$），故 $f^*(y) = +\infty$。
+  \end{itemize}
+  综上所述，范数函数的共轭恰好是对偶范数单位球的示性函数：
+  \[
+    \dom f^* = \set{ y \in \Rn \given \norm{y}_* \le 1 }, \qquad f^*(y) = 0 \;\; (\forall y \in \dom f^*).
+  \]
+
+  \item \textbf{范数平方函数}：$f(x) = \frac{1}{2} \norm{x}^2$，$\dom f = \Rn$，对偶范数为 $\norm{\cdot}_*$。计算
+  \[
+    f^*(y) = \sup_{x \in \Rn} \left( x\T y - \frac{1}{2}\norm{x}^2 \right).
+  \]
+  一方面，对任意 $x \in \Rn$，利用 $x\T y \le \norm{x}\norm{y}_*$ 并配方法得
+  \[
+    x\T y - \frac{1}{2}\norm{x}^2 \le \norm{x}\norm{y}_* - \frac{1}{2}\norm{x}^2 = \frac{1}{2}\norm{y}_*^2 - \frac{1}{2}\bigl(\norm{x} - \norm{y}_*\bigr)^2 \le \frac{1}{2}\norm{y}_*^2,
+  \]
+  故 $f^*(y) \le \frac{1}{2}\norm{y}_*^2$。另一方面，由于有限维空间中的闭单位球 $\set{z \in \Rn \given \norm{z} \le 1}$ 是紧集，连续线性函数 $z \mapsto z\T y$ 在其上必能达到最大值，即存在单位向量 $z_0$（$\norm{z_0} = 1$）满足 $z_0\T y = \norm{y}_*$（$y=0$ 时取 $x=0$ 即可）。令 $x_0 = \norm{y}_* z_0$，则 $\norm{x_0} = \norm{y}_*$ 且
+  \[
+    x_0\T y - \frac{1}{2}\norm{x_0}^2 = \norm{y}_*^2 - \frac{1}{2}\norm{y}_*^2 = \frac{1}{2}\norm{y}_*^2.
+  \]
+  因此上确界恰为 $\frac{1}{2}\norm{y}_*^2$ 且对一切 $y \in \Rn$ 有限：
+  \[
+    \dom f^* = \Rn, \qquad f^*(y) = \frac{1}{2}\norm{y}_*^2.
+  \]
+\end{enumerate}
+\end{example}
+
+为方便考前复习，表~\ref{tab:ch05-conj-summary} 汇总了上述常见共轭函数对。
+
+\begin{table}[htbp]
+\centering
+\caption{常见函数的共轭及其有效定义域速查表}
+\label{tab:ch05-conj-summary}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{原函数 $f(x)$} & \textbf{$\dom f$} & \textbf{共轭函数 $f^*(y)$} & \textbf{$\dom f^*$} \\
+\midrule
+$ax + b$ & $\R$ & $-b$ & $\set{a}$ \\
+$-\log x$ & $\Rpp$ & $-\log(-y) - 1$ & $-\Rpp$ \\
+$e^x$ & $\R$ & $y\log y - y$（$0\log 0 = 0$） & $\Rp$ \\
+$x\log x$ & $\Rp$ & $e^{y-1}$ & $\R$ \\
+$1/x$ & $\Rpp$ & $-2(-y)^{1/2}$ & $-\Rp$ \\
+$\frac{1}{2} x\T Q x$（$Q \in \Snpp$） & $\Rn$ & $\frac{1}{2} y\T Q^{-1} y$ & $\Rn$ \\
+$\log\det X^{-1}$ & $\Snpp$ & $\log\det(-Y)^{-1} - n$ & $-\Snpp$ \\
+示性函数 $I_S(x)$ & $S \subseteq \Rn$ & 支撑函数 $S_S(y) = \sup_{x \in S} y\T x$ & $\set{y \given S_S(y) < \infty}$ \\
+范数 $\norm{x}$ & $\Rn$ & $0$（对偶单位球示性函数） & $\set{y \given \norm{y}_* \le 1}$ \\
+范数平方 $\frac{1}{2}\norm{x}^2$ & $\Rn$ & $\frac{1}{2}\norm{y}_*^2$ & $\Rn$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{共轭函数的基本性质}
+
+\begin{theorem}[Fenchel 不等式]
+\label{thm:ch05-fenchel}
+对任意函数 $f:\Rn \to \R$ 以及任意 $x \in \dom f$、$y \in \dom f^*$，均有
+\begin{equation}
+  f(x) + f^*(y) \ge x\T y.
+  \label{eq:ch05-fenchel}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+由共轭函数的定义 $f^*(y) = \sup_{z \in \dom f} (y\T z - f(z))$，特别取 $z = x \in \dom f$，立得 $f^*(y) \ge x\T y - f(x)$，移项即得~\eqref{eq:ch05-fenchel}。
+\end{proof}
+
+Fenchel 不等式可一键生成许多经典不等式。例如，取 $f(x) = \frac{1}{2} x\T Q x$（$Q \in \Snpp$），因 $f^*(y) = \frac{1}{2} y\T Q^{-1} y$，由定理~\ref{thm:ch05-fenchel} 立得二次型对偶不等式：
+\[
+  x\T y \le \frac{1}{2} x\T Q x + \frac{1}{2} y\T Q^{-1} y, \qquad \forall x, y \in \Rn.
+\]
+又如取 $f(x) = \frac{1}{p}|x|^p$（$p > 1$），其共轭为 $f^*(y) = \frac{1}{q}|y|^q$（$1/p + 1/q = 1$），Fenchel 不等式即退化为经典的 Young 不等式 $xy \le \frac{|x|^p}{p} + \frac{|y|^q}{q}$。
+
+\begin{theorem}[二次共轭与 Fenchel--Moreau 定理]
+\label{thm:ch05-biconjugate}
+若函数 $f:\Rn \to \R$ 是\textbf{闭凸函数}（convex and closed，即 $\epi f$ 为闭凸集），则其共轭函数的共轭等于自身：
+\[
+  f^{**} = f.
+\]
+\end{theorem}
+
+回看表~\ref{tab:ch05-conj-summary} 便可直观验证这一对偶对称性：例如 $e^x$ 与 $x\log x$ 互为共轭（仅差一个平移常数）；$\frac{1}{2} x\T Q x$ 经两次取共轭将 $Q$ 变为 $(Q^{-1})^{-1} = Q$ 回到自身；$\frac{1}{2}\norm{x}^2$ 经两次取共轭回到 $\frac{1}{2}\norm{x}_{**}^2 = \frac{1}{2}\norm{x}^2$。若 $f$ 不是闭凸函数，一般有 $f^{**} \le f$，且 $f^{**}$ 恰好是 $f$ 的最大闭凸下界（闭凸包络）。
+
+\begin{proposition}[可微凸函数的共轭与 Legendre 变换]
+\label{prop:ch05-legendre}
+设 $f:\Rn \to \R$ 是凸且可微函数，且 $\dom f = \Rn$。对于给定 $y \in \Rn$，若 $x^*$ 是 $x\T y - f(x)$ 的极大值点，即 $x^* = \argmax_{x \in \Rn} (x\T y - f(x))$，则一阶必要且充分条件为
+\[
+  \nabla f(x^*) = y.
+\]
+从而
+\[
+  f^*(y) = (x^*)\T \nabla f(x^*) - f(x^*) = (x^*)\T y - f(x^*).
+\]
+当梯度映射 $\nabla f$ 可逆时，可将极大值点写作 $x^* = (\nabla f)^{-1}(y)$（简记为 $\nabla^{-1} f(y)$）。
+\end{proposition}
+
+\begin{proposition}[共轭函数的运算规则]
+\label{prop:ch05-conj-ops}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{正数乘与加常数}：设 $a > 0$，$b \in \R$，$g(x) = a f(x) + b$，则
+  \[
+    g^*(y) = a f^*\!\left(\frac{y}{a}\right) - b, \qquad \dom g^* = a \dom f^*.
+  \]
+  \item \textbf{与非奇异仿射变换复合}：设 $A \in \Rnn$ 为非奇异矩阵，$b \in \Rn$，$g(x) = f(Ax + b)$，则
+  \[
+    g^*(y) = f^*\!\left(A^{-\mathsf{T}} y\right) - b\T A^{-\mathsf{T}} y, \qquad \dom g^* = A\T \dom f^*.
+  \]
+  \item \textbf{独立变量函数之和}：设 $f(u, v) = f_1(u) + f_2(v)$（其中 $f_1, f_2$ 为凸函数，实际上对任意函数均成立），则
+  \[
+    f^*(w, z) = f_1^*(w) + f_2^*(z), \qquad \dom f^* = \dom f_1^* \times \dom f_2^*.
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\begin{enumerate}[label=(\arabic*)]
+  \item 因 $a > 0$，直接展开定义：
+  \[
+    g^*(y) = \sup_{x \in \dom f} \bigl( y\T x - a f(x) - b \bigr) = a \sup_{x \in \dom f} \left( \left(\frac{y}{a}\right)\T x - f(x) \right) - b = a f^*\!\left(\frac{y}{a}\right) - b.
+  \]
+  \item 做双射变量代换 $z = Ax + b$，则 $x = A^{-1}(z - b)$，且 $x \in \dom g \iff z \in \dom f$：
+  \begin{align*}
+    g^*(y) &= \sup_{Ax + b \in \dom f} \bigl( y\T x - f(Ax + b) \bigr) \\
+           &= \sup_{z \in \dom f} \bigl( y\T A^{-1}(z - b) - f(z) \bigr) \\
+           &= \sup_{z \in \dom f} \bigl( (A^{-\mathsf{T}} y)\T z - f(z) \bigr) - b\T A^{-\mathsf{T}} y
+           = f^*\!\left(A^{-\mathsf{T}} y\right) - b\T A^{-\mathsf{T}} y.
+  \end{align*}
+  于是 $y \in \dom g^* \iff A^{-\mathsf{T}} y \in \dom f^* \iff y \in A\T \dom f^*$。
+  \item 由于变量 $u$ 与 $v$ 完全独立，上确界可直接拆分：
+  \begin{align*}
+    f^*(w, z) &= \sup_{u \in \dom f_1,\, v \in \dom f_2} \bigl( w\T u - f_1(u) + z\T v - f_2(v) \bigr) \\
+    &= \sup_{u \in \dom f_1} \bigl( w\T u - f_1(u) \bigr) + \sup_{v \in \dom f_2} \bigl( z\T v - f_2(v) \bigr)
+    = f_1^*(w) + f_2^*(z). \qedhere
+  \end{align*}
+\end{enumerate}
+\end{proof}
+
+下面通过 2026 年课程作业的一道经典题目，加深对受限定义域上共轭函数计算的理解，并揭示其与鲁棒回归中 Huber 损失函数之间美妙的对偶联系。
+
+\begin{hwproblem}[2026 HW2 Problem 4 — 共轭函数的推导与 Huber 函数]
+\label{hw:hw2-p4}
+回顾共轭函数的定义 $f^*(y) = \sup_{x \in \dom f} \set{yx - f(x)}$。求下列函数的共轭函数，并明确写出其有效定义域：
+\begin{enumerate}[label=(\alph*)]
+  \item $f(x) = \frac{1}{2} x^2$，其中 $\dom f = [-\delta, \delta]$（$\delta > 0$）。同时对每个 $y \in \R$ 求出达到上确界的极大化点 $x^*(y)$。
+  \item $g(x) = |x|$，其中 $\dom g = \R$。
+\end{enumerate}
+\end{hwproblem}
+
+\begin{hwsolution}
+\textbf{解题思路：}第~(a)~问中 $f$ 的定义域为有界闭区间 $[-\delta, \delta]$，因此求上确界实质上是求开口向下的二次函数在闭区间上的最大值；只需将无约束顶点 $x = y$ 截断（投影）至 $[-\delta, \delta]$ 即可。第~(b)~问是一维 $\ell_1$ 范数的共轭，按 $|y| \le 1$ 与 $|y| > 1$ 分类讨论。
+
+\medskip
+\noindent\textbf{(a) 截断二次函数的共轭：}
+对任意固定的 $y \in \R$，考察定义在紧区间 $[-\delta, \delta]$ 上的连续函数
+\[
+  h_y(x) = yx - \frac{1}{2} x^2 = \frac{1}{2} y^2 - \frac{1}{2} (x - y)^2.
+\]
+由于 $h_y(x)$ 是关于 $x$ 的严格凹二次函数，其在 $(-\infty, y]$ 上严格递增，在 $[y, +\infty)$ 上严格递减，因此其在闭区间 $[-\delta, \delta]$ 上的唯一最大值点 $x^*(y)$ 即为实数 $y$ 在区间 $[-\delta, \delta]$ 上的最近点（截断投影）：
+\[
+  x^*(y) = \begin{cases}
+    -\delta, & y < -\delta, \\
+    y,       & |y| \le \delta, \\
+    \delta,  & y > \delta.
+  \end{cases}
+\]
+将 $x^*(y)$ 逐段代回 $h_y(x)$：
+\begin{itemize}
+  \item 当 $|y| \le \delta$ 时，$f^*(y) = y \cdot y - \frac{1}{2} y^2 = \frac{1}{2} y^2$；
+  \item 当 $y > \delta$ 时，$f^*(y) = y \cdot \delta - \frac{1}{2} \delta^2 = \delta y - \frac{1}{2} \delta^2$；
+  \item 当 $y < -\delta$ 时，$f^*(y) = y \cdot (-\delta) - \frac{1}{2} (-\delta)^2 = -\delta y - \frac{1}{2} \delta^2$。
+\end{itemize}
+合并后得到
+\[
+  f^*(y) = \begin{cases}
+    \dfrac{1}{2} y^2, & |y| \le \delta, \\[6pt]
+    \delta |y| - \dfrac{1}{2}\delta^2, & |y| > \delta,
+  \end{cases}
+  \qquad \dom f^* = \R.
+\]
+
+\textbf{精彩注记（与 2026 HW2 Problem 2 的对偶联系）：}观察上式不难发现，$f^*(y)$ \textbf{恰好就是 HW2 Problem 2 中定义的 Huber 损失函数} $\phi_\delta(y)$！这一结果给出了一个极为优美的“免求导”推论：由命题~\ref{prop:ch05-conj-convex}，任何函数的共轭恒为闭凸函数，因而 Huber 函数 $\phi_\delta = f^*$ 自动是 $\R$ 上的闭凸函数！此外，因为截断二次函数 $f$ 本身也是闭凸函数，由 Fenchel--Moreau 定理（定理~\ref{thm:ch05-biconjugate}）立即知道 Huber 函数的共轭正是截断二次函数：$\phi_\delta^*(x) = f^{**}(x) = f(x)$。二者的图像对比如图~\ref{fig:ch05-huber-conj} 所示。
+
+\medskip
+\noindent\textbf{(b) 绝对值函数的共轭：}
+对任意 $y \in \R$，计算
+\[
+  g^*(y) = \sup_{x \in \R} \bigl( yx - |x| \bigr).
+\]
+按 $|y|$ 与 $1$ 的大小关系分两种情形：
+\begin{itemize}
+  \item 若 $|y| \le 1$，则对一切 $x \in \R$ 有 $yx \le |y||x| \le |x|$，故 $yx - |x| \le 0$；又当 $x = 0$ 时取到 $0$，因此 $g^*(y) = 0$。
+  \item 若 $|y| > 1$，取序列 $x_t = t \sign(y)$（$t > 0$），则
+  \[
+    y x_t - |x_t| = |y| t - t = (|y| - 1) t \xrightarrow{t \to +\infty} +\infty,
+  \]
+  故 $g^*(y) = +\infty$。
+\end{itemize}
+综上可得
+\[
+  \dom g^* = [-1, 1], \qquad g^*(y) = 0 \;\; (\forall y \in [-1, 1]),
+\]
+即 $g^* = I_{[-1, 1]}$ 是闭区间 $[-1, 1]$ 的示性函数（这正是例~\ref{ex:ch05-conj-norm} 中范数共轭公式在一维情形下的特例）。
+\end{hwsolution}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % 左图：截断二次函数 f(x)
+  \begin{axis}[
+    name=leftplot,
+    width=6.4cm, height=4.8cm,
+    axis lines=middle,
+    axis line style={axis style},
+    xlabel={$x$}, ylabel={$f(x)$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south},
+    xmin=-2.5, xmax=2.5,
+    ymin=-0.25, ymax=2.45,
+    xtick={-1.2, 1.2},
+    xticklabels={$-\delta$, $\delta$},
+    ytick={0.72},
+    yticklabels={$\frac{1}{2}\delta^2$},
+    yticklabel style={anchor=south east, font=\footnotesize},
+    title={原函数 $f(x)=\frac{1}{2}x^2$（$\dom f=[-\delta,\delta]$）},
+    title style={font=\small\sffamily, color=Navy},
+  ]
+    \addplot[curve primary, domain=-1.2:1.2, samples=60] {0.5*x^2};
+    \draw[Slate!55, dashed] (axis cs:-1.2, 0) -- (axis cs:-1.2, 2.2);
+    \draw[Slate!55, dashed] (axis cs:1.2, 0) -- (axis cs:1.2, 2.2);
+    \fill[Navy] (axis cs:-1.2, 0.72) circle (2.2pt);
+    \fill[Navy] (axis cs:1.2, 0.72) circle (2.2pt);
+    \node[Slate, font=\footnotesize] at (axis cs:-1.85, 1.45) {$+\infty$};
+    \node[Slate, font=\footnotesize] at (axis cs:1.85, 1.45) {$+\infty$};
+  \end{axis}
+
+  % 右图：共轭函数 f^*(y) = Huber 函数
+  \begin{axis}[
+    at={(leftplot.outer east)}, anchor=outer west, xshift=0.9cm,
+    width=6.6cm, height=4.8cm,
+    axis lines=middle,
+    axis line style={axis style},
+    xlabel={$y$}, ylabel={$f^*(y)=\phi_\delta(y)$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south},
+    xmin=-2.7, xmax=2.7,
+    ymin=-0.25, ymax=2.85,
+    xtick={-1.2, 1.2},
+    xticklabels={$-\delta$, $\delta$},
+    ytick={0.72},
+    yticklabels={$\frac{1}{2}\delta^2$},
+    yticklabel style={anchor=south east, font=\footnotesize},
+    title={共轭函数 $f^*(y)$（即 Huber 函数，$\dom f^*=\R$）},
+    title style={font=\small\sffamily, color=Teal},
+  ]
+    % 二次参照虚线
+    \addplot[Slate!45, dashed, domain=-2.3:2.3, samples=60] {0.5*x^2};
+    % Huber 二次段
+    \addplot[curve primary, domain=-1.2:1.2, samples=50] {0.5*x^2};
+    % Huber 线性段
+    \addplot[curve secondary, domain=1.2:2.6, samples=10] {1.2*x - 0.72};
+    \addplot[curve secondary, domain=-2.6:-1.2, samples=10] {-1.2*x - 0.72};
+    % 光滑拼接点
+    \draw[Slate!45, dotted] (axis cs:-1.2, 0) -- (axis cs:-1.2, 0.72);
+    \draw[Slate!45, dotted] (axis cs:1.2, 0) -- (axis cs:1.2, 0.72);
+    \fill[Crimson] (axis cs:-1.2, 0.72) circle (2.2pt);
+    \fill[Crimson] (axis cs:1.2, 0.72) circle (2.2pt);
+    \node[Teal, font=\footnotesize, anchor=north west] at (axis cs:1.45, 1.15) {线性增长};
+    \node[Navy, font=\footnotesize] at (axis cs:0, 0.25) {二次段};
+  \end{axis}
+\end{tikzpicture}
+\caption{2026 HW2 Problem 4~(a) 的几何图示：截断二次函数（左）经 Fenchel 共轭变换后，在区间外由二次增长平滑过渡为线性增长，精确得到 Huber 损失函数（右）。}
+\label{fig:ch05-huber-conj}
+\end{figure}
+
+% --- 往年真题精选（共轭函数高频计算与次梯度对偶） ---
+\begin{pastproblem}[2023/2024/2025 HW2 — 机器学习高频共轭函数（Hinge/Logistic/幂函数）与次梯度对偶刻画]
+\label{past:p10}
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $f : \Rn \to \R$ 为闭凸函数，回忆 $f$ 在点 $x \in \dom f$ 处的次微分（subdifferential）定义为
+  \[
+    \partial f(x) = \set{y \in \Rn \given f(z) \ge f(x) + y\T(z - x),\; \forall z \in \dom f}.
+  \]
+  证明如下\textbf{Fenchel--Young 次梯度对偶等价关系}（对任意 $x \in \dom f,\, y \in \dom f^*$）：
+  \[
+    y \in \partial f(x)
+    \iff x\T y = f(x) + f^*(y)
+    \iff x \in \partial f^*(y).
+  \]
+  \item 求下列三个在机器学习与凸优化中高频出现的函数的共轭函数 $f^*(y)$ 及其有效定义域 $\dom f^*$：
+  \begin{enumerate}[label=(\roman*)]
+    \item \textbf{Hinge 损失函数}：$f(x) = \max\{0,\, 1 - x\}$，$\dom f = \R$；
+    \item \textbf{Logistic 损失函数}：$f(x) = \ln(1 + e^{-x})$，$\dom f = \R$；
+    \item \textbf{单侧幂函数}：$f(x) = x^p$（$p > 1$），$\dom f = \Rpp$。
+  \end{enumerate}
+\end{enumerate}
+\end{pastproblem}
+
+\begin{pastsolution}
+\textbf{解题思路：}第~(a)~问将次梯度不等式移项改写为上确界不等式，再结合 Fenchel 不等式（定理~\ref{thm:ch05-fenchel}）与闭凸函数的二次共轭定理 $f^{**} = f$（定理~\ref{thm:ch05-biconjugate}）一步打通对称性；第~(b)~问严格按照「先判 $y$ 使目标 $yx - f(x)$ 是否有上界（确定 $\dom f^*$），再在 $\dom f^*$ 内分内点（求导/分段最大化）与边界点（取极限）精算上确界」的标准流程求解。
+
+\begin{enumerate}[label=(\alph*)]
+  \item 先证明第一个等价关系 $y \in \partial f(x) \iff x\T y = f(x) + f^*(y)$。按次微分定义展开：
+  \begin{align*}
+    y \in \partial f(x)
+    &\iff f(z) \ge f(x) + y\T(z - x), \qquad \forall z \in \dom f \\
+    &\iff y\T z - f(z) \le y\T x - f(x), \qquad \forall z \in \dom f \\
+    &\iff \sup_{z \in \dom f} \bigl(y\T z - f(z)\bigr) \le x\T y - f(x) \\
+    &\iff f^*(y) \le x\T y - f(x)
+    \iff f(x) + f^*(y) \le x\T y.
+  \end{align*}
+  另一方面，由 Fenchel 不等式（定理~\ref{thm:ch05-fenchel}）恒有 $f(x) + f^*(y) \ge x\T y$。二者结合立得
+  \[
+    y \in \partial f(x) \iff x\T y = f(x) + f^*(y).
+  \]
+
+  再证明第二个等价关系 $x\T y = f(x) + f^*(y) \iff x \in \partial f^*(y)$。因为 $f$ 是闭凸函数，由定理~\ref{thm:ch05-biconjugate} 知 $f^{**} = f$，且由命题~\ref{prop:ch05-conj-convex} 知 $f^*$ 本身也是闭凸函数。将已证的第一个等价关系应用于函数 $f^*$（互换 $x$ 与 $y$ 的角色），立得
+  \[
+    x \in \partial f^*(y)
+    \iff y\T x = f^*(y) + f^{**}(x)
+    \iff x\T y = f(x) + f^*(y).
+  \]
+  综上，三者互为充要条件。
+
+  \item 逐一推导三个函数的共轭与有效定义域：
+  \begin{enumerate}[label=(\roman*)]
+    \item \textbf{Hinge 损失函数 $f(x) = \max\{0,\, 1 - x\}$}：按 $x \le 1$ 与 $x \ge 1$ 将上确界拆为两段：
+    \begin{align*}
+      f^*(y)
+      &= \sup_{x \in \R} \bigl(yx - \max\{0,\, 1 - x\}\bigr) \\
+      &= \max\!\left\{\sup_{x \le 1} \bigl((y + 1)x - 1\bigr),\; \sup_{x \ge 1} (yx)\right\}.
+    \end{align*}
+    分三种情形讨论 $y$：
+    \begin{itemize}
+      \item 若 $y > 0$，则在 $x \ge 1$ 段令 $x \to +\infty$ 得 $yx \to +\infty$，故 $f^*(y) = +\infty$；
+      \item 若 $y < -1$，则 $y + 1 < 0$，在 $x \le 1$ 段令 $x \to -\infty$ 得 $(y + 1)x - 1 \to +\infty$，故 $f^*(y) = +\infty$；
+      \item 若 $-1 \le y \le 0$，则 $y + 1 \ge 0$ 且 $y \le 0$，因此两段均在分界点 $x = 1$ 处达到上确界：
+      \[
+        \sup_{x \le 1}\bigl((y + 1)x - 1\bigr) = (y + 1)\cdot 1 - 1 = y,
+        \qquad
+        \sup_{x \ge 1}(yx) = y \cdot 1 = y,
+      \]
+      故 $f^*(y) = y$。
+    \end{itemize}
+    综上，$\dom f^* = [-1, 0]$，且 $f^*(y) = y$（$y \in [-1, 0]$）。（在 SVM 对偶推导中，此共轭直接导出对偶变量盒约束 $0 \le \alpha_i \le C$！）
+
+    \item \textbf{Logistic 损失函数 $f(x) = \ln(1 + e^{-x})$}：令 $h_y(x) = yx - \ln(1 + e^{-x})$，其导数与二阶导数为
+    \[
+      h_y'(x) = y + \frac{e^{-x}}{1 + e^{-x}} = y + \frac{1}{1 + e^x},
+      \qquad
+      h_y''(x) = -\frac{e^x}{(1 + e^x)^2} < 0,
+    \]
+    故 $h_y(x)$ 在 $\R$ 上严格凹。注意渐近行为：当 $x \to +\infty$ 时 $\ln(1 + e^{-x}) \to 0$，故 $h_y(x) = yx + o(1)$；当 $x \to -\infty$ 时 $\ln(1 + e^{-x}) = -x + \ln(1 + e^x) = -x + o(1)$，故 $h_y(x) = (y + 1)x + o(1)$。据此分情形：
+    \begin{itemize}
+      \item 若 $y > 0$，令 $x \to +\infty$ 得 $h_y(x) \to +\infty$，故 $f^*(y) = +\infty$；
+      \item 若 $y < -1$，则 $y + 1 < 0$，令 $x \to -\infty$ 得 $h_y(x) \to +\infty$，故 $f^*(y) = +\infty$；
+      \item 若 $y = 0$，$h_0(x) = -\ln(1 + e^{-x})$ 严格递增且 $\lim_{x \to +\infty} h_0(x) = 0$，故 $f^*(0) = 0$；
+      \item 若 $y = -1$，$h_{-1}(x) = -x - \ln(1 + e^{-x}) = -\ln(e^x + 1)$ 严格递减且 $\lim_{x \to -\infty} h_{-1}(x) = 0$，故 $f^*(-1) = 0$；
+      \item 若 $-1 < y < 0$，令 $h_y'(x) = 0$ 得 $\frac{1}{1 + e^x} = -y \in (0, 1)$，解出唯一极大值点
+      \[
+        e^{x\opt} = -\frac{1 + y}{y} > 0
+        \implies x\opt = \ln(1 + y) - \ln(-y).
+      \]
+      同时 $1 + e^{-x\opt} = 1 - \frac{y}{1 + y} = \frac{1}{1 + y}$，即 $\ln(1 + e^{-x\opt}) = -\ln(1 + y)$。代入 $h_y(x\opt)$ 得
+      \[
+        f^*(y) = y\bigl[\ln(1 + y) - \ln(-y)\bigr] + \ln(1 + y)
+        = (1 + y)\ln(1 + y) - y\ln(-y).
+      \]
+    \end{itemize}
+    按惯例规定 $0 \ln 0 = 0$，可见边界点 $y = 0$ 与 $y = -1$ 恰好连续纳入同一表达式！综上，
+    \[
+      \dom f^* = [-1, 0], \qquad
+      f^*(y) = (1 + y)\ln(1 + y) - y\ln(-y) \quad (\text{约定 } 0\ln 0 = 0).
+    \]
+    （令 $p = -y \in [0, 1]$，这正是信息论中的\textbf{二元负熵函数} $(1 - p)\ln(1 - p) + p\ln p$！）
+
+    \item \textbf{单侧幂函数 $f(x) = x^p$（$p > 1$，$\dom f = \Rpp$）}：令 $h_y(x) = yx - x^p$（$x > 0$）。因 $h_y''(x) = -p(p - 1) x^{p-2} < 0$，$h_y$ 在 $\Rpp$ 上严格凹。分两种情形：
+    \begin{itemize}
+      \item 若 $y \le 0$，则对一切 $x > 0$ 有 $yx - x^p < 0$，且当 $x \to 0^+$ 时 $yx - x^p \to 0$，故 $f^*(y) = 0$；
+      \item 若 $y > 0$，令 $h_y'(x) = y - p x^{p-1} = 0$，解得唯一极大值点 $x\opt = (y/p)^{\frac{1}{p-1}} > 0$。代入得
+      \[
+        f^*(y) = y\left(\frac{y}{p}\right)^{\frac{1}{p-1}} - \left(\frac{y}{p}\right)^{\frac{p}{p-1}}
+        = p\left(\frac{y}{p}\right)^{\frac{p}{p-1}} - \left(\frac{y}{p}\right)^{\frac{p}{p-1}}
+        = (p - 1)\left(\frac{y}{p}\right)^{\frac{p}{p-1}}.
+      \]
+    \end{itemize}
+    综上，$\dom f^* = \R$，且
+    \[
+      f^*(y) = \begin{cases}
+        (p - 1)\left(\dfrac{y}{p}\right)^{\frac{p}{p-1}}, & y > 0, \\[8pt]
+        0, & y \le 0.
+      \end{cases}
+    \]
+    （特例验证：取 $p = 2$ 时，$f(x) = x^2$ 在 $\Rpp$ 上的共轭为 $y > 0$ 时取 $y^2 / 4$、$y \le 0$ 时取 $0$，与直接配方完全吻合！）
+  \end{enumerate}
+\end{enumerate}
+\end{pastsolution}
+
+% =====================================================================
+\section{拟凸函数}
+% =====================================================================
+
+凸函数的所有下水平集都是凸集，但反之不成立——存在大量非凸函数，其全部下水平集依然是凸集。这类函数在经济学、控制论和分式规划中极为常见，称为\textbf{拟凸函数}。
+
+\subsection{定义与典型例子}
+
+\begin{definition}[拟凸、拟凹与拟线性函数]
+\label{def:ch05-quasiconvex}
+设函数 $f:\Rn \to \R$ 的定义域 $\dom f$ 为凸集。
+\begin{enumerate}[label=(\arabic*)]
+  \item 若对任意 $\alpha \in \R$，$f$ 的 $\alpha$-下水平集（sublevel set）
+  \[
+    S_\alpha = \set{ x \in \dom f \given f(x) \le \alpha }
+  \]
+  均为凸集，则称 $f$ 为\textbf{拟凸函数}（quasiconvex function，一维情形又称单谷函数 unimodal function）。
+  \item 若 $-f$ 是拟凸函数（等价地，对任意 $\alpha \in \R$，所有上水平集 $\set{x \in \dom f \given f(x) \ge \alpha}$ 均为凸集），则称 $f$ 为\textbf{拟凹函数}（quasiconcave function）。
+  \item 若 $f$ 既是拟凸函数又是拟凹函数（等价地，$\dom f$ 凸且任意上、下水平集均为凸集），则称 $f$ 为\textbf{拟线性函数}（quasilinear function）。
+\end{enumerate}
+\end{definition}
+
+显然，任何凸函数必为拟凸函数，但反之不成立。图~\ref{fig:ch05-quasiconvex} 展示了一个光滑的拟凸但非凸函数：尽管曲线在左侧明显向下弯曲（局部凹），但任意高度 $\alpha, \beta$ 截得的下水平集皆为单一区间（一维凸集）。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[
+    width=10.0cm, height=5.5cm,
+    axis lines=middle,
+    axis line style={axis style},
+    xlabel={$x$}, ylabel={$f(x)$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south},
+    xmin=-3.1, xmax=3.8,
+    ymin=-0.25, ymax=2.45,
+    xtick=\empty, ytick=\empty,
+    clip=false,
+  ]
+    % 拟凸但非凸函数: f(x) = 1.5/(1+exp(2.5*(x+0.5))) + 0.18*exp(1.1*(x-1.2))
+    \addplot[curve primary, domain=-2.95:3.52, samples=140]
+      {1.5/(1 + exp(2.5*(x+0.5))) + 0.18*exp(1.1*(x-1.2))};
+
+    % 水平线 alpha = 0.90，对应下水平集 [a, b] = [-0.66, 2.66]
+    \draw[Teal, thick, dashed] (axis cs:-3.0, 0.90) -- (axis cs:3.65, 0.90);
+    \node[Teal, font=\small, anchor=east] at (axis cs:-3.0, 0.90) {$\alpha$};
+    \draw[Teal, dotted, thick] (axis cs:-0.66, 0.90) -- (axis cs:-0.66, 0);
+    \draw[Teal, dotted, thick] (axis cs:2.66, 0.90) -- (axis cs:2.66, 0);
+    \draw[Teal, line width=2.4pt] (axis cs:-0.66, 0) -- (axis cs:2.66, 0);
+    \node[Teal, font=\small, anchor=north] at (axis cs:-0.66, -0.04) {$a$};
+    \node[Teal, font=\small, anchor=north] at (axis cs:2.66, -0.04) {$b$};
+    \node[Teal, font=\footnotesize] at (axis cs:1.0, -0.22) {$S_\alpha = [a, b]$（凸集）};
+
+    % 水平线 beta = 1.75，对应下水平集 (-infty, c], c = 3.27
+    \draw[Amber, thick, dashed] (axis cs:-3.0, 1.75) -- (axis cs:3.65, 1.75);
+    \node[Amber, font=\small, anchor=east] at (axis cs:-3.0, 1.75) {$\beta$};
+    \draw[Amber, dotted, thick] (axis cs:3.27, 1.75) -- (axis cs:3.27, 0);
+    \node[Amber, font=\small, anchor=north] at (axis cs:3.27, -0.04) {$c$};
+    \node[Amber, font=\footnotesize, anchor=south] at (axis cs:-1.75, 1.78) {$S_\beta = (-\infty, c]$（凸集）};
+  \end{axis}
+\end{tikzpicture}
+\caption{拟凸但非凸函数示例：尽管函数在左侧呈凹形（非凸），但对任意 $\alpha, \beta \in \R$，其下水平集 $S_\alpha = [a, b]$ 与 $S_\beta = (-\infty, c]$ 均为区间（凸集）。}
+\label{fig:ch05-quasiconvex}
+\end{figure}
+
+\begin{example}[常见拟凸、拟凹与拟线性函数]
+\label{ex:ch05-qc-examples}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{平方根绝对值函数}：$f(x) = \sqrt{|x|}$，$\dom f = \R$。对 $\alpha < 0$，$S_\alpha = \emptyset$；对 $\alpha \ge 0$，$S_\alpha = [-\alpha^2, \alpha^2]$ 为凸区间。因此 $f$ 是拟凸函数，但它显然不是凸函数。
+  \item \textbf{对数函数}：$f(x) = \log x$，$\dom f = \Rpp$。它是严格凹函数，且严格递增；其下水平集 $(0, e^\alpha]$ 与上水平集 $[e^\alpha, +\infty)$ 均为区间，故同时是凹函数、拟凸函数与拟凹函数（即拟线性）。
+  \item \textbf{向上取整函数}（ceiling function）：$\operatorname{ceil}(x) = \lceil x \rceil = \inf\set{z \in \mathbb{Z} \given z \ge x}$，$\dom f = \R$。因为 $\lceil x \rceil$ 在 $\R$ 上非减，其下水平集 $(-\infty, \lfloor\alpha\rfloor]$ 与上水平集 $(\lceil\alpha\rceil - 1, +\infty)$ 皆为凸区间，故既拟凸又拟凹（拟线性）。这说明拟凸函数不必连续！
+  \item \textbf{正象限上的乘积函数}：$f(x_1, x_2) = x_1 x_2$，$\dom f = \Rpp^2$。对任意 $\alpha > 0$，其上水平集为
+  \[
+    \set{ (x_1, x_2) \in \Rpp^2 \given x_1 x_2 \ge \alpha } = \set{ (x_1, x_2) \in \Rpp^2 \given x_2 \ge \frac{\alpha}{x_1} },
+  \]
+  恰好是凸函数 $\alpha / x_1$ 的上境图（$\alpha \le 0$ 时为整个 $\Rpp^2$），恒为凸集，故 $f(x_1, x_2) = x_1 x_2$ 在 $\Rpp^2$ 上是\textbf{拟凹函数}（尽管既不凸也不凹）。
+  \item \textbf{线性分式函数}（linear-fractional function）：
+  \[
+    f(x) = \frac{a\T x + b}{c\T x + d}, \qquad \dom f = \set{ x \in \Rn \given c\T x + d > 0 }.
+  \]
+  由于在 $\dom f$ 上分母 $c\T x + d > 0$，其下水平集可改写为
+  \[
+    S_\alpha = \set{ x \given c\T x + d > 0,\; \frac{a\T x + b}{c\T x + d} \le \alpha }
+    = \set{ x \given c\T x + d > 0,\; (a - \alpha c)\T x + (b - \alpha d) \le 0 },
+  \]
+  这是一个开半空间与一个闭半空间的交集，故为凸集。同理，其上水平集 $\set{x \given c\T x + d > 0,\; (a - \alpha c)\T x + (b - \alpha d) \ge 0}$ 也是凸集。因此线性分式函数是\textbf{拟线性函数}。
+  \item \textbf{欧氏距离比函数}（distance ratio function）：设 $a, b \in \Rn$，考察
+  \[
+    f(x) = \frac{\norm{x - a}_2}{\norm{x - b}_2}, \qquad \dom f = \set{ x \in \Rn \given \norm{x - a}_2 \le \norm{x - b}_2 }.
+  \]
+  首先 $\dom f = \set{x \given 2(b - a)\T x \le \norm{b}_2^2 - \norm{a}_2^2}$ 是一个半空间（凸集），且在该定义域上恒有 $0 \le f(x) \le 1$。对任意 $\alpha \in [0, 1]$，下水平集满足
+  \[
+    \norm{x - a}_2 \le \alpha \norm{x - b}_2 \iff (1 - \alpha^2)\norm{x}_2^2 - 2(a - \alpha^2 b)\T x + \norm{a}_2^2 - \alpha^2\norm{b}_2^2 \le 0.
+  \]
+  当 $0 \le \alpha < 1$ 时，$1 - \alpha^2 > 0$，左端是凸二次函数，其下水平集为欧氏闭球（凸集）；当 $\alpha = 1$ 时退化为半空间 $\dom f$（凸集）。故 $f$ 是拟凸函数。
+\end{enumerate}
+\end{example}
+
+\subsection{基本性质与一维刻画}
+
+\begin{proposition}[拟凸函数的修正 Jensen 不等式]
+\label{prop:ch05-qc-jensen}
+函数 $f:\Rn \to \R$ 是拟凸函数，当且仅当 $\dom f$ 为凸集，且对任意 $x, y \in \dom f$ 和 $\theta \in [0, 1]$，有
+\begin{equation}
+  f\bigl(\theta x + (1 - \theta) y\bigr) \le \max\set{ f(x),\, f(y) }.
+  \label{eq:ch05-qc-jensen}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+（$\Rightarrow$）设 $f$ 拟凸，令 $\alpha = \max\set{f(x), f(y)}$。则 $x, y \in S_\alpha$。由 $S_\alpha$ 的凸性知 $\theta x + (1-\theta)y \in S_\alpha$，即 $f(\theta x + (1-\theta)y) \le \alpha = \max\set{f(x), f(y)}$。
+
+（$\Leftarrow$）任取 $\alpha \in \R$ 及 $x, y \in S_\alpha$，则 $f(x) \le \alpha$ 且 $f(y) \le \alpha$。由~\eqref{eq:ch05-qc-jensen}，对任意 $\theta \in [0, 1]$ 有
+\[
+  f\bigl(\theta x + (1-\theta)y\bigr) \le \max\set{f(x), f(y)} \le \alpha,
+\]
+故 $\theta x + (1-\theta)y \in S_\alpha$，即 $S_\alpha$ 为凸集，因此 $f$ 拟凸。
+\end{proof}
+
+与凸函数的 Jensen 不等式对比：凸性要求线段上的函数值不高于连接两端点的\textbf{割线}，而拟凸性只需线段上的函数值不高于两端点中\textbf{较高的那个水平值}。
+
+\begin{proposition}[直线上限制与一维连续拟凸函数]
+\label{prop:ch05-qc-line}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{直线限制判别法}：函数 $f:\Rn \to \R$ 是拟凸函数，当且仅当 $f$ 限制在与 $\dom f$ 相交的任意直线上均为拟凸函数，即对任意 $x \in \dom f$、$v \in \Rn$，一元函数 $g(t) = f(x + tv)$ 拟凸。
+  \item \textbf{$\R$ 上连续拟凸函数的刻画}：连续函数 $f:\R \to \R$（$\dom f$ 为区间）是拟凸函数，当且仅当以下三种情形之一成立：
+  \begin{enumerate}[label=(\roman*)]
+    \item $f$ 在 $\dom f$ 上非减；
+    \item $f$ 在 $\dom f$ 上非增；
+    \item 存在 $c \in \dom f$，使得 $f$ 在 $\set{t \in \dom f \given t \le c}$ 上非增，而在 $\set{t \in \dom f \given t \ge c}$ 上非减（单谷性）。
+  \end{enumerate}
+\end{enumerate}
+\end{proposition}
+
+\subsection{可微拟凸函数的一阶与二阶条件}
+
+\begin{theorem}[可微拟凸函数的一阶充要条件]
+\label{thm:ch05-qc-1st}
+设 $f:\Rn \to \R$ 可微。则 $f$ 是拟凸函数，当且仅当 $\dom f$ 为凸集，且对任意 $x, y \in \dom f$，
+\begin{equation}
+  f(y) \le f(x) \implies \nabla f(x)\T (y - x) \le 0.
+  \label{eq:ch05-qc-1st}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+（必要性）设 $f$ 拟凸且 $x, y \in \dom f$ 满足 $f(y) \le f(x)$。对任意 $t \in (0, 1]$，由修正 Jensen 不等式有
+\[
+  f\bigl(x + t(y - x)\bigr) = f\bigl((1 - t)x + t y\bigr) \le \max\set{f(x), f(y)} = f(x).
+\]
+两边减去 $f(x)$ 并除以 $t > 0$，令 $t \to 0^+$ 取极限即得
+\[
+  \nabla f(x)\T (y - x) = \lim_{t \to 0^+} \frac{f(x + t(y - x)) - f(x)}{t} \le 0.
+\]
+
+（充分性）利用直线限制判别法，只需对一维可微函数 $f:\R \to \R$ 证明。若 $f$ 不拟凸，则存在 $x_1 < x_2$ 及 $z \in (x_1, x_2)$ 使得 $f(z) > \max\set{f(x_1), f(x_2)}$。不妨令 $z$ 为连续函数 $f$ 在 $[x_1, x_2]$ 上的最大值点，于是 $f'(z) = 0$。进一步，在 $[x_1, z]$ 上考察集合 $\set{t \in [x_1, z] \given f(t) = f(z)}$ 的最小元素 $x_0 \in (x_1, z]$，则存在接近 $x_0$ 左侧的点 $u \in (x_1, x_0)$ 使得 $f(u) < f(x_0)$ 且由中值定理存在 $\xi \in (u, x_0)$ 满足 $f'(\xi) > 0$。但此时 $f(\xi) \ge f(x_1)$（若取 $u$ 充分靠近 $x_0$ 可保证 $f(\xi) > f(x_2)$ 亦成立）且 $x_2 > \xi$，从而由条件~\eqref{eq:ch05-qc-1st} 应有 $f'(\xi)(x_2 - \xi) \le 0$，与 $f'(\xi) > 0$ 且 $x_2 - \xi > 0$ 矛盾！故 $f$ 必为拟凸函数。
+\end{proof}
+
+\begin{intuition}[拟凸一阶条件的几何意义与驻点警示]
+条件~\eqref{eq:ch05-qc-1st} 可等价写为
+\[
+  \nabla f(x)\T y \le \nabla f(x)\T x, \qquad \forall y \in \set{ y \in \dom f \given f(y) \le f(x) }.
+\]
+其几何含义一目了然：只要 $\nabla f(x) \neq 0$，梯度向量 $\nabla f(x)$ 就在点 $x$ 处定义了下水平集 $S_{f(x)}$ 的一个\textbf{支撑超平面}，且指向下水平集的外部。
+
+\textbf{重要警示：}与凸函数“$\nabla f(x) = 0 \implies x$ 为全局极小点”截然不同，对于拟凸函数，\textbf{完全可能出现 $\nabla f(x) = 0$ 但 $x$ 并非全局极小点}的情形！最简单的例子是 $f(x) = x^3$（单调递增，故拟凸）：在 $x = 0$ 处 $f'(0) = 0$，但 $x = 0$ 甚至不是局部极小点。第~6~章还将看到带平坦台阶的拟凸函数，其驻点是局部极小点却非全局极小点。
+\end{intuition}
+
+\begin{theorem}[二阶可微拟凸函数的二阶条件]
+\label{thm:ch05-qc-2nd}
+设 $f:\Rn \to \R$ 二阶可微，且 $\dom f$ 为开凸集。
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{必要条件}：若 $f$ 是拟凸函数，则对任意 $x \in \dom f$ 和任意 $y \in \Rn$，
+  \begin{equation}
+    y\T \nabla f(x) = 0 \implies y\T \nabla^2 f(x) y \ge 0.
+    \label{eq:ch05-qc-2nd-nec}
+  \end{equation}
+  特别地：当 $\nabla f(x) = 0$ 时，必有 $\nabla^2 f(x) \succeq 0$；当 $\nabla f(x) \neq 0$ 时，~\eqref{eq:ch05-qc-2nd-nec} 表明 Hessian 矩阵 $\nabla^2 f(x)$ 在 $(n-1)$ 维正交补子空间 $\nabla f(x)^\perp$ 上半正定（从而 $\nabla^2 f(x)$ 至多只有一个负特征值）。
+  \item \textbf{充分条件}：若对任意 $x \in \dom f$ 和任意非零向量 $y \in \Rn \setminus \set{0}$，
+  \begin{equation}
+    y\T \nabla f(x) = 0 \implies y\T \nabla^2 f(x) y > 0,
+    \label{eq:ch05-qc-2nd-suf}
+  \end{equation}
+  则 $f$ 必为拟凸函数。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+这里给出必要性的简洁证明。设 $f$ 拟凸，任取 $x \in \dom f$ 与 $y \in \Rn$ 满足 $y\T \nabla f(x) = 0$。若 $y\T \nabla^2 f(x) y < 0$，考察一元函数 $g(t) = f(x + ty)$。由二阶 Taylor 展开，
+\[
+  g(t) = f(x) + t\, y\T \nabla f(x) + \frac{t^2}{2} y\T \nabla^2 f(x) y + o(t^2)
+       = f(x) + \frac{t^2}{2} y\T \nabla^2 f(x) y + o(t^2).
+\]
+因此当 $|t| > 0$ 充分小时，必有 $g(t) < f(x)$ 且 $g(-t) < f(x)$，于是
+\[
+  g(0) = f(x) > \max\set{ g(t),\, g(-t) },
+\]
+与 $g$ 的拟凸性（修正 Jensen 不等式）矛盾！故必有 $y\T \nabla^2 f(x) y \ge 0$。充分性可通过沿任意直线考察 $g(t) = f(x + ty)$ 证得：若 $g$ 非拟凸，则在 $[t_1, t_2]$ 内部必存在局部极大值点 $t_0$，于该点有 $g'(t_0) = y\T \nabla f(x + t_0 y) = 0$ 且 $g''(t_0) = y\T \nabla^2 f(x + t_0 y) y \le 0$，与~\eqref{eq:ch05-qc-2nd-suf} 矛盾。
+\end{proof}
+
+\subsection{保拟凸运算与凸函数族表示}
+
+\begin{proposition}[保持拟凸性的运算]
+\label{prop:ch05-qc-ops}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{非负加权最大与逐点上确界}：若 $f_1, \dots, f_k$ 均为拟凸函数且权重 $w_i \ge 0$，则
+  \[
+    f(x) = \max\set{ w_1 f_1(x),\, \dots,\, w_k f_k(x) }
+  \]
+  是拟凸函数。更一般地，若对每个 $y \in C$，$g(x, y)$ 关于 $x$ 拟凸且 $w(y) \ge 0$，则
+  \[
+    f(x) = \sup_{y \in C} \bigl( w(y) g(x, y) \bigr)
+  \]
+  也是拟凸函数。
+  \item \textbf{复合运算}：
+  \begin{enumerate}[label=(\roman*)]
+    \item 若 $g:\Rn \to \R$ 拟凸，$h:\R \to \R$ 非减，则复合函数 $f = h \circ g$ 拟凸；
+    \item \textbf{仿射复合}：若 $f:\Rn \to \R$ 拟凸，则 $g(x) = f(Ax + b)$ 拟凸；
+    \item \textbf{线性分式复合}：若 $f:\Rn \to \R$ 拟凸，则
+    \[
+      g(x) = f\!\left( \frac{Ax + b}{c\T x + d} \right), \qquad
+      \dom g = \set{ x \given c\T x + d > 0,\; \frac{Ax + b}{c\T x + d} \in \dom f }
+    \]
+    是拟凸函数。
+  \end{enumerate}
+  \item \textbf{部分极小化}：若 $f(x, y)$ 关于 $(x, y)$ \textbf{联合拟凸}，且 $C$ 为非空凸集，则
+  \[
+    g(x) = \inf_{y \in C} f(x, y)
+  \]
+  是拟凸函数。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\begin{enumerate}[label=(\arabic*)]
+  \item 对任意 $\alpha \in \R$，$f(x) \le \alpha$ 当且仅当对所有 $y \in C$ 均有 $w(y) g(x, y) \le \alpha$。当 $w(y) > 0$ 时 $\{x \mid g(x, y) \le \alpha / w(y)\}$ 为凸集；当 $w(y) = 0$ 时该集合为全集或空集，亦为凸集。故 $f$ 的 $\alpha$-下水平集是凸集之交，从而为凸集。
+  \item (i) 若 $f(x) = h(g(x))$，则由 $h$ 非减与修正 Jensen 不等式，
+  \[
+    h\bigl(g(\theta x + (1-\theta)y)\bigr) \le h\bigl(\max\set{g(x), g(y)}\bigr) = \max\set{h(g(x)), h(g(y))}.
+  \]
+  (ii) 仿射映射原像保持凸集，故 $g$ 的下水平集皆凸。
+  (iii) 线性分式映射 $x \mapsto \frac{Ax+b}{c\T x + d}$ 在半空间 $c\T x + d > 0$ 上保持凸集的原像（第~3~章保凸运算），因此 $g$ 的定义域与任意下水平集均为凸集。
+  \item 若 $g(x_1) \le \alpha$ 且 $g(x_2) \le \alpha$，则对任意 $\varepsilon > 0$，存在 $y_1, y_2 \in C$ 使 $f(x_1, y_1) \le \alpha + \varepsilon$ 且 $f(x_2, y_2) \le \alpha + \varepsilon$。对任意 $\theta \in [0, 1]$，因 $C$ 凸故 $\theta y_1 + (1-\theta)y_2 \in C$，结合 $f$ 的联合拟凸性有
+  \[
+    g\bigl(\theta x_1 + (1-\theta)x_2\bigr) \le f\bigl(\theta x_1 + (1-\theta)x_2,\, \theta y_1 + (1-\theta)y_2\bigr) \le \max\set{f(x_1, y_1), f(x_2, y_2)} \le \alpha + \varepsilon.
+  \]
+  由 $\varepsilon > 0$ 任意性得 $g(\theta x_1 + (1-\theta)x_2) \le \alpha$，故 $g$ 拟凸。 \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{intuition}[易错点：拟凸函数之和一般不再拟凸！]
+与凸函数最重要的运算差异在于：\textbf{两个拟凸函数的和未必是拟凸函数}。例如 $f_1(x) = x^3$（单调递增）与 $f_2(x) = -x$（单调递减）都是 $\R$ 上的拟凸函数，但它们的和 $f(x) = x^3 - x$ 在 $x = -1/\sqrt{3}$ 处取局部极大、在 $x = 1/\sqrt{3}$ 处取局部极小，其下水平集 $S_0 = (-\infty, -1] \cup [0, 1]$ 不连通，因而不是拟凸函数！
+\end{intuition}
+
+\textbf{用一族凸函数表示拟凸函数：}虽然拟凸函数本身不必凸，但它的全部下水平集均为凸集。因此，我们可以寻找一族以 $t \in \R$ 为参数的\textbf{凸函数} $\phi_t:\Rn \to \R$，使得对任意 $x \in \Rn$ 与 $t \in \R$ 有
+\begin{equation}
+  f(x) \le t \iff \phi_t(x) \le 0,
+  \label{eq:ch05-qc-family}
+\end{equation}
+且对固定 $x$，$\phi_t(x)$ 关于 $t$ 非增（即 $s \ge t \implies \phi_s(x) \le \phi_t(x)$）。理论上，这样的凸函数族总是存在的：例如取下水平集的示性函数 $\phi_t(x) = I_{S_t}(x)$，或取到下水平集的欧氏距离函数 $\phi_t(x) = \operatorname{dist}(x, \set{z \given f(z) \le t})$（当 $S_t$ 闭时）。在实际建模中，我们往往能直接写出更简洁的显式凸函数族，例如对线性分式函数 $f(x) = \frac{a\T x + b}{c\T x + d}$（$c\T x + d > 0$），只需取仿射函数族
+\[
+  \phi_t(x) = a\T x + b - t(c\T x + d).
+\]
+这一表示将在第~6~章成为用\textbf{二分法}求解拟凸优化问题的关键桥梁。
+
+% =====================================================================
+\section{对数凹函数与对数凸函数}
+% =====================================================================
+
+在概率统计、信息论和几何分析中，许多常见的正值函数（如高斯概率密度函数、累积分布函数与矩阵行列式）本身既非凸也非凹，但取自然对数后却呈现优美的凹性或凸性。
+
+\subsection{定义与二阶判定条件}
+
+\begin{definition}[对数凹函数与对数凸函数]
+\label{def:ch05-log-concave}
+设函数 $f:\Rn \to \R$ 满足 $\dom f$ 为凸集且对所有 $x \in \dom f$ 有 $f(x) > 0$。
+\begin{enumerate}[label=(\arabic*)]
+  \item 若 $\log f(x)$ 是凹函数，则称 $f$ 为\textbf{对数凹函数}（log-concave function）；
+  \item 若 $\log f(x)$ 是凸函数，则称 $f$ 为\textbf{对数凸函数}（log-convex function）。
+\end{enumerate}
+\end{definition}
+
+注：有时也将定义~\ref{def:ch05-log-concave} 推广到非负函数 $f \ge 0$，并约定 $\log 0 = -\infty$，此时只需 $\set{x \given f(x) > 0}$ 为凸集且 $\log f$ 在其上凹即可。
+
+\begin{proposition}[对数凸/凹性与普通凸/凹性的关系]
+\label{prop:ch05-log-basic}
+设 $f:\Rn \to \R$ 满足 $f(x) > 0$（$\forall x \in \dom f$），且 $\dom f$ 为凸集。
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{乘积型 Jensen 刻画}：$f$ 是对数凹函数，当且仅当对任意 $x, y \in \dom f$ 和 $\theta \in [0, 1]$，
+  \begin{equation}
+    f\bigl(\theta x + (1-\theta)y\bigr) \ge f(x)^\theta f(y)^{1-\theta};
+    \label{eq:ch05-log-jensen}
+  \end{equation}
+  $f$ 是对数凸函数，当且仅当上述不等号反向，即 $f(\theta x + (1-\theta)y) \le f(x)^\theta f(y)^{1-\theta}$。
+  \item \textbf{对数凸函数必为凸函数}：若 $f$ 对数凸，则 $f(x) = \exp(\log f(x))$ 是凸且单调递增函数 $\exp$ 与凸函数 $\log f$ 的复合，因而 $f$ 必为凸函数。
+  \item \textbf{正值凹函数必为对数凹函数}：若 $f > 0$ 且凹，则 $\log f$ 是凹且单调递增函数 $\log$ 与凹函数 $f$ 的复合，因而 $f$ 必为对数凹函数。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) 对 $\log f(\theta x + (1-\theta)y) \ge \theta \log f(x) + (1-\theta)\log f(y) = \log\bigl(f(x)^\theta f(y)^{1-\theta}\bigr)$ 两边同取指数即得~\eqref{eq:ch05-log-jensen}。(2) 与 (3) 直接由第~4~章标量复合保凸法则得出。
+\end{proof}
+
+\begin{theorem}[二阶可微对数凸/凹函数的判定准则]
+\label{thm:ch05-log-2nd}
+设 $f:\Rn \to \R$ 二阶可微、$f(x) > 0$，且 $\dom f$ 为开凸集。则 $\log f$ 的 Hessian 矩阵为
+\begin{equation}
+  \nabla^2 \log f(x) = \frac{1}{f(x)} \nabla^2 f(x) - \frac{1}{f(x)^2} \nabla f(x) \nabla f(x)\T.
+  \label{eq:ch05-log-hessian}
+\end{equation}
+从而对所有 $x \in \dom f$：
+\begin{enumerate}[label=(\arabic*)]
+  \item $f$ 对数凸 $\iff$ $f(x) \nabla^2 f(x) \succeq \nabla f(x) \nabla f(x)\T$；
+  \item $f$ 对数凹 $\iff$ $f(x) \nabla^2 f(x) \preceq \nabla f(x) \nabla f(x)\T$。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+对 $\log f(x)$ 逐次求导：先得 $\nabla \log f(x) = \frac{1}{f(x)} \nabla f(x)$；再对第 $i$ 个分量 $\frac{1}{f(x)} \frac{\partial f}{\partial x_i}$ 关于 $x_j$ 求偏导，由商法则得
+\[
+  \frac{\partial^2 \log f(x)}{\partial x_i \partial x_j}
+  = \frac{1}{f(x)} \frac{\partial^2 f(x)}{\partial x_i \partial x_j}
+  - \frac{1}{f(x)^2} \frac{\partial f(x)}{\partial x_i} \frac{\partial f(x)}{\partial x_j},
+\]
+写成矩阵形式即为~\eqref{eq:ch05-log-hessian}。由于 $f(x)^2 > 0$，将 $\nabla^2 \log f(x) \succeq 0$（或 $\preceq 0$）两边同乘 $f(x)^2$ 即得相应充要条件。
+\end{proof}
+
+\subsection{典型例子与运算性质}
+
+\begin{example}[常见对数凹与对数凸函数]
+\label{ex:ch05-log-examples}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{正仿射函数}：$f(x) = a\T x + b$，$\dom f = \set{x \given a\T x + b > 0}$。由于 $f > 0$ 且为仿射（从而凹），故 $f$ 对数凹。
+  \item \textbf{幂函数}：$f(x) = x^a$，$\dom f = \Rpp$。$\log f(x) = a\log x$，因此当 $a \le 0$ 时 $f$ 对数凸，当 $a \ge 0$ 时 $f$ 对数凹。
+  \item \textbf{指数函数}：$f(x) = e^{ax}$（$a \in \R$）。$\log f(x) = ax$ 为线性函数，故 $f$ 既对数凸又对数凹。
+  \item \textbf{高斯密度函数与标准正态累积分布函数}：标准高斯密度 $p(x) = \frac{1}{\sqrt{2\pi}} e^{-x^2/2}$ 满足 $\log p(x) = -\frac{1}{2}x^2 - \frac{1}{2}\log(2\pi)$，这是严格凹函数，故 $p(x)$ 对数凹（见图~\ref{fig:ch05-gaussian-log}）。类似地，多元高斯密度函数 $p(x) = (2\pi)^{-n/2}(\det\Sigma)^{-1/2}\exp\bigl(-\frac{1}{2}(x-\mu)\T \Sigma^{-1}(x-\mu)\bigr)$ 也是对数凹函数。进一步地，标准正态累积分布函数
+  \[
+    \Phi(x) = \frac{1}{\sqrt{2\pi}} \int_{-\infty}^x e^{-u^2/2}\,du
+  \]
+  也是对数凹函数！下面用定理~\ref{thm:ch05-log-2nd} 直接验证：注意到 $\Phi'(x) = \frac{1}{\sqrt{2\pi}} e^{-x^2/2} > 0$ 且 $\Phi''(x) = -x\Phi'(x)$，只需证明 $\Phi(x)\Phi''(x) \le (\Phi'(x))^2$，即 $-x\Phi(x) \le \Phi'(x)$。当 $x \ge 0$ 时左端非正而右端为正，显然成立；当 $x < 0$ 时，因对所有 $u \le x < 0$ 有 $u/x \ge 1$，故
+  \[
+    -x \Phi(x) = \frac{1}{\sqrt{2\pi}} \int_{-\infty}^x (-x) e^{-u^2/2}\,du
+    \le \frac{1}{\sqrt{2\pi}} \int_{-\infty}^x (-u) e^{-u^2/2}\,du
+    = \left.\frac{1}{\sqrt{2\pi}} e^{-u^2/2}\right|_{-\infty}^x = \Phi'(x),
+  \]
+  证毕！
+  \item \textbf{Gamma 函数}：$\Gamma(x) = \int_0^\infty u^{x-1} e^{-u}\,du$（对 $x > 0$，特别对 $x \ge 1$）是\textbf{对数凸函数}。利用 Hölder 不等式即可优雅证明：对任意 $x, y > 0$ 和 $\theta \in (0, 1)$，
+  \begin{align*}
+    \Gamma\bigl(\theta x + (1-\theta)y\bigr)
+    &= \int_0^\infty \bigl(u^{x-1} e^{-u}\bigr)^\theta \bigl(u^{y-1} e^{-u}\bigr)^{1-\theta}\,du \\
+    &\le \left(\int_0^\infty u^{x-1} e^{-u}\,du\right)^\theta \left(\int_0^\infty u^{y-1} e^{-u}\,du\right)^{1-\theta}
+    = \Gamma(x)^\theta \Gamma(y)^{1-\theta}.
+  \end{align*}
+  \item \textbf{矩阵行列式与行列式-迹之比}：在 $\Snpp$ 上，$\det X$ 是对数凹函数（因为 $\log\det X$ 在 $\Snpp$ 上凹）；进一步地，$\dfrac{\det X}{\tr X}$ 在 $\Snpp$ 上也是对数凹函数。
+\end{enumerate}
+\end{example}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % 左图：高斯密度（非凸非凹）
+  \begin{axis}[
+    name=gaussplot,
+    width=6.4cm, height=4.6cm,
+    axis lines=middle,
+    axis line style={axis style},
+    xlabel={$x$}, ylabel={$f(x)$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south},
+    xmin=-3.2, xmax=3.2,
+    ymin=-0.12, ymax=1.22,
+    xtick={-1, 1},
+    ytick={1},
+    title={高斯函数 $f(x)=e^{-x^2/2}$（非凸亦非凹）},
+    title style={font=\small\sffamily, color=Navy},
+  ]
+    \addplot[curve primary, domain=-3.0:3.0, samples=100] {exp(-0.5*x^2)};
+    \draw[Slate!50, dashed] (axis cs:-1, 0) -- (axis cs:-1, 0.6065);
+    \draw[Slate!50, dashed] (axis cs:1, 0) -- (axis cs:1, 0.6065);
+    \fill[Crimson] (axis cs:-1, 0.6065) circle (2.0pt);
+    \fill[Crimson] (axis cs:1, 0.6065) circle (2.0pt);
+    \node[Teal, font=\footnotesize] at (axis cs:0, 0.42) {局部凹};
+    \node[Amber, font=\footnotesize] at (axis cs:2.15, 0.35) {局部凸};
+    \node[Amber, font=\footnotesize] at (axis cs:-2.15, 0.35) {局部凸};
+  \end{axis}
+
+  % 右图：取对数后变为严格凹抛物线
+  \begin{axis}[
+    at={(gaussplot.outer east)}, anchor=outer west, xshift=0.95cm,
+    width=6.4cm, height=4.6cm,
+    axis lines=middle,
+    axis line style={axis style},
+    xlabel={$x$}, ylabel={$\log f(x)$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south},
+    xmin=-3.2, xmax=3.2,
+    ymin=-4.6, ymax=0.65,
+    xtick={-2, -1, 1, 2},
+    ytick={-2, -4},
+    title={对数变换 $\log f(x)=-x^2/2$（严格凹）},
+    title style={font=\small\sffamily, color=Teal},
+  ]
+    \addplot[curve secondary, domain=-2.95:2.95, samples=90] {-0.5*x^2};
+    \node[Teal, font=\footnotesize] at (axis cs:1.55, -2.8) {全局严格凹};
+  \end{axis}
+\end{tikzpicture}
+\caption{对数凹函数的典型代表：高斯函数 $f(x) = e^{-x^2/2}$ 在拐点 $x = \pm 1$ 两侧凹凸性反转，整体既非凸亦非凹；而取对数后化为严格的全局凹抛物线 $-x^2/2$。}
+\label{fig:ch05-gaussian-log}
+\end{figure}
+
+对数凹与对数凸函数在乘法、积分和卷积等运算下具有极佳的封闭性，总结如下：
+
+\begin{proposition}[保对数凹与保对数凸运算]
+\label{prop:ch05-log-ops}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{乘法}：若 $f, g$ 均为对数凹（或对数凸）函数，则其乘积 $fg$ 仍为对数凹（或对数凸）函数（因为 $\log(fg) = \log f + \log g$）。
+  \item \textbf{加法}：若 $f, g$ 均为对数凸函数，则 $f + g$ 仍为对数凸函数（因为 $\log(e^{\log f} + e^{\log g})$ 是凸且非减函数 log-sum-exp 与凸函数的复合）；然而\textbf{对数凹函数之和一般不再是对数凹函数}（例如双峰混合高斯分布）。
+  \item \textbf{积分（边缘化）}：若 $f(x, y)$ 关于 $(x, y)$ 联合对数凹，则边缘积分函数
+  \[
+    g(x) = \int f(x, y)\,dy
+  \]
+  是关于 $x$ 的对数凹函数（Pr\'ekopa--Leindler 定理的重要推论）。
+  \item \textbf{卷积}：若 $f, g:\Rn \to \R$ 均为对数凹函数，则其卷积
+  \[
+    (f * g)(x) = \int_{\Rn} f(x - y) g(y)\,dy
+  \]
+  仍是对数凹函数（只需注意到 $(x, y) \mapsto f(x - y)g(y)$ 是两个对数凹函数之积从而联合对数凹，再对 $y$ 应用积分保对数凹性即可）。这从另一角度说明两个独立对数凹随机变量之和仍具有对数凹分布，也再次解释了正态累积分布函数 $\Phi$ 的对数凹性。
+\end{enumerate}
+\end{proposition}
+
+% =====================================================================
+\section{关于广义不等式的凸性}
+% =====================================================================
+
+前述凸函数均是实值函数 $f:\Rn \to \R$。若要刻画向量值函数 $f:\Rn \to \Rm$ 或矩阵值函数 $f:\Rn \to \Smat^m$ 的“凸性”，就需要借助第~3~章引入的正常锥（proper cone）$K$ 及其诱导的广义不等式 $\preceq_K$。
+
+\subsection{$K$-凸函数与 $K$-单调性}
+
+\begin{definition}[$K$-凸函数与严格 $K$-凸函数]
+\label{def:ch05-k-convex}
+设 $K \subseteq \Rm$ 是一个正常锥（即凸、闭、实且尖的锥），其诱导的广义不等式记为 $\preceq_K$（严格广义不等式记为 $\prec_K$）。设向量值函数 $f:\Rn \to \Rm$ 的定义域 $\dom f$ 为凸集。
+\begin{enumerate}[label=(\arabic*)]
+  \item 若对任意 $x, y \in \dom f$ 和 $\theta \in [0, 1]$，有
+  \begin{equation}
+    f\bigl(\theta x + (1-\theta)y\bigr) \preceq_K \theta f(x) + (1-\theta) f(y),
+    \label{eq:ch05-k-convex}
+  \end{equation}
+  则称 $f$ 是关于 $K$ 的凸函数，简称\textbf{$K$-凸函数}（$K$-convex function）。
+  \item 若对任意 $x, y \in \dom f$（$x \neq y$）和 $\theta \in (0, 1)$，严格不等式
+  \[
+    f\bigl(\theta x + (1-\theta)y\bigr) \prec_K \theta f(x) + (1-\theta) f(y)
+  \]
+  成立，则称 $f$ 为\textbf{严格 $K$-凸函数}（strictly $K$-convex function）。
+\end{enumerate}
+\end{definition}
+
+与之相伴，我们还可以推广实值函数的单调性概念。
+
+\begin{definition}[$K$-单调性]
+\label{def:ch05-k-monotone}
+设 $K \subseteq \Rn$ 为正常锥，其诱导的广义不等式为 $\preceq_K$。对于实值函数 $f:\Rn \to \R$：
+\begin{enumerate}[label=(\arabic*)]
+  \item 若对任意 $x, y \in \dom f$，满足 $x \preceq_K y \implies f(x) \le f(y)$，则称 $f$ 是\textbf{$K$-非减的}（$K$-nondecreasing）；
+  \item 若对任意 $x, y \in \dom f$，满足 $x \preceq_K y$ 且 $x \neq y \implies f(x) < f(y)$，则称 $f$ 是\textbf{$K$-递增的}（$K$-increasing）。
+\end{enumerate}
+\end{definition}
+
+\begin{example}[分量凸性与矩阵凸性]
+\label{ex:ch05-k-convex-examples}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{分量不等式（$K = \Rp^m$）}：当 $K = \Rp^m$ 时，$\preceq_K$ 即普通的逐分量不等式 $\preceq$。此时 $f:\Rn \to \Rm$ 是 $\Rp^m$-凸函数，当且仅当对任意 $x, y \in \dom f$、$\theta \in [0, 1]$ 有 $f(\theta x + (1-\theta)y) \preceq \theta f(x) + (1-\theta)f(y)$，这完全等价于其每一个分量函数 $f_i:\Rn \to \R$（$i = 1, \dots, m$）都是普通意义下的凸函数。
+  \item \textbf{矩阵凸性（$K = \Smat_+^m$）}：当值域为对称矩阵空间 $\Smat^m$ 且 $K = \Smat_+^m$（半正定锥）时，$K$-凸称为\textbf{矩阵凸}（matrix convex），即对任意 $x, y \in \dom f$、$\theta \in [0, 1]$，
+  \[
+    f\bigl(\theta x + (1-\theta)y\bigr) \preceq \theta f(x) + (1-\theta) f(y).
+  \]
+  典型例子包括：
+  \begin{itemize}
+    \item $f(X) = X X\T$（$X \in \Rmn$）在 $\Rmn$ 上是矩阵凸函数。直接验证如下：对任意 $X, Y \in \Rmn$ 及 $\theta \in [0, 1]$，
+    \begin{align*}
+      &\theta X X\T + (1-\theta) Y Y\T - \bigl(\theta X + (1-\theta)Y\bigr)\bigl(\theta X + (1-\theta)Y\bigr)\T \\
+      &\qquad = \theta(1-\theta) X X\T + \theta(1-\theta) Y Y\T - \theta(1-\theta)(X Y\T + Y X\T) \\
+      &\qquad = \theta(1-\theta)(X - Y)(X - Y)\T \succeq 0.
+    \end{align*}
+    \item 矩阵幂函数 $f(X) = X^p$ 在正定矩阵锥 $\Snpp$ 上：当 $1 \le p \le 2$ 或 $-1 \le p \le 0$ 时为\textbf{矩阵凸函数}；当 $0 \le p \le 1$ 时为\textbf{矩阵凹函数}（特别地，$X^{-1}$ 与 $X^2$ 均为矩阵凸，而 $X^{1/2}$ 为矩阵凹；但当 $p > 2$ 如 $X^3$ 时一般不再矩阵凸）。
+  \end{itemize}
+\end{enumerate}
+\end{example}
+
+\subsection{对偶刻画、一阶条件与复合定理}
+
+回溯第~3~章关于对偶锥 $K^*$ 与对偶广义不等式 $\preceq_{K^*}$ 的核心性质：对任意 $x, y \in \Rm$，
+\[
+  x \preceq_K y \iff \lambda\T x \le \lambda\T y \;\; (\forall \lambda \succeq_{K^*} 0),
+\]
+以及
+\[
+  x \prec_K y \iff \lambda\T x < \lambda\T y \;\; (\forall \lambda \succeq_{K^*} 0,\; \lambda \neq 0).
+\]
+借助这一对偶桥梁，可以把向量值函数的 $K$-凸性完全化归为实值函数的普通凸性！
+
+\begin{theorem}[$K$-凸性的对偶刻画]
+\label{thm:ch05-k-dual}
+设 $K \subseteq \Rm$ 为正常锥，$K^*$ 为其对偶锥。则：
+\begin{enumerate}[label=(\arabic*)]
+  \item 函数 $f:\Rn \to \Rm$ 是 $K$-凸函数，当且仅当对每一个 $w \succeq_{K^*} 0$，实值函数 $w\T f$ 是普通意义下的凸函数；
+  \item 函数 $f:\Rn \to \Rm$ 是严格 $K$-凸函数，当且仅当对每一个非零向量 $w \succeq_{K^*} 0$（$w \neq 0$），实值函数 $w\T f$ 是普通意义下的严格凸函数。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+对任意 $x, y \in \dom f$ 及 $\theta \in [0, 1]$，由对偶不等式刻画，
+\begin{align*}
+  &f\bigl(\theta x + (1-\theta)y\bigr) \preceq_K \theta f(x) + (1-\theta)f(y) \\
+  &\qquad \iff \forall w \succeq_{K^*} 0,\; w\T f\bigl(\theta x + (1-\theta)y\bigr) \le \theta w\T f(x) + (1-\theta) w\T f(y),
+\end{align*}
+右端恰好陈述了对每个 $w \succeq_{K^*} 0$，实值函数 $w\T f$ 为凸函数。严格 $K$-凸情形将 $\preceq_K$ 与 $\le$ 分别换为 $\prec_K$ 与 $<$（并要求 $w \neq 0$）同理即得。
+\end{proof}
+
+利用定理~\ref{thm:ch05-k-dual}，普通凸函数的一阶条件可以瞬间推广到可微的 $K$-凸函数。
+
+\begin{theorem}[可微 $K$-凸函数的一阶条件]
+\label{thm:ch05-k-1st}
+设 $f:\Rn \to \Rm$ 可微，其 Jacobian 矩阵记为 $Df(x) \in \Rmn$。则：
+\begin{enumerate}[label=(\arabic*)]
+  \item $f$ 是 $K$-凸函数 $\iff$ $\dom f$ 为凸集，且对任意 $x, y \in \dom f$，
+  \[
+    f(y) \succeq_K f(x) + Df(x)(y - x);
+  \]
+  \item $f$ 是严格 $K$-凸函数 $\iff$ $\dom f$ 为凸集，且对任意 $x, y \in \dom f$（$x \neq y$），
+  \[
+    f(y) \succ_K f(x) + Df(x)(y - x).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+由定理~\ref{thm:ch05-k-dual}，$f$ 为 $K$-凸等价于对任意 $w \succeq_{K^*} 0$，可微实值函数 $g_w(x) = w\T f(x)$ 是普通凸函数。因 $\nabla g_w(x) = Df(x)\T w$，由普通凸函数的一阶充要条件，$g_w$ 凸当且仅当对所有 $x, y \in \dom f$ 有
+\[
+  w\T f(y) \ge w\T f(x) + w\T Df(x)(y - x) = w\T \bigl(f(x) + Df(x)(y - x)\bigr).
+\]
+上式对所有 $w \succeq_{K^*} 0$ 成立，恰好等价于 $f(y) \succeq_K f(x) + Df(x)(y - x)$。严格 $K$-凸情形同理可证。
+\end{proof}
+
+最后，我们将第~4~章的凸函数复合定理推广至广义不等式情形，这在判定复杂矩阵函数的凸性时威力巨大。
+
+\begin{theorem}[广义凸复合定理]
+\label{thm:ch05-k-comp}
+设 $K \subseteq \R^p$ 为正常锥，$g:\Rn \to \R^p$ 是 $K$-凸函数，$h:\R^p \to \R$ 是凸函数，且 $h$ 的扩展值延拓 $\tilde{h}$ 是 $K$-非减的。则复合函数 $f = h \circ g$ 是凸函数。
+\end{theorem}
+
+\begin{proof}
+首先验证 $\dom f = \set{x \in \dom g \given g(x) \in \dom h}$ 为凸集（并同时证明 Jensen 不等式）：对任意 $x, y \in \dom f$ 和 $\theta \in [0, 1]$，由 $g$ 的 $K$-凸性有
+\[
+  g\bigl(\theta x + (1-\theta)y\bigr) \preceq_K \theta g(x) + (1-\theta) g(y).
+\]
+因 $\tilde{h}$ 是 $K$-非减函数且 $h$ 为凸函数，故
+\[
+  \tilde{h}\Bigl(g\bigl(\theta x + (1-\theta)y\bigr)\Bigr)
+  \le \tilde{h}\bigl(\theta g(x) + (1-\theta) g(y)\bigr)
+  \le \theta h(g(x)) + (1-\theta) h(g(y)) < \infty.
+\]
+由此不仅说明 $g(\theta x + (1-\theta)y) \in \dom h$（即 $\dom f$ 为凸集），而且同时证得 $f(\theta x + (1-\theta)y) \le \theta f(x) + (1-\theta) f(y)$。
+\end{proof}
+
+\begin{example}[利用广义复合定理判定矩阵对数行列式复合函数的凸性]
+\label{ex:ch05-k-comp-example}
+设 $A \in \Smat_+^m$（即 $A \succeq 0$），$B \in \Rmn$，$C \in \Sn$。考察矩阵值函数
+\[
+  g:\Rmn \to \Sn, \qquad g(X) = X\T A X + B\T X + X\T B + C,
+\]
+以及实值函数
+\[
+  h:\Sn \to \R, \qquad h(Y) = -\log\det(-Y), \qquad \dom h = -\Snpp.
+\]
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{验证 $g$ 是 $\Snp$-凸函数}：因为 $A \succeq 0$，可写为 $A = A^{1/2} A^{1/2}$，于是 $X\T A X = (A^{1/2} X)\T (A^{1/2} X)$。与例~\ref{ex:ch05-k-convex-examples} 同理（直接作差或利用对偶刻画：对任意 $W \succeq 0$，$\tr(W X\T A X) = \norm{A^{1/2} X W^{1/2}}_F^2$ 关于 $X$ 凸），可知 $X\T A X$ 是矩阵凸函数，加上仿射项 $B\T X + X\T B + C$ 后仍为 $\Snp$-凸函数。
+  \item \textbf{验证 $\tilde{h}$ 凸且 $\Snp$-递增}：已知 $Y \mapsto -\log\det(-Y)$ 在 $-\Snpp$ 上为凸函数。若 $Y_1 \preceq Y_2 \prec 0$，则 $-Y_1 \succeq -Y_2 \succ 0$，由半正定矩阵行列式单调性有 $\det(-Y_1) \ge \det(-Y_2) > 0$，从而 $-\log\det(-Y_1) \le -\log\det(-Y_2)$；而且若 $Y_2 \notin -\Snpp$ 则 $\tilde{h}(Y_2) = +\infty \ge \tilde{h}(Y_1)$，故 $\tilde{h}$ 在全空间上 $\Snp$-非减（在 $-\Snpp$ 上 $\Snp$-递增）。
+\end{enumerate}
+由定理~\ref{thm:ch05-k-comp} 立得复合函数
+\[
+  f(X) = -\log\det\bigl(-(X\T A X + B\T X + X\T B + C)\bigr)
+\]
+在定义域 $\dom f = \set{ X \in \Rmn \given X\T A X + B\T X + X\T B + C \prec 0 }$ 上是凸函数！
+\end{example}
+
+% =====================================================================
+\begin{chaptersummary}
+\begin{itemize}
+  \item \textbf{共轭函数}：$f^*(y) = \sup_{x \in \dom f} (y\T x - f(x))$ 恒为闭凸函数；牢记表~\ref{tab:ch05-conj-summary} 全部十类经典共轭对，熟练掌握 Fenchel 不等式 $f(x) + f^*(y) \ge x\T y$、二次共轭 $f^{**} = f$（闭凸）、可微 Legendre 变换、仿射复合与可分和公式，以及 HW2 Problem 4 中“截断二次函数 $\leftrightarrow$ Huber 函数”的对偶关系。
+  \item \textbf{拟凸函数}：定义为全部下水平集 $S_\alpha$ 凸；等价于修正 Jensen 不等式 $f(\theta x + (1-\theta)y) \le \max\set{f(x), f(y)}$；掌握一阶条件（$f(y) \le f(x) \implies \nabla f(x)\T(y-x) \le 0$，注意 $\nabla f(x)=0$ 未必全局最优）和二阶条件（$\nabla^2 f(x)$ 在 $\nabla f(x)^\perp$ 上半正定）；掌握非负加权最大、递增/仿射/线性分式复合及部分极小化保拟凸，切记\textbf{拟凸函数之和未必拟凸}。
+  \item \textbf{对数凹与对数凸函数}：对数凸 $\implies$ 凸，正凹 $\implies$ 对数凹；二阶判定条件 $f(x)\nabla^2 f(x) \preceq \nabla f(x)\nabla f(x)\T$（对数凹）与 $\succeq$（对数凸）；熟记高斯密度、正态 CDF $\Phi(x)$、Gamma 函数、$\det X$ 等经典实例，以及乘法、积分、卷积保对数凹（加法保对数凸但不保对数凹）。
+  \item \textbf{广义不等式下的凸性}：$K$-凸通过 $f(\theta x + (1-\theta)y) \preceq_K \theta f(x) + (1-\theta)f(y)$ 定义；核心武器是\textbf{对偶刻画}（$w\T f$ 对一切 $w \succeq_{K^*} 0$ 凸），由此导出可微一阶条件 $f(y) \succeq_K f(x) + Df(x)(y-x)$ 与广义复合定理（$K$-凸与凸且 $K$-非减函数复合得凸函数）。
+\end{itemize}
+\end{chaptersummary}

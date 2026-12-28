@@ -1,0 +1,1405 @@
+\chapter{凸集}
+\chapsub{Convex Sets}
+
+\begin{examkey}
+\textbf{2026 期末闭卷复习重点（本章全覆盖五大核心考点）}：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{Affine Sets, Convex Sets (Operations)}：仿射集与线性方程组解集的充要等价性、凸集/凸包、经典凸集库（超平面、半空间、椭球、范数球、二阶锥、多面体、半正定锥 $\Snp$），以及四大保凸运算（任意交、仿射像与原像、透视、线性分式）——闭卷\textbf{证明与概念辨析核心}！
+  \item \textbf{Cone, Proper Cone (Generalized Inequalities)}：区分一般锥、凸锥与正常锥（凸、闭、实、尖四要素），熟练检验正常锥诱导的广义不等式 $\preceq_K$ 与对偶锥 $K^*$（自对偶锥 $\Rp^n, \Snp, K_{\mathrm{soc}}$）。
+  \item \textbf{Minimum Element and Minimal Elements}：\textbf{张老师课堂口述特别强调}——关于广义不等式 $\preceq_K$，\textbf{最小元未必存在（若存在则唯一），但极小元可以存在且未必唯一}；务必牢记二者定义差异（$S \subseteq x + K$ vs. $(x - K) \cap S = \{x\}$）及对偶标量化判定条件（定理~\ref{thm:dual-minimum}--\ref{thm:dual-minimal} 中的三个经典误区是判断题高频陷阱！）。
+  \item \textbf{Separating Hyperplane Theorem \& Supporting Hyperplane Theorem}：\textbf{闭卷判断 + 问答必考}！务必精准区分\textbf{非严格分离}（仅要求两非空凸集不相交）与\textbf{严格分离}（一般闭凸集不相交未必能严格分离，需至少一个紧致或「点与闭凸集」），以及分离逆定理对开集/闭集条件的要求和支撑超平面在边界点处的存在性！
+\end{enumerate}
+\end{examkey}
+
+凸集（convex set）是凸优化理论的几何基石：约束优化问题的可行域是否为凸集，直接决定了局部结构能否推广到全局。本章系统介绍仿射集、凸集与锥的基本概念及重要几何实例，讨论保持集合凸性的核心运算，引入由正常锥诱导的广义不等式以及最小元与极小元的几何意义，并在此基础上建立分离超平面定理、支撑超平面定理以及对偶锥理论。
+
+% =====================================================================
+\section{仿射集与凸集}
+% =====================================================================
+
+\subsection{直线、线段与仿射集}
+
+设 $x_1, x_2 \in \Rn$ 为两个不同的点（$x_1 \ne x_2$）。由参数 $\theta \in \R$ 给出的点集
+\[
+  y = \theta x_1 + (1 - \theta) x_2 = x_2 + \theta (x_1 - x_2)
+\]
+构成穿过 $x_1$ 与 $x_2$ 的\textbf{直线（line）}。当 $\theta = 0$ 时 $y = x_2$，当 $\theta = 1$ 时 $y = x_1$；当参数 $\theta$ 限制在闭区间 $[0,1]$ 上时，上述点集构成连接 $x_1$ 与 $x_2$ 的\textbf{闭线段（line segment）}。若仅要求 $\theta \ge 0$，则得到以 $x_2$ 为端点、沿方向 $x_1 - x_2$ 延伸的\textbf{射线（ray）}。
+
+\begin{definition}[仿射集与仿射组合]
+\label{def:affine-set}
+若集合 $C \subseteq \Rn$ 中任意两点的连线仍完全包含于 $C$，即对任意 $x_1, x_2 \in C$ 及任意 $\theta \in \R$ 均有
+\[
+  \theta x_1 + (1 - \theta) x_2 \in C,
+\]
+则称 $C$ 为\textbf{仿射集（affine set）}。
+
+更一般地，形如 $\theta_1 x_1 + \theta_2 x_2 + \cdots + \theta_k x_k$（其中 $\theta_1 + \theta_2 + \cdots + \theta_k = 1$）的线性组合称为点 $x_1, \dots, x_k$ 的\textbf{仿射组合（affine combination）}。由数学归纳法易知，集合 $C$ 是仿射集当且仅当它包含其中任意有限个点的所有仿射组合。
+\end{definition}
+
+仿射集与线性代数中的子空间仅差一个平移。设 $C \subseteq \Rn$ 为非空仿射集，任取一点 $x_0 \in C$，定义集合
+\[
+  V = C - x_0 = \set{x - x_0 \given x \in C}.
+\]
+下面验证 $V$ 是 $\Rn$ 的一个\textbf{线性子空间（subspace）}：对任意 $v_1, v_2 \in V$ 及 $\alpha, \beta \in \R$，存在 $x_1, x_2 \in C$ 使得 $v_1 = x_1 - x_0$、$v_2 = x_2 - x_0$，则
+\[
+  (\alpha v_1 + \beta v_2) + x_0
+  = \alpha x_1 + \beta x_2 + (1 - \alpha - \beta) x_0.
+\]
+由于右侧三个系数之和为 $\alpha + \beta + (1 - \alpha - \beta) = 1$，它是 $C$ 中三点的仿射组合，从而属于 $C$；于是 $\alpha v_1 + \beta v_2 \in V$。因此 $V$ 对加法与数乘封闭，是一个子空间，且
+\[
+  C = V + x_0 = \set{v + x_0 \given v \in V}.
+\]
+
+\begin{intuition}[注记：偏移点 $x_0$ 的选择无关性]
+在表达式 $C = V + x_0$ 中，子空间 $V = C - x_0$ 与偏移点 $x_0 \in C$ 的具体选取无关。事实上，若另取 $x_0' \in C$，则对任意 $x \in C$ 有 $x - x_0' = (x - x_0) - (x_0' - x_0) \in V$（因 $x_0' - x_0 \in V$ 且 $V$ 为子空间），故 $C - x_0' = C - x_0 = V$。由此，我们可以良定义仿射集 $C$ 的\textbf{维数（dimension）}为对应子空间 $V$ 的维数 $\dim V$。
+\end{intuition}
+
+线性方程组的解集是仿射集最典型的代数刻画，而且这一刻画是充要的：
+
+\begin{proposition}[仿射集与线性方程组解集的等价性]
+\label{prop:affine-linear-eq}
+设 $A \in \Rmn$，$b \in \Rm$，则线性方程组的解集 $C = \set{x \in \Rn \given Ax = b}$ 是仿射集。反之，任意仿射集 $C \subseteq \Rn$ 都可表示为某个线性方程组的解集。
+\end{proposition}
+
+\begin{proof}
+（充分性）任取 $x_1, x_2 \in C$（即 $Ax_1 = Ax_2 = b$）及 $\theta \in \R$，则
+\[
+  A\bigl(\theta x_1 + (1 - \theta) x_2\bigr)
+  = \theta A x_1 + (1 - \theta) A x_2
+  = \theta b + (1 - \theta) b = b,
+\]
+故 $\theta x_1 + (1 - \theta) x_2 \in C$，即 $C$ 为仿射集。
+
+（必要性）若 $C = \emptyset$，可取矛盾方程 $0\T x = 1$；若 $C \ne \emptyset$，任取 $x_0 \in C$，则 $C = V + x_0$，其中 $V$ 为子空间。设 $V^\perp$ 的一组基构成矩阵 $A$ 的各行，则 $V = \Null(A) = \set{v \given Av = 0}$。于是 $x \in C \iff x - x_0 \in V \iff A(x - x_0) = 0 \iff Ax = Ax_0$，令 $b = Ax_0$ 即得 $C = \set{x \given Ax = b}$。
+\end{proof}
+
+对任意集合 $C \subseteq \Rn$（不必是仿射集），可以通过对其所有点作仿射组合来生成包含 $C$ 的最小仿射集，并据此定义仿射维数与相对内部。
+
+\begin{definition}[仿射包、仿射维数与相对内部]
+\label{def:affine-hull-relint}
+设 $C \subseteq \Rn$ 为任意集合：
+\begin{enumerate}[label=(\arabic*)]
+  \item $C$ 的\textbf{仿射包（affine hull）}定义为 $C$ 中所有点的仿射组合构成的集合：
+  \[
+    \aff C = \set{\theta_1 x_1 + \cdots + \theta_k x_k \given k \ge 1,\; x_1, \dots, x_k \in C,\; \theta_1 + \cdots + \theta_k = 1}.
+  \]
+  $\aff C$ 是包含 $C$ 的最小仿射集（即若 $S$ 为仿射集且 $C \subseteq S$，则 $\aff C \subseteq S$）。
+  \item $C$ 的\textbf{仿射维数（affine dimension）}定义为其仿射包 $\aff C$ 的维数。例如，平面单位圆周 $B = \set{x \in \R^2 \given x_1^2 + x_2^2 = 1}$ 虽然是曲线，但其仿射包为整个 $\R^2$，故仿射维数为 $2$。
+  \item $C$ 的\textbf{相对内部（relative interior）}定义为 $C$ 相对于 $\aff C$ 的内部：
+  \[
+    \relint C = \set{x \in C \given B(x, r) \cap \aff C \subseteq C \text{ 对某个 } r > 0 \text{ 成立}},
+  \]
+  其中 $B(x, r) = \set{y \in \Rn \given \norm{y - x}_2 \le r}$。相应地，$C$ 的\textbf{相对边界（relative boundary）}定义为 $\cl C \setminus \relint C$。
+\end{enumerate}
+\end{definition}
+
+例如，三维空间 $\R^3$ 中位于 $x_3 = 0$ 平面内的单位正方形 $C = \set{(x_1, x_2, 0) \given -1 \le x_1, x_2 \le 1}$，其在 $\R^3$ 中的普通内部 $\intr C = \emptyset$，但其仿射包 $\aff C = \set{x \in \R^3 \given x_3 = 0}$ 维数为 $2$，因此相对内部非空：$\relint C = \set{(x_1, x_2, 0) \given -1 < x_1, x_2 < 1}$。当集合的仿射维数小于环境空间维数 $n$ 时，相对内部的概念在优化对偶理论（如 Slater 条件）中至关重要。
+
+\subsection{凸集、凸包与锥}
+
+将仿射集定义中对参数 $\theta \in \R$ 的要求减弱为 $\theta \in [0, 1]$，即得到凸集的概念。因此，\textbf{仿射性严格强于凸性}：每个仿射集都是凸集，但反之不成立。
+
+\begin{definition}[凸集、凸组合与凸包]
+\label{def:convex-set}
+\begin{enumerate}[label=(\arabic*)]
+  \item 若集合 $C \subseteq \Rn$ 中任意两点间的闭线段都包含于 $C$，即对任意 $x_1, x_2 \in C$ 及任意 $\theta \in [0, 1]$ 均有
+  \[
+    \theta x_1 + (1 - \theta) x_2 \in C,
+  \]
+  则称 $C$ 为\textbf{凸集（convex set）}。
+  \item 形如 $\theta_1 x_1 + \theta_2 x_2 + \cdots + \theta_k x_k$（其中 $\theta_i \ge 0,\; i = 1, \dots, k$ 且 $\sum_{i=1}^k \theta_i = 1$）的线性组合称为\textbf{凸组合（convex combination）}。集合 $C$ 是凸集当且仅当它包含其中任意有限个点的所有凸组合。
+  \item 集合 $C$ 的\textbf{凸包（convex hull）}是 $C$ 中所有点的凸组合构成的集合：
+  \[
+    \conv C = \set{\theta_1 x_1 + \cdots + \theta_k x_k \given k \ge 1,\; x_i \in C,\; \theta_i \ge 0,\; \sum_{i=1}^k \theta_i = 1}.
+  \]
+  $\conv C$ 是包含 $C$ 的最小凸集。
+\end{enumerate}
+\end{definition}
+
+凸组合的概念还可自然推广至无穷级数与积分形式：若 $x_1, x_2, \dots \in C$ 且 $\theta_i \ge 0$、$\sum_{i=1}^\infty \theta_i = 1$（且级数收敛），则当 $C$ 为闭凸集时有 $\sum_{i=1}^\infty \theta_i x_i \in C$；若概率密度函数 $p: \Rn \to \R$ 满足 $p(x) \ge 0$（$x \in C$）、$\int_C p(x)\,dx = 1$ 且 $C$ 为凸集，则随机向量的数学期望 $\int_C p(x) x\,dx \in C$。
+
+\begin{definition}[锥、凸锥与锥包]
+\label{def:cone}
+\begin{enumerate}[label=(\arabic*)]
+  \item 若集合 $C \subseteq \Rn$ 对任意非负标量乘法封闭，即
+  \[
+    x \in C,\; \theta \ge 0 \implies \theta x \in C,
+  \]
+  则称 $C$ 为\textbf{锥（cone）}（或非负齐次集）。注意：一般的锥\emph{不一定}是凸集（例如过原点的两条不共线射线之并）。
+  \item 若 $C$ 既是锥又是凸集，则称 $C$ 为\textbf{凸锥（convex cone）}。等价地，对任意 $x_1, x_2 \in C$ 及 $\theta_1, \theta_2 \ge 0$，均有
+  \[
+    \theta_1 x_1 + \theta_2 x_2 \in C.
+  \]
+  \item 形如 $\theta_1 x_1 + \cdots + \theta_k x_k$（其中 $\theta_i \ge 0,\; i = 1, \dots, k$）的组合称为\textbf{锥组合（conic combination）}。集合 $C$ 的\textbf{锥包（conic hull）}定义为
+  \[
+    \cone C = \set{\theta_1 x_1 + \cdots + \theta_k x_k \given k \ge 1,\; x_i \in C,\; \theta_i \ge 0},
+  \]
+  它是包含 $C$ 的最小凸锥。
+\end{enumerate}
+\end{definition}
+
+下面总结几类最基础几何对象的仿射性、凸性与锥性（参见图~\ref{fig:ch03-basics} 的几何直观）：
+\begin{itemize}
+  \item 空集 $\emptyset$、任意单点集 $\set{x_0}$ 以及全空间 $\Rn$ 均为仿射集（从而也是凸集）。
+  \item 任意直线都是仿射集；若该直线经过原点，则它是线性子空间，从而也是凸锥。
+  \item 任意线段都是凸集，但（除非退化为单点）不是仿射集。
+  \item 射线 $\set{x_0 + \theta v \given \theta \ge 0}$（$v \ne 0$）是凸集而非仿射集；当且仅当端点 $x_0 = 0$ 时，它是凸锥。
+  \item 任意线性子空间既是仿射集，又是凸锥（从而也是凸集）。
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  % ---- Panel (a): Line & Line segment ----
+  \begin{scope}[shift={(0, 0)}]
+    \draw[Slate!60, thick] (-0.6, 1.55) -- (3.1, -0.30);
+    \draw[Navy, line width=2.0pt] (0.4, 1.05) -- (2.2, 0.15);
+    \fill[Navy] (0.4, 1.05) circle (2.2pt) node[above right, font=\footnotesize] {$x_1\;(\theta=1)$};
+    \fill[Navy] (2.2, 0.15) circle (2.2pt) node[above right, font=\footnotesize] {$x_2\;(\theta=0)$};
+    \fill[Teal] (1.12, 0.69) circle (1.8pt) node[below left, font=\scriptsize, color=Teal] {$\theta=0.6$};
+    \fill[Slate] (0.04, 1.23) circle (1.6pt) node[below left, font=\scriptsize, color=Slate] {$\theta=1.2$};
+    \fill[Slate] (2.56, -0.03) circle (1.6pt) node[below left, font=\scriptsize, color=Slate] {$\theta=-0.2$};
+    \node[font=\small\bfseries, color=Navy] at (1.25, -0.85) {(a) 直线与线段};
+  \end{scope}
+
+  % ---- Panel (b): Convex vs Nonconvex ----
+  \begin{scope}[shift={(4.4, 0)}]
+    % Convex hexagon
+    \fill[TealLight] (0.0, 0.55) -- (0.35, 1.15) -- (1.05, 1.15) -- (1.40, 0.55) -- (1.05, -0.05) -- (0.35, -0.05) -- cycle;
+    \draw[Teal, thick] (0.0, 0.55) -- (0.35, 1.15) -- (1.05, 1.15) -- (1.40, 0.55) -- (1.05, -0.05) -- (0.35, -0.05) -- cycle;
+    \draw[Navy, thick] (0.35, 0.85) -- (1.05, 0.25);
+    \fill[Navy] (0.35, 0.85) circle (1.8pt);
+    \fill[Navy] (1.05, 0.25) circle (1.8pt);
+    \node[font=\scriptsize, color=Teal] at (0.7, -0.32) {凸集};
+
+    % Nonconvex kidney shape
+    \begin{scope}[shift={(1.9, 0)}]
+      \fill[RoseLight] plot[smooth cycle, tension=0.75] coordinates {(0.1,0.1) (0.0,0.95) (0.65,1.25) (1.35,0.95) (1.30,0.05) (0.75,0.55)};
+      \draw[Crimson, thick] plot[smooth cycle, tension=0.75] coordinates {(0.1,0.1) (0.0,0.95) (0.65,1.25) (1.35,0.95) (1.30,0.05) (0.75,0.55)};
+      \draw[Crimson, thick, dashed] (0.25, 0.22) -- (1.15, 0.22);
+      \fill[Crimson] (0.25, 0.22) circle (1.8pt);
+      \fill[Crimson] (1.15, 0.22) circle (1.8pt);
+      \node[font=\scriptsize, color=Crimson] at (0.72, -0.32) {非凸集};
+    \end{scope}
+    \node[font=\small\bfseries, color=Navy] at (1.65, -0.85) {(b) 凸集与非凸集对比};
+  \end{scope}
+
+  % ---- Panel (c): Convex hull ----
+  \begin{scope}[shift={(8.8, 0)}]
+    \fill[NavyLight] (0.15, 0.35) -- (0.50, 1.25) -- (1.55, 1.10) -- (1.90, 0.20) -- (0.95, -0.10) -- cycle;
+    \draw[Navy, thick] (0.15, 0.35) -- (0.50, 1.25) -- (1.55, 1.10) -- (1.90, 0.20) -- (0.95, -0.10) -- cycle;
+    \foreach \pt in {(0.15,0.35),(0.50,1.25),(1.55,1.10),(1.90,0.20),(0.95,-0.10),(0.75,0.65),(1.20,0.55),(0.90,0.25),(1.35,0.80)} {
+      \fill[Crimson] \pt circle (1.8pt);
+    }
+    \node[font=\scriptsize, color=Navy] at (1.05, 1.48) {$\conv C$};
+    \node[font=\small\bfseries, color=Navy] at (1.02, -0.85) {(c) 有限点集的凸包};
+  \end{scope}
+
+  % ---- Panel (d): Nonconvex cone vs Convex cone ----
+  \begin{scope}[shift={(11.8, 0)}]
+    % Nonconvex cone (two rays)
+    \fill[Navy] (0.1, 0.05) circle (1.8pt) node[below left, font=\scriptsize] {$0$};
+    \draw[Crimson, thick, ->] (0.1, 0.05) -- (0.75, 1.25);
+    \draw[Crimson, thick, ->] (0.1, 0.05) -- (1.15, 0.40);
+    \node[font=\scriptsize, color=Crimson] at (0.62, -0.32) {非凸锥};
+
+    % Convex cone
+    \begin{scope}[shift={(1.55, 0)}]
+      \fill[TealLight] (0.0, 0.05) -- (0.60, 1.25) -- (1.45, 0.65) -- (1.25, 0.20) -- cycle;
+      \draw[Teal, thick, ->] (0.0, 0.05) -- (0.60, 1.25);
+      \draw[Teal, thick, ->] (0.0, 0.05) -- (1.25, 0.20);
+      \fill[Navy] (0.0, 0.05) circle (1.8pt) node[below left, font=\scriptsize] {$0$};
+      \fill[Navy] (0.45, 0.72) circle (1.5pt) node[left, font=\scriptsize] {$x_1$};
+      \fill[Navy] (0.85, 0.30) circle (1.5pt) node[below right, font=\scriptsize] {$x_2$};
+      \node[font=\scriptsize, color=Teal] at (0.72, -0.32) {凸锥};
+    \end{scope}
+    \node[font=\small\bfseries, color=Navy] at (1.45, -0.85) {(d) 非凸锥与凸锥};
+  \end{scope}
+\end{tikzpicture}
+\caption{直线、线段、凸集、非凸集、凸包以及非凸锥与凸锥的几何示意。}
+\label{fig:ch03-basics}
+\end{figure}
+
+\subsection{重要的凸集示例}
+
+在凸优化建模中，绝大多数可行域都由下列几类基本凸集及其交、仿射变换等复合而成。
+
+\subsubsection{超平面与半空间}
+
+\begin{definition}[超平面与半空间]
+\label{def:hyperplane-halfspace}
+设非零向量 $a \in \Rn \setminus \set{0}$ 及标量 $b \in \R$：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{超平面（hyperplane）}定义为单个非平凡线性方程的解集：
+  \[
+    H = \set{x \in \Rn \given a\T x = b}.
+  \]
+  任取满足 $a\T x_0 = b$ 的一点 $x_0 \in H$，则超平面亦可等价写为
+  \[
+    H = \set{x \in \Rn \given a\T (x - x_0) = 0} = x_0 + a^\perp,
+  \]
+  其中 $a^\perp = \set{v \in \Rn \given a\T v = 0}$ 是与\textbf{法向量（normal vector）} $a$ 正交的 $(n-1)$ 维子空间。超平面既是仿射集也是凸集。
+  \item 超平面将 $\Rn$ 划分为两个闭\textbf{半空间（halfspace）}：
+  \[
+    \set{x \in \Rn \given a\T x \le b} = \set{x \in \Rn \given a\T(x - x_0) \le 0}
+  \]
+  与 $\set{x \in \Rn \given a\T x \ge b}$。几何上，半空间 $\set{x \given a\T(x - x_0) \le 0}$ 由 $x_0$ 加上所有与法向量 $a$ 成钝角（或直角）的向量组成。半空间是凸集，但\emph{不是}仿射集。
+\end{enumerate}
+\end{definition}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % ---- Panel (a): Hyperplane & Halfspace ----
+  \begin{scope}[shift={(0, 0)}]
+    \fill[NavyLight] (-1.2, 2.2) -- (2.8, -0.4) -- (1.4, -1.5) -- (-2.2, 0.85) -- cycle;
+    \draw[Navy, very thick] (-1.2, 2.2) -- (2.8, -0.4);
+    \coordinate (x0) at (0.8, 0.9);
+    \fill[Navy] (x0) circle (2.2pt) node[below left, font=\small] {$x_0$};
+    \draw[Crimson, very thick, ->] (x0) -- ++(0.65, 1.0) node[right, font=\small] {$a$};
+    % Right angle symbol
+    \coordinate (u) at ($(x0) + (0.16, 0.246)$);
+    \coordinate (v) at ($(x0) + (0.246, -0.16)$);
+    \draw[Slate, thin] (u) -- ($(u)+(0.246,-0.16)$) -- (v);
+    \node[font=\small, color=Navy] at (2.45, 0.12) {$a\T x = b$};
+    \node[font=\small, color=Teal] at (-0.35, 0.20) {$a\T x \le b$};
+    \node[font=\small, color=Slate] at (1.95, 1.55) {$a\T x \ge b$};
+    \node[font=\small\bfseries, color=Navy] at (0.5, -1.95) {(a) 超平面与半空间};
+  \end{scope}
+
+  % ---- Panel (b): Voronoi Halfspace (HW1 P3c) ----
+  \begin{scope}[shift={(6.8, 0)}]
+    \fill[TealLight] (-1.8, -1.3) -- (0.7, -1.3) -- (0.7, 2.1) -- (-1.8, 2.1) -- cycle;
+    \draw[Navy, very thick] (0.7, -1.3) -- (0.7, 2.1);
+    \coordinate (A) at (-0.6, 0.4);
+    \coordinate (B) at (2.0, 0.4);
+    \coordinate (M) at (0.7, 0.4);
+    \draw[Slate, dashed] (A) -- (B);
+    \fill[Teal] (A) circle (2.4pt) node[below, font=\small] {$a$};
+    \fill[Crimson] (B) circle (2.4pt) node[below, font=\small] {$b$};
+    \fill[Navy] (M) circle (1.8pt) node[above right, font=\scriptsize] {$\frac{a+b}{2}$};
+    \draw[Crimson, very thick, ->] (M) -- ++(0.75, 0) node[above, font=\scriptsize] {$b - a$};
+    % Sample point x in C3
+    \coordinate (X) at (-0.3, 1.45);
+    \fill[Navy] (X) circle (2.0pt) node[above left, font=\small] {$x$};
+    \draw[Teal, thick] (X) -- (A);
+    \draw[Crimson, thick, dotted] (X) -- (B);
+    \node[font=\footnotesize, color=Teal] at (-0.6, -0.75) {$C_3 = \set{x \given \norm{x-a}_2 \le \norm{x-b}_2}$};
+    \node[font=\small\bfseries, color=Navy] at (0.4, -1.95) {(b) Voronoi 半空间（作业~\ref{hw:hw1-p3}）};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) 法向量为 $a$ 的超平面 $a\T x = b$ 及其划分的半空间；(b) 到点 $a$ 比到点 $b$ 更近的点集 $C_3$ 恰好是以 $a, b$ 垂直平分超平面为边界的半空间。}
+\label{fig:ch03-hyperplane-voronoi}
+\end{figure}
+
+\begin{hwproblem}[2026 HW1 Problem 3 — 基本凸集的证明]
+\label{hw:hw1-p3}
+证明下列各集合均为凸集：
+\begin{enumerate}[label=(\alph*)]
+  \item 线性方程组的解集 $C_1 = \set{x \in \Rn \given Ax = b}$，其中 $A \in \Rmn$，$b \in \Rm$。
+  \item 欧氏球 $C_2 = \set{x \in \Rn \given \norm{x - x_0}_2 \le r}$，其中 $x_0 \in \Rn$，$r \ge 0$。要求在证明中使用三角不等式。
+  \item 给定 $a, b \in \Rn$ 且 $a \ne b$，集合 $C_3 = \set{x \in \Rn \given \norm{x - a}_2 \le \norm{x - b}_2}$。将 $C_3$ 改写为半空间并据此证明其凸性。
+\end{enumerate}
+\end{hwproblem}
+
+\begin{hwsolution}
+\textbf{解题思路：}验证一个集合为凸集通常有两条路径：（1）直接按定义~\ref{def:convex-set} 检验任意两点 $x, y$ 的凸组合 $\theta x + (1 - \theta) y$（$\theta \in [0, 1]$）仍在集合中；（2）将其等价改写为已知的凸集（如半空间、仿射集等）。
+\begin{enumerate}[label=(\alph*)]
+  \item 任取 $x, y \in C_1$ 及 $\theta \in [0, 1]$，则 $Ax = b$ 且 $Ay = b$。由矩阵乘法的线性性质，
+  \[
+    A\bigl(\theta x + (1 - \theta) y\bigr)
+    = \theta A x + (1 - \theta) A y
+    = \theta b + (1 - \theta) b = b,
+  \]
+  故 $\theta x + (1 - \theta) y \in C_1$。因此 $C_1$ 是凸集（实际上，由命题~\ref{prop:affine-linear-eq} 可知 $C_1$ 更是仿射集）。
+
+  \item 任取 $x, y \in C_2$ 及 $\theta \in [0, 1]$，则 $\norm{x - x_0}_2 \le r$ 且 $\norm{y - x_0}_2 \le r$。注意到
+  \[
+    \theta x + (1 - \theta) y - x_0
+    = \theta (x - x_0) + (1 - \theta) (y - x_0).
+  \]
+  由欧氏范数的三角不等式与正齐次性，
+  \[
+    \begin{aligned}
+      \norm{\theta x + (1 - \theta) y - x_0}_2
+      &\le \norm{\theta (x - x_0)}_2 + \norm{(1 - \theta)(y - x_0)}_2 \\
+      &= \theta \norm{x - x_0}_2 + (1 - \theta) \norm{y - x_0}_2 \\
+      &\le \theta r + (1 - \theta) r = r.
+    \end{aligned}
+  \]
+  因此 $\theta x + (1 - \theta) y \in C_2$，故欧氏球 $C_2$ 为凸集。
+
+  \item 由于范数非负，对不等式 $\norm{x - a}_2 \le \norm{x - b}_2$ 两边平方得等价条件：
+  \[
+    \norm{x - a}_2^2 \le \norm{x - b}_2^2
+    \iff x\T x - 2 a\T x + \norm{a}_2^2 \le x\T x - 2 b\T x + \norm{b}_2^2.
+  \]
+  消去两端的 $x\T x$ 并整理得
+  \[
+    2(b - a)\T x \le \norm{b}_2^2 - \norm{a}_2^2
+    \iff (b - a)\T x \le \frac{\norm{b}_2^2 - \norm{a}_2^2}{2}.
+  \]
+  （也可写成 $(b - a)\T\!\left(x - \frac{a + b}{2}\right) \le 0$，其几何意义如图~\ref{fig:ch03-hyperplane-voronoi}(b) 所示：边界恰为线段 $ab$ 的垂直平分超平面。）因为 $a \ne b$，法向量 $c = b - a \ne 0$，故 $C_3 = \set{x \in \Rn \given c\T x \le d}$（其中 $d = (\norm{b}_2^2 - \norm{a}_2^2)/2$）是一个闭半空间。由半空间的凸性（直接验证：若 $c\T x \le d$ 且 $c\T y \le d$，则对 $\theta \in [0,1]$ 有 $c\T(\theta x + (1-\theta)y) \le \theta d + (1-\theta)d = d$）立即得出 $C_3$ 是凸集。
+\end{enumerate}
+\end{hwsolution}
+
+\subsubsection{欧氏球、椭球、范数球与范数锥}
+
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{欧氏球（Euclidean ball）}：以 $x_c \in \Rn$ 为球心、$r > 0$ 为半径的欧氏球定义为
+  \[
+    B(x_c, r) = \set{x \in \Rn \given \norm{x - x_c}_2 \le r}
+    = \set{x \in \Rn \given (x - x_c)\T(x - x_c) \le r^2}
+    = \set{x_c + r u \given \norm{u}_2 \le 1}.
+  \]
+  由作业~\ref{hw:hw1-p3}(b) 知欧氏球是凸集。
+
+  \item \textbf{椭球（ellipsoid）}：设对称正定矩阵 $P \in \Snpp$，以 $x_c \in \Rn$ 为中心的椭球定义为
+  \[
+    \mathcal{E} = \set{x \in \Rn \given (x - x_c)\T P^{-1} (x - x_c) \le 1}.
+  \]
+  矩阵 $P$ 决定了椭球从中心 $x_c$ 沿各方向延伸的尺度：若 $P$ 的特征值为 $\lambda_1, \dots, \lambda_n > 0$，则椭球各半轴的长度为 $\sqrt{\lambda_i}$，方向为对应的特征向量。令 $A = P^{1/2} \in \Snpp$，椭球还有等价参数表示
+  \[
+    \mathcal{E} = \set{x_c + A u \given \norm{u}_2 \le 1},
+  \]
+  即单位欧氏球在仿射映射 $u \mapsto x_c + Au$ 下的像，从而是凸集。当 $P = r^2 I$ 时，椭球退化为欧氏球 $B(x_c, r)$。
+
+  \item \textbf{范数球（norm ball）与范数锥（norm cone）}：设 $\norm{\cdot}$ 是 $\Rn$ 上任意范数，则范数球
+  \[
+    C = \set{x \in \Rn \given \norm{x - x_c} \le r}
+  \]
+  由范数的三角不等式与正齐次性可知为凸集。与范数 $\norm{\cdot}$ 相伴的\textbf{范数锥}定义为
+  \[
+    K_{\norm{\cdot}} = \set{(x, t) \in \Rn \times \R \given \norm{x} \le t} \subseteq \R^{n+1},
+  \]
+  它是一个凸锥。特别地，当取欧氏范数 $\norm{\cdot}_2$ 时，称为\textbf{二阶锥（second-order cone, SOC）}（又称 Lorentz 锥或冰淇淋锥）：
+  \[
+    K_{\mathrm{soc}} = \set{(x, t) \in \R^{n+1} \given \norm{x}_2 \le t}
+    = \set{\begin{bmatrix} x \\ t \end{bmatrix} \given
+      \begin{bmatrix} x \\ t \end{bmatrix}\T
+      \begin{bmatrix} I & 0 \\ 0 & -1 \end{bmatrix}
+      \begin{bmatrix} x \\ t \end{bmatrix} \le 0,\; t \ge 0}.
+  \]
+  图~\ref{fig:ch03-soc-psd}(a) 展示了 $n = 2$ 时二阶锥在 $\R^3$ 中的几何形态。
+\end{enumerate}
+
+\subsubsection{多面体与单纯形}
+
+\begin{definition}[多面体]
+\label{def:polyhedron}
+\textbf{多面体（polyhedron）}定义为有限个线性不等式与线性等式的解集：
+\[
+  \mathcal{P} = \set{x \in \Rn \given a_j\T x \le b_j,\; j = 1, \dots, m,\quad c_j\T x = d_j,\; j = 1, \dots, p}.
+\]
+写成矩阵形式为
+\[
+  \mathcal{P} = \set{x \in \Rn \given Ax \preceq b,\; Cx = d},
+\]
+其中 $A = [a_1, \dots, a_m]\T \in \Rmn$、$C = [c_1, \dots, c_p]\T \in \R^{p \times n}$，记号 $u \preceq v$ 表示按分量不等式 $u_i \le v_i$（$\forall i$）。几何上，多面体是有限个半空间与超平面的交集，因而必为闭凸集。仿射集（子空间、超平面、直线）、射线、线段和半空间都是多面体的特例。
+\end{definition}
+
+一类极具代表性的有界多面体（又称多胞体，polytope）是\textbf{单纯形（simplex）}。设 $k + 1$ 个点 $v_0, v_1, \dots, v_k \in \Rn$ \textbf{仿射无关（affinely independent）}，即向量 $v_1 - v_0, \dots, v_k - v_0$ 线性无关，则它们的凸包
+\[
+  C = \conv\set{v_0, \dots, v_k}
+  = \set{\theta_0 v_0 + \cdots + \theta_k v_k \given \theta \succeq 0,\; \bm{1}\T \theta = 1}
+\]
+称为一个 $k$ 维单纯形（其仿射维数为 $k$）。常见例子包括：$1$ 维单纯形是线段；$2$ 维单纯形是三角形；$3$ 维单纯形是四面体；\textbf{单位单纯形（unit simplex）} $\set{x \in \Rn \given x \succeq 0,\; \bm{1}\T x \le 1}$ 是 $n$ 维单纯形；\textbf{概率单纯形（probability simplex）} $\set{x \in \Rn \given x \succeq 0,\; \bm{1}\T x = 1}$ 是 $(n-1)$ 维单纯形。
+
+\begin{intuition}[思考：任意单纯形都是多面体吗？]
+答案是\textbf{肯定的}。记 $B = [v_1 - v_0,\; \dots,\; v_k - v_0] \in \R^{n \times k}$，由仿射无关性知 $\rank(B) = k$。对 $y = (\theta_1, \dots, \theta_k)\T \in \R^k$，有 $x \in C \iff x = v_0 + By$，其中 $y \succeq 0$ 且 $\bm{1}\T y \le 1$。因 $B$ 列满秩，存在可逆矩阵 $A = \begin{bmatrix} A_1 \\ A_2 \end{bmatrix} \in \Rnn$ 使得 $AB = \begin{bmatrix} I_k \\ 0 \end{bmatrix}$。于是
+\[
+  x = v_0 + By \iff A_1(x - v_0) = y \text{ 且 } A_2(x - v_0) = 0.
+\]
+代入 $y \succeq 0$ 与 $\bm{1}\T y \le 1$，立刻得到 $C$ 的纯线性等式/不等式描述：
+\[
+  C = \set{x \in \Rn \given A_2 x = A_2 v_0,\quad A_1 x \succeq A_1 v_0,\quad \bm{1}\T A_1 x \le 1 + \bm{1}\T A_1 v_0},
+\]
+因此任意单纯形都是多面体。
+\end{intuition}
+
+\subsubsection{半正定锥}
+
+记 $\Sn = \set{X \in \Rnn \given X = X\T}$ 为 $n \times n$ 对称矩阵空间，其维数为 $n(n+1)/2$。定义：
+\begin{itemize}
+  \item \textbf{半正定锥（positive semidefinite cone）}：$\Snp = \set{X \in \Sn \given X \succeq 0} = \set{X \in \Sn \given z\T X z \ge 0,\; \forall z \in \Rn}$；
+  \item \textbf{正定锥（positive definite cone）}：$\Snpp = \set{X \in \Sn \given X \succ 0}$。
+\end{itemize}
+易验证 $\Snp$ 是凸锥：若 $X, Y \in \Snp$ 且 $\theta_1, \theta_2 \ge 0$，则对任意 $z \in \Rn$ 有
+\[
+  z\T(\theta_1 X + \theta_2 Y) z = \theta_1 (z\T X z) + \theta_2 (z\T Y z) \ge 0,
+\]
+故 $\theta_1 X + \theta_2 Y \in \Snp$。
+
+当 $n = 2$ 时，$\Smat^2$ 是 $3$ 维空间，矩阵 $X = \begin{bmatrix} x & y \\ y & z \end{bmatrix}$ 属于 $\Smat^2_+$ 的充要条件可由主子式判别法或 Schur 补性质给出：
+\[
+  X = \begin{bmatrix} x & y \\ y & z \end{bmatrix} \in \Smat^2_+
+  \iff x \ge 0,\quad z \ge 0,\quad xz \ge y^2.
+\]
+其边界曲面 $xz = y^2$（$x, z \ge 0$）实际上是一个旋转后的二阶锥（令 $u_1 = (x - z)/2,\; u_2 = y,\; t = (x + z)/2$，则 $xz \ge y^2 \iff u_1^2 + u_2^2 \le t^2$），如图~\ref{fig:ch03-soc-psd}(b) 所示。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % ---- Panel (a): Second-Order Cone in R^3 ----
+  \begin{scope}[shift={(0, 0)}]
+    % Axes
+    \draw[axis style] (0, 0) -- (2.1, -0.55) node[right, font=\footnotesize] {$x_1$};
+    \draw[axis style] (0, 0) -- (-1.9, -0.60) node[left, font=\footnotesize] {$x_2$};
+    \draw[axis style] (0, 0) -- (0, 3.0) node[above, font=\footnotesize] {$t$};
+
+    % Cone shading
+    \fill[NavyLight, opacity=0.85] (0, 0) -- (-1.35, 2.2) arc[start angle=180, end angle=360, x radius=1.35, y radius=0.42] -- cycle;
+    \fill[TealLight, opacity=0.75] (0, 2.2) ellipse[x radius=1.35, y radius=0.42];
+
+    % Generator lines
+    \draw[Navy, very thick] (0, 0) -- (-1.35, 2.2);
+    \draw[Navy, very thick] (0, 0) -- (1.35, 2.2);
+    \foreach \ang in {205, 235, 270, 305, 335} {
+      \draw[Navy!45, thin] (0, 0) -- ({1.35*cos(\ang)}, {2.2 + 0.42*sin(\ang)});
+    }
+    % Top ellipse
+    \draw[Navy, thick] (0, 2.2) ellipse[x radius=1.35, y radius=0.42];
+    % Mid cross section
+    \draw[Teal, dashed] (-0.675, 1.1) arc[start angle=180, end angle=360, x radius=0.675, y radius=0.21];
+    \draw[Teal, dotted] (0.675, 1.1) arc[start angle=0, end angle=180, x radius=0.675, y radius=0.21];
+    \fill[Crimson] (0, 0) circle (2.0pt);
+    \node[font=\footnotesize, color=Navy] at (1.55, 1.25) {$\norm{x}_2 \le t$};
+    \node[font=\small\bfseries, color=Navy] at (0.1, -1.25) {(a) 三维二阶锥 $K_{\mathrm{soc}} \subset \R^3$};
+  \end{scope}
+
+  % ---- Panel (b): PSD Cone S^2_+ ----
+  \begin{scope}[shift={(6.8, 0)}]
+    % Axes in (x, y, z)
+    \draw[axis style] (0, 0) -- (2.25, -0.55) node[right, font=\footnotesize] {$x$};
+    \draw[axis style] (0, 0) -- (-1.95, -0.55) node[left, font=\footnotesize] {$y$};
+    \draw[axis style] (0, 0) -- (0, 2.95) node[above, font=\footnotesize] {$z$};
+
+    % S^2_+ cone boundary: x>=0, z>=0, xz >= y^2.
+    % In visual 3D projection: x goes down-right (1,-0.25), z goes up (0,1), y goes down-left (-0.75,-0.22)
+    % Slice x + z = 2.2: x = 1.1 + 1.1 cos(phi), z = 1.1 - 1.1 cos(phi), y = 1.1 sin(phi)
+    % Rays along z-axis (x=0,y=0,z>=0) and x-axis (z=0,y=0,x>=0) lie ON the boundary!
+    \fill[TealLight, opacity=0.75] (0, 0) -- (0, 2.2) .. controls (1.15, 2.35) and (2.25, 1.20) .. (1.85, -0.45) -- cycle;
+    \fill[NavyLight, opacity=0.65] (0, 0) -- (0, 2.2) .. controls (-0.85, 1.45) and (0.35, -0.55) .. (1.85, -0.45) -- cycle;
+
+    % Boundary edges along positive z and positive x axes
+    \draw[Navy, very thick] (0, 0) -- (0, 2.2);
+    \draw[Navy, very thick] (0, 0) -- (1.85, -0.45);
+    % Outer elliptical cross-section on plane x+z=const
+    \draw[Navy, thick] (0, 2.2) .. controls (1.15, 2.35) and (2.25, 1.20) .. (1.85, -0.45);
+    \draw[Teal, thick] (0, 2.2) .. controls (-0.85, 1.45) and (0.35, -0.55) .. (1.85, -0.45);
+    % Generator curves on front face
+    \draw[Navy!45, thin] (0, 0) -- (-0.18, 1.05);
+    \draw[Navy!45, thin] (0, 0) -- (0.35, 0.30);
+    \draw[Navy!45, thin] (0, 0) -- (1.02, -0.22);
+    \draw[Navy!45, thin] (0, 0) -- (1.28, 1.55);
+    \draw[Navy!45, thin] (0, 0) -- (1.72, 0.72);
+    \fill[Crimson] (0, 0) circle (2.0pt);
+    \node[font=\footnotesize, color=Navy] at (1.85, 1.85) {$xz \ge y^2,\; x, z \ge 0$};
+    \node[font=\small\bfseries, color=Navy] at (0.15, -1.25) {(b) 二阶半正定锥 $\Smat^2_+$ 边界示意};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) 欧氏二阶锥 $\set{(x_1, x_2, t) \given \sqrt{x_1^2 + x_2^2} \le t}$；(b) $2 \times 2$ 半正定锥 $\Smat^2_+$ 的边界曲面 $xz = y^2$（$x, z \ge 0$），$x$ 轴正半轴与 $z$ 轴正半轴均位于锥边界上。}
+\label{fig:ch03-soc-psd}
+\end{figure}
+
+% =====================================================================
+\section{保凸运算}
+% =====================================================================
+
+在实际问题中，直接按定义验证复杂集合的凸性往往繁琐。更高效的方法是利用\textbf{保凸运算（operations that preserve convexity）}，将目标集合分解为若干简单凸集的交、仿射变换、透视或线性分式变换。
+
+\subsection{集合交运算}
+
+\begin{proposition}[交运算保凸]
+\label{prop:intersection-convex}
+若对指标集 $\mathcal{A}$ 中的每个 $\alpha$，集合 $S_\alpha \subseteq \Rn$ 均为凸集，则它们的交集
+\[
+  S = \bigcap_{\alpha \in \mathcal{A}} S_\alpha
+\]
+也是凸集（这里 $\mathcal{A}$ 可以是有限集、可数集，甚至不可数无穷集）。
+\end{proposition}
+
+\begin{proof}
+任取 $x, y \in S$ 及 $\theta \in [0, 1]$。对每个 $\alpha \in \mathcal{A}$，由 $x, y \in S_\alpha$ 及 $S_\alpha$ 的凸性，有 $\theta x + (1 - \theta) y \in S_\alpha$。由于这对所有 $\alpha \in \mathcal{A}$ 均成立，故 $\theta x + (1 - \theta) y \in \bigcap_{\alpha \in \mathcal{A}} S_\alpha = S$。
+\end{proof}
+
+利用无穷交运算可以极其简洁地证明许多重要集合的凸性：
+\begin{itemize}
+  \item \textbf{多面体}是有限个半空间与超平面的交集，因而必为凸集。
+  \item \textbf{半正定锥}可表示为无穷多个关于 $X$ 的齐次线性半空间之交：
+  \[
+    \Snp = \bigcap_{z \ne 0} \set{X \in \Sn \given z\T X z \ge 0}.
+  \]
+  因固定 $z \ne 0$ 时 $z\T X z = \tr(z z\T X)$ 是 $X$ 的线性函数，每个集合 $\set{X \in \Sn \given z\T X z \ge 0}$ 都是 $\Sn$ 中的闭半空间，故 $\Snp$ 是闭凸集。
+\end{itemize}
+
+\begin{example}[三角多项式的幅值约束集]
+\label{ex:trig-poly}
+考虑系数向量 $x = (x_1, \dots, x_m)\T \in \Rm$ 决定的三角多项式 $p(t) = \sum_{k=1}^m x_k \cos(kt)$，以及满足在区间 $|t| \le \pi/3$ 上幅值不超过 $1$ 的系数集合：
+\[
+  S = \set{x \in \Rm \given \abs{p(t)} \le 1,\; \forall\, \abs{t} \le \frac{\pi}{3}}.
+\]
+对每个固定的 $t \in [-\pi/3, \pi/3]$，定义条带（两个平行半空间的交）
+\[
+  S_t = \set{x \in \Rm \given -1 \le (\cos t, \cos 2t, \dots, \cos mt)\T x \le 1}.
+\]
+显然每个 $S_t$ 都是凸集（两条平行超平面之间的闭区域），而目标集合恰好是无穷交
+\[
+  S = \bigcap_{\abs{t} \le \pi/3} S_t.
+\]
+由命题~\ref{prop:intersection-convex} 立即得知 $S$ 是凸集。当 $m = 2$ 时，每个 $S_t$ 是 $\R^2$ 中的平行条带，所有 $|t| \le \pi/3$ 对应的条带相交围成一个光滑边界与直线段边界并存的凸区域（在参数边界 $t = \pm \pi/3$ 处形成直线边界，在中间 $t$ 处形成包络曲线）。
+\end{example}
+
+\subsection{仿射函数下的像与原像}
+
+称函数 $f: \Rn \to \Rm$ 为\textbf{仿射函数（affine function）}，若存在矩阵 $A \in \Rmn$ 与向量 $b \in \Rm$ 使得 $f(x) = Ax + b$。
+
+\begin{proposition}[仿射映射保凸]
+\label{prop:affine-map-convex}
+设 $f(x) = Ax + b$ 为仿射函数：
+\begin{enumerate}[label=(\arabic*)]
+  \item 若 $S \subseteq \Rn$ 为凸集，则其像 $f(S) = \set{f(x) \given x \in S} \subseteq \Rm$ 为凸集；
+  \item 若 $S \subseteq \Rm$ 为凸集，则其原像 $f^{-1}(S) = \set{x \in \Rn \given f(x) \in S} \subseteq \Rn$ 为凸集。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+（1）任取 $y_1, y_2 \in f(S)$ 及 $\theta \in [0, 1]$，则存在 $x_1, x_2 \in S$ 使 $y_i = A x_i + b$。因 $S$ 凸，故 $\theta x_1 + (1 - \theta) x_2 \in S$，且
+\[
+  \theta y_1 + (1 - \theta) y_2 = A\bigl(\theta x_1 + (1 - \theta) x_2\bigr) + b = f\bigl(\theta x_1 + (1 - \theta) x_2\bigr) \in f(S).
+\]
+（2）任取 $x_1, x_2 \in f^{-1}(S)$ 及 $\theta \in [0, 1]$，则 $f(x_1), f(x_2) \in S$。由仿射性及 $S$ 的凸性，
+\[
+  f\bigl(\theta x_1 + (1 - \theta) x_2\bigr) = \theta f(x_1) + (1 - \theta) f(x_2) \in S,
+\]
+故 $\theta x_1 + (1 - \theta) x_2 \in f^{-1}(S)$。
+\end{proof}
+
+利用命题~\ref{prop:affine-map-convex} 可以迅速得到大量常用保凸构造：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{缩放与平移}：若 $S$ 为凸集，$\alpha \in \R$，$a \in \Rn$，则 $\alpha S = \set{\alpha x \given x \in S}$ 与 $S + a = \set{x + a \given x \in S}$ 均为凸集。
+  \item \textbf{坐标投影（projection）}：若 $S \subseteq \Rm \times \Rn$ 为凸集，则其在前 $m$ 个坐标上的投影
+  \[
+    T = \set{x_1 \in \Rm \given (x_1, x_2) \in S \text{ 对某个 } x_2 \in \Rn \text{ 成立}}
+  \]
+  是线性映射 $(x_1, x_2) \mapsto x_1$ 下的像，因而是凸集。
+  \item \textbf{集合和（Minkowski 和）与部分和}：若 $S_1, S_2 \subseteq \Rn$ 为凸集，则笛卡尔积 $S_1 \times S_2$ 为凸集，进而\textbf{集合和}
+  \[
+    S_1 + S_2 = \set{x + y \given x \in S_1,\; y \in S_2}
+  \]
+  是 $S_1 \times S_2$ 在线性映射 $(x, y) \mapsto x + y$ 下的像，故为凸集。更一般地，对凸集 $S_1, S_2 \subseteq \Rn \times \Rm$，其\textbf{部分和（partial sum）}
+  \[
+    S = \set{(x, y_1 + y_2) \given (x, y_1) \in S_1,\; (x, y_2) \in S_2}
+  \]
+  也是凸集。当 $m = 0$ 时部分和退化为集合交 $S_1 \cap S_2$；当 $n = 0$ 时退化为集合和 $S_1 + S_2$。
+  \item \textbf{多面体}：$\set{x \given Ax \preceq b,\; Cx = d} = \set{x \given f(x) \in \Rp^m \times \set{0}}$，是凸集 $\Rp^m \times \set{0}$ 在仿射映射 $f(x) = (b - Ax, d - Cx)$ 下的原像。
+  \item \textbf{线性矩阵不等式（LMI）的解集}：给定对称矩阵 $A_1, \dots, A_n, B \in \Smat^m$，记仿射矩阵值函数 $A(x) = x_1 A_1 + \cdots + x_n A_n$，则线性矩阵不等式 $A(x) \preceq B$ 的解集
+  \[
+    \set{x \in \Rn \given A(x) \preceq B} = \set{x \in \Rn \given B - A(x) \in \Smat^m_+}
+  \]
+  是半正定锥 $\Smat^m_+$ 在仿射映射 $x \mapsto B - A(x)$ 下的原像，故必为凸集。
+  \item \textbf{双曲锥（hyperbolic cone）}：设 $P \in \Snp$ 且 $c \in \Rn$，则集合
+  \[
+    \set{x \in \Rn \given x\T P x \le (c\T x)^2,\; c\T x \ge 0}
+    = \set{x \in \Rn \given \norm{P^{1/2} x}_2 \le c\T x}
+  \]
+  是二阶锥 $K_{\mathrm{soc}}$ 在线性映射 $x \mapsto (P^{1/2} x, c\T x)$ 下的原像，因此是凸锥。
+\end{enumerate}
+
+\subsection{透视函数与线性分式函数}
+
+\begin{definition}[透视函数]
+\label{def:perspective-func}
+\textbf{透视函数（perspective function）} $P: \R^{n+1} \to \Rn$ 定义为
+\[
+  P(z, t) = \frac{z}{t}, \qquad \dom P = \Rn \times \Rpp = \set{(z, t) \in \R^{n+1} \given t > 0}.
+\]
+\end{definition}
+
+透视函数具有鲜明的光学几何意义：在三维针孔相机模型中，位于针孔（原点）上方 $x_3 > 0$ 处的空间点 $(x_1, x_2, x_3)$ 投影到像平面 $x_3 = -1$ 上的像点为 $-(x_1/x_3, x_2/x_3, 1)$，即先用末分量归一化再舍去末分量。
+
+\begin{proposition}[透视函数保凸]
+\label{prop:perspective-convex}
+\begin{enumerate}[label=(\arabic*)]
+  \item 若 $C \subseteq \dom P$ 为凸集，则其像 $P(C) = \set{P(z, t) \given (z, t) \in C} \subseteq \Rn$ 为凸集；
+  \item 若 $C \subseteq \Rn$ 为凸集，则其原像 $P^{-1}(C) = \set{(z, t) \in \Rn \times \Rpp \given z/t \in C}$ 为凸集。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+（1）任取 $x_1 = z_1 / t_1, x_2 = z_2 / t_2 \in P(C)$（其中 $(z_i, t_i) \in C$ 且 $t_i > 0$）及 $\theta \in [0, 1]$。令
+\[
+  \mu = \frac{\theta t_2}{\theta t_2 + (1 - \theta) t_1} \in [0, 1],
+  \qquad
+  1 - \mu = \frac{(1 - \theta) t_1}{\theta t_2 + (1 - \theta) t_1}.
+\]
+因 $C$ 为凸集，点 $(z, t) = \mu (z_1, t_1) + (1 - \mu)(z_2, t_2) \in C$ 且 $t > 0$。直接计算可得
+\[
+  P(z, t) = \frac{\mu z_1 + (1 - \mu) z_2}{\mu t_1 + (1 - \mu) t_2}
+  = \frac{\theta t_2 z_1 + (1 - \theta) t_1 z_2}{\theta t_2 t_1 + (1 - \theta) t_1 t_2}
+  = \theta \frac{z_1}{t_1} + (1 - \theta) \frac{z_2}{t_2}
+  = \theta x_1 + (1 - \theta) x_2,
+\]
+故 $\theta x_1 + (1 - \theta) x_2 \in P(C)$。
+
+（2）任取 $(z_1, t_1), (z_2, t_2) \in P^{-1}(C)$ 及 $\theta \in [0, 1]$，则 $z_1/t_1, z_2/t_2 \in C$ 且 $t_1, t_2 > 0$。令 $z = \theta z_1 + (1-\theta) z_2$、$t = \theta t_1 + (1-\theta) t_2 > 0$，则
+\[
+  \frac{z}{t}
+  = \frac{\theta t_1}{t} \cdot \frac{z_1}{t_1} + \frac{(1 - \theta) t_2}{t} \cdot \frac{z_2}{t_2}.
+\]
+因右侧两权重非负且之和为 $1$，由 $C$ 的凸性知 $z/t \in C$，从而 $(z, t) \in P^{-1}(C)$。
+\end{proof}
+
+将透视函数与仿射映射复合，便得到\textbf{线性分式函数（linear-fractional function）}。设仿射函数 $g: \Rn \to \R^{m+1}$ 为
+\[
+  g(x) = \begin{bmatrix} A \\ c\T \end{bmatrix} x + \begin{bmatrix} b \\ d \end{bmatrix}
+  = \begin{bmatrix} Ax + b \\ c\T x + d \end{bmatrix},
+\]
+其中 $A \in \Rmn$，$b \in \Rm$，$c \in \Rn$，$d \in \R$，则复合映射 $f = P \circ g : \Rn \to \Rm$ 为
+\[
+  f(x) = \frac{Ax + b}{c\T x + d}, \qquad \dom f = \set{x \in \Rn \given c\T x + d > 0}.
+\]
+由命题~\ref{prop:affine-map-convex} 与命题~\ref{prop:perspective-convex} 立即推出：若 $C \subseteq \dom f$ 为凸集，则其像 $f(C)$ 为凸集；若 $C \subseteq \Rm$ 为凸集，则其原像 $f^{-1}(C)$ 为凸集。
+
+\begin{example}[线性分式映射的两个经典应用]
+\label{ex:linear-fractional}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{二维几何变换}：取 $f(x) = \frac{1}{x_1 + x_2 + 1} x$，$\dom f = \set{(x_1, x_2) \given x_1 + x_2 + 1 > 0}$。只要集合 $C$ 严格位于直线 $x_1 + x_2 + 1 = 0$ 的右上方，若 $C$ 为凸集则像 $f(C)$ 仍为凸集（该映射会把靠近渐近直线 $x_1 + x_2 + 1 = 0$ 的区域大幅拉伸，但保持直线段仍映为直线段）。
+  \item \textbf{条件概率分布}：设离散随机变量对 $(u, v)$ 的联合概率矩阵为 $p_{ij} = \mathbb{P}(u = i, v = j)$（$i = 1, \dots, n,\; j = 1, \dots, m$）。假设边缘概率 $\mathbb{P}(v = j) = \sum_{k=1}^n p_{kj} > 0$，则条件概率
+  \[
+    q_{ij} = \mathbb{P}(u = i \mid v = j) = \frac{p_{ij}}{\sum_{k=1}^n p_{kj}}
+  \]
+  是联合概率向量 $p$ 的线性分式函数。因此，若联合分布 $p$ 属于某个凸集（例如满足若干线性期望约束的分布族），则由其诱导的条件概率分布集合也必为凸集；反之，关于条件概率的凸约束等价于关于联合概率的凸约束。
+\end{enumerate}
+\end{example}
+
+% =====================================================================
+\section{广义不等式}
+% =====================================================================
+
+在标量优化中，我们习以为常地使用实数轴上的大小关系 $x \le y$（等价于 $y - x \in \Rp$）。为了在高维向量空间与矩阵空间中讨论“比较”与多目标优化，需要借助\textbf{正常锥}将实数序推广为偏序。
+
+\subsection{正常锥与广义不等式的性质}
+
+\begin{definition}[正常锥与广义不等式]
+\label{def:proper-cone}
+若锥 $K \subseteq \Rn$ 同时满足以下四条性质，则称 $K$ 为\textbf{正常锥（proper cone）}：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{凸性（convex）}：$K$ 是凸集；
+  \item \textbf{闭性（closed）}：$K$ 是闭集；
+  \item \textbf{实性（solid）}：$K$ 具有非空内部，即 $\intr K \ne \emptyset$；
+  \item \textbf{尖性（pointed）}：$K$ 不包含任何直线，等价于 $x \in K$ 且 $-x \in K \implies x = 0$。
+\end{enumerate}
+由正常锥 $K$ 诱导的\textbf{广义不等式（generalized inequality）}及\textbf{严格广义不等式}分别定义为
+\[
+  x \preceq_K y \iff y - x \in K,
+  \qquad
+  x \prec_K y \iff y - x \in \intr K.
+\]
+记号 $x \succeq_K y$ 与 $x \succ_K y$ 分别表示 $y \preceq_K x$ 与 $y \prec_K x$。
+\end{definition}
+
+两个最重要的特例如下：
+\begin{itemize}
+  \item \textbf{非负象限} $K = \Rp^n$：容易验证 $\Rp^n$ 是正常锥，其内部为 $\Rpp^n$。此时 $x \preceq_{\Rp^n} y$ 即按分量不等式 $x_i \le y_i$（$i = 1, \dots, n$），$x \prec_{\Rp^n} y$ 即 $x_i < y_i$（$i = 1, \dots, n$）。
+  \item \textbf{半正定锥} $K = \Snp$：在 $\Sn$ 中，$\Snp$ 是正常锥，其内部为 $\Snpp$。此时 $X \preceq_{\Snp} Y$ 表示 $Y - X \succeq 0$（Loewner 半正定序），$X \prec_{\Snp} Y$ 表示 $Y - X \succ 0$。
+  \item \textbf{二阶锥} $K_{\mathrm{soc}} = \set{(x, t) \in \Rn \times \R \given \norm{x}_2 \le t}$ 也是正常锥（完整证明见后文作业~\ref{hw:hw1-p5}）。
+\end{itemize}
+
+正常锥的四条公理恰好保证了广义不等式拥有实数不等式的大部分代数与拓扑性质（但需注意：当 $n \ge 2$ 时，$\preceq_K$ 一般只是\emph{偏序}而非全序，即存在不可比较的两点 $x, y$ 既不满足 $x \preceq_K y$ 也不满足 $y \preceq_K x$）：
+
+\begin{proposition}[广义不等式的基本性质]
+\label{prop:gen-ineq-props}
+设 $K \subseteq \Rn$ 为正常锥，则 $\preceq_K$ 与 $\prec_K$ 满足：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{加法保持}：若 $x \preceq_K y$ 且 $u \preceq_K v$，则 $x + u \preceq_K y + v$（源自 $K$ 为凸锥）；若 $x \prec_K y$ 且 $u \preceq_K v$，则 $x + u \prec_K y + v$；
+  \item \textbf{传递性}：若 $x \preceq_K y$ 且 $y \preceq_K z$，则 $x \preceq_K z$；
+  \item \textbf{非负齐次性}：若 $x \preceq_K y$ 且 $\alpha \ge 0$，则 $\alpha x \preceq_K \alpha y$；若 $x \prec_K y$ 且 $\alpha > 0$，则 $\alpha x \prec_K \alpha y$；
+  \item \textbf{自反性与反自反性}：$x \preceq_K x$（因 $0 \in K$），而 $x \not\prec_K x$（因 $0 \notin \intr K$，否则由尖性矛盾）；
+  \item \textbf{反对称性}：若 $x \preceq_K y$ 且 $y \preceq_K x$，则 $x = y$（源自 $K$ 的尖性）；
+  \item \textbf{极限保持性}：若 $x_i \preceq_K y_i$ 且 $x_i \to x,\; y_i \to y$，则 $x \preceq_K y$（源自 $K$ 的闭性）；
+  \item \textbf{严格序的局部鲁棒性}：若 $x \prec_K y$，则 $x \preceq_K y$，且对一切充分小的扰动 $u, v$ 仍有 $x + u \prec_K y + v$（源自 $\intr K$ 的开性）。
+\end{enumerate}
+\end{proposition}
+
+\subsection{最小元与极小元}
+
+由于偏序 $\preceq_K$ 不一定能比较集合中的任意两点，实数集中统一的“最小值”概念在广义不等式下分化为两个截然不同的概念：\textbf{最小元（minimum element）}与\textbf{极小元（minimal element）}。
+
+\begin{definition}[最小元与极小元]
+\label{def:min-minimal}
+设 $K \subseteq \Rn$ 为正常锥，$S \subseteq \Rn$ 为给定集合，$x \in S$：
+\begin{enumerate}[label=(\arabic*)]
+  \item 若对一切 $y \in S$ 均有 $x \preceq_K y$，则称 $x$ 为 $S$ 关于 $\preceq_K$ 的\textbf{最小元（minimum element）}。几何上等价于
+  \[
+    S \subseteq x + K.
+  \]
+  由 $\preceq_K$ 的反对称性，集合 $S$ 的最小元若存在则必\textbf{唯一}。
+  \item 若 $S$ 中不存在比 $x$ 更小的其他元素，即只要 $y \in S$ 满足 $y \preceq_K x$ 就必有 $y = x$，则称 $x$ 为 $S$ 关于 $\preceq_K$ 的\textbf{极小元（minimal element）}。几何上等价于
+  \[
+    (x - K) \cap S = \set{x}.
+  \]
+  一个集合可以不存在最小元，却同时拥有多个（甚至无穷多个）极小元。
+\end{enumerate}
+对称地，将不等号反向即可定义\textbf{最大元（maximum element）}（$S \subseteq x - K$）与\textbf{极大元（maximal element）}（$(x + K) \cap S = \set{x}$）。
+\end{definition}
+
+图~\ref{fig:ch03-min-minimal} 以 $K = \R^2_+$ 为例直观展示了二者的区别：在 $\R^2$ 中，$x \preceq_{\R^2_+} y$ 意味着 $y$ 位于 $x$ 的“右上方”。集合 $S_1$ 完全落于点 $x_1$ 的右上象限 $x_1 + K$ 内，故 $x_1$ 是唯一的最小元；集合 $S_2$ 没有最小元，但其左下边界上的点 $x_2$ 满足其左下象限 $x_2 - K$ 与 $S_2$ 仅交于一点 $x_2$，因此 $x_2$ 是极小元（图中粗蓝折线段上的所有点均为 $S_2$ 的极小元）。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % ---- Panel (a): Minimum element ----
+  \begin{scope}[shift={(0, 0)}]
+    \coordinate (x1) at (0.3, 0.3);
+    % Shaded x1 + K
+    \fill[AmberLight] (x1) rectangle (3.5, 3.1);
+    \draw[Amber, thick, dashed] (x1) -- (3.5, 0.3);
+    \draw[Amber, thick, dashed] (x1) -- (0.3, 3.1);
+    \node[font=\footnotesize, color=Amber] at (2.85, 2.75) {$x_1 + K$};
+
+    % Set S1 inside x1 + K
+    \fill[NavyLight, opacity=0.9] (0.3, 0.3) -- (0.7, 1.95) -- (1.85, 2.45) -- (2.75, 1.75) -- (2.55, 0.70) -- cycle;
+    \draw[Navy, thick] (0.3, 0.3) -- (0.7, 1.95) -- (1.85, 2.45) -- (2.75, 1.75) -- (2.55, 0.70) -- cycle;
+    \node[font=\small\bfseries, color=Navy] at (1.65, 1.45) {$S_1$};
+    \fill[Crimson] (x1) circle (2.5pt) node[below left, font=\small, color=Crimson] {$x_1$};
+    \node[font=\footnotesize, color=Slate] at (1.9, -0.25) {$S_1 \subseteq x_1 + K$};
+    \node[font=\small\bfseries, color=Navy] at (1.9, -0.75) {(a) 唯一最小元 $x_1$};
+  \end{scope}
+
+  % ---- Panel (b): Minimal element ----
+  \begin{scope}[shift={(6.4, 0)}]
+    \coordinate (x2) at (1.85, 1.15);
+    % Shaded x2 - K
+    \fill[RoseLight] (0.0, 0.0) rectangle (x2);
+    \draw[Crimson, thick, dashed] (0.0, 1.15) -- (x2) -- (1.85, 0.0);
+    \node[font=\footnotesize, color=Crimson] at (0.75, 0.45) {$x_2 - K$};
+
+    % Set S2
+    \fill[TealLight, opacity=0.9] (1.30, 2.75) -- (1.40, 1.65) -- (2.35, 0.65) -- (3.35, 0.90) -- (3.50, 2.15) -- (2.60, 2.90) -- cycle;
+    \draw[Teal, thick] (1.30, 2.75) -- (1.40, 1.65) -- (2.35, 0.65) -- (3.35, 0.90) -- (3.50, 2.15) -- (2.60, 2.90) -- cycle;
+    % Highlight minimal frontier
+    \draw[Navy, line width=2.2pt] (1.40, 1.65) -- (2.35, 0.65);
+    \node[font=\small\bfseries, color=Teal] at (2.55, 1.85) {$S_2$};
+    \fill[Crimson] (x2) circle (2.5pt) node[above right, font=\small, color=Crimson] {$x_2$};
+    \node[font=\footnotesize, color=Slate] at (1.85, -0.25) {$(x_2 - K) \cap S_2 = \set{x_2}$};
+    \node[font=\small\bfseries, color=Navy] at (1.85, -0.75) {(b) 极小元 $x_2$ 与极小边界};
+  \end{scope}
+\end{tikzpicture}
+\caption{在非负象限锥 $K = \R^2_+$ 下最小元与极小元的几何对比：(a) 最小元 $x_1$ 使 $S_1 \subseteq x_1 + K$；(b) 极小元 $x_2$ 仅要求 $(x_2 - K) \cap S_2 = \set{x_2}$，粗线部分全部为极小元。}
+\label{fig:ch03-min-minimal}
+\end{figure}
+
+% =====================================================================
+\section{分离超平面与支撑超平面}
+% =====================================================================
+
+分离超平面定理与支撑超平面定理是凸分析的灵魂，它们在几何上将“集合不相交”或“边界点”转化为线性不等式，是后续强对偶定理与 KKT 条件的核心证明工具。
+
+\subsection{分离超平面定理与严格分离}
+
+\begin{theorem}[分离超平面定理，Separating Hyperplane Theorem]
+\label{thm:separating-hyperplane}
+设 $C, D \subseteq \Rn$ 为两个非空且不相交的凸集，即 $C \cap D = \emptyset$。则存在非零向量 $a \in \Rn \setminus \set{0}$ 和标量 $b \in \R$，使得
+\[
+  a\T x \le b \quad (\forall x \in C),
+  \qquad\text{且}\qquad
+  a\T x \ge b \quad (\forall x \in D).
+\]
+换言之，仿射函数 $a\T x - b$ 在 $C$ 上非正、在 $D$ 上非负，超平面 $\set{x \in \Rn \given a\T x = b}$ 称为分离 $C$ 与 $D$ 的\textbf{分离超平面（separating hyperplane）}。
+\end{theorem}
+
+\begin{proof}[证明（欧氏距离可达的典型情形）]
+我们先对 $C, D$ 之间的欧氏距离
+\[
+  \operatorname{dist}(C, D) = \inf\set{\norm{u - v}_2 \given u \in C,\; v \in D}
+\]
+为正且可在某对点 $(c_0, d_0) \in C \times D$ 处达到的情形给出构造性证明（例如当 $C$ 闭、$D$ 紧且 $C \cap D = \emptyset$ 时恒成立）。
+
+令 $a = d_0 - c_0$，$b = \frac{1}{2}\bigl(\norm{d_0}_2^2 - \norm{c_0}_2^2\bigr) = a\T \frac{c_0 + d_0}{2}$。因 $C \cap D = \emptyset$，有 $c_0 \ne d_0$，故 $a \ne 0$。构造仿射函数
+\[
+  f(x) = a\T x - b = (d_0 - c_0)\T \!\left(x - \frac{c_0 + d_0}{2}\right).
+\]
+下面用反证法证明对一切 $u \in D$ 均有 $f(u) \ge 0$（事实上甚至严格大于 $0$）。若存在 $u \in D$ 使得 $f(u) < 0$，注意
+\[
+  f(u) = (d_0 - c_0)\T (u - d_0) + \frac{1}{2}\norm{d_0 - c_0}_2^2 < 0
+  \implies (d_0 - c_0)\T (u - d_0) < -\frac{1}{2}\norm{d_0 - c_0}_2^2 < 0.
+\]
+由于 $D$ 是凸集，对任意 $t \in [0, 1]$ 有 $d(t) = d_0 + t(u - d_0) \in D$。考虑距离平方函数 $\phi(t) = \norm{d(t) - c_0}_2^2 = \norm{(d_0 - c_0) + t(u - d_0)}_2^2$，其在 $t = 0$ 处的导数为
+\[
+  \phi'(0) = 2 (d_0 - c_0)\T (u - d_0) < 0.
+\]
+因此存在充分小的 $t \in (0, 1]$ 使得 $\norm{d(t) - c_0}_2 < \norm{d_0 - c_0}_2$，与 $(c_0, d_0)$ 达到最小距离矛盾！故对一切 $u \in D$ 有 $a\T u - b \ge \frac{1}{2}\norm{d_0 - c_0}_2^2 > 0$（实际上已得到严格分离）。同理对 $C$ 中任意点 $v$，考虑 $c(t) = c_0 + t(v - c_0) \in C$ 可证 $a\T v - b \le -\frac{1}{2}\norm{d_0 - c_0}_2^2 < 0$。
+
+对于一般的不相交凸集 $C, D$（例如 $\operatorname{dist}(C, D) = 0$ 或距离不可达），可对凸集 $E = D - C$（满足 $0 \notin E$）取一列趋近于 $0$ 且不在 $\cl E$ 中的点或用递增紧凸子集逼近，对单位化法向量 $a_k$（$\norm{a_k}_2 = 1$）取收敛子列即得一般结论。
+\end{proof}
+
+若存在 $a \ne 0$ 与 $b \in \R$ 使得 $a\T x < b$（$\forall x \in C$）且 $a\T x > b$（$\forall x \in D$），则称 $C$ 与 $D$ 被\textbf{严格分离（strictly separated）}。需要注意以下两点重要事实：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{一般不相交的闭凸集未必能严格分离}。考虑 $\R^2$ 中的两个不相交闭凸集：
+  \[
+    C = \set{x \in \R^2 \given x_2 \le 0},
+    \qquad
+    D = \set{x \in \Rpp^2 \given x_2 \ge \frac{1}{x_1}}.
+  \]
+  当 $x_1 \to +\infty$ 时，双曲线 $x_2 = 1/x_1$ 无限逼近 $x_1$ 轴，因此唯一的分离超平面是 $x_2 = 0$，而在 $C$ 的边界上恰有 $x_2 = 0$，无法做到严格不等式 $a\T x < b$。
+  \item \textbf{点与闭凸集的严格分离}：若 $C$ 为闭凸集且 $x_0 \notin C$，则上述证明直接适用（单点集 $\set{x_0}$ 是紧集），从而存在超平面将 $x_0$ 与 $C$ 严格分离。由此立即推出一个优美的几何推论：\textbf{任意闭凸集等于所有包含它的闭半空间之交}。
+\end{enumerate}
+
+那么，分离超平面定理的逆命题是否成立——若存在仿射函数 $f$ 在 $C$ 上非正、在 $D$ 上非负，能否推出 $C \cap D = \emptyset$？一般\textbf{不能}！最简单的反例是 $C = D = \set{0}$：任意线性函数 $f(x) = a\T x$ 在 $C$ 上非正、在 $D$ 上非负，但 $C \cap D = \set{0} \ne \emptyset$。然而，只要附加一条开性条件，逆命题立即成立：
+
+\begin{theorem}[分离超平面逆定理]
+\label{thm:converse-separating}
+设 $C, D \subseteq \Rn$ 为凸集，且至少其中之一是开集（不妨设 $C$ 为开集）。若存在非零仿射函数 $f(x) = a\T x - b$（$a \ne 0$）在 $C$ 上非正、在 $D$ 上非负，则 $C \cap D = \emptyset$。
+
+结合定理~\ref{thm:separating-hyperplane} 可知：\textbf{任意两个凸集 $C, D$（至少其中之一为开集）不相交，当且仅当存在分离超平面。}
+\end{theorem}
+
+\begin{proof}
+设 $x_0 \in C$。因 $C$ 是开集，存在 $\varepsilon > 0$ 使 $x_0 + \varepsilon a \in C$。由于 $f$ 在 $C$ 上非正，有
+\[
+  0 \ge f(x_0 + \varepsilon a) = f(x_0) + \varepsilon \norm{a}_2^2 > f(x_0),
+\]
+即 $f(x) < 0$ 对一切 $x \in C$ 严格成立。而在 $D$ 上有 $f(x) \ge 0$，故 $C \cap D = \emptyset$。
+\end{proof}
+
+\subsection{支撑超平面定理}
+
+设集合 $C \subseteq \Rn$，其边界定义为 $\bd C = \cl C \setminus \intr C$。
+
+\begin{definition}[支撑超平面]
+\label{def:supporting-hyperplane}
+设 $x_0 \in \bd C$。若非零向量 $a \in \Rn \setminus \set{0}$ 满足
+\[
+  a\T x \le a\T x_0, \qquad \forall x \in C,
+\]
+则称超平面 $\set{x \in \Rn \given a\T x = a\T x_0}$ 为集合 $C$ 在边界点 $x_0$ 处的\textbf{支撑超平面（supporting hyperplane）}。
+\end{definition}
+
+从几何上看，支撑超平面在点 $x_0$ 处与集合 $C$“相切”，且闭半空间 $\set{x \given a\T x \le a\T x_0}$ 完全包含 $C$；等价地，它分离了单点 $\set{x_0}$ 与集合 $C$（见图~\ref{fig:ch03-sep-sup}）。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % ---- Panel (a): Separating Hyperplane ----
+  \begin{scope}[shift={(0, 0)}]
+    % Convex set D (left)
+    \fill[AmberLight] plot[smooth cycle, tension=0.75] coordinates {(-1.8, 0.2) (-1.4, 1.35) (-0.25, 1.85) (0.25, 1.15) (-0.45, -0.05)};
+    \draw[Amber, thick] plot[smooth cycle, tension=0.75] coordinates {(-1.8, 0.2) (-1.4, 1.35) (-0.25, 1.85) (0.25, 1.15) (-0.45, -0.05)};
+    \node[font=\small\bfseries, color=Amber] at (-0.85, 0.90) {$D$};
+
+    % Convex set C (right)
+    \fill[TealLight] plot[smooth cycle, tension=0.75] coordinates {(0.85, 0.0) (0.95, 1.25) (1.95, 1.55) (2.35, 0.45) (1.75, -0.55)};
+    \draw[Teal, thick] plot[smooth cycle, tension=0.75] coordinates {(0.85, 0.0) (0.95, 1.25) (1.95, 1.55) (2.35, 0.45) (1.75, -0.55)};
+    \node[font=\small\bfseries, color=Teal] at (1.60, 0.60) {$C$};
+
+    % Separating hyperplane
+    \draw[Navy, very thick] (-0.55, -0.95) -- (1.30, 2.35);
+    \coordinate (P) at (-0.05, -0.06);
+    \draw[Crimson, very thick, ->] (P) -- ++(-0.82, 0.46) node[above left, font=\small] {$a$};
+    \node[font=\footnotesize, color=Amber] at (0.35, 2.15) {$a\T x \ge b$};
+    \node[font=\footnotesize, color=Teal] at (1.95, 2.15) {$a\T x \le b$};
+    \node[font=\small\bfseries, color=Navy] at (0.45, -1.45) {(a) 分离超平面 $a\T x = b$};
+  \end{scope}
+
+  % ---- Panel (b): Supporting Hyperplane ----
+  \begin{scope}[shift={(6.6, 0)}]
+    % Nonconvex or convex set with supporting hyperplane at x0 (like slide 57)
+    \fill[NavyLight] plot[smooth cycle, tension=0.75] coordinates {(-1.2, -0.45) (-0.2, 0.35) (-0.85, 1.45) (0.45, 1.55) (1.00, 0.65) (0.95, -0.55)};
+    \draw[Navy, thick] plot[smooth cycle, tension=0.75] coordinates {(-1.2, -0.45) (-0.2, 0.35) (-0.85, 1.45) (0.45, 1.55) (1.00, 0.65) (0.95, -0.55)};
+    \coordinate (X0) at (1.00, 0.65);
+    \draw[Teal, very thick] (0.15, 2.15) -- (1.85, -0.85);
+    \fill[Crimson] (X0) circle (2.4pt) node[left, font=\small, color=Crimson] {$x_0$};
+    \draw[Crimson, very thick, ->] (X0) -- ++(0.85, 0.48) node[right, font=\small] {$a$};
+    \node[font=\small\bfseries, color=Navy] at (0.15, 0.65) {$C$};
+    \node[font=\footnotesize, color=Teal] at (1.95, -0.25) {$a\T x = a\T x_0$};
+    \node[font=\small\bfseries, color=Navy] at (0.45, -1.45) {(b) 在边界点 $x_0$ 处的支撑超平面};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) 分离两个不相交凸集 $C$ 与 $D$ 的超平面（$a\T x \le b$ 于 $C$，$a\T x \ge b$ 于 $D$）；(b) 在边界点 $x_0 \in \bd C$ 处支撑集合 $C$ 的超平面（$a\T x \le a\T x_0$ 于 $C$）。}
+\label{fig:ch03-sep-sup}
+\end{figure}
+
+关于支撑超平面的存在性与逆命题，有以下两条核心定理：
+
+\begin{theorem}[支撑超平面定理及其逆定理]
+\label{thm:supporting-hyperplane}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{支撑超平面定理}：对任意非空凸集 $C \subseteq \Rn$ 及任意边界点 $x_0 \in \bd C$，都存在 $C$ 在 $x_0$ 处的支撑超平面。
+  \item \textbf{逆定理}：若集合 $C \subseteq \Rn$ 是闭集、具有非空内部，且在其边界的每一个点处都存在支撑超平面，则 $C$ 必为凸集。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[支撑超平面定理证明思路]
+分两种情形讨论：若 $\intr C \ne \emptyset$，由于 $x_0 \in \bd C = \cl C \setminus \intr C$，单点集 $\set{x_0}$ 与开凸集 $\intr C$ 不相交。由分离超平面定理~\ref{thm:separating-hyperplane}，存在 $a \ne 0$ 使得 $a\T x \le a\T x_0$ 对一切 $x \in \intr C$ 成立；因对凸集有 $\cl(\intr C) = \cl C \supseteq C$，取极限即得 $a\T x \le a\T x_0$ 对一切 $x \in C$ 成立。若 $\intr C = \emptyset$，则 $\aff C$ 是真仿射子空间（维数小于 $n$），从而存在 $a \ne 0$ 垂直于 $\aff C$ 对应的子空间，即对一切 $x \in C$ 均有 $a\T x = a\T x_0$，它自然满足 $a\T x \le a\T x_0$。
+\end{proof}
+
+% =====================================================================
+\section{对偶锥与对偶广义不等式}
+% =====================================================================
+
+\subsection{对偶锥的定义、示例与性质}
+
+\begin{definition}[对偶锥]
+\label{def:dual-cone}
+设 $K \subseteq \Rn$ 为一个锥，其\textbf{对偶锥（dual cone）}定义为
+\[
+  K^* = \set{y \in \Rn \given x\T y \ge 0,\; \forall x \in K}.
+\]
+（在一般欧氏内积空间如 $\Sn$ 中，内积 $x\T y$ 替换为 $\ip{X}{Y} = \tr(X\T Y)$。）
+\end{definition}
+
+从几何角度看（图~\ref{fig:ch03-dual-pareto}(a)），$y \in K^*$ 当且仅当向量 $y$ 与 $K$ 中所有向量都成锐角或直角（$x\T y \ge 0$），亦等价于 $-y$ 是 $K$ 在原点处某个支撑超平面的法向量（$(-y)\T x \le 0 = (-y)\T 0,\; \forall x \in K$）。此外，注意到
+\[
+  K^* = \bigcap_{x \in K} \set{y \in \Rn \given x\T y \ge 0}
+\]
+是若干闭半空间之交，因此\textbf{即使原锥 $K$ 非凸、非闭，其对偶锥 $K^*$ 也永远是闭凸锥}！
+
+\begin{example}[常见锥的对偶锥]
+\label{ex:dual-cones}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{线性子空间} $V \subseteq \Rn$：因 $v \in V \iff -v \in V$，条件 $v\T y \ge 0\;(\forall v \in V)$ 等价于 $v\T y = 0\;(\forall v \in V)$，故 $V^* = V^\perp$。
+  \item \textbf{非负象限} $\Rp^n$：若 $y \succeq 0$，显然对一切 $x \succeq 0$ 有 $x\T y \ge 0$；反之若 $x\T y \ge 0$ 对一切 $x \succeq 0$ 成立，依次取标准基向量 $x = e_i$ 即得 $y_i \ge 0$。故 $(\Rp^n)^* = \Rp^n$，称为\textbf{自对偶锥（self-dual cone）}。
+  \item \textbf{半正定锥} $\Snp$（配 Frobenius 内积 $\ip{X}{Y} = \tr(XY)$）：下面证明 $(\Snp)^* = \Snp$，即 $\Snp$ 也是自对偶的。
+  \begin{itemize}
+    \item 若 $Y \succeq 0$，对任意 $X \succeq 0$，作谱分解 $X = \sum_{i=1}^n \lambda_i q_i q_i\T$（$\lambda_i \ge 0$），则
+    \[
+      \tr(XY) = \sum_{i=1}^n \lambda_i \tr(q_i q_i\T Y) = \sum_{i=1}^n \lambda_i (q_i\T Y q_i) \ge 0,
+    \]
+    故 $Y \in (\Snp)^*$。
+    \item 反之，若 $Y \in (\Snp)^*$，对任意 $v \in \Rn$，取秩 $1$ 半正定矩阵 $X = v v\T \in \Snp$，则 $0 \le \tr(v v\T Y) = v\T Y v$，故 $Y \succeq 0$。
+  \end{itemize}
+  \item \textbf{一般范数锥的对偶锥}：设 $\norm{\cdot}$ 为 $\Rn$ 上任意范数，$\norm{\cdot}_*$ 为其对偶范数（$\norm{y}_* = \sup_{\norm{x}\le 1} y\T x$）。考虑范数锥 $K = \set{(x, t) \in \Rn \times \R \given \norm{x} \le t}$，我们断言其对偶锥为对偶范数锥：
+  \[
+    K^* = \set{(y, s) \in \Rn \times \R \given \norm{y}_* \le s}.
+  \]
+  \textit{证明}：对任意 $(y, s) \in \Rn \times \R$，
+  \[
+    (y, s) \in K^* \iff \inf_{\norm{x} \le t} (y\T x + s t) \ge 0.
+  \]
+  对固定的 $t > 0$，令 $x = t u$（$\norm{u} \le 1$），则 $\inf_{\norm{x} \le t} (y\T x + st) = t \bigl(s - \sup_{\norm{u} \le 1} (-y)\T u\bigr) = t(s - \norm{y}_*)$。因此该下确界对一切 $t \ge 0$ 非负，当且仅当 $\norm{y}_* \le s$。特别地，因欧氏范数自对偶（$\norm{\cdot}_{2,*} = \norm{\cdot}_2$），二阶锥 $K_{\mathrm{soc}}$ 也是自对偶锥。
+\end{enumerate}
+\end{example}
+
+\begin{proposition}[对偶锥的基本性质]
+\label{prop:dual-cone-props}
+设 $K, K_1, K_2 \subseteq \Rn$ 为锥，则：
+\begin{enumerate}[label=(\arabic*)]
+  \item $K^*$ 是闭凸锥；
+  \item 逆序包含：$K_1 \subseteq K_2 \implies K_2^* \subseteq K_1^*$；
+  \item 若 $K$ 内部非空（solid），则 $K^*$ 是尖的（pointed，不含直线）；
+  \item 若 $\cl K$ 是尖的，则 $K^*$ 内部非空；
+  \item $K^{**} = \cl(\conv K)$。特别地，若 $K$ 是闭凸锥，则 $K^{**} = K$。
+\end{enumerate}
+\end{proposition}
+
+\begin{hwproblem}[2026 HW1 Problem 5 — 二阶锥与广义不等式]
+\label{hw:hw1-p5}
+定义二阶锥 $K = \set{(x, t) \in \Rn \times \R \given \norm{x}_2 \le t}$，在 $\R^{n+1}$ 上采用标准内积 $\ip{(y, s)}{(x, t)} = y\T x + st$。
+\begin{enumerate}[label=(\alph*)]
+  \item 证明 $K$ 是正常锥（proper cone）：即它是凸的、闭的、内部非空的且尖的。\\
+  \textit{（提示：证明闭性时，取 $K$ 中的收敛序列并在取极限前使用三角不等式；证明实性时，找一个以 $(0, 1)$ 为球心的开球包含于 $K$。）}
+  \item 令 $K^* = \set{(y, s) \in \Rn \times \R \given y\T x + st \ge 0,\; \forall (x, t) \in K}$，直接证明 $K^* = K$。
+  \item 由 $K$ 诱导的广义不等式定义为 $(x, t) \preceq_K (y, s) \iff (y - x, s - t) \in K$。用欧氏范数写出这一关系，并直接证明其传递性。
+\end{enumerate}
+\end{hwproblem}
+
+\begin{hwsolution}
+\textbf{解题思路：}本题综合考查正常锥的四条定义、自对偶锥的双向包含证明，以及广义不等式传递性的直接验证。
+\begin{enumerate}[label=(\alph*)]
+  \item 逐条验证正常锥（定义~\ref{def:proper-cone}）的各项条件：
+  \begin{itemize}
+    \item \textbf{锥性}：对任意 $(x, t) \in K$ 及 $\lambda \ge 0$，有 $\norm{\lambda x}_2 = \lambda \norm{x}_2 \le \lambda t$，故 $(\lambda x, \lambda t) \in K$，即 $K$ 是锥。
+    \item \textbf{凸性}：任取 $(x, t), (y, s) \in K$ 及 $\theta \in [0, 1]$，由欧氏范数的三角不等式与正齐次性，
+    \[
+      \norm{\theta x + (1 - \theta) y}_2
+      \le \theta \norm{x}_2 + (1 - \theta) \norm{y}_2
+      \le \theta t + (1 - \theta) s,
+    \]
+    故 $\theta(x, t) + (1 - \theta)(y, s) \in K$，即 $K$ 是凸集。
+    \item \textbf{闭性}：设序列 $\set{(x_k, t_k)}_{k=1}^\infty \subseteq K$ 收敛于 $(x, t) \in \Rn \times \R$，则对每个 $k$ 有 $\norm{x_k}_2 \le t_k$。由三角不等式，
+    \[
+      \norm{x}_2 = \norm{(x - x_k) + x_k}_2
+      \le \norm{x - x_k}_2 + \norm{x_k}_2
+      \le \norm{x - x_k}_2 + t_k.
+    \]
+    令 $k \to \infty$，因 $\norm{x - x_k}_2 \to 0$ 且 $t_k \to t$，得 $\norm{x}_2 \le t$，从而 $(x, t) \in K$。故 $K$ 是闭集。
+    \item \textbf{内部非空（实性）}：考虑以 $(0, 1)$ 为球心、半径为 $1/2$ 的开球
+    \[
+      U = \set{(x, t) \in \Rn \times \R \given \sqrt{\norm{x}_2^2 + (t - 1)^2} < \frac{1}{2}}.
+    \]
+    对任意 $(x, t) \in U$，有 $\norm{x}_2 < 1/2$ 且 $|t - 1| < 1/2$，后者推出 $t > 1 - 1/2 = 1/2$。因此 $\norm{x}_2 < 1/2 < t$，即 $(x, t) \in K$。从而 $U \subseteq K$，$(0, 1) \in \intr K$，故 $\intr K \ne \emptyset$。
+    \item \textbf{尖性（pointed）}：若 $(x, t) \in K$ 且 $-(x, t) \in K$，则 $\norm{x}_2 \le t$ 且 $\norm{-x}_2 = \norm{x}_2 \le -t$。两式相加得 $2\norm{x}_2 \le 0$，故 $\norm{x}_2 = 0$ 即 $x = 0$；同时 $0 \le t \le 0$ 推出 $t = 0$。故 $(x, t) = (0, 0)$，$K$ 不含直线。
+  \end{itemize}
+  综上所述，$K$ 是正常锥。
+
+  \item 分两个方向证明 $K^* = K$：
+  \begin{itemize}
+    \item 证 $K \subseteq K^*$：任取 $(y, s) \in K$（即 $\norm{y}_2 \le s$）。对任意 $(x, t) \in K$（即 $\norm{x}_2 \le t$），由 Cauchy--Schwarz 不等式，
+    \[
+      y\T x + st \ge -\norm{y}_2 \norm{x}_2 + st \ge -st + st = 0,
+    \]
+    故 $(y, s) \in K^*$。因此 $K \subseteq K^*$。
+    \item 证 $K^* \subseteq K$：任取 $(y, s) \in K^*$，即对一切满足 $\norm{x}_2 \le t$ 的 $(x, t)$ 均有 $y\T x + st \ge 0$。
+    若 $y = 0$，取测试点 $(0, 1) \in K$ 得 $s \ge 0 = \norm{y}_2$，故 $(y, s) \in K$。
+    若 $y \ne 0$，取测试点 $(x, t) = \bigl(-y / \norm{y}_2,\, 1\bigr)$，显然 $\norm{x}_2 = 1 = t$，故 $(x, t) \in K$。代入不等式得
+    \[
+      0 \le y\T \!\left(-\frac{y}{\norm{y}_2}\right) + s \cdot 1 = -\norm{y}_2 + s,
+    \]
+    即 $\norm{y}_2 \le s$，从而 $(y, s) \in K$。因此 $K^* \subseteq K$。
+  \end{itemize}
+  合并两个方向即证得 $K^* = K$。
+
+  \item 由定义，$(x, t) \preceq_K (y, s) \iff (y - x, s - t) \in K$，用欧氏范数写出即为
+  \[
+    (x, t) \preceq_K (y, s) \iff \norm{y - x}_2 \le s - t.
+  \]
+  下面直接验证传递性：设 $(x, t) \preceq_K (y, s)$ 且 $(y, s) \preceq_K (z, r)$，则 $\norm{y - x}_2 \le s - t$ 且 $\norm{z - y}_2 \le r - s$。由三角不等式，
+  \[
+    \norm{z - x}_2 = \norm{(z - y) + (y - x)}_2
+    \le \norm{z - y}_2 + \norm{y - x}_2
+    \le (r - s) + (s - t) = r - t,
+  \]
+  从而 $(x, t) \preceq_K (z, r)$，传递性得证。
+\end{enumerate}
+\end{hwsolution}
+
+\subsection{对偶广义不等式与最小/极小元的对偶刻画}
+
+由命题~\ref{prop:dual-cone-props} 立即得出：若 $K$ 是正常锥，则其对偶锥 $K^*$ 也是正常锥（闭、凸、实、尖），从而诱导\textbf{对偶广义不等式（dual generalized inequality）} $\preceq_{K^*}$ 与 $\prec_{K^*}$。原广义不等式与对偶广义不等式之间存在极其优美的标量化等价关系：
+
+\begin{proposition}[广义不等式的对偶刻画]
+\label{prop:dual-gen-ineq}
+设 $K \subseteq \Rn$ 为正常锥，则：
+\begin{enumerate}[label=(\arabic*)]
+  \item $x \preceq_K y \iff \lambda\T x \le \lambda\T y$ 对一切 $\lambda \succeq_{K^*} 0$ 成立；
+  \item $x \prec_K y \iff \lambda\T x < \lambda\T y$ 对一切非零 $\lambda \succeq_{K^*} 0$（$\lambda \ne 0$）成立。
+\end{enumerate}
+因 $K^{**} = K$，上述两结论中将 $K$ 与 $K^*$ 互换后同样成立。
+\end{proposition}
+
+\begin{proof}
+（1）必要性：若 $x \preceq_K y$，即 $y - x \in K$，则对一切 $\lambda \in K^*$（即 $\lambda \succeq_{K^*} 0$），由对偶锥定义有 $\lambda\T(y - x) \ge 0$，即 $\lambda\T x \le \lambda\T y$。充分性：若 $\lambda\T(y - x) \ge 0$ 对一切 $\lambda \in K^*$ 成立，则 $y - x \in K^{**} = K$（因 $K$ 为闭凸锥），故 $x \preceq_K y$。
+
+（2）若 $y - x \in \intr K$，则存在 $\varepsilon > 0$ 使 $B(y - x, \varepsilon) \subseteq K$。对任意 $\lambda \in K^* \setminus \set{0}$，取 $z = (y - x) - \varepsilon \frac{\lambda}{\norm{\lambda}_2} \in K$，则 $0 \le \lambda\T z = \lambda\T(y - x) - \varepsilon \norm{\lambda}_2$，故 $\lambda\T(y - x) \ge \varepsilon \norm{\lambda}_2 > 0$。反之，若 $y - x \notin \intr K$，由支撑/分离超平面定理存在非零 $\lambda \in K^*$ 使 $\lambda\T(y - x) \le 0$，矛盾。
+\end{proof}
+
+利用对偶锥中的加权向量 $\lambda$（称为标量化权重），可以将集合 $S$ 的最小元与极小元转化为标量线性函数 $\lambda\T z$ 在 $S$ 上的最小化问题。
+
+\begin{theorem}[最小元的对偶刻画]
+\label{thm:dual-minimum}
+$x \in S$ 是 $S$ 关于 $\preceq_K$ 的最小元，当且仅当对\textbf{一切} $\lambda \succ_{K^*} 0$，$x$ 都是 $\lambda\T z$ 在 $z \in S$ 上的\textbf{唯一极小化点}。几何上，这意味着对任意 $\lambda \succ_{K^*} 0$，超平面 $\set{z \given \lambda\T(z - x) = 0}$ 都是 $S$ 在 $x$ 处的严格支撑超平面（法向量为 $-\lambda$）。
+\end{theorem}
+
+\begin{theorem}[极小元的对偶刻画]
+\label{thm:dual-minimal}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{充分条件（无需 $S$ 凸）}：若存在严格对偶正向量 $\lambda \succ_{K^*} 0$ 使得 $x$ 极小化 $\lambda\T z$（$z \in S$），则 $x$ 必为 $S$ 的极小元。
+  \item \textbf{凸集上的必要条件}：若 $S$ 是\textbf{凸集}，则对 $S$ 的任意极小元 $x$，都存在\textbf{非零} $\lambda \succeq_{K^*} 0$ 使得 $x$ 极小化 $\lambda\T z$（$z \in S$）。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+（1）反证：若 $x$ 不是极小元，则存在 $y \in S$ 使 $y \preceq_K x$ 且 $y \ne x$，即 $x - y \in K \setminus \set{0}$。因 $\lambda \in \intr K^*$，由命题~\ref{prop:dual-gen-ineq}(2)（互换 $K$ 与 $K^*$）知 $\lambda\T(x - y) > 0$，即 $\lambda\T y < \lambda\T x$，与 $x$ 极小化 $\lambda\T z$ 矛盾。
+
+（2）因 $x$ 是极小元，$(x - K) \cap S = \set{x}$，从而集合 $x - \intr K$ 与凸集 $S$ 不相交。由分离超平面定理~\ref{thm:separating-hyperplane}，存在 $\lambda \ne 0$ 及 $b \in \R$ 使得 $\lambda\T z \ge b$（$\forall z \in S$）且 $\lambda\T u \le b$（$\forall u \in x - \intr K$）。因 $x \in \cl(x - \intr K) \cap S$，故 $b = \lambda\T x$，于是 $\lambda\T z \ge \lambda\T x$（$\forall z \in S$）；同时对一切 $v \in \intr K$ 有 $\lambda\T(x - v) \le \lambda\T x \implies \lambda\T v \ge 0$，取闭包即得 $\lambda \in K^*$，即 $\lambda \succeq_{K^*} 0$ 且 $\lambda \ne 0$。
+\end{proof}
+
+\begin{intuition}[重要辨析：三个常见误区与反例]
+定理~\ref{thm:dual-minimal} 中的条件十分精细，以下三条看似合理的“加强版命题”\textbf{全都不成立}（考试极易设坑！）：
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{误区 1}：“若 $\lambda \succeq_{K^*} 0$（非严格）且 $x$ 极小化 $\lambda\T z$，则 $x$ 是极小元。”\\
+  \textit{反例}：在 $\R^2_+$ 下取正方形 $S = [0, 1] \times [0, 1]$，取 $\lambda = (0, 1)\T \succeq 0$。底边上任意点 $x_2 = (0.5, 0)\T$ 都极小化 $\lambda\T z = z_2$，但它不是极小元（因 $(0, 0)\T \preceq x_2$）。
+  \item \textbf{误区 2}：“若 $x$ 是非凸集 $S$ 的极小元，则存在 $\lambda \succ_{K^*} 0$（或非零 $\lambda \succeq_{K^*} 0$）使 $x$ 极小化 $\lambda\T z$。”\\
+  \textit{反例}：若 $S$ 在左下角存在向内凹陷的缺口（参见图~\ref{fig:ch03-dual-pareto}(b) 中的点 $x_2$），凹陷处的极小元无法被任何全局支撑超平面从下方切中。
+  \item \textbf{误区 3}：“若 $S$ 是凸集且 $x$ 是极小元，则必存在\emph{严格正}的 $\lambda \succ_{K^*} 0$ 使 $x$ 极小化 $\lambda\T z$。”\\
+  \textit{反例}：在 $\R^2_+$ 下取闭圆盘 $S_1 = \set{(z_1, z_2) \given (z_1 - 1)^2 + (z_2 - 1)^2 \le 1}$，最左端点 $x_1 = (0, 1)\T$ 是极小元，但在 $x_1$ 处圆盘的唯一外法线是水平的，对应的唯一非零对偶权重是 $\lambda = (1, 0)\T \succeq 0$，它并不满足 $\lambda \succ 0$！
+\end{enumerate}
+\end{intuition}
+
+\subsection{应用实例：Pareto 最优生产前沿}
+
+在经济学与工程多目标决策中，极小元理论有非常直观的应用。假设生产某种产品需要消耗 $n$ 种资源（例如图~\ref{fig:ch03-dual-pareto}(b) 中的劳动力 labor 与燃料 fuel），每种可行的生产工艺对应一个资源消耗向量 $x \in \Rn$，所有可行工艺构成生产集合 $P \subseteq \Rn$。在非负象限锥 $K = \Rp^n$ 下：
+\begin{itemize}
+  \item $P$ 的所有极小元构成的边界称为\textbf{Pareto 最优生产前沿（Pareto optimal production frontier）}：位于该前沿上的任何工艺都无法在不增加其他资源消耗的前提下减少某一种资源的消耗。
+  \item 令 $\lambda_i > 0$ 表示第 $i$ 种资源的市场价格，则 $\lambda \succ 0$，生产工艺 $z$ 的总成本恰好是线性函数 $\lambda\T z$。
+  \item 由定理~\ref{thm:dual-minimal}(1) 可知，在任意一组正资源价格 $\lambda \succ 0$ 下使总成本 $\lambda\T z$ 最小的生产工艺（例如图中的 $x_1$ 与 $x_3$）必然是 Pareto 最优的。
+  \item 然而，如果生产集合 $P$ 是\textbf{非凸}的（存在如图中 $x_2$ 所在的凹陷区段），那么无论如何调整市场价格 $\lambda \succ 0$，总成本最小化都无法找到处于凹陷处的 Pareto 最优工艺 $x_2$！这从经济与优化两个角度深刻揭示了集合凸性的核心价值。
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.98]
+  % ---- Panel (a): Dual Cone K* ----
+  \begin{scope}[shift={(0, 0)}]
+    % Cone K (narrow acute cone in first quadrant, angle 28 to 68 deg)
+    \fill[NavyLight] (0, 0) -- ({2.6*cos(28)}, {2.6*sin(28)}) -- ({2.6*cos(68)}, {2.6*sin(68)}) -- cycle;
+    % Dual cone K* (angle -22 to 118 deg)
+    \fill[TealLight, opacity=0.45] (0, 0) -- ({2.4*cos(-22)}, {2.4*sin(-22)}) arc[start angle=-22, end angle=118, radius=2.4] -- cycle;
+    % Re-shade K on top so both are visible
+    \fill[NavyLight, opacity=0.85] (0, 0) -- ({2.55*cos(28)}, {2.55*sin(28)}) -- ({2.55*cos(68)}, {2.55*sin(68)}) -- cycle;
+
+    \draw[Navy, very thick] (0, 0) -- ({2.55*cos(28)}, {2.55*sin(28)});
+    \draw[Navy, very thick] (0, 0) -- ({2.55*cos(68)}, {2.55*sin(68)});
+    \draw[Teal, thick, dashed] (0, 0) -- ({2.4*cos(-22)}, {2.4*sin(-22)});
+    \draw[Teal, thick, dashed] (0, 0) -- ({2.4*cos(118)}, {2.4*sin(118)});
+
+    % Vector y in K* (say at angle 105 deg) and supporting hyperplane orthogonal to y
+    \draw[Crimson, very thick, ->] (0, 0) -- ({1.8*cos(105)}, {1.8*sin(105)}) node[above, font=\small] {$y \in K^*$};
+    \draw[Crimson, thick, dotted] ({1.6*cos(15)}, {1.6*sin(15)}) -- ({-1.3*cos(15)}, {-1.3*sin(15)});
+    \draw[Amber, thick, ->] (0, 0) -- ({1.05*cos(-75)}, {1.05*sin(-75)}) node[right, font=\footnotesize] {$-y$};
+
+    \fill[Navy] (0, 0) circle (2.0pt);
+    \node[font=\small\bfseries, color=Navy] at (1.35, 1.55) {$K$};
+    \node[font=\small\bfseries, color=Teal] at (1.85, 0.15) {$K^*$};
+    \node[font=\small\bfseries, color=Navy] at (0.65, -1.65) {(a) 锥 $K$ 与对偶锥 $K^*$};
+  \end{scope}
+
+  % ---- Panel (b): Pareto Optimal Production Frontier ----
+  \begin{scope}[shift={(6.4, -0.5)}]
+    \draw[axis style] (-0.2, 0) -- (4.2, 0) node[right, font=\footnotesize] {劳动力（labor）};
+    \draw[axis style] (0, -0.2) -- (0, 3.3) node[above, font=\footnotesize] {燃料（fuel）};
+
+    % Nonconvex production set P with indentation around x2
+    \fill[SlateLight] (0.55, 3.0)
+      .. controls (0.68, 1.95) and (0.85, 1.35) .. (1.25, 1.15)
+      .. controls (1.60, 1.00) and (1.90, 1.25) .. (2.15, 1.12)
+      .. controls (2.45, 0.95) and (2.65, 0.55) .. (3.05, 0.42)
+      -- (3.9, 0.35) -- (3.9, 3.0) -- cycle;
+
+    % Frontier curve
+    \draw[Slate, thick] (0.55, 3.0)
+      .. controls (0.68, 1.95) and (0.85, 1.35) .. (1.25, 1.15)
+      .. controls (1.60, 1.00) and (1.90, 1.25) .. (2.15, 1.12)
+      .. controls (2.45, 0.95) and (2.65, 0.55) .. (3.05, 0.42)
+      -- (3.9, 0.35);
+
+    % Supporting hyperplane for x1 and x3
+    \draw[Teal, thick] (0.35, 2.85) -- (1.45, 0.55);
+    \draw[Crimson, thick] (1.65, 0.95) -- (3.95, 0.05);
+    \draw[Crimson, thick, ->] (2.95, 0.44) -- ++(0.35, 0.85) node[right, font=\footnotesize] {$\lambda$};
+
+    % Key points
+    \fill[Teal] (0.82, 1.85) circle (2.2pt) node[left, font=\footnotesize, color=Teal] {$x_1$};
+    \fill[Amber] (1.62, 1.08) circle (2.2pt) node[below, font=\footnotesize, color=Amber] {$x_2$};
+    \fill[Crimson] (2.95, 0.44) circle (2.2pt) node[below left, font=\footnotesize, color=Crimson] {$x_3$};
+
+    \node[font=\small\bfseries, color=Slate] at (2.45, 2.30) {$P$};
+    \node[font=\scriptsize, color=Amber, align=center] at (1.55, 0.30) {凹陷处 $x_2$ 无法\\由 $\min \lambda\T z$ 求得};
+    \node[font=\small\bfseries, color=Navy] at (2.1, -1.15) {(b) Pareto 最优生产前沿};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) 锥 $K$ 与对偶锥 $K^*$ 的几何关系：$y \in K^*$ 与 $K$ 中一切向量成锐角/直角，且 $-y$ 是 $K$ 在原点处支撑超平面的法向量；(b) 非凸生产集 $P$ 的 Pareto 最优前沿，价格标量化可求得 $x_1, x_3$ 但无法发现非凸凹陷处的极小元 $x_2$。}
+\label{fig:ch03-dual-pareto}
+\end{figure}
+
+% =====================================================================
+\section{往年真题与习题精选（2023--2025）}
+% =====================================================================
+
+\begin{pastproblem}[2024 HW1 Problem 3 \& 4 — 平行超平面距离与凸集的膨胀/收缩保凸性]
+\label{past:p03}
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $a \in \Rn \setminus \{0\}$，$b, c \in \R$。求两个平行超平面 $H_1 = \{x \in \Rn \mid a\T x = b\}$ 与 $H_2 = \{x \in \Rn \mid a\T x = c\}$ 之间的欧氏距离
+  \[
+    \operatorname{dist}(H_1, H_2) = \inf\set{\norm{x - y}_2 \given x \in H_1,\; y \in H_2},
+  \]
+  并给出严格证明。
+  \item 设 $S \subseteq \Rn$ 为凸集，$\norm{\cdot}$ 为 $\Rn$ 上的任意范数，$a \ge 0$。定义 $S$ 的 $a$-膨胀集与 $a$-收缩集分别为
+  \[
+    S_a = \set{x \in \Rn \given \operatorname{dist}(x, S) \le a},
+    \qquad
+    S_{-a} = \set{x \in \Rn \given B(x, a) \subseteq S},
+  \]
+  其中 $\operatorname{dist}(x, S) = \inf_{y \in S} \norm{x - y}$，$B(x, a) = \{z \in \Rn \mid \norm{z - x} \le a\}$。证明 $S_a$ 与 $S_{-a}$ 均为凸集。
+\end{enumerate}
+\end{pastproblem}
+
+\begin{pastsolution}
+\textbf{解题思路：}第~(a)~问按「Cauchy--Schwarz 下界 + 沿法向量 $a$ 构造取等点对」两步完成；第~(b)~问中，证明 $S_a$ 凸时切忌误假定下确界 $\inf_{y \in S}\norm{x - y}$ 一定在 $S$ 内可达（因为 $S$ 未必是闭集！），应引入任意 $\varepsilon > 0$ 严格处理下确界；证明 $S_{-a}$ 凸则可直接按定义验证（或将其表示为平移族的任意交 $\bigcap_{\norm{u} \le a}(S - u)$）。
+
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{第一步（下界估计）}：任取 $x \in H_1$ 与 $y \in H_2$，则 $a\T x = b$、$a\T y = c$，故 $a\T(x - y) = b - c$。由 Cauchy--Schwarz 不等式，
+  \[
+    \abs{b - c} = \abs{a\T(x - y)} \le \norm{a}_2 \norm{x - y}_2.
+  \]
+  因 $a \neq 0$（$\norm{a}_2 > 0$），两边同除以 $\norm{a}_2$ 得 $\norm{x - y}_2 \ge \frac{\abs{b - c}}{\norm{a}_2}$。对所有 $x \in H_1, y \in H_2$ 取下确界，有
+  \[
+    \operatorname{dist}(H_1, H_2) \ge \frac{\abs{b - c}}{\norm{a}_2}.
+  \]
+  \textbf{第二步（构造可达点对）}：沿法向量方向取
+  \[
+    x_0 = \frac{b}{\norm{a}_2^2} a, \qquad y_0 = \frac{c}{\norm{a}_2^2} a.
+  \]
+  直接验证有 $a\T x_0 = \frac{b}{\norm{a}_2^2}(a\T a) = b$、$a\T y_0 = \frac{c}{\norm{a}_2^2}(a\T a) = c$，故 $x_0 \in H_1$ 且 $y_0 \in H_2$。同时，
+  \[
+    \norm{x_0 - y_0}_2 = \norm{\frac{b - c}{\norm{a}_2^2} a}_2
+    = \frac{\abs{b - c}}{\norm{a}_2^2}\norm{a}_2 = \frac{\abs{b - c}}{\norm{a}_2}.
+  \]
+  因此 $\operatorname{dist}(H_1, H_2) \le \frac{\abs{b - c}}{\norm{a}_2}$。综合两步得
+  \[
+    \operatorname{dist}(H_1, H_2) = \frac{\abs{b - c}}{\norm{a}_2}.
+  \]
+
+  \item 若 $S = \emptyset$，则 $S_a = \emptyset$ 且 $S_{-a} = \emptyset$，二者均平凡为凸集。以下设 $S \neq \emptyset$。
+
+  \textbf{证明 $S_a$ 为凸集}：任取 $x_1, x_2 \in S_a$ 与 $\theta \in [0, 1]$，记 $x = \theta x_1 + (1 - \theta) x_2$。对任意 $\varepsilon > 0$，由下确界定义，存在 $y_1, y_2 \in S$ 使得
+  \[
+    \norm{x_1 - y_1} \le \operatorname{dist}(x_1, S) + \varepsilon \le a + \varepsilon,
+    \qquad
+    \norm{x_2 - y_2} \le \operatorname{dist}(x_2, S) + \varepsilon \le a + \varepsilon.
+  \]
+  因 $S$ 为凸集，故 $y = \theta y_1 + (1 - \theta) y_2 \in S$。由距离定义与范数的三角不等式、齐次性，
+  \begin{align*}
+    \operatorname{dist}(x, S)
+    \le \norm{x - y}
+    &= \norm{\theta(x_1 - y_1) + (1 - \theta)(x_2 - y_2)} \\
+    &\le \theta \norm{x_1 - y_1} + (1 - \theta) \norm{x_2 - y_2} \\
+    &\le \theta(a + \varepsilon) + (1 - \theta)(a + \varepsilon) = a + \varepsilon.
+  \end{align*}
+  由于 $\varepsilon > 0$ 任意，令 $\varepsilon \to 0^+$ 即得 $\operatorname{dist}(x, S) \le a$，从而 $x \in S_a$。故 $S_a$ 是凸集。（注：若 $S$ 为闭集，则 $S_a = S + B(0, a)$ 即两个凸集的 Minkowski 和；若 $S$ 非闭，必须用上述 $\varepsilon$-论证。）
+
+  \textbf{证明 $S_{-a}$ 为凸集}：任取 $x_1, x_2 \in S_{-a}$ 与 $\theta \in [0, 1]$，令 $x = \theta x_1 + (1 - \theta) x_2$。要证 $B(x, a) \subseteq S$，任取 $z \in B(x, a)$，记偏移向量 $u = z - x$，则 $\norm{u} \le a$。由此可知
+  \[
+    x_1 + u \in B(x_1, a) \subseteq S, \qquad x_2 + u \in B(x_2, a) \subseteq S.
+  \]
+  因为 $S$ 是凸集，所以
+  \[
+    z = x + u = \theta(x_1 + u) + (1 - \theta)(x_2 + u) \in S.
+  \]
+  这说明 $B(x, a) \subseteq S$，即 $x \in S_{-a}$。故 $S_{-a}$ 为凸集。（另解：注意到 $x \in S_{-a} \iff \forall u \in B(0, a),\, x + u \in S \iff x \in \bigcap_{\norm{u} \le a}(S - u)$，它是凸集平移族的任意交，由任意交保凸性一步即得！）
+\end{enumerate}
+\end{pastsolution}
+
+\begin{pastproblem}[2023/2025 习题课高频 — 距离比集合、集距离比较反例与二次不等式解集的凸性]
+\label{past:p04}
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $a, b \in \Rn$ 且 $a \neq b$，$\theta \in [0, 1]$。证明集合
+  \[
+    C = \set{x \in \Rn \given \norm{x - a}_2 \le \theta \norm{x - b}_2}
+  \]
+  是凸集，并精确刻画其几何形状。
+  \item 判断正误并给出理由：对任意非空集合 $S, T \subseteq \Rn$，集合 $D = \{x \in \Rn \mid \operatorname{dist}(x, S) \le \operatorname{dist}(x, T)\}$ 一定是凸集吗？即使 $S$ 与 $T$ 均为凸集，结论是否成立？
+  \item 设 $A \in \Sn$，$b \in \Rn$，$c \in \R$，考虑二次不等式解集 $C = \{x \in \Rn \mid x\T A x + b\T x + c \le 0\}$ 与超平面 $H = \{x \in \Rn \mid g\T x + h = 0\}$（$g \neq 0$）。证明：
+  \begin{enumerate}[label=(\roman*)]
+    \item 若 $A \succeq 0$，则 $C$ 是凸集；
+    \item 若存在 $\lambda \in \R$ 使 $A + \lambda g g\T \succeq 0$（更一般地，只要对一切满足 $g\T v = 0$ 的向量 $v$ 恒有 $v\T A v \ge 0$），则交集 $C \cap H$ 是凸集。
+  \end{enumerate}
+\end{enumerate}
+\end{pastproblem}
+
+\begin{pastsolution}
+\textbf{解题思路：}第~(a)~问利用两侧非负直接平方并配方，区分 $\theta = 1$（半空间）与 $0 \le \theta < 1$（欧氏球，即阿波罗尼斯圆的高维推广）；第~(b)~问是\textbf{判断题经典陷阱}（单点距离比较得半空间，推广到集合距离比较则不再保凸！）；第~(c)~问直接借助二次型凸组合恒等式证明，无需依赖第~4~章凸函数工具，并揭示超平面限制下仅需 $A$ 在切子空间 $g^\perp$ 上半正定的几何本质。
+
+\begin{enumerate}[label=(\alph*)]
+  \item 由于 $\norm{x - a}_2 \ge 0$ 且 $\theta \norm{x - b}_2 \ge 0$，两边平方等价变形为
+  \[
+    \norm{x - a}_2^2 \le \theta^2 \norm{x - b}_2^2
+    \iff (1 - \theta^2) x\T x - 2(a - \theta^2 b)\T x + \bigl(\norm{a}_2^2 - \theta^2 \norm{b}_2^2\bigr) \le 0.
+  \]
+  分两种情形讨论：
+  \begin{itemize}
+    \item \textbf{情形 1（$\theta = 1$）}：二次项消去，不等式化为
+    \[
+      2(b - a)\T x \le \norm{b}_2^2 - \norm{a}_2^2.
+    \]
+    因 $a \neq b$，故 $b - a \neq 0$，因此 $C$ 是一个\textbf{闭半空间}（几何上为到 $a$ 比到 $b$ 更近的点集），从而是凸集。
+    \item \textbf{情形 2（$0 \le \theta < 1$）}：此时 $1 - \theta^2 > 0$，两边同除以 $1 - \theta^2$ 并对 $x$ 配方：
+    \[
+      \norm{x - \frac{a - \theta^2 b}{1 - \theta^2}}_2^2
+      \le \frac{\norm{a - \theta^2 b}_2^2 - (1 - \theta^2)\bigl(\norm{a}_2^2 - \theta^2 \norm{b}_2^2\bigr)}{(1 - \theta^2)^2}.
+    \]
+    展开右端分子：
+    \begin{align*}
+      &\bigl(\norm{a}_2^2 - 2\theta^2 a\T b + \theta^4 \norm{b}_2^2\bigr)
+        - \bigl(\norm{a}_2^2 - \theta^2 \norm{a}_2^2 - \theta^2 \norm{b}_2^2 + \theta^4 \norm{b}_2^2\bigr) \\
+      &\qquad = \theta^2 \bigl(\norm{a}_2^2 - 2 a\T b + \norm{b}_2^2\bigr)
+        = \theta^2 \norm{a - b}_2^2.
+    \end{align*}
+    因此 $C = \{x \in \Rn \mid \norm{x - x_0}_2 \le R\}$ 是一个以
+    \[
+      x_0 = \frac{a - \theta^2 b}{1 - \theta^2}, \qquad R = \frac{\theta \norm{a - b}_2}{1 - \theta^2}
+    \]
+    为球心与半径的\textbf{闭欧氏球}（当 $\theta = 0$ 时退化为单点集 $\{a\}$），故必为凸集。（注：若 $\theta > 1$，则不等号反向，得到一个开欧氏球的补集，不再是凸集！）
+  \end{itemize}
+
+  \item \textbf{错误（判断题高频陷阱）}！不仅对一般集合不成立，即使 $S$ 与 $T$ 均为凸集也未必成立：
+  \begin{itemize}
+    \item \textbf{经典一维反例}：在 $\R$ 中取 $S = \{-1, 1\}$、$T = \{0\}$。对 $x \ge 0$，$\operatorname{dist}(x, S) = \abs{x - 1} \le x = \operatorname{dist}(x, T) \iff x \ge 1/2$；对 $x < 0$，同理得 $x \le -1/2$。因此
+    \[
+      D = (-\infty, -1/2] \cup [1/2, +\infty),
+    \]
+    点 $-1, 1 \in D$ 而其中点 $0 \notin D$，显然非凸。
+    \item \textbf{$S, T$ 均为凸集的二维反例}：在 $\R^2$ 中取两条坐标轴 $S = \{(x_1, 0)\T \mid x_1 \in \R\}$ 与 $T = \{(0, x_2)\T \mid x_2 \in \R\}$（二者皆为线性子空间，故均凸）。此时 $\operatorname{dist}(x, S) = \abs{x_2}$、$\operatorname{dist}(x, T) = \abs{x_1}$，于是 $D = \{(x_1, x_2)\T \mid \abs{x_2} \le \abs{x_1}\}$。点 $(1, 1)\T \in D$ 与 $(-1, 1)\T \in D$ 的中点为 $(0, 1)\T \notin D$，故 $D$ 依然非凸！
+  \end{itemize}
+
+  \item 记 $q(x) = x\T A x + b\T x + c$。首先对任意 $x_1, x_2 \in \Rn$ 与 $\theta \in [0, 1]$，令 $x_\theta = \theta x_1 + (1 - \theta) x_2$，直接展开可得如下二次型凸组合恒等式：
+  \begin{align*}
+    \theta x_1\T A x_1 + (1 - \theta) x_2\T A x_2 - x_\theta\T A x_\theta
+    &= \theta(1 - \theta)\bigl(x_1\T A x_1 - 2 x_1\T A x_2 + x_2\T A x_2\bigr) \\
+    &= \theta(1 - \theta)(x_1 - x_2)\T A (x_1 - x_2),
+  \end{align*}
+  进而有
+  \begin{equation}
+    q(x_\theta) = \theta q(x_1) + (1 - \theta) q(x_2) - \theta(1 - \theta)(x_1 - x_2)\T A (x_1 - x_2).
+    \label{eq:past04-quad}
+  \end{equation}
+  \begin{enumerate}[label=(\roman*)]
+    \item 若 $A \succeq 0$，则对任意 $x_1, x_2 \in C$（即 $q(x_1) \le 0,\, q(x_2) \le 0$）与 $\theta \in [0, 1]$，有 $(x_1 - x_2)\T A (x_1 - x_2) \ge 0$ 及 $\theta(1 - \theta) \ge 0$。由式~\eqref{eq:past04-quad} 立得
+    \[
+      q(x_\theta) \le \theta q(x_1) + (1 - \theta) q(x_2) \le 0,
+    \]
+    故 $x_\theta \in C$，$C$ 为凸集。
+    \item 若存在 $\lambda \in \R$ 使 $A + \lambda g g\T \succeq 0$，则对任意 $x \in H$，因 $g\T x + h = 0$，有 $(g\T x + h)^2 = 0$，于是
+    \[
+      q(x) = q(x) + \lambda(g\T x + h)^2
+      = x\T (A + \lambda g g\T) x + (b + 2\lambda h g)\T x + (c + \lambda h^2).
+    \]
+    从而 $C \cap H = \{x \in \Rn \mid x\T (A + \lambda g g\T) x + (b + 2\lambda h g)\T x + (c + \lambda h^2) \le 0\} \cap H$。由第~(i)~小问及超平面 $H$ 的凸性，两个凸集之交 $C \cap H$ 必为凸集。
+
+    进一步，若仅假设对一切满足 $g\T v = 0$ 的向量 $v$ 有 $v\T A v \ge 0$（注意当 $A + \lambda g g\T \succeq 0$ 时此条件自动成立，因 $v\T A v = v\T(A + \lambda g g\T)v \ge 0$）：任取 $x_1, x_2 \in C \cap H$ 与 $\theta \in [0, 1]$，则 $x_\theta \in H$，且差向量 $v = x_1 - x_2$ 满足 $g\T v = g\T x_1 - g\T x_2 = (-h) - (-h) = 0$，从而 $v\T A v \ge 0$。再次代入~\eqref{eq:past04-quad} 立得 $q(x_\theta) \le 0$，故 $x_\theta \in C \cap H$，$C \cap H$ 为凸集。
+  \end{enumerate}
+\end{enumerate}
+\end{pastsolution}
+
+\begin{pastproblem}[2024/2025 HW1 Problem 5 — 对偶锥的基本性质与反序包含性]
+\label{past:p05}
+\begin{enumerate}[label=(\alph*)]
+  \item 证明：对任意集合（不必是锥或凸集）$K \subseteq \Rn$，其对偶锥 $K^* = \{y \in \Rn \mid x\T y \ge 0,\; \forall x \in K\}$ 恒为一个闭凸锥。
+  \item 证明反序包含性：若 $K_1 \subseteq K_2 \subseteq \Rn$，则 $K_2^* \subseteq K_1^*$。
+  \item 快速求下列 $\R^2$ 中四个集合的对偶锥并验证结果：(i) $K = \{0\}$；(ii) $K = \R^2$；(iii) $K = \Rp^2$；(iv) 直线 $K = \{(t, t)\T \mid t \in \R\}$。
+\end{enumerate}
+\end{pastproblem}
+
+\begin{pastsolution}
+\textbf{解题思路：}第~(a)~问将 $K^*$ 写成齐次闭半空间族的任意交，一步锁定闭性、凸性与锥性；第~(b)~问紧扣全称量词的收缩逻辑（集合越大、约束越强、对偶锥越小）；第~(c)~问通过选取关键测试向量快速检验，尤其牢记「子空间的对偶锥等于其正交补」。
+
+\begin{enumerate}[label=(\alph*)]
+  \item 将对偶锥改写为集合族的交集：
+  \[
+    K^* = \bigcap_{x \in K} H_x, \qquad \text{其中 } H_x = \set{y \in \Rn \given x\T y \ge 0}.
+  \]
+  对每个固定的 $x \in K$，当 $x = 0$ 时 $H_0 = \Rn$，当 $x \neq 0$ 时 $H_x$ 是过原点的闭半空间；无论何种情形，$H_x$ 都是闭集、凸集，且对任意 $\theta \ge 0$ 与 $y \in H_x$ 有 $x\T(\theta y) = \theta(x\T y) \ge 0$，即 $H_x$ 是闭凸锥。由于任意多个闭集的交仍为闭集、任意多个凸集的交仍为凸集、任意多个锥的交仍为锥，故 $K^*$ 必为闭凸锥。（亦可直接验证凸锥性：对任意 $y_1, y_2 \in K^*$ 与 $\theta_1, \theta_2 \ge 0$，以及任意 $x \in K$，有 $x\T(\theta_1 y_1 + \theta_2 y_2) = \theta_1 x\T y_1 + \theta_2 x\T y_2 \ge 0$，故 $\theta_1 y_1 + \theta_2 y_2 \in K^*$。）
+
+  \item 任取 $y \in K_2^*$。由对偶锥定义，对一切 $x \in K_2$ 均有 $x\T y \ge 0$。因为 $K_1 \subseteq K_2$，所以特别地对一切 $x \in K_1$ 均有 $x\T y \ge 0$，即 $y \in K_1^*$。由此证得 $K_2^* \subseteq K_1^*$。
+
+  \item 逐一验证如下：
+  \begin{enumerate}[label=(\roman*)]
+    \item $K = \{0\}$：$K^* = \{y \in \R^2 \mid 0\T y \ge 0\} = \R^2$。
+    \item $K = \R^2$：若 $y \in K^*$，取测试点 $x = -y \in \R^2$ 得 $-\norm{y}_2^2 \ge 0$，故 $y = 0$；反之 $0 \in K^*$，因此 $K^* = \{0\}$。
+    \item $K = \Rp^2$：若 $y \in K^*$，分别取 $x = (1, 0)\T, (0, 1)\T \in \Rp^2$ 得 $y_1 \ge 0, y_2 \ge 0$，即 $y \in \Rp^2$；反之若 $y \in \Rp^2$，则对任意 $x \in \Rp^2$ 有 $x_1 y_1 + x_2 y_2 \ge 0$，故 $K^* = \Rp^2$（自对偶）。
+    \item $K = \{(t, t)\T \mid t \in \R\}$：条件为对一切 $t \in \R$ 有 $t(y_1 + y_2) \ge 0$。同时取 $t = 1$ 与 $t = -1$ 得 $y_1 + y_2 \ge 0$ 且 $-(y_1 + y_2) \ge 0$，即 $y_1 + y_2 = 0$。故 $K^* = \{(y_1, y_2)\T \in \R^2 \mid y_1 + y_2 = 0\} = K^\perp$。
+  \end{enumerate}
+\end{enumerate}
+\end{pastsolution}
+
+\begin{chaptersummary}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{三层几何结构}：仿射集（对任意 $\theta \in \R$ 封闭，等价于线性方程组解集 $Ax = b$）$\subset$ 凸集（对 $\theta \in [0, 1]$ 封闭）；凸锥对任意非负线性组合封闭。注意区分仿射包 $\aff C$、凸包 $\conv C$、锥包 $\cone C$ 与相对内部 $\relint C$。
+  \item \textbf{核心凸集库}：超平面、半空间、欧氏球、椭球、范数球、二阶锥 $K_{\mathrm{soc}}$、多面体（含单纯形）、半正定锥 $\Snp$（$2 \times 2$ 时等价于 $x, z \ge 0,\; xz \ge y^2$）。
+  \item \textbf{四大保凸运算}：任意交（如多面体、$\Snp$、三角多项式约束集）、仿射映射的像与原像（缩放、平移、投影、集合和、LMI 解集、双曲锥）、透视函数 $P(z, t) = z/t$ 的像与原像、线性分式函数 $f(x) = \frac{Ax+b}{c\T x + d}$ 的像与原像。
+  \item \textbf{正常锥与广义不等式}：凸、闭、实（$\intr K \ne \emptyset$）、尖（不含直线）构成正常锥，诱导偏序 $x \preceq_K y \iff y - x \in K$。牢记最小元（$S \subseteq x + K$，唯一）与极小元（$(x - K) \cap S = \set{x}$，可多个）的区别。
+  \item \textbf{分离与支撑超平面}：不相交非空凸集必存在分离超平面；严格分离对一般闭凸集未必成立，但对“点与闭凸集”恒成立；非空凸集在每个边界点处均有支撑超平面。
+  \item \textbf{对偶锥与极小元刻画}：$K^* = \set{y \given x\T y \ge 0,\; \forall x \in K}$ 恒为闭凸锥；$\Rp^n$、$\Snp$、$K_{\mathrm{soc}}$ 均自对偶，一般范数锥的对偶是对偶范数锥。$\lambda \succ_{K^*} 0$ 极小化 $\lambda\T z$ 足以保证极小元；凸集上每个极小元至少存在非零 $\lambda \succeq_{K^*} 0$ 使其极小化 $\lambda\T z$（但不能无条件加强为 $\lambda \succ_{K^*} 0$）。
+\end{enumerate}
+\end{chaptersummary}

@@ -1,0 +1,1270 @@
+\chapter{数学基础}
+\chapsub{Mathematical Background}
+
+\begin{examkey}
+\textbf{本章定位}：2026 年期末闭卷复习重点中，本章未作为独立大考点单独列出，但其中的核心工具是第~3--12~章所有理论证明与算法推导的\textbf{底层地基}，且高频穿插于\textbf{判断题、填空/简答与计算推导}之中：
+\begin{itemize}
+  \item \textbf{范数与对偶范数}：务必熟记 $\norm{z}_* = \sup\{z\T x \mid \norm{x} \le 1\}$、广义不等式 $z\T x \le \norm{x}\norm{z}_*$，以及经典对偶对 $(\ell_1, \ell_\infty)$、$(\ell_2, \ell_2)$、$(\ell_p, \ell_q)$ 与 $(\norm{\cdot}_P, \norm{\cdot}_{P^{-1}})$（直接用于第~5~章共轭函数与第~8~章对偶问题）。
+  \item \textbf{多元微积分（梯度、Hessian 与链式法则）}：熟练求二次函数、$\log\det X$、Log-Sum-Exp 及仿射复合函数的梯度与 Hessian（直接用于第~4~章二阶凸性判定、第~8~章 KKT 条件与第~10--11~章梯度法/牛顿法）。
+  \item \textbf{对称半正定矩阵（PSD）与舒尔补（Schur Complement）}：熟练运用特征值刻画 $A \succeq 0$ 与分块矩阵舒尔补定理（直接用于凸集证明、二次型极小化与半定规划转化）。
+\end{itemize}
+\end{examkey}
+
+凸优化的理论分析与算法设计高度依赖于线性代数、多元微积分与实分析中的核心工具。本章系统梳理后续各章反复使用的五大基础模块：内积与范数（含算子范数与对偶范数）、欧氏空间中的拓扑与分析概念、函数的定义域与闭性、多元函数的导数与二阶近似（梯度、Hessian 矩阵及链式法则），以及对称矩阵的特征值分解、奇异值分解、伪逆与舒尔补。同时，本章完整融入 2026 年第一次作业中的两道核心基础题，帮助读者在复习理论的同时夯实推导功底。
+
+% =====================================================================
+\section{内积与范数}
+% =====================================================================
+
+\subsection{向量与矩阵空间上的内积}
+
+在欧氏向量空间 $\Rn$ 中，两个向量 $x, y \in \Rn$ 的\textbf{标准内积（inner product）}定义为
+\[
+  \ip{x}{y} = x\T y = \sum_{i=1}^n x_i y_i.
+\]
+由标准内积自然诱导出的\textbf{欧氏范数（Euclidean norm）}或 $\ell_2$ 范数为
+\[
+  \norm{x}_2 = (x\T x)^{1/2} = \left(x_1^2 + \dots + x_n^2\right)^{1/2}.
+\]
+对任意 $x, y \in \Rn$，著名的 \textbf{Cauchy--Schwarz 不等式}成立：
+\[
+  \abs{x\T y} \le \norm{x}_2 \norm{y}_2,
+\]
+等号成立当且仅当 $x$ 与 $y$ 线性相关。据此，任意两个非零向量 $x, y \in \Rn$ 之间的\textbf{夹角（angle）}定义为
+\[
+  \angle(x, y) = \cos^{-1}\!\left(\frac{x\T y}{\norm{x}_2 \norm{y}_2}\right) \in [0, \pi].
+\]
+
+在矩阵优化问题（如半定规划、低秩矩阵恢复）中，优化变量本身就是矩阵，因此需要在矩阵空间上定义内积：
+\begin{itemize}
+  \item \textbf{一般矩阵空间 $\Rmn$ 上的标准内积}：对任意 $X, Y \in \Rmn$，
+  \[
+    \ip{X}{Y} = \tr(X\T Y) = \sum_{i=1}^m \sum_{j=1}^n X_{ij} Y_{ij},
+  \]
+  其中 $\tr(\cdot)$ 表示方阵的迹（对角线元素之和）。直观上看，这就是把矩阵按元素拉直成长向量后做欧氏内积。由该内积诱导出的范数称为\textbf{Frobenius 范数}：
+  \[
+    \norm{X}_F = \bigl(\tr(X\T X)\bigr)^{1/2} = \left(\sum_{i=1}^m \sum_{j=1}^n X_{ij}^2\right)^{1/2}.
+  \]
+  \item \textbf{对称矩阵空间 $\Sn$ 上的标准内积}：对任意 $X, Y \in \Sn$（由于 $X\T = X$），
+  \[
+    \ip{X}{Y} = \tr(XY) = \sum_{i=1}^n \sum_{j=1}^n X_{ij} Y_{ij}
+    = \sum_{i=1}^n X_{ii} Y_{ii} + 2 \sum_{1 \le i < j \le n} X_{ij} Y_{ij}.
+  \]
+\end{itemize}
+
+\subsection{一般范数、距离与单位球}
+
+\begin{definition}[范数与距离]
+\label{def:norm}
+定义域为全空间 $\dom f = \Rn$ 的实值函数 $f : \Rn \to \R$ 称为一个\textbf{范数（norm）}，若它满足以下四条公理：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{非负性（nonnegativity）}：对所有 $x \in \Rn$，有 $f(x) \ge 0$；
+  \item \textbf{正定性（definiteness）}：$f(x) = 0$ 当且仅当 $x = 0$；
+  \item \textbf{齐次性（homogeneity）}：对所有 $x \in \Rn$ 与 $t \in \R$，有 $f(tx) = \abs{t} f(x)$；
+  \item \textbf{三角不等式（triangle inequality）}：对所有 $x, y \in \Rn$，有 $f(x + y) \le f(x) + f(y)$。
+\end{enumerate}
+范数通常记作 $\norm{\cdot}$。给定范数后，两个向量 $x, y \in \Rn$ 之间的\textbf{距离（distance）}定义为其差的范数：
+\[
+  \operatorname{dist}(x, y) = \norm{x - y}.
+\]
+\end{definition}
+
+范数与它的\textbf{单位球（unit ball）}之间存在深刻的一一对应关系：
+\begin{proposition}[范数单位球的几何刻画]
+\label{prop:unit-ball}
+设 $\norm{\cdot}$ 是 $\Rn$ 上的任意范数，其单位球定义为
+\[
+  \mathcal{B} = \set{x \in \Rn \given \norm{x} \le 1}.
+\]
+则 $\mathcal{B}$ 满足以下三条几何性质：
+\begin{enumerate}[label=(\roman*)]
+  \item 关于原点对称（symmetric about the origin）：$x \in \mathcal{B}$ 当且仅当 $-x \in \mathcal{B}$；
+  \item $\mathcal{B}$ 是凸集（convex）；
+  \item $\mathcal{B}$ 是闭集、有界集，且具有非空内部（closed, bounded, and has nonempty interior）。
+\end{enumerate}
+反之，若集合 $C \subseteq \Rn$ 满足上述全部三条性质，则 $C$ 必为 $\Rn$ 上某个唯一范数的单位球，且该范数由 Minkowski 泛函给出：
+\[
+  \norm{x} = \bigl(\sup\set{t \ge 0 \given tx \in C}\bigr)^{-1}
+  = \inf\set{s > 0 \given x \in s C}.
+\]
+\end{proposition}
+
+\subsection{常见向量范数、矩阵范数与范数等价性}
+
+\paragraph{常见向量范数（$\Rn$ 上）}
+\begin{itemize}
+  \item \textbf{$\ell_1$ 范数（绝对值和范数，sum-absolute-value norm）}：
+  \[
+    \norm{x}_1 = \abs{x_1} + \dots + \abs{x_n} = \sum_{i=1}^n \abs{x_i}.
+  \]
+  \item \textbf{$\ell_\infty$ 范数（切比雪夫范数，Chebyshev norm）}：
+  \[
+    \norm{x}_\infty = \max\set{\abs{x_1}, \dots, \abs{x_n}}.
+  \]
+  \item \textbf{$\ell_p$ 范数}（$p \ge 1$）：
+  \[
+    \norm{x}_p = \left(\abs{x_1}^p + \dots + \abs{x_n}^p\right)^{1/p}.
+  \]
+  当 $p = 1, 2$ 时分别退化为 $\ell_1$ 与 $\ell_2$ 范数；当 $p \to \infty$ 时极限即为 $\ell_\infty$ 范数。（注：当 $0 < p < 1$ 时不满足三角不等式，不是范数。）
+  \item \textbf{$P$-二次范数（$P$-quadratic norm）}：对任意对称正定矩阵 $P \in \Snpp$，定义
+  \[
+    \norm{x}_P = (x\T P x)^{1/2} = \norm{P^{1/2} x}_2.
+  \]
+  当 $P = I$ 时即退化为标准欧氏范数；一般地，其单位球 $\set{x \given x\T P x \le 1}$ 是一个以原点为中心的椭球（见图~\ref{fig:unit-balls}）。
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.25, font=\small\sffamily]
+  % ===== 左子图：l1, l2, l_inf 单位球 =====
+  \begin{scope}[shift={(-2.6,0)}]
+    % 坐标轴
+    \draw[axis style] (-1.55,0) -- (1.65,0) node[right] {$x_1$};
+    \draw[axis style] (0,-1.55) -- (0,1.65) node[above] {$x_2$};
+
+    % l_inf 正方形
+    \filldraw[fill=AmberLight!75, draw=Amber, very thick]
+      (-1,-1) rectangle (1,1);
+    % l_2 圆
+    \filldraw[fill=NavyLight!80, draw=Navy, very thick]
+      (0,0) circle (1);
+    % l_1 菱形
+    \filldraw[fill=TealLight!90, draw=Teal, very thick]
+      (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+
+    % 刻度标注
+    \node[below right, font=\scriptsize] at (1,0) {$1$};
+    \node[above left, font=\scriptsize] at (0,1) {$1$};
+
+    % 图例标注
+    \node[color=Amber!90!black, font=\scriptsize\bfseries] at (0.88, 1.18) {$\norm{x}_\infty \le 1$};
+    \node[color=Navy, font=\scriptsize\bfseries] at (-1.15, 0.85) {$\norm{x}_2 \le 1$};
+    \draw[->, color=Navy, thin] (-0.95, 0.72) -- (-0.72, 0.68);
+    \node[color=Teal!90!black, font=\scriptsize\bfseries] at (0, -0.35) {$\norm{x}_1 \le 1$};
+    \node[below, font=\small\bfseries, color=Slate] at (0, -1.68) {(a) $\ell_1, \ell_2, \ell_\infty$ 单位球};
+  \end{scope}
+
+  % ===== 右子图：P-二次范数单位球（椭球） =====
+  \begin{scope}[shift={(2.6,0)}]
+    \draw[axis style] (-1.65,0) -- (1.75,0) node[right] {$x_1$};
+    \draw[axis style] (0,-1.55) -- (0,1.65) node[above] {$x_2$};
+
+    % 旋转 28 度的椭圆
+    \begin{scope}[rotate=28]
+      \filldraw[fill=NavyLight!85, draw=Navy, very thick]
+        (0,0) ellipse (1.40 and 0.72);
+      % 主轴
+      \draw[dashed, color=Crimson, thick] (-1.40,0) -- (1.40,0);
+      \draw[dashed, color=Teal, thick] (0,-0.72) -- (0,0.72);
+      \draw[->, color=Crimson, thick] (0,0) -- (1.40,0);
+      \draw[->, color=Teal, thick] (0,0) -- (0,0.72);
+      \node[below, font=\scriptsize, color=Crimson] at (0.82,-0.02) {$\lambda_{\min}^{-1/2}$};
+      \node[left, font=\scriptsize, color=Teal!90!black] at (-0.04,0.42) {$\lambda_{\max}^{-1/2}$};
+    \end{scope}
+
+    \node[color=Navy, font=\scriptsize\bfseries] at (1.15, 1.18) {$\norm{x}_P \le 1$};
+    \node[below, font=\small\bfseries, color=Slate] at (0, -1.68) {(b) $P$-二次范数单位球};
+  \end{scope}
+\end{tikzpicture}
+\caption{$\R^2$ 中常见范数的单位球：(a) 满足严格包含关系 $\mathcal{B}_1 \subset \mathcal{B}_2 \subset \mathcal{B}_\infty$；(b) 正定矩阵 $P$ 诱导的二次范数单位球是以 $P$ 的特征向量为主轴、半轴长为 $\lambda_i^{-1/2}$ 的椭圆。}
+\label{fig:unit-balls}
+\end{figure}
+
+\paragraph{常见逐元素矩阵范数（$\Rmn$ 上）}
+除 Frobenius 范数 $\norm{X}_F$ 外，把矩阵视作 $mn$ 维向量还可以直接定义：
+\begin{itemize}
+  \item \textbf{绝对值和范数（sum-absolute-value norm）}：$\norm{X}_{\mathrm{sav}} = \sum_{i=1}^m \sum_{j=1}^n \abs{X_{ij}}$；
+  \item \textbf{最大绝对值范数（maximum-absolute-value norm）}：$\norm{X}_{\mathrm{mav}} = \max\{\abs{X_{ij}} \mid i=1,\dots,m,\; j=1,\dots,n\}$。
+\end{itemize}
+
+\begin{theorem}[有限维空间上范数的等价性]
+\label{thm:norm-equiv}
+\begin{enumerate}[label=(\arabic*)]
+  \item 设 $\norm{\cdot}_a$ 与 $\norm{\cdot}_b$ 是 $\Rn$ 上的任意两个范数，则必存在仅依赖于这两个范数的正常数 $\alpha, \beta > 0$，使得对所有 $x \in \Rn$，有
+  \[
+    \alpha \norm{x}_a \le \norm{x}_b \le \beta \norm{x}_a.
+  \]
+  \item （John 椭球近似定理）对 $\Rn$ 上的任意范数 $\norm{\cdot}$，必存在一个 $P$-二次范数 $\norm{\cdot}_P$（$P \in \Snpp$），使得对所有 $x \in \Rn$，恒有
+  \[
+    \norm{x}_P \le \norm{x} \le \sqrt{n}\, \norm{x}_P.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\subsection{算子范数（诱导矩阵范数）}
+
+矩阵 $X \in \Rmn$ 可以看作从赋范空间 $(\Rn, \norm{\cdot}_b)$ 到 $(\Rm, \norm{\cdot}_a)$ 的线性算子 $u \mapsto Xu$，其放大向量的最大倍数即定义了算子范数。
+
+\begin{definition}[算子范数 / 诱导矩阵范数]
+\label{def:operator-norm}
+设 $\norm{\cdot}_a$ 与 $\norm{\cdot}_b$ 分别是 $\Rm$ 与 $\Rn$ 上的范数，则矩阵 $X \in \Rmn$ 由 $\norm{\cdot}_a$ 与 $\norm{\cdot}_b$ 诱导的\textbf{算子范数（operator norm）}定义为
+\[
+  \norm{X}_{a, b} = \sup\set{\norm{Xu}_a \given \norm{u}_b \le 1}
+  = \sup_{u \neq 0} \frac{\norm{Xu}_a}{\norm{u}_b}.
+\]
+\end{definition}
+
+当输入空间与输出空间使用同一种 $\ell_p$ 范数时，三种最重要的特例具有显式的闭式表达：
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{谱范数（spectral norm）或矩阵 $\ell_2$ 范数}：当 $\norm{\cdot}_a$ 与 $\norm{\cdot}_b$ 均为欧氏 $\ell_2$ 范数时，记作 $\norm{X}_2$，它等于矩阵 $X$ 的最大奇异值：
+  \[
+    \norm{X}_2 = \sigma_{\max}(X) = \bigl(\lambda_{\max}(X\T X)\bigr)^{1/2}.
+  \]
+  \item \textbf{诱导 $\ell_\infty$ 范数（最大行绝对值和范数，max-row-sum norm）}：
+  \[
+    \norm{X}_\infty = \sup\set{\norm{Xu}_\infty \given \norm{u}_\infty \le 1}
+    = \max_{i=1, \dots, m} \sum_{j=1}^n \abs{X_{ij}}.
+  \]
+  \item \textbf{诱导 $\ell_1$ 范数（最大列绝对值和范数，max-column-sum norm）}：
+  \[
+    \norm{X}_1 = \sup\set{\norm{Xu}_1 \given \norm{u}_1 \le 1}
+    = \max_{j=1, \dots, n} \sum_{i=1}^m \abs{X_{ij}}.
+  \]
+\end{enumerate}
+
+\subsection{对偶范数}
+
+\begin{definition}[对偶范数（Dual Norm）]
+\label{def:dual-norm}
+设 $\norm{\cdot}$ 是 $\Rn$ 上的一个范数，其关联的\textbf{对偶范数（dual norm）}记作 $\norm{\cdot}_*$，定义为
+\begin{equation}
+\label{eq:dual-norm-def}
+  \norm{z}_* = \sup\set{z\T x \given \norm{x} \le 1}, \qquad z \in \Rn.
+\end{equation}
+类似地，在矩阵空间 $\Rmn$ 上配备标准内积 $\ip{Z}{X} = \tr(Z\T X)$ 时，范数 $\norm{\cdot}$ 的对偶范数定义为 $\norm{Z}_* = \sup\set{\tr(Z\T X) \given \norm{X} \le 1}$。
+\end{definition}
+
+直接由定义~\eqref{eq:dual-norm-def} 可以推出一个极具威力的广义 Cauchy--Schwarz（H\"older 型）不等式：对任意 $x, z \in \Rn$，恒有
+\begin{equation}
+\label{eq:dual-norm-ineq}
+  z\T x \le \norm{x} \norm{z}_*.
+\end{equation}
+证明极为简洁：当 $x = 0$ 时显然成立；当 $x \neq 0$ 时，向量 $\frac{x}{\norm{x}}$ 满足 $\norm{\frac{x}{\norm{x}}} = 1$，故由上确界定义有
+\[
+  z\T \frac{x}{\norm{x}} \le \sup\set{z\T u \given \norm{u} \le 1} = \norm{z}_*,
+\]
+两边同乘以 $\norm{x} > 0$ 即得 $z\T x = \left(z\T \frac{x}{\norm{x}}\right) \norm{x} \le \norm{z}_* \norm{x}$。此外，将 $x$ 换为 $-x$ 立得更强的双边形式 $\abs{z\T x} \le \norm{x}\norm{z}_*$。
+
+\begin{proposition}[常见对偶范数与二次对偶性]
+\label{prop:common-dual-norms}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{二次对偶还原性}：对偶范数的对偶等于原范数自身，即 $\norm{\cdot}_{**} = \norm{\cdot}$。
+  \item \textbf{欧氏范数自对偶}：$\ell_2$ 范数的对偶范数仍是 $\ell_2$ 范数，即 $\sup\set{z\T x \given \norm{x}_2 \le 1} = \norm{z}_2$。
+  \item \textbf{$\ell_\infty$ 与 $\ell_1$ 互为对偶}：$\sup\set{z\T x \given \norm{x}_\infty \le 1} = \norm{z}_1$，且由 (1) 立得 $\sup\set{z\T x \given \norm{x}_1 \le 1} = \norm{z}_\infty$。
+  \item \textbf{$\ell_p$ 范数的对偶}：对 $p \ge 1$，$\ell_p$ 范数的对偶范数是 $\ell_q$ 范数，其中 $q \ge 1$ 满足共轭指数关系
+  \[
+    \frac{1}{p} + \frac{1}{q} = 1
+  \]
+  （约定 $p = 1$ 时 $q = \infty$，$p = \infty$ 时 $q = 1$）。
+  \item \textbf{谱范数的对偶是核范数（nuclear norm）}：在矩阵空间 $\Rmn$ 上，矩阵谱范数 $\norm{\cdot}_2$ 的对偶范数为所有非零奇异值之和，称为\textbf{核范数}（又称迹范数 trace norm）：
+  \[
+    \norm{Z}_{2*} = \sup\set{\tr(Z\T X) \given \norm{X}_2 \le 1}
+    = \sigma_1(Z) + \dots + \sigma_r(Z) = \tr\!\left((Z\T Z)^{1/2}\right),
+  \]
+  其中 $r = \rank(Z)$。核范数是矩阵秩函数 $\rank(Z)$ 在谱范数单位球上的最佳凸包络，在低秩矩阵补全问题中具有核心地位。
+\end{enumerate}
+\end{proposition}
+
+\begin{intuition}[对偶范数的几何意义]
+固定非零向量 $z \in \Rn$，考虑一族平行超平面 $H_\alpha = \set{x \in \Rn \given z\T x = \alpha}$。随着 $\alpha$ 增大，超平面沿法向量 $z$ 方向向外平移。对偶范数 $\norm{z}_* = \sup_{\norm{x} \le 1} z\T x$ 恰好是超平面与原范数单位球 $\mathcal{B} = \set{x \given \norm{x} \le 1}$ 相交（相切支撑）时所能达到的最大截距 $\alpha$。由于原点到支撑超平面 $z\T x = \norm{z}_*$ 的欧氏距离为 $\norm{z}_* / \norm{z}_2$，对偶范数在几何上等价于单位球 $\mathcal{B}$ 在方向 $z$ 上的支撑函数（见图~\ref{fig:dual-norm}）。
+\end{intuition}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.35, font=\small\sffamily]
+  % 坐标轴
+  \draw[axis style] (-2.1,0) -- (2.5,0) node[right] {$x_1$};
+  \draw[axis style] (0,-1.45) -- (0,2.15) node[above] {$x_2$};
+
+  % 单位球：椭圆 (x1/1.6)^2 + (x2/1.0)^2 <= 1
+  \filldraw[fill=NavyLight!85, draw=Navy, very thick] (0,0) ellipse (1.6 and 1.0);
+  \node[color=Navy, font=\small\bfseries] at (-0.82, -0.42) {$\mathcal{B} = \set{x \given \norm{x} \le 1}$};
+
+  % z = (1, 1.2), ||z||_* = sqrt(1.6^2 + 1.2^2) = 2.0
+  % 切点 x^* = (1.28, 0.60), 支撑超平面 x1 + 1.2 x2 = 2.0
+  % 垂足 p = (0.820, 0.984)
+  \coordinate (O) at (0,0);
+  \coordinate (Xopt) at (1.28, 0.60);
+  \coordinate (P) at (0.820, 0.984);
+
+  % 过原点的平行超平面 z^T x = 0
+  \draw[dashed, color=Slate!65, thick] (-1.35, 1.125) -- (1.35, -1.125);
+  \node[below right, font=\scriptsize, color=Slate] at (1.15, -1.0) {$z\T x = 0$};
+
+  % 支撑超平面 z^T x = ||z||_* (= 2.0)
+  % 两端点：x2 = 1.95 -> x1 = -0.34; x2 = -0.35 -> x1 = 2.42
+  \draw[very thick, color=Crimson] (-0.34, 1.95) -- (2.42, -0.35);
+  \node[right, font=\scriptsize\bfseries, color=Crimson] at (1.62, 0.35)
+    {支撑超平面 $z\T x = \norm{z}_*$};
+
+  % 法向量 z 方向射线及垂线段
+  \draw[->, very thick, color=Amber!90!black] (O) -- (P)
+    node[midway, left, font=\scriptsize\bfseries, color=Amber!90!black] {$\dfrac{\norm{z}_*}{\norm{z}_2}$};
+  \draw[->, very thick, color=Teal] (P) -- ($(P)+(0.45,0.54)$)
+    node[right, font=\small\bfseries, color=Teal] {$z$};
+
+  % 直角标记
+  \coordinate (U1) at ($(P)+(-0.11,-0.132)$);
+  \coordinate (U2) at ($(P)+(0.132,-0.11)$);
+  \draw[color=Slate, thin] (U1) -- ($(U1)+(0.132,-0.11)$) -- (U2);
+
+  % 标注切点 x^*
+  \node[point accent] at (Xopt) {};
+  \node[below left, font=\scriptsize\bfseries, color=Crimson] at (1.24, 0.56) {$x\opt$};
+\end{tikzpicture}
+\caption{对偶范数的几何解释：在单位球 $\mathcal{B}$ 上最大化线性函数 $z\T x$ 等价于沿法向量 $z$ 推动超平面直至与 $\mathcal{B}$ 相切于 $x\opt$，此时截距即为 $\norm{z}_*$，原点到切平面的欧氏距离为 $\norm{z}_* / \norm{z}_2$。}
+\label{fig:dual-norm}
+\end{figure}
+
+% --- 集成 2026 HW1 Problem 1 ---
+\begin{hwproblem}[2026 HW1 Problem 1 — 范数与矩阵范数]
+\label{hw:hw1-p1}
+设 $P \in \Sn$ 满足 $P \succ 0$，定义二次范数 $\norm{x}_P = (x\T P x)^{1/2}$。
+\begin{enumerate}[label=(\alph*)]
+  \item 求 $\norm{\cdot}_P$ 的对偶范数并证明你的结论。换言之，求出
+  \[
+    \sup_{\norm{x}_P \le 1} z\T x
+  \]
+  的闭式表达式。
+  \item 对 $A \in \Rmn$，由 $\ell_\infty$ 范数诱导的矩阵范数定义为
+  \[
+    \norm{A}_\infty = \sup_{x \neq 0} \frac{\norm{Ax}_\infty}{\norm{x}_\infty}.
+  \]
+  证明：
+  \[
+    \norm{A}_\infty = \max_{1 \le i \le m} \sum_{j=1}^n \abs{A_{ij}}.
+  \]
+  \item 设 $\norm{\cdot}$ 为任意诱导矩阵范数。证明只要矩阵乘积 $AB$ 有定义，就有次乘性不等式
+  \[
+    \norm{AB} \le \norm{A}\norm{B}.
+  \]
+\end{enumerate}
+\end{hwproblem}
+
+\begin{hwsolution}
+\textbf{解题思路}：第 (a) 问利用对称正定矩阵的平方根 $P^{1/2}$ 将椭球约束转化为标准欧氏单位球，再结合 Cauchy--Schwarz 不等式与可达性构造即可；第 (b) 问按「先证上界（三角不等式放大）、再构造极端符号向量证下界可达」的标准两步法完成；第 (c) 问直接对 $y = Bx$ 两次套用诱导范数的基本性质 $\norm{My} \le \norm{M}\norm{y}$。
+
+\begin{enumerate}[label=(\alph*)]
+  \item 因为 $P \in \Snpp$，由第~\ref{sec:la} 节的对称特征值分解可知存在唯一的对称正定平方根 $P^{1/2} \in \Snpp$ 及其逆 $P^{-1/2} \in \Snpp$，满足 $(P^{1/2})\T = P^{1/2}$ 且 $P^{-1/2} P^{-1/2} = P^{-1}$。
+
+  对任意满足 $\norm{x}_P \le 1$ 的 $x \in \Rn$，记 $y = P^{1/2} x$，则 $\norm{y}_2 = \norm{P^{1/2} x}_2 = \norm{x}_P \le 1$，且 $x = P^{-1/2} y$。利用 Cauchy--Schwarz 不等式可得
+  \begin{align*}
+    z\T x = z\T P^{-1/2} P^{1/2} x = (P^{-1/2} z)\T (P^{1/2} x)
+    &\le \norm{P^{-1/2} z}_2 \norm{P^{1/2} x}_2 \\
+    &= (z\T P^{-1} z)^{1/2} \norm{x}_P
+    \le (z\T P^{-1} z)^{1/2}.
+  \end{align*}
+  下面验证该上界可以精确达到：
+  \begin{itemize}
+    \item 若 $z = 0$，取 $x = 0$ 即有 $z\T x = 0 = (z\T P^{-1} z)^{1/2}$；
+    \item 若 $z \neq 0$，由于 $P^{-1} \succ 0$，有 $z\T P^{-1} z > 0$。取
+    \[
+      x\opt = \frac{P^{-1} z}{(z\T P^{-1} z)^{1/2}},
+    \]
+    则直接验证可得
+    \[
+      \norm{x\opt}_P = \left(\frac{z\T P^{-1} P P^{-1} z}{z\T P^{-1} z}\right)^{1/2} = 1,
+      \qquad
+      z\T x\opt = \frac{z\T P^{-1} z}{(z\T P^{-1} z)^{1/2}} = (z\T P^{-1} z)^{1/2}.
+    \]
+  \end{itemize}
+  综上所述，$\norm{\cdot}_P$ 的对偶范数为 $P^{-1}$-二次范数：
+  \[
+    \norm{z}_{P,*} = \sup_{\norm{x}_P \le 1} z\T x = (z\T P^{-1} z)^{1/2} = \norm{z}_{P^{-1}}.
+  \]
+
+  \item 记最大行绝对值和为 $r = \max_{1 \le i \le m} \sum_{j=1}^n \abs{A_{ij}}$。
+
+  \textbf{第一步（证明 $\norm{A}_\infty \le r$）}：任取 $x \in \Rn \setminus \set{0}$，对任意行指标 $i \in \set{1, \dots, m}$，由三角不等式以及 $\abs{x_j} \le \norm{x}_\infty$，有
+  \[
+    \abs{(Ax)_i} = \abs{\sum_{j=1}^n A_{ij} x_j}
+    \le \sum_{j=1}^n \abs{A_{ij}} \abs{x_j}
+    \le \left(\sum_{j=1}^n \abs{A_{ij}}\right) \norm{x}_\infty
+    \le r \norm{x}_\infty.
+  \]
+  对 $i = 1, \dots, m$ 取极大，得 $\norm{Ax}_\infty \le r \norm{x}_\infty$。两边除以 $\norm{x}_\infty > 0$ 后对所有 $x \neq 0$ 取上确界，即得 $\norm{A}_\infty \le r$。
+
+  \textbf{第二步（证明 $\norm{A}_\infty \ge r$）}：选取使行绝对值和达到最大值的行指标 $i\opt \in \set{1, \dots, m}$，即满足 $\sum_{j=1}^n \abs{A_{i\opt j}} = r$。构造测试向量 $x\opt \in \Rn$，令其各分量为
+  \[
+    x_j\opt = \begin{cases}
+      1, & \text{若 } A_{i\opt j} \ge 0, \\
+      -1, & \text{若 } A_{i\opt j} < 0,
+    \end{cases}
+    \qquad j = 1, \dots, n.
+  \]
+  显然 $\norm{x\opt}_\infty = 1$（故 $x\opt \neq 0$），且 $A_{i\opt j} x_j\opt = \abs{A_{i\opt j}}$，于是
+  \[
+    \norm{Ax\opt}_\infty \ge \abs{(Ax\opt)_{i\opt}}
+    = \abs{\sum_{j=1}^n A_{i\opt j} x_j\opt}
+    = \sum_{j=1}^n \abs{A_{i\opt j}} = r.
+  \]
+  从而 $\norm{A}_\infty \ge \frac{\norm{Ax\opt}_\infty}{\norm{x\opt}_\infty} \ge r$。结合两步即证 $\norm{A}_\infty = \max_{1 \le i \le m} \sum_{j=1}^n \abs{A_{ij}}$。
+
+  \item 设矩阵诱导范数 $\norm{M} = \sup_{y \neq 0} \frac{\norm{My}}{\norm{y}}$（其中向量范数与矩阵维数相容）。首先注意，对任意矩阵 $M$ 和任意维数相容的向量 $y$，恒有
+  \[
+    \norm{My} \le \norm{M}\norm{y}
+  \]
+  （当 $y \neq 0$ 时直接由上确界定义得出；当 $y = 0$ 时两边均为 $0$，亦成立）。
+
+  现设乘积 $AB$ 有定义，任取非零向量 $x$ 使 $Bx$ 有定义。先后对矩阵 $A$（作用于向量 $Bx$）和矩阵 $B$（作用于向量 $x$）应用上述不等式，得
+  \[
+    \norm{ABx} = \norm{A(Bx)} \le \norm{A}\norm{Bx} \le \norm{A}\norm{B}\norm{x}.
+  \]
+  两边同除以 $\norm{x} > 0$，得 $\frac{\norm{ABx}}{\norm{x}} \le \norm{A}\norm{B}$。由于该不等式对所有非零向量 $x$ 成立，取上确界即得
+  \[
+    \norm{AB} = \sup_{x \neq 0} \frac{\norm{ABx}}{\norm{x}} \le \norm{A}\norm{B}.
+  \]
+\end{enumerate}
+\end{hwsolution}
+
+% =====================================================================
+\section{数学分析基础}
+% =====================================================================
+
+在描述优化问题的可行域（约束集合）与最优值时，需要借助欧氏空间 $\Rn$ 中的基本点集拓扑与实分析概念。
+
+\subsection{内部、开集、闭集与边界}
+
+\begin{definition}[内点、内部与开集]
+\label{def:interior-open}
+设 $C \subseteq \Rn$。
+\begin{itemize}
+  \item 若存在半径 $\epsilon > 0$ 使得以 $x$ 为中心的小球完全包含于 $C$，即
+  \[
+    \set{y \in \Rn \given \norm{y - x}_2 \le \epsilon} \subseteq C,
+  \]
+  则称点 $x \in C$ 是集合 $C$ 的一个\textbf{内点（interior point）}。
+  \item $C$ 的所有内点构成的集合称为 $C$ 的\textbf{内部（interior）}，记作 $\intr C$。
+  \item 若 $\intr C = C$（即 $C$ 中每一点都是内点），则称 $C$ 是\textbf{开集（open set）}。
+\end{itemize}
+\end{definition}
+
+\begin{intuition}[思考：内点定义中必须使用 $\ell_2$ 范数吗？（Which norm?）]
+不必！由定理~\ref{thm:norm-equiv}（有限维空间上所有范数彼此等价），对 $\Rn$ 上任意范数 $\norm{\cdot}$，均存在常数 $\alpha, \beta > 0$ 使 $\alpha \norm{z}_2 \le \norm{z} \le \beta \norm{z}_2$。这意味着任何 $\ell_2$ 球内部都包含一个足够小的 $\norm{\cdot}$-球，反之亦然。因此，在 $\Rn$ 中，内点、内部、开集、闭集、闭包、边界以及函数连续性等拓扑概念\textbf{完全不依赖于所选取的具体范数}。
+\end{intuition}
+
+\begin{definition}[闭集、闭包与边界]
+\label{def:closed-closure-bd}
+设 $C \subseteq \Rn$，记其补集为 $\Rn \setminus C = \set{x \in \Rn \given x \notin C}$。
+\begin{itemize}
+  \item 若补集 $\Rn \setminus C$ 是开集，则称 $C$ 是\textbf{闭集（closed set）}。
+  \item 集合 $C$ 的\textbf{闭包（closure）}定义为补集内部的补集：
+  \[
+    \cl C = \Rn \setminus \intr(\Rn \setminus C).
+  \]
+  等价地，$\cl C$ 是包含 $C$ 的最小闭集（也是 $C$ 中所有收敛点列极限点的集合）。
+  \item 集合 $C$ 的\textbf{边界（boundary）}定义为闭包与内部之差：
+  \[
+    \bd C = \cl C \setminus \intr C.
+  \]
+\end{itemize}
+\end{definition}
+
+由定义~\ref{def:interior-open} 与~\ref{def:closed-closure-bd} 立即得到直观的几何判别准则（参见图~\ref{fig:topology}）：
+\begin{itemize}
+  \item $C$ 是闭集 $\iff$ $C$ 包含其全部边界点（$\bd C \subseteq C$，即 $C = \cl C$）；
+  \item $C$ 是开集 $\iff$ $C$ 不包含任何边界点（$C \cap \bd C = \emptyset$，即 $C = \intr C$）。
+\end{itemize}
+注意：既非开集也非闭集的集合非常常见（例如半开半闭区间 $[0, 1)$），而空集 $\emptyset$ 与全空间 $\Rn$ 则是既开又闭的集合。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.05, font=\small\sffamily]
+  % 绘制平滑不规则区域 C
+  \path[fill=NavyLight!80]
+    plot[smooth cycle, tension=0.75] coordinates {(-2.3,-0.6) (-1.8,1.1) (0.2,1.45) (2.1,0.9) (2.3,-0.7) (0.6,-1.35) (-1.2,-1.25)};
+
+  % 边界线（实线表示闭集边界，加粗突出 bd C）
+  \draw[very thick, color=Navy]
+    plot[smooth cycle, tension=0.75] coordinates {(-2.3,-0.6) (-1.8,1.1) (0.2,1.45) (2.1,0.9) (2.3,-0.7) (0.6,-1.35) (-1.2,-1.25)};
+
+  % 内部点 x 及其 epsilon-球
+  \coordinate (X) at (-0.45, 0.12);
+  \filldraw[fill=TealLight!90, draw=Teal, thick, dashed] (X) circle (0.68);
+  \node[point style, fill=Teal] at (X) {};
+  \node[below left, font=\scriptsize\bfseries, color=Teal!90!black] at (X) {$x \in \intr C$};
+  \draw[<->, color=Teal!90!black, thin] (X) -- ($(X)+(30:0.68)$)
+    node[midway, above left, font=\scriptsize] {$\epsilon$};
+
+  % 边界点 w 及其小球（同时交 C 和 R^n \ C）
+  \coordinate (W) at (2.10, 0.90);
+  \draw[draw=Crimson, thick, dashed] (W) circle (0.52);
+  \node[point accent] at (W) {};
+  \node[above right, font=\scriptsize\bfseries, color=Crimson] at ($(W)+(0.42,0.18)$) {$w \in \bd C$};
+  \draw[->, color=Crimson, thin] ($(W)+(0.44,0.20)$) -- ($(W)+(0.08,0.04)$);
+
+  % 外部点 v 及其小球
+  \coordinate (V) at (-3.35, 0.72);
+  \draw[draw=Slate, thick, dashed] (V) circle (0.45);
+  \node[circle, fill=Slate, inner sep=1.8pt] at (V) {};
+  \node[below, font=\scriptsize, color=Slate] at ($(V)+(0,-0.52)$) {$v \in \intr(\R^2 \setminus C)$};
+
+  % 标注区域与边界
+  \node[color=Navy, font=\normalsize\bfseries] at (0.85, -0.55) {$\intr C$};
+  \node[below right, color=Navy, font=\small\bfseries] at (2.25, -0.68) {$\bd C = \cl C \setminus \intr C$};
+\end{tikzpicture}
+\caption{欧氏空间中集合 $C$ 的内部 $\intr C$、边界 $\bd C$ 与外部：内点 $x$ 存在完全落于 $C$ 内的 $\epsilon$-球；边界点 $w$ 的任意邻域球均同时与 $C$ 及其补集相交。}
+\label{fig:topology}
+\end{figure}
+
+\subsection{上确界与下确界}
+
+对于实数集 $C \subseteq \R$，并非所有有界集都有最大值或最小值，因此在优化理论中通常使用更为一般且总是有定义的上确界与下确界：
+\begin{itemize}
+  \item \textbf{上确界（supremum / least upper bound）}：集合 $C \subseteq \R$ 的最小上界记为 $\sup C$。若 $C$ 有上界且非空，则 $\sup C \in \R$ 唯一存在。注意 $\sup C$ 既可以属于 $C$（如 $C = [0, 1]$ 时 $\sup C = 1 \in C$，此时亦为最大值 $\max C$），也可以不属于 $C$（如 $C = (0, 1)$ 时 $\sup C = 1 \notin C$，此时最大值不存在）。
+  \item \textbf{下确界（infimum / greatest lower bound）}：集合 $C \subseteq \R$ 的最大下界记为 $\inf C$，与上确界满足对称关系
+  \[
+    \inf C = -\sup(-C).
+  \]
+\end{itemize}
+按照扩展实数轴 $[-\infty, +\infty]$ 的标准约定：若 $C$ 无上界则 $\sup C = +\infty$，若无下界则 $\inf C = -\infty$；对空集规定 $\sup \emptyset = -\infty$，$\inf \emptyset = +\infty$。
+
+% =====================================================================
+\section{函数的基本性质}
+% =====================================================================
+
+\subsection{记号与定义域}
+
+在凸优化教材中，记号
+\[
+  f : A \to B
+\]
+并不强制要求函数 $f$ 在整个集合 $A$ 上都有定义，而是表示 $f$ 将 $A$ 的某个子集——即其\textbf{定义域（domain）} $\dom f \subseteq A$——映射到 $B$。例如，在对称矩阵空间 $\Sn$ 上定义对数行列式函数 $f : \Sn \to \R$，
+\[
+  f(X) = \log \det X,
+\]
+其有效定义域为对称正定矩阵集合 $\dom f = \Snpp \subset \Sn$。这一约定让我们无需反复声明子集范围，同时能清晰区分函数所在的环境空间 $A$ 与其真实定义域 $\dom f$。
+
+\subsection{连续性与闭函数}
+
+\begin{definition}[连续函数（Continuous Function）]
+\label{def:continuity}
+函数 $f : \Rn \to \Rm$ 在点 $x \in \dom f$ 处称为\textbf{连续（continuous）}的，如果对任意 $\epsilon > 0$，都存在 $\delta > 0$，使得对所有 $y \in \dom f$，只要 $\norm{y - x}_2 \le \delta$，就有
+\[
+  \norm{f(y) - f(x)}_2 \le \epsilon.
+\]
+若 $f$ 在 $\dom f$ 中的每一点处都连续，则称 $f$ 是连续函数。
+\end{definition}
+
+在最优化理论中，为了保证极小值的存在性（Weierstrass 极值定理的推广）与对偶理论的严谨性，还需要一个比连续性更灵活的概念——\textbf{闭函数}。
+
+\begin{definition}[闭函数（Closed Function）]
+\label{def:closed-func}
+实值函数 $f : \Rn \to \R$ 称为\textbf{闭函数（closed function）}，如果对任意 $\alpha \in \R$，其\textbf{下水平集（sublevel set）}
+\[
+  \set{x \in \dom f \given f(x) \le \alpha}
+\]
+均为 $\Rn$ 中的闭集。这等价于 $f$ 的\textbf{上境图（epigraph）}
+\[
+  \epi f = \set{(x, t) \in \R^{n+1} \given x \in \dom f,\; f(x) \le t}
+\]
+是 $\R^{n+1}$ 中的闭集。
+\end{definition}
+
+\begin{intuition}[连续性与闭函数的辨析]
+若 $f$ 连续且 $\dom f$ 是闭集，则 $f$ 必为闭函数。但当 $\dom f$ 为开集时，连续函数未必是闭函数：例如 $f(x) = x$ 定义在开区间 $\dom f = (0, 1)$ 上是连续的，但其下水平集 $\set{x \in (0, 1) \given x \le 0.5} = (0, 0.5]$ 不是闭集，故非闭函数；相反，若连续函数在 $\dom f$ 的所有边界点处均趋于 $+\infty$（例如 $f(x) = -\log x$，$\dom f = (0, +\infty)$，或 $f(X) = -\log\det X$，$\dom f = \Snpp$），则其任意下水平集都远离边界因而是闭集，故它们都是闭函数。
+\end{intuition}
+
+% =====================================================================
+\section{导数与微积分}
+% =====================================================================
+
+\subsection{导数（Jacobian 矩阵）、梯度与一阶近似}
+
+\begin{definition}[可微性、Jacobian 矩阵与一阶近似]
+\label{def:derivative}
+设函数 $f : \Rn \to \Rm$ 且 $x \in \intr \dom f$。若存在矩阵 $Df(x) \in \Rmn$ 满足
+\[
+  \lim_{\substack{z \in \dom f,\; z \neq x \\ z \to x}}
+  \frac{\norm{f(z) - f(x) - Df(x)(z - x)}_2}{\norm{z - x}_2} = 0,
+\]
+则称 $f$ 在点 $x$ 处\textbf{可微（differentiable）}，并称矩阵 $Df(x)$ 为 $f$ 在 $x$ 处的\textbf{导数（derivative）}或 \textbf{Jacobian 矩阵}。其 $(i, j)$ 分量等于第 $i$ 个分量函数关于第 $j$ 个自变量的偏导数：
+\[
+  Df(x)_{ij} = \frac{\partial f_i(x)}{\partial x_j}, \qquad i = 1, \dots, m,\quad j = 1, \dots, n.
+\]
+若 $\dom f$ 为开集且 $f$ 在 $\dom f$ 中每一点均可微，则称 $f$ 是可微函数。关于 $z$ 的仿射函数
+\[
+  \hat{f}_1(z) = f(x) + Df(x)(z - x)
+\]
+称为 $f$ 在点 $x$ 处（或附近）的\textbf{一阶近似（first-order approximation）}。
+\end{definition}
+
+当 $f : \Rn \to \R$ 为实值（标量）函数时，其导数 $Df(x)$ 是一个 $1 \times n$ 行向量。为便于后续矩阵向量运算，定义其转置为\textbf{梯度（gradient）}：
+\[
+  \nabla f(x) = Df(x)\T \in \Rn,
+  \qquad
+  \nabla f(x)_i = \frac{\partial f(x)}{\partial x_i}, \quad i = 1, \dots, n.
+\]
+梯度是一个 $n$ 维列向量，此时 $f$ 在 $x \in \intr \dom f$ 处的一阶近似写为
+\begin{equation}
+\label{eq:first-order-approx}
+  f(z) \approx f(x) + \nabla f(x)\T (z - x).
+\end{equation}
+更一般地，在配备内积 $\ip{\cdot}{\cdot}$ 的矩阵空间（如 $\Rmn$ 或 $\Sn$）上，实值函数 $f$ 的梯度 $\nabla f(X)$ 是与 $X$ 同维度的矩阵，满足一阶近似关系
+\[
+  f(Z) \approx f(X) + \ip{\nabla f(X)}{Z - X}.
+\]
+这一「由一阶展开读取梯度」的方法是矩阵求导最简洁可靠的武器。
+
+\begin{example}[二次函数与对数行列式函数的一阶梯度]
+\label{ex:grad-basic}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{二次函数}：设 $f(x) = \frac{1}{2} x\T P x + q\T x + r$，其中 $P \in \Sn$，$q \in \Rn$，$r \in \R$。取扰动 $\Delta x = z - x$，展开得
+  \[
+    f(x + \Delta x) = \frac{1}{2}(x + \Delta x)\T P (x + \Delta x) + q\T (x + \Delta x) + r
+    = f(x) + (Px + q)\T \Delta x + \frac{1}{2}\Delta x\T P \Delta x.
+  \]
+  比较一阶线性项系数（利用 $P\T = P$），立即读出梯度：
+  \[
+    \nabla f(x) = Px + q.
+  \]
+  \item \textbf{对数行列式函数}：设 $f(X) = \log \det X$，$\dom f = \Snpp$。令 $Z = X + \Delta X \in \Snpp$（$\Delta X \in \Sn$ 充分小），利用 $\det(AB) = \det A \det B$ 提出 $X$：
+  \begin{align*}
+    \log \det(X + \Delta X)
+    &= \log \det\!\left(X^{1/2}\bigl(I + X^{-1/2} \Delta X X^{-1/2}\bigr) X^{1/2}\right) \\
+    &= \log \det X + \log \det\!\left(I + X^{-1/2} \Delta X X^{-1/2}\right).
+  \end{align*}
+  记对称矩阵 $M = X^{-1/2} \Delta X X^{-1/2} \in \Sn$，设其特征值为 $\mu_1, \dots, \mu_n$（当 $\Delta X$ 充分小时 $\abs{\mu_i} \ll 1$）。由标量泰勒展开 $\log(1 + \mu_i) = \mu_i - \frac{1}{2}\mu_i^2 + O(\mu_i^3)$，有
+  \begin{align}
+    \log \det(I + M)
+    &= \sum_{i=1}^n \log(1 + \mu_i)
+    = \sum_{i=1}^n \mu_i - \frac{1}{2}\sum_{i=1}^n \mu_i^2 + o(\norm{M}_F^2) \nonumber \\
+    &= \tr(M) - \frac{1}{2}\tr(M^2) + o(\norm{\Delta X}_F^2). \label{eq:logdet-taylor}
+  \end{align}
+  利用迹的循环不变性 $\tr(AB) = \tr(BA)$，一阶项化为
+  \[
+    \tr(M) = \tr(X^{-1/2} \Delta X X^{-1/2}) = \tr(X^{-1} \Delta X) = \ip{X^{-1}}{Z - X}.
+  \]
+  因此一阶近似为 $f(Z) \approx f(X) + \tr\bigl(X^{-1}(Z - X)\bigr)$，从中直接读出梯度（在 $\Sn$ 内积意义下）：
+  \[
+    \nabla f(X) = X^{-1}.
+  \]
+\end{enumerate}
+\end{example}
+
+\subsection{链式法则与仿射复合求导}
+
+\begin{theorem}[一阶链式法则（Chain Rule）]
+\label{thm:chain-rule-1}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{一般向量复合}：设 $f : \Rn \to \Rm$ 在 $x \in \intr\dom f$ 处可微，$g : \Rm \to \R^p$ 在 $f(x) \in \intr\dom g$ 处可微。定义复合函数 $h(z) = g(f(z))$，则 $h$ 在 $x$ 处可微，其导数（Jacobian 矩阵）为
+  \[
+    Dh(x) = Dg\bigl(f(x)\bigr)\, Df(x).
+  \]
+  \item \textbf{标量外层函数}：若 $f : \Rn \to \R$，$g : \R \to \R$，且 $h(x) = g(f(x))$，则
+  \[
+    \nabla h(x) = g'\bigl(f(x)\bigr)\, \nabla f(x).
+  \]
+  \item \textbf{仿射复合（Composition with affine function）}：设 $f : \Rm \to \R$，$A \in \Rmn$，$b \in \Rm$，令 $g(x) = f(Ax + b)$，则
+  \[
+    \nabla g(x) = A\T \nabla f(Ax + b).
+  \]
+  特别地，若将函数 $f : \Rn \to \R$ 限制在一条直线 $x + tv$（$x, v \in \Rn$，$t \in \R$）上，令 $g(t) = f(x + tv)$，则
+  \[
+    g'(t) = v\T \nabla f(x + tv).
+  \]
+\end{enumerate}
+\end{theorem}
+
+下面通过两个在凸优化（特别是内点法与逻辑回归）中反复出现的重要例题，展示如何综合运用链式法则与仿射复合快速计算梯度。
+
+\begin{example}[Log-Sum-Exp 仿射复合函数的一阶梯度]
+\label{ex:lse-grad}
+考虑函数 $f : \Rn \to \R$：
+\[
+  f(x) = \log \sum_{i=1}^m \exp(a_i\T x + b_i),
+\]
+其中 $a_1, \dots, a_m \in \Rn$，$b_1, \dots, b_m \in \R$。令矩阵 $A \in \Rmn$ 的第 $i$ 行为 $a_i\T$，向量 $b = (b_1, \dots, b_m)\T \in \Rm$，并定义标准对数指数和（log-sum-exp）函数 $g : \Rm \to \R$：
+\[
+  g(y) = \log \sum_{i=1}^m \exp(y_i).
+\]
+则 $f(x) = g(Ax + b)$。先求 $g(y)$ 的梯度：对第 $k$ 个分量求偏导，由标量链式法则得
+\[
+  \frac{\partial g(y)}{\partial y_k} = \frac{\exp(y_k)}{\sum_{i=1}^m \exp(y_i)},
+  \qquad\text{即}\qquad
+  \nabla g(y) = \frac{1}{\sum_{i=1}^m \exp(y_i)}
+  \begin{bmatrix} \exp(y_1) \\ \vdots \\ \exp(y_m) \end{bmatrix}.
+\]
+再利用仿射复合公式 $\nabla f(x) = A\T \nabla g(Ax + b)$，记向量 $z \in \Rm$ 的第 $i$ 个分量为 $z_i = \exp(a_i\T x + b_i)$（$i = 1, \dots, m$），并记全 $1$ 向量为 $\mathbf{1} = (1, \dots, 1)\T \in \Rm$，则 $\sum_{i=1}^m z_i = \mathbf{1}\T z$，于是
+\[
+  \nabla f(x) = A\T \nabla g(Ax + b) = \frac{1}{\mathbf{1}\T z} A\T z.
+\]
+\end{example}
+
+\begin{example}[线性矩阵不等式对数障碍函数的梯度]
+\label{ex:lmi-logdet-grad}
+设 $F_0, F_1, \dots, F_n \in \Smat^p$，考虑函数 $f : \Rn \to \R$：
+\[
+  f(x) = \log \det(F_0 + x_1 F_1 + \dots + x_n F_n),
+\]
+其定义域为 $\dom f = \set{x \in \Rn \given F(x) \succ 0}$，这里简记 $F(x) = F_0 + \sum_{j=1}^n x_j F_j$。
+
+可将 $f$ 看作 $g(X) = \log \det X$ 与矩阵值仿射映射 $x \in \Rn \mapsto F(x) \in \Smat^p$ 的复合：$f(x) = g(F(x))$。为求第 $i$ 个偏导数 $\frac{\partial f(x)}{\partial x_i}$，利用沿坐标方向 $e_i$ 限制的标量函数技巧：令 $\phi(t) = f(x + t e_i) = g(F(x) + t F_i)$。由例~\ref{ex:grad-basic} 中 $g$ 的一阶近似以及 $\Sn$ 上的标准内积，有
+\[
+  \phi(t) = g(F + t F_i) = g(F) + t \ip{\nabla g(F)}{F_i} + o(t)
+  = g(F) + t \tr(F_i \nabla \log \det(F)) + o(t).
+\]
+由此立得
+\[
+  \frac{\partial f(x)}{\partial x_i} = \phi'(0) = \tr\bigl(F_i \nabla \log\det(F)\bigr) = \tr(F^{-1} F_i), \qquad i = 1, \dots, n.
+\]
+（其中使用了 $\nabla \log\det(F) = F^{-1}$ 以及迹的交换性质 $\tr(F_i F^{-1}) = \tr(F^{-1} F_i)$。）因此 $f(x)$ 的梯度为
+\[
+  \nabla f(x) = \begin{bmatrix}
+    \tr(F(x)^{-1} F_1) \\
+    \vdots \\
+    \tr(F(x)^{-1} F_n)
+  \end{bmatrix}.
+\]
+\end{example}
+
+\subsection{二阶导数（Hessian 矩阵）与二阶近似}
+
+\begin{definition}[Hessian 矩阵与二阶近似]
+\label{def:hessian}
+设实值函数 $f : \Rn \to \R$ 在 $x \in \intr\dom f$ 处二阶可微，其\textbf{二阶导数}或 \textbf{Hessian 矩阵}记作 $\nabla^2 f(x) \in \Sn$，其 $(i, j)$ 分量定义为
+\[
+  \nabla^2 f(x)_{ij} = \frac{\partial^2 f(x)}{\partial x_i \partial x_j}, \qquad i, j = 1, \dots, n.
+\]
+函数 $f$ 在点 $x$ 处的\textbf{二阶近似（second-order approximation）}定义为如下二次函数：
+\begin{equation}
+\label{eq:second-order-approx}
+  \hat{f}_2(z) = f(x) + \nabla f(x)\T (z - x) + \frac{1}{2}(z - x)\T \nabla^2 f(x) (z - x).
+\end{equation}
+\end{definition}
+
+图~\ref{fig:taylor-approx} 直观对比了一阶仿射近似与二阶二次近似对光滑函数的局部逼近效果：一阶近似用切线（切超平面）刻画函数在 $x$ 处的斜率信息，而二阶近似进一步融入了 Hessian 矩阵所描述的局部曲率（弯曲程度），在 $x$ 邻域内与原函数贴合得紧密得多。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[
+    width=8.6cm, height=5.2cm,
+    axis lines=middle,
+    xmin=-1.5, xmax=2.7,
+    ymin=-0.1, ymax=4.1,
+    xtick={0.5},
+    xticklabels={$x$},
+    ytick=\empty,
+    xlabel={$z$},
+    ylabel={$y$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west, font=\small},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south, font=\small},
+    legend style={at={(0.03,0.96)}, anchor=north west, font=\scriptsize\sffamily, fill=white, fill opacity=0.9, draw=RuleGray},
+    clip=true
+  ]
+    % 原函数 f(z) = exp(0.55*(z - 0.5)) + 0.4
+    \addplot[curve primary, domain=-1.4:2.65, samples=100]
+      {exp(0.55*(x - 0.5)) + 0.4};
+    \addlegendentry{原函数 $f(z)$}
+
+    % 二阶近似 f_2(z) = 1.4 + 0.55*(z-0.5) + 0.15125*(z-0.5)^2
+    \addplot[curve secondary, dashed, domain=-1.4:2.65, samples=100]
+      {1.4 + 0.55*(x - 0.5) + 0.15125*(x - 0.5)^2};
+    \addlegendentry{二阶近似 $\hat{f}_2(z)$}
+
+    % 一阶近似 f_1(z) = 1.4 + 0.55*(z-0.5)
+    \addplot[curve accent, dotted, very thick, domain=-1.4:2.65, samples=60]
+      {1.4 + 0.55*(x - 0.5)};
+    \addlegendentry{一阶近似 $\hat{f}_1(z)$}
+
+    % 切点 (0.5, 1.4)
+    \draw[dashed, color=Slate!60] (axis cs:0.5, 0) -- (axis cs:0.5, 1.4);
+    \node[point accent] at (axis cs:0.5, 1.4) {};
+    \node[below right, font=\scriptsize\sffamily, color=Crimson] at (axis cs:0.54, 1.38) {$(x, f(x))$};
+  \end{axis}
+\end{tikzpicture}
+\caption{光滑函数 $f(z)$ 在点 $x$ 处的一阶仿射近似 $\hat{f}_1(z) = f(x) + \nabla f(x)\T(z-x)$ 与二阶二次近似 $\hat{f}_2(z) = \hat{f}_1(z) + \frac{1}{2}(z-x)\T\nabla^2 f(x)(z-x)$ 对比。}
+\label{fig:taylor-approx}
+\end{figure}
+
+回顾例~\ref{ex:grad-basic} 中的两个经典函数，立即得到它们的二阶导数与二阶近似：
+\begin{itemize}
+  \item \textbf{二次函数} $f(x) = \frac{1}{2} x\T P x + q\T x + r$（$P \in \Sn$）：$\nabla^2 f(x) = P$（二阶近似即精确等于原函数本身）。
+  \item \textbf{对数行列式函数} $f(X) = \log\det X$（$\dom f = \Snpp$）：在式~\eqref{eq:logdet-taylor} 中，二阶项为
+  \[
+    -\frac{1}{2}\tr(M^2)
+    = -\frac{1}{2}\tr\bigl(X^{-1/2}\Delta X X^{-1/2} X^{-1/2}\Delta X X^{-1/2}\bigr)
+    = -\frac{1}{2}\tr\bigl(X^{-1}(Z - X) X^{-1}(Z - X)\bigr).
+  \]
+  因此，$f(X) = \log\det X$ 在 $X$ 处的二阶近似为
+  \[
+    f(Z) \approx f(X) + \tr\bigl(X^{-1}(Z - X)\bigr)
+    - \frac{1}{2}\tr\bigl(X^{-1}(Z - X) X^{-1}(Z - X)\bigr).
+  \]
+  由于 $M = X^{-1/2}(Z - X)X^{-1/2}$ 对称，有 $\tr(M^2) = \norm{M}_F^2 \ge 0$，可见二阶项恒非正——这预示着 $\log\det X$ 在 $\Snpp$ 上是一个凹函数！
+\end{itemize}
+
+\begin{theorem}[二阶链式法则]
+\label{thm:chain-rule-2}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{标量外层复合}：设 $f : \Rn \to \R$，$g : \R \to \R$ 均二阶可微，令 $h(x) = g(f(x))$，则
+  \[
+    \nabla^2 h(x) = g'\bigl(f(x)\bigr)\nabla^2 f(x) + g''\bigl(f(x)\bigr)\nabla f(x)\nabla f(x)\T.
+  \]
+  \item \textbf{仿射复合}：设 $g(x) = f(Ax + b)$，则
+  \[
+    \nabla^2 g(x) = A\T \nabla^2 f(Ax + b) A.
+  \]
+  \item \textbf{沿直线限制}：设 $g(t) = f(x + tv)$（$x, v \in \Rn$），则
+  \[
+    g'(t) = v\T \nabla f(x + tv), \qquad g''(t) = v\T \nabla^2 f(x + tv) v.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{example}[Log-Sum-Exp 仿射复合函数的 Hessian 矩阵]
+\label{ex:lse-hessian}
+继续考虑例~\ref{ex:lse-grad} 中的函数 $f(x) = \log\sum_{i=1}^m \exp(a_i\T x + b_i) = g(Ax + b)$，其中 $g(y) = \log\sum_{i=1}^m \exp(y_i)$。
+
+令 $s(y) = \sum_{i=1}^m \exp(y_i)$，则 $g(y) = \log s(y)$。直接对 $g(y)$ 的梯度 $\nabla g(y)_i = \exp(y_i) / s(y)$ 求偏导（或将二阶链式法则定理~\ref{thm:chain-rule-2}(1) 应用于 $h(y) = \log(s(y))$，其中 $\log'(s) = 1/s$、$\log''(s) = -1/s^2$，且 $\nabla s(y) = (\exp(y_1), \dots, \exp(y_m))\T$、$\nabla^2 s(y) = \diag(\nabla s(y))$）：
+\[
+  \nabla^2 g(y) = \frac{1}{s(y)}\diag\bigl(\nabla s(y)\bigr) - \frac{1}{s(y)^2}\nabla s(y)\nabla s(y)\T
+  = \diag\bigl(\nabla g(y)\bigr) - \nabla g(y)\nabla g(y)\T.
+\]
+代入 $y = Ax + b$ 并记 $z_i = \exp(a_i\T x + b_i)$（$i = 1, \dots, m$），则 $\nabla g(Ax + b) = \frac{1}{\mathbf{1}\T z} z$。由仿射复合二阶公式 $\nabla^2 f(x) = A\T \nabla^2 g(Ax + b) A$，立得
+\begin{equation}
+\label{eq:lse-hessian-mat}
+  \nabla^2 f(x) = A\T \left(\frac{1}{\mathbf{1}\T z}\diag(z) - \frac{1}{(\mathbf{1}\T z)^2} z z\T\right) A.
+\end{equation}
+\end{example}
+
+% --- 集成 2026 HW1 Problem 2 ---
+\begin{hwproblem}[2026 HW1 Problem 2 — Log-Sum-Exp 函数的导数与 Hessian]
+\label{hw:hw1-p2}
+设 $a_1, \dots, a_m \in \Rn$，$b_1, \dots, b_m \in \R$，并定义
+\[
+  f(x) = \log\!\left(\sum_{i=1}^m \exp(a_i\T x + b_i)\right).
+\]
+记
+\[
+  p_i(x) = \frac{\exp(a_i\T x + b_i)}{\sum_{j=1}^m \exp(a_j\T x + b_j)},
+  \qquad
+  \bar{a}(x) = \sum_{i=1}^m p_i(x) a_i.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 用 $p_i(x)$ 与 $a_i$ 表示梯度 $\nabla f(x)$。
+  \item 证明 Hessian 矩阵具有如下加权协方差形式：
+  \[
+    \nabla^2 f(x) = \sum_{i=1}^m p_i(x)\bigl(a_i - \bar{a}(x)\bigr)\bigl(a_i - \bar{a}(x)\bigr)\T.
+  \]
+  \item 直接利用第 (b) 问的表达式证明 $\nabla^2 f(x) \succeq 0$，并刻画所有满足 $v\T \nabla^2 f(x) v = 0$ 的方向 $v \in \Rn$。
+\end{enumerate}
+\end{hwproblem}
+
+\begin{hwsolution}
+\textbf{解题思路}：本题从概率统计的「加权均值与加权协方差」视角重新诠释了例~\ref{ex:lse-grad} 与例~\ref{ex:lse-hessian} 的矩阵结果。注意到 $p_i(x) > 0$ 且 $\sum_{i=1}^m p_i(x) = 1$ 构成离散概率分布（softmax 分布），据此求导并配方即可得到极其简洁的协方差表示，进而一眼看出半正定性与零空间结构。
+
+\begin{enumerate}[label=(\alph*)]
+  \item 令 $S(x) = \sum_{j=1}^m \exp(a_j\T x + b_j) > 0$，则 $f(x) = \log S(x)$。由链式法则，
+  \[
+    \nabla S(x) = \sum_{i=1}^m \exp(a_i\T x + b_i) a_i,
+  \]
+  因此
+  \[
+    \nabla f(x) = \frac{\nabla S(x)}{S(x)}
+    = \sum_{i=1}^m \frac{\exp(a_i\T x + b_i)}{\sum_{j=1}^m \exp(a_j\T x + b_j)} a_i
+    = \sum_{i=1}^m p_i(x) a_i = \bar{a}(x).
+  \]
+
+  \item 先求单个权重函数 $p_i(x) = \exp(a_i\T x + b_i) / S(x)$ 的梯度。由商的求导法则（或对 $\log p_i(x) = a_i\T x + b_i - f(x)$ 两边求梯度得 $\frac{\nabla p_i(x)}{p_i(x)} = a_i - \nabla f(x)$），立刻得到
+  \[
+    \nabla p_i(x) = p_i(x)\bigl(a_i - \bar{a}(x)\bigr).
+  \]
+  现对 $\nabla f(x) = \sum_{i=1}^m p_i(x) a_i$ 再次求导（每项的 Jacobian 矩阵为 $a_i (\nabla p_i(x))\T$），并简记 $p_i = p_i(x)$、$\bar{a} = \bar{a}(x)$，可得
+  \[
+    \nabla^2 f(x) = \sum_{i=1}^m a_i \bigl(\nabla p_i(x)\bigr)\T
+    = \sum_{i=1}^m p_i a_i (a_i - \bar{a})\T
+    = \sum_{i=1}^m p_i a_i a_i\T - \left(\sum_{i=1}^m p_i a_i\right)\bar{a}\T
+    = \sum_{i=1}^m p_i a_i a_i\T - \bar{a}\bar{a}\T.
+  \]
+  另一方面，将目标表达式展开，利用 $\sum_{i=1}^m p_i = 1$ 及 $\sum_{i=1}^m p_i a_i = \bar{a}$：
+  \begin{align*}
+    \sum_{i=1}^m p_i (a_i - \bar{a})(a_i - \bar{a})\T
+    &= \sum_{i=1}^m p_i a_i a_i\T
+      - \left(\sum_{i=1}^m p_i a_i\right)\bar{a}\T
+      - \bar{a}\left(\sum_{i=1}^m p_i a_i\right)\T
+      + \left(\sum_{i=1}^m p_i\right)\bar{a}\bar{a}\T \\
+    &= \sum_{i=1}^m p_i a_i a_i\T - \bar{a}\bar{a}\T - \bar{a}\bar{a}\T + \bar{a}\bar{a}\T
+     = \sum_{i=1}^m p_i a_i a_i\T - \bar{a}\bar{a}\T.
+  \end{align*}
+  两者完全相等，故
+  \[
+    \nabla^2 f(x) = \sum_{i=1}^m p_i(x)\bigl(a_i - \bar{a}(x)\bigr)\bigl(a_i - \bar{a}(x)\bigr)\T.
+  \]
+  （注：该式与例~\ref{ex:lse-hessian} 中的矩阵形式~\eqref{eq:lse-hessian-mat} 逐项等价，但去除了符号相减，结构更加透明。）
+
+  \item 对任意方向 $v \in \Rn$，利用第 (b) 问表达式计算二次型：
+  \[
+    v\T \nabla^2 f(x) v
+    = \sum_{i=1}^m p_i(x)\Bigl(v\T\bigl(a_i - \bar{a}(x)\bigr)\Bigr)^2.
+  \]
+  因为对所有 $i = 1, \dots, m$ 均有 $p_i(x) > 0$ 且平方项非负，故 $v\T \nabla^2 f(x) v \ge 0$ 对任意 $v \in \Rn$ 成立，从而 $\nabla^2 f(x) \succeq 0$（这也直接说明 $f(x)$ 是 $\Rn$ 上的凸函数）。
+
+  进一步地，由于每项系数严格为正（$p_i(x) > 0$），和式为零当且仅当每一项平方均为零：
+  \begin{align*}
+    v\T \nabla^2 f(x) v = 0
+    &\iff v\T \bigl(a_i - \bar{a}(x)\bigr) = 0, \qquad \forall\, i = 1, \dots, m \\
+    &\iff v\T a_i = v\T \bar{a}(x), \qquad \forall\, i = 1, \dots, m \\
+    &\iff v\T a_1 = v\T a_2 = \dots = v\T a_m \\
+    &\iff v\T (a_i - a_j) = 0, \qquad \forall\, 1 \le i, j \le m.
+  \end{align*}
+  （验证第三与第四个等价：若 $v\T a_1 = \dots = v\T a_m = c$，则 $v\T \bar{a}(x) = \sum_i p_i(x) c = c$，故必有 $v\T a_i = v\T \bar{a}(x)$。）
+
+  因此，满足 $v\T \nabla^2 f(x) v = 0$ 的全体方向 $v$ 构成的子空间（亦即 $\Null(\nabla^2 f(x))$）与点 $x$ 无关，可精确刻画为：
+  \[
+    \set{v \in \Rn \given v\T \nabla^2 f(x) v = 0}
+    = \bigl(\spanop\set{a_i - a_j \given 1 \le i, j \le m}\bigr)^\perp
+    = \set{v \in \Rn \given Av \in \spanop\set{\mathbf{1}}}.
+  \]
+\end{enumerate}
+\end{hwsolution}
+
+\begin{intuition}[矩阵求导的实用参考手册]
+在实际研究与工程推导中，面对复杂的矩阵迹、行列式与逆矩阵求导时，除掌握链式法则与泰勒一阶展开法外，推荐查阅经典工具书 \textit{The Matrix Cookbook}（K.~B.~Petersen \& M.~S.~Pedersen）以快速核验公式。
+\end{intuition}
+
+% =====================================================================
+\section{线性代数核心工具}
+\label{sec:la}
+% =====================================================================
+
+\subsection{值域、零空间与正交补}
+
+设矩阵 $A \in \Rmn$。
+\begin{itemize}
+  \item \textbf{值域（range / 列空间）} $\Range(A)$ 是 $A$ 的所有列向量的线性组合构成的 $\Rm$ 的子空间：
+  \[
+    \Range(A) = \set{Ax \given x \in \Rn} \subseteq \Rm.
+  \]
+  \item \textbf{零空间（nullspace / kernel）} $\Null(A)$ 是所有被 $A$ 映射为零向量的向量构成的 $\Rn$ 的子空间：
+  \[
+    \Null(A) = \set{x \in \Rn \given Ax = 0} \subseteq \Rn.
+  \]
+  \item \textbf{正交补（orthogonal complement）}：若 $\mathcal{V}$ 是 $\Rn$ 的子空间，则其正交补定义为
+  \[
+    \mathcal{V}^\perp = \set{x \in \Rn \given z\T x = 0,\; \forall\, z \in \mathcal{V}}.
+  \]
+\end{itemize}
+
+线性代数基本定理指出，矩阵的零空间与转置矩阵的值域互为正交补：
+\begin{equation}
+\label{eq:fundamental-subspaces}
+  \Null(A) = \Range(A\T)^\perp,
+  \qquad
+  \Range(A) = \Null(A\T)^\perp.
+\end{equation}
+这一正交分解（$\Rn = \Null(A) \oplus \Range(A\T)$）在等式约束优化问题的可行方向分析与 KKT 条件推导中反复出现。
+
+\subsection{对称特征值分解、正定矩阵与平方根}
+
+\begin{theorem}[对称特征值分解（Symmetric Eigenvalue Decomposition）]
+\label{thm:sym-eig}
+任意实对称矩阵 $A \in \Sn$ 均可正交对角化为
+\begin{equation}
+\label{eq:sym-eig}
+  A = Q \Lambda Q\T = \sum_{i=1}^n \lambda_i q_i q_i\T,
+\end{equation}
+其中 $Q = [q_1, \dots, q_n] \in \Rnn$ 是正交矩阵（满足 $Q\T Q = Q Q\T = I$），$\Lambda = \diag(\lambda_1, \dots, \lambda_n)$ 由 $A$ 的全部实特征值组成（通常按降序排列 $\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_n$）。
+\end{theorem}
+
+借助对称特征值分解，行列式、迹以及两种核心矩阵范数均可直接由特征值表示：
+\begin{align*}
+  \det(A) &= \prod_{i=1}^n \lambda_i, &
+  \tr(A) &= \sum_{i=1}^n \lambda_i, \\
+  \norm{A}_2 &= \bigl(\lambda_{\max}(A\T A)\bigr)^{1/2} = \max_{i=1,\dots,n} \abs{\lambda_i} = \max(\lambda_1, -\lambda_n), &
+  \norm{A}_F &= \bigl(\tr(A\T A)\bigr)^{1/2} = \left(\sum_{i=1}^n \lambda_i^2\right)^{1/2}.
+\end{align*}
+
+\begin{definition}[正定矩阵与半正定矩阵]
+\label{def:pd-psd}
+设 $A \in \Sn$ 为实对称矩阵：
+\begin{itemize}
+  \item 若对所有 $x \neq 0$ 恒有 $x\T A x > 0$，则称 $A$ 是\textbf{正定（positive definite, PD）}矩阵，记作 $A \succ 0$。等价地，$A$ 的所有特征值均严格大于 $0$。全体 $n$ 阶对称正定矩阵记作 $\Snpp$。若 $-A \succ 0$，称 $A$ 为负定矩阵，记作 $A \prec 0$。
+  \item 若对所有 $x \in \Rn$ 恒有 $x\T A x \ge 0$，则称 $A$ 是\textbf{半正定（positive semidefinite, PSD）}矩阵，记作 $A \succeq 0$。等价地，$A$ 的所有特征值均非负。全体 $n$ 阶对称半正定矩阵记作 $\Snp$。若 $-A \succeq 0$，称 $A$ 为半负定矩阵，记作 $A \preceq 0$。
+\end{itemize}
+\end{definition}
+
+对于半正定矩阵 $A \in \Snp$，由于其所有特征值 $\lambda_i \ge 0$，可以定义其唯一的半正定\textbf{对称平方根（symmetric square root）}：
+\[
+  A = Q \diag(\lambda_1, \dots, \lambda_n) Q\T
+  \quad \Longrightarrow \quad
+  A^{1/2} = Q \diag\bigl(\lambda_1^{1/2}, \dots, \lambda_n^{1/2}\bigr) Q\T \in \Snp.
+\]
+直接验证可知
+\[
+  A^{1/2} \cdot A^{1/2}
+  = Q \diag\bigl(\lambda_1^{1/2}, \dots, \lambda_n^{1/2}\bigr) Q\T Q \diag\bigl(\lambda_1^{1/2}, \dots, \lambda_n^{1/2}\bigr) Q\T
+  = Q \diag(\lambda_1, \dots, \lambda_n) Q\T = A.
+\]
+当 $A \in \Snpp$ 时，$A^{1/2} \in \Snpp$ 可逆，且其逆为 $A^{-1/2} = Q \diag(\lambda_1^{-1/2}, \dots, \lambda_n^{-1/2}) Q\T$。
+
+\subsection{奇异值分解（SVD）与伪逆}
+
+对于一般的非方阵或非对称矩阵 $A \in \Rmn$，特征值分解不再适用，此时最核心的分解工具是奇异值分解。
+
+\begin{theorem}[奇异值分解（Singular Value Decomposition, SVD）]
+\label{thm:svd}
+设 $A \in \Rmn$ 且 $\rank(A) = r$，则 $A$ 可分解为（紧致 SVD 形式）：
+\begin{equation}
+\label{eq:svd}
+  A = U \Sigma V\T = \sum_{i=1}^r \sigma_i u_i v_i\T,
+\end{equation}
+其中：
+\begin{itemize}
+  \item $U = [u_1, \dots, u_r] \in \R^{m \times r}$ 列正交，满足 $U\T U = I_r$（列向量称为左奇异向量）；
+  \item $V = [v_1, \dots, v_r] \in \R^{n \times r}$ 列正交，满足 $V\T V = I_r$（列向量称为右奇异向量）；
+  \item $\Sigma = \diag(\sigma_1, \dots, \sigma_r) \in \R^{r \times r}$ 为正对角阵，其对角元称为 $A$ 的非零\textbf{奇异值（singular values）}，按降序排列满足 $\sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_r > 0$。
+\end{itemize}
+\end{theorem}
+
+由 $U\T U = I$ 与 $V\T V = I$，立刻得到两个对称半正定乘积矩阵的特征值分解：
+\[
+  A A\T = U \Sigma V\T V \Sigma U\T = U \Sigma^2 U\T,
+  \qquad
+  A\T A = V \Sigma U\T U \Sigma V\T = V \Sigma^2 V\T.
+\]
+由此看出，非零奇异值恰为 $A\T A$（或 $AA\T$）非零特征值的算术平方根，且一般矩阵 $A \in \Rmn$ 的谱范数与 Frobenius 范数可优雅地用奇异值表达：
+\[
+  \norm{A}_2 = \sigma_1,
+  \qquad
+  \norm{A}_F = \bigl(\tr(A\T A)\bigr)^{1/2} = \left(\sum_{i=1}^r \sigma_i^2\right)^{1/2}
+\]
+（若将零奇异值 $\sigma_{r+1} = \dots = \sigma_{\min(m,n)} = 0$ 补齐，亦可写作 $\bigl(\sum_{i} \sigma_i^2\bigr)^{1/2}$）。
+
+\begin{intuition}[课堂讨论：对称矩阵的特征值分解与 SVD 有何异同？]
+设 $A \in \Sn$ 具有对称特征值分解 $A = Q \Lambda Q\T = \sum_{i=1}^n \lambda_i q_i q_i\T$，那么它的 SVD 是什么？
+\begin{itemize}
+  \item 奇异值必须严格为正（$\sigma_i > 0$），而对称矩阵的特征值 $\lambda_i$ 可能为正、为负或为零。因此，$A$ 的非零奇异值是由所有非零特征值的绝对值 $\abs{\lambda_i}$ 按降序重新排列而成的。
+  \item 对任意非零特征值 $\lambda_i \neq 0$：若 $\lambda_i > 0$，则直接取左、右奇异向量 $u_i = q_i, v_i = q_i$；若 $\lambda_i < 0$，则可将负号吸收到一侧奇异向量中，取 $u_i = q_i, v_i = -q_i$（或 $u_i = -q_i, v_i = q_i$），于是 $\lambda_i q_i q_i\T = \abs{\lambda_i} u_i v_i\T$。
+  \item 综上，当且仅当 $A \in \Snp$（半正定）时，对称矩阵的特征值分解（略去零特征值后）与紧致 SVD 完全一致（$U = V$ 且 $\sigma_i = \lambda_i$）；一旦 $A$ 含有负特征值，SVD 的左右奇异向量便不再相同（相应列差一个负号）。
+\end{itemize}
+\end{intuition}
+
+借助紧致 SVD，可以为任意（哪怕不可逆或非方的）矩阵定义广义逆：
+\begin{definition}[Moore--Penrose 伪逆（Pseudo-inverse）]
+\label{def:pinv}
+设 $A \in \Rmn$ 的秩为 $r$，紧致 SVD 为 $A = U \Sigma V\T$，则 $A$ 的\textbf{伪逆（pseudo-inverse）}或 Moore--Penrose 广义逆定义为
+\[
+  A^\dagger = V \Sigma^{-1} U\T \in \R^{n \times m}.
+\]
+\end{definition}
+
+容易验证伪逆满足核心广义逆恒等式 $A A^\dagger A = U\Sigma V\T V\Sigma^{-1} U\T U\Sigma V\T = U\Sigma V\T = A$（以及 $A^\dagger A A^\dagger = A^\dagger$，$(A A^\dagger)\T = A A^\dagger$，$(A^\dagger A)\T = A^\dagger A$）。当 $A$ 可逆时 $A^\dagger = A^{-1}$；当 $A$ 列满秩时 $A^\dagger = (A\T A)^{-1} A\T$，第 1 章最小二乘闭式解~\eqref{eq:ls-closed-form} 即统一写为 $x\opt = A^\dagger b$；当 $A$ 秩亏时，$x\opt = A^\dagger b$ 给出所有最小二乘解中欧氏范数最小的那一个。
+
+\subsection{舒尔补及其在正定性刻画中的应用}
+
+在将二次约束或非线性凸约束转化为线性矩阵不等式（LMI / 半定规划）时，\textbf{舒尔补（Schur complement）}是最核心的代数桥梁。
+
+\begin{definition}[舒尔补（Schur Complement）]
+\label{def:schur}
+考虑分块实对称矩阵 $X \in \Sn$：
+\[
+  X = \begin{bmatrix} A & B \\ B\T & C \end{bmatrix},
+\]
+其中 $A \in \Smat^k$，$C \in \Smat^{n-k}$，$B \in \R^{k \times (n-k)}$。若 $\det A \neq 0$（即 $A$ 可逆），则矩阵
+\[
+  S = C - B\T A^{-1} B \in \Smat^{n-k}
+\]
+称为块 $A$ 在 $X$ 中的\textbf{舒尔补（Schur complement）}。
+\end{definition}
+
+理解舒尔补全部性质的钥匙在于如下\textbf{分块合同对角化恒等式}（高斯消元）：当 $A$ 可逆时，直接乘开可验证
+\begin{equation}
+\label{eq:schur-congruence}
+  \begin{bmatrix} I & 0 \\ -B\T A^{-1} & I \end{bmatrix}
+  \begin{bmatrix} A & B \\ B\T & C \end{bmatrix}
+  \begin{bmatrix} I & -A^{-1} B \\ 0 & I \end{bmatrix}
+  =
+  \begin{bmatrix} A & 0 \\ 0 & C - B\T A^{-1} B \end{bmatrix}
+  =
+  \begin{bmatrix} A & 0 \\ 0 & S \end{bmatrix}.
+\end{equation}
+等价地，对任意分块向量 $(u, v)$，展开二次型并关于 $u$ 配方，可得
+\[
+  \begin{bmatrix} u \\ v \end{bmatrix}\T
+  \begin{bmatrix} A & B \\ B\T & C \end{bmatrix}
+  \begin{bmatrix} u \\ v \end{bmatrix}
+  = (u + A^{-1} B v)\T A (u + A^{-1} B v) + v\T S v.
+\]
+当 $A \succ 0$ 时，固定 $v$ 对 $u$ 取极小（在 $u = -A^{-1} B v$ 处达到），立得
+\[
+  \inf_{u \in \R^k}
+  \begin{bmatrix} u \\ v \end{bmatrix}\T
+  \begin{bmatrix} A & B \\ B\T & C \end{bmatrix}
+  \begin{bmatrix} u \\ v \end{bmatrix}
+  = v\T (C - B\T A^{-1} B) v = v\T S v.
+\]
+
+由恒等式~\eqref{eq:schur-congruence}（注意左右两侧的下/上三角矩阵行列式均为 $1$ 且可逆，合同变换保持矩阵惯性指数不变），立即得到舒尔补的四大经典定理：
+
+\begin{theorem}[舒尔补的核心应用]
+\label{thm:schur-app}
+设分块对称矩阵 $X = \begin{bmatrix} A & B \\ B\T & C \end{bmatrix} \in \Sn$，当 $\det A \neq 0$ 时记 $S = C - B\T A^{-1} B$。则：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{行列式公式}：若 $\det A \neq 0$，则
+  \[
+    \det X = \det A \cdot \det S.
+  \]
+  \item \textbf{正定矩阵刻画}：
+  \[
+    X \succ 0 \quad \Longleftrightarrow \quad A \succ 0 \;\text{ 且 }\; S = C - B\T A^{-1} B \succ 0.
+  \]
+  \item \textbf{$A \succ 0$ 时的半正定刻画}：若已知 $A \succ 0$，则
+  \[
+    X \succeq 0 \quad \Longleftrightarrow \quad S = C - B\T A^{-1} B \succeq 0.
+  \]
+  \item \textbf{一般半正定矩阵刻画（广义舒尔补）}：即使 $A$ 奇异，仍有
+  \[
+    X \succeq 0 \quad \Longleftrightarrow \quad
+    A \succeq 0,\quad (I - A A^\dagger) B = 0,\quad C - B\T A^\dagger B \succeq 0.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{intuition}[广义舒尔补中 $(I - A A^\dagger) B = 0$ 的含义]
+条件 $(I - A A^\dagger) B = 0$ 等价于 $B = A A^\dagger B$，也就是要求矩阵 $B$ 的每一列都落在 $A$ 的值域 $\Range(A)$ 内（等价于 $\Null(A) \subseteq \Null(B\T)$）。为何必须有此条件？因为若存在 $u \in \Null(A)$ 使 $B\T u \neq 0$，则取 $(t u, v)$ 代入二次型得 $2t u\T B v + v\T C v$，当 $t$ 取适当大符号相反的值时二次型必趋于 $-\infty$，从而不可能半正定！这一条件在半定规划的等价转化中极为关键。
+\end{intuition}
+
+% =====================================================================
+\section{往年真题与习题精选（2023--2025）}
+% =====================================================================
+
+\begin{pastproblem}[2023/2025 HW1 Problem 1 — 对偶范数公理、$\ell_1$ 对偶范数与谱半径上界]
+\label{past:p01}
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $\norm{\cdot}$ 是 $\Rn$ 上的任意范数，其对偶范数定义为 $\norm{z}_* = \sup\{z\T x \mid \norm{x} \le 1\}$。证明 $\norm{\cdot}_*$ 满足范数的全部四条公理（非负性、正定性、齐次性、三角不等式）。
+  \item 证明 $\ell_1$ 范数 $\norm{\cdot}_1$ 的对偶范数是 $\ell_\infty$ 范数 $\norm{\cdot}_\infty$。
+  \item 设方阵 $A \in \Rnn$ 的谱半径定义为 $\rho(A) = \max_{1 \le i \le n} \abs{\lambda_i(A)}$，其中 $\lambda_1(A), \dots, \lambda_n(A) \in \mathbb{C}$ 为 $A$ 的全部特征值。证明：
+  \[
+    \rho(A) \le \norm{A}_2.
+  \]
+\end{enumerate}
+\end{pastproblem}
+
+\begin{pastsolution}
+\textbf{解题思路：}第~(a)~问先由有限维范数等价性说明 $\norm{z}_* < \infty$ 良定义，再逐条检验定义~\ref{def:norm} 的四条公理（验证齐次性时需注意 $t < 0$ 利用单位球对称性）；第~(b)~问采用「上界放缩 + 极端基向量取等」标准两步法；第~(c)~问特别要注意实非对称矩阵 $A$ 可能具有\textbf{复特征值与复特征向量}，需将复特征向量拆为实部与虚部 $v = a + \mathrm{i} b$，从而在 $\mathbb{C}^n$ 上直接借助实谱范数 $\norm{A}_2$ 完成放缩。
+
+\begin{enumerate}[label=(\alph*)]
+  \item 首先说明对任意 $z \in \Rn$ 均有 $\norm{z}_* < \infty$。由有限维空间上任意两个范数等价，存在常数 $c > 0$ 使 $\norm{x}_2 \le c \norm{x}$ 对所有 $x \in \Rn$ 成立。于是对任意满足 $\norm{x} \le 1$ 的 $x$，由 Cauchy--Schwarz 不等式有
+  \[
+    z\T x \le \norm{z}_2 \norm{x}_2 \le c \norm{z}_2 \norm{x} \le c \norm{z}_2 < \infty,
+  \]
+  因此上确界有限，$\norm{\cdot}_* : \Rn \to \R$ 良定义。下面逐条验证范数公理：
+  \begin{enumerate}[label=(\arabic*)]
+    \item \textbf{非负性}：由于 $\norm{0} = 0 \le 1$，取 $x = 0$ 即得 $\norm{z}_* \ge z\T 0 = 0$。
+    \item \textbf{正定性}：若 $z = 0$，则对一切 $x$ 有 $z\T x = 0$，故 $\norm{0}_* = 0$。反之，若 $z \neq 0$，则由 $\norm{\cdot}$ 的正定性知 $\norm{z} > 0$；取 $x_0 = z / \norm{z}$，显然 $\norm{x_0} = \norm{z} / \norm{z} = 1 \le 1$，从而
+    \[
+      \norm{z}_* \ge z\T x_0 = \frac{z\T z}{\norm{z}} = \frac{\norm{z}_2^2}{\norm{z}} > 0.
+    \]
+    取逆否命题即知 $\norm{z}_* = 0 \implies z = 0$。
+    \item \textbf{齐次性}：任取 $t \in \R$ 与 $z \in \Rn$。
+    \begin{itemize}
+      \item 当 $t = 0$ 时，$\norm{0 \cdot z}_* = \norm{0}_* = 0 = \abs{0}\norm{z}_*$；
+      \item 当 $t > 0$ 时，$\norm{t z}_* = \sup_{\norm{x} \le 1} t(z\T x) = t \sup_{\norm{x} \le 1} z\T x = \abs{t}\norm{z}_*$；
+      \item 当 $t < 0$ 时，作变量代换 $u = -x$。由 $\norm{-x} = \norm{x}$ 知 $\norm{x} \le 1 \iff \norm{u} \le 1$，故
+      \[
+        \norm{t z}_* = \sup_{\norm{x} \le 1} (-t)\bigl(z\T (-x)\bigr)
+        = (-t) \sup_{\norm{u} \le 1} z\T u = \abs{t}\norm{z}_*.
+      \]
+    \end{itemize}
+    \item \textbf{三角不等式}：对任意 $z_1, z_2 \in \Rn$，利用上确界的次可加性有
+    \begin{align*}
+      \norm{z_1 + z_2}_*
+      &= \sup_{\norm{x} \le 1} \bigl(z_1\T x + z_2\T x\bigr) \\
+      &\le \sup_{\norm{x} \le 1} z_1\T x + \sup_{\norm{x} \le 1} z_2\T x
+      = \norm{z_1}_* + \norm{z_2}_*.
+    \end{align*}
+  \end{enumerate}
+  综上，$\norm{\cdot}_*$ 是 $\Rn$ 上的范数。
+
+  \item \textbf{第一步（上界）}：对任意 $x \in \Rn$ 满足 $\norm{x}_1 \le 1$，有
+  \[
+    z\T x = \sum_{i=1}^n z_i x_i \le \sum_{i=1}^n \abs{z_i}\abs{x_i}
+    \le \left(\max_{1 \le j \le n} \abs{z_j}\right) \sum_{i=1}^n \abs{x_i}
+    = \norm{z}_\infty \norm{x}_1 \le \norm{z}_\infty.
+  \]
+  对所有 $\norm{x}_1 \le 1$ 取上确界，得 $\norm{z}_{1,*} \le \norm{z}_\infty$。
+
+  \textbf{第二步（下界可达）}：选取指标 $k \in \{1, \dots, n\}$ 使得 $\abs{z_k} = \norm{z}_\infty$。构造单位向量 $x\opt \in \Rn$：令第 $k$ 个分量为 $1$（若 $z_k \ge 0$）或 $-1$（若 $z_k < 0$），其余分量全为 $0$。则 $\norm{x\opt}_1 = 1 \le 1$，且
+  \[
+    z\T x\opt = \abs{z_k} = \norm{z}_\infty,
+  \]
+  从而 $\norm{z}_{1,*} \ge \norm{z}_\infty$。合并两步即得 $\norm{z}_{1,*} = \norm{z}_\infty$。
+
+  \item 设 $\lambda \in \mathbb{C}$ 为 $A$ 的任意特征值，$v \in \mathbb{C}^n \setminus \{0\}$ 为对应的复特征向量，满足 $A v = \lambda v$。在复向量空间 $\mathbb{C}^n$ 上赋予标准复欧氏范数 $\norm{v}_2 = (v^{\mathsf{H}} v)^{1/2}$（其中 $v^{\mathsf{H}} = \overline{v}\T$ 为共轭转置）。将 $v$ 分解为实部与虚部：$v = a + \mathrm{i} b$，其中 $a, b \in \Rn$，则 $\norm{v}_2^2 = \norm{a}_2^2 + \norm{b}_2^2 > 0$。
+
+  由于 $A \in \Rnn$ 是实矩阵，有 $A v = A a + \mathrm{i} A b$，于是对实向量 $a, b$ 分别应用实谱范数不等式 $\norm{Au}_2 \le \norm{A}_2 \norm{u}_2$，得
+  \begin{align*}
+    \norm{A v}_2^2
+    &= \norm{A a}_2^2 + \norm{A b}_2^2 \\
+    &\le \norm{A}_2^2 \norm{a}_2^2 + \norm{A}_2^2 \norm{b}_2^2
+    = \norm{A}_2^2 \bigl(\norm{a}_2^2 + \norm{b}_2^2\bigr)
+    = \norm{A}_2^2 \norm{v}_2^2.
+  \end{align*}
+  （顺便可见，实矩阵 $A$ 在 $\mathbb{C}^n$ 上诱导的复谱范数与在 $\Rn$ 上的实谱范数完全相等，均等于 $\sigma_{\max}(A) = \norm{A}_2$。）另一方面，由 $Av = \lambda v$ 得
+  \[
+    \norm{A v}_2^2 = \norm{\lambda v}_2^2 = \abs{\lambda}^2 \norm{v}_2^2.
+  \]
+  两式结合并消去 $\norm{v}_2^2 > 0$，开方即得 $\abs{\lambda} \le \norm{A}_2$。由于 $\lambda$ 为 $A$ 的任意特征值，取极大值即证得 $\rho(A) = \max_i \abs{\lambda_i(A)} \le \norm{A}_2$。（注：当 $A \in \Sn$ 对称时取等号；对非对称矩阵可能严格小于，例如 $A = \bigl[\begin{smallmatrix}0 & 1 \\ 0 & 0\end{smallmatrix}\bigr]$ 有 $\rho(A) = 0 < 1 = \norm{A}_2$。）
+\end{enumerate}
+\end{pastsolution}
+
+\begin{pastproblem}[2023/2025 HW1 Problem 2 — 带参 Young 放缩不等式与样本方差恒等式]
+\label{past:p02}
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $x, y \in \Rn$，证明对任意 $\epsilon > 0$，恒有
+  \[
+    \norm{x + y}_2^2 \le (1 + \epsilon)\norm{x}_2^2 + \left(1 + \frac{1}{\epsilon}\right)\norm{y}_2^2.
+  \]
+  \item 设 $x_1, \dots, x_m \in \R^d$，记样本均值 $\bar{x} = \frac{1}{m}\sum_{j=1}^m x_j$。证明：
+  \[
+    \sum_{i=1}^m \norm{x_i - \bar{x}}_2^2 = \frac{1}{2m} \sum_{i=1}^m \sum_{j=1}^m \norm{x_i - x_j}_2^2.
+  \]
+\end{enumerate}
+\end{pastproblem}
+
+\begin{pastsolution}
+\textbf{解题思路：}第~(a)~问（常用于收敛性分析中拆分交叉项的带参 Young 放缩）直接作差配方即可一步证毕；第~(b)~问（样本方差与成对距离平方和的恒等式）将左右两端分别按欧氏内积展开，对照化简即可。
+
+\begin{enumerate}[label=(\alph*)]
+  \item 用右端减去左端并直接展开配方：
+  \begin{align*}
+    &(1 + \epsilon)\norm{x}_2^2 + \left(1 + \frac{1}{\epsilon}\right)\norm{y}_2^2 - \norm{x + y}_2^2 \\
+    &\qquad = (1 + \epsilon)\norm{x}_2^2 + \left(1 + \frac{1}{\epsilon}\right)\norm{y}_2^2
+      - \bigl(\norm{x}_2^2 + 2 x\T y + \norm{y}_2^2\bigr) \\
+    &\qquad = \epsilon \norm{x}_2^2 - 2 x\T y + \frac{1}{\epsilon} \norm{y}_2^2 \\
+    &\qquad = \norm{\sqrt{\epsilon}\, x - \frac{1}{\sqrt{\epsilon}}\, y}_2^2 \ge 0.
+  \end{align*}
+  移项即得 $\norm{x + y}_2^2 \le (1 + \epsilon)\norm{x}_2^2 + \bigl(1 + \frac{1}{\epsilon}\bigr)\norm{y}_2^2$，且等号成立当且仅当 $y = \epsilon x$。（注：也可先由 Cauchy--Schwarz 与均值不等式得 $2 x\T y \le 2\norm{x}_2\norm{y}_2 \le \epsilon \norm{x}_2^2 + \frac{1}{\epsilon}\norm{y}_2^2$，再两边同加 $\norm{x}_2^2 + \norm{y}_2^2$。）
+
+  \item 先展开等式左端，利用 $\sum_{i=1}^m x_i = m \bar{x}$：
+  \begin{align*}
+    \sum_{i=1}^m \norm{x_i - \bar{x}}_2^2
+    &= \sum_{i=1}^m \bigl(\norm{x_i}_2^2 - 2 \bar{x}\T x_i + \norm{\bar{x}}_2^2\bigr) \\
+    &= \sum_{i=1}^m \norm{x_i}_2^2 - 2 \bar{x}\T \!\left(\sum_{i=1}^m x_i\right) + m \norm{\bar{x}}_2^2 \\
+    &= \sum_{i=1}^m \norm{x_i}_2^2 - 2m \norm{\bar{x}}_2^2 + m \norm{\bar{x}}_2^2
+    = \sum_{i=1}^m \norm{x_i}_2^2 - m \norm{\bar{x}}_2^2.
+  \end{align*}
+  再展开等式右端，同样利用 $\sum_{i=1}^m x_i = \sum_{j=1}^m x_j = m \bar{x}$：
+  \begin{align*}
+    \frac{1}{2m} \sum_{i=1}^m \sum_{j=1}^m \norm{x_i - x_j}_2^2
+    &= \frac{1}{2m} \sum_{i=1}^m \sum_{j=1}^m \bigl(\norm{x_i}_2^2 - 2 x_i\T x_j + \norm{x_j}_2^2\bigr) \\
+    &= \frac{1}{2m} \left[ m \sum_{i=1}^m \norm{x_i}_2^2 - 2 \!\left(\sum_{i=1}^m x_i\right)\!\T \!\left(\sum_{j=1}^m x_j\right) + m \sum_{j=1}^m \norm{x_j}_2^2 \right] \\
+    &= \frac{1}{2m} \left[ 2m \sum_{i=1}^m \norm{x_i}_2^2 - 2 (m \bar{x})\T (m \bar{x}) \right] \\
+    &= \sum_{i=1}^m \norm{x_i}_2^2 - m \norm{\bar{x}}_2^2.
+  \end{align*}
+  左右两端完全相等，恒等式得证。
+\end{enumerate}
+\end{pastsolution}
+
+% =====================================================================
+\begin{chaptersummary}
+\begin{itemize}
+  \item \textbf{向量范数}：掌握 $\ell_1, \ell_2, \ell_\infty, \ell_p$（$p \ge 1$）与 $P$-二次范数的定义、单位球几何性质及有限维范数等价性；熟记对偶范数定义 $\norm{z}_* = \sup_{\norm{x}\le 1} z\T x$、广义不等式 $z\T x \le \norm{x}\norm{z}_*$、$\norm{\cdot}_{**} = \norm{\cdot}$，以及常见对偶对：$(\ell_2, \ell_2)$、$(\ell_1, \ell_\infty)$、$(\ell_p, \ell_q)$（$1/p + 1/q = 1$）与 $(\norm{\cdot}_P, \norm{\cdot}_{P^{-1}})$（作业精讲~\ref{hw:hw1-p1}）。
+  \item \textbf{矩阵范数}：掌握 Frobenius 范数 $\norm{X}_F$、算子范数（谱范数 $\norm{X}_2 = \sigma_{\max}(X)$、最大行和 $\norm{X}_\infty$、最大列和 $\norm{X}_1$）及其次乘性 $\norm{AB} \le \norm{A}\norm{B}$；理解谱范数的对偶范数是核范数 $\norm{Z}_{2*} = \sum_{i=1}^r \sigma_i(Z)$。
+  \item \textbf{分析与函数}：清晰区分内部 $\intr C$、闭包 $\cl C$、边界 $\bd C$、开集与闭集（且拓扑概念与范数选取无关）；区分 $\sup/\inf$ 与 $\max/\min$；理解闭函数的下水平集与上境图等价定义。
+  \item \textbf{导数与二阶近似}：熟练运用 Jacobian、梯度、Hessian 矩阵、一/二阶泰勒展开以及一/二阶链式法则与仿射复合公式；牢记二次函数、$\log\det X$（$\nabla = X^{-1}$）、$\log\det(F_0 + \sum x_i F_i)$ 与 Log-Sum-Exp 函数的梯度和 Hessian 推导（作业精讲~\ref{hw:hw1-p2}）；善用 \textit{The Matrix Cookbook}。
+  \item \textbf{线性代数工具}：掌握 $\Null(A) = \Range(A\T)^\perp$；深刻理解对称特征值分解与 SVD 的联系与区别（仅对 PSD 矩阵两者完全重合）；熟练运用正定/半正定判定、对称平方根 $A^{1/2}$、Moore--Penrose 伪逆 $A^\dagger$ 以及舒尔补（含广义舒尔补）对分块矩阵正定/半正定性的刻画。
+\end{itemize}
+\end{chaptersummary}

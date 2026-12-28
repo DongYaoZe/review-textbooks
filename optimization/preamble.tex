@@ -1,0 +1,398 @@
+% =====================================================================
+%  preamble.tex —— 《最优化方法导论》2026 秋季课程精编课本 公共导言
+%  编译引擎：XeLaTeX (ctexbook + Fandol 字体 + tcolorbox + TikZ/PGFPlots)
+% =====================================================================
+
+% ---------- 页面与版式 ----------
+\usepackage[
+  a4paper,
+  top=2.4cm,
+  bottom=2.3cm,
+  left=2.25cm,
+  right=2.25cm,
+  headheight=21pt,
+  headsep=14pt,
+  footskip=26pt
+]{geometry}
+
+\linespread{1.28}\selectfont
+\setlength{\parskip}{0.32em}
+\ctexset{autoindent=2}
+
+% ---------- 数学宏包 ----------
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{mathrsfs}
+
+% ---------- 颜色系统（柔和学术配色，长时间复习护眼） ----------
+\usepackage[dvipsnames,svgnames,x11names]{xcolor}
+\definecolor{Navy}{HTML}{1B365D}        % 主色调：深藏青
+\definecolor{NavyLight}{HTML}{EEF3F8}   % 藏青极淡底
+\definecolor{Teal}{HTML}{0F6B75}        % 定义色：青蓝
+\definecolor{TealLight}{HTML}{EEF8F9}   % 青蓝极淡底
+\definecolor{Amber}{HTML}{B45309}       % 直觉/注记：琥珀金
+\definecolor{AmberLight}{HTML}{FFFBEB}  % 淡暖黄底
+\definecolor{Slate}{HTML}{334155}       % 例题：石板灰
+\definecolor{SlateLight}{HTML}{F8FAFC}  % 极淡灰底
+\definecolor{Crimson}{HTML}{991B1B}     % 作业题：深绛红
+\definecolor{RoseLight}{HTML}{FEF2F2}   % 淡粉底
+\definecolor{Forest}{HTML}{166534}      % 详解/小结：森绿
+\definecolor{MintLight}{HTML}{F0FDF4}   % 淡绿底
+\definecolor{Violet}{HTML}{5B21B6}      % 往年真题/习题精选：靛紫
+\definecolor{VioletLight}{HTML}{F5F3FF} % 淡紫底
+\definecolor{RuleGray}{HTML}{CBD5E1}    % 细分割线
+
+% ---------- 表格、列表、浮动体与算法 ----------
+\usepackage{booktabs,array,multirow,tabularx,colortbl}
+\usepackage{enumitem}
+\setlist[itemize]{itemsep=2pt, parsep=1pt, topsep=4pt}
+\setlist[enumerate]{itemsep=2pt, parsep=1pt, topsep=4pt}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{
+  font={small,sf},
+  labelfont={bf,color=Navy},
+  labelsep=quad,
+  skip=6pt
+}
+\usepackage{subcaption}
+
+\usepackage[ruled,linesnumbered,vlined]{algorithm2e}
+\SetAlgorithmName{算法}{算法}{算法目录}
+\SetKwInput{KwIn}{输入}
+\SetKwInput{KwOut}{输出}
+\SetKwInput{KwInit}{初始化}
+\SetKw{KwReturn}{返回}
+\SetKw{KwAnd}{且}
+\SetKw{KwOr}{或}
+\DontPrintSemicolon
+
+% ---------- TikZ 与 PGFPlots 矢量绘图 ----------
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{
+  arrows.meta,
+  calc,
+  positioning,
+  patterns,
+  decorations.pathreplacing,
+  decorations.markings,
+  shapes.geometric,
+  backgrounds,
+  intersections,
+  3d
+}
+\usepgfplotslibrary{fillbetween}
+
+\tikzset{
+  >=Stealth,
+  axis style/.style={->, thick, color=Slate!80},
+  curve primary/.style={very thick, color=Navy},
+  curve secondary/.style={very thick, color=Teal},
+  curve accent/.style={very thick, color=Crimson},
+  curve dashed/.style={thick, dashed, color=Amber},
+  point style/.style={circle, fill=Navy, inner sep=1.8pt},
+  point accent/.style={circle, fill=Crimson, inner sep=2.0pt},
+}
+
+% ---------- 文本框系统 (tcolorbox) ----------
+\usepackage[most]{tcolorbox}
+
+% 编号计数器（按章编号）
+\newcounter{defcnt}[chapter]
+\renewcommand{\thedefcnt}{\thechapter.\arabic{defcnt}}
+\newcounter{thmcnt}[chapter]
+\renewcommand{\thethmcnt}{\thechapter.\arabic{thmcnt}}
+\newcounter{excnt}[chapter]
+\renewcommand{\theexcnt}{\thechapter.\arabic{excnt}}
+\newcounter{hwcnt}[chapter]
+\renewcommand{\thehwcnt}{\thechapter.\arabic{hwcnt}}
+\newcounter{pastcnt}[chapter]
+\renewcommand{\thepastcnt}{\thechapter.\arabic{pastcnt}}
+
+% 定义框（用法：\begin{definition}[标题] ... \label{def:...} \end{definition}）
+\newtcolorbox{definition}[1][]{
+  enhanced, breakable,
+  colback=TealLight, colframe=Teal,
+  coltitle=white, colbacktitle=Teal,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.5pt, leftrule=3.5pt, arc=2pt,
+  top=6pt, bottom=6pt, left=9pt, right=9pt,
+  before skip=9pt, after skip=9pt,
+  code={\refstepcounter{defcnt}},
+  title={定义~\thedefcnt\if\relax\detokenize{#1}\relax\else（#1）\fi},
+}
+
+% 定理框
+\newtcolorbox{theorem}[1][]{
+  enhanced, breakable,
+  colback=NavyLight, colframe=Navy,
+  coltitle=white, colbacktitle=Navy,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.6pt, leftrule=3.5pt, arc=2pt,
+  top=6pt, bottom=6pt, left=9pt, right=9pt,
+  before skip=9pt, after skip=9pt,
+  code={\refstepcounter{thmcnt}},
+  title={定理~\thethmcnt\if\relax\detokenize{#1}\relax\else（#1）\fi},
+}
+
+% 命题/性质框
+\newtcolorbox{proposition}[1][]{
+  enhanced, breakable,
+  colback=NavyLight!60, colframe=Navy!75,
+  coltitle=Navy, colbacktitle=Navy!12,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.5pt, leftrule=3pt, arc=2pt,
+  top=6pt, bottom=6pt, left=9pt, right=9pt,
+  before skip=8pt, after skip=8pt,
+  code={\refstepcounter{thmcnt}},
+  title={命题~\thethmcnt\if\relax\detokenize{#1}\relax\else（#1）\fi},
+}
+
+% 引理框
+\newtcolorbox{lemma}[1][]{
+  enhanced, breakable,
+  colback=NavyLight!50, colframe=Navy!70,
+  coltitle=Navy, colbacktitle=Navy!10,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.5pt, leftrule=3pt, arc=2pt,
+  top=5pt, bottom=5pt, left=9pt, right=9pt,
+  before skip=7pt, after skip=7pt,
+  code={\refstepcounter{thmcnt}},
+  title={引理~\thethmcnt\if\relax\detokenize{#1}\relax\else（#1）\fi},
+}
+
+% 推论框
+\newtcolorbox{corollary}[1][]{
+  enhanced, breakable,
+  colback=NavyLight!45, colframe=Navy!60,
+  coltitle=Navy, colbacktitle=Navy!10,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.45pt, leftrule=3pt, arc=2pt,
+  top=5pt, bottom=5pt, left=9pt, right=9pt,
+  before skip=7pt, after skip=7pt,
+  code={\refstepcounter{thmcnt}},
+  title={推论~\thethmcnt\if\relax\detokenize{#1}\relax\else（#1）\fi},
+}
+
+% 例题框
+\newtcolorbox{example}[1][]{
+  enhanced, breakable,
+  colback=SlateLight, colframe=Slate!45,
+  coltitle=Slate, colbacktitle=Slate!10,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.5pt, toprule=1.5pt, arc=2pt,
+  top=6pt, bottom=6pt, left=9pt, right=9pt,
+  before skip=8pt, after skip=8pt,
+  code={\refstepcounter{excnt}},
+  title={例~\theexcnt\if\relax\detokenize{#1}\relax\else：#1\fi},
+}
+
+% 几何直觉与注记框
+\newtcolorbox{intuition}[1][]{
+  enhanced, breakable,
+  colback=AmberLight, colframe=Amber,
+  coltitle=Amber!90!black, colbacktitle=Amber!12,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.45pt, leftrule=3pt, arc=2pt,
+  top=6pt, bottom=6pt, left=9pt, right=9pt,
+  before skip=8pt, after skip=8pt,
+  title={\if\relax\detokenize{#1}\relax 几何直觉与注记\else #1\fi},
+}
+
+% 2026 作业精讲题干框
+\newtcolorbox{hwproblem}[1][]{
+  enhanced, breakable,
+  colback=RoseLight, colframe=Crimson,
+  coltitle=white, colbacktitle=Crimson,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.6pt, leftrule=3.5pt, arc=2pt,
+  top=6pt, bottom=6pt, left=9pt, right=9pt,
+  before skip=10pt, after skip=4pt,
+  code={\refstepcounter{hwcnt}},
+  title={作业精讲~\thehwcnt\if\relax\detokenize{#1}\relax\else（#1）\fi},
+}
+
+% 作业详解框
+\newtcolorbox{hwsolution}[1][]{
+  enhanced, breakable,
+  colback=MintLight!75, colframe=Forest!70,
+  coltitle=Forest, colbacktitle=Forest!12,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.5pt, leftrule=3pt, arc=2pt,
+  top=6pt, bottom=6pt, left=9pt, right=9pt,
+  before skip=2pt, after skip=10pt,
+  title={\if\relax\detokenize{#1}\relax 思路与详解\else #1\fi},
+  after upper={\hfill\textcolor{Forest}{$\blacksquare$}},
+}
+
+% 2026 期末复习重点导航框
+\newtcolorbox{examkey}[1][]{
+  enhanced, breakable,
+  colback=AmberLight!80, colframe=Crimson!85,
+  coltitle=Crimson!90!black, colbacktitle=Amber!18,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.6pt, leftrule=3.5pt, arc=2pt,
+  top=6pt, bottom=6pt, left=9pt, right=9pt,
+  before skip=8pt, after skip=10pt,
+  title={\if\relax\detokenize{#1}\relax 2026 期末闭卷复习重点与命题导向\else #1\fi},
+}
+
+% 往年经典习题/习题课精选框（2023--2025）
+\newtcolorbox{pastproblem}[1][]{
+  enhanced, breakable,
+  colback=VioletLight, colframe=Violet,
+  coltitle=white, colbacktitle=Violet,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.6pt, leftrule=3.5pt, arc=2pt,
+  top=6pt, bottom=6pt, left=9pt, right=9pt,
+  before skip=10pt, after skip=4pt,
+  code={\refstepcounter{pastcnt}},
+  title={往年真题与习题精选~\thepastcnt\if\relax\detokenize{#1}\relax\else（#1）\fi},
+}
+
+% 往年习题详解框
+\newtcolorbox{pastsolution}[1][]{
+  enhanced, breakable,
+  colback=SlateLight, colframe=Violet!60,
+  coltitle=Violet, colbacktitle=Violet!10,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.5pt, leftrule=3pt, arc=2pt,
+  top=6pt, bottom=6pt, left=9pt, right=9pt,
+  before skip=2pt, after skip=10pt,
+  title={\if\relax\detokenize{#1}\relax 思路与详解\else #1\fi},
+  after upper={\hfill\textcolor{Violet}{$\blacksquare$}},
+}
+
+% 本章复习小结框
+\newtcolorbox{chaptersummary}[1][]{
+  enhanced, breakable,
+  colback=NavyLight!50, colframe=Navy,
+  coltitle=white, colbacktitle=Navy,
+  fonttitle=\sffamily\bfseries,
+  boxrule=0.7pt, arc=3pt,
+  top=7pt, bottom=7pt, left=10pt, right=10pt,
+  before skip=12pt, after skip=10pt,
+  title={\if\relax\detokenize{#1}\relax 本章核心知识点与复习清单\else #1\fi},
+}
+
+% 证明环境微调
+\renewenvironment{proof}[1][证明]{%
+  \par\pushQED{\qed}\normalfont\topsep4pt\relax
+  \trivlist\item[\hskip\labelsep\sffamily\bfseries\color{Navy}#1.\;]\ignorespaces
+}{\popQED\endtrivlist}
+
+% ---------- 章节标题样式 ----------
+\ctexset{
+  chapter = {
+    name       = {第,章},
+    number     = \arabic{chapter},
+    format     = \Huge\sffamily\bfseries\color{Navy}\raggedright,
+    nameformat = \Large\sffamily\bfseries\color{Teal},
+    aftername  = \par\vspace{3pt},
+    beforeskip = 8pt,
+    afterskip  = 14pt,
+    aftertitle = \par\vspace{-6pt}{\color{Navy!40}\rule{\linewidth}{1.2pt}},
+  },
+  section = {
+    format     = \Large\sffamily\bfseries\color{Navy}\raggedright,
+    aftername  = \hspace{0.7em},
+    beforeskip = 16pt plus 4pt minus 2pt,
+    afterskip  = 8pt plus 2pt,
+  },
+  subsection = {
+    format     = \large\sffamily\bfseries\color{Teal!90!black}\raggedright,
+    aftername  = \hspace{0.6em},
+    beforeskip = 11pt plus 3pt minus 2pt,
+    afterskip  = 5pt plus 1pt,
+  },
+  subsubsection = {
+    format     = \normalsize\sffamily\bfseries\color{Slate}\raggedright,
+    aftername  = \hspace{0.5em},
+    beforeskip = 8pt plus 2pt minus 1pt,
+    afterskip  = 3pt,
+  },
+  contentsname = {目\quad 录},
+}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% ---------- 页眉与页脚 ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{Slate!85}最优化方法导论（2026 秋季精编复习课本）}
+\fancyhead[R]{\small\sffamily\color{Navy}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\sffamily\color{Slate}—\;\thepage\;—}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{Navy!40}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\sffamily\color{Slate}—\;\thepage\;—}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% ---------- 超链接与 PDF 书签 ----------
+\usepackage[bookmarksnumbered=true,bookmarksopen=true,bookmarksopenlevel=1]{hyperref}
+\hypersetup{
+  colorlinks = true,
+  linkcolor  = Navy,
+  citecolor  = Teal,
+  urlcolor   = Teal,
+  pdftitle   = {最优化方法导论——2026秋季课程精编与习题全解},
+  pdfauthor  = {整理自南京大学张利军教授 2026 秋季课程课件与作业},
+  pdfsubject = {凸优化与最优化方法复习课本},
+}
+
+% ---------- 统一数学记号 ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Rn}{\mathbb{R}^n}
+\newcommand{\Rm}{\mathbb{R}^m}
+\newcommand{\Rmn}{\mathbb{R}^{m\times n}}
+\newcommand{\Rnn}{\mathbb{R}^{n\times n}}
+\newcommand{\Rp}{\mathbb{R}_+}
+\newcommand{\Rpp}{\mathbb{R}_{++}}
+\newcommand{\Smat}{\mathbb{S}}
+\newcommand{\Sn}{\mathbb{S}^n}
+\newcommand{\Snp}{\mathbb{S}^n_+}
+\newcommand{\Snpp}{\mathbb{S}^n_{++}}
+\newcommand{\E}{\mathbb{E}}
+
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\ip}[2]{\left\langle #1,\, #2 \right\rangle}
+\newcommand{\set}[1]{\left\{ #1 \right\}}
+\newcommand{\given}{\,\middle|\,}
+
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\dom}{dom}
+\DeclareMathOperator{\epi}{epi}
+\DeclareMathOperator{\aff}{aff}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\cone}{cone}
+\DeclareMathOperator{\cl}{cl}
+\DeclareMathOperator{\intr}{int}
+\DeclareMathOperator{\relint}{relint}
+\DeclareMathOperator{\bd}{bd}
+\DeclareMathOperator{\Null}{\mathcal{N}}
+\DeclareMathOperator{\Range}{\mathcal{R}}
+\DeclareMathOperator{\card}{card}
+\DeclareMathOperator{\sign}{sgn}
+\DeclareMathOperator{\spanop}{span}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\st}{\text{s.t.}}
+\newcommand{\opt}{^\star}
+\newcommand{\T}{^{\mathsf{T}}}
+
+% 章节英文副标题辅助命令
+\newcommand{\chapsub}[1]{%
+  \vspace{-8pt}\noindent{\normalsize\sffamily\color{Slate!80}\textit{#1}}\par\vspace{10pt}%
+}
+% 星级图标（兼容 Fandol/Latin Modern，无缺字警告）
+\newcommand{\fstar}{\textcolor{Amber}{$\bigstar$}}
+\newcommand{\estar}{\textcolor{Slate!35}{$\bigstar$}}

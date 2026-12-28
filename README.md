@@ -2,7 +2,7 @@
 
 南京大学 · 2026 秋季学期
 
-这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 9 份 PDF。
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 10 份 PDF。
 
 | 编号 | 教材与源码 | 内容 | PDF 下载 |
 | --- | --- | --- | --- |
@@ -13,6 +13,7 @@
 | 05 | [概率论与数理统计](probability-statistics/) | 第 1–8 章和考前速查附录 | [精讲教材 · 60 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/05-probability-statistics.pdf) |
 | 06 | [大学物理 II · 近代物理](modern-physics/) | 第 22–30 章，含中英对照真题与公式索引 | [标准版 · 296 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/06-modern-physics.pdf) |
 | 07 | [大学物理 II · 零基础版](modern-physics-intro/) | 从复数、微积分和相对论预备知识读起 | [通俗版 · 409 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/07-modern-physics-intro.pdf) |
+| 08 | [最优化方法导论](optimization/) | 12 章讲义、习题推导和复习索引 | [复习课本 · 278 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/08-optimization.pdf) |
 
 ## 阅读建议
 
