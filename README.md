@@ -2,12 +2,13 @@
 
 南京大学 · 2026 秋季学期
 
-这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 3 份 PDF。
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 4 份 PDF。
 
 | 编号 | 教材与源码 | 内容 | PDF 下载 |
 | --- | --- | --- | --- |
 | 01 | [离散数学](discrete-math/) | 第 1–17 组习题解答，另附第 9 组往年版 | [解答合集 · 179 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/01-discrete-math-solutions.pdf) |
 | 02 | [物理生物学导论](physical-biology/) | 13 讲、常规样卷和考前速查，另附挑战卷解析 | [常规版 · 313 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/02-physical-biology.pdf)<br>[挑战卷 · 17 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/02-physical-biology-challenge.pdf) |
+| 03 | [中国近现代史纲要](modern-chinese-history/) | 名词解释、简答题和四道材料题 | [复习手册 · 22 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.0/03-modern-chinese-history.pdf) |
 
 ## 从源码构建
 
