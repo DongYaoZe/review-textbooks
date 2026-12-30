@@ -1,0 +1,637 @@
+% ============================================================================
+% 2013 级《计算机系统基础》期终考试试卷（A 卷）全录与精解
+% 考试时间：2015 年 1 月（2014—2015 学年第 1 学期）
+% 任课教师：袁春风、路通、苏丰、唐杰、汪亮    考试方式：开卷
+% ============================================================================
+
+\subsection*{试卷信息与题干背景}
+
+\begin{tcolorbox}[
+  enhanced, breakable, arc=3pt, colback=icsNavyLight, colframe=icsNavyMid,
+  boxrule=0.6pt, leftrule=3pt, left=9pt, right=9pt, top=7pt, bottom=7pt,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0.32em}}, parbox=false
+]
+\textbf{考试科目}：计算机系统基础（A 卷）\hfill \textbf{学期}：2014—2015 学年第 1 学期（2015 年 1 月）\\
+\textbf{年级专业}：计算机科学与技术 2013 级 \hfill \textbf{任课教师}：袁春风、路通、苏丰、唐杰、汪亮\\
+\textbf{考试方式}：开卷 \hfill \textbf{总分结构}：共十三大题，常规分值 100 分 + 附加分 20 分（第六、十二题各含 10 分附加分）
+\end{tcolorbox}
+
+\textbf{题干背景}：一个 C 语言程序有两个源文件：\code{main.c} 和 \code{test.c}，它们的内容如下所示。
+
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+\begin{ccode}[title={\small\sffamily\color{icsNavy} main.c}]
+#include <stdio.h>
+
+int sum();
+int a[4]={-1,-100,2, 3};
+extern int val;
+void main( )
+{
+    val=sum();
+    printf("sum=%d\n",val);
+}
+\end{ccode}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\begin{ccode}[title={\small\sffamily\color{icsNavy} test.c}]
+extern int a[];
+#define N 4
+int val=0;
+int sum()
+{
+    int i;
+    for (i=0; i<N; i++)
+        val += a[i];
+    return val;
+}
+\end{ccode}
+\end{minipage}
+
+假设在 IA-32/Linux 平台上用 GCC 编译驱动程序处理，\code{main.c} 和 \code{test.c} 的可重定位目标文件名分别是 \code{main.o} 和 \code{test.o}，生成的可执行文件名为 \code{test}。回答下列问题或完成下列任务。
+
+（提示：IA-32 为小端方式，字长为 32 位，即 \code{sizeof(int)=4}，虚拟地址空间中的只读数据和代码段、可读写数据段都按 4KB 边界对齐。）
+
+\subsection*{试题与完全解答}
+
+% ----------------------------------------------------------------------------
+% 第一题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 一 题（4 分）}
+从 C 语言源程序到可执行文件 \code{test} 的转换需要经过哪些步骤？简要说明每个步骤的工作内容。
+\end{exerciseitem}
+\begin{solution}
+在 IA-32/Linux 平台上，使用 GCC 编译驱动程序从 \code{main.c} 和 \code{test.c} 生成可执行文件 \code{test}，需要依次经过以下\textbf{四个阶段}：
+
+\begin{enumerate}
+  \item \textbf{预处理阶段（Preprocessing，由预处理器 \code{cpp} 完成）}：分别读取 \code{main.c} 和 \code{test.c}，处理所有以 \code{\#} 开头的预处理命令，生成修改后的 C 源程序 \code{main.i} 和 \code{test.i}（纯文本）。具体到本程序：将 \code{main.c} 中的 \code{\#include <stdio.h>} 替换为标准头文件内容（引入 \code{printf} 原型声明），将 \code{test.c} 中的宏 \code{\#define N 4} 展开（把第 7 行的 \code{N} 替换为 \code{4}），并删除注释。
+  \item \textbf{编译阶段（Compilation，由编译器 \code{cc1} 完成）}：对 \code{main.i} 和 \code{test.i} 进行词法分析、语法分析、语义检查、中间代码优化与目标代码生成，将其翻译为 IA-32 汇编语言源文件 \code{main.s} 和 \code{test.s}（纯文本）。
+  \item \textbf{汇编阶段（Assembly，由汇编器 \code{as} 完成）}：将汇编代码 \code{main.s} 和 \code{test.s} 逐条翻译为机器语言指令，并按照 ELF 格式打包成可重定位目标文件 \code{main.o} 和 \code{test.o}（二进制文件），同时生成符号表（\code{.symtab}）和重定位表（\code{.rel.text} 等）。
+  \item \textbf{链接阶段（Linking，由链接器 \code{ld} 完成）}：将 \code{main.o}、\code{test.o} 以及所需的标准库目标文件（如 \code{libc} 中的 \code{printf} 相关代码和启动例程 \code{crt*.o}）合并，执行\textbf{符号解析}（将 \code{test.o} 对 \code{a} 的引用绑定到 \code{main.o}，将 \code{main.o} 对 \code{sum}、\code{val} 的引用绑定到 \code{test.o}，绑定 \code{printf}）与\textbf{重定位}（合并同类节、分配运行时虚拟地址并修正所有符号引用处的地址/偏移），最终生成 ELF 可执行目标文件 \code{test}。
+\end{enumerate}
+
+\begin{erratanote}
+原参考答案仅写了“（略）”。此处已完整补全四阶段流程，并结合本题的 \code{main.c}、\code{test.c}、\code{N}、\code{stdio.h}、\code{a}、\code{val}、\code{sum} 给出了踩满 4 分得分点的规范表述。
+\end{erratanote}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第二题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 二 题（6 分）}
+已知数组 \code{a} 在虚拟空间中首址为 \hex{0x080496dc}，则 \hex{0x080496e0} 到 \hex{0x080496e3} 这 4 个单元内容依次是什么？若 \code{a} 改为 \code{float} 型（即 \code{main.c} 第 4 行的 \code{int} 改为 \code{float}），则这 4 个单元内容依次是什么？
+\end{exerciseitem}
+\begin{solution}
+\textbf{第 1 步：确定目标地址对应的数组元素。}\\
+数组 \code{a} 首地址为 \hex{0x080496dc}，无论元素类型为 \code{int} 还是 \code{float}，每个元素均占 4 字节：
+\begin{itemize}
+  \item \code{a[0]} 占 \hex{0x080496dc}--\hex{0x080496df}；
+  \item \code{a[1]} 占 \hex{0x080496e0}--\hex{0x080496e3}，其真值为 $-100$。
+\end{itemize}
+
+\textbf{第 2 步：\code{int} 类型下 $-100$ 的 32 位补码与小端存储（2 分）。}
+\begin{enumerate}
+  \item 求绝对值二进制：$100 = 64 + 32 + 4 = \bin{0110\,0100_2}$。
+  \item 取反加 1 得 8 位补码：\bin{1001\,1011_2 + 1 = 1001\,1100_2 = \hex{9CH}}。
+  \item 符号扩展至 32 位补码：高位全补符号位 1，得 \hex{0xFFFFFF9C}。
+  \item IA-32 采用\textbf{小端方式}（最低有效字节存放在最低地址），故从 \hex{0x080496e0} 到 \hex{0x080496e3} 依次为：
+  \[
+    \hex{9CH},\quad \hex{FFH},\quad \hex{FFH},\quad \hex{FFH}
+  \]
+\end{enumerate}
+
+\textbf{第 3 步：\code{float} 类型下 $-100.0$ 的 IEEE 754 单精度编码与小端存储（4 分）。}
+\begin{enumerate}
+  \item 写成二进制规格化科学计数法：
+  \[
+    -100 = -\bin{1100100_2} = -\bin{1.1001_2} \times 2^{6}
+  \]
+  \item 提取 IEEE 754 单精度三字段（1 位符号 $S$ + 8 位移码阶码 $E$ + 23 位尾数 $M$，偏置常数 127）：
+  \begin{itemize}
+    \item 符号位：$S = 1$（负数）；
+    \item 阶码：$E = 6 + 127 = 133 = 128 + 4 + 1 = \bin{1000\,0101_2}$；
+    \item 尾数（隐含前导 1）：$M = \bin{1001\,0000\,0000\,0000\,0000\,000_2}$。
+  \end{itemize}
+  \item 拼接 32 位机器数并按每 4 位转为十六进制：
+  \[
+    \bin{1\;10000101\;10010000000000000000000_2} = \bin{1100\;0010\;1100\;1000\;0000\;0000\;0000\;0000_2} = \hex{0xC2C80000}
+  \]
+  \item 按小端方式从低地址到高地址存放，\hex{0x080496e0} 到 \hex{0x080496e3} 依次为：
+  \[
+    \hex{00H},\quad \hex{00H},\quad \hex{C8H},\quad \hex{C2H}
+  \]
+\end{enumerate}
+
+\begin{copytip}
+\textbf{小端排字节口诀}：先算出完整 32 位十六进制大端书写（如 \hex{C2C80000H}），再把 4 个字节从右往左倒着写进低地址到高地址（\hex{00H, 00H, C8H, C2H}）！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第三题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 三 题（2 分）}
+使用 \code{objdump -d test} 得到 \code{sum} 函数的反汇编结果如下，从反汇编结果可看出 IA-32 是 CISC 还是 RISC？为什么？
+
+\begin{asmcode}
+08048448 <sum>:
+ 8048448:  55                      push   %ebp
+ 8048449:  89 e5                   mov    %esp,%ebp
+ 804844b:  83 ec 10                sub    $0x10,%esp
+ 804844e:  c7 45 fc 00 00 00 00    movl   $0x0,-0x4(%ebp)
+ 8048455:  eb 1a                   jmp    8048471 <sum+0x29>
+ 8048457:  8b 45 fc                mov    -0x4(%ebp),%eax
+ 804845a:  8b 14 85 dc 96 04 08    mov    0x80496dc(,%eax,4),%edx
+ 8048461:  a1 f0 96 04 08          mov    0x80496f0,%eax
+ 8048466:  01 d0                   add    %edx,%eax
+ 8048468:  a3 f0 96 04 08          mov    %eax,0x80496f0
+ 804846d:  83 45 fc 01             addl   $0x1,-0x4(%ebp)
+ 8048471:  83 7d fc 03             cmpl   $0x3,-0x4(%ebp)
+ 8048475:  7e e0                   jle    8048457 <sum+0xf>
+ 8048477:  a1 f0 96 04 08          mov    0x80496f0,%eax
+ 804847c:  c9                      leave
+ 804847d:  c3                      ret
+\end{asmcode}
+\end{exerciseitem}
+\begin{solution}
+\textbf{结论}：IA-32 是 \textbf{CISC}（复杂指令集计算机）。（1 分）
+
+\textbf{理由}：（1 分，答出第 1 点即可得满分，补充第 2 点更完整）
+\begin{enumerate}
+  \item \textbf{指令长度不固定（变长指令）}：反汇编结果显示各条指令字节数参差不齐，有 1 字节（\instr{push}/\instr{leave}/\instr{ret}）、2 字节（\instr{mov}/\instr{jmp}/\instr{add}/\instr{jle}）、3 字节（\instr{sub}/\instr{mov}）、4 字节（\instr{addl}/\instr{cmpl}）、5 字节（\instr{mov 0x80496f0,\%eax}）、7 字节（\instr{movl}/\instr{mov 0x80496dc(,\%eax,4),\%edx}）等多种长度；而典型 RISC 指令字长固定（如 32 位定长）。
+  \item \textbf{非 Load/Store 结构且寻址方式复杂}：如 \instr{addl \$0x1,-0x4(\%ebp)} 和 \instr{cmpl \$0x3,-0x4(\%ebp)} 等算术/比较指令可以直接读写存储器操作数，还支持复杂的比例变址+位移量寻址及 \instr{leave} 复合指令。
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第四题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 四 题（4 分）}
+根据 \code{sum} 函数反汇编结果画出其栈帧，要求分别用 \reg{EBP} 和 \reg{ESP} 标示栈帧底部和顶部并标出 \code{i} 的位置。
+\end{exerciseitem}
+\begin{solution}
+由反汇编前三行序言指令可知：
+\begin{itemize}
+  \item \hex{8048448}：\instr{push \%ebp} —— 将调用者（\code{main}）的旧 \reg{EBP} 压栈，成为 \code{sum} 栈帧的底部；
+  \item \hex{8048449}：\instr{mov \%esp,\%ebp} —— 令当前 \reg{EBP} 指向旧 \reg{EBP} 所在字单元（偏移 \code{0}）；
+  \item \hex{804844b}：\instr{sub \$0x10,\%esp} —— 栈顶指针向下扩展 $16 = 4 \times 4$ 字节，分配 4 个 32 位字槽位（偏移 $-4, -8, -12, -16$）；
+  \item \hex{804844e}：\instr{movl \$0x0,-0x4(\%ebp)} —— 局部变量 \code{i} 存放在 \code{-4(\%ebp)} 处。
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  % 高地址标注
+  \node[font=\sffamily\scriptsize\color{icsMuted}] at (0, 1.05) {高地址（栈底方向）};
+  % 栈帧单元（每格 4 字节）
+  \node[memhl]   (old) at (0, 0.35)  {\reg{EBP} 在调用者中的旧值};
+  \node[memteal] (m4)  at (0, -0.30) {\code{i}（4 字节）};
+  \node[memcell] (m8)  at (0, -0.95) {\color{icsMuted}未使用（4 字节）};
+  \node[memcell] (m12) at (0, -1.60) {\color{icsMuted}未使用（4 字节）};
+  \node[memcell] (m16) at (0, -2.25) {\color{icsMuted}未使用（4 字节）};
+  \node[font=\sffamily\scriptsize\color{icsMuted}] at (0, -2.95) {低地址（栈顶增长方向 $\downarrow$）};
+
+  % 左侧偏移标注（按教材习惯，每字底边为该字首地址）
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -0.625) {-4};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -1.275) {-8};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -1.925) {-12};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -2.575) {-16};
+
+  % EBP 和 ESP 指针箭头
+  \draw[icsarrow, color=icsCrimson] (-3.1, 0.025) node[left, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] {\reg{EBP}} -- (-1.75, 0.025);
+  \draw[icsarrow, color=icsCrimson] (-3.1, -2.575) node[left, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] {\reg{ESP}} -- (-1.75, -2.575);
+
+  % 右侧大括号标注栈帧范围
+  \draw[icsbrace] (1.80, 0.675) -- (1.80, -2.575)
+    node[midway, right=7pt, font=\sffamily\bfseries\small\color{icsNavy}] {\code{sum} 的栈帧};
+\end{tikzpicture}
+\end{center}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第五题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 五 题（10 分）}
+\instr{cmpl} 指令的执行将会影响 \reg{EFLAGS} 寄存器中哪些常用标志？当 \code{i=4} 时，\code{sum} 函数中 \instr{cmpl} 指令的执行结果将如何影响下条 \instr{jle} 指令？
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）\instr{cmpl} 影响的常用条件标志位（4 分）：}\\
+\instr{cmpl} 指令通过执行减法运算（不保存结果）来设置条件标志，影响 \reg{EFLAGS} 寄存器中的 4 个常用条件标志位：\textbf{\code{OF}}（溢出标志）、\textbf{\code{CF}}（进位/借位标志）、\textbf{\code{ZF}}（零标志）和 \textbf{\code{SF}}（符号标志）。
+
+\textbf{（2）当 \code{i=4} 时，\instr{cmpl \$0x3,-0x4(\%ebp)} 对下条 \instr{jle} 指令的影响（6 分）：}\\
+注意 AT\&T 汇编语法中，\instr{cmpl S, D} 计算的是 \textbf{$D - S$}！此处源操作数 $S = \hex{0x3}$，目的操作数 $D = M[R[\reg{ebp}] - 4] = i = 4$，因此硬件在 32 位带标志加减法电路中完成\textbf{“$4 - 3$”}的补码减法运算：
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  % 加法器主体
+  \node[draw=icsNavy, thick, fill=icsNavyLight, minimum width=1.6cm, minimum height=2.2cm, align=center] (adder) at (3.2, 0) {32 位\\加法器};
+  % MUX
+  \node[draw=icsTeal, thick, fill=icsTealLight, trapezium, trapezium angle=70, shape border rotate=270, minimum width=1.1cm, minimum height=0.8cm, align=center] (mux) at (0.6, -0.55) {\scriptsize MUX};
+  % NOT gate
+  \node[draw=icsSlate, thick, fill=white, regular polygon, regular polygon sides=3, shape border rotate=270, inner sep=1.2pt] (notg) at (-0.95, -0.95) {};
+  \draw[icsSlate, thick] ($(notg.east)+(0.06,0)$) circle (0.06);
+
+  % Sub 信号
+  \node[above, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] (sublbl) at (0.6, 1.85) {$\text{Sub}=1$};
+  \draw[icsarrow, color=icsCrimson, dashed] (sublbl.south) -- (mux.north);
+  \draw[icsarrow, color=icsCrimson, dashed] (0.6, 1.55) -| (adder.north) node[pos=0.72, right, font=\scriptsize\color{icsCrimson}] {$C_{\text{in}}=1$};
+
+  % 输入 X
+  \draw[icsarrow] (-2.6, 0.55) node[left] {$X = \hex{0000\,0004H}$} -- (adder.west |- 0, 0.55);
+  % 输入 Y
+  \draw[icsarrow] (-2.6, -0.35) node[left] {$Y = \hex{0000\,0003H}$} -- (mux.west |- 0, -0.35) node[pos=0.92, above, font=\tiny] {0};
+  \draw[thick, color=icsNavy] (-1.8, -0.35) |- (notg.west);
+  \draw[icsarrow] ($(notg.east)+(0.12,0)$) -- (mux.west |- 0, -0.95) node[pos=0.75, below, font=\tiny] {1};
+  % Y'
+  \draw[icsarrow] (mux.east) -- (adder.west |- 0, -0.55) node[midway, below, font=\scriptsize] {$Y'=\hex{FFFFFFFCH}$};
+
+  % 输出
+  \draw[icsarrow] (adder.east |- 0, 0.55) -- (6.2, 0.55) node[right] {$\text{ZF}=0$};
+  \draw[icsarrow] (adder.east |- 0, 0.00) -- (6.2, 0.00) node[right] {$\text{result}=\hex{0000\,0001H}\;(\text{SF}=0)$};
+  \draw[icsarrow] (adder.east |- 0, -0.55) -- (6.2, -0.55) node[right] {$\text{OF}=0$};
+  \draw[icsarrow] (adder.south) -- (3.2, -1.75) node[below] {$C_{\text{out}}=1 \Rightarrow \text{CF}=C_{\text{out}}\oplus\text{Sub}=0$};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+  \item \textbf{硬件逐位计算}：$X = \hex{0000\,0004H}$，$Y = \hex{0000\,0003H}$，$\text{Sub} = 1$（减法），$Y' = \overline{Y} = \hex{FFFF\,FFFCH}$，$C_{\text{in}} = \text{Sub} = 1$。加法器计算：
+  \[
+    X + Y' + C_{\text{in}} = \hex{0000\,0004H} + \hex{FFFF\,FFFCH} + 1 = (\mathbf{1})\,\hex{0000\,0001H}
+  \]
+  \item \textbf{四个条件标志位结果}：
+  \begin{itemize}
+    \item $\text{result} = \hex{0000\,0001H} \ne 0 \implies \mathbf{\text{ZF} = 0}$；
+    \item 结果最高位（符号位）为 $0 \implies \mathbf{\text{SF} = 0}$；
+    \item 最高位进位输出 $C_{\text{out}} = 1$，故借位标志 $\mathbf{\text{CF} = C_{\text{out}} \oplus \text{Sub} = 1 \oplus 1 = 0}$；
+    \item 最高位进位输入 $C_{31}=1$、输出 $C_{32}=1$（且两正数相减不可能溢出），故 $\mathbf{\text{OF} = C_{32} \oplus C_{31} = 0}$。
+  \end{itemize}
+  \item \textbf{对 \instr{jle} 指令的影响}：
+  \instr{jle}（Jump if Less or Equal）用于\textbf{带符号整数}比较的“小于或等于”转移，其跳转条件为：
+  \[
+    (\text{SF} \oplus \text{OF}) \lor \text{ZF} = 1
+  \]
+  代入当前标志位：$(0 \oplus 0) \lor 0 = 0$，条件\textbf{不成立}（因为 $\text{SF} = \text{OF}$ 且 $\text{ZF} = 0$，表明 $4 > 3$，不满足 $i \le 3$）。因此 \instr{jle} \textbf{不会跳转}回循环体 \hex{0x08048457}，而是顺序执行下一条指令 \hex{0x08048477}，跳出 \code{for} 循环。
+\end{enumerate}
+
+\begin{erratanote}
+原参考答案最后一句写作“因为 \code{OF=SF}，因而是大于关系，不满足 \code{jle} 指令的‘小于或等于’关系”。此处\textbf{漏写了 \code{ZF=0} 的必要条件}：单独 \code{OF=SF} 只能说明“大于或等于（$\ge$）”（例如当 \code{i=3} 时同样有 \code{OF=SF=0}，但此时 \code{ZF=1}，为相等关系，\instr{jle} 会跳转！）。严格判定必须同时满足 $\text{SF}=\text{OF}$ 且 $\text{ZF}=0$（即 $(\text{SF}\oplus\text{OF})\lor\text{ZF}=0$）。
+\end{erratanote}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第六题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 六 题（20 分，结合具体例子描述地址转换过程额外加 10 分）}
+地址 \hex{0x804845a} 处的 \instr{mov} 指令中，源操作数采用什么寻址方式？其中，\reg{EAX} 寄存器存放的是哪个变量？为何比例因子为 4？如何计算源操作数的有效地址？源操作数的访问过程需要经过哪些步骤？（要求从有效地址计算开始进行简要说明，包括何时判断及如何判断 TLB 缺失、缺页和 cache 缺失等，在 300 字以上。）（20 分，若能结合题目中给出的具体例子清楚描述 IA-32/Linux 中的地址转换过程，则额外加 10 分）
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）前 4 个小问精准作答（4 分）：}
+\begin{itemize}
+  \item \textbf{寻址方式}：\hex{0x804845a} 处指令为 \instr{mov 0x80496dc(,\%eax,4),\%edx}，其源操作数采用\textbf{比例变址 + 位移量}寻址方式（1 分）。
+  \item \textbf{\reg{EAX} 存放的变量}：由前一条指令 \hex{8048457: mov -0x4(\%ebp),\%eax} 可知，\reg{EAX} 存放的是循环控制变量 \code{i}（1 分）。
+  \item \textbf{比例因子为 4 的原因}：数组 \code{a} 的元素类型为 \code{int}，每个元素占 4 字节，且 IA-32 按字节编址，因此相邻元素地址相差 4（1 分）。
+  \item \textbf{有效地址计算公式}：$\text{EA} = R[\reg{eax}] \times 4 + \hex{0x080496dc} = i \times 4 + \hex{0x080496dc}$，其中 \hex{0x080496dc} 是数组 \code{a} 的首地址（1 分）。
+\end{itemize}
+
+\textbf{（2）源操作数完整访存与 IA-32/Linux 地址转换全流程（16 分 + 10 分附加满分范文）：}\\
+以首次循环 $i = 0$（读取 \code{a[0]}）为例，结合 IA-32/Linux 分段 + 二级分页机制与高速缓存层次，源操作数的完整访问步骤如下：
+
+\begin{enumerate}
+  \item \textbf{有效地址计算与分段转换（逻辑地址 $\to$ 线性/虚拟地址）}：\\
+  CPU 执行单元计算有效地址 $\text{EA} = 0 \times 4 + \hex{0x080496dc} = \hex{0x080496dc}$。访存数据默认使用数据段寄存器 \reg{DS} 中的段选择符索引全局描述符表（GDT）获取段描述符；由于 Linux 在 IA-32 上采用平坦存储模型（Flat Model），用户数据段基址为 $0$、界限为 4GB，检查越界与读权限通过后，得到 32 位线性地址（即虚拟地址）：
+  \[
+    \text{VA} = \text{Base}_{\text{DS}} + \text{EA} = 0 + \hex{0x080496dc} = \hex{0x080496dc}
+  \]
+
+  \item \textbf{虚拟地址划分（4KB 页面 + IA-32 二级页表）}：\\
+  将 \hex{0x080496dc} 展开为 32 位二进制：\bin{0000\,1000\,00\;00\,0100\,1001\;0110\,1101\,1100_2}。因为页大小为 $4\text{KB} = 2^{12}\text{B}$，划分为：
+  \begin{itemize}
+    \item 高 20 位为\textbf{虚页号（VPN）}：\hex{0x08049}，在 IA-32 二级页表中进一步拆分为高 10 位\textbf{页目录索引} $\text{PDI} = \bin{0000100000_2} = \hex{0x020} = 32$ 和中间 10 位\textbf{页表索引} $\text{PTI} = \bin{0001001001_2} = \hex{0x049} = 73$；
+    \item 低 12 位为\textbf{页内偏移（VPO）}：\hex{0x6dc}（地址转换过程中保持不变，$\text{PPO} = \text{VPO} = \hex{0x6dc}$）。
+  \end{itemize}
+
+  \item \textbf{查询快表（TLB）及 TLB 缺失判断}：\\
+  MMU 将 20 位 VPN（\hex{0x08049}）划分为 TLB 标记（TLBT）和 TLB 组索引（TLBI），到数据 TLB 中对应组内并行比较各表项的标记和有效位：
+  \begin{itemize}
+    \item \textbf{TLB 命中}：若存在表项满足有效位 $=1$ 且 $\text{TLBT}$ 相等，检查读权限无误后，直接取出 20 位物理页框号（PPN），跳过主存页表查询，直接与低 12 位 \hex{0x6dc} 拼接得到 32 位物理地址 PA；
+    \item \textbf{TLB 缺失}：若该组所有有效表项的标记均不匹配，则判定为 \textbf{TLB 缺失}，转入步骤 4 查询主存中的二级页表。
+  \end{itemize}
+
+  \item \textbf{二级页表遍历与缺页（Page Fault）判断}：\\
+  MMU 硬件根据页目录基址寄存器 \reg{CR3} 提供的当前进程页目录表物理基址，进行两级查表：
+  \begin{itemize}
+    \item 读取第 32 项页目录项（PDE，物理地址 $\text{CR3} + 32 \times 4$），检查其存在位（Present 位）及权限；若存在位 $=1$，从中取出对应二级页表的物理基址；
+    \item 读取该页表中的第 73 项页表项（PTE，物理地址 $\text{PT\_Base} + 73 \times 4$），检查其存在位（P 位）：
+      \begin{itemize}
+        \item 若 $\text{P} = 1$（页命中）：检查该页权限（\code{a} 位于可读写数据段，可读），取出 20 位 PPN，将其写入 TLB（若对应组满则按替换算法淘汰旧项），并与 \hex{0x6dc} 拼接得物理地址 PA；
+        \item 若 $\text{P} = 0$（\textbf{缺页异常}）：硬件触发 14 号缺页故障（Page Fault），CPU 陷入内核态执行 Linux 缺页异常处理程序。内核检查 \hex{0x080496dc} 是否落在进程合法虚拟内存区域（\code{vm\_area\_struct}，此处属于可读写数据段，合法；否则发送 \code{SIGSEGV} 终止进程）；若合法，则从主存分配一个空闲物理页框（若无空闲页框则运行页面替换算法换出一页，若被换出页脏位 $=1$ 则先写回磁盘），通过磁盘 I/O 将可执行文件 \code{test} 中 \code{a} 所在的页面调入该页框，更新 PTE（填入新 PPN、置 $\text{P}=1$）并刷新 TLB，随后从异常返回用户态\textbf{重新执行} \hex{0x804845a} 处的 \instr{mov} 指令。
+      \end{itemize}
+  \end{itemize}
+
+  \item \textbf{访问数据 Cache 及 Cache 缺失判断}：\\
+  得到 32 位物理地址 PA（如假设 $\text{PPN} = \hex{0x00040}$，则 $\text{PA} = \hex{0x000406dc}$）后，按数据 Cache 结构将 PA 划分为\textbf{标记（Tag）}、\textbf{组索引（CI）}和\textbf{块内偏移（CO）}三部分：
+  \begin{itemize}
+    \item 用组索引 CI 定位到数据 Cache 的对应组，将该组内所有 Cache 行的有效位与标记字段同 PA 的 Tag 并行比较；
+    \item \textbf{Cache 命中}：若某行有效位 $=1$ 且标记相等，则直接按块内偏移 CO 从该行取出 4 字节（小端组合为 $-1 = \hex{0xFFFFFFFF}$）送入 \reg{EDX} 寄存器；
+    \item \textbf{Cache 缺失}：若所有有效行标记均不相等，则判定为 \textbf{Cache 缺失}。CPU 向下一级存储（L2/L3 Cache 或主存）发出读块请求，将 PA 所在的整个主存块（如 64B）调入该 Cache 组的一个空闲行（若组满则按 LRU 等算法淘汰牺牲行，若采用回写策略且牺牲行修改位 $=1$ 则先写回下级存储），更新该行标记并置有效位为 1，同时将所需的 4 字节送入 \reg{EDX}，完成该条 \instr{mov} 指令的执行。
+  \end{itemize}
+\end{enumerate}
+
+\begin{erratanote}
+原参考答案仅给出了前 4 个小问（4 分），对占 16 分正文 + 10 分附加分的地址转换与访存全流程仅标“（略）”。上述答案严格覆盖了分段、二级分页（具体到 $\text{PDI}=32,\text{PTI}=73,\text{VPO}=\hex{0x6dc}$）、TLB、缺页异常、Cache 命中/缺失全部判据，可直接作为期末大题标准背诵/抄书模板！
+\end{erratanote}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第七题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 七 题（10 分）}
+画出 \code{test} 的一个进程对应的虚拟地址空间。要求根据 \code{sum} 函数的反汇编结果，给出只读数据和代码段的起始地址、可读写数据段的起始地址，并说明符号 \code{a}、\code{val}、\code{sum} 分别定义在哪个段内。
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）两段起始地址与符号所属段：}
+\begin{itemize}
+  \item 由 \code{sum} 反汇编代码可知：\code{sum} 函数指令位于 \hex{0x08048448}--\hex{0x0804847d}，全局数组 \code{a} 位于 \hex{0x080496dc}，全局变量 \code{val} 位于 \hex{0x080496f0}。结合题干“只读数据和代码段、可读写数据段都按 4KB（\hex{0x1000}）边界对齐”的提示，可得：
+  \begin{itemize}
+    \item \textbf{只读数据和代码段起始地址}：\hex{0x08048000}；
+    \item \textbf{可读写数据段起始地址}：\hex{0x08049000}。（7 分）
+  \end{itemize}
+  \item \textbf{符号所属段}（3 分）：
+  \begin{itemize}
+    \item 符号 \code{a} 和 \code{val} 都是已初始化的全局变量，定义在\textbf{可读写数据段}内；
+    \item 符号 \code{sum} 是函数名（机器指令），定义在\textbf{只读数据和代码段}内。
+  \end{itemize}
+\end{itemize}
+
+\textbf{（2）进程 \code{test} 的 IA-32/Linux 32 位虚拟地址空间示意图：}
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  % 左侧虚拟地址区域块
+  \node[draw=icsNavy, thick, fill=icsSlate!25, minimum width=4.6cm, minimum height=0.80cm, align=center] (kern) at (0, 6.20) {操作系统内核区\\[-2pt]\scriptsize（用户代码不可见）};
+  \node[draw=icsNavy, thick, fill=icsNavyLight, minimum width=4.6cm, minimum height=1.10cm, align=center] (stack) at (0, 5.25) {用户栈（运行时创建）};
+  \draw[icsarrow, color=icsNavyMid] (0, 4.92) -- (0, 4.52);
+
+  \node[draw=icsNavy, thick, fill=white, minimum width=4.6cm, minimum height=0.65cm] (gap1) at (0, 4.375) {};
+  \node[draw=icsNavy, thick, fill=icsTealLight, minimum width=4.6cm, minimum height=0.95cm, align=center] (mmap) at (0, 3.575) {共享库的存储映射区\\[-2pt]\scriptsize（\code{printf()} 等 \code{libc} 代码）};
+  \node[draw=icsNavy, thick, fill=white, minimum width=4.6cm, minimum height=0.65cm] (gap2) at (0, 2.775) {};
+
+  \node[draw=icsNavy, thick, fill=icsAmberLight, minimum width=4.6cm, minimum height=0.95cm, align=center] (heap) at (0, 1.975) {动态生成的堆\\[-2pt]\scriptsize（运行时由 \code{malloc} 创建）};
+  \draw[icsarrow, color=icsAmber] (0, 2.45) -- (0, 2.85);
+
+  \node[draw=icsNavy, thick, fill=icsCrimsonLight, minimum width=4.6cm, minimum height=0.95cm, align=center] (data) at (0, 1.025) {可读写数据段\\[-2pt]\scriptsize（含 \code{a}、\code{val}）};
+  \node[draw=icsNavy, thick, fill=icsBlueLight, minimum width=4.6cm, minimum height=0.95cm, align=center] (text) at (0, 0.075) {只读数据和代码段\\[-2pt]\scriptsize（含 \code{sum}、\code{main}、\code{"sum=\%d\textbackslash n"}）};
+  \node[draw=icsNavy, thick, fill=icsBorder!45, minimum width=4.6cm, minimum height=0.55cm, align=center] (unused) at (0, -0.675) {未使用区};
+
+  % 左侧关键地址标注
+  \node[anchor=east, font=\ttfamily\scriptsize\color{icsSlate}] at (-2.42, 6.60) {0xffffffff};
+  \node[anchor=east, font=\ttfamily\scriptsize\color{icsSlate}] at (-2.42, 5.80) {0xc0000000};
+  \node[anchor=east, font=\ttfamily\scriptsize\color{icsSlate}] at (-2.42, 4.05) {0x40000000};
+  \node[anchor=east, font=\ttfamily\bfseries\scriptsize\color{icsCrimson}] at (-2.42, 0.55) {0x08049000};
+  \node[anchor=east, font=\ttfamily\bfseries\scriptsize\color{icsCrimson}] at (-2.42, -0.40) {0x08048000};
+  \node[anchor=east, font=\ttfamily\scriptsize\color{icsSlate}] at (-2.42, -0.95) {0x00000000};
+
+  % 右侧箭头与大括号注释
+  \draw[icsarrow, color=icsCrimson] (3.15, 4.95) -- (2.35, 4.95);
+  \node[anchor=west, font=\sffamily\scriptsize\color{icsCrimson}] at (3.20, 4.95) {栈指针 \reg{ESP}};
+
+  \draw[icsbrace] (2.42, 1.50) -- (2.42, -0.40)
+    node[midway, right=7pt, align=left, font=\sffamily\scriptsize\color{icsNavy}] {从 \code{test} 可执行文件\\装入的数据及代码};
+\end{tikzpicture}
+\end{center}
+
+\begin{erratanote}
+原参考答案所附插图直接套用了教材中 \code{hello} 程序的配图，右侧大括号误印为“从 \code{hello} 可执行文件装入的数据及代码”，本题可执行文件实为 \code{test}，上图中已修正。
+\end{erratanote}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第八题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 八 题（10 分）}
+已知页大小为 4KB，主存地址位数为 32 位。假设数据 cache 的数据区大小为 32KB，采用 4 路组相联映射方式，主存块大小为 64B，则主存地址如何划分？若 \code{main.c} 中数组 \code{a} 有 100 个元素被初始化，\code{test.c} 中的 \code{N} 定义为 100，即 \code{for} 循环访问的数组元素为 \code{a[0]~a[99]}，执行 \code{sum} 函数前，数组 \code{a} 未调入 cache 但已调入主存，数组 \code{a} 在主存的首地址为 \hex{0x406dc}，则数组 \code{a} 的所有元素将被复制到 cache 的哪些组中？在执行 \code{sum} 函数过程中访问数组 \code{a} 的 cache 命中率是多少？
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）32 位主存地址划分（3 分）：}
+\begin{itemize}
+  \item 主存块大小为 $64\text{B} = 2^6\text{B} \implies$ \textbf{块内偏移（CO）占 6 位}（第 0--5 位）；
+  \item Cache 总行数 $= 32\text{KB} / 64\text{B} = 512$ 行；采用 4 路组相联，故组数 $= 512 / 4 = 128 = 2^7$ 组 $\implies$ \textbf{组索引（CI）占 7 位}（第 6--12 位）；
+  \item 剩余高位为标记 $\implies$ \textbf{标记（Tag）占 $32 - 7 - 6 = 19$ 位}（第 13--31 位）。
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[bitbox, fill=icsNavyLight, minimum width=6.4cm] (tag) at (0,0) {标记 Tag（19 位，bit 31--13）};
+  \node[bitbox, fill=icsTealLight, minimum width=3.4cm, right=0pt of tag] (idx) {组索引 CI（7 位，bit 12--6）};
+  \node[bitbox, fill=icsAmberLight, minimum width=3.2cm, right=0pt of idx] (off) {块内偏移 CO（6 位，bit 5--0）};
+\end{tikzpicture}
+\end{center}
+
+\textbf{（2）数组 \code{a} 映射到的 Cache 组号（3 分）：}
+\begin{itemize}
+  \item \code{a} 共 100 个 \code{int} 元素，占 $100 \times 4 = 400\text{B}$。首元素 \code{a[0]} 首地址为 \hex{0x000406dc}，末元素 \code{a[99]} 首地址为：
+  \[
+    \hex{0x000406dc} + 99 \times 4 = \hex{0x000406dc} + 396 = \hex{0x000406dc} + \hex{0x18c} = \hex{0x00040868}
+  \]
+  （\code{a[99]} 末字节地址为 \hex{0x0004086b}，仍在同一 64B 块内）。
+  \item 写出首尾地址低 19 位的二进制并按“标记 | 7 位组索引 | 6 位块内偏移”切分：
+  \begin{align*}
+    \hex{0x406dc} &= \bin{100\,000 \; \underline{0011011} \; 011100_2} \implies \text{组号} = \bin{0011011_2} = 27 \\
+    \hex{0x40868} &= \bin{100\,000 \; \underline{0100001} \; 101000_2} \implies \text{组号} = \bin{0100001_2} = 33
+  \end{align*}
+  \item 由于数组在物理地址（此处已给出主存地址连续）上连续存放，因此 \code{a} 的所有元素依次映射到 Cache 的\textbf{第 27、28、29、30、31、32、33 组}（共 7 个主存块、7 个组）。
+\end{itemize}
+
+\textbf{（3）访问数组 \code{a} 的 Cache 命中率（4 分）：}\\
+\code{for} 循环顺序访问 \code{a[0]} 到 \code{a[99]}，每个元素访问 1 次，共 100 次访问。数组 \code{a} 跨 7 个主存块且执行前均不在 Cache 中，因此每个主存块仅在首次访问其第一个元素时发生 1 次强制性缺失（冷缺失），共缺失 7 次（因 4 路组相联，即使局部变量 \code{i} 或 \code{val} 映射到同一组也不会替换出 \code{a} 的主存块），其余 $100 - 7 = 93$ 次均命中。故命中率为：
+\[
+  \text{命中率} = \frac{100 - 7}{100} = 93\%
+\]
+
+\begin{copytip}
+\textbf{跨块数组求组号防错法}：千万别直接拿 $\lceil 400/64 \rceil = 7$ 当成万能公式！必须算出\textbf{首地址}和\textbf{末字节地址}（首地址 $+ \text{总字节数} - 1$），分别右移 6 位取模组数，得到 $[S_{\text{首}}, S_{\text{尾}}]$ 才万无一失（因为首地址不按 64B 对齐时可能多跨 1 个块）！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第九题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 九 题（6 分）}
+填写下表中各标识符的情况，说明每个标识符是否出现在 \code{test.o} 的符号表（\code{.symtab} 节）中，如果是的话，进一步说明定义该符号的模块是 \code{main.o} 还是 \code{test.o}、该符号的类型是全局、外部还是本地符号、该符号出现在 \code{test.o} 中的哪个节（\code{.text}、\code{.data} 或 \code{.bss}）。
+
+\begin{center}
+\small
+\begin{tabular}{ccccc}
+\toprule
+标识符 & 在 \code{test.o} 的符号表中？ & 定义模块 & 符号类型 & 节 \\
+\midrule
+\code{a}   & & & & \\
+\code{val} & & & & \\
+\code{sum} & & & & \\
+\code{i}   & & & & \\
+\code{N}   & & & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{exerciseitem}
+\begin{solution}
+完整填表如下（评分标准：\code{i} 和 \code{N} 各占 1 分，其余每 3 格占 1 分，共 6 分）：
+
+\begin{center}
+\small
+\begin{tabular}{ccccc}
+\toprule
+标识符 & 在 \code{test.o} 的符号表中？ & 定义模块 & 符号类型 & 节 \\
+\midrule
+\code{a}   & 是 & \code{main.o} & 外部 & \code{---}（\code{UND}） \\
+\code{val} & 是 & \code{test.o} & 全局 & \code{.data}（注：见下勘误说明） \\
+\code{sum} & 是 & \code{test.o} & 全局 & \code{.text} \\
+\code{i}   & 否 & \code{---}    & \code{---} & \code{---} \\
+\code{N}   & 否 & \code{---}    & \code{---} & \code{---} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{逐项解析}：
+\begin{itemize}
+  \item \code{a}：在 \code{test.c} 中以 \code{extern int a[];} 声明并被 \code{sum()} 引用，因此出现在 \code{test.o} 的 \code{.symtab} 中作为外部未定义符号（\code{UND}），实际定义在 \code{main.o} 中；
+  \item \code{val}：在 \code{test.c} 中以 \code{int val=0;} 定义的全局变量，属于全局符号，定义模块为 \code{test.o}；
+  \item \code{sum}：在 \code{test.c} 中定义的非 \code{static} 函数，属于全局符号，位于 \code{test.o} 的代码节 \code{.text}；
+  \item \code{i}：\code{sum()} 内部的非静态局部变量，运行时分配在栈上（\code{-4(\%ebp)}），链接器不感知，故\textbf{不出现}在符号表中；
+  \item \code{N}：预处理器宏（\code{\#define N 4}），在预处理阶段已全部文本替换为 \code{4}，编译与汇编阶段早已不存在，故\textbf{不出现}在符号表中。
+\end{itemize}
+
+\begin{erratanote}
+关于 \code{int val = 0;} 所在的节：原参考答案填写为 \code{.data}（按“显式初始化的全局变量放 \code{.data}”的简化教材口径，且反汇编中 \code{val} 的地址 \hex{0x080496f0} 紧接在 \code{a} 的末地址 \hex{0x080496eb} 之后）。但需要指出，在现代 GCC 默认选项（\code{-fzero-initialized-in-bss}）下，初始化为 0 的全局变量实际上会被优化放入 \code{.bss} 节以节省磁盘空间。考试时建议优先按教材/本题参考答案口径答 \code{.data}，或注明“若开启零初始化优化则在 \code{.bss}”。
+\end{erratanote}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第十题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 十 题（4 分）}
+使用 \code{objdump -d test.o} 得到 \code{sum} 函数的反汇编结果如下。对照在可重定位文件 \code{test.o} 和可执行文件 \code{test} 中的两个 \code{sum} 函数的反汇编结果，说明在哪些指令中进行了重定位（可在相应指令下方划线或给出相应指令所在的位移量）。
+
+\begin{asmcode}
+test.o:     file format elf32-i386
+Disassembly of section .text:
+00000000 <sum>:
+   0:  55                      push   %ebp
+   1:  89 e5                   mov    %esp,%ebp
+   3:  83 ec 10                sub    $0x10,%esp
+   6:  c7 45 fc 00 00 00 00    movl   $0x0,-0x4(%ebp)
+   d:  eb 1a                   jmp    29 <sum+0x29>
+   f:  8b 45 fc                mov    -0x4(%ebp),%eax
+  12:  8b 14 85 00 00 00 00    mov    0x0(,%eax,4),%edx
+  19:  a1 00 00 00 00          mov    0x0,%eax
+  1e:  01 d0                   add    %edx,%eax
+  20:  a3 00 00 00 00          mov    %eax,0x0
+  25:  83 45 fc 01             addl   $0x1,-0x4(%ebp)
+  29:  83 7d fc 03             cmpl   $0x3,-0x4(%ebp)
+  2d:  7e e0                   jle    f <sum+0xf>
+  2f:  a1 00 00 00 00          mov    0x0,%eax
+  34:  c9                      leave
+  35:  c3                      ret
+\end{asmcode}
+\end{exerciseitem}
+\begin{solution}
+逐条对比 \code{test.o} 与可执行文件 \code{test} 中 \code{sum} 的机器码，共有以下 \textbf{4 条指令}（每条 1 分）发生了重定位（其余指令如 \hex{d} 处的 \instr{jmp} 和 \hex{2d} 处的 \instr{jle} 属于函数内部 PC 相对转移，偏移量 \hex{1a} 与 \hex{e0} 保持不变，无需重定位）：
+
+\begin{center}
+\small
+\begin{tabular}{cccccc}
+\toprule
+\code{test.o} 指令偏移 & 精确重定位字节偏移 & \code{test} 中地址 & 重定位前 $\to$ 重定位后 & 目标符号 & 重定位类型 \\
+\midrule
+\hex{0x12} & \hex{0x15} & \hex{0x0804845a} & \code{00 00 00 00} $\to$ \code{dc 96 04 08} & \code{a}   & \code{R\_386\_32}（绝对） \\
+\hex{0x19} & \hex{0x1a} & \hex{0x08048461} & \code{00 00 00 00} $\to$ \code{f0 96 04 08} & \code{val} & \code{R\_386\_32}（绝对） \\
+\hex{0x20} & \hex{0x21} & \hex{0x08048468} & \code{00 00 00 00} $\to$ \code{f0 96 04 08} & \code{val} & \code{R\_386\_32}（绝对） \\
+\hex{0x2f} & \hex{0x30} & \hex{0x08048477} & \code{00 00 00 00} $\to$ \code{f0 96 04 08} & \code{val} & \code{R\_386\_32}（绝对） \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{简要结论}：在位移量为 \textbf{\hex{0x12}、\hex{0x19}、\hex{0x20}、\hex{0x2f}} 的 4 条 \instr{mov} 指令中进行了重定位（对应被修改的 4 字节地址字段精确偏移分别为 \hex{0x15}、\hex{0x1a}、\hex{0x21}、\hex{0x30}）。
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第十一题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 十一 题（4 分）}
+为什么在 \code{main.c} 的开头需加 \code{\#include <stdio.h>}？为什么 \code{main.c} 中没有定义 \code{printf()} 函数，也没它的原型声明，但 \code{main()} 函数引用它时没有发生错误？为什么 \code{printf()} 函数中未指定输出文件名，但执行 \code{test} 程序后会在屏幕上显示字符串？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{为何需加 \code{\#include <stdio.h>}（1 分）}：因为 \code{main.c} 调用了标准 I/O 库函数 \code{printf()}，而该函数的原型声明存放在标准头文件 \code{stdio.h} 中，所以需要在开头包含 \code{<stdio.h>}。
+  \item \textbf{为何引用 \code{printf()} 不报错（2 分）}：由于开头加入了 \code{\#include <stdio.h>}，在\textbf{预处理}阶段 \code{stdio.h} 中包含的 \code{printf()} 函数原型声明被完整嵌入到 \code{main.i} 中，使得\textbf{编译}阶段能够通过类型与参数检查；在\textbf{链接}阶段，链接器自动将 \code{printf()} 的外部引用绑定到标准 C 库（\code{libc}）中的实现，因此不会发生编译或链接错误。
+  \item \textbf{为何未指定输出文件名却显示在屏幕上（1 分）}：\code{printf()} 函数隐含指定的输出文件流是标准输出 \code{stdout}（文件描述符为 \code{1}），默认关联到当前终端屏幕设备，因此执行 \code{test} 后字符串会显示在屏幕上。
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第十二题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 十二 题（10 分，结合具体例子描述异常/中断处理机制额外加 10 分）}
+\code{main} 函数中的 \code{printf} 语句所对应的指令为 \code{call 8048300}。简述从执行该指令开始到在屏幕上显示出 \code{sum=-96} 为止的大概过程。要求 300 字以上。（10 分，若能结合题目中给出的具体例子清楚描述 IA-32/Linux 中的异常/中断处理机制，则额外加 10 分）
+\end{exerciseitem}
+\begin{solution}
+先核验输出结果：$\text{val} = (-1) + (-100) + 2 + 3 = -96$，故屏幕显示 \code{sum=-96}。从执行 \instr{call 0x8048300} 到屏幕显示出该字符串的完整过程如下（涵盖常规 10 分 + 异常/中断机制 10 分附加要点）：
+
+\begin{enumerate}
+  \item \textbf{函数调用与用户态格式化缓冲}：\\
+  执行 \instr{call 0x8048300} 时，CPU 将返回地址压栈并跳转到过程链接表（PLT）表项 \code{printf@plt}（\hex{0x08048300}），再经由全局偏移表（GOT）转入标准 C 库（\code{libc.so}）中的 \code{printf} 函数体。\code{printf} 读取格式串 \code{"sum=\%d\textbackslash n"} 和参数 \code{val = -96}，在用户态将整数 $-96$ 格式化转换为 ASCII 字符串 \code{"sum=-96\textbackslash n"}（共 8 字节）写入 \code{stdout} 的用户态行缓冲区。因缓冲区遇到换行符 \code{'\textbackslash n'}，立即触发刷新，调用系统调用封装函数 \code{write(1, buf, 8)}。
+
+  \item \textbf{准备系统调用参数并执行陷阱指令陷入内核态}：\\
+  封装函数 \code{write()} 通过一系列 \instr{mov} 指令把参数装入约定的寄存器：\reg{EAX} $= 4$（Linux IA-32 的 \code{sys\_write} 系统调用号）、\reg{EBX} $= 1$（标准输出文件描述符 \code{stdout}）、\reg{ECX} $=$ 缓冲区首地址 \code{buf}、\reg{EDX} $= 8$（输出字节数），随后执行自陷指令 \instr{int \$0x80}（异常向量号 \hex{0x80} $= 128$）。
+
+  \item \textbf{IA-32/Linux 陷阱异常处理与特权级切换}：\\
+  CPU 执行 \instr{int \$0x80} 触发同步内部异常（\textbf{陷阱 Trap}）：
+  \begin{itemize}
+    \item 硬件依据 \reg{IDTR} 寄存器索引中断描述符表（IDT）第 \hex{0x80} 项，获得对应的陷阱门描述符（DPL $= 3$，允许用户态程序合法调用）；
+    \item 检测到特权级由用户态（CPL $= 3$）切换到内核态（CPL $= 0$），硬件从任务状态段（TSS）中取出当前进程的内核栈指针，完成用户栈到内核栈的切换；
+    \item 硬件依次将用户态的 \reg{SS}、\reg{ESP}、\reg{EFLAGS}、\reg{CS} 和 \reg{EIP}（注意：陷阱返回到\textbf{下一条指令}，因此压栈的是 \instr{int \$0x80} 之后那条指令的地址）压入内核栈，然后把陷阱门中给出的段选择符和入口偏移装入 \reg{CS} 和 \reg{EIP}，跳转到内核公共系统调用入口 \code{system\_call}。
+  \end{itemize}
+
+  \item \textbf{内核 I/O 子系统三层协作完成显示输出}：\\
+  \begin{itemize}
+    \item \code{system\_call} 保存用户态其余通用寄存器现场（\code{SAVE\_ALL}），以 \reg{EAX} $= 4$ 为下标查询系统调用跳转表 \code{sys\_call\_table[4]}，转入内核服务例程 \code{sys\_write}；
+    \item \textbf{设备无关软件层}（虚拟文件系统 VFS）：根据当前进程打开文件表中的描述符 \code{1}，定位到对应的终端/控制台设备文件对象，检查写权限并从用户空间缓冲区安全拷贝 \code{"sum=-96\textbackslash n"}；
+    \item \textbf{设备驱动程序层}：调用终端/显示设备驱动程序，将字符的字模/像素数据写入显存（帧缓冲区）或向显示控制器端口发送 I/O 控制命令与数据；
+    \item \textbf{硬件显示与中断协作}：显示控制器按刷新周期扫描显存，将 \code{"sum=-96"} 渲染到屏幕上（若涉及异步外设或等待就绪，当前进程会被阻塞，外设就绪后发硬件中断 IRQ，CPU 响应中断执行\textbf{中断服务程序 ISR} 唤醒该进程）。
+  \end{itemize}
+
+  \item \textbf{从内核态返回用户态}：\\
+  \code{sys\_write} 将实际写入的字节数 \code{8} 放入返回寄存器 \reg{EAX}，内核恢复现场寄存器并执行 \instr{iret} 指令，从内核栈依次弹出用户态 \reg{EIP}、\reg{CS}、\reg{EFLAGS}、\reg{ESP}、\reg{SS}，特权级切回 CPL $= 3$，继续执行 \code{write} 封装函数及 \code{main} 中 \instr{call 0x8048300} 之后的指令，直至程序结束。
+\end{enumerate}
+
+\begin{erratanote}
+原参考答案仅写了“（略）”。上述答案完整串联了 PLT/GOT $\to$ \code{printf} 缓冲 $\to$ \code{write(1, buf, 8)} $\to$ \instr{int \$0x80}（CPL 3$\to$0、TSS 切栈、IDT 查陷阱门、压栈现场）$\to$ \code{sys\_write}（设备无关软件 + 驱动 + 中断服务程序）$\to$ \instr{iret}，完整覆盖 10 分基础分与 10 分附加分！
+\end{erratanote}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第十三题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2013 级第 十三 题（10 分）}
+已知 \code{test} 程序用于解决求和问题。请运用计算机系统层次结构概念，简要说明如何使用通用计算机系统解决求和问题。与使用普通计算器进行求和的方法比较，使用通用计算机系统解决问题的最大特点是计算机系统采用什么工作方式？
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）利用计算机系统层次结构解决求和问题的过程（7 分）：}\\
+通用计算机系统由多个自顶向下、逐层抽象和转换的层次构成，解决 \code{test} 求和问题的分层过程如下：
+\begin{enumerate}
+  \item \textbf{应用问题与算法层}：明确待解决的数学问题（求数组 4 个整数之和），设计累加求和算法（用循环依次将 \code{a[i]} 加到 \code{val} 中）；
+  \item \textbf{高级语言层}：用 C 语言编写源程序 \code{main.c} 和 \code{test.c}，调用标准库函数 \code{printf} 输出结果；
+  \item \textbf{系统软件转换层（汇编语言层 $\to$ 机器语言/ISA 层）}：借助 GCC 编译驱动程序（预处理器、编译器、汇编器、链接器），将高级语言源程序经由汇编代码逐步翻译并链接为面向 IA-32 指令集体系结构（ISA）的可执行机器代码文件 \code{test}；
+  \item \textbf{操作系统层}：用户通过 Shell 启动 \code{test}，操作系统为其创建进程、建立虚拟地址空间并将代码段与数据段加载映射入内存，调度 CPU 运行，并通过系统调用接管屏幕显示等 I/O 操作；
+  \item \textbf{微体系结构与数字逻辑/硬件物理层}：CPU 硬件控制器按程序计数器（\reg{EIP}）从存储层次（主存/Cache）逐条取指、译码，驱动运算器（ALU）、通用寄存器与总线电路（底层由门电路和晶体管构成）自动完成数组元素读取、补码加法累加和条件循环控制，最终输出 \code{sum=-96}。
+\end{enumerate}
+
+\textbf{（2）与普通计算器相比的最大特点与工作方式（3 分）：}\\
+使用普通计算器求和时，必须由人工按键逐步输入每个操作数和加号运算符，每一步都依赖人工干预；而通用计算机系统采用\textbf{“存储程序（Stored-Program）”工作方式}（冯·诺依曼体系结构的核心思想）：\textbf{将解决问题的指令序列（程序）与待处理的数据同样以二进制编码形式预先存放在主存储器中}，启动运行后由控制器按指令地址自动、连续、高速地取指并执行，且能根据运算结果实现自动条件分支与循环，全程无需人工逐步干预。
+
+\begin{erratanote}
+原参考答案仅写了“（略）”。本题直接考查教材第 1 章的核心主线（层次结构转换 + 存储程序工作方式），按“自顶向下 5 个层次 + 存储程序核心定义”作答即可稳拿满分。
+\end{erratanote}
+
+\begin{copytip}
+\textbf{2013 级全卷高能复盘}：本题库开创了南大 ICS 期末“一段 C 程序 + \code{objdump} 贯穿第 1--9 章”的经典范式！必背两大 20 分压轴大题模板：① \textbf{访存全流程（分段 $\to$ 二级分页 $\to$ TLB $\to$ 缺页 $\to$ Cache）}；② \textbf{I/O 与异常陷入全流程（\code{printf}/\code{fread} $\to$ 封装函数 $\to$ \instr{int \$0x80} $\to$ IDT/TSS $\to$ 内核三层 I/O $\to$ \instr{iret}）}！
+\end{copytip}
+\end{solution}

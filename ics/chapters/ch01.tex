@@ -1,0 +1,734 @@
+\chapter{计算机系统概述}\label{ch:ch01}
+
+\begin{chapterlead}[本章导读与问题链]
+\textbf{教材页码对照}：\tbref{P.1--18} \qquad \textbf{期末考查权重}：\stars{3}（概念基石 + 模型机执行追踪 + ISA/ABI/API/行为规范高频辨析）
+
+刚学完 C 语言时，我们总觉得计算机像个绝对听话的算术神童：写下 \code{x * x} 就一定非负，写下 \code{-2147483648 < 2147483647} 就一定为真，两层循环只是交换了 \code{i} 和 \code{j} 的遍历顺序，运行速度理应一模一样。可只要把这些代码丢进真实的 Linux 机器，它们却集体“翻车”——平方居然算出了负数，循环换个顺序居然慢了 21 倍！
+
+\textbf{本章带着下面 5 个悬念，为你搭起整门 ICS 课程的全景骨架：}
+\begin{enumerate}
+  \item 为什么直觉上“铁定正确”的 C 代码在真实机器上会得出反直觉结果？什么叫\textbf{系统思维}？
+  \item 主存里存的全是 \bin{0}/\bin{1} 比特串，CPU 凭什么知道某串比特是“要执行的指令”还是“要计算的数据”？
+  \item 一条简单的 \code{z = x + y;} 在最底层的冯·诺依曼模型机里，究竟拆成了哪些机器指令和微操作？
+  \item 你敲下的文本文件 \code{hello.c}，经历了哪四道工序才变成可执行文件 \code{hello}？按下回车键后，数据如何在磁盘、内存、CPU、显示器之间奔波？
+  \item 软件和硬件的真正交界线在哪里？\textbf{ISA}、\textbf{微体系结构}、\textbf{ABI}、\textbf{API} 以及 C 语言的\textbf{三种危险行为}到底怎么区分？
+\end{enumerate}
+\end{chapterlead}
+
+% ============================================================================
+\section{序幕：为什么直觉在计算机世界经常失效？}\label{sec:ch01-system-thinking}
+
+在正式拆解计算机硬件之前，先看三个南大 ICS 课堂上让无数同学当场瞳孔地震的真实 C 程序。你完全不需要提前学过底层原理，只要凭直觉猜一下它们的运行结果：
+
+\begin{enumerate}
+  \item \textbf{“平方为负”案}：设 32 位 \code{int} 型变量 \code{x = 65535;}，执行 \code{int y = x * x;}，请问 \code{y} 是多少？直觉会大喊 $65535^2 = 4\,294\,836\,225 > 0$，但真实机器算出的答案却是令人匪夷所思的 \code{-131071}！原因在于计算机字长有限，32 位乘法是\textbf{模 $2^{32}$ 运算}，溢出的高位被直接丢弃，留下的低 32 位最高位恰好是 \bin{1}，按补码解释便成了负数。
+  \item \textbf{“零长数组崩机”案}：写一个数组求和函数 \code{int sum(int a[], unsigned len)}，循环条件写成 \code{for (i = 0; i <= len - 1; i++)}。当传入 \code{len = 0} 时，你以为循环体一次都不会执行、直接返回 \code{0}；结果程序当场发生访存异常崩溃！因为 \code{len} 是无符号数，\code{0 - 1} 在 32 位无符号运算下变成了 $2^{32}-1 = 4\,294\,967\,295$，循环疯狂向后越界读内存。
+  \item \textbf{“换层循环慢 21 倍”案}：拷贝一个 $2048 \times 2048$ 的二维整型数组 \code{dst[i][j] = src[i][j]}。外层遍历行 \code{i}、内层遍历列 \code{j} 的函数 \code{copyij}，与外层遍历列 \code{j}、内层遍历行 \code{i} 的函数 \code{copyji}，算法复杂度完全一致，都是 $O(n^2)$。但在真实处理器（如 Pentium~4）上实测，\code{copyji} 居然比 \code{copyij} 慢了足足 \textbf{21 倍}！因为 C 语言二维数组按行连续存放，按行访问能吃满高速缓存（Cache）的局部性红利，按列跳跃访问则几乎次次缓存未命中。
+\end{enumerate}
+
+\begin{intuition}[从机器视角看，它永远是对的！]
+看完上面三个“灵异事件”，很多同学第一反应是：“计算机好像不太靠谱？”恰恰相反——\textbf{计算机从不犯错，它只是极其死板地按底层规则办事；“不靠谱”的是我们用纯数学直觉去脑补一台有限字长、分级存储的物理机器。}
+
+所谓\textbf{系统思维}，就是把算法、高级语言规范、编译器、链接器、操作系统、指令集、CPU 电路和存储层次全部串成一条因果链。整本《计算机系统基础》要讲的，其实就是两条主线：前半本讲可执行文件如何\textbf{“出生”}（表示、转换、链接），后半本讲可执行文件如何\textbf{“活着运行”}（指令执行、Cache 与虚拟内存、异常中断、I/O）。
+\end{intuition}
+
+% ============================================================================
+\section{计算机系统的基本工作原理}\label{sec:ch01-von-neumann}
+
+我们每天都在用电脑和手机，可如果你要从零发明一台能解各种问题（既能算弹道、又能剪视频、还能打游戏）的通用电子计算机，最难解决的矛盾是什么？
+
+早期 1946 年诞生的著名电子计算机 ENIAC 虽然每秒能做 5000 次加法，但每次换一个计算任务，工程师都要钻进机房，像老式电话接线员一样手动拔插几百根电缆、拨动成排开关来“重新编程”，算几秒钟的题要接好几天的线。如何让机器不用改接线就能干任何事？这便引出了计算机史上最伟大的一次范式革命。
+
+\subsection{冯·诺依曼结构的基本思想与“存储程序”}\label{subsec:ch01-stored-program}
+
+\tbref{P.1--2} 在梳理历史时，有两个名字值得记住：世界上第一台电子数字计算机的真正发明人是美国物理学家约翰·阿塔那索夫（1935--1939 年研制的样机 ABC，1973 年美国法院裁定其为电子计算机之父），而 1946 年莫克利和艾克特建成的 ENIAC 是第一台真正实用的电子数字计算机。
+
+1944 年，数学家冯·诺依曼加入 ENIAC 研制组，并在 1945 年起草了长达 101 页的《关于 EDVAC 的报告草案》，正式提出了\term{存储程序}{stored-program}通用电子计算机方案，由此奠定了现代通用计算机的基石——\term{冯·诺依曼结构}{Von Neumann Architecture}。次年普林斯顿高等研究院据此开始研制原型机 IAS（1951 年完工），而历史上第一台真正建成运行的存储程序计算机是 1949 年英国剑桥大学的 EDSAC。
+
+\textbf{“存储程序”工作方式的核心思想}只有一句话，却撑起了整个信息时代：
+\begin{quote}
+\textbf{必须将事先编好的程序和原始数据都送入主存，然后才能启动执行；一旦启动，计算机无需操作人员干预，就能自动逐条取出指令并执行。}
+\end{quote}
+
+将这一思想落地为工程规范，冯·诺依曼结构归纳为以下四条基本原则 \tbref{P.2}：
+\begin{enumerate}
+  \item \textbf{五大基本部件}：计算机由\textbf{运算器}、\textbf{控制器}、\textbf{存储器}、\textbf{输入设备}和\textbf{输出设备}五个基本部件组成。
+  \item \textbf{各司其职且指令数据同存}：存储器既存放数据，也存放指令，两者在形式上没有任何区别，但计算机必须能够区分它们；控制器负责自动逐条取指令并译码控制；运算器能做加、减、乘、除等算术运算及逻辑运算；输入/输出设备负责操作人员与主机通信。
+  \item \textbf{内部二进制与指令结构}：计算机内部统一采用\textbf{二进制}（\bin{0}/\bin{1} 序列）表示指令和数据。每条指令由\textbf{操作码}（指出做什么操作）和\textbf{地址码}（指出操作数在哪里）两部分组成；一串指令按序排列组成程序。
+  \item \textbf{存储程序自动执行}：程序和数据预装进主存后，由机器自动按地址取出指令顺序（或在跳转指令下改变顺序）执行。
+\end{enumerate}
+
+\begin{intuition}[妈妈按菜谱做菜：一分钟彻底悟透冯·诺依曼机]
+怎么向完全不懂电脑的朋友解释“存储程序”？想想妈妈给你做一桌菜的场景：
+\begin{itemize}
+  \item \textbf{储物架}就是\textbf{主存储器}：每个格子编了号（主存地址），里面既放着原料（数据），也按顺序放着菜谱（指令）——远远看去都是装在同样盒子里的东西（都是 \bin{0}/\bin{1} 串）。
+  \item \textbf{妈妈的大脑与指挥}是\textbf{控制器}，\textbf{锅灶菜刀}是\textbf{运算器（ALU）}，手边顺手拿放的几个\textbf{小备菜盘}是\textbf{通用寄存器（GPRs）}。
+  \item 开火前，你只需告诉妈妈：“今天从 5 号格子里的菜谱开始做！”（把程序首地址装入 \textbf{PC}）。之后你就可以安心去沙发上躺着了（无需人工干预）：妈妈从 5 号格拿出菜谱（\textbf{取指令}）、看懂要干嘛（\textbf{译码}）、拿原料下锅炒（\textbf{取操作数并执行}）、装盘或放回架子（\textbf{送结果}），顺手把心里记着的页码加 1 变成 6（\textbf{PC 增量}），接着做下一道，直到整本菜谱做完。
+\end{itemize}
+\end{intuition}
+
+\begin{pitfall}[灵魂拷问：指令和数据都是 \bin{0}/\bin{1}，CPU 怎么区分它们？]
+这是选择题和简答题的常客！很多同学会误以为“指令和数据长得不一样”或“存在不同的存储器里”，\textbf{全错}！在冯·诺依曼机里，指令和数据混住在同一个主存中，长得一模一样（全都是 \bin{0}/\bin{1}）。
+
+\textbf{正确答案：CPU 靠“访问阶段的不同”来区分！} CPU 并不是把一串 \bin{0}/\bin{1} 读出来后才盯着长相猜，而是\textbf{在读之前就已经确定了它的身份}：
+\begin{itemize}
+  \item 在\textbf{取指令阶段}，控制器总是拿程序计数器 \textbf{PC} 的值去访问主存，此刻读出来的字节一定被当成\textbf{指令}，送进指令寄存器 \textbf{IR}；
+  \item 在\textbf{取操作数阶段}，控制器拿指令地址码去访问主存，此刻读出来的字节一定被当成\textbf{数据}，送进通用寄存器或运算器参与运算。
+\end{itemize}
+也正因为指令和数据没有天然的“防伪标签”，如果程序写出越界或跳转错误，把数据当成指令执行（或者像第 4 章缓冲区溢出攻击那样，往数据区偷偷写入机器码并劫持 PC 跳过去），CPU 就会毫不犹豫地把它当真指令执行！
+\end{pitfall}
+
+\subsection{冯·诺依曼模型机的基本硬件结构}\label{subsec:ch01-model-hw}
+
+\tbref{P.2--3} 把上面那套思想画成一张具体的电路级框图，就得到了教材图~1.1 所示的\textbf{冯·诺依曼模型机}，如图~\ref{fig:ch01-model-machine} 所示。请逐一认识图中的每一个“器官”，后面的章节每天都要和它们打交道。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.96, transform shape]
+    % CPU outer box
+    \draw[draw=icsNavy, thick, dashed, rounded corners=4pt, fill=icsNavyLight!28]
+      (0.0, 0.0) rectangle (8.55, 7.25);
+    \node[anchor=north west, font=\sffamily\bfseries\small, color=icsNavy]
+      at (0.15, 7.12) {中央处理器（CPU）};
+
+    % GPRs stack (4 registers: 0..3)
+    \node[font=\sffamily\bfseries\footnotesize, color=icsNavy] at (1.12, 5.82) {GPRs};
+    \foreach \i/\y in {0/4.95, 1/4.35, 2/3.75, 3/3.15} {
+      \draw[draw=icsNavy, semithick, fill=icsTealLight] (0.90, \y) rectangle (2.25, \y+0.60);
+      \node[font=\ttfamily\footnotesize\bfseries, color=icsNavy] at (0.68, \y+0.30) {\i};
+    }
+
+    % ALU trapezoid with top V-notch
+    \draw[draw=icsNavy, thick, fill=icsNavyLight]
+      (0.65, 2.05) -- (1.33, 2.05) -- (1.55, 1.72) -- (1.77, 2.05) -- (2.45, 2.05)
+      -- (2.15, 1.05) -- (0.95, 1.05) -- cycle;
+    \node[font=\sffamily\bfseries\small, color=icsNavy] at (1.55, 1.43) {ALU};
+
+    % Arrows GPRs -> ALU (A, B)
+    \draw[icsarrow] (1.15, 3.15) -- (1.15, 2.05);
+    \node[font=\sffamily\footnotesize\bfseries, color=icsNavy] at (0.93, 2.55) {$A$};
+    \draw[icsarrow] (1.95, 3.15) -- (1.95, 2.05);
+    \node[font=\sffamily\footnotesize\bfseries, color=icsNavy] at (2.17, 2.55) {$B$};
+
+    % IR (split op | addr)
+    \node[font=\sffamily\bfseries\footnotesize, color=icsCrimson] at (2.92, 5.38) {IR};
+    \draw[draw=icsNavy, thick, fill=icsAmberLight] (3.20, 5.08) rectangle (4.05, 5.68);
+    \draw[draw=icsNavy, thick, fill=icsAmberLight] (4.05, 5.08) rectangle (5.15, 5.68);
+    \node[font=\ttfamily\footnotesize\bfseries, color=icsNavy] at (3.625, 5.38) {op};
+    \node[font=\ttfamily\footnotesize\bfseries, color=icsNavy] at (4.60, 5.38) {addr};
+
+    % MDR
+    \node[icsambernode, minimum width=1.65cm, minimum height=0.60cm] (mdr) at (7.30, 5.38) {MDR};
+
+    % Control Unit (CU)
+    \node[icstealnode, minimum width=2.25cm, minimum height=0.82cm] (cu) at (4.35, 3.65)
+      {\textbf{控制部件}\\[-1pt]{\scriptsize （控制器 CU）}};
+
+    % PC & MAR
+    \node[icsnode, minimum width=1.25cm, minimum height=0.58cm] (pc) at (4.15, 2.15) {\textbf{PC}};
+    \node[icsambernode, minimum width=1.65cm, minimum height=0.58cm] (mar) at (7.30, 2.15) {MAR};
+
+    % Flags register
+    \node[icsrednode, minimum width=2.35cm, minimum height=0.56cm] (flags) at (4.35, 0.88)
+      {标志寄存器};
+
+    % === Internal Data Paths (solid blue/navy) ===
+    % MDR -> IR
+    \draw[icsarrow] (mdr.west) -- (5.15, 5.38);
+    % IR.op -> CU
+    \draw[icsarrow] (3.625, 5.08) -- (3.625, 4.06);
+    % IR.addr -> MAR
+    \draw[icsarrow] (4.60, 5.08) -- (4.60, 4.55) -- (7.30, 4.55) -- (mar.north);
+    % PC -> MAR
+    \draw[icsarrow] (pc.east) -- (mar.west);
+    % ALU output F -> loop around left -> top bus -> GPRs & MDR
+    \draw[thick, color=icsNavy] (1.55, 1.05) -- (1.55, 0.35);
+    \node[font=\sffamily\footnotesize\bfseries, color=icsNavy] at (1.30, 0.68) {$F$};
+    \draw[icsarrow] (1.55, 0.35) -- (4.35, 0.35) -- (flags.south);
+    \draw[thick, color=icsNavy] (1.55, 0.35) -- (0.30, 0.35) -- (0.30, 6.38) -- (7.30, 6.38);
+    \draw[{Stealth[length=2.2mm, width=1.6mm]}-{Stealth[length=2.2mm, width=1.6mm]}, thick, color=icsNavy]
+      (1.80, 5.55) -- (1.80, 6.38);
+    \draw[{Stealth[length=2.2mm, width=1.6mm]}-{Stealth[length=2.2mm, width=1.6mm]}, thick, color=icsNavy]
+      (7.30, 5.68) -- (7.30, 6.38);
+    % Flags -> CU
+    \draw[icsarrow] (flags.west) -- (2.98, 0.88) -- (2.98, 3.45) -- ([yshift=-0.20cm]cu.west);
+
+    % === Internal Control Paths (dashed crimson) ===
+    \draw[-{Stealth[length=2.2mm, width=1.6mm]}, thick, dashed, color=icsCrimson]
+      ([yshift=0.20cm]cu.west) -- (2.62, 3.85) -- (2.62, 1.48) -- (2.28, 1.48);
+    \node[fill=icsNavyLight!28, inner sep=1.2pt, font=\ttfamily\scriptsize\bfseries, color=icsCrimson]
+      at (2.62, 2.55) {ALUop};
+    \draw[-{Stealth[length=2.2mm, width=1.6mm]}, thick, dashed, color=icsCrimson]
+      (4.15, 3.24) -- (pc.north);
+    \draw[-{Stealth[length=2.2mm, width=1.6mm]}, thick, dashed, color=icsCrimson]
+      (cu.east) -- (8.55, 3.65);
+
+    % === Three System Buses (CPU <-> Main Memory) ===
+    % Data bus (bidirectional)
+    \draw[{Stealth[length=2.6mm, width=2.2mm]}-{Stealth[length=2.6mm, width=2.2mm]}, line width=2.2pt, color=icsNavy]
+      (mdr.east) -- (10.35, 5.38);
+    \node[font=\sffamily\footnotesize\bfseries, color=icsNavy] at (9.35, 5.72) {数据总线};
+
+    % Control bus (bidirectional)
+    \draw[{Stealth[length=2.6mm, width=2.2mm]}-{Stealth[length=2.6mm, width=2.2mm]}, line width=2.2pt, color=icsCrimson]
+      (8.55, 3.65) -- (10.35, 3.65);
+    \node[font=\sffamily\footnotesize\bfseries, color=icsCrimson] at (9.45, 3.99) {控制总线};
+
+    % Address bus (unidirectional CPU -> MM)
+    \draw[-{Stealth[length=2.6mm, width=2.2mm]}, line width=2.2pt, color=icsTeal]
+      (mar.east) -- (10.35, 2.15);
+    \node[font=\sffamily\footnotesize\bfseries, color=icsTeal] at (9.35, 2.49) {地址总线};
+
+    % === Main Memory (MM, cells 0..15) ===
+    \node[font=\sffamily\bfseries\small, color=icsNavy] at (11.20, 6.72) {主存（MM）};
+    \draw[draw=icsNavy, thick, fill=white] (10.35, 0.80) rectangle (12.05, 6.38);
+    \foreach \idx/\yy in {0/5.88, 1/5.38, 2/4.88, 3/4.38, 4/3.88, 5/3.38, 6/2.88} {
+      \draw[draw=icsNavy!65, fill=icsNavyLight!45] (10.35, \yy) rectangle (12.05, \yy+0.50);
+      \node[font=\ttfamily\scriptsize\bfseries, color=icsNavy] at (12.26, \yy+0.25) {\idx};
+    }
+    \node[font=\sffamily\bfseries, color=icsSlate] at (11.20, 2.38) {$\vdots$};
+    \node[font=\sffamily\bfseries, color=icsSlate] at (12.26, 2.38) {$\vdots$};
+    \draw[draw=icsNavy!65, fill=icsNavyLight!45] (10.35, 1.30) rectangle (12.05, 1.80);
+    \node[font=\ttfamily\scriptsize\bfseries, color=icsNavy] at (12.30, 1.55) {14};
+    \draw[draw=icsNavy!65, fill=icsNavyLight!45] (10.35, 0.80) rectangle (12.05, 1.30);
+    \node[font=\ttfamily\scriptsize\bfseries, color=icsNavy] at (12.30, 1.05) {15};
+
+    % === I/O Connections & I/O Devices ===
+    \draw[{Stealth[length=2.2mm, width=1.8mm]}-{Stealth[length=2.2mm, width=1.8mm]}, thick, color=icsNavy]
+      (12.55, 4.95) -- (13.65, 4.95);
+    \node[font=\sffamily\scriptsize\bfseries, color=icsNavy] at (13.10, 5.22) {数据};
+
+    \draw[-{Stealth[length=2.2mm, width=1.8mm]}, thick, color=icsCrimson]
+      (12.55, 3.65) -- (13.65, 3.65);
+    \node[font=\sffamily\scriptsize\bfseries, color=icsCrimson] at (13.10, 3.92) {控制};
+
+    \draw[{Stealth[length=2.2mm, width=1.8mm]}-, thick, color=icsTeal]
+      (12.55, 2.35) -- (13.65, 2.35);
+    \node[font=\sffamily\scriptsize\bfseries, color=icsTeal] at (13.10, 2.62) {状态};
+
+    \node[icsnode, minimum width=1.65cm, minimum height=4.10cm] (io) at (14.50, 3.65)
+      {\textbf{输入}\\[3pt]\textbf{设备}\\[4pt]与\\[4pt]\textbf{输出}\\[3pt]\textbf{设备}};
+
+    % === Legend ===
+    \draw[icsarrow] (9.60, 0.25) -- (10.75, 0.25);
+    \node[anchor=west, font=\sffamily\scriptsize, color=icsSlate] at (10.82, 0.25) {数据传送线};
+    \draw[-{Stealth[length=2.2mm, width=1.6mm]}, thick, dashed, color=icsCrimson] (12.55, 0.25) -- (13.70, 0.25);
+    \node[anchor=west, font=\sffamily\scriptsize, color=icsSlate] at (13.77, 0.25) {控制信号线};
+  \end{tikzpicture}
+  \caption[冯·诺依曼模型机的基本硬件结构]{冯·诺依曼模型机的基本硬件结构（对照教材图~1.1 \tbref{P.2}）。CPU 内部由通用寄存器组（GPRs）、算术逻辑部件（ALU）、控制部件（CU）及 PC、IR、MAR、MDR、标志寄存器等组成，通过地址、数据、控制三类总线与主存相连。}
+  \label{fig:ch01-model-machine}
+\end{figure}
+
+把图~\ref{fig:ch01-model-machine} 里的核心部件拉一张“花名册”逐个点名 \tbref{P.2--3}：
+\begin{itemize}
+  \item \term{中央处理器}{Central Processing Unit, CPU}：把控制器、运算器和各类寄存器互连而成的核心电路，简称处理器，是整台计算机的大脑。
+  \item \term{算术逻辑部件}{Arithmetic Logic Unit, ALU}：运算器的核心。在操作控制信号 \code{ALUop} 指挥下，对输入端 $A$ 和 $B$ 做加、减、与、或、传送等运算，输出计算结果 $F$。
+  \item \term{通用寄存器组}{General Purpose Registers, GPRs}：紧挨着 ALU 的高速临时仓库，用来暂存刚从主存取来的数据或刚算完的中间结果。图中有 4 个编号为 $0 \sim 3$ 的通用寄存器（现代 x86-64 CPU 有 16 个 64 位通用寄存器）。\textbf{为什么要设 GPRs？}因为主存太慢、寄存器极快但很贵，把最热的数据放在手边的“备菜盘”里能大幅提速。
+  \item \term{标志寄存器}{Flags Register}：记录 ALU 运算结果的“状态体检报告”，比如结果是否为 0（零标志 \code{ZF}）、是否为负（符号标志 \code{SF}）、无符号加减有无进/借位（进位标志 \code{CF}）、带符号运算是否溢出（溢出标志 \code{OF}）。后续的 \code{if}/\code{for} 条件跳转全靠查它来拍板！
+  \item \term{控制部件}{Control Unit, CU}（又称\textbf{控制器}）：CPU 的指挥中枢。它读懂当前指令的操作码，再结合标志位和时钟节拍，向全机发出精确的控制信号（虚线箭头），指挥每个部件在何时做什么动作。
+  \item \term{指令寄存器}{Instruction Register, IR}：专门用来临时存放刚从主存取来的\textbf{当前正在执行的那条指令}，并把它的 \code{op} 字段送给控制器译码、把 \code{addr} 字段送给 MAR。
+  \item \term{程序计数器}{Program Counter, PC}：专门存放\textbf{下一条将要执行的指令的主存地址}（在 32 位 x86 架构中叫做 \reg{\%eip}，64 位中叫做 \reg{\%rip}）。只要程序一启动，CPU 就永远死盯着 PC 去取指令。
+  \item \term{主存地址寄存器}{Memory Address Register, MAR} 与 \term{主存数据寄存器}{Memory Data Register, MDR}：CPU 与主存打交道的“收发室”。CPU 访存前，先将目标主存单元地址放入 \textbf{MAR} 送到地址总线；读主存时，数据经数据总线先落进 \textbf{MDR}；写主存时，先把要写的数据装进 \textbf{MDR} 再发往数据总线。
+  \item \term{主存储器}{Main Memory, MM}（简称\textbf{主存}或\textbf{内存}）：按编号（\textbf{主存地址}，从 0 开始编号）组织的一排存储单元，用来存放正在运行的程序的指令与数据。
+  \item \term{总线}{Bus}：连接各部件传输信息的公共介质，分为三类：\textbf{地址总线}（单向，CPU 发地址给主存）、\textbf{数据总线}（双向，传指令和数据）、\textbf{控制总线}（传读/写命令及状态反馈）。
+\end{itemize}
+
+图~\ref{fig:ch01-model-machine} 是教学用的极简模型机；把视角拉回到一台真实的个人电脑或服务器，CPU、主存和各种外设（键盘、显示器、磁盘、网卡）实际上是通过\textbf{处理器总线（系统总线）}、\textbf{I/O 桥接器}、\textbf{存储器总线}和 \textbf{I/O 总线}分层互联的，如图~\ref{fig:ch01-csapp-hw} 所示 \tbref{P.10--11}。
+
+\icsfig[0.84\textwidth]{figures/csapp_fig1_4_hw_org.png}{典型现代计算机系统的硬件组成框图。CPU 通过系统总线连接到 I/O 桥接器，再分头经存储器总线访问主存、经 I/O 总线连接 USB 控制器、显示适配器与磁盘控制器等设备控制器。}{改编自 CSAPP Fig. 1.4，对应教材 P.10 图 1.9 硬件底座}{fig:ch01-csapp-hw}
+
+\subsection{程序和指令的执行过程：手推模型机 \code{z = x + y}}\label{subsec:ch01-instr-exec}
+
+\tbref{P.3--5} 硬件摆好了，现在往里装一段真正的程序，亲眼看看 CPU 怎么一步步把高级语言语句 \code{z = x + y;} 算出来！
+
+先约定我们这台\textbf{8 位模型机 $M$} 的极简规格 \tbref{P.3--4}：
+\begin{itemize}
+  \item 机器字长 8 位：主存每个单元、ALU、通用寄存器、IR、MDR 宽度均为 \textbf{8 位}；
+  \item 共 4 个通用寄存器 \code{r0} $\sim$ \code{r3}（编号 \bin{00} $\sim$ \bin{11}，占 \textbf{2 位}）；
+  \item 共 16 个主存单元，地址为 $0 \sim 15$（二进制 \bin{0000} $\sim$ \bin{1111}，故 PC、MAR 与地址线宽度均为 \textbf{4 位}）；
+  \item 采用 \textbf{8 位定长指令字}，分 \textbf{R 型}（Register，寄存器操作）和 \textbf{M 型}（Memory，访存操作）两种格式，见表~\ref{tab:ch01-model-isa}。
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption[8 位模型机 $M$ 的定长指令格式与核心指令定义]{8 位模型机 $M$ 的定长指令格式与核心指令定义（对照教材图~1.2 \tbref{P.4}）}
+  \label{tab:ch01-model-isa}
+  \small
+  \begin{tabularx}{\textwidth}{clccclX}
+    \toprule
+    \textbf{格式} & \textbf{位域划分（共 8 位）} & \textbf{操作码 \code{op}} & \textbf{助记符} & \textbf{汇编写法} & \textbf{RTL 功能语义} & \textbf{操作说明} \\
+    \midrule
+    \multirow{2}{*}{R 型} & \multirow{2}{*}{\code{op}(4) | \code{rt}(2) | \code{rs}(2)}
+      & \bin{0000} & \instr{mov} & \code{mov rt, rs} & $R[rt] \leftarrow R[rs]$ & 寄存器间传送 \\
+      & & \bin{0001} & \instr{add} & \code{add rt, rs} & $R[rt] \leftarrow R[rt] + R[rs]$ & 两寄存器相加，结果存回 \code{rt} \\
+    \midrule
+    \multirow{2}{*}{M 型} & \multirow{2}{*}{\code{op}(4) | \code{addr}(4)}
+      & \bin{1110} & \instr{load} & \code{load r0, addr\#} & $R[0] \leftarrow M[\text{addr}]$ & 从主存 \code{addr} 单元取数到 \code{r0} \\
+      & & \bin{1111} & \instr{store} & \code{store addr\#, r0} & $M[\text{addr}] \leftarrow R[0]$ & 将 \code{r0} 内容存回主存 \code{addr} 单元 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+这里记号 $R[r]$ 表示编号为 $r$ 的通用寄存器的内容，$M[\text{addr}]$ 表示地址为 $\text{addr}$ 的主存单元的内容，箭头“$\leftarrow$”表示数据从右向左传送。
+
+\begin{derivation}[无跳步推导：8 位模型机指令的“编码”与“反汇编”]
+拿到一条 8 位机器码或汇编指令时，只需按“先看高 4 位 \code{op} 定格式，再拆低 4 位读地址”两步走：
+\begin{enumerate}
+  \item \textbf{正向编码}（把 \code{mov r1, r0} 编成机器码）：查表~\ref{tab:ch01-model-isa} 知 \instr{mov} 是 R 型指令，高 4 位操作码 $\text{op}=\bin{0000}$；目的寄存器 \code{rt} 为 1 号寄存器（2 位二进制 \bin{01}），源寄存器 \code{rs} 为 0 号寄存器（2 位二进制 \bin{00}）。按 \code{op | rt | rs} 拼接即得 \bin{0000\,0100}。
+  \item \textbf{反向译码}（读懂机器码 \bin{1110\,0111}）：先切出高 4 位 $\text{op}=\bin{1110}$，查表知这是 M 型取数指令 \instr{load}；低 4 位 $\text{addr}=\bin{0111}_2 = 7$，故语义为 $R[0] \leftarrow M[7]$（将主存 7 号单元中的 8 位数据装入 0 号通用寄存器 \code{r0}），对应汇编 \code{load r0, 7\#}。
+\end{enumerate}
+\end{derivation}
+
+程序启动后，CPU 执行每一条指令都会周而复始地走过固定节拍 \tbref{P.4--5}：
+\[
+  \textbf{取指令}\;(\text{根据 PC}) \;\longrightarrow\; \textbf{指令译码} \;\longrightarrow\; \textbf{PC 增量}\;(\text{PC} \leftarrow \text{PC}+\text{“1”}) \;\longrightarrow\; \textbf{取操作数并执行} \;\longrightarrow\; \textbf{送结果}
+\]
+其中每一步底层都由更细粒度的\term{微操作}{micro-operation}组成，受控制器发出的\term{控制信号}{control signal}指挥，并由\term{时钟信号}{clock signal}定拍——时钟信号的宽度称为一个\term{时钟周期}{clock cycle}，一条指令通常需要一个或多个时钟周期来完成 \tbref{P.5}。
+
+\begin{workedexample}[近邻例题：完整追踪模型机执行 \code{z = x + y;} \tbref{P.4--5}]
+\textbf{题目}：在 8 位模型机 $M$ 上实现 \code{z = x + y;}。已知操作数 $x=16$ 存于主存 5 号单元，$y=33$ 存于主存 6 号单元，结果 $z$ 存于主存 7 号单元（初值为 0）。请写出主存中的初始指令与数据布局、每条指令的执行追踪表，以及关键微操作序列。
+
+\textbf{思路拆解}：
+因为 M 型指令 \instr{load}/\instr{store} 只能与 \code{r0} 交互，我们要先把 $y$ 读进 \code{r0} 再转存到 \code{r1} 腾出 \code{r0}，然后把 $x$ 读进 \code{r0}，执行 \code{add r0, r1} 把和放回 \code{r0}，最后把 \code{r0} 写回 7 号单元。共需 5 条指令，按顺序放在主存 $0 \sim 4$ 号单元（对应教材图~1.3）：
+
+\begin{center}
+\small
+\begin{tabular}{ccll}
+  \toprule
+  \textbf{主存地址} & \textbf{主存单元内容（8 位）} & \textbf{内容说明（$I_i$ 表示第 $i$ 条指令）} & \textbf{指令的符号（汇编）表示} \\
+  \midrule
+  0 (\bin{0000}) & \bin{1110\,0110} & $I_1$: $R[0] \leftarrow M[6]$（\code{op=1110} 取数） & \code{load r0, 6\#} \\
+  1 (\bin{0001}) & \bin{0000\,0100} & $I_2$: $R[1] \leftarrow R[0]$（\code{op=0000} 传送，\code{rt=01, rs=00}） & \code{mov r1, r0} \\
+  2 (\bin{0010}) & \bin{1110\,0101} & $I_3$: $R[0] \leftarrow M[5]$（\code{op=1110} 取数） & \code{load r0, 5\#} \\
+  3 (\bin{0011}) & \bin{0001\,0001} & $I_4$: $R[0] \leftarrow R[0] + R[1]$（\code{op=0001} 加，\code{rt=00, rs=01}） & \code{add r0, r1} \\
+  4 (\bin{0100}) & \bin{1111\,0111} & $I_5$: $M[7] \leftarrow R[0]$（\code{op=1111} 存数） & \code{store 7\#, r0} \\
+  \midrule
+  5 (\bin{0101}) & \bin{0001\,0000} & 操作数 $x$，十进制值为 $16$ & — \\
+  6 (\bin{0110}) & \bin{0010\,0001} & 操作数 $y$，十进制值为 $33$ & — \\
+  7 (\bin{0111}) & \bin{0000\,0000} & 结果 $z$，初始值为 $0$ & — \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{逐条执行追踪}：启动程序前，将首条指令地址 \bin{0000} 装入 PC，随后自动执行 $I_1 \to I_2 \to I_3 \to I_4 \to I_5$（对应教材图~1.5）：
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+  \toprule
+  \textbf{阶段} & \textbf{$I_1$: \bin{1110\,0110}} & \textbf{$I_2$: \bin{0000\,0100}} & \textbf{$I_3$: \bin{1110\,0101}} & \textbf{$I_4$: \bin{0001\,0001}} & \textbf{$I_5$: \bin{1111\,0111}} \\
+  \midrule
+  取指令 & $\text{IR}\leftarrow M[\bin{0000}]$ & $\text{IR}\leftarrow M[\bin{0001}]$ & $\text{IR}\leftarrow M[\bin{0010}]$ & $\text{IR}\leftarrow M[\bin{0011}]$ & $\text{IR}\leftarrow M[\bin{0100}]$ \\
+  指令译码 & \code{op=1110}，取数 & \code{op=0000}，传送 & \code{op=1110}，取数 & \code{op=0001}，加 & \code{op=1111}，存数 \\
+  PC 增量 & $\text{PC}\leftarrow\bin{0000}+1$ & $\text{PC}\leftarrow\bin{0001}+1$ & $\text{PC}\leftarrow\bin{0010}+1$ & $\text{PC}\leftarrow\bin{0011}+1$ & $\text{PC}\leftarrow\bin{0100}+1$ \\
+  取数并执行 & $\text{MDR}\leftarrow M[\bin{0110}]$ & $A\leftarrow R[0]$，\code{mov} & $\text{MDR}\leftarrow M[\bin{0101}]$ & $A\leftarrow R[0], B\leftarrow R[1]$，\code{add} & $\text{MDR}\leftarrow R[0]$ \\
+  送结果 & $R[0]\leftarrow \text{MDR}$ & $R[1]\leftarrow F$ & $R[0]\leftarrow \text{MDR}$ & $R[0]\leftarrow F$ & $M[\bin{0111}]\leftarrow \text{MDR}$ \\
+  \midrule
+  \textbf{执行结果} & $R[0]=33$ & $R[1]=33$ & $R[0]=16$ & $R[0]=16+33=49$ & $M[7]=49$ \\
+  \bottomrule
+\end{tabular}%
+}
+\end{center}
+
+\textbf{四类核心微操作模板}（必背，习题~1.5 直接套用 \tbref{P.5}）：
+\begin{itemize}
+  \item \textbf{取指阶段} $\text{IR} \leftarrow M[\text{PC}]$：$\text{MAR} \leftarrow \text{PC}$；$\text{控制线} \leftarrow \text{Read}$；$\text{IR} \leftarrow \text{MDR}$。
+  \item \textbf{取数阶段} $R[0] \leftarrow M[\text{addr}]$：$\text{MAR} \leftarrow \text{addr}$；$\text{控制线} \leftarrow \text{Read}$；$R[0] \leftarrow \text{MDR}$。
+  \item \textbf{存数阶段} $M[\text{addr}] \leftarrow R[0]$：$\text{MAR} \leftarrow \text{addr}$；$\text{MDR} \leftarrow R[0]$；$\text{控制线} \leftarrow \text{Write}$。
+  \item \textbf{ALU 运算} $R[rt] \leftarrow R[rt]\;\text{op}\;R[rs]$：$A \leftarrow R[rt]$；$B \leftarrow R[rs]$；$\text{ALUop} \leftarrow \text{op}$；$R[rt] \leftarrow F$。（对于 \instr{mov}，仅需 $A \leftarrow R[rs]$；$\text{ALUop} \leftarrow \text{mov}$；$R[rt] \leftarrow F$，因为当 $\text{ALUop}=\text{mov}$ 时 ALU 直接输出 $F=A$。）
+\end{itemize}
+\end{workedexample}
+
+\begin{pitfall}[模型机编码与 PC 增量的两个小陷阱]
+\begin{enumerate}
+  \item \textbf{为什么教材写 $\text{PC} \leftarrow \text{PC} + \text{“1”}$ 要给 1 加引号？} 因为这里的“1”泛指\textbf{当前指令的长度}！在 8 位定长模型机里每条指令恰好占 1 个主存单元，所以真的加 1；但到了第 3 章的 x86 变长指令集里，按字节编址时一条指令可能是 1 字节、2 字节甚至 7 字节，PC 增量就变成了 $\text{PC} + \text{当前指令字节数}$。若是跳转指令，PC 更是直接被改成目标地址。
+  \item \textbf{注意 R 型指令里 \code{rt} 和 \code{rs} 的顺序！} 模型机的 R 型编码顺序是 \code{op | rt | rs}，语义是 $R[rt] \leftarrow R[rt]\;\text{op}\;R[rs]$，目的寄存器 \code{rt} 在前、源寄存器 \code{rs} 在后（例如 \code{mov r1, r0} 编码是 \bin{0000\,01\,00}，千万别把 \code{01} 和 \code{00} 写反了！）。等学到第 3 章 Linux 下的 x86 AT\&T 汇编时，目的操作数反而写在右边，两套约定务必分清。
+\end{enumerate}
+\end{pitfall}
+
+% ============================================================================
+\section{程序的开发与运行}\label{sec:ch01-dev-run}
+
+刚才我们只为算一条 \code{z = x + y;}，就费劲手写了 5 行 \bin{0}/\bin{1} 机器码。想象一下，如果让你用纯 \bin{0}/\bin{1} 写一个操作系统或者微信，还没写完登录界面人就先崩溃了。为了让人类既写得爽、机器又跑得动，计算机科学家在人与 \bin{0}/\bin{1} 之间搭起了一整套语言翻译与运行基础设施。
+
+\subsection{程序设计语言与三类翻译程序}\label{subsec:ch01-lang-trans}
+
+\tbref{P.6--8} 历史上，程序员的“偷懒之路”经历了三代关键跃迁：
+\begin{enumerate}
+  \item \textbf{机器语言（1GL）}：直接由特定机器规定的 \bin{0}/\bin{1} 指令序列组成，CPU 可直接执行。痛点极大：可读性几乎为零，而且一旦在程序中间插入一条新指令，后面所有跳转指令和数据的地址码都得手动重算、重新打孔！
+  \item \textbf{汇编语言（2GL）}：用简短英文\textbf{助记符}（如 \instr{load}、\instr{add}、\instr{jnz}）代替 \bin{0}/\bin{1} 操作码，用\textbf{标号}（如 \code{L0:}）代替绝对地址。增删指令再也不用重算地址了，汇编指令与机器指令\textbf{一一对应}。由于机器语言和汇编语言都死死绑定在特定硬件架构上，它们合称为\term{机器级语言}{machine-level language}（低级语言）。
+  \item \textbf{高级程序设计语言（3GL/4GL）}：面向算法与问题描述（如 C/C++、Java、Python，3GL 过程式语言描述“怎么做”，4GL 如 SQL 非过程化语言只需声明“做什么”），与具体硬件架构无关，表达能力极强——高级语言一句 \code{for} 循环往往对应几十条机器指令。
+\end{enumerate}
+
+但硬件始终只认识机器语言，因此必须依靠\term{语言处理系统}{language processing system}中的\term{翻译程序}{translator}把\term{源程序}{source program}转换成等价的\term{目标程序}{object program}。翻译程序共有三类，区别见表~\ref{tab:ch01-translators} \tbref{P.7}。
+
+\begin{table}[htbp]
+  \centering
+  \caption[三类翻译程序的核心对比]{三类翻译程序的核心对比 \tbref{P.7}}
+  \label{tab:ch01-translators}
+  \small
+  \begin{tabularx}{\textwidth}{llllX}
+    \toprule
+    \textbf{翻译程序} & \textbf{输入（源程序）} & \textbf{输出（目标程序）} & \textbf{代表工具/语言} & \textbf{工作特点} \\
+    \midrule
+    \term{汇编程序}{Assembler} & 汇编语言源程序 & 机器语言目标程序 & GNU \code{as} & 助记符与机器码近似一一对应翻译 \\
+    \term{编译程序}{Compiler} & 高级语言源程序 & 汇编或机器语言目标程序 & GCC (\code{cc1})、C/C++ & \textbf{先整体翻译}生成目标文件，运行时直接跑目标程序，执行快 \\
+    \term{解释程序}{Interpreter} & 高级语言源程序 & 无独立目标文件（直接输出结果） & Python、Shell & \textbf{边翻译边执行}，按执行顺序逐条翻译并立即运行，开发灵活但运行较慢 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{intuition}[编译 vs 解释：整本出版 vs 同声传译]
+把英文原著《Harry Potter》搬给中文读者看有两种办法：\textbf{编译}就像找译者先把整本书全部翻成中文印好出版（生成可执行文件），以后每次想读直接拿中文书翻就是，速度飞快；\textbf{解释}就像请一位同声传译坐你旁边，读一句翻一句（不落盘留译稿），哪怕明天原书改了一句话也能立刻重读，但每次看书都得重新听他现场翻一遍。
+\end{intuition}
+
+\begin{pitfall}[教材 P.7--8 小贴士：别把两个“MIPS”搞混！]
+教材在展示不同层次语言等价转换（图~1.6 交换数组元素 \code{v[k]} 与 \code{v[k+1]}）时使用了 MIPS 指令，并特别提醒了两个完全不同的 MIPS：
+\begin{itemize}
+  \item \textbf{架构名 MIPS}：Microcomputer without Interlocked Pipeline Stages（无互锁流水线微处理器），斯坦福大学 Hennessy 团队研发的经典 RISC 指令集架构（现其公司已转向 RISC-V）；
+  \item \textbf{性能单位 MIPS}：Million Instructions Per Second，衡量定点指令执行速度的单位，表示平均每秒执行多少百万条定点指令。
+\end{itemize}
+\end{pitfall}
+
+\subsection{从源程序到可执行文件：\code{hello.c} 的“前生”}\label{subsec:ch01-compile-pipeline}
+
+\tbref{P.8--9} 下面以每个程序员的初恋代码 \code{hello.c} 为例，看一看在 Linux + GCC 平台上，输入命令 \code{gcc -o hello hello.c} 的那一瞬间，后台究竟悄悄跑了哪四道流水线。
+
+\begin{ccode}
+#include <stdio.h>
+
+int main()
+{
+    printf("hello, world\n");
+}
+\end{ccode}
+
+首先，你用编辑器敲出来的 \code{hello.c} 本质上只是一串 \textbf{ASCII 编码的字节序列}：第 1 个字节十进制值是 35（对应字符 \code{\#}），第 2 个字节是 105（对应字符 \code{i}），最后一个字节是 125（对应字符 \code{\}}）\tbref{P.8}。像这样全部由 ASCII 字符或汉字字符构成、打开可直接阅读的文件称为\term{文本文件}{text file}；反之，里面存放机器指令和原始二进制编码、用记事本打开全是乱码的文件称为\term{二进制文件}{binary file}。
+
+\code{gcc} 其实是一个\textbf{编译驱动程序}，它按顺序依次召唤四个独立工具，完成如图~\ref{fig:ch01-gcc-pipeline} 所示的四阶段翻译管线：
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}
+    % 4 stage boxes with generous inter-stage gaps
+    \node[icsnode, minimum width=2.25cm, minimum height=1.18cm] (cpp)
+      {\textbf{预处理程序}\\[-1pt]{\ttfamily\footnotesize (cpp)}};
+    \node[icsnode, minimum width=2.25cm, minimum height=1.18cm, right=2.30cm of cpp] (cc1)
+      {\textbf{编译程序}\\[-1pt]{\ttfamily\footnotesize (cc1)}};
+    \node[icstealnode, minimum width=2.25cm, minimum height=1.18cm, right=2.30cm of cc1] (as)
+      {\textbf{汇编程序}\\[-1pt]{\ttfamily\footnotesize (as)}};
+    \node[icsambernode, minimum width=2.25cm, minimum height=1.18cm, right=2.55cm of as] (ld)
+      {\textbf{链接程序}\\[-1pt]{\ttfamily\footnotesize (ld)}};
+
+    % Input arrow: hello.c
+    \draw[icsarrow] ($(cpp.west)+(-2.15,0)$) -- (cpp.west)
+      node[midway, above=2pt, font=\ttfamily\footnotesize\bfseries, color=icsNavy] {hello.c}
+      node[midway, below=2pt, font=\sffamily\scriptsize, color=icsSlate, align=center] {C 源程序\\[-1pt]（文本文件）};
+
+    % Between cpp and cc1: hello.i
+    \draw[icsarrow] (cpp.east) -- (cc1.west)
+      node[midway, above=2pt, font=\ttfamily\footnotesize\bfseries, color=icsNavy] {hello.i}
+      node[midway, below=2pt, font=\sffamily\scriptsize, color=icsSlate, align=center] {预处理后源程序\\[-1pt]（文本文件）};
+
+    % Between cc1 and as: hello.s
+    \draw[icsarrow] (cc1.east) -- (as.west)
+      node[midway, above=2pt, font=\ttfamily\footnotesize\bfseries, color=icsNavy] {hello.s}
+      node[midway, below=2pt, font=\sffamily\scriptsize, color=icsSlate, align=center] {汇编源程序\\[-1pt]（文本文件）};
+
+    % Between as and ld: hello.o
+    \draw[icsarrow] (as.east) -- (ld.west)
+      node[midway, above=2pt, font=\ttfamily\footnotesize\bfseries, color=icsTeal] {hello.o}
+      node[midway, below=2pt, font=\sffamily\scriptsize, color=icsTeal, align=center] {可重定位目标文件\\[-1pt]（ELF 二进制）};
+
+    % printf.o directly above ld -> straight vertical drop into ld.north
+    \node[icstealnode, minimum width=1.85cm, minimum height=0.62cm, above=0.80cm of ld] (printfo)
+      {\ttfamily\footnotesize printf.o};
+    \node[anchor=west, font=\sffamily\scriptsize, color=icsMuted] at ($(printfo.east)+(0.10,0)$) {标准库目标模块};
+    \draw[icstealarrow] (printfo.south) -- (ld.north);
+
+    % Output arrow: hello
+    \draw[icsarrow, color=icsAmber] (ld.east) -- ($(ld.east)+(2.35,0)$)
+      node[midway, above=2pt, font=\ttfamily\footnotesize\bfseries, color=icsAmber] {hello}
+      node[midway, below=2pt, font=\sffamily\scriptsize, color=icsAmber, align=center] {可执行目标文件\\[-1pt]（ELF 二进制）};
+
+    % GCC flag pills below each stage
+    \node[below=0.38cm of cpp, font=\ttfamily\scriptsize, color=icsNavyMid, fill=icsNavyLight, rounded corners=2pt, inner sep=3pt]
+      {gcc -E hello.c -o hello.i};
+    \node[below=0.38cm of cc1, font=\ttfamily\scriptsize, color=icsNavyMid, fill=icsNavyLight, rounded corners=2pt, inner sep=3pt]
+      {gcc -S hello.i -o hello.s};
+    \node[below=0.38cm of as, font=\ttfamily\scriptsize, color=icsTeal, fill=icsTealLight, rounded corners=2pt, inner sep=3pt]
+      {gcc -c hello.s -o hello.o};
+    \node[below=0.38cm of ld, font=\ttfamily\scriptsize, color=icsAmber, fill=icsAmberLight, rounded corners=2pt, inner sep=3pt]
+      {gcc hello.o -o hello};
+  \end{tikzpicture}%
+  }
+  \caption[C 程序从 hello.c 到可执行目标文件 hello 的四阶段翻译管线]{C 程序从 \code{hello.c} 到可执行目标文件 \code{hello} 的四阶段翻译管线（对照教材图~1.8 \tbref{P.9}）。前三个产物均为人类可读的文本文件，自 \code{hello.o} 起进入机器可识别的 ELF 二进制格式。}
+  \label{fig:ch01-gcc-pipeline}
+\end{figure}
+
+四道工序各干各的活，一个都不能少 \tbref{P.9}：
+\begin{enumerate}
+  \item \textbf{预处理阶段（\code{cpp}）}：处理所有以 \code{\#} 开头的预处理命令——比如把 \code{\#include <stdio.h>} 指向的头文件原封不动塞进源代码，展开 \code{\#define} 宏，删去注释并处理条件编译，产出仍是文本文件的 \code{hello.i}。
+  \item \textbf{编译阶段（\code{cc1}）}：真正的“重头戏”，对 \code{hello.i} 做词法、语法、语义分析与代码优化，按目标机器架构（如 IA-32 或 x86-64）翻译成汇编语言文本文件 \code{hello.s}。从这一步开始，代码开始与具体硬件架构绑定。
+  \item \textbf{汇编阶段（\code{as}）}：把汇编文本 \code{hello.s} 逐条翻译成机器语言指令，并按 ELF 格式打包成\textbf{可重定位目标文件} \code{hello.o}（二进制文件）。此时 \code{hello.o} 还不能直接运行，因为里面调用的 \code{printf} 究竟在哪还没填上地址！
+  \item \textbf{链接阶段（\code{ld}）}：将 \code{hello.o} 与标准 C 库里早已编译好的 \code{printf.o} 等可重定位目标模块合并，完成符号解析与地址重定位（第 5 章的核心内容），最终产出可以落盘待命的\textbf{可执行目标文件} \code{hello}。
+\end{enumerate}
+
+\subsection{可执行文件的启动、执行与存储器层次结构：\code{hello} 的“今世”}\label{subsec:ch01-run-memhier}
+
+\tbref{P.9--11} 现在可执行文件 \code{hello} 静静躺在磁盘上。我们在 Linux 终端的 \term{shell 命令行解释器}{shell}（操作系统的外壳程序）提示符下敲入 \code{./hello} 并按下 Enter 键，屏幕上立刻蹦出 \code{hello, world}。这短短一眨眼间，数据在图~\ref{fig:ch01-csapp-hw} 的硬件高速公路上跑了整整 5 趟接力 \tbref{P.10}：
+
+\begin{enumerate}
+  \item \textbf{键盘读入寄存器}：shell 程序正在等待输入，你敲下的每个字符经键盘 $\to$ USB 控制器 $\to$ I/O 总线 $\to$ 系统总线逐一读入 CPU 寄存器；
+  \item \textbf{存入主存缓冲区}：CPU 把寄存器里的字符转存到主存缓冲区，拼成字符串 \code{"./hello"}；
+  \item \textbf{内核加载可执行文件}：收到 Enter 回车键后，shell 明白命令输完了，立刻请出操作系统内核服务例程，通过磁盘控制器把磁盘上的 \code{hello} 代码与数据（包含常量字符串 \code{"hello, world\textbackslash n"}）整体加载到主存，并将 \code{hello} 第一条指令的地址送入 PC；
+  \item \textbf{CPU 执行指令并取数据}：CPU 沿着 PC 逐条执行 \code{hello} 的机器指令，把主存里的字符串 \code{"hello, world\textbackslash n"} 逐字读入 CPU 寄存器；
+  \item \textbf{写往显示设备}：通过操作系统内核的 \code{write} 系统调用服务例程，将字符经总线送往显示适配器（显卡），最终点亮屏幕像素显示出 \code{hello, world}。
+\end{enumerate}
+
+仔细品味上面第 3 步和第 5 步，你会发现两个关键系统概念 \tbref{P.10--11}：
+\begin{itemize}
+  \item \textbf{用户程序绝不直接碰外设硬件}：无论是读磁盘还是写屏幕，都必须求助于操作系统的\textbf{系统调用服务例程}（如 \code{read}、\code{write}）。外设通常由机械部分（设备本体）和电子部分组成，控制外设的电子逻辑部件统称为\term{设备控制器}{device controller}（又称 I/O 适配器或 I/O 模块，如显卡、网卡、磁盘控制器），它内部包含数据缓冲寄存器、命令寄存器和状态寄存器，统称 \textbf{I/O 端口}。I/O 端口可与主存统一编址（存储器映射方式），也可独立编址。
+  \item \textbf{系统花了大量时间在“搬运数据”！} 看上面 5 步：代码和数据先从磁盘搬到主存，再从主存搬到 CPU 寄存器，最后又搬去显卡。从程序员角度看，这些来回拷贝全是纯开销！偏偏物理定律极其残酷：\textbf{越大的存储器越慢，越快的存储器越贵且越小}（CPU 访一次主存要几十到几百个时钟周期，访一次磁盘更是要几百万个时钟周期！）。
+\end{itemize}
+
+为了打破“又快又大又便宜”的不可能三角，计算机系统利用程序天然具备的\textbf{局部性原理}（刚用过的数据和它邻居很快还会再用），引入了介于 CPU 和主存之间的超高速 SRAM 暂存区——\textbf{高速缓存（Cache）}，并自顶向下筑起了一座金字塔形的\textbf{存储器层次结构}，如图~\ref{fig:ch01-mem-hier} 所示。
+
+\icsfig[0.86\textwidth]{figures/csapp_fig1_9_mem_hier.png}{计算机系统的存储器层次结构金字塔。越往上容量越小、速度越快、每字节成本越高；核心思想是每一层 $L_k$ 都充当下一层 $L_{k+1}$ 的高速缓存。}{改编自 CSAPP Fig. 1.9，呼应第 6 章层次结构存储系统}{fig:ch01-mem-hier}
+
+金字塔的核心思想一句话就能记住：\textbf{第 $k$ 层永远是第 $k+1$ 层的高速缓存！} 寄存器（$L_0$）缓存来自 $L_1$ 的字，$L_1 \sim L_3$ 逐级缓存缓存行，主存（$L_4$）缓存来自本地磁盘（$L_5$）的磁盘块，本地磁盘又缓存远程网络存储（$L_6$）的文件。回头再看开篇的“\code{copyij} 比 \code{copyji} 快 21 倍”悬念，谜底是不是已经呼之欲出了？我们在第 6 章还会亲手算出每一级缓存的命中率！
+
+% ============================================================================
+\section{计算机系统的层次结构与核心规范}\label{sec:ch01-hierarchy}
+
+造一台包含上百亿个晶体管、又跑着几千万行操作系统代码的现代计算机，没有任何一个人能把从半导体物理到微信界面的所有细节同时装进脑子里。人类对抗复杂度的终极武器只有一个词——\textbf{分层抽象}。
+
+\subsection{计算机系统的多级抽象层次}\label{subsec:ch01-abstraction}
+
+\tbref{P.11--12} 计算机系统由下往上逐层封装：每一层只向下层要服务，同时向上层暴露一个简洁干净的接口，把底层的脏活累活全部藏起来。图~\ref{fig:ch01-hierarchy} 将教材图~1.10（抽象层转换）与图~1.11（用户角色视图）融为一张全景图。
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{0.98\textwidth}{!}{%
+  \begin{tikzpicture}
+    % Center stack coordinates (x = 2.4 to 10.2, width = 7.8)
+    \def\cx{6.3}
+    \def\bw{7.8}
+
+    % 8 layers from top to bottom
+    \node[icsnode, minimum width=\bw cm, minimum height=0.72cm] (l1) at (\cx, 8.20)
+      {\textbf{应用层}（具体问题 / 各类应用程序）};
+    \node[icsnode, minimum width=\bw cm, minimum height=0.72cm] (l2) at (\cx, 7.20)
+      {\textbf{算法层}（问题求解步骤与数据结构）};
+    \node[icsnode, minimum width=\bw cm, minimum height=0.72cm] (l3) at (\cx, 6.20)
+      {\textbf{高级语言与语言处理系统}（编译器、汇编器、库 / \textbf{API}）};
+    \node[icstealnode, minimum width=\bw cm, minimum height=0.72cm] (l4) at (\cx, 5.20)
+      {\textbf{操作系统 / 虚拟机}（人机接口、系统调用、硬件资源管理）};
+
+    % Highlighted ISA / ABI boundary band
+    \draw[draw=icsCrimson, thick, dashed] (0.2, 4.10) -- (15.8, 4.10);
+    \node[icsrednode, very thick, minimum width=8.4cm, minimum height=0.92cm] (l5) at (\cx, 4.10)
+      {\textbf{指令集体系结构（ISA）与应用程序二进制接口（ABI）}\\[-1pt]
+       {\scriptsize \color{icsCrimson} 软硬件交界线 $\cdot$ 软件可见的硬件抽象接口}};
+
+    \node[icsambernode, minimum width=\bw cm, minimum height=0.72cm] (l6) at (\cx, 2.92)
+      {\textbf{微体系结构（微架构）}（数据通路、流水线、Cache、总线组织）};
+    \node[icsambernode, minimum width=\bw cm, minimum height=0.72cm] (l7) at (\cx, 1.92)
+      {\textbf{功能部件 / RTL 与数字逻辑电路}（门电路、加法器、触发器）};
+    \node[icsambernode, minimum width=\bw cm, minimum height=0.72cm] (l8) at (\cx, 0.92)
+      {\textbf{电子器件层}（晶体管、CMOS 集成电路工艺）};
+
+    % Downward arrows between layers
+    \foreach \a/\b in {l1/l2, l2/l3, l3/l4, l4/l5, l5/l6, l6/l7, l7/l8} {
+      \draw[-{Stealth[length=2mm, width=1.5mm]}, semithick, color=icsSlate] (\a.south) -- (\b.north);
+    }
+
+    % Left side braces: Software vs Hardware
+    \draw[icsbrace, color=icsBlue] (2.05, 4.82) -- (2.05, 8.58)
+      node[midway, left=7pt, font=\sffamily\bfseries\small, color=icsBlue, align=center] {软\\件\\层};
+    \draw[icsbrace, color=icsAmber] (2.05, 0.54) -- (2.05, 3.30)
+      node[midway, left=7pt, font=\sffamily\bfseries\small, color=icsAmber, align=center] {硬\\件\\层};
+
+    % Far-left abstraction direction label
+    \draw[{Stealth[length=2.2mm, width=1.6mm]}-, thick, color=icsTeal] (0.55, 8.40) -- (0.55, 4.60)
+      node[midway, left=2pt, font=\sffamily\scriptsize\bfseries, color=icsTeal, align=center] {向\\上\\抽\\象};
+    \draw[-{Stealth[length=2.2mm, width=1.6mm]}, thick, color=icsSlate] (0.55, 3.60) -- (0.55, 0.65)
+      node[midway, left=2pt, font=\sffamily\scriptsize\bfseries, color=icsSlate, align=center] {向\\下\\实\\现};
+
+    % Right side user/engineer mappings
+    \node[anchor=west, font=\sffamily\footnotesize, color=icsNavy] (u1) at (11.15, 8.20)
+      {\textbf{最终用户}（使用应用程序）};
+    \draw[icsdasharrow] (l1.east) -- (u1.west);
+
+    \node[anchor=west, font=\sffamily\footnotesize, color=icsNavy] (u2) at (11.15, 6.20)
+      {\textbf{应用程序员}（直接用 \textbf{API} 编软件）};
+    \draw[icsdasharrow] (l3.east) -- (u2.west);
+
+    \node[anchor=west, font=\sffamily\footnotesize, color=icsTeal] (u3) at (11.15, 5.20)
+      {\textbf{系统管理员}（配置维护 OS 虚拟机）};
+    \draw[icsdasharrow] (l4.east) -- (u3.west);
+
+    \node[anchor=west, font=\sffamily\footnotesize, color=icsCrimson] (u4) at (11.15, 4.42)
+      {\textbf{系统程序员}（直接面向 \textbf{ISA/ABI}）};
+    \draw[-{Stealth[length=2.2mm, width=1.6mm]}, semithick, color=icsCrimson] ([yshift=0.32cm]l5.east) -- (u4.west);
+
+    % Architect & EE braces on right (non-overlapping vertical ranges!)
+    \draw[decorate, decoration={brace, amplitude=5pt, raise=2pt, mirror}, thick, color=icsAmber]
+      (10.85, 2.54) -- (10.85, 3.92)
+      node[midway, right=7pt, font=\sffamily\footnotesize, color=icsAmber, align=left]
+      {\textbf{计算机架构师}\\{\scriptsize 设计 ISA 与微架构}};
+    \draw[decorate, decoration={brace, amplitude=5pt, raise=2pt, mirror}, thick, color=icsSlate]
+      (10.85, 0.56) -- (10.85, 2.30)
+      node[midway, right=7pt, font=\sffamily\footnotesize, color=icsSlate, align=left]
+      {\textbf{电子工程师}\\{\scriptsize 电路与半导体实现}};
+  \end{tikzpicture}%
+  }
+  \caption[计算机系统的多级抽象层次与各类用户视图]{计算机系统的多级抽象层次与各类用户/工程师视图（综合教材图~1.10 \tbref{P.11} 与图~1.11 \tbref{P.16}）。ISA 位于软件与硬件的唯一交界处，下层细节对上层用户通常是透明的。}
+  \label{fig:ch01-hierarchy}
+\end{figure}
+
+图~\ref{fig:ch01-hierarchy} 中最核心的一对概念是 \textbf{ISA} 与\textbf{微体系结构} \tbref{P.12}：
+\begin{itemize}
+  \item \term{指令集体系结构}{Instruction Set Architecture, ISA}（简称\textbf{指令系统}或\textbf{架构}）：它是\textbf{软件和硬件之间接口的完整规范}，即\textbf{软件可见部分}。ISA 规定了一台计算机能执行的所有指令集合及格式、支持的数据类型与格式、寻址方式与可访问地址空间大小、数据按大端还是小端存放、程序员可见通用寄存器的个数/位数/编号、状态/控制寄存器定义、I/O 空间编址方式、中断结构、机器工作状态切换与存储保护方式等。常见的 ISA 有 Intel x86（含 IA-32 与 x86-64）、ARM、RISC-V、MIPS。
+  \item \term{微体系结构}{Micro-architecture}（又称\textbf{计算机组成}，简称\textbf{微架构}）：它是实现 ISA 规范的具体硬件逻辑结构，属于\textbf{软件不可感知部分}。例如，加法器内部是用串行进位还是先行进位实现？乘法是用专用乘法器硬件还是移位相加电路？CPU 是单周期还是多级流水线？这些全是微架构的事。\textbf{同一种 ISA 可以有截然不同的微架构}：Intel 酷睿和 AMD 锐龙内部电路设计大相径庭，但只要都严格遵守 x86 ISA，同一份二进制程序在两家 CPU 上都能无缝运行！
+  \item \term{透明性}{Transparency} \tbref{P.16}：在计算机术语中，“透明”不是“玻璃一样看得一清二楚”，而是\textbf{“客观存在，但从某个视角看仿佛不存在（看不见、不用管）”}！例如，微架构对汇编程序员是透明的；寄存器、指令格式和寻址方式对写 C/Python 的高级语言程序员是透明的。
+\end{itemize}
+
+\begin{intuition}[用汽车彻底记住 ISA、微架构与透明性]
+把一台汽车看成计算机：\textbf{ISA} 就是驾驶舱里的操作接口规范——方向盘怎么转、油门刹车怎么踩、档位怎么挂（所有驾驶员都必须懂这套规约）；\textbf{微架构}就是引擎盖下面的发动机结构——里面到底是四缸汽油机、混动系统还是纯电驱动，对你开车完全\textbf{透明}！只要驾驶舱接口（ISA）统一，你考完驾照换开任何品牌同款挡位的车都能直接上路。
+\end{intuition}
+
+\subsection{核心层之间的契约：语言标准、ISA、ABI 与 API}\label{subsec:ch01-isa-abi-api}
+
+\tbref{P.12--14} 一段 C 程序能从源代码变成正确跑起来的可执行文件，不是靠运气，而是靠每一层都严守白纸黑字的\textbf{规范手册}。以编译器为例，它内部劈成前后两半：
+\begin{itemize}
+  \item \textbf{编译器前端}（词法分析 $\to$ 语法分析 $\to$ 语义分析 $\to$ 中间代码生成）：严格遵循\textbf{编程语言标准规范}（如 ISO C90、C99）。
+  \item \textbf{编译器后端}（目标代码生成与优化）：严格遵循目标平台的 \textbf{ISA 规范}与 \textbf{ABI 规范}。
+\end{itemize}
+
+\subsubsection{C 语言标准中的三种“危险行为”（高频考点！）}
+
+\tbref{P.13} 写程序跑出离谱结果，除了程序员自己没搞懂语言规范（例如不知道 C90 下字面量 \code{-2147483648} 会被拆成负号加无符号数 \code{2147483648u}），另一大罪魁祸首就是踩进了语言标准里的三类灰色地带，务必精准辨析：
+
+\begin{table}[htbp]
+  \centering
+  \caption[语言标准规范中的三种特殊行为辨析]{语言标准规范中的三种特殊行为辨析 \tbref{P.13}}
+  \label{tab:ch01-behaviors}
+  \small
+  \begin{tabularx}{\textwidth}{llXX}
+    \toprule
+    \textbf{行为类型} & \textbf{英文术语} & \textbf{标准定义与运行表现} & \textbf{经典 C 语言例子} \\
+    \midrule
+    \textbf{未定义行为} & Undefined behavior (UB) & 符合语法但标准\textbf{完全未规定结果}；编译器可任意处理，程序每次运行或不同平台结果都可能不同，甚至崩溃。 & 最小负整数除以 $-1$（如 \code{INT\_MIN / -1}）；\code{printf("\%lf", int\_x)}；数组越界；带符号整数溢出。 \\
+    \addlinespace
+    \textbf{未指定行为} & Unspecified behavior & 标准\textbf{列出多种合法结果}供编译器任选（且无需写进文档）；不同编译器或不同版本结果可能不同。 & \code{int i = 1; f(i++, i++);} 函数实参求值顺序未指定，可能算成 \code{f(1, 2)}，也可能算成 \code{f(2, 1)}。 \\
+    \addlinespace
+    \textbf{实现定义行为} & Implementation-defined behavior & 属于未指定行为的子集，但标准要求\textbf{实现（编译器）必须在文档中明文说明}自己的选择；同一平台确定，跨平台移植可能改变。 & \code{char} 类型默认是有符号还是无符号整数：IA-32/x86 上为 \code{signed char}，RISC-V 上为 \code{unsigned char}。 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{workedexample}[近邻例题：为什么小端 PC 跑下面这段代码竟打印出 \code{"Big endian"}？]
+\textbf{背景}（2026 理论课课件经典翻车案例）：某同学写了如下 C 程序想检测自己的 Intel x86 电脑是小端还是大端，结果在铁板钉钉的小端 PC 上运行，屏幕竟打印出了 \code{"Big endian"}！请问错在哪？
+\begin{ccode}
+#include <stdio.h>
+union { int a; char b; } test;
+int main() {
+    test.a = 0xff;
+    if (test.b == 0xff) printf("Little endian\n");
+    else                printf("Big endian\n");
+    return 0;
+}
+\end{ccode}
+\textbf{无跳步破案}：
+\begin{enumerate}
+  \item 在小端 x86 机器上，32 位整数 \code{test.a = 0x000000ff} 在内存中从低地址到高地址依次存放 4 个字节：\hex{ff}、\hex{00}、\hex{00}、\hex{00}。
+  \item 联合体（\code{union}）的成员共享同一段起始内存，所以 \code{test.b} 读到的确实是低地址处的那个字节 \hex{ff}（二进制 \bin{1111\,1111}）。
+  \item \textbf{踩雷点来了！} C 标准把 \code{char} 的符号性定义为\textbf{实现定义行为}。在 IA-32/x86-64 上，\code{char} 默认是\textbf{带符号}的 \code{signed char}！因此 \code{test.b} 里的 \bin{1111\,1111} 解释为补码真值 $-1$。
+  \item 执行 \code{test.b == 0xff} 时发生整型提升：\code{test.b} 符号扩展为 32 位 \hex{ffffffff}（即 $-1$），而右边的整型常量 \hex{0xff} 是 32 位正数 $255$。比较 $-1 == 255$ 结果为假，于是跳进 \code{else} 分支，冤枉地打印了 \code{"Big endian"}！
+  \item 如果把同一份代码搬到 RISC-V 平台上编译运行，由于 RISC-V 规定 \code{char} 默认是 \code{unsigned char}，\code{test.b} 零扩展为 $255$，便会打印 \code{"Little endian"}。\textbf{修复方法}：把 \code{char b;} 显式改为 \code{unsigned char b;}。
+\end{enumerate}
+\end{workedexample}
+
+\subsubsection{ABI 与 API：一对最容易被混用的缩写}
+
+\tbref{P.13--14} 写代码查文档时，\textbf{API} 和 \textbf{ABI} 长得只差一个字母，作用层面却天差地别：
+\begin{itemize}
+  \item \term{应用程序接口}{Application Program Interface, API}：定义在\textbf{较高层次的源代码层}（源程序与函数库/操作系统服务之间），通常\textbf{与具体硬件无关}。只要两个系统支持相同的 API（例如都提供 C 标准库 \code{<stdio.h>} 里的 \code{printf()} 或 POSIX 的 \code{open()}/\code{read()}），同一份\textbf{源代码}无需改动，分别\textbf{重新编译}就能在两台机器上生成目标代码。
+  \item \term{应用程序二进制接口}{Application Binary Interface, ABI}：定义在\textbf{机器级目标代码层}，死死绑定在\textbf{“特定 ISA + 特定操作系统”}这一运行平台上（本课程使用的 \code{IA-32/x86-64 + Linux} 平台采用 \textbf{System V ABI}）。ABI 规定了：
+  \begin{enumerate}
+    \item 过程（函数）调用约定（参数和返回值怎么通过寄存器/栈传递）；
+    \item 系统调用约定（系统调用号和参数放哪、怎么从用户态陷入内核）；
+    \item 目标文件的二进制格式（如 Linux 下的 ELF 格式）与函数库使用约定；
+    \item 机器寄存器的使用规定（哪些由调用者保存、哪些由被调用者保存）；
+    \item 程序的虚拟地址空间划分等。
+  \end{enumerate}
+  在 \textbf{ABI 相同或兼容}的系统上，一个\textbf{已经编译好的二进制可执行文件}无需重新编译，拷过去就能直接运行！反过来，即便都是 x86 CPU（ISA 相同），Windows 的 \code{.exe} 不能直接在 Linux 上跑，正是因为两个操作系统的 \textbf{ABI 不同}。
+\end{itemize}
+
+\begin{examtip}[开卷考终极金句与页码速查]
+教材 P.14 有一句被老师在课件里反复加红的总结：\textbf{“计算机系统中的所有行为都是由各种手册确定的，要了解程序的确切行为，最好的方法就是查手册（C 语言标准、System V ABI 手册、Intel 指令系统手册）！”}
+
+期末选择题常考：（1）区分三种行为（翻 \tbref{P.13}）；（2）辨析 API（源代码级、硬件无关、需重编译）vs ABI（二进制级、ISA+OS 相关、免重编译直接运行，翻 \tbref{P.13--14}）；（3）区分 ISA（软件可见规范）vs 微架构（软件不可见实现，翻 \tbref{P.12}）。
+\end{examtip}
+
+\subsection{软件分类与计算机系统的四类用户}\label{subsec:ch01-users}
+
+\tbref{P.14--17} 一个完整的计算机系统由\textbf{硬件}（芯片、板卡、外设、电缆等物理实体）和\textbf{软件}（运行在硬件上的程序、数据及相关文档）组成。需要特别注意一条经典原理：\textbf{硬件和软件在逻辑功能上是等价的}——同一个功能（比如整数乘法）既可以用专门的乘法器硬件电路实现，也可以用加法与移位指令组成的软件子程序实现，区别在于速度、成本与灵活性的权衡。
+
+按用途，软件分为两大类 \tbref{P.14}：
+\begin{itemize}
+  \item \textbf{系统软件}：介于硬件与应用之间，与具体应用无关，负责高效安全地管理计算机资源并支撑程序开发运行。包括\textbf{操作系统}（Windows、Linux、UNIX）、\textbf{语言处理系统}（GCC、Visual Studio、汇编器、链接器、调试器及 IDE）、\textbf{数据库管理系统}（DBMS）和各类实用程序（磁盘整理、备份程序等）。
+  \item \textbf{应用软件}：面向具体业务领域编写的程序，如办公软件、浏览器、多媒体播放器、游戏、股票软件、管理信息系统等。
+\end{itemize}
+
+站在图~\ref{fig:ch01-hierarchy} 的不同楼层往下看，不同用户眼中看到的“计算机”（即对应的\textbf{虚拟机}）截然不同，教材将计算机用户划分为 4 类（同一个人不同时刻可兼任多个角色）\tbref{P.14--17}，见表~\ref{tab:ch01-users}。
+
+\begin{table}[htbp]
+  \centering
+  \caption[计算机系统的四类用户与工作层次]{计算机系统的四类用户、工作层次及直接面向的标准接口 \tbref{P.14--17}}
+  \label{tab:ch01-users}
+  \small
+  \begin{tabularx}{\textwidth}{lllXX}
+    \toprule
+    \textbf{用户类别} & \textbf{工作层次} & \textbf{所看到的机器视图} & \textbf{主要职责与感知范围} & \textbf{与 API/ABI 关系} \\
+    \midrule
+    \textbf{最终用户} & 应用程序层 & 应用程序与简单人机界面 & 使用应用软件完成日常工作、娱乐（如打游戏、写文档） & 不直接接触 API/ABI \\
+    \textbf{系统管理员} & 操作系统层 & 操作系统虚拟机 & 安装配置软硬件、管理用户账户、备份恢复与系统维护 & 使用 OS 管理命令与工具 \\
+    \textbf{应用程序员} & 语言处理系统层 & 高级语言虚拟机（或汇编虚拟机） & 用高级语言编应用软件；底层硬件与指令集对其\textbf{透明} & \textbf{直接使用 API} 调库与 OS 服务 \\
+    \textbf{系统程序员} & ISA 层 & 机器语言机器 & 设计开发 OS、编译器、汇编器、链接器、DBMS 等系统软件 & \textbf{直接遵循 ISA 与 ABI} 标准 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{本章全景小结与开卷翻书地图}\label{sec:ch01-summary}
+
+第 1 章相当于整门课的“卫星地图”——它埋下的几乎每一个名词，都会在后面 8 章里展开成整章的硬核原理。考前复习或开卷检索时，按表~\ref{tab:ch01-roadmap} 即可秒定位。
+
+\begin{table}[htbp]
+  \centering
+  \caption{第 1 章核心知识与教材页码 / 后续章节联动索引}
+  \label{tab:ch01-roadmap}
+  \small
+  \begin{tabularx}{\textwidth}{lclX}
+    \toprule
+    \textbf{核心知识块} & \textbf{原教材页码} & \textbf{高频考法} & \textbf{关键结论 / 后续深入章节} \\
+    \midrule
+    冯·诺依曼结构与存储程序 & \tbref{P.1--2} & 简答、选择 & 五大部件；指令数据均二进制同存主存；靠\textbf{访问阶段}区分指令与数据 \\
+    模型机硬件与指令执行 & \tbref{P.2--5} & 编码与微操作大题 & PC/IR/MAR/MDR/ALU/GPRs/Flags；取指$\to$译码$\to$PC 增量$\to$执行$\to$送结果（第 3、4 章展开） \\
+    翻译程序与 GCC 四阶段 & \tbref{P.6--9} & 填空、选择 & 汇编/编译/解释三类翻译程序；\code{cpp}$\to$\code{cc1}$\to$\code{as}$\to$\code{ld}（第 5 章深入链接） \\
+    可执行文件运行与存储层次 & \tbref{P.9--11} & 过程简述、理解 & shell 读命令$\to$内核加载$\to$执行输出；I/O 端口与设备控制器；Cache 金字塔（第 6--9 章深入） \\
+    ISA、微架构与透明性 & \tbref{P.11--12, 16} & 概念辨析 & ISA 是软硬件交界线（软件可见）；微架构是具体硬件实现（软件透明） \\
+    三种行为与 ABI / API & \tbref{P.13--14} & 高频选择、简答 & 未定义/未指定/实现定义；API（源码级、应用程序员）vs ABI（二进制级、系统程序员） \\
+    软件分类与四类用户 & \tbref{P.14--17} & 概念配对 & 系统软件 vs 应用软件；最终用户/系统管理员/应用程序员/系统程序员 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{本章课后习题全解}\label{sec:ch01-exercises}
+\input{exercises/ex_ch01}

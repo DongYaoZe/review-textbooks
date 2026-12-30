@@ -1,0 +1,821 @@
+\chapter{程序转换与指令系统}\label{ch:ch03}
+
+\begin{chapterlead}[本章导读与问题链]
+在上一章，我们弄清楚了计算机内部怎样用 0 和 1 表示整数与浮点数。但内存里光躺着数据还不够，程序必须“动起来”。当你写下一行看似平淡无奇的 C 语言循环 \code{for (i = 0; i <= len - 1; i++)} 时，为什么仅仅把参数 \code{len} 的类型从 \code{int} 改成 \code{unsigned}，程序在 \code{len = 0} 时就会立刻死循环并崩溃？为什么编译器算 \code{5 * x + 8} 时既不用乘法指令也不用加法指令，反而祭出一条看似“取地址”的 \instr{leal} 指令？CPU 内部只有一套加减法器，它凭什么对同一条 \instr{cmpl} 指令的减法结果，既能正确判断无符号数大小，又能正确判断带符号数大小？
+
+本章就是揭开“高级语言如何变成 CPU 真正执行的机器指令”的第一道大门，也是读懂第 4 章函数调用栈帧、第 5 章链接重定位与期末反汇编大题的\textbf{核心基石}。
+
+\begin{itemize}
+  \item \textbf{3.1 程序转换概述} \tbref{P.72--82}\ \stars{3}：理清机器指令与汇编指令、ISA 软硬件契约、CISC 与 RISC 风格差异，以及 GCC 四步编译流程与常见汇编指示符。
+  \item \textbf{3.2 IA-32 与 x86-64 指令系统架构} \tbref{P.82--95}\ \stars{5}：\textbf{极高频考点}。吃透 AT\&T 语法、操作数后缀、16 个通用寄存器的位宽嵌套与 32 位写入自动清零法则、比例变址寻址 \code{Imm(Eb, Ei, s)} 以及变长机器码的小端编码。
+  \item \textbf{3.3 常用指令类型与程序控制流} \tbref{P.95--118}\ \stars{5}：\textbf{全章灵魂}。逐类打通数据传送（含 \instr{movs}/\instr{movz}/\instr{lea}）、定点算术（\instr{sub}/\instr{imul}/\instr{idiv}/\instr{cltd}）、位运算与移位，以及核心中的核心——\instr{cmp}/\instr{test} 如何设置四大条件标志（\code{CF/ZF/SF/OF}）、无符号与带符号条件跳转的严格数学推导、PC 相对跳转目标地址计算。文末附半页“浮点与 SIMD 指令速读指南”，助你从容看懂往年真题中的浮点反汇编。
+\end{itemize}
+\end{chapterlead}
+
+% ============================================================================
+\section{程序转换概述：从 C 源码到 0/1 机器指令}\label{sec:ch03-overview}
+% ============================================================================
+
+一台计算机的 CPU 本质上只是一大堆高速开关，它完全看不懂 \code{if}、\code{while} 或 \code{int sum = a + b;}。把人类能读懂的 C 语言代码翻译成 CPU 能直接驱动电路执行的二进制比特流，中间究竟跨越了哪些抽象层次？软件程序员和硬件工程师之间，又靠什么约定才能各自独立工作而不会“鸡同鸭讲”？
+
+\subsection{机器指令、汇编指令与寄存器传送语言}\label{sec:ch03-rtl}
+
+\tbref{P.72--73} 在计算机系统中，提到“指令”一词时，实际存在四个由底层到高层的概念，切勿混为一谈：
+\begin{enumerate}
+  \item \term{微指令}{microinstruction}：微程序控制器内部用来直接发给运算器、总线开关的微命令，属于纯硬件实现范畴，程序员不可见。
+  \item \term{机器指令}{machine instruction}：由一串 0/1 比特组成的二进制编码，处于硬件与软件的交界面。CPU 每次从内存取出并译码执行的就是机器指令；由机器指令组成的程序即\textbf{机器语言程序}。本书未加限定时，“指令”均指机器指令。
+  \item \term{汇编指令}{assembly instruction}：机器指令的符号化（助记符）表示，与机器指令\textbf{一一对应}。两者都强依赖于具体机器结构，统称为\term{机器级代码}{machine-level code}。
+  \item \term{伪指令}{pseudo-instruction}（宏指令）：为了书写方便而定义的一条符号语句，由汇编器自动展开为一条或多条真正的机器指令，属于软件范畴（如 RISC-V 中的 \code{mv a4, a5} 实际展开为 \code{addi a4, a5, 0}）。
+\end{enumerate}
+
+为了用一种清晰、无歧义的数学记号精准描述每条指令干了什么，教材与课程广泛采用\term{寄存器传送语言}{Register Transfer Language, RTL}：
+\begin{itemize}
+  \item \code{R[r]} 表示寄存器 \code{r} 中存放的值；
+  \item \code{M[addr]} 表示主存地址为 \code{addr} 的存储单元中的值；
+  \item 左箭头 $\leftarrow$ 表示数据传送方向，\textbf{右端是源，左端是目的}。
+\end{itemize}
+例如，表达式 $\code{M[R[bx] + R[di] - 6]} \leftarrow \code{R[cl]}$ 的含义是：将寄存器 \reg{BX} 与 \reg{DI} 中的值相加再减去 6，把算出的结果当作内存地址，然后将寄存器 \reg{CL} 中的 1 字节数据写入该内存单元。
+
+同一条 x86 机器指令，写成汇编语言却有两种截然不同的“方言”：\textbf{Intel 格式}（Intel 官方手册与 Windows 工具链常用）和 \textbf{AT\&T 格式}（Linux 下 GCC 编译器、\code{objdump} 反汇编器与本课程统一采用）。初学者看错方向是期末扣分的头号杀手，务必先将表~\ref{tab:ch03-att-intel} 刻入脑海。
+
+\begin{table}[htbp]
+\centering
+\caption{AT\&T 格式与 Intel 格式汇编语法核心对照表（本课程统一采用 AT\&T 格式）}
+\label{tab:ch03-att-intel}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}lXX}
+\toprule
+比较维度 & AT\&T 格式（GCC / Linux / 本课程） & Intel 格式（Intel 官方手册） \\
+\midrule
+操作数顺序 & \textbf{源在前，目的在后}（\code{op src, dst}） & 目的在前，源在后（\code{op dst, src}） \\
+寄存器前缀 & 必须加 \code{\%}（如 \reg{\%eax}、\reg{\%rbp}） & 无前缀（如 \code{eax}、\code{rbp}） \\
+立即数前缀 & 必须加 \code{\$}（如 \code{\$0x20}、\code{\$10}） & 无前缀（如 \code{20h}、\code{0x20}、\code{10}） \\
+操作数长度 & 通过指令助记符\textbf{后缀}指定：\code{b/w/l/q} & 通过寄存器隐含或 \code{byte/word/dword ptr} 指定 \\
+内存寻址写法 & 圆括号：\code{Imm(Eb, Ei, s)} & 方括号：\code{[Eb + Ei*s + Imm]} \\
+\midrule
+同一条指令示例 & \code{addl 0x20(\%ebx, \%ecx, 4), \%eax} & \code{add eax, dword ptr [ebx + ecx*4 + 20h]} \\
+对应 RTL 语义 & \multicolumn{2}{l}{$\code{R[eax]} \leftarrow \code{R[eax]} + \code{M[R[ebx] + R[ecx]} \times 4 + \hex{0x20}\code{]}$} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{pitfall}[AT\&T 格式的“方向杀手”：永远记住“从左流向右”]
+看到 \instr{movl} \reg{\%eax}, \reg{\%edx} 时，千万别按 C 语言赋值 \code{a = b} 的习惯读成“把 \reg{\%edx} 赋给 \reg{\%eax}”！在 AT\&T 语法里，数据永远\textbf{从左向右}流动：左边是源，右边是目的，所以它等价于 \code{edx = eax}。减法与比较指令更容易踩坑——\instr{subl} \code{S, D} 算的是 \code{D - S}，而 \instr{cmpl} \code{S1, S2} 算的是 \code{S2 - S1}！我们将在 3.3 节反复强化这一点。
+\end{pitfall}
+
+\subsection{指令集体系结构（ISA）与指令的基本组成}\label{sec:ch03-isa-concept}
+
+\tbref{P.73--75} 为什么 1995 年编译好的 32 位程序，今天依然能在最新款 Intel Core 或 AMD Ryzen 处理器上丝滑运行？靠的就是\term{指令集体系结构}{Instruction Set Architecture, ISA}。
+
+\begin{intuition}[ISA 就是软硬件之间的“法定接口合同”]
+如果把 CPU 比作一家餐厅的后厨，编译器和程序员就是点菜的前台。ISA 就是那份白纸黑字的\textbf{菜单}：只要菜单上的菜名、配料规格和上菜标准不变，后厨爱把土灶换成电磁炉还是全自动炒菜机（微架构升级、流水线、超标量、乱序执行），前台的代码一个字都不用改！
+\end{intuition}
+
+更严格地说，ISA 位于软件与硬件的交界面，它必须明确规定以下 7 项核心规范：
+\begin{enumerate}
+  \item 可执行指令的集合，包括每条指令的二进制格式、操作种类与操作数约束；
+  \item 指令支持的操作数数据类型与宽度；
+  \item 程序员可见的寄存器组织（名称、编号、位宽与约定用途）；
+  \item 主存（虚拟地址空间）的大小与编址方式（现代通用机均按字节编址）；
+  \item 多字节数据在主存中的字节序（大端或小端）；
+  \item 指令定位操作数的方法，即\textbf{寻址方式}；
+  \item 程序执行流的控制机制（程序计数器 PC、条件标志定义以及异常/中断机制）。
+\end{enumerate}
+
+依据冯·诺依曼结构，指令和数据一样以二进制形式存放在主存中。任何一条机器指令都必须\textbf{显式或隐式}地给出四项信息：\textcircled{\scriptsize 1} \textbf{操作码（Opcode）}，说明要做什么运算；\textcircled{\scriptsize 2} \textbf{源操作数位置}（立即数、寄存器、主存或 I/O 端口）；\textcircled{\scriptsize 3} \textbf{目的操作数位置}；\textcircled{\scriptsize 4} \textbf{下一条指令地址}（顺序执行时隐含为 $\text{PC} + \text{指令长度}$，跳转时由指令给出）。
+
+\subsection{指令系统设计风格：操作数位置与 CISC vs RISC}\label{sec:ch03-cisc-risc}
+
+\tbref{P.75--77} 纵观计算机发展史，ISA 的设计风格主要从两个维度划分：
+
+\textbf{维度一：按操作数存放位置划分}。以计算 $C = A + B$（假设 $A, B, C$ 均在主存中）为例，四类架构的指令序列差异一目了然（表~\ref{tab:ch03-styles}）。1975 年以后，寄存器型架构全面胜出，因为寄存器访问速度远快于主存，大量通用寄存器可以大幅减少昂贵的访存次数，且编译表达式时不受栈顶顺序束缚。
+
+\begin{table}[htbp]
+\centering
+\caption{按操作数指定风格划分的四类典型指令系统对比（以执行 $C = A + B$ 为例）}
+\label{tab:ch03-styles}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l l X l}
+\toprule
+架构风格 & 典型代表 & 核心特征 & $C = A + B$ 指令序列 \\
+\midrule
+栈型（0 地址） & JVM 字节码 & 运算数默认在栈顶，指令短但访存多 & \code{Push A; Push B; Add; Pop C} \\
+累加器型（1 地址） & 早期大型机 & 隐含一个累加器 \code{acc}，表达式复杂时频繁搬运 & \code{Load A; Add B; Store C} \\
+寄存器-存储器型 & x86（IA-32/x64） & ALU 指令允许一个操作数直接来自主存（2 地址为主） & \code{Load R1,A; Add R1,B; Store C,R1} \\
+装入/存储型（Load/Store） & MIPS、RISC-V、ARM & \textbf{只有 Load/Store 访存}，运算全在寄存器间（3 地址） & \code{Load R1,A; Load R2,B; Add R3,R1,R2; Store C,R3} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{维度二：按指令复杂度划分——CISC 与 RISC}。早期硬件昂贵、内存极小，设计师力求一条指令干完复杂工作（如 VAX-11/780 拥有 303 条指令、16 种寻址方式），形成了\term{复杂指令集计算机}{Complex Instruction Set Computer, CISC}。但 20 世纪 70 年代末的实测数据揭示了惊人的\textbf{“80/20 规律”}：程序运行中 80\% 的时间都在执行最简单的 20\% 指令（如 load、条件分支、比较、store、add），而那些极少用到的复杂指令却占用了 80\% 的微程序控制存储器，反而拖慢了整体时钟周期。由此诞生了\term{精简指令集计算机}{Reduced Instruction Set Computer, RISC}。
+
+\begin{table}[htbp]
+\centering
+\caption{CISC 与 RISC 指令系统设计风格核心对比 \tbref{P.76--77}}
+\label{tab:ch03-cisc-risc}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}lXX}
+\toprule
+比较项目 & CISC（如早期 x86、VAX） & RISC（如 MIPS、RISC-V、ARM） \\
+\midrule
+指令条数与格式 & 指令多、格式多、\textbf{变长指令字}、变长操作码 & 指令少、格式规整、\textbf{定长指令字}（如 32 位） \\
+寻址方式 & 丰富复杂（内存直接参与算术运算） & 极简（\textbf{Load/Store 架构}，运算只做 RR 型） \\
+通用寄存器 & 数量较少，且常带有专用角色 & 数量多（如 32 个），高度通用，减少访存 \\
+控制部件实现 & 以微程序控制为主，复杂指令需多周期 & 以硬布线组合逻辑为主，易于深度流水线（$\text{CPI} \approx 1$） \\
+编译优化难度 & 难（同一功能有多种指令写法，难选最优） & 易（规整正交，高度依赖优化编译器发挥性能） \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{intuition}[现代 x86 的“外 CISC、内 RISC”变形术]
+x86 为了数十年来庞大的软件生态兼容性，对外死守 CISC 指令集；但从 Pentium Pro 至今，现代 x86 CPU 内部在译码阶段就会把变长 CISC 机器码拆分成定长的类 RISC 微操作（$\mu\text{op}$）再送入流水线执行。所以现代 x86 是“披着 CISC 外衣的 RISC 猛兽”。
+\end{intuition}
+
+\subsection{机器代码的生成过程与汇编指示符}\label{sec:ch03-gcc}
+
+\tbref{P.77--82} 在 Linux 环境下，当我们执行 \code{gcc -O1 test.c -o test} 时，GCC 驱动器会在幕后串联四个阶段（图~\ref{fig:ch03-gcc-flow}）：
+\begin{enumerate}
+  \item \textbf{预处理（\code{gcc -E test.c -o test.i}）}：展开所有 \code{\#include} 头文件、替换 \code{\#define} 宏并去掉注释，输出仍是 C 文本文件 \code{.i}。
+  \item \textbf{编译（\code{gcc -S test.i -o test.s}）}：进行词法/语法/语义分析与代码优化，生成与目标 ISA 对应的\textbf{汇编语言源程序 \code{.s}}（文本文件）。
+  \item \textbf{汇编（\code{gcc -c test.s -o test.o}）}：由汇编程序将每条汇编指令逐一翻译成二进制机器码，生成\term{可重定位目标文件}{relocatable object file} \code{.o}（二进制文件，此时函数和全局变量尚未分配最终虚拟地址，代码偏移从 \hex{0x0} 开始）。
+  \item \textbf{链接（\code{gcc test.o -o test}）}：由链接器合并多个 \code{.o} 文件与标准库（如 \code{printf}），完成符号解析与地址重定位，生成最终的\term{可执行目标文件}{executable object file}（IA-32 Linux 下代码段通常从 \hex{0x08048000} 附近开始映射）。
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[node distance=0.85cm and 0.95cm]
+  \node[icsnode, minimum width=2.1cm] (c) {\code{test.c}\\{\scriptsize C 源程序（文本）}};
+  \node[icstealnode, right=of c, minimum width=2.1cm] (i) {\code{test.i}\\{\scriptsize 预处理后（文本）}};
+  \node[icstealnode, right=of i, minimum width=2.1cm] (s) {\code{test.s}\\{\scriptsize 汇编代码（文本）}};
+  \node[icsambernode, right=of s, minimum width=2.3cm] (o) {\code{test.o}\\{\scriptsize 可重定位目标文件}};
+  \node[icsrednode, right=of o, minimum width=2.3cm] (exe) {\code{test}\\{\scriptsize 可执行目标文件}};
+
+  \draw[icsarrow] (c) -- node[above, font=\scriptsize\sffamily\bfseries, color=icsNavy] {预处理} node[below, font=\ttfamily\scriptsize, color=icsSlate] {gcc -E} (i);
+  \draw[icsarrow] (i) -- node[above, font=\scriptsize\sffamily\bfseries, color=icsNavy] {编译} node[below, font=\ttfamily\scriptsize, color=icsSlate] {gcc -S} (s);
+  \draw[icsarrow] (s) -- node[above, font=\scriptsize\sffamily\bfseries, color=icsNavy] {汇编} node[below, font=\ttfamily\scriptsize, color=icsSlate] {gcc -c} (o);
+  \draw[icsarrow] (o) -- node[above, font=\scriptsize\sffamily\bfseries, color=icsNavy] {链接（+库）} node[below, font=\ttfamily\scriptsize, color=icsSlate] {ld / gcc} (exe);
+\end{tikzpicture}}
+\caption{GCC 工具链将 C 源程序转换为可执行目标文件的四个阶段 \tbref{P.77--80}}
+\label{fig:ch03-gcc-flow}
+\end{figure}
+
+观察 \code{test.s} 文件时，你会看到大量以英文句点“\code{.}”开头的行，例如 \code{.text}、\code{.data}、\code{.bss}、\code{.section .rodata}、\code{.globl add}、\code{.type add, @function}、\code{.align 4}、\code{.string "Hello\textbackslash n"}。它们被称为\textbf{汇编指示符（汇编伪操作）}——它们是写给汇编器看的“排版与打包指令”（告诉汇编器把下面内容放进代码节还是数据节、按几字节对齐、哪个符号对外可见），\textbf{绝不会被翻译成 CPU 执行的机器指令}。
+
+此外，用\term{反汇编程序}{disassembler} \code{objdump -d} 查看 \code{test.o} 与 \code{test} 时，能直观看到目标文件与可执行文件的区别：
+\begin{asmcode}
+# objdump -d test.o（可重定位目标文件：相对节首偏移从 0 开始）
+00000000 <add>:
+   0:   55                push   %ebp
+   1:   89 e5             mov    %esp,%ebp
+   3:   8b 45 0c          mov    0xc(%ebp),%eax
+
+# objdump -d test（可执行目标文件：链接后已赋予确定的虚拟地址）
+080483d4 <add>:
+ 80483d4: 55              push   %ebp
+ 80483d5: 89 e5           mov    %esp,%ebp
+ 80483d7: 8b 45 0c        mov    0xc(%ebp),%eax
+\end{asmcode}
+注意一个细节：\code{gcc -S} 输出的汇编指令通常带有长度后缀（如 \instr{movl}），而 \code{objdump -d} 反汇编时只要寄存器位宽已经唯一确定长度，往往会省略后缀（写成 \instr{mov}）——两者对应的是完全相同的机器字节 \hex{89 e5}。
+
+% ============================================================================
+\section{IA-32 与 x86-64 指令系统架构}\label{sec:ch03-isa}
+% ============================================================================
+
+x86 是 Intel 自 1978 年 16 位处理器 8086 起一脉相承的指令集家族。1985 年 Intel 推出 80386，正式确立了 32 位架构 \textbf{IA-32}（Intel Architecture, 32-bit）。2003 年，AMD 抓住 Intel 另起炉灶的 IA-64（安腾，不兼容 x86）遇冷的契机，率先发布向后完全兼容 IA-32 的 64 位扩展 \textbf{x86-64}（AMD64），随后 Intel 也采纳同一指令集（称 Intel 64，简称 x64）。因为两代架构存在“套娃式”的历史兼容，只要抓住它们的演变脉络，就能把 IA-32 和 x86-64 一次性融会贯通。
+
+\subsection{操作数类型与 AT\&T 长度后缀}\label{sec:ch03-types}
+
+\tbref{P.83--85} 机器指令本身并不认识 C 语言的 \code{int}、\code{unsigned} 或指针类型，它只关心\textbf{操作数占几个字节}，以及在需要时按定点数、无符号数还是 IEEE 754 浮点数处理。需要特别留心 Intel 的历史命名习惯：因为 x86 起源于 16 位机 8086，所以在 x86 术语里，\textbf{“字（word）”永远指 16 位（2 字节）}，32 位叫“双字（double word）”，64 位叫“四字（quad word）”。这与现代 32/64 位计算机的“机器字长”概念不同，千万不要混淆！
+
+\begin{table}[htbp]
+\centering
+\caption{C 语言数据类型在 IA-32 与 x86-64 Linux（System V ABI）下的宽度与 AT\&T 指令后缀 \tbref{P.84}}
+\label{tab:ch03-datatypes}
+\small
+\begin{tabularx}{\textwidth}{>{\ttfamily}l l c c c X}
+\toprule
+\normalfont\bfseries C 数据类型 & Intel 术语 & IA-32 宽度 & x86-64 宽度 & AT\&T 后缀 & 备注 \\
+\midrule
+char / unsigned char & 字节（Byte） & 1 B & 1 B & \instr{b} & Linux GCC 默认 \code{char} 带符号 \\
+short / unsigned short & 字（Word） & 2 B & 2 B & \instr{w} & 16 位补码或无符号整数 \\
+int / unsigned int & 双字（Dword） & 4 B & 4 B & \instr{l} & 两个平台均为 4 字节 \\
+long / unsigned long & 双字 / 四字 & \textbf{4 B} & \textbf{8 B} & \instr{l} / \instr{q} & \textbf{两架构最常见差异！} \\
+long long & 四字（Qword） & 8 B & 8 B & \instr{q} & IA-32 用双寄存器拼接处理 \\
+指针（T *） & 双字 / 四字 & \textbf{4 B} & \textbf{8 B} & \instr{l} / \instr{q} & 宽度等于系统逻辑地址位数 \\
+float & 单精度浮点 & 4 B & 4 B & \instr{s} & IEEE 754 单精度 \\
+double & 双精度浮点 & 8 B & 8 B & \instr{l} / \instr{d} & x87 用 \code{l}（\instr{fldl}），SSE 用 \code{sd} \\
+long double & 扩展精度浮点 & 12 B（占10B） & 16 B（占10B） & \instr{t} & 80 位扩展精度，对齐宽度不同 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{寄存器组织：从 IA-32 到 x86-64 的位宽嵌套}\label{sec:ch03-regs}
+
+\tbref{P.85--89} 寄存器是离 CPU 运算器最近的超高速存储单元。为了无缝兼容 16 位 8086、32 位 IA-32 与 64 位 x86-64 程序，x86 的通用寄存器采用了独具特色的\textbf{低位重叠嵌套设计}：修改 \reg{\%ax}，实际上就在改 \reg{\%eax} 和 \reg{\%rax} 的最低 16 位！
+
+\begin{itemize}
+  \item \textbf{IA-32 阶段}：共有 \textbf{8 个 32 位通用寄存器}（\reg{\%eax}, \reg{\%ebx}, \reg{\%ecx}, \reg{\%edx}, \reg{\%esi}, \reg{\%edi}, \reg{\%ebp}, \reg{\%esp}）、\textbf{2 个 32 位专用寄存器}（指令指针 \reg{EIP} 与标志寄存器 \reg{EFLAGS}）和 \textbf{6 个 16 位段寄存器}（\reg{CS}, \reg{SS}, \reg{DS}, \reg{ES}, \reg{FS}, \reg{GS}）。注意在 IA-32 中，\textbf{只有前 4 个寄存器（EAX/EBX/ECX/EDX）能拆出 8 位子寄存器}（低 8 位 \reg{\%al}\textasciitilde\reg{\%dl} 与次低 8 位 \reg{\%ah}\textasciitilde\reg{\%dh}），后 4 个寄存器不能按字节访问！
+  \item \textbf{x86-64 阶段}：做了三项重大升级：\textcircled{\scriptsize 1} 原有 8 个通用寄存器全部拉长到 64 位（前缀 \code{E} 换 \code{R}，即 \reg{\%rax}\textasciitilde\reg{\%rsp}），且终于开放了 \reg{\%rsi}/\reg{\%rdi}/\reg{\%rbp}/\reg{\%rsp} 的\textbf{低 8 位}访问（\reg{\%sil}, \reg{\%dil}, \reg{\%bpl}, \reg{\%spl}）；\textcircled{\scriptsize 2} 新增 \textbf{8 个 64 位通用寄存器 \reg{\%r8}\textasciitilde\reg{\%r15}}，它们的子寄存器命名极其规整——加 \code{d} 取低 32 位、加 \code{w} 取低 16 位、加 \code{b} 取低 8 位；\textcircled{\scriptsize 3} \reg{EIP}/\reg{EFLAGS} 扩展为 64 位 \reg{RIP}/\reg{RFLAGS}，浮点全面转向 16 个 128 位 \reg{\%xmm0}\textasciitilde\reg{\%xmm15} 寄存器。
+\end{itemize}
+
+图~\ref{fig:ch03-regs} 全景展示了全部 16 个通用寄存器的位宽嵌套结构与经典惯用角色，建议反复对照记忆。
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  reg64/.style={draw=icsNavy, semithick, fill=icsNavyLight, minimum height=0.76cm, font=\ttfamily\footnotesize\bfseries, text=icsNavy, inner sep=1pt, anchor=west},
+  reg32/.style={draw=icsNavyMid, semithick, fill=icsBlueLight, minimum height=0.76cm, font=\ttfamily\footnotesize\bfseries, text=icsBlue, inner sep=1pt, anchor=west},
+  reg16/.style={draw=icsTeal, semithick, fill=icsTealLight, minimum height=0.38cm, font=\ttfamily\scriptsize\bfseries, text=icsTeal, inner sep=1pt, anchor=north west},
+  reg8h/.style={draw=icsAmber, semithick, fill=icsAmberLight, minimum height=0.38cm, font=\ttfamily\scriptsize\bfseries, text=icsAmber, inner sep=1pt, anchor=south west},
+  reg8na/.style={draw=icsBorder, semithick, fill=icsCodeBg, minimum height=0.38cm, font=\sffamily\tiny, text=icsMuted, inner sep=1pt, anchor=south west},
+  reg8l/.style={draw=icsCrimson, semithick, fill=icsCrimsonLight, minimum height=0.38cm, font=\ttfamily\scriptsize\bfseries, text=icsCrimson, inner sep=1pt, anchor=south west},
+  role/.style={font=\sffamily\scriptsize, text=icsSlate, anchor=west},
+  hdr/.style={font=\sffamily\scriptsize\bfseries, text=icsNavy, align=center}
+]
+  % ---- Left column: 8 classic IA-32 -> x86-64 registers ----
+  \node[font=\sffamily\small\bfseries, text=icsNavy, anchor=west] at (0, 1.35) {(a) 原有 8 个通用寄存器（IA-32 $\to$ x86-64 位宽嵌套）};
+
+  % Nested containment guide bars (Left)
+  \draw[{Bar[width=3pt]}-{Bar[width=3pt]}, thick, color=icsNavy] (0, 0.96) -- node[above=-1pt, font=\sffamily\tiny\bfseries, color=icsNavy] {64 位（\texttt{63..0}）} (5.60, 0.96);
+  \draw[{Bar[width=3pt]}-{Bar[width=3pt]}, thick, color=icsBlue] (2.10, 0.62) -- node[above=-1pt, font=\sffamily\tiny\bfseries, color=icsBlue] {32 位（\texttt{31..0}）} (5.60, 0.62);
+
+  % Column headers (Left)
+  \node[hdr] at (1.05, 0.25) {63 \dots\ 32};
+  \node[hdr] at (2.85, 0.25) {31 \dots\ 16};
+  \node[hdr] at (4.60, 0.25) {15 \dots\ 8 \;\big|\; 7 \dots\ 0};
+  \node[hdr, anchor=west] at (5.75, 0.25) {惯用角色（IA-32 / x64）};
+
+  % Rows 0..3: RAX, RBX, RCX, RDX (with high-8 AH..DH)
+  \foreach \idx/\rname/\ename/\xname/\hname/\lname/\rtext in {
+    0/\%rax/\%eax/\%ax/\%ah/\%al/{累加器 / 函数返回值},
+    1/\%rbx/\%ebx/\%bx/\%bh/\%bl/{基址 / 被调用者保存},
+    2/\%rcx/\%ecx/\%cx/\%ch/\%cl/{计数器 / x64 第4参数},
+    3/\%rdx/\%edx/\%dx/\%dh/\%dl/{数据 / 乘除高位 / 第3参数}
+  }{
+    \pgfmathsetmacro{\yy}{-\idx*0.88 - 0.36}
+    \node[reg64, minimum width=2.10cm] at (0, \yy) {\rname};
+    \node[reg32, minimum width=1.50cm] at (2.10, \yy) {\ename};
+    \node[reg16, minimum width=2.00cm] at (3.60, \yy+0.38) {\xname\ {\tiny (15..0)}};
+    \node[reg8h, minimum width=1.00cm] at (3.60, \yy-0.38) {\hname};
+    \node[reg8l, minimum width=1.00cm] at (4.60, \yy-0.38) {\lname};
+    \node[role] at (5.75, \yy) {\rtext};
+  }
+
+  % Separator annotation between rows 3 and 4
+  \draw[dashed, color=icsAmber] (0, -3.56) -- (9.05, -3.56);
+  \node[font=\sffamily\tiny\bfseries, text=icsAmber, fill=white, inner sep=1.5pt] at (4.50, -3.56) {下方 4 个寄存器无高 8 位；\texttt{\%sil/\%dil/\%bpl/\%spl} 仅 x86-64 支持};
+
+  % Rows 4..7: RSI, RDI, RBP, RSP (no high 8-bit)
+  \foreach \idx/\rname/\ename/\xname/\lname/\rtext in {
+    4/\%rsi/\%esi/\%si/\%sil/{源变址 / x64 第2参数},
+    5/\%rdi/\%edi/\%di/\%dil/{目的变址 / x64 第1参数},
+    6/\%rbp/\%ebp/\%bp/\%bpl/{栈帧基址指针（帧指针）},
+    7/\%rsp/\%esp/\%sp/\%spl/{栈顶指针（硬件隐含使用）}
+  }{
+    \pgfmathsetmacro{\yy}{-\idx*0.88 - 0.62}
+    \node[reg64, minimum width=2.10cm] (l\idx) at (0, \yy) {\rname};
+    \node[reg32, minimum width=1.50cm] at (2.10, \yy) {\ename};
+    \node[reg16, minimum width=2.00cm] at (3.60, \yy+0.38) {\xname\ {\tiny (15..0)}};
+    \node[reg8na, minimum width=1.00cm] at (3.60, \yy-0.38) {无高8位};
+    \node[reg8l, minimum width=1.00cm] at (4.60, \yy-0.38) {\lname};
+    \node[role] at (5.75, \yy) {\rtext};
+  }
+
+  % ---- Right column: 8 new x86-64 registers R8-R15 ----
+  \begin{scope}[xshift=9.45cm]
+    \node[font=\sffamily\small\bfseries, text=icsNavy, anchor=west] at (0, 1.35) {(b) x86-64 新增 8 个通用寄存器};
+
+    \draw[{Bar[width=3pt]}-{Bar[width=3pt]}, thick, color=icsNavy] (0, 0.96) -- node[above=-1pt, font=\sffamily\tiny\bfseries, color=icsNavy] {64 位（\texttt{63..0}）} (4.90, 0.96);
+    \draw[{Bar[width=3pt]}-{Bar[width=3pt]}, thick, color=icsBlue] (1.65, 0.62) -- node[above=-1pt, font=\sffamily\tiny\bfseries, color=icsBlue] {32 位（\texttt{31..0}）} (4.90, 0.62);
+
+    \node[hdr] at (0.82, 0.25) {63 \dots\ 32};
+    \node[hdr] at (2.32, 0.25) {31 \dots\ 16};
+    \node[hdr] at (3.95, 0.25) {15 \dots\ 8 \;\big|\; 7 \dots\ 0};
+    \node[hdr, anchor=west] at (5.05, 0.25) {x64 惯用角色};
+
+    \foreach \idx/\n/\rtext in {
+      0/8/{第 5 参数（调用者保存）},
+      1/9/{第 6 参数（调用者保存）},
+      2/10/{临时寄存器（调用者保存）},
+      3/11/{临时寄存器（调用者保存）}
+    }{
+      \pgfmathsetmacro{\yy}{-\idx*0.88 - 0.36}
+      \node[reg64, minimum width=1.65cm] at (0, \yy) {\%r\n};
+      \node[reg32, minimum width=1.35cm] at (1.65, \yy) {\%r\n d};
+      \node[reg16, minimum width=1.90cm] at (3.00, \yy+0.38) {\%r\n w {\tiny (15..0)}};
+      \node[reg8na, minimum width=0.95cm] at (3.00, \yy-0.38) {无高8位};
+      \node[reg8l, minimum width=0.95cm] at (3.95, \yy-0.38) {\%r\n b};
+      \node[role] at (5.05, \yy) {\rtext};
+    }
+
+    \draw[dashed, color=icsBorder] (0, -3.56) -- (7.60, -3.56);
+
+    \foreach \idx/\n/\rtext in {
+      4/12/{被调用者保存寄存器},
+      5/13/{被调用者保存寄存器},
+      6/14/{被调用者保存寄存器},
+      7/15/{被调用者保存寄存器}
+    }{
+      \pgfmathsetmacro{\yy}{-\idx*0.88 - 0.62}
+      \node[reg64, minimum width=1.65cm] at (0, \yy) {\%r\n};
+      \node[reg32, minimum width=1.35cm] at (1.65, \yy) {\%r\n d};
+      \node[reg16, minimum width=1.90cm] at (3.00, \yy+0.38) {\%r\n w {\tiny (15..0)}};
+      \node[reg8na, minimum width=0.95cm] at (3.00, \yy-0.38) {无高8位};
+      \node[reg8l, minimum width=0.95cm] at (3.95, \yy-0.38) {\%r\n b};
+      \node[role] at (5.05, \yy) {\rtext};
+    }
+  \end{scope}
+
+  % ---- Bottom Golden 32-bit zero-extension rule banner (positioned relatively!) ----
+  \node[draw=icsCrimson, thick, rounded corners=3pt, fill=icsCrimsonLight, text width=16.7cm, align=left, font=\sffamily\footnotesize, inner sep=6pt, anchor=north west] at ($(l7.south west)+(0, -0.32)$) {%
+    \textcolor{icsCrimson}{\bfseries\faExclamationTriangle\ x86-64 写入位宽黄金法则（期末必考）：}
+    \textbf{1) 写 64 位寄存器}（如 \code{movq}）：更新全部 64 位；\quad
+    \textbf{2) 写 32 位寄存器}（如 \code{movl \$1, \%eax} 或 \code{addl}）：\textcolor{icsCrimson}{\bfseries 硬件自动将高 32 位清零！}（因此 x86-64 无需 \code{movzlq}）；\quad
+    \textbf{3) 写 16 位或 8 位寄存器}（如 \code{movw}、\code{movb}）：\textbf{高位比特保持原值不变！}
+  };
+\end{tikzpicture}}
+\caption{IA-32 与 x86-64 通用寄存器的位宽嵌套结构、命名规则与 32 位写清零法则 \tbref{P.85--88}}
+\label{fig:ch03-regs}
+\end{figure}
+
+\begin{pitfall}[为什么 x86-64 没有 \code{movzlq} 指令？]
+你在教材里能找到 \instr{movzbl}（8$\to$32 零扩展）、\instr{movzwl}（16$\to$32 零扩展）、\instr{movzbq}（8$\to$64 零扩展），甚至 \instr{movslq}（32$\to$64 符号扩展），唯独找不到 \code{movzlq}（32$\to$64 零扩展）！不是 Intel 忘了设计，而是\textbf{任何以 32 位寄存器为目的的 \instr{movl} 指令，都会自动把高 32 位全部清零}，天然就是“零扩展到 64 位”！所以遇到 \code{unsigned int} 转 \code{unsigned long}，直接一句 \code{movl \%eax, \%eax} 就搞定了。
+\end{pitfall}
+
+除通用寄存器外，必须掌握的还有两个专用寄存器：
+\begin{itemize}
+  \item \textbf{指令指针寄存器 \reg{EIP}（x86-64 为 \reg{RIP}）}：即程序计数器 PC，存放\textbf{下一条将要执行的指令地址}。程序员不能用 \instr{mov} 直接改写它，只能通过跳转、调用、返回或异常间接改变它。
+  \item \textbf{标志寄存器 \reg{EFLAGS}（x86-64 为 \reg{RFLAGS}，高 32 位保留为 0）}：可视为 32 个独立的布尔位。对我们最重要的就是\textbf{四大条件标志（条件码）}：\code{CF}（第 0 位，无符号进位/借位）、\code{ZF}（第 6 位，结果为零）、\code{SF}（第 7 位，结果符号位为负）、\code{OF}（第 11 位，带符号补码溢出）。其余如 \code{PF}（奇偶标志）、\code{AF}（BCD 辅助进位）及系统控制位 \code{DF}（串操作方向）、\code{IF}（可屏蔽中断允许）、\code{TF}（单步调试陷阱）了解即可。
+\end{itemize}
+
+\subsection{寻址方式与比例变址有效地址计算}\label{sec:ch03-addressing}
+
+\tbref{P.89--92} 一条指令的操作数可以来自三个地方：\textcircled{\scriptsize 1} 直接嵌在指令编码里（\textbf{立即寻址}，无须访存）；\textcircled{\scriptsize 2} 就在 CPU 寄存器里（\textbf{寄存器寻址}，极快）；\textcircled{\scriptsize 3} 存放在主存单元中（\textbf{存储器操作数}）。对于存储器操作数，指令必须给出计算其所在存储单元地址——即\term{有效地址}{Effective Address, EA}——的方法，这就是\term{寻址方式}{addressing mode}。
+
+x86 最具代表性的寻址方式，是把基址、变址、比例缩放和常数偏移四合一的\textbf{带比例因子的基址加变址偏移寻址}：
+\[
+\text{AT\&T 写法：}\code{Imm(Eb, Ei, s)} \qquad\Longleftrightarrow\qquad \mathrm{EA} = \mathrm{Imm} + R[E_b] + R[E_i] \times s
+\]
+其中 $\mathrm{Imm}$ 是带符号常数位移量（displacement），$E_b$ 是基址寄存器，$E_i$ 是变址寄存器（不能是 \reg{\%esp}/\reg{\%rsp}），$s \in \{1, 2, 4, 8\}$ 是比例因子（恰好对应 C 语言中 \code{char}、\code{short}、\code{int/float}、\code{double/long} 元素的字节长度！）。几乎所有存储器寻址方式，都是这个总公式省略某些成分后的特例（表~\ref{tab:ch03-addr-modes}）。
+
+\begin{table}[htbp]
+\centering
+\caption{IA-32/x86-64 AT\&T 格式全部常用寻址方式速查表 \tbref{P.90--91}}
+\label{tab:ch03-addr-modes}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l l l X}
+\toprule
+寻址方式名称 & AT\&T 形式 & 操作数值（RTL） & 典型高级语言场景 \\
+\midrule
+立即寻址 & \code{\$Imm} & $\mathrm{Imm}$ & 程序常数（如 \code{x + 10}） \\
+寄存器寻址 & \code{Ea} & $R[E_a]$ & 局部高频变量、临时计算结果 \\
+直接（绝对）寻址 & \code{Imm} & $M[\mathrm{Imm}]$ & 访问静态/全局变量（如 \code{0x804a800}） \\
+寄存器间接 / 基址寻址 & \code{(Eb)} & $M[R[E_b]]$ & 指针解引用 \code{*p} \\
+基址 + 偏移寻址 & \code{Imm(Eb)} & $M[\mathrm{Imm} + R[E_b]]$ & 栈帧局部变量 \code{-4(\%ebp)}、结构体成员 \code{p->x} \\
+基址 + 变址（非比例变址） & \code{(Eb, Ei)} & $M[R[E_b] + R[E_i]]$ & 字节数组访问 \code{char a[i]} \\
+基址 + 变址 + 偏移 & \code{Imm(Eb, Ei)} & $M[\mathrm{Imm} + R[E_b] + R[E_i]]$ & 结构体内的字节数组 \\
+比例变址 & \code{(, Ei, s)} & $M[R[E_i] \times s]$ & 起始地址为 0 的表项偏移 \\
+比例变址 + 偏移 & \code{Imm(, Ei, s)} & $M[\mathrm{Imm} + R[E_i] \times s]$ & 全局数组 \code{a[i]}（\code{Imm} 为数组首址） \\
+基址 + 比例变址 & \code{(Eb, Ei, s)} & $M[R[E_b] + R[E_i] \times s]$ & 指针数组 \code{p[i]} \\
+基址 + 比例变址 + 偏移 & \code{Imm(Eb, Ei, s)} & $M[\mathrm{Imm} + R[E_b] + R[E_i] \times s]$ & 二维数组 \code{b[i][j]}、结构体数组成员 \code{a[i].field} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+此外，控制转移指令（\instr{jmp}、\instr{jcc}、\instr{call}）广泛使用\textbf{相对寻址}：目标地址 $= \text{PC} + \text{偏移量}$，其最大优势是代码位置无关，天然利于程序重定位。顺便区分 x86 的两种工作模式：\textbf{实地址模式}（开机复位时为兼容 8086，仅 1 MB 空间，20 位物理地址 $= \text{段寄存器} \ll 4 + \text{16 位偏移}$）与现代操作系统运行的\textbf{保护模式}（通过段页式虚拟存储管理实现多进程隔离保护，详见第 6 章）。
+
+\subsection{机器指令格式与小端编码剖析}\label{sec:ch03-format}
+
+\tbref{P.92--95} 因为是 CISC 架构，x86 机器指令采用\textbf{变长编码}，最短仅 1 字节（如 \code{ret} 编码为 \hex{c3}、\code{push \%ebp} 编码为 \hex{55}），最长可达 15 字节。理解它的字节结构，就能看穿 \code{objdump} 里那一串神秘的十六进制字节。图~\ref{fig:ch03-ea-format} 同时呈现了比例变址的有效地址数据通路与变长机器指令的字节解剖。
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw=icsNavy, thick, rounded corners=2pt, fill=icsNavyLight, font=\sffamily\footnotesize\bfseries, align=center, minimum height=0.72cm, inner sep=4pt},
+  opbox/.style={draw=icsTeal, thick, circle, fill=icsTealLight, font=\sffamily\small\bfseries, text=icsTeal, minimum size=0.68cm, inner sep=1pt},
+  fbyte/.style={draw=icsNavy, semithick, minimum height=0.88cm, font=\sffamily\scriptsize, align=center, inner sep=2pt},
+  exbyte/.style={draw=icsNavyMid, semithick, minimum height=0.68cm, font=\ttfamily\footnotesize\bfseries, align=center, inner sep=2pt}
+]
+  % ==================== Part (a): Effective Address Datapath ====================
+  \node[font=\sffamily\small\bfseries, text=icsNavy, anchor=west] at (0, 4.75) {(a) AT\&T 比例变址寻址 \texttt{Imm(Eb, Ei, s)} 有效地址（EA）计算数据通路};
+
+  \node[box, minimum width=2.45cm, fill=icsAmberLight, draw=icsAmber, text=icsAmber] (imm) at (1.35, 3.70) {位移量 \texttt{Imm}\\{\tiny (符号扩展)}};
+  \node[box, minimum width=2.45cm] (eb) at (1.35, 2.65) {基址寄存器 \texttt{R[Eb]}\\{\tiny (可选，缺省为 0)}};
+  \node[box, minimum width=2.45cm] (ei) at (1.35, 1.60) {变址寄存器 \texttt{R[Ei]}\\{\tiny (不可为 \%esp/\%rsp)}};
+
+  \node[box, minimum width=1.70cm, fill=icsBlueLight, draw=icsBlue, text=icsBlue] (scale) at (4.45, 1.60) {左移 $\times s$\\{\tiny $s \in \{1,2,4,8\}$}};
+  \node[opbox] (add) at (6.70, 2.65) {$+$};
+  \node[box, minimum width=2.70cm, fill=icsTealLight, draw=icsTeal, text=icsTeal] (ea) at (9.55, 2.65) {有效地址 \textbf{EA}\\{\tiny $\mathrm{Imm}+R[E_b]+R[E_i]\times s$}};
+  \node[box, minimum width=2.55cm, fill=icsCrimsonLight, draw=icsCrimson, text=icsCrimson] (mem) at (14.20, 2.65) {访问主存 \texttt{M[EA]}\\{\tiny （小端字节序读/写）}};
+  \node[box, minimum width=2.55cm, fill=icsTealLight, draw=icsTeal, text=icsTeal] (leadst) at (14.20, 3.85) {\texttt{R[dst]} $\leftarrow$ \textbf{EA}\\{\tiny （\texttt{lea} 仅算值，不访存）}};
+
+  \draw[icsarrow] (imm.east) -| (add.north);
+  \draw[icsarrow] (eb.east) -- (add.west);
+  \draw[icsarrow] (ei.east) -- (scale.west);
+  \draw[icsarrow] (scale.east) -| (add.south);
+  \draw[icstealarrow] (add.east) -- (ea.west);
+  \draw[icsarrow] (ea.east) -- node[above, font=\sffamily\tiny\bfseries, color=icsCrimson] {\texttt{mov/add} 等} (mem.west);
+  \draw[icsdasharrow, color=icsTeal, thick] (ea.north) |- node[pos=0.72, above, font=\sffamily\tiny\bfseries, color=icsTeal] {\texttt{lea} 截胡直出} (leadst.west);
+
+  % Divider
+  \draw[dashed, color=icsBorder, thick] (0, 0.88) -- (15.60, 0.88);
+
+  % ==================== Part (b): Variable-length x86/x86-64 Instruction Format ====================
+  \node[font=\sffamily\small\bfseries, text=icsNavy, anchor=west] at (0, 0.44) {(b) x86 / x86-64 变长机器指令字节格式（1--15 字节）与实例剖析};
+
+  % Format fields (total width 15.60cm)
+  \node[fbyte, fill=icsCodeBg, minimum width=1.65cm, anchor=west] (f1) at (0, -0.35) {\textbf{指令前缀}\\{\tiny 0--4 B（可选）}};
+  \node[fbyte, fill=icsAmberLight, draw=icsAmber, minimum width=2.05cm, anchor=west] (f2) at (1.65, -0.35) {\textbf{REX（仅 x64）}\\{\tiny 0--1 B: \texttt{0100WRXB}}};
+  \node[fbyte, fill=icsNavyLight, minimum width=2.15cm, anchor=west] (f3) at (3.70, -0.35) {\textbf{操作码 Opcode}\\{\tiny 1--3 B}};
+  \node[fbyte, fill=icsBlueLight, draw=icsBlue, minimum width=2.35cm, anchor=west] (f4) at (5.85, -0.35) {\textbf{ModR/M}\\{\tiny 0--1 B: \texttt{mod|reg|r/m}}};
+  \node[fbyte, fill=icsTealLight, draw=icsTeal, minimum width=2.25cm, anchor=west] (f5) at (8.20, -0.35) {\textbf{SIB 字节}\\{\tiny 0--1 B: \texttt{ss|idx|base}}};
+  \node[fbyte, fill=icsCrimsonLight, draw=icsCrimson, minimum width=2.20cm, anchor=west] (f6) at (10.45, -0.35) {\textbf{位移量 Disp}\\{\tiny 0/1/2/4 B（小端）}};
+  \node[fbyte, fill=icsAmberLight, draw=icsAmber, minimum width=2.95cm, anchor=west] (f7) at (12.65, -0.35) {\textbf{立即数 Imm}\\{\tiny 0/1/2/4 B（小端）}};
+
+  % Concrete Example: C7 44 24 04 01 00 00 00  -> movl $0x1, 0x4(%esp)
+  \node[font=\sffamily\scriptsize\bfseries, text=icsSlate, anchor=west] at (0, -1.32) {实例：\texttt{movl \$0x1, 4(\%esp)}（IA-32，共 8 字节连续存放）：};
+
+  \node[exbyte, fill=icsNavyLight, minimum width=2.15cm, anchor=west] (e1) at (3.70, -1.98) {\hex{C7}};
+  \node[exbyte, fill=icsBlueLight, draw=icsBlue, minimum width=2.35cm, anchor=west] (e2) at (5.85, -1.98) {\hex{44} {\tiny (\texttt{01\,000\,100})}};
+  \node[exbyte, fill=icsTealLight, draw=icsTeal, minimum width=2.25cm, anchor=west] (e3) at (8.20, -1.98) {\hex{24} {\tiny (\texttt{00\,100\,100})}};
+  \node[exbyte, fill=icsCrimsonLight, draw=icsCrimson, minimum width=2.20cm, anchor=west] (e4) at (10.45, -1.98) {\hex{04}};
+  \node[exbyte, fill=icsAmberLight, draw=icsAmber, minimum width=2.95cm, anchor=west] (e5) at (12.65, -1.98) {\hex{01 00 00 00}};
+
+  \draw[icsdasharrow] (f3.south) -- (e1.north);
+  \draw[icsdasharrow] (f4.south) -- (e2.north);
+  \draw[icsdasharrow] (f5.south) -- (e3.north);
+  \draw[icsdasharrow] (f6.south) -- (e4.north);
+  \draw[icsdasharrow] (f7.south) -- (e5.north);
+
+  \node[font=\sffamily\tiny, text=icsSlate, align=center, anchor=north] at (e1.south) {32 位立即数\\传送 \texttt{movl}};
+  \node[font=\sffamily\tiny, text=icsBlue, align=center, anchor=north] at (e2.south) {\texttt{mod=01}(1B偏移)\\\texttt{r/m=100}(跟SIB)};
+  \node[font=\sffamily\tiny, text=icsTeal, align=center, anchor=north] at (e3.south) {\texttt{s=1}, 无变址,\\\texttt{base=100(\%esp)}};
+  \node[font=\sffamily\tiny, text=icsCrimson, align=center, anchor=north] at (e4.south) {位移量\\\texttt{+4}};
+  \node[font=\sffamily\tiny, text=icsAmber, align=center, anchor=north] at (e5.south) {小端 32 位立即数\\\hex{0x00000001}};
+\end{tikzpicture}}
+\caption{x86 比例变址寻址数据通路与变长机器指令字节格式剖析 \tbref{P.89--95}}
+\label{fig:ch03-ea-format}
+\end{figure}
+
+对于 x86-64 而言，要在不推翻 IA-32 编码的前提下，把操作数扩到 64 位、把 3 位寄存器编号（只能编 8 个寄存器）扩到 4 位（编 16 个寄存器），只需在操作码前插入一个可选的 1 字节 \textbf{REX 前缀} \bin{0100\,W\,R\,X\,B}：
+\begin{itemize}
+  \item 高 4 位固定为 \bin{0100}（在 IA-32 中只有单字节 \instr{inc}/\instr{dec} 占用了 \hex{40}\textasciitilde\hex{4F}，x86-64 回收了这 16 个编码作为 REX 前缀）；
+  \item \textbf{W 位}：\code{W=1} 表示 64 位操作数长度；
+  \item \textbf{R / X / B 位}：分别作为 ModR/M 的 \code{reg}、SIB 的 \code{index}、ModR/M 的 \code{r/m}（或 SIB \code{base}、操作码低 3 位）的第 4 个高位扩展比特，从而选出 \reg{\%r8}\textasciitilde\reg{\%r15}。
+\end{itemize}
+
+\begin{workedexample}[近邻例题 3.1：徒手破译 x86-64 的 10 字节 \instr{movabsq} 机器码]
+\textbf{题目}：已知某条 x86-64 机器指令的字节序列为 \hex{48 B8 88 77 66 55 44 33 22 11}，其中操作码 \hex{B8}\textasciitilde\hex{BF} 的低 3 位为目的寄存器编号（\bin{000} 表示 RAX），请问该指令的汇编形式与功能是什么？
+
+\textbf{解答}：
+\begin{enumerate}
+  \item \textbf{拆解 REX 前缀}：首字节 \hex{48} $= \bin{0100\,1000}_2$，高 4 位是 \bin{0100}（确认为 REX 前缀），低 4 位 $\code{WRXB} = \bin{1000}$，即 \code{W=1}（64 位操作数）、\code{B=0}。
+  \item \textbf{拆解操作码}：次字节 \hex{B8} $= \bin{10111\,000}_2$，操作码 \bin{10111} 表示将立即数送入通用寄存器，将 \code{B=0} 拼到低 3 位 \bin{000} 前面得 4 位编号 \bin{0000}，即目的寄存器为 \reg{\%rax}。
+  \item \textbf{按小端重组 64 位立即数}：后 8 字节 \hex{88 77 66 55 44 33 22 11} 中低地址存低字节，从右往左拼出 64 位常数为 \hex{0x1122334455667788}。
+\end{enumerate}
+因此该指令即 \code{movabsq \$0x1122334455667788, \%rax}，功能为 $\code{R[rax]} \leftarrow \hex{0x1122334455667788}$。注意：普通的 \instr{movq} 最多只接受 32 位带符号立即数（符号扩展至 64 位），\textbf{只有 \instr{movabsq} 能直接把完整 64 位立即数装入 64 位寄存器}！
+\end{workedexample}
+
+% ============================================================================
+\section{IA-32/x86-64 常用指令类型与底层语义}\label{sec:ch03-instr}
+% ============================================================================
+
+掌握了寄存器和寻址方式，接下来就可以按四大功能家族系统梳理最常考的 x86 指令。阅读本节时切忌死背指令表，而要紧盯每一类指令的三个核心问题：\textcircled{\scriptsize 1} 它的操作数方向与位宽限制是什么？\textcircled{\scriptsize 2} 它有没有隐含操作数？\textcircled{\scriptsize 3} 它改不改标志位？
+
+\subsection{数据传送与地址加载指令}\label{sec:ch03-mov}
+
+\tbref{P.95--99} 数据传送指令负责在寄存器、主存与立即数之间搬运比特，\textbf{所有数据传送指令（含 \instr{lea}）都不会改变条件标志位}。
+
+\begin{enumerate}
+  \item \textbf{一般传送 \instr{mov}（\instr{movb}/\instr{movw}/\instr{movl}/\instr{movq}）与 \instr{movabsq}}：完成 $\code{D} \leftarrow \code{S}$。铁律：\textbf{源和目的绝不能同时是存储器操作数}（要在两块内存间拷贝，必须借道寄存器中转，分两条 \instr{mov} 完成）；且目的操作数不能是立即数。
+  \item \textbf{扩展传送 \instr{movs} 与 \instr{movz}}：将较窄的数据扩展到较宽的寄存器中，助记符后带\textbf{两个}长度后缀——前一个指源宽度，后一个指目的宽度：
+    \begin{itemize}
+      \item \textbf{符号扩展传送}：\instr{movsbw}、\instr{movsbl}、\instr{movswl}、\instr{movsbq}、\instr{movswq}、\instr{movslq}（高位补源操作数的符号位，用于\textbf{带符号数}扩宽）；
+      \item \textbf{零扩展传送}：\instr{movzbw}、\instr{movzbl}、\instr{movzwl}、\instr{movzbq}、\instr{movzwq}（高位补 0，用于\textbf{无符号数}扩宽；32$\to$64 位零扩展直接用 \instr{movl}）。
+    \end{itemize}
+  \item \textbf{入栈 \instr{push} 与出栈 \instr{pop}}：x86 的运行栈从\textbf{高地址向低地址增长}，\reg{\%esp}/\reg{\%rsp} 始终指向当前栈顶元素。因此（以 IA-32 的 4 字节为例，x86-64 把 4 换 8、\reg{\%esp} 换 \reg{\%rsp}）：
+    \[
+    \instr{pushl}\ \code{S} \;\equiv\; \begin{cases} R[\text{esp}] \leftarrow R[\text{esp}] - 4 \\ M[R[\text{esp}]] \leftarrow \text{S} \end{cases}
+    \qquad\qquad
+    \instr{popl}\ \code{D} \;\equiv\; \begin{cases} \text{D} \leftarrow M[R[\text{esp}]] \\ R[\text{esp}] \leftarrow R[\text{esp}] + 4 \end{cases}
+    \]
+  \item \textbf{加载有效地址 \instr{lea}（\instr{leal}/\instr{leaq}）}：全称 Load Effective Address，语义为 $\code{D} \leftarrow \mathrm{EA}(\code{S})$，其中目的操作数 \code{D} 必须是通用寄存器。
+\end{enumerate}
+
+\begin{intuition}[\instr{lea}：披着内存寻址外衣的“单周期超级计算器”]
+看对比：\instr{movl} \code{8(\%ebx, \%esi, 4), \%eax} 是算出地址 $\text{EBX} + 4\cdot\text{ESI} + 8$ 后，再去内存里把那个单元的数据取出来放进 \reg{\%eax}；而 \instr{leal} \code{8(\%ebx, \%esi, 4), \%eax} 算完 $\text{EBX} + 4\cdot\text{ESI} + 8$ 就\textbf{直接收工}，把这个算式的值本身放进 \reg{\%eax}，根本不碰内存！正因如此，GCC 编译器酷爱用 \instr{lea} 替代慢吞吞的乘法和连续加法，比如用一条 \code{leal (\%eax, \%eax, 2), \%eax} 在一个时钟周期内算完 $3x$，且丝毫不污染条件码！
+\end{intuition}
+
+\begin{pitfall}[C 语言跨符号扩宽的经典陷阱：\code{char} 转 \code{unsigned} 用 \instr{movsbl} 还是 \instr{movzbl}？]
+期末考场无数人在这里栽跟头！设有 \code{char x = -1; unsigned y = (unsigned)x;}。按照 C 语言标准，把较窄类型转换为较宽类型时，\textbf{第一步必须先按源类型的符号属性做位宽扩展，第二步再按目标类型重新解释比特}！因为 Linux 下 \code{char} 默认带符号，所以必须先符号扩展为 32 位 \hex{0xFFFFFFFF}，再用无符号解释为 $2^{32}-1$——对应的汇编指令是 \textbf{\instr{movsbl} \reg{\%al}, \reg{\%eax}}，绝对不是 \instr{movzbl}！口诀：\textbf{“扩宽看源类型（源带符号用 \instr{movs}，源无符号用 \instr{movz}），截断直接取低位”}。
+\end{pitfall}
+
+\subsection{定点算术运算指令}\label{sec:ch03-arith}
+
+\tbref{P.99--103} 补码编码最大的奇迹在于：加法与减法在硬件上不区分带符号与无符号（二进制比特运算完全一致），但乘法（保留 $2n$ 位积）和除法必须严格区分带符号与无符号。表~\ref{tab:ch03-arith} 汇总了全部高频定点算术指令。
+
+\begin{table}[htbp]
+\centering
+\caption{IA-32/x86-64 常用定点算术运算指令速查表（AT\&T 格式）\tbref{P.100}}
+\label{tab:ch03-arith}
+\small
+\begin{tabularx}{\textwidth}{>{\ttfamily\bfseries}l l X l}
+\toprule
+\normalfont\bfseries 指令示例 & RTL 语义 & 关键说明 & 影响的标志位 \\
+\midrule
+addl S, D & $D \leftarrow D + S$ & 无/带符号通用加法 & OF, SF, ZF, CF \\
+subl S, D & $D \leftarrow D - S$ & \textbf{注意是目的减源（$D - S$）！} & OF, SF, ZF, CF \\
+incl D / decl D & $D \leftarrow D \pm 1$ & 自增 1 / 自减 1 & \textbf{OF, SF, ZF（不改 CF!）} \\
+negl D & $D \leftarrow -D$ & 取补码相反数（$D=0$ 时 CF=0，否则 CF=1） & OF, SF, ZF, CF \\
+\midrule
+mull S & $\text{EDX:EAX} \leftarrow \text{EAX} \times_u S$ & 单操作数无符号全乘（$32\times 32\to 64$） & OF, CF（SF/ZF 未定义） \\
+imull S & $\text{EDX:EAX} \leftarrow \text{EAX} \times_s S$ & 单操作数带符号全乘（$32\times 32\to 64$） & OF, CF（SF/ZF 未定义） \\
+imull S, D & $D \leftarrow D \times_s S$ & 双操作数带符号截断乘（$D$ 须为寄存器） & OF, CF（SF/ZF 未定义） \\
+imull \$k, S, D & $D \leftarrow S \times_s k$ & 三操作数带符号截断乘（$D$ 须为寄存器） & OF, CF（SF/ZF 未定义） \\
+\midrule
+cltd (cdq) & $\text{EDX:EAX} \leftarrow \text{SEXT}(\text{EAX})$ & IA-32 \instr{idivl} 前必做：32$\to$64 符号扩展 & 无 \\
+cqto (cqo) & $\text{RDX:RAX} \leftarrow \text{SEXT}(\text{RAX})$ & x86-64 \instr{idivq} 前必做：64$\to$128 符号扩展 & 无 \\
+divl S & $\text{EAX}\leftarrow q,\ \text{EDX}\leftarrow r$ & 无符号除：$\text{EDX:EAX} \div_u S$（先清零 EDX!） & 全部未定义 \\
+idivl S & $\text{EAX}\leftarrow q,\ \text{EDX}\leftarrow r$ & 带符号除：$\text{EDX:EAX} \div_s S$（先 \instr{cltd}!） & 全部未定义 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+关于乘除法，有两个必须吃透的底层细节：
+\begin{enumerate}
+  \item \textbf{为什么截断乘只有 \instr{imul} 而没有双操作数的 \code{mul}？} 因为由第 2 章补码模算术性质可知，两个 $n$ 位二进制数相乘，\textbf{无论按无符号还是补码带符号解释，乘积的低 $n$ 位比特是完全一模一样的}！只有保留完整 $2n$ 位乘积（单操作数形式）时，高 $n$ 位才会不同，因此单操作数才分 \instr{mul} 与 \instr{imul}。至于乘法的溢出标志：当乘积放不下低 $n$ 位时置 $\code{OF}=\code{CF}=1$，否则置 $0$（无符号 \instr{mul} 判断高 $n$ 位是否非零；带符号 \instr{imul} 判断高 $n$ 位是否并非低 $n$ 位最高位的符号扩展）。
+  \item \textbf{单操作数乘除法的隐含寄存器宽度表}：8 位乘除用 \reg{AL} 与 \reg{AX}（商在 \reg{AL}、余数在 \reg{AH}）；16 位用 \reg{AX} 与 \reg{DX:AX}；32 位用 \reg{EAX} 与 \reg{EDX:EAX}；64 位用 \reg{RAX} 与 \reg{RDX:RAX}。做 32 位带符号除法 \code{x / y} 时，编译器必生成经典两连击：\code{cltd; idivl \%ecx}；而做无符号除法时，则必须先清零高位：\code{movl \$0, \%edx; divl \%ecx}（除数为 0 或商溢出时触发除法错误异常）。
+\end{enumerate}
+
+\begin{workedexample}[近邻例题 3.2：同一套电路的加法标志，与 \instr{mulb}/\instr{imulb} 高位分化]
+\textbf{(1) 加法与双视角验证}：设 $R[\text{ax}] = \hex{0xFFFA}$，$R[\text{bx}] = \hex{0xFFF0}$，执行 \code{addw \%bx, \%ax} 后，\reg{\%ax} 的值及四大标志位是多少？
+
+\textbf{解}：$\hex{0xFFFA} + \hex{0xFFF0} = \hex{0x1FFEA}$，截断 16 位得 $R[\text{ax}] = \hex{0xFFEA}$（\reg{\%bx} 不变）。
+\begin{itemize}
+  \item 最高位产生进位 $\implies \code{CF}=1$；结果非零 $\implies \code{ZF}=0$；结果最高位（bit 15）为 1 $\implies \code{SF}=1$；两负数相加仍得负数 $\implies \code{OF}=0$。
+  \item \textbf{无符号验证}：$65530 + 65520 = 131050 \ne 65514$，确实发生无符号溢出（与 $\code{CF}=1$ 吻合）！
+  \item \textbf{带符号验证}：$(-6) + (-16) = -22$，\hex{0xFFEA} 的真值恰为 $-22$，无带符号溢出（与 $\code{OF}=0$ 吻合）！
+\end{itemize}
+
+\textbf{(2) 无符号乘 vs 带符号乘}：设 $R[\text{al}] = \hex{0xB4}$，$R[\text{bl}] = \hex{0x11}$，分别执行 \code{mulb \%bl} 与 \code{imulb \%bl}，\reg{\%ax} 的结果有何异同？
+
+\textbf{解}：\hex{0xB4} 无符号真值为 $180$，带符号真值为 $-76$；\hex{0x11} 均为 $17$。
+\begin{itemize}
+  \item \code{mulb \%bl}：$180 \times 17 = 3060 = \hex{0x0BF4}$，故 $R[\text{ax}] = \hex{0x0BF4}$（\reg{AH}=\hex{0x0B}, \reg{AL}=\hex{0xF4}）；
+  \item \code{imulb \%bl}：$(-76) \times 17 = -1292$，16 位补码为 $2^{16}-1292 = 64244 = \hex{0xFAF4}$，故 $R[\text{ax}] = \hex{0xFAF4}$（\reg{AH}=\hex{0xFA}, \reg{AL}=\hex{0xF4}）。
+\end{itemize}
+印证了核心定理：低 8 位 \reg{AL} 完全相同（均为 \hex{0xF4}），差异全在高 8 位 \reg{AH}！
+\end{workedexample}
+
+\subsection{按位逻辑与移位运算指令}\label{sec:ch03-bitwise}
+
+\tbref{P.103--105} 按位运算指令包含逻辑运算与移位运算两大类，是编译器优化乘除法、测试位掩码与清零寄存器的利器：
+
+\begin{itemize}
+  \item \textbf{按位逻辑（\instr{and}、\instr{or}、\instr{xor}、\instr{not}、\instr{test}）}：
+    \begin{itemize}
+      \item \instr{not}（按位取反）\textbf{不影响任何标志位}；
+      \item 其余四条指令（\instr{and}、\instr{or}、\instr{xor}、\instr{test}）的标志位生成规则高度统一：\textbf{永远将 $\code{OF}=0, \code{CF}=0$ 清零}，并根据运算结果设置 \code{ZF}（全 0 则 1）与 \code{SF}（最高位为 1 则 1）。
+      \item 两大高频惯用法：\textcircled{\scriptsize 1} \code{xorl \%eax, \%eax} 将 \reg{\%eax} 清零（机器码仅 2 字节 \hex{31 c0}，比 5 字节的 \code{movl \$0, \%eax} 更短更快！）；\textcircled{\scriptsize 2} \code{testl \%eax, \%eax} 只做按位与设标志位而不改写 \reg{\%eax}，用来快速判断 \reg{\%eax} 是零（$\code{ZF}=1$）、正数（$\code{ZF}=0 \land \code{SF}=0$）还是负数（$\code{SF}=1$）。
+    \end{itemize}
+  \item \textbf{移位指令（\instr{sal}/\instr{shl}、\instr{sar}、\instr{shr}）}：移位位数 \code{k} 只能是立即数或 8 位寄存器 \reg{\%cl}（硬件自动对位宽取模，如 32 位移位仅看 \code{k} 的低 5 位）。
+    \begin{itemize}
+      \item \textbf{左移 \instr{sal} / \instr{shl}}：两者在机器码上完全等价——低位补 0，最后移出的最高位送入 \code{CF}。移位 1 位时，若移位前后符号位改变则 $\code{OF}=1$（发生带符号溢出），否则 $\code{OF}=0$。
+      \item \textbf{算术右移 \instr{sar}}：高位\textbf{补符号位}，用于\textbf{带符号整数}除以 $2^k$（注意向负无穷舍入），最后移出的最低位送 \code{CF}；移位 1 位时恒置 $\code{OF}=0$。
+      \item \textbf{逻辑右移 \instr{shr}}：高位\textbf{补 0}，用于\textbf{无符号整数}除以 $2^k$，最后移出的最低位送 \code{CF}；移位 1 位时 \code{OF} 置为原操作数的最高位。
+      \item 此外还有循环移位 \instr{rol}/\instr{ror} 与带进位循环移位 \instr{rcl}/\instr{rcr}（将 \code{CF} 串入移位环中），了解即可。
+    \end{itemize}
+\end{itemize}
+
+\begin{workedexample}[近邻例题 3.3：从移位指令逆向还原算术表达式]
+\textbf{题目}：设 \code{short} 变量 $x$ 存放在 \reg{\%ax} 中，初始值为 $R[\text{ax}] = \hex{0xFF80}$。分析下面四条指令的功能，并求出执行后 \reg{\%ax} 的十六进制值与带符号真值：
+\begin{asmcode}
+movw %ax, %dx       # dx = x
+salw $2, %ax        # ax = x << 2 = 4*x
+addw %dx, %ax       # ax = 4*x + x = 5*x
+sarw $1, %ax        # ax = (5*x) >> 1 = 5*x / 2
+\end{asmcode}
+\textbf{解答}：从指令语义一眼看出，编译器正在用“移位+加法”实现无乘除法的快速计算 $\lfloor 5x / 2 \rfloor$！逐行验证：
+\begin{enumerate}
+  \item 初始 $x = \hex{0xFF80} = \bin{1111\,1111\,1000\,0000}_2 = -128$，\reg{\%dx} 备份为 \hex{0xFF80}；
+  \item \code{salw \$2, \%ax}：左移 2 位得 $\bin{1111\,1110\,0000\,0000}_2 = \hex{0xFE00} = -512$（无溢出）；
+  \item \code{addw \%dx, \%ax}：$\hex{0xFE00} + \hex{0xFF80} = \hex{0xFD80}$（$-512 + (-128) = -640$）；
+  \item \code{sarw \$1, \%ax}：算术右移 1 位（高位补符号位 1）得 $\bin{1111\,1110\,1100\,0000}_2 = \hex{0xFEC0} = -320$。
+\end{enumerate}
+验算：$5 \times (-128) / 2 = -320$，完全吻合！
+\end{workedexample}
+
+\subsection{程序执行流控制指令：标志位、条件跳转与相对寻址}\label{sec:ch03-control}
+
+\tbref{P.105--110} \stars{5} 这是整章考试\textbf{分值最高、最易出错、也最能体现计算机系统底层美学}的核心一节。让我们直接从开章的悬念切入：CPU 里只有一套做减法的电路，它是怎样靠四个 1 比特标志，把无符号大小比较与带符号大小比较区分得丝毫不差的？
+
+\subsubsection{第一步：\instr{cmp} 如何通过减法生成四大标志位}
+
+比较指令 \code{cmp S1, S2} 的底层操作与 \code{sub S1, S2} 完全相同——计算 \textbf{$R = S_2 - S_1$}，唯一区别是 \instr{cmp} \textbf{丢弃差值 $R$、不修改任何通用寄存器}，只根据 $R$ 更新 \code{CF, ZF, SF, OF}：
+
+\begin{derivation}[无跳步推导：减法 $A - B$（即 \code{cmp B, A}）的四大标志位公式]
+在 $n$ 位补码硬件加法器中，计算减法 $R = A - B$ 是通过把 $B$ 按位取反加 1 后送入加法器完成的，即 $A + \overline{B} + 1$（此时控制信号 $\text{Sub}=1$），设加法器最高位产生的进位输出为 $C_{\text{out}}$，次高位向最高位的进位为 $C_{n-1}$：
+\begin{enumerate}
+  \item \textbf{零标志 \code{ZF}}：$\code{ZF} = 1 \iff R = 0 \iff A = B$。
+  \item \textbf{符号标志 \code{SF}}：$\code{SF} = R_{n-1}$（结果的最高有效位）。
+  \item \textbf{借位标志 \code{CF}}：对于减法，硬件公式为 $\code{CF} = C_{\text{out}} \oplus \text{Sub} = C_{\text{out}} \oplus 1$。它的物理意义极其直白：把 $A, B$ 当作无符号整数看时，\textbf{减不过要向更高位借位 $\iff A <_u B \iff \code{CF} = 1$}！
+  \item \textbf{溢出标志 \code{OF}}：硬件公式为 $\code{OF} = C_{\text{out}} \oplus C_{n-1}$。把 $A, B$ 当作带符号补码数看时，\textbf{当且仅当 $A$ 与 $B$ 异号、且结果 $R$ 的符号与 $A$ 相反时，$\code{OF} = 1$}（正减负变负，或负减正变正）。
+\end{enumerate}
+\end{derivation}
+
+\subsubsection{第二步：无符号比较 vs 带符号比较的严密证明}
+
+为什么无符号小于跳是 \code{jb}（看 $\code{CF}=1$），而带符号小于跳 \code{jl} 却不能只看 $\code{SF}=1$，必须看 \textbf{$\code{SF} \ne \code{OF}$}（即 $\code{SF} \oplus \code{OF} = 1$）？
+
+\begin{derivation}[无跳步证明：为什么带符号数 $A <_s B \iff \code{SF} \oplus \code{OF} = 1$？]
+对任意 $n$ 位带符号补码整数 $A, B$，令真实数学差值 $\Delta = A - B$，硬件截断结果 $R = (A - B) \bmod 2^n$，分两种情况穷尽验证：
+\begin{itemize}
+  \item \textbf{情形 1：没有发生补码溢出（$\code{OF} = 0$）}。此时截断结果 $R$ 的符号位就是真实差值 $\Delta$ 的符号！因此：
+    \[
+    A <_s B \iff \Delta < 0 \iff \code{SF} = 1 \iff \code{SF} \ne \code{OF}\ (\text{即 } 1 \ne 0)\text{。}
+    \]
+  \item \textbf{情形 2：发生了补码溢出（$\code{OF} = 1$）}。溢出只会在两种极端异号相减时出现，结果符号恰好与真实差值\textbf{反着来}：
+    \begin{itemize}
+      \item \emph{负溢}（如 4 位补码 $(-7) - 6 = -13$）：真实上 $A < 0 < B$，必有 $A <_s B$；但 $-13$ 回绕成 $+3 = \bin{0011}_2$，导致 $\code{SF} = 0$！此时恰有 $\code{SF} = 0 \ne 1 = \code{OF}$！
+      \item \emph{正溢}（如 4 位补码 $6 - (-7) = +13$）：真实上 $A > 0 > B$，必有 $A >_s B$；但 $+13$ 回绕成 $-3 = \bin{1101}_2$，导致 $\code{SF} = 1$！此时恰有 $\code{SF} = 1 = \code{OF}$！
+    \end{itemize}
+\end{itemize}
+合并两种情形，无论溢出与否，\textbf{永远恒有 $A <_s B \iff \code{SF} \ne \code{OF}$}！同理立刻推出：
+\begin{align*}
+  A \le_s B &\iff (A <_s B) \lor (A = B) \iff (\code{SF} \ne \code{OF}) \lor (\code{ZF} = 1), \\
+  A \ge_s B &\iff \neg(A <_s B) \iff \code{SF} = \code{OF}, \\
+  A >_s B   &\iff (A \ge_s B) \land (A \ne B) \iff (\code{SF} = \code{OF}) \land (\code{ZF} = 0)\text{。}
+\end{align*}
+至于无符号数更直接：$\code{CF}=1$ 本身就是 $A <_u B$（相等时必有 $\code{CF}=0$），因此 $A \le_u B \iff \code{CF}=1 \lor \code{ZF}=1$，$A \ge_u B \iff \code{CF}=0$，$A >_u B \iff \code{CF}=0 \land \code{ZF}=0$！
+\end{derivation}
+
+图~\ref{fig:ch03-cmp-branch} 把上述整套逻辑浓缩为一张“一图通关”判定决策图。
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  stage/.style={draw=icsNavy, thick, rounded corners=3pt, fill=icsNavyLight, font=\sffamily\footnotesize\bfseries, align=center, inner sep=5pt},
+  flag/.style={draw=icsNavyMid, thick, rounded corners=2pt, fill=white, font=\sffamily\scriptsize, align=center, minimum width=2.60cm, minimum height=0.90cm, inner sep=3pt},
+  ubox/.style={draw=icsTeal, semithick, rounded corners=2pt, fill=icsTealLight, font=\sffamily\scriptsize, align=left, inner sep=5pt, minimum width=4.65cm},
+  sbox/.style={draw=icsCrimson, semithick, rounded corners=2pt, fill=icsCrimsonLight, font=\sffamily\scriptsize, align=left, inner sep=5pt, minimum width=4.95cm},
+  ebox/.style={draw=icsAmber, semithick, rounded corners=2pt, fill=icsAmberLight, font=\sffamily\scriptsize, align=left, inner sep=5pt, minimum width=4.35cm}
+]
+  % Top box: cmp S1, S2
+  \node[stage, minimum width=9.2cm, fill=icsNavy, text=white] (cmp) at (7.6, 5.45)
+    {\code{cmp S1, S2}（AT\&T 顺序：硬件执行减法 $R = S_2 - S_1$，丢弃 $R$，仅更新标志）};
+
+  % 4 Flags row (cleanly aligned over target groups)
+  \node[flag] (zf) at (2.20, 3.85) {\textcolor{icsAmber}{\bfseries ZF（零标志）}\\$R = 0$ 时为 1};
+  \node[flag] (cf) at (6.55, 3.85) {\textcolor{icsTeal}{\bfseries CF（借位标志）}\\$C_{\text{out}}\oplus 1$（$S_2 <_u S_1$）};
+  \node[flag] (sf) at (10.65, 3.85) {\textcolor{icsCrimson}{\bfseries SF（符号标志）}\\$R$ 最高位为 1 时为 1};
+  \node[flag] (of) at (13.95, 3.85) {\textcolor{icsCrimson}{\bfseries OF（溢出标志）}\\带符号减法溢出为 1};
+
+  \draw[icsarrow] (cmp.south) -- ++(0,-0.32) -| (zf.north);
+  \draw[icsarrow] (cmp.south) -- ++(0,-0.32) -| (cf.north);
+  \draw[icsarrow] (cmp.south) -- ++(0,-0.32) -| (sf.north);
+  \draw[icsarrow] (cmp.south) -- ++(0,-0.32) -| (of.north);
+
+  % Middle decision banners
+  \node[stage, draw=icsAmber, fill=icsAmberLight, text=icsAmber, minimum width=4.35cm] (h0) at (2.20, 2.05) {判相等 / 单标志};
+  \node[stage, draw=icsTeal, fill=icsTealLight, text=icsTeal, minimum width=4.65cm] (h1) at (7.35, 2.05) {无符号比较（Above / Below）};
+  \node[stage, draw=icsCrimson, fill=icsCrimsonLight, text=icsCrimson, minimum width=4.95cm] (h2) at (12.75, 2.05) {带符号比较（Greater / Less）};
+
+  \draw[icsarrow, color=icsAmber] (zf.south) -- (h0.north);
+  \draw[icsarrow, color=icsTeal] (cf.south) -- ++(0,-0.30) -| ([xshift=0.35cm]h1.north);
+  \draw[icsdasharrow, color=icsTeal] (zf.south) -- ++(0,-0.36) -| ([xshift=-1.35cm]h1.north);
+  \draw[icsarrow, color=icsCrimson] (sf.south) -- ++(0,-0.25) -| ([xshift=-0.55cm]h2.north);
+  \draw[icsarrow, color=icsCrimson] (of.south) -- ++(0,-0.25) -| ([xshift=1.15cm]h2.north);
+  \draw[icsdasharrow, color=icsCrimson] (zf.south) -- ++(0,-0.56) -| ([xshift=-1.75cm]h2.north);
+
+  % Branch tables (anchored directly below headers)
+  \node[ebox, anchor=north] (b0) at (h0.south) {%
+    \instr{je / jz}：$S_2 = S_1 \iff \code{ZF}=1$\\
+    \instr{jne / jnz}：$S_2 \ne S_1 \iff \code{ZF}=0$\\
+    \instr{js / jns}：$\code{SF}=1$ / $\code{SF}=0$\\
+    \instr{jo / jno}：$\code{OF}=1$ / $\code{OF}=0$
+  };
+  \node[ubox, anchor=north] (b1) at (h1.south) {%
+    \instr{ja / jnbe}：$S_2 >_u S_1 \iff \code{CF}=0 \land \code{ZF}=0$\\
+    \instr{jae / jnb}：$S_2 \ge_u S_1 \iff \code{CF}=0$\\
+    \instr{jb / jnae}：$S_2 <_u S_1 \iff \code{CF}=1$\\
+    \instr{jbe / jna}：$S_2 \le_u S_1 \iff \code{CF}=1 \lor \code{ZF}=1$
+  };
+  \node[sbox, anchor=north] (b2) at (h2.south) {%
+    \instr{jg / jnle}：$S_2 >_s S_1 \iff (\code{SF}=\code{OF}) \land \code{ZF}=0$\\
+    \instr{jge / jnl}：$S_2 \ge_s S_1 \iff \code{SF}=\code{OF}$\\
+    \instr{jl / jnge}：$S_2 <_s S_1 \iff \code{SF}\ne\code{OF}$\\
+    \instr{jle / jng}：$S_2 \le_s S_1 \iff (\code{SF}\ne\code{OF}) \lor \code{ZF}=1$
+  };
+
+  % Footer memory trick (positioned relatively below b2!)
+  \node[draw=icsNavy!50, rounded corners=2pt, fill=icsCodeBg, font=\sffamily\scriptsize, text=icsNavy, text width=15.1cm, align=center, inner sep=5pt, anchor=north] at ($(b1.south)+(0.25, -0.35)$) {%
+    \textbf{速记口诀}：英文助记符 \textbf{A/B}（Above/Below）永远给\textcolor{icsTeal}{\bfseries 无符号}，\textbf{G/L}（Greater/Less）永远给\textcolor{icsCrimson}{\bfseries 带符号}；条件设置 \instr{setcc}（写 8 位寄存器 0/1）与条件传送 \instr{cmovcc} 共享完全相同的条件后缀！
+  };
+\end{tikzpicture}}
+\caption{\texttt{cmp S1, S2} 到四大条件标志与无符号/带符号条件跳转的完整判定决策图 \tbref{P.106--109}}
+\label{fig:ch03-cmp-branch}
+\end{figure}
+
+\begin{workedexample}[近邻例题 3.4：破案开章悬念——为什么 \code{unsigned len = 0} 让循环炸掉？]
+考虑如下 C 函数（教材与课件经典案例）：
+\begin{ccode}
+int sum(int a[], unsigned len) {
+    int i, sum = 0;
+    for (i = 0; i <= len - 1; i++)
+        sum += a[i];
+    return sum;
+}
+\end{ccode}
+GCC 编译出的循环条件判断片段如下（\reg{\%eax} 存 \code{i}，\reg{\%edx} 存 \code{len}）：
+\begin{asmcode}
+subl  $1, %edx        # edx = len - 1
+cmpl  %edx, %eax      # 计算 i - (len - 1) 并设标志位
+jbe   .L3             # 因为 len 是 unsigned，C 语言隐式把 i 也提升为无符号，故用 jbe！
+\end{asmcode}
+\textbf{当 \code{len = 0, i = 0} 时一步步跟踪硬件}：
+\begin{enumerate}
+  \item \code{subl \$1, \%edx}：$0 - 1 = \hex{0xFFFFFFFF}$（作为无符号数是 $4\,294\,967\,295$！）；
+  \item \code{cmpl \%edx, \%eax}：计算 $0 - \hex{0xFFFFFFFF} = \hex{0x00000001}$，产生无符号借位 $\code{CF}=1$，结果非零 $\code{ZF}=0$，最高位为 0 $\code{SF}=0$，且 $0 - (-1) = +1$ 无带符号溢出 $\code{OF}=0$；
+  \item \textbf{致命分岔}：
+    \begin{itemize}
+      \item 原代码用无符号 \code{jbe .L3}：判定 $\code{CF}=1 \lor \code{ZF}=1$ 为\textbf{真}！于是循环疯狂执行 $2^{32}$ 次，瞬间数组越界触发段错误（Segmentation Fault）！
+      \item 若将 \code{len} 改为 \code{int}，编译器会生成带符号 \code{jle .L3}：此时面对\textbf{完全相同的四标志位}（$\code{CF}=1, \code{ZF}=0, \code{SF}=0, \code{OF}=0$），判定 $(\code{SF}\ne\code{OF}) \lor \code{ZF}=1$ 为\textbf{假}！循环体一次不进，安全返回 0！
+    \end{itemize}
+\end{enumerate}
+同一套硬件减法电路，一模一样的四个标志位，仅凭最后一条跳转指令是 \code{jbe} 还是 \code{jle}，就决定了程序的生死！
+\end{workedexample}
+
+\subsubsection{第三步：其他控制流指令与 PC 相对跳转目标地址计算}
+
+除条件跳转 \instr{jcc} 外，控制转移指令还包括：
+\begin{itemize}
+  \item \textbf{无条件跳转 \instr{jmp}}：直接修改 \reg{EIP}/\reg{RIP}；
+  \item \textbf{条件设置 \instr{setcc D}}：根据条件码将 8 位目的操作数（如 \reg{\%al}）置 1 或 0（不改高 24/56 位，常紧跟 \instr{movzbl} 扩展到 32 位）；
+  \item \textbf{条件传送 \instr{cmovcc S, D}}：条件满足才传送，可避免分支预测失败惩罚（目的必须是 16/32/64 位寄存器）；
+  \item \textbf{过程调用 \instr{call} 与返回 \instr{ret}}：\instr{call} = “先把下一条指令地址（返回地址 RA）压栈，再无条件跳转到目标函数”；\instr{ret} = “从栈顶弹出返回地址送入 \reg{EIP}/\reg{RIP}”；
+  \item \textbf{陷阱指令 \instr{int \$n}（或 x86-64 \instr{syscall}）}：陷入操作系统内核执行系统调用（如 IA-32 Linux 的 \code{int \$0x80}，详见第 8 章）。
+\end{itemize}
+
+\begin{examtip}[期末必考计算：PC 相对跳转目标地址万能公式 \tbref{P.109}]
+在反汇编机器码中，条件跳转 \instr{jcc}、段内直接 \instr{jmp} 与 \instr{call} 均采用\textbf{相对寻址}，其跳转目标地址满足唯一铁律：
+\[
+\mathrm{Target} = \mathrm{NextPC} + \mathrm{sign\_ext}(\mathrm{rel}) = (\mathrm{CurrentPC} + \mathrm{InstLen}) + \mathrm{sign\_ext}(\mathrm{rel})
+\]
+考场上只要守住\textbf{三步检查清单}，此类大题一分不丢：
+\begin{enumerate}
+  \item \textbf{抓准 \code{NextPC}}：一定要用\textbf{下一条指令的地址}（等于当前指令地址 $+$ 当前指令字节数），绝不能用当前指令地址！
+  \item \textbf{小端拼出 \code{rel}}：1 字节偏移（如 \code{72 f6} 中的 \hex{f6}）直接取；4 字节偏移（如 \code{e9 00 ff ff ff}）必须按小端倒序拼成 \hex{0xffffff00}！
+  \item \textbf{带符号扩展再相加}：\code{rel} 是\textbf{补码带符号数}！\hex{f6} 不是 $+246$，而是 8 位补码 $-10$（\hex{-0x0a}）；\hex{0xffffff00} 是 $-256$（\hex{-0x100}）。若结果超出 32 位，直接舍弃最高位进位（模 $2^{32}$）。
+\end{enumerate}
+\end{examtip}
+
+\subsection{*浮点与 SIMD 指令速读指南（选读，助读往年真题）}\label{sec:ch03-float}
+
+\tbref{P.110--118} \stars{2} 教学大纲明确说明：\textbf{x87 浮点指令与 MMX/SSE/AVX 多媒体指令不要求深入编程或死记}。但往年期末真题的反汇编代码里偶尔会出现几条浮点指令，只要花两分钟记住下面两套“路标”，考场遇到就能秒懂：
+
+\begin{enumerate}
+  \item \textbf{IA-32 的 x87 FPU 栈指令（8 个 80 位寄存器栈 \reg{ST(0)}\textasciitilde\reg{ST(7)}，栈顶为 \reg{ST(0)}）}：
+    \begin{itemize}
+      \item 凡以 \code{f} 开头即浮点指令；中间带 \code{i} 表示先把内存整数转浮点（如 \instr{fildl}、\instr{fidivl}）；末尾带 \code{p} 表示操作完后弹出栈顶；长度后缀 \code{s} 为 \code{float}、\code{l} 为 \code{double}。
+      \item 高频四金刚：\instr{fldl} \code{addr}（把内存 \code{double} 压入 \reg{ST(0)}）、\instr{fstpl} \code{addr}（把 \reg{ST(0)} 转成 64 位 \code{double} 存回内存并弹栈）、\instr{faddp}/\instr{fmulp}（栈顶两元素相加/乘并弹栈）、\instr{fld1}/\instr{fldz}（压入常数 1.0/0.0）。
+      \item \textbf{经典真题现象}：x87 内部精度是 80 位，而内存 \code{double} 只有 64 位。当老版本 GCC 编译 \code{a = f(10); b = f(10); return a == b;}（其中 \code{f(10) = 0.1}）时，\code{a} 被 \instr{fstpl} 存到内存做了一次 80$\to$64 位舍入，而 \code{b} 留在 80 位寄存器 \reg{ST(0)} 里没舍入，导致竟然算出 \code{a == b} 为\textbf{假（0）}！
+    \end{itemize}
+  \item \textbf{x86-64 的 SSE/AVX 标量与 SIMD 向量指令（16 个 128 位 \reg{\%xmm0}\textasciitilde\reg{\%xmm15}，AVX 扩为 256 位 \reg{\%ymm}）}：
+    \begin{itemize}
+      \item \term{单指令多数据}{Single Instruction Multiple Data, SIMD}（如 MMX/SSE/AVX）一条指令能同时对 16 个字节或 4 个 \code{float} 并行运算，实现数据级并行（\code{v} 开头为 AVX 三操作数版本）。
+      \item \textbf{拆字诀读懂标量浮点指令}：看助记符最后两个字母——第一个字母 \code{s}=\textbf{标量（scalar）}、\code{p}=\textbf{打包向量（packed）}；第二个字母 \code{s}=\textbf{单精度 \code{float}}、\code{d}=\textbf{双精度 \code{double}}。
+      \item 因此一眼秒懂：\instr{movss}/\instr{movsd}（传送单个 \code{float}/\code{double}）、\instr{addsd}/\instr{subsd}/\instr{mulsd}/\instr{divsd}（双精度加减乘除，结果存右操作数）、\instr{cvtsi2sd}（32 位 \code{int} 转 \code{double}）、\instr{cvttsd2si}（\code{double} 向零截断转 \code{int}，第二个 \code{t} 即 truncation）。
+    \end{itemize}
+\end{enumerate}
+
+% ============================================================================
+\section{本章全景小结与开卷翻书地图}\label{sec:ch03-summary}
+% ============================================================================
+
+本章完成了从高级语言到 IA-32/x86-64 机器级代码的完整桥梁搭建。开卷考试遇到本章高频题型时，可按表~\ref{tab:ch03-exam-map} 在 5 秒内精准定位原教材对应页码与核心铁律。
+
+\begin{table}[htbp]
+\centering
+\caption{第 3 章期末开卷速查地图与黄金铁律}
+\label{tab:ch03-exam-map}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l c X}
+\toprule
+考场题型 & 原书定位 & 一句话铁律 \\
+\midrule
+判断指令后缀与语法查错 & \tbref{P.84--91} & 字节 \code{b}/字 \code{w}/双字 \code{l}/四字 \code{q}；禁双访存、禁立即数作目的、禁 8 位寄存器寻址、禁比例因子无变址。 \\
+寄存器嵌套与位宽改写 & \tbref{P.85--88} & x64 写 32 位清零高 32 位；写 16/8 位高位不变；\code{SI/DI/BP/SP} 无高 8 位。 \\
+有效地址与 \instr{lea} 算术 & \tbref{P.90, 98} & $\mathrm{EA} = \mathrm{Imm} + R[E_b] + R[E_i]\times s$（$s\in\{1,2,4,8\}$）；\instr{lea} 只算 EA 不访存、不改标志。 \\
+类型转换写 \instr{movs}/\instr{movz} & \tbref{P.96--97} & 扩宽看\textbf{源类型}符号（\code{char} $\to$ \code{unsigned} 用 \instr{movsbl}！），截断直接取低位。 \\
+算术/逻辑标志位追踪 & \tbref{P.100--105} & \instr{sub} 算 $D-S$；\instr{inc}/\instr{dec} 不改 \code{CF}；\instr{not} 不改标志；逻辑运算恒置 $\code{OF}=\code{CF}=0$。 \\
+条件跳转与反汇编地址 & \tbref{P.106--110} & \code{cmp S1,S2} 算 $S_2-S_1$；无符号 \code{a/b} 看 \code{CF}，带符号 \code{g/l} 看 \code{SF} 与 \code{OF}；$\mathrm{Target}=\mathrm{NextPC}+\mathrm{sign\_ext}(\mathrm{rel})$。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{本章课后习题全解}\label{sec:ch03-exercises}
+\input{exercises/ex_ch03}

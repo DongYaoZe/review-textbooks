@@ -2,7 +2,7 @@
 
 南京大学 · 2026 秋季学期
 
-这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 18 份 PDF。
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 19 份 PDF。
 
 | 编号 | 教材与源码 | 内容 | PDF 下载 |
 | --- | --- | --- | --- |
@@ -19,6 +19,7 @@
 | 11 | [人工智能导论 · 复习课本](intro-ai/) | 15 章课程复习、例题与章末习题提示 | [复习课本 · 78 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.1/11-intro-ai.pdf) |
 | 12 | [人工智能导论 · 原理、方法与实践](ai-handbook/) | Zhu 编著，含基础理论、扩展专题、编程实践和附录 | [完整讲义 · 623 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.1/12-ai-handbook.pdf) |
 | 13 | [离散数学 · 历年试题与解答](discrete-math-exams/) | 计科 17 套、人工智能学院 3 套，按院系和时间编排 | [试题与解答 · 168 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.1/13-discrete-math-exams.pdf) |
+| 14 | [计算机系统基础（ICS）](ics/) | x86 与 Linux，含 9 章课后习题、6 套历年卷和 1 套样卷 | [复习教材 · 447 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.1/14-ics-textbook.pdf) |
 
 ## 阅读建议
 
@@ -47,6 +48,7 @@ python build.py --all
 - 概统历年卷从同一份试卷源码分别编译题面和答案，再生成两册目录。只需运行 `python build.py probability-exams`，无需下载原卷扫描件。
 - 概统精讲教材优先使用霞鹜新致宋、新晰黑和文楷 GB Lite。缺少这些字体时使用 ctex 默认字体。不同字体和 TeX 版本可能改变分页。
 - 证券分册由各版的 `make_booklets.py` 从主册抽取。统一构建会同时生成分册并复制自测网页。
+- ICS 的原版字体包括 Georgia、Fira Sans、JetBrains Mono 和霞鹜系列。缺少时自动选用 TeX Live 字体，分页可能有差异。
 
 ## 版本与勘误
 

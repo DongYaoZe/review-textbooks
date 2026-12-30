@@ -1,0 +1,465 @@
+% ============================================================================
+% 2015 级《计算机系统基础》期终考试试卷（A 卷）全录与精解
+% 考试时间：2017 年 1 月（2016—2017 学年第 1 学期）
+% 任课教师：袁春风、路通、苏丰、唐杰、汪亮    考试方式：开卷
+% ============================================================================
+
+\subsection*{试卷信息与题干背景}
+
+\begin{tcolorbox}[
+  enhanced, breakable, arc=3pt, colback=icsNavyLight, colframe=icsNavyMid,
+  boxrule=0.6pt, leftrule=3pt, left=9pt, right=9pt, top=7pt, bottom=7pt,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0.32em}}, parbox=false
+]
+\textbf{考试科目}：计算机系统基础（A 卷）\hfill \textbf{学期}：2016—2017 学年第 1 学期（2017 年 1 月）\\
+\textbf{年级专业}：计算机科学与技术 2015 级 \hfill \textbf{任课教师}：袁春风、路通、苏丰、唐杰、汪亮\\
+\textbf{考试方式}：开卷 \hfill \textbf{总分结构}：共十二大题，常规分值 110 分（原卷题分之和）+ 附加分 10 分（第九题）
+\end{tcolorbox}
+
+\textbf{题干背景}：某生写了一个 C 语言程序，用于计算 $f(n) = 2^n + 2^{n-1} + \dots + 2^0 = \bin{11\dots 1_2}$（$n+1$ 个 1）。该程序有两个源文件：\code{main.c} 和 \code{test.c}，它们的内容如下所示。
+
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+\begin{ccode}[title={\small\sffamily\color{icsNavy} main.c}]
+#include <stdio.h>
+typedef int ret_type;
+extern ret_type i_max( unsigned int );
+int inval;
+
+void main( ) {
+    ret_type result;
+    scanf( "%d", &inval );
+    result = i_max( inval );
+    printf( "Result = %d\n", result );
+}
+\end{ccode}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\begin{ccode}[title={\small\sffamily\color{icsNavy} test.c}]
+typedef int ret_type;
+ret_type i_max(unsigned inval) {
+    ret_type sum, tmp;
+    unsigned i;
+    sum = 1; tmp = 1;
+    for( i=0; i<=inval-1; i++ ) {
+        tmp = tmp* 2;
+        sum = sum + tmp;
+    }
+    return sum;
+}
+\end{ccode}
+\end{minipage}
+
+假设在 IA-32/Linux 平台上用 GCC 编译驱动程序处理，\code{main.c} 和 \code{test.c} 的可重定位目标文件名分别是 \code{main.o} 和 \code{test.o}，生成的可执行文件名为 \code{test}。使用 \code{objdump -d test} 得到反汇编后的部分结果如下：
+
+\begin{asmcode}
+0804844b <i_max>:
+ 804844b:  55                      push   %ebp
+ 804844c:  89 e5                   mov    %esp,%ebp
+ 804844e:  83 ec 10                sub    $0x10,%esp
+ 8048451:  c7 45 fc 01 00 00 00    movl   $0x1,-0x4(%ebp)
+ 8048458:  c7 45 f8 01 00 00 00    movl   $0x1,-0x8(%ebp)
+ 804845f:  c7 45 f4 00 00 00 00    movl   $0x0,-0xc(%ebp)
+ 8048466:  eb 0d                   jmp    8048475 <i_max+0x2a>
+ 8048468:  d1 65 f8                shll   -0x8(%ebp)
+ 804846b:  8b 45 f8                mov    -0x8(%ebp),%eax
+ 804846e:  01 45 fc                add    %eax,-0x4(%ebp)
+ 8048471:  83 45 f4 01             addl   $0x1,-0xc(%ebp)
+ 8048475:  8b 45 08                mov    0x8(%ebp),%eax
+ 8048478:  83 e8 01                sub    $0x1,%eax
+ 804847b:  3b 45 f4                cmp    -0xc(%ebp),%eax
+ 804847e:  73 e8                   jae    8048468 <i_max+0x1d>
+ 8048480:  8b 45 fc                mov    -0x4(%ebp),%eax
+ 8048483:  c9                      leave
+ 8048484:  c3                      ret
+
+08048485 <main>:
+ 8048485:  8d 4c 24 04             lea    0x4(%esp),%ecx
+ .......   ............            ....................
+ 8048499:  68 b0 97 04 08          push   $0x80497b0
+ 804849e:  68 70 85 04 08          push   $0x8048570
+ 80484a3:  e8 98 fe ff ff          call   8048340 <__isoc99_scanf@plt>
+ 80484a8:  83 c4 10                add    $0x10,%esp
+ 80484ab:  a1 b0 97 04 08          mov    0x80497b0,%eax
+ 80484b0:  83 ec 0c                sub    $0xc,%esp
+ 80484b3:  50                      push   %eax
+ 80484b4:  e8 92 ff ff ff          call   804844b <i_max>
+ .......   ............            ....................
+\end{asmcode}
+
+回答下列问题或完成下列任务。（提示：IA-32 为小端方式，按字节编址，字长为 32 位，即 \code{sizeof(int)=4}，页大小为 4KB，虚拟地址空间中的只读数据和代码段、可读写数据段都按 4KB 边界对齐。）
+
+\subsection*{试题与完全解答}
+
+% ----------------------------------------------------------------------------
+% 第一题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 一 题（8 分）}
+执行程序时，该生在键盘上输入 0 后程序一直没有反应，为什么？此时，若在键盘上按下“Ctrl+C”即可让程序退出执行，这种导致程序终止的事件属于内部异常还是外部中断？从键盘上按下“Ctrl+C”到程序终止过程中计算机系统进行了哪些处理？（要求用 100--200 字简要描述处理过程）
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）输入 0 后程序无反应的原因（2 分）：}\\
+\code{i\_max} 函数的形参 \code{inval} 和循环变量 \code{i} 都是 32 位无符号整数（\code{unsigned}）。当输入 $0$ 时，循环条件中的 \code{inval - 1} 执行 32 位无符号减法，发生回绕，得到机器数 \hex{0xFFFFFFFF}（全 1，即无符号最大值 $2^{32}-1 = 4\,294\,967\,295$）。由于任意 32 位无符号整数 \code{i} 恒满足 $i \le 2^{32}-1$（当 $i = \hex{0xFFFFFFFF}$ 再执行 \code{i++} 时会回绕到 $0$），循环终止条件 \code{i > inval - 1} 永远无法成立，\code{for} 循环成为\textbf{死循环}，因此程序一直没有反应。
+
+\textbf{（2）事件类型（1 分）：}\\
+按下键盘“Ctrl+C”触发的事件属于\textbf{外部中断}（硬件异步中断）。
+
+\textbf{（3）从按下“Ctrl+C”到程序终止的处理过程（5 分）：}\\
+\begin{enumerate}
+  \item \textbf{硬件发中断请求}：键盘按下“Ctrl+C”后，键盘控制器将扫描码存入数据缓冲端口，并向中断控制器（PIC/APIC）发送键盘中断请求信号（IRQ1）；中断控制器经优先级判优后向 CPU 的 INTR 引脚发出中断请求并传送中断类型号。
+  \item \textbf{CPU 响应中断并切入内核态}：CPU 在当前指令执行结束时采样 INTR 引脚（关中断以防嵌套破坏现场），将特权级由用户态（CPL $= 3$）切换到内核态（CPL $= 0$），通过 TSS 切换至内核栈，依次将用户态 \reg{SS}、\reg{ESP}、\reg{EFLAGS}、\reg{CS}、\reg{EIP} 压入内核栈，依据中断类型号查中断描述符表（IDT）跳转到键盘中断服务程序（ISR）。
+  \item \textbf{内核驱动识别并发送 \code{SIGINT} 信号}：键盘 ISR 保存通用寄存器，读取键盘端口扫描码并交由终端驱动程序识别为中断控制字符“Ctrl+C”；内核于是向前台进程组中正在死循环的 \code{test} 进程发送 \textbf{\code{SIGINT}} 信号（在其进程控制块 PCB 的待处理信号位图中置位）。
+  \item \textbf{信号递送与进程终止}：在中断返回用户态前，内核检测到 \code{test} 进程存在未阻塞的待处理信号 \code{SIGINT}，而该进程未自定义信号处理函数，故执行默认动作——终止 \code{test} 进程，回收其虚拟地址空间、打开文件等内核资源，并通知父进程（Shell）恢复命令提示符。
+\end{enumerate}
+
+\begin{erratanote}
+原参考答案对占 5 分的“中断处理过程”仅写了“（略）”，上文已按“硬件 IRQ $\to$ CPU 响应与切栈查 IDT $\to$ 键盘 ISR 识码发 \code{SIGINT} $\to$ 信号默认动作终止进程”完整补齐，约 200 字精炼踩满全部得分点。
+\end{erratanote}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第二题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 二 题（2 分）}
+若把 \code{test.c} 中所有 \code{unsigned} 改为 \code{int}，则 \code{i\_max} 函数的反汇编结果中哪条指令会发生改变？应改变成什么指令？
+\end{exerciseitem}
+\begin{solution}
+\textbf{发生改变的指令}：地址 \hex{0x0804847e} 处的无符号条件转移指令 \instr{jae 8048468}（Jump if Above or Equal，判断无符号 \code{inval - 1 >= i}）。\\
+\textbf{应改为}：带符号条件转移指令 \textbf{\instr{jge 8048468}}（Jump if Greater or Equal，判断带符号 \code{inval - 1 >= i}）。
+
+\textbf{解析}：\hex{804847b} 处的 \instr{cmp -0xc(\%ebp),\%eax} 计算的是 $R[\reg{eax}] - i = (\text{inval} - 1) - i$。在无符号类型下，“$\ge$”对应 \instr{jae}（检查 $\text{CF}=0$）；全部改为带符号 \code{int} 后，加减移位指令本身（\instr{addl}/\instr{sub}/\instr{cmp}）在补码体系下完全相同，仅条件转移需改用带符号“$\ge$”指令 \instr{jge}（检查 $\text{SF}=\text{OF}$）。
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第三题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 三 题（4 分）}
+在键盘上输入 31 时程序执行结果为 \code{Result =-1}，为什么？若输入 32，则程序执行结果是什么？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{输入 31 时结果为 \code{Result = -1} 的原因（2 分）}：\\
+  当 \code{inval = 31} 时，循环执行 $31$ 次（$i = 0, 1, \dots, 30$），\code{tmp} 依次左移取 $2^1, 2^2, \dots, 2^{31}$，累加得到：
+  \[
+    \text{sum} = 1 + 2^1 + 2^2 + \dots + 2^{31} = 2^{32} - 1 = \underbrace{\bin{1111\,\dots\,1111_2}}_{32\text{ 个 }1} = \hex{0xFFFFFFFF}
+  \]
+  \code{printf} 中格式控制符为 \code{"\%d"}，要求将返回的 32 位机器数按\textbf{带符号 32 位补码整数}解释，而全 1 的补码 \hex{0xFFFFFFFF} 对应的真值恰好为 \textbf{$-1$}，故输出 \code{Result = -1}。
+
+  \item \textbf{输入 32 时的程序执行结果（2 分）}：\\
+  程序执行结果\textbf{仍然是 \code{Result = -1}}（即 \code{-1}）。\\
+  \textbf{验证推导}：当 \code{inval = 32} 时，循环多执行 1 次（$i = 31$）。在 $i = 30$ 结束时，\code{sum = 0xFFFFFFFF}，\code{tmp = 0x80000000}（最高位为 1，其余 31 位全为 0）。进入 $i = 31$ 轮迭代时：
+  \begin{itemize}
+    \item 执行 \instr{shll -0x8(\%ebp)}：将 \code{tmp = 0x80000000} 逻辑左移 1 位，最高位 1 被移出丢弃，低位补 0，结果 \code{tmp = 0x00000000}（即 $0$）；
+    \item 执行 \code{sum = sum + tmp}：$\hex{0xFFFFFFFF} + 0 = \hex{0xFFFFFFFF}$。
+  \end{itemize}
+  因此返回机器数仍为 \hex{0xFFFFFFFF}，按 \code{\%d} 输出仍为 \textbf{\code{-1}}！（注：事实上，任意满足 $31 \le \text{inval} \le 2^{32}-1$ 的输入结果全是 \code{-1}！）
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第四题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 四 题（6 分）}
+为了在更大输入值时也能正确执行，该生把程序中的 \code{ret\_type} 改成 \code{float} 类型，\code{i\_max} 函数名改为 \code{f\_max}，\code{printf} 函数中 \code{\%d} 改成 \code{\%f}。结果发现当键盘输入值超过 23 时，\code{i\_max} 的返回值总是比 \code{f\_max} 的返回值小 1，例如，输入 24 时，前者为 33554431，后者为 33554432.000000。为什么？当输入为 127 时，函数 \code{f\_max} 的返回值为 \code{inf}，为什么？此时返回结果的机器数是什么？（提示：\code{inf} 为无穷大）
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）输入超过 23 时 \code{i\_max} 比 \code{f\_max} 小 1 的原因（2 分）：}\\
+IEEE 754 单精度 \code{float} 类型仅有 23 位显式尾数 + 1 位隐含前导 1，共 \textbf{24 位有效数字}：
+\begin{itemize}
+  \item 当 $\text{inval} \le 23$ 时，结果最多有 24 个 1（如 $\text{inval} = 23$ 时为 $2^{24}-1 = 16\,777\,215 = \bin{{1.\underbrace{11\dots 1}_{23\text{个}1}}_2} \times 2^{23}$，编码 \hex{0x4B7FFFFF}），\code{float} 可精确表示；
+  \item 当 $\text{inval} = 24$ 时，循环在第 $i = 23$ 轮将 \code{sum} $= 2^{24}-1$ 加上 \code{tmp} $= 2^{24}$，精确和应为 25 个 1：
+  \[
+    2^{25} - 1 = 33\,554\,431 = \bin{1.\underbrace{11\dots 1}_{23\text{位尾数}}\,\mathbf{1}_2} \times 2^{24}
+  \]
+  因超过 24 位有效数字精度，第 25 位的“1”成为舍入位；在 IEEE 754 默认“向偶数舍入”规则下（保留位末位为 1，舍入位为 1），向高位进位 1，引发连锁进位使尾数变为 $\bin{10.00\dots 0_2}$，右规后成为 $\bin{1.0_2} \times 2^{25} = 33\,554\,432.0$（编码 \hex{0x4C000000}），比精确整数值 $33\,554\,431$ 恰好\textbf{大 1}！
+  \item 此后对于 $24 \le \text{inval} \le 30$，每轮累加精确整数 \code{tmp} $= 2^k$ 时，\code{f\_max} 从 $2^{25}$ 开始每次恰好翻倍得到 $2^{k+1}$（无新误差），而 \code{i\_max} 始终为 $2^{k+1}-1$，因此 \code{i\_max} 的返回值总比 \code{f\_max} 小 1！
+\end{itemize}
+
+\textbf{（2）输入 127 时 \code{f\_max} 返回 \code{inf} 的原因及机器数（4 分）：}
+\begin{itemize}
+  \item \textbf{从精确值舍入视角（参考答案口径）}：当 $\text{inval} = 127$ 时，数学精确和应为 128 个 1，即 $2^{128} - 1 = \bin{1.11\dots 1_2} \times 2^{127}$；用 \code{float} 格式舍入时，23 位尾数后的 1 舍入产生连锁进位，使尾数变为 $\bin{10.00\dots 0_2}$，右规后尾数右移 1 位变为全 0，指数加 1 变为 $128$。
+  \item \textbf{从实际循环递推视角（Python IEEE 754 仿真验算）}：由于早在 $i = 23$ 时舍入已使 \code{sum} 进位为 $2^{25}$，递推至 $\text{inval} = 126$ 时 \code{sum} $= 2^{127}$（\hex{0x7F000000}）；到 $\text{inval} = 127$ 的最后一轮（$i = 126$），\code{tmp} $= 2^{127}$，执行 $\text{sum} = 2^{127} + 2^{127} = 2^{128}$。
+  \item 两种视角所得移码阶码均为 $E = 128 + 127 = 255 = \bin{1111\,1111_2}$（全 1），尾数 $M$ 全为 0，符号位 $S = 0$。按照 IEEE 754 规定，阶码全 1 且尾数全 0 表示正无穷大（\textbf{\code{inf}}）。（3 分）
+  \item \textbf{返回结果的 32 位机器数（1 分）}：
+  \[
+    \bin{0\;11111111\;000\,0000\,0000\,0000\,0000\,0000_2} = \mathbf{\hex{0x7F800000}}\text{（即 \hex{7F80\,0000H}）}
+  \]
+\end{itemize}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第五题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 五 题（4 分）}
+\code{i\_max} 函数中哪条指令实现了 \code{tmp=tmp*2} 的功能？对于第四题中提到的函数 \code{f\_max}，能否也不用乘法指令来实现 \code{tmp=tmp*2}？为什么？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{\code{i\_max} 中的指令（2 分）}：地址 \hex{0x08048468} 处的左移指令 \textbf{\instr{shll -0x8(\%ebp)}}（将 \code{tmp} 逻辑左移 1 位，等价于乘以 2）。
+  \item \textbf{\code{f\_max} 能否不用乘法指令实现 \code{tmp = tmp * 2}（2 分）}：\textbf{能}。\\
+  \textbf{原因}：对于 \code{float} 型变量 \code{tmp}，虽然不能像整数那样直接做二进制移位（因为 IEEE 754 浮点数的比特位分为符号、阶码、尾数三段，直接左移会破坏编码结构），但完全可以改用\textbf{浮点加法指令}（如 x87 的 \instr{fadd} 或 SSE 的 \instr{addss}）计算 \code{tmp + tmp} 来实现乘 2 的功能（且浮点加法通常比浮点乘法延迟更低、硬件开销更小；理论上对非溢出规格化数也可给 8 位阶码字段加 1，即按整数加 \hex{0x00800000}，但编译器的通用标准实现是使用浮点加法 \code{tmp + tmp}）。
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第六题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 六 题（6 分）}
+根据反汇编结果画出 \code{i\_max} 函数（过程）的栈帧，要求分别用 \reg{EBP} 和 \reg{ESP} 标示出 \code{i\_max} 函数的栈帧底部和顶部，并标出 \code{sum}、\code{tmp} 和 \code{i} 的位置。
+\end{exerciseitem}
+\begin{solution}
+由反汇编指令 \hex{804844b}--\hex{8048468} 可逐一确定各变量偏移：
+\begin{itemize}
+  \item \instr{push \%ebp}、\instr{mov \%esp,\%ebp}、\instr{sub \$0x10,\%esp}：保存旧 \reg{EBP} 并向下开辟 16 字节空间；
+  \item \code{-0x4(\%ebp)}：初始化为 1，在 \hex{804846e} 被累加，在 \hex{8048480} 装入 \reg{EAX} 返回 $\implies$ \textbf{\code{sum}}；
+  \item \code{-0x8(\%ebp)}：初始化为 1，在 \hex{8048468} 执行 \instr{shll} 乘 2 $\implies$ \textbf{\code{tmp}}；
+  \item \code{-0xc(\%ebp)}：初始化为 0，在 \hex{8048471} 执行 \instr{addl \$0x1} 自增 $\implies$ \textbf{\code{i}}；
+  \item \code{-0x10(\%ebp)}：未使用填充字，\reg{ESP} 指向此处。
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[font=\sffamily\scriptsize\color{icsMuted}] at (0, 1.05) {高地址（栈底方向）};
+  \node[memhl]    (old) at (0, 0.35)  {\reg{EBP} 在调用者中的旧值};
+  \node[memteal]  (m4)  at (0, -0.30) {\code{sum}（4 字节）};
+  \node[memamber] (m8)  at (0, -0.95) {\code{tmp}（4 字节）};
+  \node[memred]   (m12) at (0, -1.60) {\code{i}（4 字节）};
+  \node[memcell]  (m16) at (0, -2.25) {\color{icsMuted}未使用（4 字节）};
+  \node[font=\sffamily\scriptsize\color{icsMuted}] at (0, -2.95) {低地址（栈顶增长方向 $\downarrow$）};
+
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -0.625) {-4};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -1.275) {-8};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -1.925) {-12};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -2.575) {-16};
+
+  \draw[icsarrow, color=icsCrimson] (-3.1, 0.025) node[left, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] {\reg{EBP}} -- (-1.75, 0.025);
+  \draw[icsarrow, color=icsCrimson] (-3.1, -2.575) node[left, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] {\reg{ESP}} -- (-1.75, -2.575);
+
+  \draw[icsbrace] (1.80, 0.675) -- (1.80, -2.575)
+    node[midway, right=7pt, font=\sffamily\bfseries\small\color{icsNavy}] {\code{i\_max} 的栈帧};
+\end{tikzpicture}
+\end{center}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第七题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 七 题（8 分）}
+该进程的只读代码段和可读写数据段的起始地址各是什么？\code{main.c} 和 \code{test.c} 中各定义了哪几个符号？这些符号分别在哪个段中定义？库函数 \code{scanf} 和 \code{printf} 中格式符（如 \code{"\%d"}）在哪个段中定义？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{两段起始地址（2 分）}：\\
+  由反汇编可知函数 \code{i\_max}（\hex{0x0804844b}）和 \code{main}（\hex{0x08048485}）位于 \hex{0x08048xxx}，全局变量 \code{inval}（\hex{0x080497b0}）位于 \hex{0x08049xxx}，按 4KB（\hex{0x1000}）边界对齐：
+  \begin{itemize}
+    \item \textbf{只读代码段起始地址}：\hex{0x08048000}；
+    \item \textbf{可读写数据段起始地址}：\hex{0x08049000}。
+  \end{itemize}
+  \item \textbf{两个源文件中定义的符号（3 分）}：
+  \begin{itemize}
+    \item \code{main.c} 中定义了全局变量 \textbf{\code{inval}} 和函数 \textbf{\code{main}}（2 分）；
+    \item \code{test.c} 中定义了函数 \textbf{\code{i\_max}}（1 分）。
+    （注：\code{typedef} 类型别名 \code{ret\_type} 和局部变量/形参 \code{result}、\code{inval}、\code{sum}、\code{tmp}、\code{i} 均不是链接符号。）
+  \end{itemize}
+  \item \textbf{各符号所属段（2 分）}：\\
+  函数 \code{main} 和 \code{i\_max} 定义在\textbf{只读代码段}内；全局变量 \code{inval} 定义在\textbf{可读写数据段}内。
+  \item \textbf{格式字符串常量（如 \code{"\%d"}）所属段（1 分）}：\\
+  由 \hex{804849e: push \$0x8048570} 可见，格式字符串常量位于 \code{.rodata} 节，加载后属于\textbf{只读代码段}（只读数据和代码段）。
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第八题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 八 题（6 分）}
+填写下表中各标识符的情况，说明每个标识符是否出现在 \code{test.o} 的符号表（\code{.symtab} 节）中，如果是的话，进一步说明定义该符号的模块是 \code{main.o} 还是 \code{test.o}、该符号的类型是全局、外部还是本地符号、该符号出现在 \code{test.o} 中的哪个节（\code{.text}、\code{.data} 或 \code{.bss}）。
+
+\begin{center}
+\small
+\begin{tabular}{ccccc}
+\toprule
+标识符 & 在 \code{test.o} 的符号表中？ & 定义模块 & 符号类型 & 节 \\
+\midrule
+\code{i\_max} & & & & \\
+\code{inval}  & & & & \\
+\code{sum}    & & & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{exerciseitem}
+\begin{solution}
+完整填表如下（6 分）：
+
+\begin{center}
+\small
+\begin{tabular}{ccccc}
+\toprule
+标识符 & 在 \code{test.o} 的符号表中？ & 定义模块 & 符号类型 & 节 \\
+\midrule
+\code{i\_max} & 是 & \code{test.o} & 全局 & \code{.text} \\
+\code{inval}  & 否 & \code{-}      & \code{-} & \code{-} \\
+\code{sum}    & 否 & \code{-}      & \code{-} & \code{-} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{避坑解析}：
+\begin{itemize}
+  \item \code{i\_max}：在 \code{test.c} 中定义的全局函数，位于 \code{test.o} 的 \code{.text} 节（原参考答案漏写了节名前的点号，写成了 \code{text}，标准 ELF 节名为 \code{.text}）。
+  \item \textbf{\code{inval}（高频大坑！）}：虽然 \code{main.c} 中定义了一个全局变量 \code{int inval;}，但在 \code{test.c} 中 \code{inval} 是 \code{i\_max(unsigned inval)} 的\textbf{函数形参}（位于栈帧 \code{0x8(\%ebp)}），\code{test.c} 从未以 \code{extern} 引用外部全局变量 \code{inval}！因此 \code{inval} \textbf{绝对不会}出现在 \code{test.o} 的符号表中！
+  \item \code{sum}：\code{i\_max} 的非静态局部变量（位于栈帧 \code{-0x4(\%ebp)}），不出现在符号表中。
+\end{itemize}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第九题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 九 题（18 分，结合具体例子描述地址转换过程额外加 10 分）}
+地址 \hex{0x8048480} 处的 \instr{mov} 指令中，源操作数采用什么寻址方式？若 $R[\reg{ebp}] = \hex{0xbffff000}$，则源操作数的有效地址是多少？源操作数的访问过程需要经过哪些步骤？（要求从有效地址计算开始进行简要说明，包括何时判断及如何判断 TLB 缺失、缺页和 cache 缺失等，300 字左右）（18 分，若能结合题目中给出的具体例子清楚描述 IA-32/Linux 中的地址转换过程，则额外加 10 分）
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）寻址方式与有效地址计算（3 分）：}
+\begin{itemize}
+  \item \hex{0x08048480} 处指令为 \instr{mov -0x4(\%ebp),\%eax}，源操作数采用\textbf{基址 + 位移量}寻址方式（1 分）；
+  \item 源操作数的有效地址为（2 分）：
+  \[
+    \text{EA} = R[\reg{ebp}] - \hex{0x4} = \hex{0xbffff000} - \hex{0x4} = \mathbf{\hex{0xbfffeffc}}
+  \]
+\end{itemize}
+
+\textbf{（2）源操作数访问与 IA-32/Linux 地址转换全流程（15 分 + 10 分附加满分范文）：}
+\begin{enumerate}
+  \item \textbf{有效地址计算与分段转换}：\\
+  CPU 计算出有效地址 $\text{EA} = \hex{0xbfffeffc}$（位于用户栈区，对应局部变量 \code{sum}）。由于基址寄存器为 \reg{EBP}，默认选用堆栈段寄存器 \reg{SS} 的段选择符索引 GDT 获取堆栈段描述符；在 Linux 的 IA-32 平坦模式下，用户段基址为 0、界限为 4GB，越界与读权限检查通过后得到 32 位线性（虚拟）地址：
+  \[
+    \text{VA} = 0 + \hex{0xbfffeffc} = \hex{0xbfffeffc}
+  \]
+
+  \item \textbf{虚拟地址切分（4KB 页 + IA-32 二级页表）}：\\
+  将 \hex{0xbfffeffc} 展开为 32 位二进制：\bin{1011\,1111\,11\;11\,1111\,1110\;1111\,1111\,1100_2}：
+  \begin{itemize}
+    \item 高 20 位为虚页号 $\text{VPN} = \hex{0xbfffe}$，拆分为高 10 位\textbf{页目录索引} $\text{PDI} = \bin{1011111111_2} = \hex{0x2ff} = 767$ 和中间 10 位\textbf{页表索引} $\text{PTI} = \bin{1111111110_2} = \hex{0x3fe} = 1022$；
+    \item 低 12 位为\textbf{页内偏移} $\text{VPO} = \hex{0xffc}$（与物理页内偏移 PPO 完全一致）。
+  \end{itemize}
+
+  \item \textbf{查询数据 TLB 与 TLB 缺失判断}：\\
+  MMU 将 20 位 $\text{VPN} = \hex{0xbfffe}$ 拆分为 TLB 标记（TLBT）与 TLB 组索引（TLBI），到数据 TLB 对应组内并行比较各表项的标记和有效位：
+  \begin{itemize}
+    \item 若某项有效位 $= 1$ 且标记相等（\textbf{TLB 命中}），校验读权限后直接读出 20 位物理页框号 PPN，与 $\text{VPO} = \hex{0xffc}$ 拼接成 32 位物理地址 PA；
+    \item 若该组所有有效表项标记均不匹配，则发生 \textbf{TLB 缺失}，硬件转去遍历主存二级页表。
+  \end{itemize}
+
+  \item \textbf{二级页表查表与缺页（Page Fault）判断}：\\
+  MMU 以 \reg{CR3} 为页目录物理基址，先读取第 $767$ 项页目录项 PDE（地址 $\text{CR3} + 767 \times 4$），检查存在位后取得二级页表物理基址；再读取第 $1022$ 项页表项 PTE（地址 $\text{PT\_Base} + 1022 \times 4$）：
+  \begin{itemize}
+    \item 若 PTE 存在位 $\text{P} = 1$（页命中）：校验读权限后取出 PPN，回填 TLB，并与 \hex{0xffc} 拼接成 32 位物理地址 PA；
+    \item 若 PTE 存在位 $\text{P} = 0$（\textbf{缺页异常}）：触发 14 号缺页故障陷入内核，内核检查 \hex{0xbfffeffc} 属于合法用户栈区，分配空闲物理页框（必要时淘汰并写回脏页），从磁盘交换区调入该页（或分配清零新栈页），更新 PTE（填 PPN、置 $\text{P}=1$），返回用户态\textbf{重新执行} \hex{0x08048480} 处的 \instr{mov} 指令。（注：本例中 \code{sum} 在前面刚刚被初始化并多次读写，故实际上既不会缺页、通常也已在 TLB 和 Cache 中。）
+  \end{itemize}
+
+  \item \textbf{查询数据 Cache 与 Cache 缺失判断}：\\
+  根据物理地址 PA 的结构，将其划分为\textbf{标记（Tag）}、\textbf{组索引（CI）}和\textbf{块内偏移（CO）}。按 CI 定位对应 Cache 组并并行比较组内各路有效位与标记：
+  \begin{itemize}
+    \item 若某路有效位 $= 1$ 且标记等于 Tag（\textbf{Cache 命中}），直接按 CO 从该行读取 4 字节（即 \code{sum} 的值）送入 \reg{EAX} 寄存器；
+    \item 若所有有效路均不匹配（\textbf{Cache 缺失}），则向 L2/L3 Cache 或主存读取包含 PA 的整个主存块，装入该 Cache 组（若组满则按替换策略如 LRU 淘汰一行，若回写且脏位 $= 1$ 则先写回主存），更新标记与有效位，再取出 4 字节送入 \reg{EAX}。
+  \end{itemize}
+\end{enumerate}
+
+\begin{erratanote}
+原参考答案对占 15 分正文 + 10 分附加分的访存过程仅写了“（略）”，上文已结合 \hex{0xbfffeffc} 的精确二级页表切分（$\text{PDI}=767, \text{PTI}=1022, \text{VPO}=\hex{0xffc}$）补全满分标准解答。
+\end{erratanote}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第十题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 十 题（20 分）}
+已知页大小为 4KB，主存地址位数为 32 位。假设代码 Cache 的数据区大小为 32KB，采用 8 路组相联映射方式，主存块大小为 64B，采用 LRU 替换算法和回写（Write Back）策略，则主存地址如何划分？代码 Cache 的总容量是多少？虚拟地址页内偏移（VPO）与 Cache 组索引（CI）和 Cache 块内偏移（CO）之间有什么关系？函数 \code{i\_max} 的代码将会映射到几个 Cache 组？各自映射到的 Cache 组号是什么？试分析执行 \code{i\_max} 函数过程中可能发生几次缺失？
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）32 位主存地址划分（3 分）：}
+\begin{itemize}
+  \item 主存块大小 $= 64\text{B} = 2^6\text{B} \implies$ \textbf{块内偏移（CO）占 6 位}（bit 5--0）；
+  \item Cache 总行数 $= 32\text{KB} / 64\text{B} = 512$ 行；8 路组相联 $\implies$ 组数 $= 512 / 8 = 64 = 2^6$ 组 $\implies$ \textbf{组索引（CI）占 6 位}（bit 11--6）；
+  \item 剩余高位为标记 $\implies$ \textbf{标记（Tag）占 $32 - 6 - 6 = 20$ 位}（bit 31--12）。
+\end{itemize}
+
+\textbf{（2）代码 Cache 的总容量（4 分）：}\\
+每组 8 路，按每行使用 $\log_2 8 = 3$ 位 LRU 替换控制位、1 位修改位（回写策略）、1 位有效位、20 位标记、$64 \times 8 = 512$ 位数据计算，每行共 $3 + 1 + 1 + 20 + 512 = 537$ 位，总容量为：
+\[
+  512 \times (3 + 1 + 1 + 20 + 64 \times 8) = 512 \times 537 = \mathbf{274\,944\text{ 位}} \quad\text{（}= 34\,368\text{ 字节）}
+\]
+（注：实际处理器中纯指令 Cache 为只读无需修改位，但因本题明确给出了“采用回写（Write Back）策略”的假设条件，故严格计入 1 位修改位，与官方答案一致。）
+
+\textbf{（3）VPO 与 CI、CO 的关系（2 分）：}\\
+页大小为 $4\text{KB} = 2^{12}\text{B}$，故页内偏移（VPO / PPO）占低 12 位，且虚拟地址与物理地址的低 12 位完全相同。又因为 $\text{CI（6 位）} + \text{CO（6 位）} = 12$ 位，恰好等于 VPO 宽度！因此：\textbf{VPO 的高 6 位即为 Cache 组索引 CI，VPO 的低 6 位即为 Cache 块内偏移 CO}（这使得访问 TLB 查页框号与按 CI 索引 Cache 组可以完全并行，即 VIPT 无别名优化！）。
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[bitbox, fill=icsNavyLight, minimum width=5.6cm] (vpn) at (0, 0.55) {虚拟页号 VPN（20 位）$\xrightarrow{\text{TLB}}$ 标记 Tag（20 位）};
+  \node[bitbox, fill=icsTealLight, minimum width=3.4cm, right=0pt of vpn] (ci) {CI（6 位，bit 11--6）};
+  \node[bitbox, fill=icsAmberLight, minimum width=3.2cm, right=0pt of ci] (co) {CO（6 位，bit 5--0）};
+  \draw[icsbrace, decoration={brace, mirror, amplitude=5pt, raise=2pt}] (ci.south west) -- (co.south east)
+    node[midway, below=6pt, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] {VPO $=$ PPO（低 12 位，地址转换前后不变！）};
+\end{tikzpicture}
+\end{center}
+
+\textbf{（4）\code{i\_max} 映射到的 Cache 组数与组号（3 分）：}\\
+由反汇编可知，\code{i\_max} 的指令字节范围为 \hex{0x0804844b}--\hex{0x08048484}（末指令 \instr{ret} 占 1 字节）。因为可直接用虚拟地址低 12 位中的高 6 位确定 CI：
+\begin{itemize}
+  \item \hex{0x0804844b}--\hex{0x0804847f}：低 12 位为 \hex{44b}--\hex{47f} $= \bin{\underline{0100\,01}\,001011_2}$ -- $\bin{\underline{0100\,01}\,111111_2}$，组号 $\text{CI} = \bin{010001_2} = \mathbf{17}$；
+  \item \hex{0x08048480}--\hex{0x08048484}：低 12 位为 \hex{480}--\hex{484} $= \bin{\underline{0100\,10}\,000000_2}$ -- $\bin{\underline{0100\,10}\,000100_2}$，组号 $\text{CI} = \bin{010010_2} = \mathbf{18}$。
+\end{itemize}
+因此，\code{i\_max} 的代码映射到 \textbf{2 个 Cache 组}，组号分别为 \textbf{第 17 组（\bin{010001_2}）和第 18 组（\bin{010010_2}）}。
+
+\textbf{（5）执行 \code{i\_max} 过程中的 Cache 缺失次数分析（8 分）：}\\
+\textbf{结论}：可能发生 \textbf{0 次或 1 次} Cache 缺失（1 分）。\\
+\textbf{严密分析}（7 分）：
+\begin{enumerate}
+  \item \textbf{第 18 组（\hex{0x08048480}--\hex{0x08048484}）一定命中（0 次缺失）}：\\
+  在调用 \code{i\_max} 之前，\code{main} 函数刚刚执行了 \hex{0x08048485}--\hex{0x080484b4} 处的指令（包含 \hex{0x080484b4} 处的 \instr{call 804844b}，占 5 字节至 \hex{0x080484b8}）。这些指令全部位于同一个 64B 主存块 \hex{0x08048480}--\hex{0x080484bf} 内，对应的 Cache 组号恰好也是\textbf{第 18 组}！因此进入 \code{i\_max} 前，该主存块（已包含 \code{i\_max} 末尾 3 条指令 \hex{0x08048480}--\hex{0x08048484}）早已装入第 18 组；而执行 \code{i\_max} 前半段代码时访问的是第 17 组，绝不会冲掉第 18 组中的块，故执行到 \hex{0x08048480}--\hex{0x08048484} 时必然命中！
+  \item \textbf{第 17 组（\hex{0x0804844b}--\hex{0x0804847f}）可能缺失 0 次或 1 次}：\\
+  如果在执行 \code{i\_max} 之前，主存块 \hex{0x08048440}--\hex{0x0804847f} 中已有其他指令（如 \hex{0x08048440}--\hex{0x0804844a} 处的前置函数代码）执行过且尚未被替换，则该块已在 Cache 第 17 组中，\textbf{发生 0 次缺失}；否则，在取 \code{i\_max} 第一条指令 \hex{0x0804844b} 时发生 \textbf{1 次缺失}，将该块装入第 17 组后，该块内其余指令及所有循环迭代均全部命中。
+\end{enumerate}
+综上，执行 \code{i\_max} 函数过程中共可能发生 \textbf{0 次或 1 次} Cache 缺失。
+
+\begin{copytip}
+\textbf{“跨块函数调用求指令 Cache 缺失”秒杀套路}：先算调用点 \instr{call} 和被调函数各指令的 64B 块号（右移 6 位）！只要被调函数有一段代码与调用者 \code{main} 的 \instr{call} 落在\textbf{同一个 64B 块}（如此处的 \hex{0x480--0x4bf}），那一段就\textbf{白嫖预热，必然 0 缺失}！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第十一题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 十一 题（6 分）}
+根据反汇编结果回答以下问题并给出理由：在执行 \code{i\_max} 函数的过程中，是否可能发生缺页异常？是否可能因为溢出而转内核进行相应处理？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{是否可能发生缺页异常（3 分）}：\\
+  \textbf{不会发生缺页异常}（1 分）。\\
+  \textbf{理由}：在跳转到 \code{i\_max} 执行之前，CPU 已经执行了 \code{main} 函数中的指令（\hex{0x08048485}--\hex{0x080484b4}）；\code{i\_max}（\hex{0x0804844b}--\hex{0x08048484}）与 \code{main} 位于同一个 4KB 虚拟页面（虚页号均为 \hex{0x08048}，地址范围 \hex{0x08048000}--\hex{0x08048fff}），因此 \code{i\_max} 所在代码页早已调入主存，取指不会发生缺页（2 分）。（注：本题基于指令反汇编作答；若讨论极端情况下的栈访问，仅当 \code{i\_max} 栈帧恰好首次跨入尚未分配的新 4KB 栈页时才可能触发栈缺页。）
+
+  \item \textbf{是否可能因溢出而转内核处理（3 分）}：\\
+  \textbf{不会因溢出而转内核处理}（1 分）。\\
+  \textbf{理由}：在 IA-32 架构中，普通整数算术/移位指令（如 \instr{add}、\instr{sub}、\instr{shll}）发生溢出时仅将标志寄存器中的溢出标志 \code{OF} 置 1，并不会自动触发异常陷入内核；只有显式执行溢出陷入指令 \textbf{\instr{into}} 且当前 $\text{OF} = 1$ 时才会引发 4 号溢出异常转内核处理。观察 \code{i\_max} 的反汇编代码，其中并无 \instr{into} 指令，因此绝不会因溢出转内核处理（2 分）。
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第十二题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2015 级第 十二 题（12 分）}
+\code{printf} 语句用于实现从屏幕上显示一个字符串信息。计算机系统如何实现 \code{printf} 的功能？（要求从调用 \code{printf} 库函数开始简要说明，包括对应哪个系统调用、如何从用户态陷入内核态、内核的大致处理过程等。200 字左右）
+\end{exerciseitem}
+\begin{solution}
+在 IA-32/Linux 平台上，计算机系统实现 \code{printf} 屏幕显示的完整流程如下：
+\begin{enumerate}
+  \item \textbf{用户态格式化与调用封装函数}：程序通过 \instr{call} 调用标准 C 库函数 \code{printf}。\code{printf} 将格式串与实参格式化为待输出的 ASCII 字符串并写入 \code{stdout}（文件描述符 \code{1}）对应的用户态行缓冲区；当遇到换行符 \code{'\textbackslash n'}（或缓冲区满、程序退出）时，刷新缓冲区并调用对应的底层系统调用封装函数 \textbf{\code{write(1, buf, len)}}。
+  \item \textbf{通过陷阱指令从用户态陷入内核态}：\code{write} 封装函数用若干 \instr{mov} 指令将系统调用号（\reg{EAX} $= 4$，对应 \code{sys\_write}）及参数（\reg{EBX} $= 1$、\reg{ECX} $= \text{buf}$、\reg{EDX} $= \text{len}$）装入通用寄存器，随后执行自陷指令 \textbf{\instr{int \$0x80}}。CPU 触发同步陷阱异常：将特权级由用户态（CPL $= 3$）切换到内核态（CPL $= 0$），通过 TSS 切换至内核栈，保存用户态 \reg{SS}、\reg{ESP}、\reg{EFLAGS}、\reg{CS}、\reg{EIP}，并查找 IDT 第 \hex{0x80} 项陷阱门跳转到内核系统调用入口 \code{system\_call}。
+  \item \textbf{内核 I/O 处理与返回}：\code{system\_call} 保存现场寄存器后，依据 \reg{EAX} $= 4$ 索引系统调用表转入内核服务例程 \textbf{\code{sys\_write}}。内核依次经由\textbf{设备无关软件层}（VFS 依据文件描述符 \code{1} 定位终端设备并将字符串拷入内核空间）、\textbf{设备驱动程序}（终端/显示驱动将字符字模写入显存或向显示控制器发送控制命令与数据）以及必要时的\textbf{中断服务程序}，最终由显示硬件将字符串呈现在屏幕上；完成后将写入字节数置入 \reg{EAX}，恢复现场并执行 \instr{iret} 返回用户态继续执行。
+\end{enumerate}
+
+\begin{erratanote}
+原参考答案仅写了“（略）”，上文已按“\code{printf} 缓冲 $\to$ \code{write} 封装 $\to$ \instr{int \$0x80} 陷入 $\to$ \code{sys\_write} 三层 I/O $\to$ \instr{iret} 返回”补齐 12 分完整范文。
+\end{erratanote}
+\end{solution}

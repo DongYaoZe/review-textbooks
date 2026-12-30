@@ -1,0 +1,291 @@
+% 第 1 章 教材课后习题全解（纯内容片段，可独立复用）
+
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 1.1 \hfill \tbref{P.17}}\label{ex:ch01-01}
+给出以下概念的解释说明。
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+中央处理器（CPU） & 算术逻辑部件（ALU） & 通用寄存器 & 程序计数器（PC） \\
+指令寄存器（IR） & 控制器 & 主存储器（MM） & 总线 \\
+主存地址寄存器（MAR） & 主存数据寄存器（MDR） & 指令操作码 & 指令地址码 \\
+微操作 & 控制信号 & 时钟信号 & 时钟周期 \\
+机器指令 & 高级程序设计语言 & 汇编语言 & 机器语言 \\
+机器级语言 & 源程序 & 目标程序 & 编译程序 \\
+解释程序 & 汇编程序 & 语言处理系统 & 设备控制器 \\
+指令集体系结构（ISA） & 微体系结构 & 应用程序二进制接口（ABI） & 最终用户 \\
+系统管理员 & 应用程序员 & 系统程序员 & 透明 \\
+\end{tabular}
+\end{center}
+\end{exerciseitem}
+
+\begin{solution}
+下面严格对照教材第 1 章原文，按原题顺序逐一给出 36 个核心概念的精准定义：
+
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=2.2em, itemsep=0.18em]
+  \item \textbf{中央处理器（CPU）} \tbref{P.3}：将控制器、运算器和各类寄存器互连组成的电路，简称处理器，是计算机执行指令与控制全机运行的核心部件。
+  \item \textbf{算术逻辑部件（ALU）} \tbref{P.2}：运算器的核心部件，在操作控制信号 \code{ALUop} 控制下，对输入端 $A$ 和 $B$ 执行加、减、与、或、传送等算术与逻辑运算，输出结果 $F$ 并产生状态标志信息。
+  \item \textbf{通用寄存器} \tbref{P.3}：位于 CPU 内部、用于临时存放从主存取来的数据或 ALU 运算结果的高速存储部件；多个通用寄存器按编号组成通用寄存器组（GPRs）。
+  \item \textbf{程序计数器（PC）} \tbref{P.3}：位于 CPU 内部的专用寄存器，用来存放\textbf{下一条将要执行的指令的主存地址}；执行当前指令时，PC 自动更新为下一条指令地址以保证程序自动连续运行。
+  \item \textbf{指令寄存器（IR）} \tbref{P.3}：位于 CPU 内部的专用寄存器，用于临时存放刚从主存取来的\textbf{当前正在执行的指令}，并将其操作码送往控制器译码、地址码送往 MAR。
+  \item \textbf{控制器} \tbref{P.2}：又称控制部件（CU），负责自动从主存逐条取出指令、对指令操作码进行译码，并结合状态标志和时钟信号产生操作控制信号，指挥计算机各部件协同工作。
+  \item \textbf{主存储器（MM）} \tbref{P.2--3}：简称主存或内存，用于存放正在运行的程序的指令和数据；由若干按从 0 开始编号（主存地址）的存储单元构成，按地址访问。
+  \item \textbf{总线} \tbref{P.3, P.11}：连接计算机各功能部件进行信息传输的公共物理介质，按传输信息性质分为地址总线、数据总线和控制总线。
+  \item \textbf{主存地址寄存器（MAR）} \tbref{P.3}：位于 CPU 与主存接口处，用于暂存 CPU 将要访问的主存单元地址，并将其输出到地址总线上。
+  \item \textbf{主存数据寄存器（MDR）} \tbref{P.3}：位于 CPU 与主存接口处，用于暂存准备写入主存的数据（发往数据总线）或刚从主存读出的数据/指令（取自数据总线）。
+  \item \textbf{指令操作码} \tbref{P.3}：指令格式中的操作码字段（\code{op}），用来指出该条指令所要执行的操作类型，如取数、存数、加、减、传送、跳转等。
+  \item \textbf{指令地址码} \tbref{P.3}：指令格式中的地址码字段（如 \code{addr}、\code{rs}、\code{rt}），用来指出指令所处理操作数的存放地址（主存单元编号或通用寄存器编号）或跳转目标地址。
+  \item \textbf{微操作} \tbref{P.5}：构成指令执行各个阶段的最基本硬件动作（如 $\text{MAR} \leftarrow \text{PC}$、$A \leftarrow R[0]$），在控制信号指挥和时钟信号定时下按严格先后顺序完成。
+  \item \textbf{控制信号} \tbref{P.5}：控制器对指令操作码译码后发出的电信号（如 \code{Read}、\code{Write}、\code{ALUop}），用于控制各部件的数据流动与微操作执行。
+  \item \textbf{时钟信号} \tbref{P.5}：计算机内部用于为 CPU 中所有微操作提供统一时间节拍与同步定时的周期性脉冲信号。
+  \item \textbf{时钟周期} \tbref{P.5}：时钟信号的脉冲宽度（即主频的倒数），是 CPU 处理微操作的基本时间单位；一条指令的执行时间包含一个或多个时钟周期。
+  \item \textbf{机器指令} \tbref{P.3, P.6}：用二进制 \bin{0} 和 \bin{1} 表示的固定或可变长度比特序列，用于直接指示 CPU 完成一个特定的原子操作。
+  \item \textbf{高级程序设计语言} \tbref{P.6}：又称高级语言（如 C/C++、Java、Python），是面向算法设计、接近日常英语书面语言、与具体机器结构无关的编程语言，可读性和描述能力远强于机器级语言。
+  \item \textbf{汇编语言} \tbref{P.6}：机器语言的符号化表示语言，用简短英文助记符和标号代替二进制操作码与地址，每条汇编指令与对应机器指令一一对应，依赖于特定机器架构。
+  \item \textbf{机器语言} \tbref{P.6}：使用特定计算机规定的指令格式形成的纯 \bin{0}/\bin{1} 序列语言，是计算机硬件唯一能直接识别和执行的语言。
+  \item \textbf{机器级语言} \tbref{P.6}：机器语言和汇编语言的统称，两者都面向特定机器体系结构，属于低级语言。
+  \item \textbf{源程序} \tbref{P.7}：作为翻译程序输入对象的待翻译程序，由高级语言或汇编语言编写而成（如 \code{hello.c}、\code{hello.s}）。
+  \item \textbf{目标程序} \tbref{P.7}：源程序经编译程序或汇编程序翻译后生成的等价结果程序（如汇编源程序、可重定位目标文件 \code{hello.o} 或可执行目标文件 \code{hello}）。
+  \item \textbf{编译程序} \tbref{P.7}：又称编译器（Compiler），将高级语言源程序整体翻译成等价的汇编语言或机器语言目标程序的翻译程序。
+  \item \textbf{解释程序} \tbref{P.7}：又称解释器（Interpreter），将源程序中的语句按执行顺序逐条翻译成机器指令并立即执行、不生成独立目标文件的翻译程序。
+  \item \textbf{汇编程序} \tbref{P.7}：又称汇编器（Assembler），将汇编语言源程序翻译成机器语言目标程序的翻译程序。
+  \item \textbf{语言处理系统} \tbref{P.12, P.14, P.16}：为高级语言编程提供完整开发与运行支撑的系统软件工具包，通常包含程序编辑器、各类翻译转换程序（预处理器、编译器、汇编器、链接器）、装入程序、调试器、函数库以及集成开发环境（IDE）等。
+  \item \textbf{设备控制器} \tbref{P.10--11}：又称 I/O 控制器、I/O 适配器或 I/O 模块，是连接外设与主机的电子逻辑部件（如显卡、网卡、磁盘控制器），负责解决主机与外设间的同步协调、速度匹配与数据格式转换。
+  \item \textbf{指令集体系结构（ISA）} \tbref{P.12}：简称指令系统或架构，是软件和硬件之间接口的完整定义（软件可见部分），规定了一台计算机可执行的所有指令集合、指令格式、数据类型、寻址方式、地址空间、寄存器组织、状态/控制寄存器、I/O 编址、中断机制与存储保护等。
+  \item \textbf{微体系结构} \tbref{P.12}：又称计算机组成，简称微架构，是实现特定 ISA 规范的具体硬件逻辑结构（如运算器进位方式、流水线与 Cache 设计），对软件不可感知（透明）。
+  \item \textbf{应用程序二进制接口（ABI）} \tbref{P.13}：为运行在特定 ISA 及特定操作系统上的应用程序规定的机器级目标代码层接口规约，包含过程调用约定、系统调用约定、目标文件二进制格式、函数库使用约定、寄存器使用规定及虚拟地址空间划分等。
+  \item \textbf{最终用户} \tbref{P.14--15}：使用应用软件完成特定日常或专业任务（如办公、游戏、网购、炒股）的计算机使用者，工作在最顶层的应用程序层。
+  \item \textbf{系统管理员} \tbref{P.15}：利用操作系统、数据库管理系统等系统软件对计算机系统进行安装、配置、账户管理、软硬件升级及备份恢复等维护工作的专业人员，工作在操作系统层。
+  \item \textbf{应用程序员} \tbref{P.15}：使用高级程序设计语言（有时也涉及汇编语言）开发各类应用软件的程序员，工作在语言处理系统层。
+  \item \textbf{系统程序员} \tbref{P.15--16}：设计和开发操作系统、编译器、汇编器、数据库管理系统等系统软件的程序员，工作在 ISA 层，必须精通指令系统与底层机器结构。
+  \item \textbf{透明} \tbref{P.16}：在计算机技术中，若一个客观存在的事物或概念从某个观察角度看似乎不存在（看不见、无需关心），则称其对该视角是“透明”的（例如底层微架构对汇编程序员透明，指令格式对高级语言程序员透明）。
+\end{enumerate}
+
+\begin{copytip}
+考前易混概念三组秒记：\textbf{（1）PC（下条指令地址） vs IR（当前指令本身）}；\textbf{（2）ISA（软件可见的规约） vs 微架构（软件透明的硬件实现）}；\textbf{（3）透明 = “存在但你看不见、不用管”}，千万别按日常汉语理解成“一眼看穿”！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 1.2 \hfill \tbref{P.17--18}}\label{ex:ch01-02}
+简单回答下列问题。
+\begin{enumerate}[label=（\arabic*）, leftmargin=2.4em]
+  \item 冯·诺依曼计算机由哪几部分组成？各部分的功能是什么？
+  \item 什么是“存储程序”工作方式？
+  \item 一条指令的执行过程包含哪几个阶段？
+  \item 如何划分计算机系统的层次结构？
+  \item 什么是程序的未定义行为？什么是程序的未指定行为？什么是程序的实现定义行为？
+  \item 计算机系统的用户可分为哪几类？每类用户工作在哪个层次？
+  \item 应用程序二进制接口（ABI）和应用程序接口（API）各自与哪类计算机系统用户关系最密切（即哪类用户直接使用 ABI 和 API 标准）？
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+\begin{enumerate}[label=（\arabic*）, leftmargin=2.4em]
+  \item \textbf{冯·诺依曼计算机的五大基本部件及功能} \tbref{P.2}：
+  \begin{itemize}
+    \item \textbf{运算器}：对数据进行加、减、乘、除等基本算术运算以及与、或、非、移位等逻辑运算和附加运算；
+    \item \textbf{控制器}：从主存自动逐条取出指令、进行译码并产生控制信号，指挥和协调全机各部件自动执行程序；
+    \item \textbf{存储器}：存放程序（指令序列）和原始/中间/结果数据，指令与数据均以二进制形式按地址存放，形式上没有区别；
+    \item \textbf{输入设备}：将外部的程序、原始数据及控制命令转换为计算机内部可处理的二进制信息输入主机；
+    \item \textbf{输出设备}：将计算机处理后的二进制结果转换为人类或其他设备可识别的形式（如文字、图像、声音）输出。
+  \end{itemize}
+
+  \item \textbf{“存储程序”工作方式} \tbref{P.2}：
+  任何要计算机完成的工作都必须事先编写成程序，并将\textbf{程序和原始数据一同送入主存}后才能启动执行；一旦程序启动运行，计算机无需操作人员干预，就能根据程序计数器（PC）自动周而复始地逐条取出指令并执行，直到程序全部执行完毕。
+
+  \item \textbf{一条指令的执行阶段} \tbref{P.4--5, P.17}：
+  一般包含以下 6 个阶段（教材图~1.4 与图~1.5 中常将译码与 PC 增量或取数与执行合并表述）：
+  \[
+    \text{取指令} \to \text{指令译码} \to \text{PC 增量（计算下条指令地址）} \to \text{取操作数} \to \text{运算（执行）} \to \text{送结果（回写）}
+  \]
+
+  \item \textbf{计算机系统的层次结构划分} \tbref{P.11--12, P.16--17}：
+  可以从两个互补视角划分：
+  \begin{itemize}
+    \item \textbf{按抽象层转换（自顶向下，教材图~1.10）}：依次为\textbf{应用（问题）层} $\to$ \textbf{算法层} $\to$ \textbf{编程（语言）层} $\to$ \textbf{操作系统/虚拟机层} $\to$ \textbf{指令集体系结构（ISA）层} $\to$ \textbf{微体系结构层} $\to$ \textbf{功能部件/RTL 层} $\to$ \textbf{逻辑电路层} $\to$ \textbf{电子器件层}。其中 ISA 层是软件和硬件的分界线，以上属软件层，以下属硬件层。
+    \item \textbf{按用户所见虚拟机层次（自顶向下，教材图~1.11）}：可分为\textbf{应用程序层}、\textbf{高级语言虚拟机层}（编译器/解释器等语言处理系统）、\textbf{汇编语言虚拟机层}（汇编程序）、\textbf{操作系统虚拟机层}（操作系统）、\textbf{机器语言机器层}（ISA 硬件层，其下由数字设计与电路设计实现）。
+  \end{itemize}
+
+  \item \textbf{语言标准规范中的三种特殊行为} \tbref{P.13}：
+  \begin{itemize}
+    \item \textbf{未定义行为（Undefined Behavior）}：符合语言语法规范，但标准\textbf{完全未明确指定其结果}的行为。含未定义行为的程序每次运行或跨平台运行的结果都可能不同，甚至崩溃（例如 C 语言中最小负整数除以 $-1$、数组越界、带符号整数溢出）。
+    \item \textbf{未指定行为（Unspecified Behavior）}：语言标准\textbf{列出多种合法结果供编译器自行选择}（且不要求在文档中说明）的行为。不同编译器或同一编译器的不同版本可能给出不同结果（例如 \code{int i = 1; f(i++, i++);} 的函数实参求值顺序）。
+    \item \textbf{实现定义行为（Implementation-Defined Behavior）}：属于未指定行为的一种，但标准要求\textbf{具体实现（编译器）必须在文档中明文说明自己所做的选择}。在同一环境下运行结果确定，但移植到其他平台可能改变（例如 C 语言中 \code{char} 默认是带符号还是无符号整数：IA-32 上为 \code{signed char}，RISC-V 上为 \code{unsigned char}）。
+  \end{itemize}
+
+  \item \textbf{计算机系统的四类用户及各自工作层次} \tbref{P.14--17}：
+  \begin{itemize}
+    \item \textbf{最终用户}：工作在最顶层的\textbf{应用程序层}；
+    \item \textbf{系统管理员}：工作在\textbf{操作系统层}（所见为操作系统虚拟机）；
+    \item \textbf{应用程序员}：工作在\textbf{语言处理系统层}（主要使用高级语言编程，所见为高级语言虚拟机；若用汇编编程则工作在汇编语言虚拟机层）；
+    \item \textbf{系统程序员}：工作在\textbf{指令集体系结构（ISA）层}（所见为机器语言机器），直接面向 ISA 开发操作系统、编译器、汇编器等系统软件。
+  \end{itemize}
+
+  \item \textbf{ABI 和 API 分别与哪类用户关系最密切} \tbref{P.13--16}：
+  \begin{itemize}
+    \item \textbf{API（应用程序接口）}与\textbf{应用程序员}关系最密切：API 定义了源代码与函数库/操作系统服务之间的高层接口（与硬件无关），应用程序员在编写高级语言源程序时直接依据 API 标准调用各类库函数与系统服务（如 \code{<stdio.h>} 中的 \code{printf()}）。
+    \item \textbf{ABI（应用程序二进制接口）}与\textbf{系统程序员}关系最密切：ABI 定义了特定 ISA 与特定操作系统上的机器级目标代码层接口规约（包括过程调用约定、系统调用约定、目标文件格式、寄存器使用规定、虚拟地址空间划分等），系统程序员在设计和实现编译器后端、汇编器、链接器、加载器、运行时库和操作系统内核时必须直接遵循并使用 ABI 标准。
+  \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+第 (5)(7) 问是期末高频送分题：
+\begin{itemize}
+  \item 未定义（完全不管、可崩） vs 未指定（多选一、不需写文档） vs 实现定义（多选一、\textbf{必须写进文档}，如 \code{char} 符号性）；
+  \item \textbf{API} $\leftrightarrow$ 源码级、硬件无关 $\leftrightarrow$ \textbf{应用程序员}；\textbf{ABI} $\leftrightarrow$ 二进制级、ISA+OS 绑定 $\leftrightarrow$ \textbf{系统程序员}。
+\end{itemize}
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 1.3 \hfill \tbref{P.18}}\label{ex:ch01-03}
+假定你的朋友不太懂计算机，请用简单通俗的语言向你的朋友介绍计算机系统是如何工作的。
+\end{exerciseitem}
+
+\begin{solution}
+可以用生活中人人熟悉的\textbf{“超级厨房按菜谱做菜”}来通俗讲解计算机系统的工作原理，再把每个角色对应回真实硬件与软件：
+
+\begin{enumerate}
+  \item \textbf{先翻译，再备菜（程序的编译与加载）}：我们想让计算机干一件事（比如算账或发消息），先用接近人类语言的高级语言写好“中文菜谱”（源程序），再请一位专业的“翻译官”（编译器/汇编器/链接器）把它翻成机器唯一能看懂的“\bin{0}/\bin{1} 密码菜谱”（可执行文件）存到“大仓库”（硬盘）里。当你双击图标或在终端敲回车启动程序时，大管家（操作系统）就会把这份密码菜谱和原始食材（数据）一起搬到离厨房最近的“高速货架”（主存/内存）上，每个货架格子都有编号（地址）。
+  \item \textbf{自动循环执行（存储程序原理）}：大管家告诉“主厨大脑”（CPU 里的控制器）：“从第 0 号格子开始做！”接下来你完全不用管，主厨就会自动进入一个高速循环：
+  \begin{itemize}
+    \item \textbf{取菜谱（取指令）}：按手里小本子（程序计数器 PC）记的格子号，去货架把这条步骤拿出来看；
+    \item \textbf{翻下一页（PC 增量）}：顺手把小本子上的格子号加 1，记住下一条步骤在哪；
+    \item \textbf{读步骤（指令译码）}：看懂这一步是要拿食材、切菜炒菜，还是装盘；
+    \item \textbf{下锅加工（取操作数并执行）}：从货架或手边极快的小备菜盘（通用寄存器）抓来食材，放进灶台（算术逻辑部件 ALU）里完成加减乘除或大小比较；
+    \item \textbf{装盘入库（送结果）}：把算好的中间结果先放回小盘子或货架，遇到要展示给你的画面或文字，就请大管家通过“传菜窗口”（设备控制器与输出设备）送到显示器屏幕上。
+  \end{itemize}
+  \item \textbf{极速重复创造“智能”}：单看每一步都简单得像小学算术，但现代 CPU 一秒钟能把上面这个循环跑上几十亿遍！正是靠软件把复杂任务拆成海量简单步骤、再由硬件以每秒几十亿次的节奏不知疲倦地自动执行，计算机才呈现出看视频、打游戏、运行人工智能的神奇能力。
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 1.4 \hfill \tbref{P.18}}\label{ex:ch01-04}
+你对计算机系统的哪些部分最熟悉，哪些部分最不熟悉？你最想进一步了解哪些部分的细节内容？
+\end{exerciseitem}
+
+\begin{solution}
+（本题为开放性自我反思题，下面提供一份契合计算机专业大二学生视角、并与本课程后续章节呼应的参考作答范例，实际作答时可结合自身编程与实验经历微调。）
+
+\begin{enumerate}
+  \item \textbf{最熟悉的部分}：位于计算机系统层次结构最上层的\textbf{应用程序层}（日常使用浏览器、文档、游戏等软件）、\textbf{操作系统用户界面层}（Windows/Linux 图形界面与基础命令行操作），以及\textbf{高级语言编程层的语法与基础算法}（使用 C/C++ 或 Python 编写数据结构与算法代码）。
+  \item \textbf{最不熟悉的部分}：处于软件与硬件交界处及之下的\textbf{核心底层机制}，特别是：高级语言代码经编译器翻译成机器级汇编代码后的精确形态（过程调用栈帧如何建立与销毁）、多个目标文件如何经过符号解析与重定位链接成可执行文件、CPU 内部硬件如何配合 Cache 和虚拟存储器完成一次访存、操作系统内核如何通过异常与中断实现多进程并发切换，以及程序调用 \code{printf}/\code{read} 时数据究竟如何穿过驱动和设备控制器到达外设。
+  \item \textbf{最想进一步了解的细节内容}：
+  \begin{itemize}
+    \item 整数补码、IEEE~754 浮点数在底层硬件中的精确表示与运算溢出规律（第 2 章），彻底搞清“平方变负”“浮点不满足结合律”等反直觉现象；
+    \item x86/x86-64 汇编、过程调用约定（System~V~ABI）以及数组越界引发缓冲区溢出攻击的原理与防范（第 3--4 章）；
+    \item ELF 目标文件结构与静态/动态链接机制（第 5 章）；
+    \item 高速缓存（Cache）的局部性优化与虚拟地址到物理地址的页表转换过程（第 6--7 章）；
+    \item 异常控制流、进程上下文切换、信号机制与完整 I/O 链路（第 8--9 章），从而真正建立贯通软硬件的“系统思维”。
+  \end{itemize}
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 1.5 \hfill \tbref{P.18}}\label{ex:ch01-05}
+图~1.1 所示的模型机（采用图~1.2 所示的指令格式）的指令系统中，除了有 \code{mov}（\code{op=0000}）、\code{add}（\code{op=0001}）、\code{load}（\code{op=1110}）和 \code{store}（\code{op=1111}）指令外，R 型指令还有 \code{sub}（\code{op=0010}）和 \code{mul}（\code{op=0011}）等指令，请仿照图~1.3 给出求解表达式“\code{z=(x-y)*y;}”所对应的指令序列（包括机器代码和对应的汇编指令）以及在主存中存放的内容，并仿照图~1.5 给出每条指令的执行过程以及所包含的微操作。
+\end{exerciseitem}
+
+\begin{solution}
+\textbf{第一步：确定指令顺序与主存布局（先避开两个隐藏大坑！）}
+
+回顾 8 位模型机 $M$ 的指令格式（见主教材表~\smartref{tab:ch01-model-isa}{1.1} \tbref{P.4}）：
+\begin{itemize}
+  \item \textbf{R 型}（\code{op[4] | rt[2] | rs[2]}）：$R[rt] \leftarrow R[rt]\;\text{op}\;R[rs]$（或 \instr{mov} 为 $R[rt] \leftarrow R[rs]$），本题新增 \instr{sub}（\code{op=0010}，减法）和 \instr{mul}（\code{op=0011}，乘法）；
+  \item \textbf{M 型}（\code{op[4] | addr[4]}）：\instr{load}（\code{op=1110}）固定读入 $R[0]$，\instr{store}（\code{op=1111}）固定写自 $R[0]$。
+\end{itemize}
+
+设计求解 \code{z = (x - y) * y;} 的指令序列时有两个极易出错的细节：
+\begin{enumerate}
+  \item \textbf{为什么先取 $y$ 存到 \code{r1}，再取 $x$ 放入 \code{r0}？} 因为减法不满足交换律，\code{sub r0, r1} 算的是 $R[0] - R[1]$！把 $x$ 放在 \code{r0}、$y$ 放在 \code{r1} 后，执行 \code{sub r0, r1} 直接得到 $R[0] = x - y$，而且 \code{r1} 里依然完好保留着 $y$，紧接着执行 \code{mul r0, r1} 就能直接算出 $R[0] = (x - y) \times y$ 并送回主存，总共只需最优的 \textbf{6 条指令}，省去重新读取 $y$ 的开销！
+  \item \textbf{数据存放地址不能沿用教材图~1.3 的 5、6、7 号单元！} 因为 6 条指令 $I_1 \sim I_6$ 已经占用了主存 $0 \sim 5$ 号单元，若把 $x$ 仍放在 5 号单元就会与指令 $I_6$ 冲突。因此将操作数 $x$、$y$ 和结果 $z$ 顺序安排在主存的 \textbf{6、7、8 号单元}（二进制地址分别为 \bin{0110}、\bin{0111}、\bin{1000}）。同时考虑到模型机为 8 位机，为了在运算过程中不发生 8 位溢出，不妨取初始值 $x = 15$（\bin{0000\,1111}）、$y = 6$（\bin{0000\,0110}），结果 $z$ 初值为 $0$（\bin{0000\,0000}），预期最终结果 $z = (15 - 6) \times 6 = 54$（\bin{0011\,0110}）。（注：由于原题未指定 $x, y$ 数值与具体存储单元，只要满足地址不与指令冲突且不溢出 8 位表示范围，其他合法赋值与地址分配同样正确。）
+\end{enumerate}
+
+\medskip
+\textbf{第二步：仿照教材图~1.3 给出主存初始内容、机器代码与汇编指令}
+
+\begin{center}
+\small
+\begin{tabular}{ccll}
+  \toprule
+  \textbf{主存地址} & \textbf{主存单元内容（机器代码）} & \textbf{内容说明（$I_i$ 表示第 $i$ 条指令）} & \textbf{对应的汇编指令} \\
+  \midrule
+  0 (\bin{0000}) & \bin{1110\,0111} & $I_1$: $R[0] \leftarrow M[7]$；\code{op=1110}（取数 $y$） & \code{load r0, 7\#} \\
+  1 (\bin{0001}) & \bin{0000\,0100} & $I_2$: $R[1] \leftarrow R[0]$；\code{op=0000}（传送，\code{rt=01, rs=00}） & \code{mov r1, r0} \\
+  2 (\bin{0010}) & \bin{1110\,0110} & $I_3$: $R[0] \leftarrow M[6]$；\code{op=1110}（取数 $x$） & \code{load r0, 6\#} \\
+  3 (\bin{0011}) & \bin{0010\,0001} & $I_4$: $R[0] \leftarrow R[0] - R[1]$；\code{op=0010}（减，\code{rt=00, rs=01}） & \code{sub r0, r1} \\
+  4 (\bin{0100}) & \bin{0011\,0001} & $I_5$: $R[0] \leftarrow R[0] \times R[1]$；\code{op=0011}（乘，\code{rt=00, rs=01}） & \code{mul r0, r1} \\
+  5 (\bin{0101}) & \bin{1111\,1000} & $I_6$: $M[8] \leftarrow R[0]$；\code{op=1111}（存数 $z$） & \code{store 8\#, r0} \\
+  \midrule
+  6 (\bin{0110}) & \bin{0000\,1111} & 操作数 $x$，十进制值为 $15$ & — \\
+  7 (\bin{0111}) & \bin{0000\,0110} & 操作数 $y$，十进制值为 $6$ & — \\
+  8 (\bin{1000}) & \bin{0000\,0000} & 结果 $z$，初始值为 $0$（执行后变为 $54$，即 \bin{0011\,0110}） & — \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\medskip
+\textbf{第三步：仿照教材图~1.5 给出每条指令的执行过程}
+
+程序启动前将首地址 \bin{0000} 装入 PC，随后 CPU 自动依次执行 $I_1 \to I_2 \to I_3 \to I_4 \to I_5 \to I_6$：
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+  \toprule
+  \textbf{执行阶段} & \textbf{$I_1$: \bin{1110\,0111}（\code{load r0, 7\#}）} & \textbf{$I_2$: \bin{0000\,0100}（\code{mov r1, r0}）} & \textbf{$I_3$: \bin{1110\,0110}（\code{load r0, 6\#}）} \\
+  \midrule
+  取指令 & $\text{IR} \leftarrow M[\bin{0000}]$ & $\text{IR} \leftarrow M[\bin{0001}]$ & $\text{IR} \leftarrow M[\bin{0010}]$ \\
+  指令译码 & \code{op=1110}，取数 & \code{op=0000}，传送 & \code{op=1110}，取数 \\
+  PC 增量 & $\text{PC} \leftarrow \bin{0000} + 1\;(\bin{0001})$ & $\text{PC} \leftarrow \bin{0001} + 1\;(\bin{0010})$ & $\text{PC} \leftarrow \bin{0010} + 1\;(\bin{0011})$ \\
+  取数并执行 & $\text{MDR} \leftarrow M[\bin{0111}]$ & $A \leftarrow R[0]$，\code{mov}（$F=A$） & $\text{MDR} \leftarrow M[\bin{0110}]$ \\
+  送结果 & $R[0] \leftarrow \text{MDR}$ & $R[1] \leftarrow F$ & $R[0] \leftarrow \text{MDR}$ \\
+  \midrule
+  \textbf{执行结果} & $R[0] = 6$ & $R[1] = 6$ & $R[0] = 15$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+  \toprule
+  \textbf{执行阶段} & \textbf{$I_4$: \bin{0010\,0001}（\code{sub r0, r1}）} & \textbf{$I_5$: \bin{0011\,0001}（\code{mul r0, r1}）} & \textbf{$I_6$: \bin{1111\,1000}（\code{store 8\#, r0}）} \\
+  \midrule
+  取指令 & $\text{IR} \leftarrow M[\bin{0011}]$ & $\text{IR} \leftarrow M[\bin{0100}]$ & $\text{IR} \leftarrow M[\bin{0101}]$ \\
+  指令译码 & \code{op=0010}，减 & \code{op=0011}，乘 & \code{op=1111}，存数 \\
+  PC 增量 & $\text{PC} \leftarrow \bin{0011} + 1\;(\bin{0100})$ & $\text{PC} \leftarrow \bin{0100} + 1\;(\bin{0101})$ & $\text{PC} \leftarrow \bin{0101} + 1\;(\bin{0110})$ \\
+  取数并执行 & $A \leftarrow R[0], B \leftarrow R[1]$，\code{sub} & $A \leftarrow R[0], B \leftarrow R[1]$，\code{mul} & $\text{MDR} \leftarrow R[0]$ \\
+  送结果 & $R[0] \leftarrow F$ & $R[0] \leftarrow F$ & $M[\bin{1000}] \leftarrow \text{MDR}$ \\
+  \midrule
+  \textbf{执行结果} & $R[0] = 15 - 6 = 9$ & $R[0] = 9 \times 6 = 54$ & $M[8] = 54$（\bin{0011\,0110}） \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\medskip
+\textbf{第四步：每条指令所包含的完整微操作序列} \tbref{P.5}
+
+每条指令的\textbf{取指令、译码与 PC 增量}微操作结构完全一致：
+\[
+  \text{MAR} \leftarrow \text{PC} \;;\quad \text{控制线} \leftarrow \text{Read} \;;\quad \text{IR} \leftarrow \text{MDR} \;;\quad \text{PC} \leftarrow \text{PC} + 1 \;;\quad \text{控制器对 } \text{IR}[\text{op}] \text{ 译码}
+\]
+随后，6 条指令各自的\textbf{取操作数、执行与送结果}微操作如下：
+\begin{itemize}
+  \item \textbf{$I_1$（\code{load r0, 7\#}）}：$\text{MAR} \leftarrow \text{IR}[\text{addr}]\;(\bin{0111})$；$\text{控制线} \leftarrow \text{Read}$；$R[0] \leftarrow \text{MDR}$。
+  \item \textbf{$I_2$（\code{mov r1, r0}）}：$A \leftarrow R[0]$；$\text{ALUop} \leftarrow \text{mov}$（使 $F = A$）；$R[1] \leftarrow F$。
+  \item \textbf{$I_3$（\code{load r0, 6\#}）}：$\text{MAR} \leftarrow \text{IR}[\text{addr}]\;(\bin{0110})$；$\text{控制线} \leftarrow \text{Read}$；$R[0] \leftarrow \text{MDR}$。
+  \item \textbf{$I_4$（\code{sub r0, r1}）}：$A \leftarrow R[0]$；$B \leftarrow R[1]$；$\text{ALUop} \leftarrow \text{sub}$（使 $F = A - B$，并更新标志寄存器）；$R[0] \leftarrow F$。
+  \item \textbf{$I_5$（\code{mul r0, r1}）}：$A \leftarrow R[0]$；$B \leftarrow R[1]$；$\text{ALUop} \leftarrow \text{mul}$（使 $F = A \times B$，并更新标志寄存器）；$R[0] \leftarrow F$。
+  \item \textbf{$I_6$（\code{store 8\#, r0}）}：$\text{MAR} \leftarrow \text{IR}[\text{addr}]\;(\bin{1000})$；$\text{MDR} \leftarrow R[0]$；$\text{控制线} \leftarrow \text{Write}$（主存将 MDR 内容写入 8 号单元）。
+\end{itemize}
+
+\begin{copytip}
+模型机大题 3 步防错清单：（1）先数清指令条数 $k$，数据必须从地址 $k$ 及以后开始放（本题 6 条指令占 $0 \sim 5$，数据放 $6, 7, 8$）；（2）R 型编码永远是 \code{op(4) | rt(2) | rs(2)}，且 $R[rt] \leftarrow R[rt]\;\text{op}\;R[rs]$；（3）四类微操作模板直接背教材 P.5：取指/取数都是 $\text{MAR}\to\text{Read}\to\text{MDR}$，存数是 $\text{MAR}, \text{MDR}\to\text{Write}$，运算是 $A, B \to \text{ALUop} \to F$。
+\end{copytip}
+\end{solution}

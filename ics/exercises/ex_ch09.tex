@@ -1,0 +1,1082 @@
+% ============================================================================
+% 第 9 章 课后习题全录与批判性精解（教材 P.418--423，共 17 题）
+% 注：纯片段文件，严禁包含 \chapter / \section，严禁在 tcolorbox 内使用 figure/table 浮动体
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% 习题 9.1
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.1 \hfill \tbref{P.418--419}}
+给出以下概念的解释说明。
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}XXXX@{}}
+I/O 硬件 & I/O 软件 & 用户空间 I/O 软件 & 内核空间 I/O 软件 \\
+系统调用处理程序 & 系统调用服务例程 & 设备驱动程序 & 中断服务程序 \\
+系统级 I/O 函数 & 虚拟文件系统 & 文件描述符 & 文件元数据 \\
+流缓冲区 & 索引节点 & 目录文件 & 目录项 \\
+系统打开文件表 & 打开文件描述符表 & 磁盘高速缓存 & I/O 控制方式 \\
+程序直接控制 I/O & 就绪状态 & 中断控制 I/O & 中断屏蔽字 \\
+多重中断 & 中断嵌套 & DMA 方式 & DMA 控制器 \\
+设备控制器 & I/O 端口 & 控制端口 & 数据端口 \\
+状态端口 & I/O 地址空间 & 独立编址方式 & 统一编址方式 \\
+存储器映射 I/O & I/O 指令 & 可编程中断控制器 & 中断请求寄存器 \\
+中断响应优先级 & 中断处理优先级 & &
+\end{tabularx}
+\end{center}
+\end{exerciseitem}
+
+\begin{solution}
+本大题涵盖第 9 章全部 42 个核心术语（官方参考答案未收录本题，下面按教材定义逐一精准解释，方便开卷考速查）：
+
+\begin{enumerate}[leftmargin=2.2em, itemsep=2pt]
+  \item \textbf{I/O 硬件}：实现外设与主机之间数据交换的物理部件总称，包括各类外设、连接电缆、设备控制器（I/O 接口）、DMA 控制器、中断控制器以及 I/O 总线和芯片组桥接器。
+  \item \textbf{I/O 软件}：组织和管理 I/O 操作的所有程序，按层次分为用户空间 I/O 软件、与设备无关的操作系统软件、设备驱动程序和中断服务程序四层。
+  \item \textbf{用户空间 I/O 软件}：运行在用户态的 I/O 相关软件，包括高级语言标准 I/O 库函数（如 \code{printf}、\code{fread}）以及操作系统提供的系统调用封装函数（如 \code{read}、\code{write}）。
+  \item \textbf{内核空间 I/O 软件}：运行在内核态的操作系统 I/O 软件，包含设备无关 I/O 软件层、设备驱动程序和中断服务程序三部分，负责屏蔽硬件复杂性并管理共享异步外设。
+  \item \textbf{系统调用处理程序}：操作系统中所有系统调用的统一入口内核程序（如 Linux 的 \code{system\_call} / \code{do\_int80\_syscall\_32}），负责保存用户现场、按系统调用号索引系统调用跳转表并分派到具体服务例程。
+  \item \textbf{系统调用服务例程}：内核中实现某一具体系统调用功能的函数（如 \code{sys\_read}、\code{sys\_write}、\code{sys\_open}），由系统调用处理程序根据调用号调出执行。
+  \item \textbf{设备驱动程序}：内核中与特定外设及其控制器密切相关的底层软件，通过特权 I/O 指令访问 I/O 端口（发控制命令、读状态、传数据）来直接控制外设工作。
+  \item \textbf{中断服务程序（ISR）}：CPU 响应外设硬件中断后自动转去执行的内核程序，负责保护现场、完成本次中断的数据传送或 DMA 结束后的唤醒/校验等后处理工作，并在结束后恢复现场返回断点。
+  \item \textbf{系统级 I/O 函数}：操作系统直接提供给用户程序的底层 I/O 系统调用封装函数（如 Unix/Linux 的 \code{open}、\code{read}、\code{write}、\code{close}、\code{lseek}、\code{stat}），以文件描述符标识文件，无用户态流缓冲。
+  \item \textbf{虚拟文件系统（VFS）}：Linux 内核在各种具体逻辑文件系统（如 Ext4、FAT、NTFS）之上构建的统一抽象层，通过超级块、目录项、索引节点等内存数据结构向上提供一致的文件操作接口。
+  \item \textbf{文件描述符（fd）}：内核为进程每个已打开文件分配的一个非负整数标识（\code{0} 为 \code{stdin}、\code{1} 为 \code{stdout}、\code{2} 为 \code{stderr}），是进程打开文件描述符表的下标索引。
+  \item \textbf{文件元数据（metadata）}：由内核维护的描述文件属性和结构的管理信息（而非文件内容本身），包括文件大小、类型、所有者、访问权限、时间戳及数据块物理寻址信息等，可用 \code{stat}/\code{fstat} 查看。
+  \item \textbf{流缓冲区}：C 标准 I/O 库在用户空间为每个 \code{FILE} 流分配的内存缓冲区（如 1024\,B 或 4096\,B），用于批量读写数据以大幅减少昂贵的系统调用次数。
+  \item \textbf{索引节点（inode）}：文件系统中用于唯一表示一个文件的数据结构，存放该文件的静态元数据及外存数据块的寻址信息（设备文件的 inode 则存放主/次设备号）。
+  \item \textbf{目录文件}：一种用于组织文件层次结构的特殊文件，其内容由若干目录项组成。
+  \item \textbf{目录项（dentry）}：目录文件中的基本记录条目，至少包含“文件名”和对应的“索引节点（inode）号”，用于路径解析。
+  \item \textbf{系统打开文件表}：内核中由所有进程共享的一张表，每个表项对应一次打开操作，记录当前读写偏移量、打开模式、引用计数（\code{refcnt}）以及指向 inode 表的指针。
+  \item \textbf{打开文件描述符表}：每个进程私有的一张表，以文件描述符 \code{fd} 为下标，每个有效表项存放一个指向系统打开文件表某表项的指针。
+  \item \textbf{磁盘高速缓存（Page Cache）}：操作系统在内核主存空间中开辟的缓存区，利用局部性原理暂存最近访问的外存文件块（多采用写回策略），既减少磁盘 I/O 次数又防止 I/O 期间页面被换出。
+  \item \textbf{I/O 控制方式}：主机（CPU、主存）与外设之间控制数据交换的工作模式，主要分为程序直接控制（轮询）、中断控制和 DMA 控制三种方式。
+  \item \textbf{程序直接控制 I/O（程序查询方式）}：完全由 CPU 执行查询程序循环检测设备状态端口，待设备就绪后由 CPU 逐字/字节传送数据的 I/O 方式，CPU 与外设串行工作、效率低。
+  \item \textbf{就绪状态（Ready）}：外设或设备控制器已准备好进行下一次数据交换的状态（输入时表示数据已存入数据缓冲寄存器等待 CPU 取走；输出时表示数据缓冲寄存器已空，可以接收 CPU 送来的下一个数据）。
+  \item \textbf{中断控制 I/O}：CPU 启动外设后即切去执行其他任务（当前进程阻塞），待外设准备好数据并向 CPU 发中断请求后，CPU 暂停现行程序转入 ISR 经寄存器完成单个字符/字的数据传送，实现 CPU 与外设并行工作。
+  \item \textbf{中断屏蔽字}：存放在中断控制器屏蔽字寄存器中的二进制位串，每一位对应一个中断源，用于动态设定哪些中断被屏蔽（教材约定 \code{0} 屏蔽）或开放（\code{1} 开放），从而灵活调整中断处理优先级。
+  \item \textbf{多重中断}：又称中断嵌套，指 CPU 正在执行某级中断服务程序的过程中，若出现处理优先级更高的未屏蔽中断请求，CPU 立即中止当前 ISR，转去处理更高优先级中断，完成后再返回原 ISR 继续执行。
+  \item \textbf{中断嵌套}：与“多重中断”同义，强调高优先级 ISR 嵌套在低优先级 ISR 内部执行，返回顺序严格遵循后进先出（LIFO）栈规则。
+  \item \textbf{DMA 方式（直接存储器存取）}：在高速块设备与主存之间开辟直接数据通路，由专门的 DMA 控制器接管总线成批传送数据（无需 CPU 逐字介入），仅在传送开始前初始化和整块结束后发一次中断通知 CPU。
+  \item \textbf{DMA 控制器}：专用于执行 DMA 传送的硬件控制模块，内部包含主存地址寄存器、传送字数计数器、控制/状态寄存器与总线请求控制逻辑，可在外设与主存间直接搬运成块数据。
+  \item \textbf{设备控制器（I/O 接口 / I/O 模块）}：位于 I/O 总线与外设电缆之间的硬件电路，负责地址译码、命令接收、状态汇报、数据缓冲、信号/电平转换与定时协调，起到“上传下达”的作用。
+  \item \textbf{I/O 端口}：设备控制器中可供 CPU 通过指令直接寻址访问的各类寄存器，分为数据端口、状态端口和控制端口。
+  \item \textbf{控制端口（命令寄存器）}：设备控制器中用于接收 CPU 写入的控制命令字（如启动读/写、开中断、复位等）的寄存器。
+  \item \textbf{数据端口（数据缓冲寄存器）}：设备控制器中用于暂存 CPU 与外设之间传输的数据、缓冲速度差异的寄存器。
+  \item \textbf{状态端口（状态寄存器）}：设备控制器中用于存放外设与控制器当前状态标志（如 Ready、Busy、错误标志等）供 CPU 读取查询的寄存器。
+  \item \textbf{I/O 地址空间}：系统中所有 I/O 端口编号共同组成的地址集合。
+  \item \textbf{独立编址方式}：为 I/O 端口单独编号、构成独立于主存地址空间的 I/O 地址空间，必须使用专门的 I/O 指令（如 x86 的 \instr{in}/\instr{out}）和专门的 I/O 读写总线控制信号进行访问。
+  \item \textbf{统一编址方式}：从主存地址空间中划出一段地址分配给 I/O 端口，与主存共享同一地址空间，无需专门 I/O 指令，直接用普通访存指令即可访问 I/O 端口。
+  \item \textbf{存储器映射 I/O（MMIO）}：即统一编址方式，将 I/O 端口映射到主存物理地址空间的特定区域中，通过访存指令（需配合 \code{volatile} 与禁止 Cache 缓存）进行读写。
+  \item \textbf{I/O 指令}：独立编址方式下处理器专门设置的用于访问 I/O 端口的特权指令（如 IA-32 的 \instr{in}、\instr{ins}、\instr{out}、\instr{outs}）。
+  \item \textbf{可编程中断控制器（PIC）}：集中管理多路外设中断请求的硬件芯片（现代 x86 为 IOAPIC/LAPIC），负责记录请求、屏蔽过滤、硬件判优、生成中断类型号并向 CPU 发出 \code{INTR} 信号。
+  \item \textbf{中断请求寄存器（IRR）}：中断控制器内部用于锁存各外设 IRQ 线上有效中断请求的寄存器，某位为 1 表示对应外设正在请求中断。
+  \item \textbf{中断响应优先级}：由硬件判优电路（或固定查询次序）决定的优先级，当多个未屏蔽中断同时到达时，决定 CPU 首先响应哪一个中断。
+  \item \textbf{中断处理优先级}：由各中断服务程序写入的中断屏蔽字动态决定的优先级，决定正在处理某级中断时哪些其他中断可以打断它（发生嵌套），也决定了各中断最终完成的先后次序。
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.2
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.2 \hfill \tbref{P.419}}
+简单回答下列问题。
+\begin{enumerate}[label=（\arabic*）]
+  \item I/O 子系统的层次结构是怎样的？
+  \item 系统调用封装函数对应的机器级代码结构是怎样的？
+  \item 为什么系统调用的开销很大？
+  \item C 标准 I/O 库函数是在用户态执行还是在内核态执行？
+  \item 与 I/O 操作相关的系统调用封装函数是在用户态执行还是在内核态执行？
+  \item 什么是程序直接控制 I/O 方式？说明其工作原理。
+  \item 什么是中断控制 I/O 方式？说明其工作原理。
+  \item 为什么在保护现场和恢复现场的过程中，CPU 必须关中断？
+  \item DMA 控制 I/O 方式能够提高成批数据交换效率的主要原因是什么？
+  \item DMA 控制器在什么情况下发出中断请求信号？
+  \item I/O 端口的编址方式有哪两种？各有何特点？
+  \item 为什么中断控制器把中断类型号放在 I/O 总线的数据线上而不是放在地址线上？
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+（官方参考答案未收录本题，下面逐问给出直击得分点的规范简答：）
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{I/O 子系统的层次结构}：从高到低（离用户程序由近及远、离硬件由远及近）分为四个软件层加最底层硬件：1）\textbf{用户空间 I/O 软件}（标准 I/O 库函数与系统调用封装函数）；2）\textbf{与设备无关的操作系统 I/O 软件}（系统调用入口、VFS、磁盘高速缓存、通用块层）；3）\textbf{设备驱动程序}；4）\textbf{中断服务程序}；最底层为 \textbf{I/O 硬件}（设备控制器/I/O 端口、总线与物理外设）。前一层在用户态，后三层在内核态。
+  \item \textbf{系统调用封装函数的机器级代码结构}：结构高度统一——前面是若干条\textbf{数据传送指令}（用于保存被调用者保存寄存器，并将系统调用号和各实参装入约定寄存器，如 IA-32 的 \reg{\%eax/\,\%ebx/\,\%ecx/\,\%edx}），紧接着是一条\textbf{陷阱（软中断）指令}（如 \instr{int \$0x80} 或 \instr{syscall}）用于陷入内核执行；内核返回后接返回值检错代码（检查是否返回负错误号并设置 \code{errno}）和返回指令 \instr{ret}。
+  \item \textbf{系统调用开销很大的原因}：1）陷阱指令需执行特权级检查与切换（查 IDTR/IDT、GDT、TR/TSS，将用户栈切换为内核栈并保存 \code{SS/ESP/EFLAGS/CS/EIP}）；2）进入内核入口后还需软件保存/恢复全部通用寄存器上下文；3）内核内部需经过 VFS、文件系统、缓存、块层、驱动等数十层函数调用，且在用户空间与内核空间之间复制数据；4）模式切换破坏流水线、Cache 与 TLB 局部性，且可能触发进程阻塞与上下文切换。
+  \item \textbf{C 标准 I/O 库函数}在\textbf{用户态}执行（它运行在用户空间，直到刷新或填充缓冲区时才调用底层系统调用封装函数陷入内核）。
+  \item \textbf{与 I/O 相关的系统调用封装函数}同样在\textbf{用户态}执行（只有当其内部的陷阱指令 \instr{int \$0x80} 被执行时，CPU 才从用户态切换进入内核态去执行内核中的系统调用处理程序与服务例程）。
+  \item \textbf{程序直接控制 I/O（程序查询）方式}：完全由 CPU 通过执行程序控制外设与主机间的数据交换。工作原理：CPU 先向控制端口发启动命令，随后反复循环读取状态端口并检测“就绪”位（忙等待）；一旦检测到外设就绪，CPU 通过数据端口读入或写出一个字节/字，修改主存地址和计数器，如此循环直至全部数据传完。特点是接口简单，但 CPU 与外设完全串行，效率极低。
+  \item \textbf{中断控制 I/O 方式}：由外设在准备好数据时主动发中断通知 CPU 进行数据交换的方式。工作原理：驱动程序启动外设后即阻塞当前进程并调用调度程序切换去执行其他进程，使 CPU 与外设\textbf{并行工作}；外设每准备好一个字节/字便向 CPU 发中断请求，CPU 在当前指令结束后响应中断，转入 ISR 经由 CPU 寄存器完成该数据的读写并再次启动外设，然后返回被中断程序继续执行；当全部数据传完时，ISR 唤醒原阻塞进程进入就绪队列。
+  \item \textbf{保护和恢复现场时必须关中断的原因}：保护现场（将多个通用寄存器和旧屏蔽字压栈）与恢复现场（出栈恢复）需要多条指令完成，属于不可分割的临界操作。如果在此期间不关中断，新到达的中断会打断尚未完成的保存或恢复过程，冲毁寄存器的原始状态或导致堆栈错乱，使系统无法正确返回原断点。
+  \item \textbf{DMA 提高成批数据交换效率的主要原因}：1）由专门的 DMA 控制器直接接管总线，在高速外设与主存之间建立\textbf{直接数据通路}，无需经过 CPU 寄存器中转，彻底省去了每传一个字节/字就中断一次 CPU（保护/恢复现场、执行数十条 ISR 指令）的巨大软件开销；2）CPU 只需在整块传送前初始化一次、整块传完后处理一次“DMA 结束”中断，绝大部分时间与 DMA 并行运行其他进程。
+  \item \textbf{DMA 控制器发出中断请求的时机}：当 DMA 控制器中的\textbf{传送字节/字计数器减为 0}（即预定的整块数据全部传送完毕），或在 DMA 传送过程中检测到不可恢复的传输错误时，DMA 控制器向 CPU 发出“DMA 结束”中断请求信号。
+  \item \textbf{I/O 端口的两种编址方式与特点}：
+    \begin{itemize}
+      \item \textbf{独立编址方式}：I/O 端口独立成空间，不占主存地址，端口译码简单、专用 I/O 指令（\instr{in}/\instr{out}）使程序结构清晰；缺点是需增加专用指令与专门的 \code{IOR}/\code{IOW} 总线控制信号，指令功能单一、编程灵活性较差。
+      \item \textbf{统一编址方式（MMIO）}：将 I/O 端口映射到主存地址空间中，无需专用 I/O 指令，可用全部访存及算术逻辑指令灵活操作端口，且能直接复用虚存页表保护机制；缺点是占用部分主存地址空间，且需注意用 \code{volatile} 禁止编译器优化并设置禁止 Cache 缓存。
+    \end{itemize}
+  \item \textbf{中断控制器将中断类型号放在数据线而非地址线上的原因}：
+    1）\textbf{信息语义不同}：中断控制器送出的中断类型号只是一个 8 位无符号编号（如 $0\sim 255$），并不是内存或端口地址；CPU 读取该编号后，再由 CPU 自己将其作为索引去查中断描述符表（IDT）才能得到 ISR 入口地址。
+    2）\textbf{总线方向与主从关系}：地址线通常由总线主设备（CPU）单向驱动以向从设备发送地址；中断控制器是从设备，无法反向驱动地址线向 CPU 传回信息，而数据线是双向的，天然用于从外设/控制器向 CPU 传送数据。
+\end{enumerate}
+
+\begin{copytip}
+（4）（5）两问全是\textbf{用户态}！（封装函数也在用户态，\instr{int \$0x80} 才入内核）。（12）记两句：类型号是编号不是地址 + 地址线单向（CPU 输出）、数据线双向！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.3
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.3 \hfill \tbref{P.419}}
+在 Linux 系统中，假设硬盘文件“\code{\textbackslash home\textbackslash test.txt}”的数据由 ASCII 码字符串“\code{\textbackslash home\textbackslash test}”组成，下列程序的输出结果是什么？程序执行后，该文件中的内容是什么？
+\begin{ccode}
+#include <stdio.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+int main() {
+    int fd1,fd2;
+    char data[11];
+
+    fd1=open("\home\test.txt", O_RDONLY, 0);
+    close(fd1);
+
+    fd2=open("\home\test.txt", O_RDONLY, 0);
+    read(fd2,data,10);
+    data[10]= '\0';
+    printf("fd2=%d,data=%s\n",fd2,data);
+    write(fd2, "\ngoodbye!\n",10);
+    exit(0);
+}
+\end{ccode}
+\end{exerciseitem}
+
+\begin{solution}
+（官方参考答案未收录本题；本题暗藏两个极易踩中的核心知识点，务必逐行拆解！）
+
+\textbf{先做一处原题印刷勘误说明}：Linux 系统的路径分隔符应为正斜杠 \code{/}（即 \code{"/home/test.txt"}），且 C 语言字符串字面量中的 \code{\textbackslash t} 会被转义为制表符、\code{\textbackslash h} 为非法转义。显然教材印刷时误将路径斜杠印成了反斜杠。下面按命题本意——成功打开该 10 字节文件（文件内容为 10 个 ASCII 字符 \code{\textbackslash home\textbackslash test}，或正斜杠写法 \code{/home/test}）——追踪每一步执行（另注：标准 C 调用 \code{exit(0)} 还需包含 \code{<stdlib.h>}）：
+
+\begin{enumerate}
+  \item \textbf{最小未用文件描述符分配规则（第 9--12 行）}：
+    进程启动时默认已打开 \code{fd=0}（\code{stdin}）、\code{fd=1}（\code{stdout}）和 \code{fd=2}（\code{stderr}）。
+    \begin{itemize}
+      \item 第 9 行：\code{fd1 = open(..., O\_RDONLY, 0);} 分配当前最小的未使用非负整数，因此 \code{fd1 = 3}。
+      \item 第 10 行：\code{close(fd1);} 关闭描述符 3，释放进程打开文件描述符表中的 3 号槽位。
+      \item 第 12 行：\code{fd2 = open(..., O\_RDONLY, 0);} 再次按“最小未用非负整数”原则分配，故 \textbf{\code{fd2 = 3}}！
+    \end{itemize}
+  \item \textbf{读取文件内容并输出（第 13--15 行）}：
+    \code{read(fd2, data, 10);} 从文件开头（偏移 0）顺序读入 10 个 ASCII 字节存入 \code{data[0..9]}，文件当前读写位置推进至 10；第 14 行 \code{data[10] = '\textbackslash 0';} 补上字符串结束符。因此第 15 行 \code{printf} 的输出结果为：
+    \begin{termcode}
+fd2=3,data=\home\test
+    \end{termcode}
+    （若按 Linux 合法路径理解为 \code{/home/test}，则输出 \code{fd2=3,data=/home/test}。）
+  \item \textbf{高频陷阱！只读打开的文件拒绝写入（第 16 行）}：
+    注意第 12 行打开 \code{fd2} 时指定的标志是 \textbf{\code{O\_RDONLY}（只读模式）}！因此第 16 行调用 \code{write(fd2, "\textbackslash ngoodbye!\textbackslash n", 10);} 时，内核设备无关 I/O 层检查系统打开文件表中的打开模式，发现没有写权限，直接拒绝写操作，\code{write()} 失败返回 \code{-1}（并置 \code{errno = EBADF}），\textbf{不会向磁盘文件写入任何字节}！
+\end{enumerate}
+
+\textbf{最终结论}：
+\begin{itemize}
+  \item 程序的输出结果为：\code{fd2=3,data=\textbackslash home\textbackslash test}（按原题字符串）。
+  \item 程序执行后，该文件中的内容\textbf{保持不变}，依然为原来的 10 字节字符串 \code{\textbackslash home\textbackslash test}（因为 \code{fd2} 是以 \code{O\_RDONLY} 只读方式打开的，\code{write} 调用失败！）。
+\end{itemize}
+
+\begin{copytip}
+两个考点：1）\code{open} 永远分配最小未用 fd，\code{fd1=3} $\to$ \code{close(3)} $\to$ \code{fd2=3}；2）\code{O\_RDONLY} 打开的文件调用 \code{write} 必失败（返回 \code{-1}），文件内容不变！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.4
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.4 \hfill \tbref{P.419--420}}
+以下是在 IA-32+Linux 系统中执行的用户程序 P 的汇编代码：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+# hello.s #
+# display a string "Hello, world."
+
+.section .rodata
+msg:
+.ascii "Hello, world.\n"
+
+.section .text
+.globl _start
+_start:
+
+movl $4, %eax             # 系统调用号为 4 (sys_write)
+movl $1, %ebx             # file descriptor (参数一): 文件描述符 (stdout)
+movl $msg, %ecx           # string address (参数二): 要显示的字符串
+movl $14, %edx            # string length (参数三): 字符串长度
+int $0x80                 # 调用内核功能
+
+movl $1, %eax             # 系统调用号为 1 (sys_exit)
+movl $0, %ebx             # 参数一: 退出代码
+int $0x80                 # 调用内核功能
+\end{asmcode}
+针对上述汇编代码，回答下列问题。
+\begin{enumerate}[label=（\arabic*）]
+  \item 程序的功能是什么？
+  \item 执行到哪些指令时会发生从用户态转到内核态执行的情况？
+  \item 该用户程序调用了哪些系统调用？
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{程序的功能}：在标准输出设备（文件描述符 \code{fd = 1}，对应标准输出终端显示器）上显示 14 字节字符串 \code{"Hello, world.\textbackslash n"}（即输出 \code{Hello, world.} 并换行），随后以退出码 \code{0} 正常终止当前进程。
+  \item \textbf{用户态转内核态的指令}：由本程序指令主动触发的模式切换发生在执行第 16 行和第 20 行的陷阱指令 \instr{int \$0x80} 时。（注：实际运行时若发生时钟/外设中断或缺页异常，也会被动转入内核态，但程序显式触发的指令为这两条 \instr{int \$0x80}。）
+  \item \textbf{调用的系统调用}：
+    \begin{itemize}
+      \item 第 16 行：调用 4 号系统调用 \code{write}（对应内核服务例程 \code{sys\_write}），参数为 \code{fd=1}、\code{buf=msg}、\code{count=14}；
+      \item 第 20 行：调用 1 号系统调用 \code{exit}（对应内核服务例程 \code{sys\_exit}），参数为退出码 \code{0}。
+    \end{itemize}
+\end{enumerate}
+
+\begin{erratanote}
+官方参考答案第（1）问写作“在标准输出设备（文件描述符为 \code{stdout}）上显示字符串 `Hello, world.'”。严格来说：\code{stdout} 是 C 标准 I/O 库中的 \code{FILE *} 流指针名称，标准输出的\textbf{文件描述符}是整数 \textbf{\code{1}}（\code{STDOUT\_FILENO}）；此外，字符串包含末尾换行符 \code{\textbackslash n}（共 14 字节），且程序随后通过 \code{sys\_exit(0)} 正常结束进程。
+\end{erratanote}
+
+\begin{copytip}
+IA-32 系统调用：\reg{\%eax} 放调用号（4=\code{write}，1=\code{exit}），\reg{\%ebx/\,\%ecx/\,\%edx} 放参数 1--3，\instr{int \$0x80} 切内核态！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.5
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.5 \hfill \tbref{P.420}}
+第 4 题中用户程序的功能可以用以下 C 语言代码来实现：
+\begin{ccode}
+int main() {
+
+    write(1, "Hello, world.\n", 14);
+    exit(0);
+}
+\end{ccode}
+针对上述 C 代码，回答下列问题或完成下列任务。
+\begin{enumerate}[label=（\arabic*）]
+  \item 执行 \code{write()} 函数时，传递给 \code{write()} 的实参在 \code{main} 栈帧中的存放情况怎样？要求画图说明。
+  \item 从执行 \code{write()} 函数开始到调出 write 系统调用服务例程 \code{sys\_write()} 执行的过程中，其函数调用关系是怎样的？要求画图说明。
+  \item 就程序设计的便捷性和灵活性以及程序执行性能等方面，与第 4 题中的实现方式进行比较。
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{\code{write()} 实参在 \code{main} 栈帧中的存放情况}：
+    在 IA-32 + Linux 下编译并反汇编 \code{main()}，在执行 \instr{call write} 之前，\code{main} 先执行 \instr{push \%ebp}、\instr{mov \%esp, \%ebp}、\instr{and \$0xfffffff0, \%esp}（16 字节栈对齐）与 \instr{sub \$0x10, \%esp} 分配参数传递区，随后按\textbf{自右向左}的顺序将三个实参依次写入栈顶区域：
+    \begin{itemize}
+      \item \code{8(\%esp)} 处存放第 3 个实参：字符串长度 \code{14}（\hex{0xe}）；
+      \item \code{4(\%esp)} 处存放第 2 个实参：指向只读数据段中字符串 \code{"Hello, world.\textbackslash n"} 首字节的指针（例如动态链接时为 \hex{0x8048510}，静态链接时为 \hex{0x80aa848}）；
+      \item \code{0(\%esp)} 处存放第 1 个实参：文件描述符 \code{1}（\hex{0x1}）。
+    \end{itemize}
+    实参在 \code{main} 栈帧中的内存布局如下图所示（高地址在上，低地址在下）：
+    \begin{center}
+    \begin{tikzpicture}[
+      cell/.style={draw=icsNavy, semithick, fill=white, minimum width=4.0cm, minimum height=0.62cm, font=\sffamily\footnotesize, align=center},
+      ptr/.style={font=\sffamily\bfseries\footnotesize\color{icsCrimson}}
+    ]
+      \node[cell, fill=icsCodeBg] (ebp) at (0, 2.48) {调用者（\code{\_\_libc\_start\_main}）的旧 \reg{\%ebp}};
+      \node[cell, fill=white, minimum height=0.55cm] (pad) at (0, 1.88) {\color{icsMuted}$\vdots$（16 字节对齐填充区）};
+      \node[cell, fill=icsNavyLight] (arg3) at (0, 1.24) {参数 3：\code{14}（\hex{0x0000000e}）};
+      \node[cell, fill=icsNavyLight] (arg2) at (0, 0.62) {参数 2：字符串首址（如 \hex{0x08048510}）};
+      \node[cell, fill=icsTealLight] (arg1) at (0, 0.0) {参数 1：\code{1}（文件描述符 \code{stdout}）};
+
+      \node[ptr, anchor=east] (lebp) at (-2.75, 2.48) {\reg{\%ebp}};
+      \draw[icsarrow, color=icsCrimson] (lebp.east) -- (ebp.west);
+      \node[ptr, anchor=east] (lesp) at (-2.75, 0.0) {\reg{\%esp}};
+      \draw[icsarrow, color=icsCrimson] (lesp.east) -- (arg1.west);
+
+      \node[font=\ttfamily\scriptsize\color{icsSlate}, anchor=west] at (2.15, 1.24) {R[esp]+8};
+      \node[font=\ttfamily\scriptsize\color{icsSlate}, anchor=west] at (2.15, 0.62) {R[esp]+4};
+      \node[font=\ttfamily\scriptsize\color{icsSlate}, anchor=west] at (2.15, 0.0) {R[esp]+0};
+
+      \draw[icsbrace] (3.55, 2.75) -- (3.55, -0.28) node[midway, right=6pt, font=\sffamily\bfseries\footnotesize\color{icsNavy}, align=center] {\code{main}\\栈帧};
+      \node[font=\sffamily\scriptsize\color{icsMuted}] at (0, 3.05) {高地址 $\uparrow$};
+      \node[font=\sffamily\scriptsize\color{icsMuted}] at (0, -0.58) {低地址 $\downarrow$（栈向低地址增长）};
+    \end{tikzpicture}
+    \end{center}
+
+  \item \textbf{从 \code{write()} 到 \code{sys\_write()} 的函数调用关系}：
+    \code{main()} 通过 \instr{call} 指令进入标准 C 库中的系统调用封装函数 \code{write()}（动态链接时经 \code{write@plt}，静态链接时直接调 \code{\_\_libc\_write}）；封装函数执行 \instr{push \%ebx} 后，用 3 条 \instr{mov} 指令将 \code{main} 栈帧中的三个实参依次装入 \reg{\%edx}（14）、\reg{\%ecx}（字符串首址）、\reg{\%ebx}（1），用 1 条 \instr{mov} 将系统调用号 \code{4} 装入 \reg{\%eax}，随后执行陷阱指令 \instr{int \$0x80}。硬件响应自陷切换至内核态并跳转到系统调用处理程序 \code{system\_call()}（\code{do\_int80\_syscall\_32}）；\code{system\_call()} 根据 \reg{\%eax}=4 查系统调用表，跳转到服务例程 \code{sys\_write()} 执行，完成后将返回值放在 \reg{\%eax} 中经 \instr{iret} 返回用户态。调用关系图如下：
+    \begin{center}
+    \resizebox{0.98\linewidth}{!}{%
+    \begin{tikzpicture}[
+      box/.style={draw=icsNavy, thick, rounded corners=3pt, fill=white, minimum width=2.85cm, minimum height=2.1cm, align=left, font=\ttfamily\scriptsize, inner sep=5pt},
+      lbl/.style={font=\sffamily\bfseries\scriptsize\color{icsNavy}, align=center}
+    ]
+      \fill[icsBlueLight!45, rounded corners=4pt] (-0.3, -1.65) rectangle (6.65, 1.75);
+      \fill[icsTealLight!55, rounded corners=4pt] (7.15, -1.65) rectangle (14.2, 1.75);
+      \draw[icsCrimson, very thick, dashed] (6.9, -1.75) -- (6.9, 1.9);
+
+      \node[font=\sffamily\bfseries\footnotesize\color{icsBlue}] at (3.15, 1.48) {用户空间、运行在用户态（Ring 3）};
+      \node[font=\sffamily\bfseries\footnotesize\color{icsTeal}] at (10.65, 1.48) {内核空间、运行在内核态（Ring 0）};
+
+      \node[box, draw=icsBlue] (b1) at (1.35, -0.05) {\textbf{main()}\{\\~~...\\~~\textcolor{icsBlue}{write(1,s,14);}\\~~exit(0);\\\}};
+      \node[box, draw=icsNavy] (b2) at (5.0, -0.05) {\textbf{write()}\{\\~~mov \$4,\%eax\\~~mov 参数->reg\\~~\textcolor{icsCrimson}{\textbf{int \$0x80}}\\~~ret\}};
+      \node[box, draw=icsTeal] (b3) at (8.85, -0.05) {\textbf{system\_call()}\{\\~~保存现场\\~~查表[\reg{\%eax}=4]\\~~\textcolor{icsTeal}{\textbf{call sys\_write}}\\~~iret\}};
+      \node[box, draw=icsTeal] (b4) at (12.55, -0.05) {\textbf{sys\_write()}\{\\~~查 fd=1\\~~vfs\_write()\\~~tty\_write()\\~~返回字节数\}};
+
+      \node[lbl] at (1.35, -1.38) {用户程序};
+      \node[lbl] at (5.0, -1.38) {\code{write} 封装函数};
+      \node[lbl, color=icsTeal] at (8.85, -1.38) {系统调用处理程序};
+      \node[lbl, color=icsTeal] at (12.55, -1.38) {系统调用服务例程};
+
+      \draw[icsarrow, color=icsBlue] ([yshift=2pt]b1.east) -- ([yshift=2pt]b2.west) node[midway, above, font=\sffamily\tiny] {\instr{call}};
+      \draw[icsarrow, color=icsCrimson, line width=1.1pt] ([yshift=2pt]b2.east) -- ([yshift=2pt]b3.west) node[midway, above, font=\sffamily\tiny\color{icsCrimson}] {\instr{int \$0x80}};
+      \draw[icstealarrow] ([yshift=2pt]b3.east) -- ([yshift=2pt]b4.west) node[midway, above, font=\sffamily\tiny] {调用号 4};
+    \end{tikzpicture}%
+    }
+    \end{center}
+
+  \item \textbf{与第 4 题实现方式的比较}：
+    \begin{itemize}
+      \item \textbf{程序设计的便捷性与灵活性}：本题（C 语言调 \code{write} 封装函数）\textbf{远优于}第 4 题（汇编直接发 \instr{int \$0x80}）。第 4 题用汇编编写，与具体指令集和寄存器强绑定，修改输出内容或参数就需重写指令；本题只需修改 C 函数实参即可灵活复用，可读性与可维护性好得多，且可在不同架构的类 Unix 系统上重新编译运行。
+      \item \textbf{程序执行性能（执行时间）}：第 4 题（汇编实现）\textbf{性能更好、执行时间更短}。因为第 4 题省去了 C 运行时库初始化（\code{\_start} $\to$ \code{\_\_libc\_start\_main} $\to$ \code{main}）、\code{write()} 函数调用传参压栈/出栈以及动态链接 PLT/GOT 跳转与检错等额外指令开销，直接 5 条指令就陷入内核完成输出。
+    \end{itemize}
+\end{enumerate}
+
+\begin{erratanote}
+核对官方 \code{习题参考答案9.pdf}（P.2--3）发现三处错误/遗漏：
+1）第（1）问栈帧图中标注“EBP 在 P 中的旧值”，属复制旧题残留表述（\code{main} 的调用者实为 C 运行时入口 \code{\_\_libc\_start\_main}）；
+2）第（2）问原题明确要求“\textbf{要求画图说明}”，但官方参考答案只贴了 \code{\_\_libc\_write} 的反汇编截图，\textbf{遗漏了函数调用关系图}（上面已完整补绘）；
+3）第（3）问官方答案连续三次将第 4 题误写成“\textbf{第 3 题}”（沿用了旧版教材题号，2024 版教材第 3 题实为 \code{open/read/write} 的 C 代码题！）。
+\end{erratanote}
+
+\begin{copytip}
+栈帧（高$\to$低）：旧 \reg{\%ebp} $\cdots$ 14（\code{+8}）、串首址（\code{+4}）、1（\code{+0}）；调用链：\code{main}$\to$\code{write} 封装$\xrightarrow{\text{int 0x80}}$\code{system\_call}$\to$\code{sys\_write}；性能：题 4 快，便捷性：题 5 好！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.6
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.6 \hfill \tbref{P.420--421}}
+第 4 题和第 5 题中用户程序的功能可以用以下 C 语言代码来实现：
+\begin{ccode}
+#include <stdio.h>
+int main() {
+    printf("Hello, world.\n");
+    exit(0);
+}
+\end{ccode}
+假定源程序文件名为 \code{hello.c}，可重定位目标文件名为 \code{hello.o}，可执行目标文件名为 \code{hello}，程序用 GCC 编译驱动程序处理，在 IA-32+Linux 系统中执行。回答下列问题或完成下列任务。
+\begin{enumerate}[label=（\arabic*）]
+  \item 为什么在 \code{hello.c} 的开头需要加“\code{\#include <stdio.h>}”？为什么 \code{hello.c} 中没有定义 \code{printf()} 函数，也没有它的原型声明，但 \code{main()} 函数引用它时没有发生错误？
+  \item 需要经过哪些步骤才能在机器上执行 \code{hello} 程序？要求详细说明各个环节的处理过程。
+  \item 为什么 \code{printf()} 函数中没有指定字符串的输出目的地，但执行 \code{hello} 程序后会在屏幕上显示字符串？
+  \item 字符串“\code{Hello, world.\textbackslash n}”在机器中对应的 0/1 序列（机器码）是什么？这个 0/1 序列存放在 \code{hello.o} 文件的哪个节中？这个 0/1 序列在可执行目标文件 \code{hello} 的哪个段中？
+  \item 若采用静态链接，则需要用到 \code{printf.o} 模块来解析 \code{hello.o} 中的外部引用符号 \code{printf}，\code{printf.o} 模块在哪个静态库中？静态链接后，\code{printf.o} 中的代码部分（\code{.text} 节）被映射到虚拟地址空间的哪个段中？若采用动态链接，则 \code{printf()} 函数的代码在虚拟地址空间中的何处？
+  \item 假定 \code{printf()} 函数最终调用的 write 系统调用封装函数 \code{write()} 对应的汇编代码如下：
+\begin{asmcode}
+804f8fa:  53                    push   %ebx
+804f8fb:  8b 54 24 10           mov    0x10(%esp),%edx
+804f8ff:  8b 4c 24 0c           mov    0xc(%esp),%ecx
+804f903:  8b 5c 24 08           mov    0x8(%esp),%ebx
+804f907:  b8 04 00 00 00        mov    $0x4,%eax
+804f90c:  cd 80                 int    $0x80
+804f90e:  5b                    pop    %ebx
+804f90f:  3d 01 f0 ff ff        cmp    $0xfffff001,%eax
+804f914:  0f 83 f6 1f 00 00     jae    8051910 <_syscall_error>
+804f91a:  c3                    ret
+\end{asmcode}
+  请给出以上每条汇编指令的注释，并说明该 Linux 系统中系统调用返回的最大错误号是多少？
+  \item 就程序设计的便捷性和灵活性以及程序执行性能等方面，分别与第 4 题和第 5 题中的实现方式进行比较，并分析说明哪个执行时间更短？
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{为什么加 \code{\#include <stdio.h>} 且引用 \code{printf} 不报错}：
+    因为 \code{hello.c} 调用了 C 标准 I/O 库函数 \code{printf()}，而 \code{printf()} 的函数原型声明位于头文件 \code{stdio.h} 中。预处理阶段预处理器将 \code{stdio.h} 的内容展开插入到 \code{hello.c} 中，使编译器在编译 \code{main()} 时获得 \code{printf} 的函数声明（参数和返回值类型），将符号 \code{printf} 标记为未定义外部符号记录在 \code{hello.o} 的符号表中；随后的链接阶段，链接器从标准 C 库（静态库 \code{libc.a} 或动态库 \code{libc.so}）中找到 \code{printf} 的定义完成符号解析与重定位，因此全程不会报错。
+
+  \item \textbf{生成并执行 \code{hello} 的完整步骤}：需依次经过\textbf{预处理 $\to$ 编译 $\to$ 汇编 $\to$ 链接 $\to$ 加载与运行}五个环节：
+    \begin{itemize}
+      \item \textbf{预处理（\code{cpp}）}：处理所有以 \code{\#} 开头的指令（展开 \code{\#include <stdio.h>}、宏替换、删注释），生成扩展后的源程序 \code{hello.i}；
+      \item \textbf{编译（\code{cc1}）}：对 \code{hello.i} 进行词法/语法/语义分析与优化，翻译为 IA-32 汇编语言程序 \code{hello.s}；
+      \item \textbf{汇编（\code{as}）}：将汇编代码 \code{hello.s} 翻译成机器语言指令，打包生成 ELF 格式的可重定位目标文件 \code{hello.o}；
+      \item \textbf{链接（\code{ld}）}：合并 \code{hello.o}、C 启动代码（\code{crt*.o}）及标准库中的目标模块（如 \code{printf.o}），完成符号解析与地址重定位，生成可执行目标文件 \code{hello}；
+      \item \textbf{加载与运行}：在 shell 中输入 \code{./hello} 后，shell 调用 \code{fork()} 创建子进程，子进程调用 \code{execve()} 启动加载器将 \code{hello} 映射到进程虚拟地址空间（动态链接时同时映射动态加载器与共享库），最后跳转到 \code{\_start} $\to$ \code{\_\_libc\_start\_main} $\to$ \code{main()} 开始执行。
+    \end{itemize}
+
+  \item \textbf{为何不指定目的地也会显示在屏幕上}：
+    因为 C 标准库函数 \code{printf()} 内部固定向标准输出流 \code{stdout} 输出数据，而进程创建时操作系统已自动打开标准输出文件（文件描述符 \code{fd = 1}）并将其默认关联到当前终端显示器设备（\code{/dev/tty}），因此无需显式指定目的地即可在屏幕上显示。
+
+  \item \textbf{字符串 \code{"Hello, world.\textbackslash n"} 的 0/1 序列及存放位置}：
+    该字符串由 14 个 ASCII 字符组成；在 C 语言中，字符串字面量末尾还会自动追加 1 个字节的空字符结束标志 \code{'\textbackslash 0'}（\hex{0x00}），故在内存中实际占 \textbf{15 字节}。逐字节精确编码（程序验算无误）如下：
+    \begin{center}
+    \scriptsize
+    \setlength{\tabcolsep}{3pt}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}c c c c | c c c c | c c c c@{}}
+    \toprule
+    \textbf{字符} & \textbf{十进制} & \textbf{十六进制} & \textbf{二进制（8位）} & \textbf{字符} & \textbf{十进制} & \textbf{十六进制} & \textbf{二进制（8位）} & \textbf{字符} & \textbf{十进制} & \textbf{十六进制} & \textbf{二进制（8位）} \\
+    \midrule
+    \code{'H'} & 72 & \hex{48H} & \bin{0100\,1000} & \code{','} & 44 & \hex{2CH} & \bin{0010\,1100} & \code{'l'} & 108 & \hex{6CH} & \bin{0110\,1100} \\
+    \code{'e'} & 101 & \hex{65H} & \bin{0110\,0101} & \code{' '} & 32 & \hex{20H} & \bin{0010\,0000} & \code{'d'} & 100 & \hex{64H} & \bin{0110\,0100} \\
+    \code{'l'} & 108 & \hex{6CH} & \bin{0110\,1100} & \code{'w'} & 119 & \hex{77H} & \bin{0111\,0111} & \code{'.'} & 46 & \hex{2EH} & \bin{0010\,1110} \\
+    \code{'l'} & 108 & \hex{6CH} & \bin{0110\,1100} & \code{'o'} & 111 & \hex{6FH} & \bin{0110\,1111} & \code{'\textbackslash n'} & 10 & \hex{0AH} & \bin{0000\,1010} \\
+    \code{'o'} & 111 & \hex{6FH} & \bin{0110\,1111} & \code{'r'} & 114 & \hex{72H} & \bin{0111\,0010} & \code{'\textbackslash 0'} & 0 & \hex{00H} & \bin{0000\,0000} \\
+    \bottomrule
+    \end{tabular}%
+    }
+    \end{center}
+    完整 14 字节内容（含末尾 \code{'\textbackslash 0'} 共 15 字节）的十六进制序列为：\hex{48 65 6C 6C 6F 2C 20} \hex{77 6F 72 6C 64 2E 0A (00)}。
+    \begin{itemize}
+      \item 在可重定位目标文件 \code{hello.o} 中，它存放在\textbf{只读数据节（\code{.rodata} 节）}中；
+      \item 在可执行目标文件 \code{hello} 中，它位于\textbf{只读代码段（read-only code segment}，即权限为 \code{R E} 的可加载段）中。
+    \end{itemize}
+
+  \item \textbf{静态链接 vs 动态链接下 \code{printf} 的位置}：
+    \begin{itemize}
+      \item 静态链接时：\code{printf.o} 位于标准 C 静态库 \textbf{\code{libc.a}} 中；链接后，\code{printf.o} 的 \code{.text} 节被合并映射到进程虚拟地址空间的\textbf{只读代码段（read-only code segment）}中。
+      \item 动态链接时：\code{printf()} 位于共享库 \code{libc.so} 中，程序加载运行时被映射到进程虚拟地址空间的\textbf{共享库映射区（memory-mapped region for shared libraries）}中。
+    \end{itemize}
+
+  \item \textbf{\code{write()} 封装函数汇编注释与最大错误号分析}：
+    当调用者调用 \code{write(fd, buf, count)} 时，实参自右向左压栈，\instr{call} 压入 4 字节返回地址，入口第 1 条指令 \instr{push \%ebx} 又压入 4 字节旧 \reg{\%ebx}。此时栈中从 \reg{\%esp} 向高地址依次为：\code{0(\%esp)}=旧 \reg{\%ebx}，\code{4(\%esp)}=返回地址，\code{8(\%esp)}=参数 1（\code{fd=1}），\code{0xc(\%esp)}=参数 2（缓冲区首址 \code{buf}），\code{0x10(\%esp)}=参数 3（字节数 \code{count=14}），如下图所示：
+    \begin{center}
+    \begin{tikzpicture}[
+      cell/.style={draw=icsNavy, semithick, fill=white, minimum width=4.1cm, minimum height=0.52cm, font=\sffamily\footnotesize, align=center},
+      ptr/.style={font=\sffamily\bfseries\footnotesize\color{icsCrimson}}
+    ]
+      \node[cell, fill=icsNavyLight] (c4) at (0, 2.08) {参数 3：字节数 \code{14}（\code{count}）};
+      \node[cell, fill=icsNavyLight] (c3) at (0, 1.56) {参数 2：字符串缓冲首址（\code{buf}）};
+      \node[cell, fill=icsNavyLight] (c2) at (0, 1.04) {参数 1：文件描述符 \code{1}（\code{fd}）};
+      \node[cell, fill=icsAmberLight] (c1) at (0, 0.52) {返回地址（\instr{call} 自动压栈）};
+      \node[cell, fill=icsTealLight] (c0) at (0, 0.0) {旧 \reg{\%ebx}（\instr{push \%ebx} 压栈）};
+
+      \node[ptr, anchor=east] (lesp) at (-2.75, 0.0) {\reg{\%esp}};
+      \draw[icsarrow, color=icsCrimson] (lesp.east) -- (c0.west);
+
+      \node[font=\ttfamily\scriptsize\color{icsSlate}, anchor=west] at (2.2, 2.08) {+0x10(\%esp)};
+      \node[font=\ttfamily\scriptsize\color{icsSlate}, anchor=west] at (2.2, 1.56) {+0xc(\%esp)};
+      \node[font=\ttfamily\scriptsize\color{icsSlate}, anchor=west] at (2.2, 1.04) {+0x8(\%esp)};
+      \node[font=\ttfamily\scriptsize\color{icsSlate}, anchor=west] at (2.2, 0.52) {+0x4(\%esp)};
+      \node[font=\ttfamily\scriptsize\color{icsSlate}, anchor=west] at (2.2, 0.0) {+0x0(\%esp)};
+    \end{tikzpicture}
+    \end{center}
+    逐行汇编指令注释如下：
+    \begin{asmcode}
+804f8fa: 53                push %ebx                 # 保存被调用者保存寄存器 %ebx
+804f8fb: 8b 54 24 10       mov  0x10(%esp),%edx      # 参数3(字符串长度14)送 %edx
+804f8ff: 8b 4c 24 0c       mov  0xc(%esp),%ecx       # 参数2(输出缓冲首址)送 %ecx
+804f903: 8b 5c 24 08       mov  0x8(%esp),%ebx       # 参数1(文件描述符fd=1)送 %ebx
+804f907: b8 04 00 00 00    mov  $0x4,%eax            # 系统调用号 4 (SYS_write)送 %eax
+804f90c: cd 80             int  $0x80                # 触发 0x80 号软中断，陷入内核
+804f90e: 5b                pop  %ebx                 # 返回用户态后恢复 %ebx 旧值
+804f90f: 3d 01 f0 ff ff    cmp  $0xfffff001,%eax     # 比较系统调用返回值 %eax 与 0xfffff001
+804f914: 0f 83 f6 1f 00 00 jae  8051910 <_syscall_error> # 无符号 %eax >= 0xfffff001 则转出错处理
+804f91a: c3                ret                       # 正常返回调用者，%eax 为写入字节数
+    \end{asmcode}
+    \textbf{最大错误号计算}：指令 \instr{jae} 执行\textbf{无符号}大于等于比较。当内核返回值满足无符号 \reg{\%eax} $\ge \hex{0xfffff001}$ 时判定为出错，即返回值落在 $[\hex{0xfffff001},\,\hex{0xffffffff}]$ 区间内。按 32 位补码解释：\hex{0xffffffff} $= -1$，\hex{0xfffff001} $= -(2^{32} - \hex{0xfffff001}) = -\hex{0x0fff} = -4095$。Linux 内核出错时返回 \code{-errno}，取负后错误号范围为 $1 \sim 4095$，因此\textbf{最大错误号为 4095}！
+
+  \item \textbf{与第 4 题、第 5 题的综合比较}：
+    \begin{itemize}
+      \item \textbf{便捷性、灵活性与可移植性}：\textbf{第 6 题（\code{printf}）$>$ 第 5 题（\code{write}）$>$ 第 4 题（汇编）}。第 4 题强依赖 IA-32 与 Linux 寄存器调用号；第 5 题仅能在支持 POSIX \code{write} 的类 Unix 系统运行且不支持格式化输出；第 6 题调用标准 C 库函数，支持丰富的格式化控制（\code{\%d}、\code{\%f} 等），只要目标平台提供标准 C 编译环境（Linux/Windows/macOS 均可）就能无缝编译运行，便捷性与可移植性最好。
+      \item \textbf{单次执行性能（执行时间）}：\textbf{第 4 题最短 $<$ 第 5 题 $<$ 第 6 题最长}。对于本例仅打印一次短字符串的场景，第 4 题零函数调用开销直接陷入内核，时间最短；第 5 题增加了 C 启动代码与 \code{write()} 调用开销；第 6 题还要经过 \code{printf()} 的格式串解析、用户态流缓冲区管理，最终仍要调用 \code{write()}，因此单次调用路径最长、耗时最多。（补充：若程序在循环中频繁输出成千上万个零散字符，第 6 题凭借用户态缓冲合并系统调用，反而会远快于逐次调用 \code{write()}！）
+    \end{itemize}
+\end{enumerate}
+
+\begin{erratanote}
+核对官方 \code{习题参考答案9.pdf}（P.3--5）发现四处疏漏与笔误：
+1）题干代码漏抄了教材第 4 行的 \code{exit(0);}；
+2）第（4）问只写了前两个字节 \code{"0100 1000 0110 0101 ....."} 即省略，未给出完整 14 字节二进制序列，也未说明 C 字符串末尾隐含的 \code{'\textbackslash 0'}（\bin{0000\,0000}）；
+3）第（6）问地址 \hex{804f90e} 处的机器码被官方答案误印为 \textbf{\hex{5d}}（\hex{5d} 是 \instr{pop \%ebp}，而教材原题与 IA-32 编码中 \instr{pop \%ebx} 确为 \textbf{\hex{5b}}！），同时标号名被多印了空格和下划线 \code{<\_\_syscall \_error>}；
+4）第（7）问出现“可移植性性都不如”的叠字笔误。以上均已修正补全。
+\end{erratanote}
+
+\begin{copytip}
+\code{.rodata} 节 $\to$ 只读代码段；静态库 \code{libc.a}（只读代码段）vs 动态库 \code{libc.so}（共享库映射区）；\code{cmp \$0xfffff001, \%eax} + \instr{jae} $\implies$ 错号 $1\sim 4095$，最大 4095！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.7
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.7 \hfill \tbref{P.421}}
+若前端总线的工作频率为 1333\,MHz（实际时钟频率为 333\,MHz），总线宽度为 64 位，则总线带宽为多少？若存储器总线为三通道总线，总线宽度为 64 位，内存条的型号为 DDR3-1333，则整个存储器总线的总带宽为多少？若内存条型号改为 DDR3-1066，则存储器总线的总带宽又是多少？
+\end{exerciseitem}
+
+\begin{solution}
+（官方参考答案未收录本题；按总线带宽通用公式 $B = W \times f_{\text{工作}}$，其中 64 位宽度 $W = 64/8 = 8\,\text{B}$，国际单位制 $1\,\text{G}=10^9,\,1\,\text{M}=10^6$。）
+
+\begin{enumerate}
+  \item \textbf{前端总线（FSB）带宽}：
+    FSB 采用 Quad-Pumped 技术，每个时钟周期传 4 次数据，工作频率即每秒传输次数 $f_{\text{工作}} = 1333\,\text{MT/s}$（标称精确值为 $333.\overline{3}\times 4 = \frac{4000}{3}\,\text{MT/s}$）。故总线带宽为：
+    \[
+      B_{\text{FSB}} = 8\,\text{B} \times 1333\,\text{MT/s} = 10664\,\text{MB/s} \approx \mathbf{10.66\,\text{GB/s}}
+      \quad\text{（按精确标称 }\tfrac{4000}{3}\,\text{MT/s 算为 } 10.67\,\text{GB/s）}
+    \]
+  \item \textbf{三通道 DDR3-1333 存储器总线总带宽}：
+    DDR3-1333 的等效工作频率为 $1333.\overline{3}\,\text{MT/s}$，单通道 64 位带宽 $= 8\,\text{B} \times 1333.\overline{3}\,\text{MT/s} \approx 10.67\,\text{GB/s}$。三通道并行总带宽为：
+    \[
+      B_{\text{DDR3-1333}} = 3 \times 8\,\text{B} \times \frac{4000}{3}\,\text{MT/s} = \mathbf{32\,\text{GB/s}}
+      \quad\text{（直接用 }1333\text{ 计算为 }31.992\,\text{GB/s}\approx 32\,\text{GB/s）}
+    \]
+  \item \textbf{三通道 DDR3-1066 存储器总线总带宽}：
+    DDR3-1066 的等效工作频率为 $1066.\overline{6}\,\text{MT/s} = \frac{3200}{3}\,\text{MT/s}$，单通道 64 位带宽 $= 8\,\text{B} \times 1066\,\text{MT/s} = 8.528\,\text{GB/s} \approx 8.53\,\text{GB/s}$（课件约记为 $8.5\,\text{GB/s}$）。三通道总带宽为：
+    \[
+      B_{\text{DDR3-1066}} = 3 \times 8\,\text{B} \times \frac{3200}{3}\,\text{MT/s} = \mathbf{25.6\,\text{GB/s}}
+      \quad\text{（直接用 }1066\text{ 计算为 }25.584\,\text{GB/s}\approx 25.6\,\text{GB/s）}
+    \]
+\end{enumerate}
+
+\begin{copytip}
+64 位 $=8\,\text{B}$；FSB-1333：$1333\times 8 \approx 10.67\,\text{GB/s}$；三通道 DDR3-1333 $= 32\,\text{GB/s}$；三通道 DDR3-1066 $= 25.6\,\text{GB/s}$！（注：2026 课件 P.81 曾将 $1333\times 8$ 误写为 $10.5\,\text{GB/s}$，以 P.82 的 $10.66\,\text{GB/s}$ 和 $32\,\text{GB/s}$ 为准。）
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.8
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.8 \hfill \tbref{P.421}}
+总线的速度通常指每秒钟传输多少次，例如，QPI 总线的速度单位为 GT/s，表示每秒钟传输多少个 10 亿（$1\,\text{G}=10^9$）次。若 QPI 总线的时钟频率为 2.4\,GHz，则其速度为多少？总带宽是多少 GB/s？QPI 总线的速度也称为 QPI 频率，QPI 频率为 6.4\,GT/s 时的总带宽是多少？
+\end{exerciseitem}
+
+\begin{solution}
+（官方参考答案未收录本题；对照教材 9.4.2 节与课件 P.81、P.84 的 QPI 参数：）
+
+QPI 总线采用双沿触发（每个时钟周期传输 \textbf{2 次}）；每次单向传输 20 位，其中 \textbf{16 位（2\,B）}为有效数据（4 位校验）；且收发双方各自独立连线、同时双向传输（\textbf{$\times 2$}）。因此总带宽公式为：
+\[
+  B_{\text{QPI}} = f_{\text{QPI}}(\text{GT/s}) \times 2\,\text{B} \times 2\text{（双向）} = 4 \times f_{\text{QPI}}\;\text{GB/s}
+\]
+\begin{enumerate}
+  \item \textbf{时钟频率为 2.4\,GHz 时}：
+    \begin{itemize}
+      \item QPI 速度（频率）：$f_{\text{QPI}} = 2.4\,\text{GHz} \times 2 = \mathbf{4.8\,\text{GT/s}}$；
+      \item 总带宽：$B = 4.8\,\text{GT/s} \times 2\,\text{B} \times 2 = \mathbf{19.2\,\text{GB/s}}$。
+    \end{itemize}
+  \item \textbf{QPI 频率为 6.4\,GT/s 时}：
+    \begin{itemize}
+      \item 总带宽：$B = 6.4\,\text{GT/s} \times 2\,\text{B} \times 2 = \mathbf{25.6\,\text{GB/s}}$。
+    \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+QPI 速算：速度 $= 2 \times f_{\text{时钟}}$（GT/s）；双向总带宽 $= \text{GT/s} \times 2\,\text{B} \times 2 = 4 \times \text{GT/s}$\,（GB/s）！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.9
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.9 \hfill \tbref{P.421}}
+PCI-e 总线采用串行传输方式，PCI-e $\times\,n$ 表示具有 $n$ 个通路的 PCI-e 链路。PCI-e 1.0 规范支持通路中每个方向的发送或接收速率为 2.5\,Gb/s，则 PCI-e $\times\,8$ 和 PCI-e $\times\,32$ 的总带宽分别为多少？
+\end{exerciseitem}
+
+\begin{solution}
+（官方参考答案未收录本题；对照教材 9.4.2 节与课件 P.83：）
+
+PCI-e 1.0 采用 \textbf{8b/10b 编码}（每传送 1 字节即 8 位有效数据，需在线上传输 10 位信号），且每条通路（lane）支持发送和接收同时进行（全双工 $\times 2$）。因此每条通路的双向有效带宽为：
+\[
+  B_{\text{1 lane}} = \frac{2.5\,\text{Gb/s} \times 2\text{（双向）}}{10\,\text{b/B}} = 0.5\,\text{GB/s}
+\]
+故 PCI-e 1.0 $\times\,n$ 的双向总带宽为 $0.5n\,\text{GB/s}$：
+\begin{itemize}
+  \item \textbf{PCI-e $\times\,8$ 总带宽}：$0.5\,\text{GB/s} \times 8 = \mathbf{4\,\text{GB/s}}$（单向 $2\,\text{GB/s}$）；
+  \item \textbf{PCI-e $\times\,32$ 总带宽}：$0.5\,\text{GB/s} \times 32 = \mathbf{16\,\text{GB/s}}$（单向 $8\,\text{GB/s}$）。
+\end{itemize}
+
+\begin{copytip}
+PCI-e 1.0 速算：8b/10b 除以 10，双向乘 2 $\implies$ 单通路 $0.5\,\text{GB/s}$，$\times n$ 总带宽 $= 0.5n\,\text{GB/s}$！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.10
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.10 \hfill \tbref{P.421}}
+假定采用独立编址方式对 I/O 端口进行编号，那么，必须为处理器设计哪些指令来专门用于进行 I/O 端口的访问？连接处理器的总线必须提供哪些控制信号来表明访问的是 I/O 空间？
+\end{exerciseitem}
+
+\begin{solution}
+（官方参考答案未收录本题：）
+\begin{enumerate}
+  \item \textbf{专门的处理器指令}：因为独立编址下 I/O 端口编号与主存地址编号相互独立（可能重号），无法用普通访存指令区分，所以必须设计专门的\textbf{输入/输出（I/O）特权指令}，包括\textbf{I/O 读（输入）指令}（如 IA-32 的 \instr{in}、\instr{ins}，从指定 I/O 端口读入数据到通用寄存器）和\textbf{I/O 写（输出）指令}（如 IA-32 的 \instr{out}、\instr{outs}，将通用寄存器数据输出到指定 I/O 端口）。
+  \item \textbf{总线控制信号}：连接处理器的系统总线必须提供专门的 \textbf{I/O 读（\code{IOR}）} 和 \textbf{I/O 写（\code{IOW}）} 控制信号（或提供\textbf{存储器/I/O 空间区分信号 \code{M/$\overline{\text{IO}}$}} 配合读写信号 \code{RD}/\code{WR}），以便与访存指令发出的存储器读（\code{MEMR}）和存储器写（\code{MEMW}）信号严格区分，向设备控制器明确指明当前访问的是 I/O 地址空间。
+\end{enumerate}
+
+\begin{copytip}
+独立编址两标配：专用指令 \instr{in}/\instr{out}（及 \instr{ins}/\instr{outs}）+ 总线控制信号 \code{I/O 读 (IOR)} 与 \code{I/O 写 (IOW)}！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.11
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.11 \hfill \tbref{P.421--422}}
+假设某台计算机带有 20 个终端同时工作，在运行用户程序的同时能接收来自任意一个终端输入的字符信息，并将字符回送显示（或打印）。每一个终端的键盘输入部分都有一个数据缓冲寄存器 $\mathrm{RDBR}_i$（$i=1\sim 20$），当在键盘上按下某一个键时，相应的字符代码即进入 $\mathrm{RDBR}_i$，并使它的“完成”状态标志 $\mathrm{Done}_i$（$i=1\sim 20$）置 1，要等 CPU 把该字符代码取走后，$\mathrm{Done}_i$ 标志才被自动清 0。每个终端显示（或打印）输出部分都有一个数据缓冲寄存器 $\mathrm{TDBR}_i$（$i=1\sim 20$），并有一个 $\mathrm{Ready}_i$（$i=1\sim 20$）状态标志，该状态标志为 1 时，表示相应的 $\mathrm{TDBR}_i$ 是空着的，准备接收新的输出字符代码，当 $\mathrm{TDBR}_i$ 接收了一个字符代码后，$\mathrm{Ready}_i$ 标志被自动清 0，并将字符代码送到终端显示（或打印），为了接收终端的输入信息，CPU 为每个终端设计了一个指针 $\mathrm{PTR}_i$（$i=1\sim 20$），用于指向为该终端保留的主存输入缓冲区。CPU 采用下列两种方案输入键盘代码，同时回送显示（或打印）。
+\begin{enumerate}[label=（\arabic*）]
+  \item 每隔一段固定时间 $T$ 转入一个状态检查程序 \code{DEVCHC}，按顺序检查全部终端是否有任何键盘信息要输入，如果有，则按顺序完成输入。
+  \item 允许任何有键盘信息输入的终端向处理器发出中断请求。全部终端采用共同的向量地址，利用它，处理器在响应中断后转入一个中断服务程序 \code{DEVINT}，由 \code{DEVINT} 查询各终端状态标志，并为最先遇到的请求中断的终端服务，然后转向用户程序。
+\end{enumerate}
+要求画出 \code{DEVCHC} 和 \code{DEVINT} 两个程序的流程图。
+\end{exerciseitem}
+
+\begin{solution}
+（官方参考答案未收录本题；注意审清两项硬件自动机制与两程序的本质差异：）
+\begin{itemize}
+  \item \textbf{硬件自动复位}：CPU 一旦读走 $(\mathrm{RDBR}_i)$，硬件自动清零 $\mathrm{Done}_i$；CPU 一旦写入 $\mathrm{TDBR}_i$，硬件自动清零 $\mathrm{Ready}_i$ 并启动显示，故软件流程中无需手动给 $\mathrm{Done}_i$、$\mathrm{Ready}_i$ 赋 0！
+  \item \textbf{单终端处理动作}：当检测到 $\mathrm{Done}_i=1$ 时：1）读取字符存入主存缓冲区 $(\mathrm{RDBR}_i) \to (\mathrm{PTR}_i)$（并自动清 $\mathrm{Done}_i$）；2）检查并等待输出就绪 $\mathrm{Ready}_i=1$；3）将刚存入的字符回送显示 $((\mathrm{PTR}_i)) \to \mathrm{TDBR}_i$（自动清 $\mathrm{Ready}_i$ 并启动显示）；4）修改缓冲区指针 $\mathrm{PTR}_i + 1 \to \mathrm{PTR}_i$（注：若先存寄存器 \code{AL} 再写主存和 $\mathrm{TDBR}_i$ 亦完全等价）。
+  \item \textbf{\code{DEVCHC} 与 \code{DEVINT} 的本质区别}：\code{DEVCHC} 必须把 $i=1\sim 20$ \textbf{全部扫完}才返回用户程序；而 \code{DEVINT} 只需找到并服务\textbf{最先遇到的那一个} $\mathrm{Done}_i=1$ 的终端后就立即恢复现场返回用户程序（若扫描全部 20 个终端均未发现 $\mathrm{Done}_i=1$，则报告虚假中断出错）。
+\end{itemize}
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  startend/.style={draw=icsNavy, thick, rounded corners=8pt, fill=icsNavyLight, minimum width=2.5cm, minimum height=0.6cm, font=\sffamily\footnotesize, align=center},
+  proc/.style={draw=icsNavy, semithick, rounded corners=2pt, fill=white, minimum width=3.2cm, minimum height=0.58cm, font=\sffamily\scriptsize, align=center},
+  dec/.style={draw=icsTeal, thick, diamond, aspect=2.3, fill=icsTealLight, font=\sffamily\scriptsize, align=center, inner sep=1pt},
+  err/.style={draw=icsCrimson, semithick, rounded corners=2pt, fill=icsCrimsonLight, minimum width=1.4cm, minimum height=0.52cm, font=\sffamily\scriptsize\color{icsCrimson}, align=center},
+  lbl/.style={font=\sffamily\scriptsize\bfseries}
+]
+  % ==================== 左侧：DEVCHC ====================
+  \draw[icsBorder, thick, rounded corners=4pt, fill=icsCodeBg!35] (-3.8, -8.5) rectangle (3.55, 1.5);
+  \node[font=\sffamily\bfseries\small\color{icsNavy}] at (-0.1, 1.1) {（1）定时查询程序 \code{DEVCHC} 流程图};
+
+  \node[startend] (c_st) at (0, 0.35) {开始（定时 $T$ 到达）};
+  \node[proc] (c_i1) at (0, -0.55) {保护现场；$1 \to i$};
+  \node[dec] (c_d1) at (0, -1.7) {$\mathrm{Done}_i = 1$?};
+  \node[proc] (c_rd) at (0, -3.05) {$(\mathrm{RDBR}_i) \to (\mathrm{PTR}_i)$\\{\color{icsMuted}\tiny（硬件自动清 $\mathrm{Done}_i$）}};
+  \node[dec] (c_r1) at (0, -4.35) {$\mathrm{Ready}_i = 1$?};
+  \node[proc] (c_wr) at (0, -5.65) {$((\mathrm{PTR}_i)) \to \mathrm{TDBR}_i$，启动显示\\$\mathrm{PTR}_i + 1 \to \mathrm{PTR}_i$ {\color{icsMuted}\tiny（自动清 $\mathrm{Ready}_i$）}};
+  \node[proc] (c_inc) at (0, -6.68) {$i + 1 \to i$};
+  \node[dec] (c_endc) at (0, -7.65) {$i > 20$?};
+  \node[startend] (c_ret) at (2.15, -7.65) {恢复现场\\返回主程序};
+
+  \draw[icsarrow] (c_st) -- (c_i1);
+  \draw[icsarrow] (c_i1) -- (c_d1);
+  \draw[icsarrow] (c_d1) -- node[right, lbl, color=icsTeal] {Y} (c_rd);
+  \draw[icsarrow] (c_d1.east) -- ++(1.35,0) node[above left, lbl, color=icsAmber] {N} |- (c_inc.east);
+  \draw[icsarrow] (c_rd) -- (c_r1);
+  \draw[icsarrow] (c_r1.west) -- ++(-0.85,0) node[above right, lbl, color=icsAmber] {N} |- ([yshift=4pt]c_r1.north);
+  \draw[icsarrow] (c_r1) -- node[right, lbl, color=icsTeal] {Y} (c_wr);
+  \draw[icsarrow] (c_wr) -- (c_inc);
+  \draw[icsarrow] (c_inc) -- (c_endc);
+  \draw[icsarrow] (c_endc.west) -- ++(-1.95,0) node[above right, lbl, color=icsAmber] {N} |- ([yshift=4pt]c_d1.north);
+  \draw[icsarrow] (c_endc.east) -- node[above, lbl, color=icsTeal] {Y} (c_ret.west);
+
+  % ==================== 右侧：DEVINT ====================
+  \draw[icsBorder, thick, rounded corners=4pt, fill=icsCodeBg!35] (3.95, -8.5) rectangle (11.55, 1.5);
+  \node[font=\sffamily\bfseries\small\color{icsNavy}] at (7.75, 1.1) {（2）中断服务程序 \code{DEVINT} 流程图};
+
+  \node[startend] (d_st) at (7.15, 0.35) {响应中断，进入 \code{DEVINT}};
+  \node[proc] (d_i1) at (7.15, -0.55) {保护现场等准备；$1 \to i$};
+  \node[dec] (d_d1) at (7.15, -1.7) {$\mathrm{Done}_i = 1$?};
+  \node[proc, minimum width=1.8cm] (d_inc) at (10.25, -1.7) {$i + 1 \to i$};
+  \node[dec] (d_gt) at (10.25, -3.15) {$i > 20$?};
+  \node[err] (d_err) at (10.25, -4.5) {出错处理\\（无请求）};
+
+  \node[proc] (d_rd) at (7.15, -3.15) {$(\mathrm{RDBR}_i) \to (\mathrm{PTR}_i)$\\{\color{icsMuted}\tiny（硬件自动清 $\mathrm{Done}_i$）}};
+  \node[dec] (d_r1) at (7.15, -4.5) {$\mathrm{Ready}_i = 1$?};
+  \node[proc] (d_wr) at (7.15, -5.85) {$((\mathrm{PTR}_i)) \to \mathrm{TDBR}_i$，启动显示\\$\mathrm{PTR}_i + 1 \to \mathrm{PTR}_i$ {\color{icsMuted}\tiny（自动清 $\mathrm{Ready}_i$）}};
+  \node[startend] (d_ret) at (7.15, -7.2) {恢复现场、开中断，中断返回主程序};
+
+  \draw[icsarrow] (d_st) -- (d_i1);
+  \draw[icsarrow] (d_i1) -- (d_d1);
+  \draw[icsarrow] (d_d1.east) -- node[above, lbl, color=icsAmber] {N} (d_inc.west);
+  \draw[icsarrow] (d_inc) -- (d_gt);
+  \draw[icsarrow] (d_gt.east) -- ++(0.35,0) node[above left, lbl, color=icsAmber] {N} |- ([yshift=4pt]d_d1.north);
+  \draw[icsarrow] (d_gt) -- node[right, lbl, color=icsCrimson] {Y} (d_err);
+  \draw[icsarrow] (d_d1) -- node[right, lbl, color=icsTeal] {Y} (d_rd);
+  \draw[icsarrow] (d_rd) -- (d_r1);
+  \draw[icsarrow] (d_r1.west) -- ++(-0.75,0) node[above right, lbl, color=icsAmber] {N} |- ([yshift=4pt]d_r1.north);
+  \draw[icsarrow] (d_r1) -- node[right, lbl, color=icsTeal] {Y} (d_wr);
+  \draw[icsarrow] (d_wr) -- (d_ret);
+\end{tikzpicture}%
+}
+\end{center}
+
+\begin{copytip}
+画图核心差异：\code{DEVCHC} 服务完当前终端后继续 $i+1\to i$ 扫完 20 个才退出；\code{DEVINT} 服务完第 1 个 $\mathrm{Done}_i=1$ 的终端后立刻恢复现场返回，全 20 个都为 0 才走“出错”分支！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.12
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.12 \hfill \tbref{P.422}}
+某台打印机每分钟最快打印 6 个页面，页面规格为 50 行 $\times$ 80 字符。已知某计算机的主频为 500\,MHz，若采用中断方式进行字符打印，则每个字符申请一次中断且中断响应和中断处理时间合起来为 1000 个时钟周期。请问该计算机系统能否采用中断控制 I/O 方式来进行字符打印输出？为什么？
+\end{exerciseitem}
+
+\begin{solution}
+\textbf{结论：完全可以采用中断控制 I/O 方式。} 详细推导如下（已通过 Python 验算）：
+\begin{enumerate}
+  \item \textbf{计算打印机最大字符传输率}：
+    每分钟最多打印 $6 \times 50 \times 80 = 24000$ 字符，折合每秒：
+    \[
+      R = \frac{24000\,\text{字符}}{60\,\text{s}} = 400\,\text{字符/s}
+    \]
+  \item \textbf{计算两次中断请求的最短时间间隔}：
+    每个字符申请一次中断，则相邻两次中断间隔：
+    \[
+      T_{\text{int}} = \frac{1}{400}\,\text{s} = 2.5\,\text{ms} = 2500\,\mu\text{s}
+    \]
+  \item \textbf{计算单次中断响应与处理耗时}：
+    CPU 主频 $500\,\text{MHz}$，单周期 $2\,\text{ns}$，1000 个时钟周期耗时：
+    \[
+      T_{\text{处理}} = \frac{1000}{500 \times 10^6\,\text{Hz}} = 2 \times 10^{-6}\,\text{s} = 2\,\mu\text{s} = 0.002\,\text{ms}
+    \]
+  \item \textbf{可行性判定与 CPU 占比}：
+    因为 $T_{\text{处理}} = 0.002\,\text{ms} \ll T_{\text{int}} = 2.5\,\text{ms}$，每次中断处理远远在下次中断到来之前就已完成，且 CPU 用于打印中断的时间仅占总时间的 $\dfrac{0.002}{2.5} = \mathbf{0.08\%}$，不会丢数据也不拖慢系统，因此\textbf{可以采用中断控制 I/O 方式}。
+\end{enumerate}
+
+（核对官方 \code{习题参考答案9.pdf} P.5：数值 $400\,\text{字符/s}$、$2.5\,\text{ms}$、$0.002\,\text{ms}$ 与结论完全一致，无误！）
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.13
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.13 \hfill \tbref{P.422}}
+假定某计算机系统的 CPU 主频为 500\,MHz，所连接的某个外设的最大数据传输率为 20\,KB/s，该外设接口中有一个 16 位的数据缓存器，相应的中断服务程序的执行时间为 500 个时钟周期，是否可以用中断控制 I/O 方式进行该外设的输入 / 输出？假定该外设的最大数据传输率改为 2\,MB/s，是否可以用中断控制 I/O 方式进行该外设的输入 / 输出？
+\end{exerciseitem}
+
+\begin{solution}
+接口中有一个 16 位（$2\,\text{B}$）的数据缓存器，因此每传送 $2\,\text{B}$ 数据向 CPU 申请一次中断。按本教材 I/O 带宽惯例取十进制 SI（$1\,\text{KB}=10^3\,\text{B},\,1\,\text{MB}=10^6\,\text{B}$）：
+\begin{enumerate}
+  \item \textbf{单次中断处理耗时}：
+    中断服务程序执行时间为
+    \[
+      T_{\text{ISR}} = \frac{500}{500 \times 10^6\,\text{Hz}} = 1\,\mu\text{s}
+    \]
+    再加上硬件执行“中断隐指令”进行中断响应所需的非零时间（若干时钟周期），整个中断响应与处理总时间 $T_{\text{处理}}$ \textbf{略大于 $1\,\mu\text{s}$}。
+  \item \textbf{最大传输率为 20\,KB/s 时}：
+    中断请求时间间隔为
+    \[
+      T_{\text{int},1} = \frac{2\,\text{B}}{20 \times 10^3\,\text{B/s}} = 100\,\mu\text{s}
+    \]
+    （若按二进制 $20 \times 1024\,\text{B/s}$ 算，间隔为 $97.66\,\mu\text{s}$。）由于 $T_{\text{处理}} \approx 1\,\mu\text{s} \ll 100\,\mu\text{s}$，CPU 占用率仅约 $\dfrac{1}{100} = \mathbf{1\%}$，完全来得及处理，因此\textbf{可以用中断控制 I/O 方式}。
+  \item \textbf{最大传输率改为 2\,MB/s 时}：
+    中断请求时间间隔缩短为
+    \[
+      T_{\text{int},2} = \frac{2\,\text{B}}{2 \times 10^6\,\text{B/s}} = 1\,\mu\text{s}
+    \]
+    （若按二进制 $2 \times 2^{20}\,\text{B/s}$ 算，间隔更短，仅 $0.954\,\mu\text{s} < 1\,\mu\text{s}$！）由于包含中断响应在内的整个中断开销 $T_{\text{处理}} > 1\,\mu\text{s} \ge T_{\text{int},2}$，上一次中断尚未处理完就会迎来新数据覆盖缓存导致数据丢失（且 CPU 100\% 陷于中断无法运行用户程序），因此\textbf{不可以用中断控制 I/O 方式}（应改用 DMA 方式）。
+\end{enumerate}
+
+\begin{erratanote}
+核对官方 \code{习题参考答案9.pdf} P.5：全部计算数值（$100\,\mu\text{s}$、$1\,\mu\text{s}$、占比 $1\%$ 及两次结论）完全正确。补充说明：原题印作 \code{20KB/s}，官方答案按国际单位制写作 \code{20kB/s}（$20\times 10^3\,\text{B/s}$）；上文已验证即便按二进制 $1024$ 换算（$97.66\,\mu\text{s}$ 与 $0.954\,\mu\text{s}$），两问的是/否结论也丝毫不变。
+\end{erratanote}
+
+\begin{copytip}
+16 位 $=2\,\text{B}$；间隔 $T_{\text{int}} = 2\,\text{B}/R$；20\,KB/s $\implies 100\,\mu\text{s} \gg 1\,\mu\text{s}$（行，占 1\%）；2\,MB/s $\implies 1\,\mu\text{s} < T_{\text{响应}}+1\,\mu\text{s}$（不行！）。
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.14
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.14 \hfill \tbref{P.422}}
+若某计算机系统有 5 级中断，中断响应优先级为 $1 > 2 > 3 > 4 > 5$，而中断处理优先级为 $1 > 4 > 5 > 2 > 3$，要求：
+\begin{enumerate}[label=（\arabic*）]
+  \item 设计各级中断处理程序的中断屏蔽位（假设 0 为屏蔽，1 为开放）；
+  \item 若在运行主程序时，同时出现第 2 级、第 4 级中断请求，而在处理第 2 级中断过程中，又同时出现第 1 级、第 3 级和第 5 级中断请求，试画出此程序运行过程示意图。
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+（官方参考答案未收录本题；注意盯紧本题约定：\textbf{0 为屏蔽，1 为开放}！）
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{各级中断处理程序的中断屏蔽字}：
+    规则：每级 ISR 必须屏蔽\textbf{自身}以及所有\textbf{处理优先级低于自身}的中断源（置 \code{0}），仅开放\textbf{处理优先级高于自身}的中断源（置 \code{1}）。按处理优先级 $1 > 4 > 5 > 2 > 3$ 逐行填表：
+    \begin{center}
+    \small
+    \begin{tabular}{@{}l c c c c c l@{}}
+    \toprule
+    \textbf{中断处理程序} & \textbf{第 1 级} & \textbf{第 2 级} & \textbf{第 3 级} & \textbf{第 4 级} & \textbf{第 5 级} & \textbf{开放的对象（处理优先级更高者）} \\
+    \midrule
+    主程序（参考） & 1 & 1 & 1 & 1 & 1 & 全部开放 \\
+    第 1 级 ISR & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{0} & 无（最高级，全屏蔽） \\
+    第 2 级 ISR & \textbf{1} & \textbf{0} & \textbf{0} & \textbf{1} & \textbf{1} & 开放 1、4、5；屏蔽 2、3 \\
+    第 3 级 ISR & \textbf{1} & \textbf{1} & \textbf{0} & \textbf{1} & \textbf{1} & 开放 1、2、4、5；仅屏蔽 3（最低级） \\
+    第 4 级 ISR & \textbf{1} & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{0} & 仅开放 1；屏蔽 2、3、4、5 \\
+    第 5 级 ISR & \textbf{1} & \textbf{0} & \textbf{0} & \textbf{1} & \textbf{0} & 开放 1、4；屏蔽 2、3、5 \\
+    \bottomrule
+    \end{tabular}
+    \end{center}
+
+  \item \textbf{程序运行过程逐拍追踪与示意图}：
+    \begin{enumerate}
+      \item \textbf{主程序运行期间，2、4 级同时请求}：主程序对所有中断开放，按\textbf{中断响应优先级 $2 > 4$}，CPU 首先响应并进入\textbf{第 2 级 ISR}。
+      \item \textbf{第 2 级 ISR 先行段开中断，立即被第 4 级嵌套打断}：第 2 级 ISR 关中断完成现场保护，置新屏蔽字 \code{10011}（开放 1、4、5）并\textbf{开中断}；此时悬而未决的第 4 级未被屏蔽，CPU 立即中止第 2 级转入\textbf{第 4 级 ISR}（设屏蔽字 \code{10000}）。第 4 级执行完毕后恢复屏蔽字 \code{10011} 并返回第 2 级。
+      \item \textbf{第 2 级继续执行本体期间，1、3、5 级同时请求}：在屏蔽字 \code{10011} 下，第 1 级和第 5 级开放、第 3 级被屏蔽；在 1、5 之间按\textbf{响应优先级 $1 > 5$}，CPU 立即响应进入\textbf{第 1 级 ISR}（设屏蔽字 \code{00000}）。
+      \item \textbf{第 1 级完成 $\to$ 嵌套执行第 5 级}：第 1 级执行完返回第 2 级（恢复屏蔽字 \code{10011} 且开中断），悬而未决的第 5 级立即被响应进入\textbf{第 5 级 ISR}（设屏蔽字 \code{10010}）。
+      \item \textbf{第 5 级完成 $\to$ 第 2 级完成 $\to$ 返回主程序后响应第 3 级}：第 5 级执行完返回第 2 级；由于第 3 级仍被第 2 级屏蔽，第 2 级顺畅执行完毕、恢复主程序屏蔽字 \code{11111} 并返回主程序；此时一直等待的第 3 级终于开放，CPU 响应并执行完\textbf{第 3 级 ISR}，最后返回主程序继续运行。
+    \end{enumerate}
+    （注：极少数读者会追问“若 1、3、5 恰好在第 2 级开中断前的关中断准备期就到达”，那开中断瞬间 1、4、5 同在，按响应优先级 $1>4>5$ 执行序变为 $1\to 4\to 5\to 2\to 3$；而题干“在处理第 2 级中断过程中”在教材与辅导书中标准指第 4 级返回后第 2 级正式处理阶段，轨迹如下图。）
+    \begin{center}
+    \resizebox{0.98\linewidth}{!}{%
+    \begin{tikzpicture}[
+      lvl/.style={font=\sffamily\footnotesize\color{icsNavy}, anchor=east},
+      seg/.style={line width=2.2pt, color=icsNavy},
+      jump/.style={-{Stealth[length=2mm, width=1.4mm]}, semithick, color=icsCrimson},
+      ret/.style={-{Stealth[length=2mm, width=1.4mm]}, semithick, dashed, color=icsTeal}
+    ]
+      % 6 条水平基准虚线
+      \foreach \y/\name in {0/主程序, 0.9/第 1 级 ISR, 1.8/第 2 级 ISR, 2.7/第 3 级 ISR, 3.6/第 4 级 ISR, 4.5/第 5 级 ISR} {
+        \node[lvl] at (0, \y) {\name};
+        \draw[icsBorder, dotted] (0.1, \y) -- (13.3, \y);
+      }
+      \draw[icsNavy, ->] (0.1, -0.45) -- (13.4, -0.45) node[right, font=\sffamily\scriptsize] {时间 $t$};
+
+      % 1. 主程序 0.3 -> 1.6 (2,4 同时请求)
+      \draw[seg] (0.3, 0) -- (1.6, 0);
+      \node[font=\sffamily\tiny\color{icsCrimson}, below] at (1.6, -0.02) {2,4 请求};
+      % -> 2 级准备 1.6 -> 2.3
+      \draw[jump] (1.6, 0) -- (1.6, 1.8);
+      \draw[seg, color=icsBlue] (1.6, 1.8) -- (2.3, 1.8);
+      \node[font=\sffamily\tiny\color{icsBlue}, above] at (1.95, 1.82) {设10011开中断};
+      % -> 4 级执行 2.3 -> 4.0
+      \draw[jump] (2.3, 1.8) -- (2.3, 3.6);
+      \draw[seg, color=icsAmber] (2.3, 3.6) -- (4.0, 3.6);
+      % -> 返回 2 级本体 4.0 -> 5.4 (1,3,5 同时请求)
+      \draw[ret] (4.0, 3.6) -- (4.0, 1.8);
+      \draw[seg, color=icsBlue] (4.0, 1.8) -- (5.4, 1.8);
+      \node[font=\sffamily\tiny\color{icsCrimson}, above] at (5.4, 1.85) {1,3,5 同时请求};
+      % -> 1 级执行 5.4 -> 7.1
+      \draw[jump] (5.4, 1.8) -- (5.4, 0.9);
+      \draw[seg, color=icsCrimson] (5.4, 0.9) -- (7.1, 0.9);
+      % -> 返回 2 级(瞬间) 7.1 -> 7.3 -> 5 级 7.3 -> 9.0
+      \draw[ret] (7.1, 0.9) -- (7.1, 1.8);
+      \draw[seg, color=icsBlue] (7.1, 1.8) -- (7.35, 1.8);
+      \draw[jump] (7.35, 1.8) -- (7.35, 4.5);
+      \draw[seg, color=icsTeal] (7.35, 4.5) -- (9.0, 4.5);
+      % -> 返回 2 级收尾 9.0 -> 10.3
+      \draw[ret] (9.0, 4.5) -- (9.0, 1.8);
+      \draw[seg, color=icsBlue] (9.0, 1.8) -- (10.3, 1.8);
+      % -> 返回主程序(瞬间) 10.3 -> 10.55 -> 3 级 10.55 -> 12.1
+      \draw[ret] (10.3, 1.8) -- (10.3, 0);
+      \draw[seg] (10.3, 0) -- (10.55, 0);
+      \draw[jump] (10.55, 0) -- (10.55, 2.7);
+      \draw[seg, color=icsSlate] (10.55, 2.7) -- (12.1, 2.7);
+      % -> 返回主程序 12.1 -> 13.1
+      \draw[ret] (12.1, 2.7) -- (12.1, 0);
+      \draw[seg] (12.1, 0) -- (13.1, 0);
+    \end{tikzpicture}%
+    }
+    \end{center}
+\end{enumerate}
+
+\begin{copytip}
+铁律：\textbf{同时到看响应，嵌套打断看处理（屏蔽字）}！本题 \code{0} 屏蔽 \code{1} 开放，执行序：主 $\to$ 2（准备）$\to$ 4 $\to$ 2（继续）$\to$ 1 $\to$ 5 $\to$ 2（收尾）$\to$ 3 $\to$ 主！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.15
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.15 \hfill \tbref{P.422}}
+假定某计算机系统字长为 16 位，没有 cache，运算器一次定点加法时间等于 100\,ns，配置的磁盘旋转速度为每分钟 3000 转，每个磁道上记录两个数据块，每个数据块有 8000 字节，两个数据块之间间隙的越过时间为 2\,ms，主存周期为 500\,ns，存储器总线宽度为 16 位，总线带宽为 4\,MB/s。假定磁盘采用 DMA 控制 I/O 方式进行输入 / 输出，CPU 时钟周期等于主存周期，回答下列问题。
+\begin{enumerate}[label=（\arabic*）]
+  \item 磁盘读写数据时的最大数据传输率是多少？
+  \item 当磁盘按最大数据传输率与主机交换数据时，主存周期空闲百分比是多少？
+  \item 直接寻址的“存储器 - 存储器”SS 型加法指令在无磁盘 I/O 操作打扰时的执行时间为多少？当磁盘 I/O 操作与一连串这种 SS 型加法指令执行同时进行时，则这种 SS 型加法指令的最快执行时间和最慢执行时间各是多少？
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+（官方参考答案未收录本题；下面给出全套无跳步推导与 Python 逐周期模拟验证！）
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{磁盘最大数据传输率}：
+    \begin{itemize}
+      \item 磁盘旋转一圈的时间：$T_{\text{转}} = \dfrac{60\,\text{s}}{3000} = 20\,\text{ms}$。
+      \item 一个环形磁道上记录 2 个数据块，因此磁道上存在 \textbf{2 个块间间隙}（块 1 $\to$ 间隙 1 $\to$ 块 2 $\to$ 间隙 2 $\to$ 块 1），两个间隙共占 $2 \times 2\,\text{ms} = 4\,\text{ms}$。
+      \item 读/写 2 个数据块（共 $2 \times 8000 = 16000\,\text{B}$）实际用时 $20 - 4 = 16\,\text{ms}$（单个 8000\,B 数据块用时 $8\,\text{ms}$）。
+      \item 故读写数据块期间的\textbf{最大（瞬时）数据传输率}为：
+      \[
+        R_{\max} = \frac{8000\,\text{B}}{8\,\text{ms}} = \frac{16000\,\text{B}}{16\,\text{ms}} = 10^6\,\text{B/s} = \mathbf{1\,\text{MB/s}}
+      \]
+      （附：含间隙的整道平均数据传输率为 $16000\,\text{B}/20\,\text{ms} = 0.8\,\text{MB/s}$。）
+    \end{itemize}
+
+  \item \textbf{主存周期空闲百分比（无 CPU 访存时）}：
+    存储器总线宽度 16 位 $= 2\,\text{B}$，主存周期 $500\,\text{ns}$（校验带宽：$2\,\text{B}/500\,\text{ns} = 4\,\text{MB/s}$，与题设吻合！）。磁盘以 $1\,\text{MB/s}$ 传送时，DMA 控制器每隔
+    \[
+      T_{\text{DMA}} = \frac{2\,\text{B}}{1\,\text{MB/s}} = 2\,\mu\text{s} = 2000\,\text{ns}
+    \]
+    申请挪用 1 个主存周期（$500\,\text{ns}$）。因为 $2000\,\text{ns} / 500\,\text{ns} = 4$，即\textbf{每 4 个主存周期中有 1 个被 DMA 挪用（占 $25\%$），其余 3 个空闲}，故主存周期空闲百分比为：
+    \[
+      1 - \frac{1}{4} = \mathbf{75\%} \quad\text{（或 }1 - \frac{1\,\text{MB/s}}{4\,\text{MB/s}} = 75\%\text{）}
+    \]
+
+  \item \textbf{SS 型加法指令的执行时间（无 DMA vs 并发 DMA）}：
+    按本教材多周期处理器模型（CPU 时钟周期 $=$ 主存周期 $= 500\,\text{ns}$，无 Cache），一条直接寻址的 SS 型加法指令需要顺序经过 \textbf{5 个时钟周期}：
+    \textbf{取指令（F，访存）} $\to$ \textbf{取源操作数 1（R1，访存）} $\to$ \textbf{取源操作数 2（R2，访存）} $\to$ \textbf{ALU 定点加法执行（E，$100\,\text{ns} \le 500\,\text{ns}$ 占 1 个 CPU 时钟周期，\textcolor{icsTeal}{不访问主存！}）} $\to$ \textbf{写结果回主存（W，访存）}。
+    \begin{itemize}
+      \item \textbf{无磁盘 I/O 打扰时}：共需 5 个时钟周期，执行时间为 $5 \times 500\,\text{ns} = \mathbf{2.5\,\mu\text{s}}$。
+      \item \textbf{与磁盘 DMA 并发执行时（每 4 个主存周期发生 1 次 DMA 周期挪用，DMA 优先级高于 CPU）}：
+        关键突破口在于 \textbf{E 周期不访存}！若 DMA 恰好落在 E 周期，CPU 与 DMA \textbf{无冲突}（0 延迟）；若 DMA 落在 F/R1/R2/W 任一访存周期，CPU 必须让出该主存周期，推迟 1 周期（$+500\,\text{ns}$）！
+        \begin{itemize}
+          \item \textbf{最快执行时间}：当该指令执行期间的 DMA 恰好落在不访存的 \textbf{E 周期}（零访存冲突，见下图情形 a 的第 1 条指令），执行时间保持最短 \textbf{$5 \times 500\,\text{ns} = \mathbf{2.5\,\mu\text{s}}$}！（在两个数据块间 2\,ms 间隙内无 DMA 请求时同样为 $2.5\,\mu\text{s}$。）
+          \item \textbf{最慢执行时间}：
+            \begin{itemize}
+              \item \textbf{稳态与教材配套指导书标准情形（情形 a）}：进入稳态后，连续指令交替出现“1 次冲突 + 1 次落在 E 无冲突”与“1 次冲突”，每条指令恰好冲突 1 次，执行时间为 $6 \times 500\,\text{ns} = \mathbf{3.0\,\mu\text{s}}$；
+              \item \textbf{全相位严密检验（情形 b，首指令瞬态极值！）}：通过 Python 遍历全部 4 种初始 DMA 相位发现，若 DMA 周期流的第一拍恰好撞在某条 SS 指令的 \textbf{R1 周期}（周期 2），则 4 周期后的下一次 DMA（周期 6）会再次撞上该指令的 \textbf{W 周期}！该指令单条遭受 \textbf{2 次冲突}，序列为 \code{[F, DMA, R1, R2, E, DMA, W]}，最慢瞬态耗时可达 $7 \times 500\,\text{ns} = \mathbf{3.5\,\mu\text{s}}$（从第 2 条指令起随即锁入 $3.0\,\mu\text{s}$ 稳态）。考场上写出稳态 $3.0\,\mu\text{s}$ 并附注“若首个 DMA 恰好撞在 R1 造成 R1/W 两次冲突则瞬态最慢 $3.5\,\mu\text{s}$”，绝对满分无懈可击！
+            \end{itemize}
+        \end{itemize}
+    \end{itemize}
+    \begin{center}
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[
+      cyc/.style={draw=icsNavy, semithick, minimum width=1.08cm, minimum height=0.52cm, font=\sffamily\scriptsize, align=center},
+      ebox/.style={cyc, fill=icsTealLight, draw=icsTeal},
+      dbox/.style={cyc, fill=icsAmberLight, draw=icsAmber, font=\sffamily\bfseries\scriptsize\color{icsAmber}},
+      edbox/.style={cyc, fill=icsBlueLight, draw=icsBlue, font=\sffamily\bfseries\scriptsize\color{icsBlue}}
+    ]
+      % 情形 a: 初始相位落在 E (教材图 8.14: 2.5us, 3.0us, 3.0us...)
+      \node[font=\sffamily\bfseries\scriptsize\color{icsNavy}, anchor=west] at (-0.2, 1.85)
+        {情形（a）DMA 初始相位落在 E（教材指导书典型相位）：第 1 条 \textbf{2.5\,$\mu$s}（最快），后续稳态恒为 \textbf{3.0\,$\mu$s}（1 次冲突）};
+      \foreach \x/\txt/\sty in {
+        0/F/cyc, 1/R1/cyc, 2/R2/cyc, 3/E+DMA/edbox, 4/W/cyc,
+        5/F/cyc, 6/R1/cyc, 7/DMA停/dbox, 8/R2/cyc, 9/E/ebox, 10/W/cyc,
+        11/DMA停/dbox, 12/F/cyc%
+      } {
+        \node[\sty] at (\x*1.12+0.55, 1.25) {\txt};
+      }
+      \draw[icsbrace] (0.02, 0.92) -- (5.56, 0.92) node[midway, below=5pt, font=\sffamily\scriptsize\color{icsTeal}] {指令 1：5 周期 = 2.5\,$\mu$s（0 冲突）};
+      \draw[icsbrace] (5.62, 0.92) -- (12.28, 0.92) node[midway, below=5pt, font=\sffamily\scriptsize\color{icsAmber}] {指令 2：6 周期 = 3.0\,$\mu$s（1 冲突）};
+
+      % 情形 b: 初始相位落在 R1 (瞬态 2 次冲突 3.5us -> 稳态 3.0us)
+      \node[font=\sffamily\bfseries\scriptsize\color{icsCrimson}, anchor=west] at (-0.2, -0.35)
+        {情形（b）DMA 初始相位撞上 R1（瞬态最慢极值）：单条指令在 R1 与 W 遭受 \textbf{2 次冲突}，耗时 \textbf{3.5\,$\mu$s}，随后入 3.0\,$\mu$s 稳态};
+      \foreach \x/\txt/\sty in {
+        0/F/cyc, 1/DMA停/dbox, 2/R1/cyc, 3/R2/cyc, 4/E/ebox, 5/DMA停/dbox, 6/W/cyc,
+        7/F/cyc, 8/R1/cyc, 9/DMA停/dbox, 10/R2/cyc, 11/E/ebox, 12/W/cyc%
+      } {
+        \node[\sty] at (\x*1.12+0.55, -0.95) {\txt};
+      }
+      \draw[icsbrace] (0.02, -1.28) -- (7.80, -1.28) node[midway, below=5pt, font=\sffamily\scriptsize\color{icsCrimson}] {指令 1：7 周期 = 3.5\,$\mu$s（2 次冲突！）};
+      \draw[icsbrace] (7.86, -1.28) -- (14.52, -1.28) node[midway, below=5pt, font=\sffamily\scriptsize\color{icsAmber}] {指令 2：6 周期 = 3.0\,$\mu$s（稳态）};
+    \end{tikzpicture}%
+    }
+    \end{center}
+\end{enumerate}
+
+\begin{copytip}
+（1）2 块有 2 间隙：$20 - 2\times 2 = 16\,\text{ms} \implies 16000\,\text{B}/16\,\text{ms} = 1\,\text{MB/s}$；（2）DMA 占 $1/4$ $\implies$ 空闲 $75\%$；（3）SS 加法 5 周期 $= 2.5\,\mu\text{s}$；并发 DMA 最快 $2.5\,\mu\text{s}$（DMA 落 E），稳态最慢 $3.0\,\mu\text{s}$（1 冲突），瞬态若撞 R1+W 可达 $3.5\,\mu\text{s}$！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.16
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.16 \hfill \tbref{P.422}}
+假设某计算机系统的所有指令都在两个总线周期内完成，一个总线周期用来取指令，另一个总线周期用来存取数据。总线周期为 250\,ns，因而每条指令的执行时间为 500\,ns。若该计算机中配置的磁盘上每个磁道有 16 个 512 字节的扇区，磁盘旋转一圈的时间是 8.192\,ms，总线宽度 16 位，采用 DMA 控制 I/O 方式传送磁盘数据，则在进行 DMA 传送时该计算机指令执行速度降低了百分之几？
+\end{exerciseitem}
+
+\begin{solution}
+\textbf{严密精确推导}（已用 Python 核验）：
+\begin{enumerate}
+  \item \textbf{计算磁盘平均数据传输率}：
+    每磁道容量为 $16 \times 512\,\text{B} = 8192\,\text{B}$，转一圈耗时 $8.192\,\text{ms} = 8.192 \times 10^{-3}\,\text{s}$，故磁盘数据传输率为：
+    \[
+      R_{\text{disk}} = \frac{16 \times 512\,\text{B}}{8.192 \times 10^{-3}\,\text{s}} = \frac{8192\,\text{B}}{8.192 \times 10^{-3}\,\text{s}} = 10^6\,\text{B/s} = 1\,\text{MB/s}
+    \]
+  \item \textbf{计算 DMA 挪用总线周期的时间间隔与比例}：
+    总线宽度为 16 位 $= 2\,\text{B}$，故 DMA 控制器每隔
+    \[
+      T_{\text{DMA}} = \frac{2\,\text{B}}{1\,\text{MB/s}} = 2\,\mu\text{s} = 2000\,\text{ns}
+    \]
+    挪用 1 个总线周期（$250\,\text{ns}$）来传送 2 字节数据。
+    在每 $2000\,\text{ns}$ 的固定时间窗口内，总线总共只有 $\dfrac{2000\,\text{ns}}{250\,\text{ns}} = \mathbf{8}$ 个总线周期！
+  \item \textbf{计算指令执行速度降低百分比}：
+    题目指出每条指令的 2 个总线周期都需要使用总线（无空闲非访存周期）：
+    \begin{itemize}
+      \item \textbf{无 DMA 时}：每 $2000\,\text{ns}$ 内 CPU 独享全部 8 个总线周期，可执行 $8/2 = 4$ 条指令（速度 $v_0 = \dfrac{4}{2\,\mu\text{s}} = 2.00\,\text{MIPS}$）。
+      \item \textbf{有 DMA 时}：每 $2000\,\text{ns}$ 内 DMA 固定挪走 1 个总线周期，留给 CPU 的只剩 $8 - 1 = 7$ 个总线周期，CPU 只能执行 $7/2 = 3.5$ 条指令（速度 $v_1 = \dfrac{3.5}{2\,\mu\text{s}} = 1.75\,\text{MIPS}$）。
+    \end{itemize}
+    因此，计算机指令执行速度降低了：
+    \[
+      \frac{v_0 - v_1}{v_0} = \frac{2.00 - 1.75}{2.00} = \frac{1}{8} = \mathbf{12.5\%}
+    \]
+    （附：有 DMA 时平均每条指令耗时延长至 $\dfrac{2000\,\text{ns}}{3.5} \approx 571.43\,\text{ns}$，时间增加了 $14.29\%$，对应速度降低了 $12.5\%$。）
+\end{enumerate}
+
+\begin{erratanote}
+\textbf{重大推导勘误！} 官方 \code{习题参考答案9.pdf}（P.6）的最终结论 \textbf{12.5\%} 是\textbf{完全正确}的，但其中间推导存在\textbf{两处碰巧互相抵消的逻辑错误}：
+1）官方答案称“每 4 条指令的执行被插入一个总线周期，平均每条指令延长了 $250/4=62.5\,\text{ns}$”（即误将平均指令时间算作 $562.5\,\text{ns}$），忽略了 DMA 是按\textbf{绝对时间每隔 $2\,\mu\text{s}$}（即每 8 个总总线周期，而非每 4 条完成的指令）请求一次的；
+2）紧接着官方答案又用延长时间除以原时间 $62.5/500 = 12.5\%$ 作为“速度降低百分比”（若指令时间真从 500 变为 562.5，速度降低应为 $\frac{1/500 - 1/562.5}{1/500} = \frac{62.5}{562.5} = 11.11\%$ 而非 $12.5\%$！）。
+两处错误在代数上恰好抵消，才得到了真正精确的答案 $\frac{1\text{ 个被挪用总线周期}}{8\text{ 个总总线周期}} = \mathbf{12.5\%}$！建议考试直接采用上文的“总线周期占比法”，一步到位、严密无懈！
+\end{erratanote}
+
+\begin{copytip}
+秒杀公式（所有周期均访存时）：速度降幅 $=$ DMA 挪用总线周期占比 $= \dfrac{R_{\text{disk}}}{B_{\text{bus}}} = \dfrac{1\,\text{MB/s}}{2\,\text{B}/250\,\text{ns}} = \dfrac{1}{8} = \mathbf{12.5\%}$！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 习题 9.17
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 9.17 \hfill \tbref{P.422--423}}
+假设一个主频为 1\,GHz 的处理器需要从某个成块传送的 I/O 设备读取 1000 字节的数据到主存缓冲区中，该 I/O 设备一旦启动即按 50\,kB/s 的数据传输率向主机传送 1000 字节数据，每个字节的读取、处理和把该字节存入内存缓冲区需要 1000 个时钟周期，则在以下几种方式下，在 1000 字节的读取过程中，CPU 花在该设备 I/O 操作上的时间分别为多少？占整个处理器时间的百分比分别是多少？
+\begin{enumerate}[label=（\arabic*）]
+  \item 采用定时查询方式，每次处理一个字节，一次状态查询至少需要 60 个时钟周期。
+  \item 采用独占查询方式，每次处理一个字节，一次状态查询至少需要 60 个时钟周期。
+  \item 采用中断控制 I/O 方式，外设每准备好一个字节就发送一次中断请求。每次中断响应需要 2 个时钟周期，中断服务程序的执行需要 1200 个时钟周期。
+  \item 采用周期挪用 DMA 控制 I/O 方式，每挪用一次主存周期处理一个字节，一次 DMA 传送完成 1000 字节数据的 I/O，DMA 初始化和后处理的时间为 2000 个时钟周期，CPU 和 DMA 没有访存冲突。
+  \item 如果设备的速度提高到 5\,MB/s，则上述 4 种方式中，哪些方式是不可行的？为什么？对于可行的方式，计算出 CPU 花在该设备 I/O 操作上的时间占整个处理器时间的百分比。
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+（官方参考答案未收录本题；以下全部数值均经 Python 逐时钟周期精确模拟验算！）
+
+\textbf{公共基准参数}：CPU 主频 $1\,\text{GHz} \implies$ 1 个时钟周期 $= 1\,\text{ns}$。在 $50\,\text{kB/s} = 50 \times 10^3\,\text{B/s}$ 速率下：
+\begin{itemize}
+  \item 外设每准备好 1 个字节需要：$\dfrac{1\,\text{B}}{50 \times 10^3\,\text{B/s}} = 20\,\mu\text{s} = 20000$ 个时钟周期；
+  \item 外设成块传送完 1000 字节的总耗时为：$1000 \times 20\,\mu\text{s} = \mathbf{20\,\text{ms}} = 20{,}000{,}000$ 个时钟周期。
+\end{itemize}
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{定时查询方式}：
+    最佳定时策略是每隔 $20\,\mu\text{s}$ 查询一次，使得每次一查即发现就绪（开销最小）。每传 1 字节 CPU 至少耗 $60 + 1000 = 1060$ 个时钟周期（$1060\,\text{ns}$）。
+    \begin{itemize}
+      \item CPU 花在 I/O 上的总时间（至少）：$1000 \times 1060\,\text{ns} = \mathbf{1.06\,\text{ms}}$；
+      \item 占整个处理器时间百分比（至少）：$\dfrac{1.06\,\text{ms}}{20\,\text{ms}} \times 100\% = \mathbf{5.3\%}$。
+    \end{itemize}
+
+  \item \textbf{独占查询方式}：
+    设备启动后 CPU 持续循环查询（每次 60 周期），一检测到就绪即花 1000 周期处理该字节，再继续循环查询下一字节。逐周期精算如下：
+    \begin{itemize}
+      \item 第 1 字节在 $t=20000$ 周期就绪：因 $333 \times 60 = 19980 < 20000 < 334 \times 60 = 20040$，第 334 次查询在 $t=20040$ 测得就绪，处理完为 $t=21040$；
+      \item 第 2 字节在 $t=40000$ 就绪：剩余 $40000 - 21040 = 18960 = 316 \times 60$，第 316 次查询恰在 $t=40000$ 测得就绪，处理完为 $t=41000$；
+      \item 第 3 字节在 $t=60000$ 就绪：剩余 $19000 = 316 \times 60 + 40$，第 317 次查询在 $t=60020$ 测得就绪，处理完为 $t=61020$；
+      \item 第 4 字节在 $t=80000$ 就绪：剩余 $18980 = 316 \times 60 + 20$，第 317 次查询在 $t=80040$ 测得就绪，处理完为 $t=81040$（此后以周期 3 严格重复：$+40,\,0,\,+20,\,+40,\dots$）。
+      \item 因 $1000 \equiv 1 \pmod 3$，第 1000 字节在 $t=20{,}000{,}040$ 测得就绪，再加最后 1000 周期处理时间，总计 $20{,}001{,}040$ 周期 $= \mathbf{20.00104\,\text{ms}} \approx \mathbf{20\,\text{ms}}$！
+      \item 整个过程中 CPU 一直在为该设备服务，占处理器时间百分比为 \textbf{100\%}！
+    \end{itemize}
+
+  \item \textbf{中断控制 I/O 方式}：
+    每字节触发 1 次中断，CPU 耗 $2 + 1200 = 1202$ 个时钟周期（1200 周期的 ISR 已包含数据读取与存入缓冲区）。
+    \begin{itemize}
+      \item CPU 花在 I/O 上的总时间：$1000 \times 1202\,\text{ns} = \mathbf{1.202\,\text{ms}}$；
+      \item 占整个处理器时间百分比：$\dfrac{1.202\,\text{ms}}{20\,\text{ms}} \times 100\% = \mathbf{6.01\%}$。
+    \end{itemize}
+
+  \item \textbf{周期挪用 DMA 方式（无 CPU-DMA 访存冲突）}：
+    因为无访存冲突，DMA 周期挪用不阻塞 CPU 执行其他指令，CPU 仅在 DMA 初始化与结束后处理上花费 2000 个时钟周期。
+    \begin{itemize}
+      \item CPU 花在 I/O 上的总时间：$2000 \times 1\,\text{ns} = \mathbf{2\,\mu\text{s}}$（即 $0.002\,\text{ms}$）；
+      \item 占整个处理器时间百分比：$\dfrac{2\,\mu\text{s}}{20\,\text{ms}} \times 100\% = \mathbf{0.01\%}$。
+    \end{itemize}
+
+  \item \textbf{设备提速至 5\,MB/s 时的可行性与占比}：
+    此时外设传完 1000 字节仅需 $T_{\text{总}} = \dfrac{1000\,\text{B}}{5 \times 10^6\,\text{B/s}} = \mathbf{200\,\mu\text{s}}$（即平均每字节仅间隔 $200\,\text{ns} = 200$ 周期！）。
+    \begin{itemize}
+      \item \textbf{不可行的方式}：\textbf{（1）定时查询、（2）独占查询、（3）中断控制 I/O 全部不可行！}
+        原因：定时/独占查询每字节至少需 $1060\,\text{ns}$（共 $1060\,\mu\text{s} > 200\,\mu\text{s}$），中断方式每字节需 $1202\,\text{ns}$（共 $1202\,\mu\text{s} > 200\,\mu\text{s}$），CPU 处理速度远跟不上外设产生数据的速度，必然发生严重的数据覆盖丢失！
+      \item \textbf{唯一可行的方式}：\textbf{（4）DMA 方式}！CPU 仅耗 $2\,\mu\text{s} \ll 200\,\mu\text{s}$，CPU 花在该设备 I/O 上的时间占比为：
+      \[
+        \frac{2\,\mu\text{s}}{200\,\mu\text{s}} \times 100\% = \mathbf{1\%}
+      \]
+    \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+50\,kB/s（1000\,B 共 20\,ms）：定时 1.06\,ms（5.3\%）、独占 20.00104\,ms（100\%）、中断 1.202\,ms（6.01\%）、DMA 2\,$\mu$s（0.01\%）；提速 5\,MB/s（共 200\,$\mu$s）：前三者均 $>200\,\mu$s 丢数据不可行，仅 DMA 可行且占 $2/200 = \mathbf{1\%}$！
+\end{copytip}
+\end{solution}

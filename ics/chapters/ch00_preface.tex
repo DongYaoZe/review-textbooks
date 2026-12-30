@@ -1,0 +1,112 @@
+\chapter*{前言与期末零基础通关战略地图}
+\addcontentsline{toc}{chapter}{前言与期末零基础通关战略地图}
+\markboth{前言与期末零基础通关战略地图}{零基础通关战略地图}
+
+\begin{chapterlead}[给期末周“从零开荒”的你]
+如果你打开这本书的时候，距离《计算机系统基础（ICS）》期末开卷考试只剩短短几天，而你之前几乎没翻过教材、没听过课——\textbf{别慌，这本书就是专门为你写的。}
+
+全书严格围绕南京大学袁春风教授等编著的《计算机系统：基于 x86+Linux 平台》（机械工业出版社，2024 年“101 计划”核心教材，即你唯一可以带进考场的那本纸质书）第 1--9 章展开，融合 2026 理论课课件、CSAPP 经典原图与精髓、南大高分学长笔记的直觉视角，以及历年期末真题的真实命题套路。\textbf{你不需要先读完原教材，也不需要任何先修背景}——只要顺着本书的问题链从第 1 章读到第 9 章，再刷完第 10 章历年真题，就能彻底打通“一条 C 语句如何在 x86+Linux 机器上跑起来”的完整闭环。
+\end{chapterlead}
+
+\section*{一、这本书该怎么用？（兼顾“零基础学懂”与“开卷考速查”）}
+
+\begin{enumerate}
+  \item \textbf{视觉分层，按需阅读}：白底正文是一条连贯顺畅的故事主线；遇到想不通的数学细节看蓝色\textbf{无跳步推导}盒，想一眼看透本质看青色\textbf{大白话直觉}盒，避开考试阴间陷阱看琥珀色\textbf{高频踩坑警告}盒，锁定考试原题画风看绛红色\textbf{期末开卷考点}盒。
+  \item \textbf{精准教材页码锚点 \tbref{P.xxx}}：由于考场\textbf{只允许带入原版纸质教材且禁止夹带任何散纸}，本书在每个核心知识点和每道课后习题旁都标注了原教材《计算机系统：基于 x86+Linux 平台》的精确印刷页码。看到重要公式和典型例题的\textbf{抄书速记版}，可以直接用细笔抄在纸质书对应页眉/空白处！
+  \item \textbf{批判性核对过的全量习题与真题}：每章末尾收录该章\textbf{100\% 全部教材课后习题}的逐题转录与精解。我们已逐题对照老师下发的官方参考答案并用程序验算了所有数值——凡官方答案存在计算失误、笔误、跳步或遗漏处，均已彻底修正并在\textbf{参考答案勘误}框中标红说明。此外，配套导出的《\textbf{ICS 课后习题与往年真题完全解答手册}》仅包含全部习题与历年真题，方便你对照纸质书批量抄录重点。
+\end{enumerate}
+
+\section*{二、期末考情全景与星级考点战略地图}
+
+南大 CS 院 ICS 期末考卷（详见第 10 章 2013--2023 历年真题）有一个极其鲜明的特征：\textbf{往往以一段完整的 C 程序和它的 \code{objdump -d} 反汇编代码为主干，一口气串考 8--10 道综合大题}，涵盖数据表示、寻址与指令、栈帧结构、数组越界与段故障异常处理、ELF 符号与重定位、虚存页表与 Cache 协同、动态链接 PLT/GOT 与系统调用 \instr{int \$0x80}，最后再配 10 道覆盖全书细节的选择题。
+
+结合课程重点梳理（含 AI 院/CS 院共性重点与历年真题分值分布），下表按\textbf{投入产出比}给出全书星级战略地图：
+
+\begin{table}[htbp]
+\centering
+\caption{ICS 期末核心考点星级战略与原教材页码对照表}
+\label{tab:ch00-roadmap}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}p{3.7cm} c c X@{}}
+\toprule
+\textbf{星级} & \textbf{核心考点} & \textbf{教材章节} & \textbf{教材页码} & \textbf{命题方式与实战提示} \\
+\midrule
+\stars{5} & 过程调用约定与栈帧结构 & 4.1.1 / 4.1.6 & \tbref{P.122, 136} & \textbf{每年必考}：常要求手绘调用者/被调用者栈帧，标出 \reg{\%ebp}/\reg{\%esp}、形参、返回地址与局部变量偏移 \\
+\stars{5} & 符号表、符号解析与重定位 & 5.3 / 5.4 & \tbref{P.195--208} & \textbf{每年必考}：识别带重定位项的指令、强弱符号解析、\code{R\_386\_32} 与 \code{R\_386\_PC32} 偏移量及小端字节 \\
+\stars{5} & 可执行文件存储器映像与虚拟地址空间 & 5.2.4 / 7.1.2 & \tbref{P.194, 280} & \textbf{每年必考}：判断指令/常量/全局变量/局部变量落于 \code{.text}/\code{.rodata}/\code{.data}/\code{.bss}/堆/用户栈 \\
+\stars{5} & Cache 三种映射方式与缺失分析 & 6.4.2 & \tbref{P.254--261} & \textbf{每年必考}：主存地址划分（标记/组索引/块内偏移）、结合代码逻辑流判断是否发生 Cache 缺失 \\
+\stars{5} & 页表、快表 TLB 与含 TLB+Cache 的存储系统 & 7.2 / 7.3 & \tbref{P.284--293} & \textbf{每年必考}：虚页号/页内偏移划分、多级页表、表 7.7.1（TLB/页表/Cache 命中缺失全部组合） \\
+\midrule
+\stars{4} & IA-32/x86-64 指令系统与寻址方式 & 3.2 & \tbref{P.82--94} & 读懂反汇编的地基：比例变址寻址 \code{Imm(Eb,Ei,s)}、机器码小端提取 \\
+\stars{4} & 常用指令与四标志位（CF/ZF/SF/OF） & 3.3 & \tbref{P.95--109} & \instr{cmp}/\instr{sub}/\instr{add}/\instr{mul} 后标志位精确计算、带符号/无符号条件跳转目标地址 \\
+\stars{4} & 异常与中断响应流程（段故障/缺页/系统调用） & 8.2 / 8.3 & \tbref{P.331--347} & \textbf{压轴简答（常占 10--16 分）}：从地址转换 $\to$ 保护错检测 $\to$ IDT/\reg{CR2}/内核栈保存 $\to$ 信号处理 \\
+\midrule
+\stars{3} & 整数补码、IEEE 754 浮点与大小端存储 & 2.2 / 2.3 / 2.5 & \tbref{P.29--46} & 选择题与大题小问必考：整数隐式转换、单/双精度十六进制互转、小端字节逆序 \\
+\stars{3} & 复杂数据类型与数据对齐 & 4.3 & \tbref{P.150--162} & 二维数组/指针数组地址推算、结构体成员偏移与尾部填充 \\
+\stars{3} & ELF 格式、静态库与动态链接（PLT/GOT） & 5.2 / 5.3.3 / 5.5 & \tbref{P.188--213} & 静态库扫描顺序、动态链接首次与后续调用 \code{printf} 的延迟绑定流程 \\
+\stars{3} & DRAM 芯片扩展、磁盘访问时间、Cache 替换与写策略 & 6.2 / 6.3 / 6.4.3 & \tbref{P.240--266} & 磁盘平均读写时间公式、DRAM 引脚数与字/位扩展、LRU 与写回/写分配 \\
+\stars{3} & 进程、逻辑控制流、上下文切换与 I/O（\code{int 0x80}） & 8.1 / 9.2--9.5 & \tbref{P.327--417} & 逻辑控制流地址序列、用户态/内核态切换、\code{printf} $\to$ \code{write} $\to$ \code{sys\_write} 链路 \\
+\midrule
+\stars{2} & 局部性原理、冯·诺依曼模型、缓冲区溢出、I/O 控制方式 & 1 / 4.4 / 6.1.4 / 9.4 & \tbref{P.1, 163, 236, 402} & 概念判断与代码优化分析，熟知概念位置以便开卷快速核对 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{examtip}[明确不做深入要求（可跳过细节、节省期末精力）]
+对照教学大纲与课程提示，以下带星号（*）拓展小节通常\textbf{不作深入考察}，只需知道它们在教材哪一页即可（注意：往年卷中偶尔会出现极简的 \instr{fldl}/\instr{fstpl} 或 IA-32 段页式概念，本书已在对应章节用半页篇幅做了“极速扫盲”，足够应付真题）：
+\begin{itemize}
+  \item 第 3 章：3.3.5 x87 浮点指令细节、3.3.6 MMX/SSE/AVX、3.3.7 x86-64 浮点指令细节；
+  \item 第 5 章：5.5.4 位置无关代码（PIC）底层指令细节、5.6 库打桩机制；
+  \item 第 6 章：6.2.3/6.2.6 SDRAM 与主存控制器细节、6.3.3/6.3.4 闪存与固态硬盘细节、6.4.5 Cache 硬件电路设计；
+  \item 第 7 章：7.5 IA-32+Linux 段页式繁琐表项细节、7.6 Core i7 实操细节、7.7 堆区动态分配器实现；
+  \item 第 8 章：8.2.4/8.2.5 细节与非本地跳转 \code{setjmp/longjmp}；第 10--12 章全不考。
+\end{itemize}
+\end{examtip}
+
+\section*{三、考场终极一页速查表（建议抄录至纸质教材扉页）}
+
+\begin{table}[htbp]
+\centering
+\caption{IA-32 vs x86-64 核心架构与开卷考高频公式一页速查}
+\label{tab:ch00-cheatsheet}
+\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{速查模块} & \textbf{黄金规则 / 公式 / 必背结论} \\
+\midrule
+\textbf{补码与溢出} & $n$ 位补码范围 $[-2^{n-1},\, 2^{n-1}-1]$，真值 $x = -b_{n-1}2^{n-1} + \sum_{i=0}^{n-2} b_i 2^i$。\\
+& \textbf{四标志位}（以 \instr{sub S, D} 即 $D - S$ 为例，\instr{cmp S, D} 相同）：\\
+& $\mathrm{ZF}=1 \iff \text{结果}=0$；$\mathrm{SF}=\text{结果最高位}$；\\
+& $\mathrm{CF}=1 \iff \text{无符号借位/进位}$（加法 $C_{\text{out}}$，减法 $D <_{\text{u}} S$ 即 $C_{\text{out}}\oplus 1$）；\\
+& $\mathrm{OF}=1 \iff \text{带符号溢出}$（同号相加异号，异号相减与被减数异号，即 $C_n \oplus C_{n-1}$）。\\
+\midrule
+\textbf{IEEE 754 浮点} & 单精度 \code{float}（32 位）：$1\text{ 符号}+8\text{ 阶码}(\text{Bias}=127)+23\text{ 尾数}$；\\
+& 双精度 \code{double}（64 位）：$1\text{ 符号}+11\text{ 阶码}(\text{Bias}=1023)+52\text{ 尾数}$。\\
+& 规格化（$0<E<E_{\max}$）：$(-1)^s \times (1.f)_2 \times 2^{E-\text{Bias}}$；非规格化（$E=0$）：$(-1)^s \times (0.f)_2 \times 2^{1-\text{Bias}}$；\\
+& 特殊值（$E=\text{全 }1$）：$f=0$ 为 $\pm\infty$，$f\ne 0$ 为 $\mathrm{NaN}$。精度：\code{int}(31位) $<$ \code{double}(53位)，\code{float}(24位) $<$ \code{int}。\\
+\midrule
+\textbf{IA-32 调用约定} & 参数\textbf{自右向左压栈}；\reg{\%ebp}+4 为返回地址，\reg{\%ebp}+8, +12, +16... 为第 1, 2, 3... 个形参；\\
+（cdecl） & 整型返回值存 \reg{\%eax}（64位 \reg{\%edx:\,\%eax}），x87 浮点返回值存栈顶 \reg{ST(0)}；\\
+& 调用者保存：\reg{\%eax, \%ecx, \%edx}；被调用者保存：\reg{\%ebx, \%esi, \%edi}（外加 \reg{\%ebp, \%esp}）。\\
+\midrule
+\textbf{x86-64 调用约定} & 前 6 个整型/指针参数依次放 \reg{\%rdi, \%rsi, \%rdx, \%rcx, \%r8, \%r9}，第 7 个起压栈；\\
+（System V） & 前 8 个浮点参数放 \reg{\%xmm0}--\reg{\%xmm7}；整型返回 \reg{\%rax}，浮点返回 \reg{\%xmm0}；\\
+& 写 32 位寄存器（如 \instr{movl} 到 \reg{\%eax}）会自动将对应 64 位寄存器高 32 位清零！\\
+\midrule
+\textbf{重定位计算} & 绝对地址 \code{R\_386\_32}：$*refptr = S + A$（直接填目标符号绝对虚拟地址）；\\
+（IA-32 ELF） & PC 相对 \code{R\_386\_PC32}：$*refptr = S + A - P = \text{目标地址} - \text{下条指令 PC}$（因 $A=-4$，故 $P-A=P+4=\text{NextPC}$）；\\
+& \textbf{千万别忘}：填入机器码时必须按 x86 \textbf{小端字节序}逆序写出 4 个字节！\\
+\midrule
+\textbf{Cache 地址划分} & 设数据区大小 $C$、块大小 $B=2^b$、$E$ 路组相联，则组数 $S = C / (B \times E) = 2^s$；\\
+& 主存地址位数 $m = \text{标记 } t + \text{组索引 } s + \text{块内偏移 } b$，其中 $t = m - s - b$。\\
+& \textbf{同页必同块判定}（4KB 页 $p=12$ 位）：只要两地址在同一 4KB 页内且低 12 位的高 $(12-b)$ 位相同，必落同一物理主存块；若 $s+b \le 12$，虚拟地址低 12 位直接决定 Cache 组号！\\
+\midrule
+\textbf{虚存与磁盘} & 页大小 $P=2^p$ $\implies$ 页内偏移 $p$ 位，虚页号 $\mathrm{VPN}=n-p$ 位，物理页框号 $\mathrm{PPN}=m-p$ 位；\\
+& 磁盘平均访问时间：$T_{\text{avg}} = T_{\text{寻道}} + \dfrac{1}{2}\cdot\dfrac{60\text{ s}}{\text{RPM}} + \dfrac{\text{扇区大小}}{\text{传输率}}$（或 $\dfrac{1}{\text{每道扇区数}}\cdot T_{\text{旋转}}$）。\\
+\midrule
+\textbf{异常四分类} & \textbf{中断}（异步，外部 I/O/时钟/Ctrl+C，返回下条指令）；\textbf{陷阱}（同步，\code{int 0x80}/断点，返回下条）；\\
+& \textbf{故障}（同步，缺页/除零/段保护错，修复后重执当前指令或终止）；\textbf{终止}（同步，硬件致命错，直接终止）。\\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,833 @@
+% ============================================================================
+% 2014 级《计算机系统基础》期终考试试卷（A 卷）全录与精解
+% 考试学期：2015—2016 学年第 1 学期
+% 任课教师：路通、苏丰、唐杰    考试方式：开卷
+% 注：原 PDF 页眉误保留旧模板字样“2010 年 6 月 计算机组织与系统结构”，
+%     且原参考答案中第一.3、二.1、三、四、五题全部为空白，本文件已完整补齐并程序验算！
+% ============================================================================
+
+\subsection*{试卷信息}
+
+\begin{tcolorbox}[
+  enhanced, breakable, arc=3pt, colback=icsNavyLight, colframe=icsNavyMid,
+  boxrule=0.6pt, leftrule=3pt, left=9pt, right=9pt, top=7pt, bottom=7pt,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0.32em}}, parbox=false
+]
+\textbf{考试科目}：计算机系统基础（A 卷）\hfill \textbf{学期}：2015—2016 学年第 1 学期（2014 级）\\
+\textbf{专业}：计算机科学与技术 \hfill \textbf{任课教师}：路通、苏丰、唐杰\\
+\textbf{考试方式}：开卷 \hfill \textbf{试卷结构}：共七大题（简答 20 分 + C 程序综合 34 分 + 链接重定位 12 分 + Cache 查表 10 分 + 矩阵缺失率 9 分 + TLB/Cache 综合 10 分 + I/O 缓冲 5 分 = 100 分）
+\end{tcolorbox}
+
+% ============================================================================
+\subsection*{一、简答题（每题 4 分，共 20 分）}
+% ============================================================================
+
+\begin{exerciseitem}{2014 级第一大题（每题 4 分，共 20 分）}
+\begin{enumerate}
+  \item DMA 方式实现系统 I/O 的特点是什么？
+  \item 什么是陷阱指令？它的作用是什么？
+  \item 解释在程序链接过程中需要进行重定位的原因？
+  \item 请列举至少五种会导致异常控制流的原因。
+  \item 什么是快表？
+\end{enumerate}
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{DMA 方式实现系统 I/O 的特点（4 分）}：\\
+  I/O 设备与主存之间\textbf{直接通过 DMA 控制器硬件批量成块传输数据}，无需 CPU 执行指令逐字搬运。具体特点为：CPU 仅在传输开始前初始化 DMA 控制器（设置内存首址、传输字节数、传输方向和设备号），随后 CPU 可继续执行其他任务；DMA 控制器接管总线直接完成外设与内存间的批量数据传送；整块传输完成后，DMA 控制器向 CPU 发出一次中断请求报告结束，大幅降低 CPU 开销并提高高速外设（如磁盘、网卡）的 I/O 吞吐率。
+
+  \item \textbf{陷阱指令及其作用（4 分）}：\\
+  \textbf{陷阱指令（自陷指令，如 IA-32 的 \instr{int \$0x80} 或 x86-64 的 \instr{syscall}）}是程序有意执行的、用于主动触发同步内部异常（陷阱）的特殊机器指令。\\
+  \textbf{作用}：作为用户程序与操作系统内核之间的受控接口，用户程序通过陷阱指令向操作系统传递系统调用号及参数，使处理器从用户态安全切换到内核态，从而请求内核提供特权级服务（如文件读写、进程创建、内存映射等）。
+
+  \item \textbf{程序链接过程中需要进行重定位的原因（4 分）}：\\
+  编译与汇编阶段以单个源文件（如 \code{main.c}、\code{test.c}）为单位独立进行：一方面，汇编器不知道其他模块中定义的外部符号（全局函数、全局变量）位于何处；另一方面，也无法预知本模块各节（\code{.text}、\code{.data} 等）与其他模块合并后在最终可执行文件虚拟地址空间中的起始地址。因此，汇编器在生成可重定位目标文件（\code{.o}）时，各节地址均从 0 开始，所有全局/外部符号引用处暂填占位符（如 0 或 $-4$），并记录到重定位表中。链接器合并所有目标文件的同类节、完成符号解析并为每个节与符号分配最终运行时虚拟地址后，必须依据重定位条目修改代码和数据中所有符号引用处的地址或偏移量，这就是重定位的原因。
+
+  \item \textbf{列举至少五种导致异常控制流（ECF）的原因（4 分）}：\\
+  可按四类异常控制流任举五种以上：
+  \begin{itemize}
+    \item \textbf{外部中断（异步）}：时钟中断（时间片/采样时间到）、键盘按键、磁盘 I/O 完成、打印机缺纸等；
+    \item \textbf{陷阱（同步）}：系统调用（\instr{int \$0x80}）、调试断点设置（\instr{int3}）；
+    \item \textbf{故障（同步，通常可恢复）}：缺页异常、算术溢出（\instr{into}）、除数为 0、地址越界/段错误、非法指令、堆栈溢出等；
+    \item \textbf{终止（同步，不可恢复）}：电源掉电、DRAM 奇偶校验错误或致命硬件故障等。
+  \end{itemize}
+
+  \item \textbf{什么是快表（4 分）}：\\
+  快表即 \textbf{TLB（转换后备缓冲器，Translation Lookaside Buffer）}，是位于 MMU 内部的小容量高速相联存储器，实质上是\textbf{主存中活跃页表（最常访问的页表项 PTE）在高速缓存中的镜像}。它利用程序的局部性原理缓存最近使用过的虚页号到物理页框号的映射，使绝大多数地址转换无需访问主存慢表，从而显著加速虚实地址转换。
+\end{enumerate}
+
+\begin{erratanote}
+核对原参考答案发现两处问题：① 第 3 小题原参考答案完全缺失空白，上文已完整补齐；② 第 4 小题原参考答案末项误印为“采用时间到”（错别字，应为“采样时间到”或“定时/时钟中断”），上文已纠正并按异常四分类梳理清晰。
+\end{erratanote}
+\end{solution}
+
+% ============================================================================
+\subsection*{二、C 程序综合分析题（共 34 分）}
+% ============================================================================
+
+\textbf{题干背景}：一个 C 语言程序有两个源文件：\code{main.c} 和 \code{test.c}，它们的内容如下所示。请回答如下问题（提示：IA-32 为小端方式，字长为 32 位，即 \code{sizeof(int)=4}，虚拟地址空间中的只读数据和代码段、可读写数据段都按 4KB 边界对齐）。
+
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+\begin{ccode}[title={\small\sffamily\color{icsNavy} main.c（注：原卷第 5 行漏分号、末行号重复印为 10）}]
+#include <stdio.h>
+
+int add(int a, int b);
+int a[2]={-1, 3};
+float b[2] = {-1.5, -0.75}
+void main( )
+{
+    add(a[0],b[1]);
+    unsigned char val=a[0];
+    printf("val=%d\n",val);
+}
+\end{ccode}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\begin{ccode}[title={\small\sffamily\color{icsNavy} test.c}]
+
+
+int val=0;
+int add(int a, int b)
+{
+    int i=-1;
+    if(a>0)
+        i= a+b;
+    return i;
+}
+\end{ccode}
+\end{minipage}
+
+\begin{exerciseitem}{2014 级第二大题第 1 问（4 分）}
+请简述从 C 语言源程序到可执行文件 \code{test} 的转换需要经过哪些步骤？
+\end{exerciseitem}
+\begin{solution}
+与 2013 级第一题相同，在 IA-32/Linux 平台上由 GCC 编译驱动程序驱动，依次经过四个步骤：
+\begin{enumerate}
+  \item \textbf{预处理（\code{cpp}）}：展开 \code{\#include <stdio.h>} 等预处理指令、删除注释，将 \code{main.c}、\code{test.c} 生成 \code{main.i}、\code{test.i}；
+  \item \textbf{编译（\code{cc1}）}：进行词法/语法/语义分析与优化，将 \code{main.i}、\code{test.i} 翻译为 IA-32 汇编文件 \code{main.s}、\code{test.s}；
+  \item \textbf{汇编（\code{as}）}：将汇编指令翻译为机器码，打包成 ELF 可重定位目标文件 \code{main.o}、\code{test.o}；
+  \item \textbf{链接（\code{ld}）}：合并 \code{main.o}、\code{test.o} 及标准 C 库（\code{libc}），完成符号解析（如解析 \code{add} 和 \code{printf}）与地址重定位，生成可执行目标文件 \code{test}。
+\end{enumerate}
+
+\begin{erratanote}
+原参考答案仅写了“略”，此处已完整补全。
+\end{erratanote}
+\end{solution}
+
+\begin{exerciseitem}{2014 级第二大题第 2 问（8 分）}
+如图所示程序片段，已知数组 \code{a} 首址为 \hex{0x080496dc}，则 \hex{0x080496e0} 到 \hex{0x080496e3} 每个单元的内容依次是什么？假设数组 \code{b} 的首地址是 \hex{0x080496e4}，则 \hex{0x080496e8} 到 \hex{0x080496eb} 每个单元的内容依次是什么？变量 \code{val} 的机器值是多少？\code{printf} 语句打印出的值是多少？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{\hex{0x080496e0}--\hex{0x080496e3} 的内容（2 分）}：\\
+  \code{a[0]} 占 \hex{0x080496dc}--\hex{0x080496df}，故 \hex{0x080496e0}--\hex{0x080496e3} 存放的是 \code{a[1] = 3}（\code{int} 型）。$3$ 的 32 位补码表示为 \hex{0x00000003}。按 IA-32 小端方式存放，4 个单元依次为：
+  \[
+    \hex{03H},\quad \hex{00H},\quad \hex{00H},\quad \hex{00H}
+  \]
+
+  \item \textbf{\hex{0x080496e8}--\hex{0x080496eb} 的内容（2 分）}：\\
+  \code{b[0]} 占 \hex{0x080496e4}--\hex{0x080496e7}，故 \hex{0x080496e8}--\hex{0x080496eb} 存放的是 \code{b[1] = -0.75}（IEEE 754 单精度 \code{float}）。
+  \begin{itemize}
+    \item $-0.75 = -\frac{3}{4} = -\bin{0.11_2} = -\bin{1.1_2} \times 2^{-1}$；
+    \item 符号位 $S = 1$；阶码 $E = -1 + 127 = 126 = \bin{0111\,1110_2}$；尾数 $M = \bin{100\,0000\,0000\,0000\,0000\,0000_2}$；
+    \item 拼接 32 位机器数：\bin{1\;01111110\;10000000000000000000000_2} $= \hex{0xBF400000}$。
+  \end{itemize}
+  按 IA-32 小端方式存放，4 个单元依次为：
+  \[
+    \hex{00H},\quad \hex{00H},\quad \hex{40H},\quad \hex{BFH}
+  \]
+
+  \item \textbf{变量 \code{val} 的机器值（2 分）}：\\
+  \code{a[0] = -1} 的 32 位补码为 \hex{0xFFFFFFFF}。执行 \code{unsigned char val = a[0];} 时，将 32 位整数截断为 8 位无符号字符，保留低 8 位，故 \code{val} 的机器值为 \textbf{\hex{FFH}}（\bin{1111\,1111_2}）。
+
+  \item \textbf{\code{printf} 打印出的值（2 分）}：\\
+  调用 \code{printf("val=\%d\textbackslash n", val);} 时，C 语言的默认实参提升规则将 8 位 \code{unsigned char} 型的 \code{val} \textbf{零扩展}为 32 位 \code{int}，得到 \hex{0x000000FF} $= 255$，因此 \code{printf} 输出 \code{val=255}，即打印出的数值为 \textbf{255}。
+\end{enumerate}
+
+\begin{erratanote}
+原参考答案本问存在三处笔误：① 将 32 位 \code{int} 型整数 $3$ 的表示误称为“32 位原码”（IA-32 带符号整数采用\textbf{补码}表示，只是正数原码与补码比特相同）；② 第二段将 $-0.75$ 粘贴误印为“\code{3 = BF400000H}”（实为 $-0.75$ 的 IEEE 754 编码为 \hex{BF400000H}）；③ 末行将 \code{printf} 误拼为 \code{prinft}。上述解答已全部修正并补齐 IEEE 754 详细推导。
+\end{erratanote}
+\end{solution}
+
+\begin{exerciseitem}{2014 级第二大题第 3 问（4 分）}
+根据下图 \code{add} 函数反汇编结果画出其栈帧，要求分别用 \reg{EBP} 和 \reg{ESP} 标示栈帧底部和顶部并标出 \code{i} 的位置。
+
+\begin{asmcode}
+0804841c <add>:
+ 804841c:  55                      push   %ebp
+ 804841d:  89 e5                   mov    %esp,%ebp
+ 804841f:  83 ec 10                sub    $0x10,%esp
+ 8048422:  c7 45 fc ff ff ff ff    movl   $0xffffffff,-0x4(%ebp)
+ 8048429:  83 7d 08 00             cmpl   $0x0,0x8(%ebp)
+ 804842d:  7e 0b                   jle    804843a <add+0x1e>
+ 804842f:  8b 45 0c                mov    0xc(%ebp),%eax
+ 8048432:  8b 55 08                mov    0x8(%ebp),%edx
+ 8048435:  01 d0                   add    %edx,%eax
+ 8048437:  89 45 fc                mov    %eax,-0x4(%ebp)
+ 804843a:  8b 45 fc                mov    -0x4(%ebp),%eax
+ 804843d:  c9                      leave
+ 804843e:  c3                      ret
+ 804843f:  90                      nop
+\end{asmcode}
+\end{exerciseitem}
+\begin{solution}
+由 \code{add} 的序言指令：\instr{push \%ebp}、\instr{mov \%esp,\%ebp}、\instr{sub \$0x10,\%esp} 及 \instr{movl \$0xffffffff,-0x4(\%ebp)} 可知，栈帧底（\reg{EBP}）保存调用者的旧 \reg{EBP}，其下分配 16 字节（偏移 $-4, -8, -12, -16$），局部变量 \code{i} 位于 \code{-4(\%ebp)}，\reg{ESP} 指向偏移 $-16$ 处（同时虚线标出位于调用者栈帧中的返回地址及形参 \code{a}、\code{b} 以供对照）：
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  \node[font=\sffamily\scriptsize\color{icsMuted}] at (0, 2.85) {高地址（调用者 \code{main} 栈帧参数区）};
+  \node[memcell, dashed, fill=icsCodeBg] (p12) at (0, 2.25) {\color{icsSlate}实参 \code{b}（\code{+12(\%ebp)}）};
+  \node[memcell, dashed, fill=icsCodeBg] (p8)  at (0, 1.60) {\color{icsSlate}实参 \code{a}（\code{+8(\%ebp)}）};
+  \node[memcell, dashed, fill=icsCodeBg] (p4)  at (0, 0.95) {\color{icsSlate}返回地址（\code{+4(\%ebp)}）};
+
+  \node[memhl]   (old) at (0, 0.30)  {\reg{EBP} 在调用者中的旧值};
+  \node[memteal] (m4)  at (0, -0.35) {\code{i}（初始值 $-1$）};
+  \node[memcell] (m8)  at (0, -1.00) {\color{icsMuted}未使用（4 字节）};
+  \node[memcell] (m12) at (0, -1.65) {\color{icsMuted}未使用（4 字节）};
+  \node[memcell] (m16) at (0, -2.30) {\color{icsMuted}未使用（4 字节）};
+  \node[font=\sffamily\scriptsize\color{icsMuted}] at (0, -3.00) {低地址（栈顶增长方向 $\downarrow$）};
+
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -0.675) {-4};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -1.325) {-8};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -1.975) {-12};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-1.85, -2.625) {-16};
+
+  \draw[icsarrow, color=icsCrimson] (-3.1, -0.025) node[left, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] {\reg{EBP}} -- (-1.75, -0.025);
+  \draw[icsarrow, color=icsCrimson] (-3.1, -2.625) node[left, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] {\reg{ESP}} -- (-1.75, -2.625);
+
+  \draw[icsbrace] (1.80, 0.625) -- (1.80, -2.625)
+    node[midway, right=7pt, font=\sffamily\bfseries\small\color{icsNavy}] {\code{add} 的栈帧};
+\end{tikzpicture}
+\end{center}
+
+\begin{erratanote}
+原参考答案直接复制了 2013 级试题的栈帧图，将右侧标签误标为“\code{sum} 的栈帧”！本题函数名为 \code{add}，上图中已更正为“\code{add} 的栈帧”。
+\end{erratanote}
+\end{solution}
+
+\begin{exerciseitem}{2014 级第二大题第 4 问（原卷题号误印为 3，10 分）}
+如上图所示，\instr{cmpl} 指令的执行将会影响 \reg{EFLAGS} 寄存器中哪些常用标志？根据当前程序的数据，\code{add} 函数中 \instr{cmpl} 指令的执行结果将如何影响下条 \instr{jle} 指令？
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）影响的常用条件标志位（4 分）：}\\
+\instr{cmpl} 通过减法设置条件标志，影响 \reg{EFLAGS} 寄存器中的 \textbf{\code{OF}}、\textbf{\code{CF}}、\textbf{\code{ZF}} 和 \textbf{\code{SF}} 四个常用条件标志位。
+
+\textbf{（2）结合当前数据的逐位运算与 \instr{jle} 转移判定（6 分）：}\\
+在 \code{main.c} 第 8 行调用 \code{add(a[0], b[1])} 时，传入的第一个实参为 $a = \code{a[0]} = -1$（第二个实参 \code{b[1] = -0.75f} 按原型隐式转为 \code{int} 值 $0$）。\hex{8048429} 处指令 \instr{cmpl \$0x0,0x8(\%ebp)} 计算的是 $M[R[\reg{ebp}]+8] - 0 = (-1) - 0$：
+\begin{enumerate}
+  \item \textbf{硬件补码减法电路运算}：$X = \hex{FFFF\,FFFFH}$（$-1$ 的 32 位补码），$Y = \hex{0000\,0000H}$，$\text{Sub} = 1$，$Y' = \overline{Y} = \hex{FFFF\,FFFFH}$，$C_{\text{in}} = 1$：
+  \[
+    X + Y' + C_{\text{in}} = \hex{FFFF\,FFFFH} + \hex{FFFF\,FFFFH} + 1 = (\mathbf{1})\,\hex{FFFF\,FFFFH}
+  \]
+  \item \textbf{四个条件标志位结果}：
+  \begin{itemize}
+    \item $\text{result} = \hex{FFFF\,FFFFH} \ne 0 \implies \mathbf{\text{ZF} = 0}$；
+    \item 最高位（符号位）为 $1 \implies \mathbf{\text{SF} = 1}$；
+    \item $C_{\text{out}} = 1,\;\text{Sub} = 1 \implies \mathbf{\text{CF} = C_{\text{out}} \oplus \text{Sub} = 1 \oplus 1 = 0}$（无符号减法不借位）；
+    \item 最高位进位输入 $C_{31}=1$、输出 $C_{32}=1$（且 $-1 - 0 = -1$ 未溢出）$\implies \mathbf{\text{OF} = C_{32} \oplus C_{31} = 0}$。
+  \end{itemize}
+  \item \textbf{对 \instr{jle 804843a} 的影响}：\\
+  \instr{jle} 是带符号“小于或等于”条件转移，其判定公式为：
+  \[
+    (\text{SF} \oplus \text{OF}) \lor \text{ZF} = (1 \oplus 0) \lor 0 = 1
+  \]
+  转移条件\textbf{成立}（即满足 $-1 \le 0$），因此程序\textbf{跳转至 \hex{0x0804843a}} 处执行（跳过 \code{i = a + b;} 对应的 \hex{0x0804842f}--\hex{0x08048437} 指令序列），将局部变量 \code{i} 的初始值 $-1$ 装入 \reg{EAX} 并返回。
+\end{enumerate}
+
+\begin{erratanote}
+原卷与原参考答案有两处缺陷：① 原卷将本题编号误印为“3、”（与前一问重复，实为第 4 问）；② 原参考答案不仅遗留了“在以下电路中”（实际并无电路图）的复制残留，而且\textbf{完全没有算出 \code{OF/CF/ZF/SF} 的具体取值和 \instr{jle} 的逻辑判据}，仅一句“如果 $-1 \le 0$ 则跳转”一笔带过，考试中极易丢步进分。上文已补全全部硬件运算与标志位推导。
+\end{erratanote}
+\end{solution}
+
+\begin{exerciseitem}{2014 级第二大题第 5 问（8 分）}
+地址 \hex{0x804842f} 处的 \instr{mov} 指令中，源操作数采用什么寻址方式？\hex{0x8048435}、\hex{0x8048437} 处的汇编代码对应的 C 代码是哪一句？\instr{leave} 指令和 \instr{ret} 指令执行的操作是什么？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{\hex{0x804842f} 处 \instr{mov 0xc(\%ebp),\%eax} 的源操作数寻址方式（2 分）}：\\
+  采用\textbf{基址 + 位移量}寻址方式（即相对基址寻址），有效地址 $\text{EA} = R[\reg{ebp}] + \hex{0xc}$，读取形参 \code{b}。
+  \item \textbf{\hex{0x8048435}、\hex{0x8048437} 处汇编对应的 C 语句（2 分）}：\\
+  \instr{add \%edx,\%eax} 将 \code{a}（在 \reg{EDX}）与 \code{b}（在 \reg{EAX}）相加，\instr{mov \%eax,-0x4(\%ebp)} 将结果写回局部变量 \code{i}，对应 C 代码：\code{i = a + b;}。
+  \item \textbf{\instr{leave} 指令执行的操作（2 分）}：\\
+  为函数返回做栈帧清理，等价于两条指令序列：
+  \begin{itemize}
+    \item \instr{movl \%ebp, \%esp}（释放当前栈帧局部变量区，使 \reg{ESP} 指向保存的旧 \reg{EBP}）；
+    \item \instr{popl \%ebp}（从栈顶弹出调用者的旧 \reg{EBP} 恢复 \reg{EBP}，同时 $R[\reg{esp}] \gets R[\reg{esp}] + 4$，使 \reg{ESP} 指向返回地址）。
+  \end{itemize}
+  \item \textbf{\instr{ret} 指令执行的操作（2 分）}：\\
+  从当前栈顶弹出返回地址并恢复控制流（等价于 \instr{popl \%eip}）：① 从 $M[R[\reg{esp}]]$ 取出返回地址送入指令指针 \reg{EIP}；② 栈指针 $R[\reg{esp}] \gets R[\reg{esp}] + 4$。
+\end{enumerate}
+\end{solution}
+
+% ============================================================================
+\subsection*{三、程序链接、符号解析与重定位综合题（共 12 分）}
+% ============================================================================
+
+\begin{exerciseitem}{2014 级第三大题（共 12 分，原参考答案全空）}
+有一 C 程序由如下两个模块 \code{main.c} 和 \code{guess.c} 组成（左边是 C 源程序，右边是其可重定位目标文件的反汇编代码）。回答下列问题：
+
+\noindent\textbf{程序模块 \code{main.o}：}
+\begin{ccode}[numbers=none]
+#include <stdio.h>
+
+unsigned int answer = 1;
+int value = 1;
+
+void main()
+{
+    int value;
+
+    do {
+        printf("Input a number: ");
+        scanf("%d", &value);
+
+        guess(value);
+    } while (answer != 0);
+}
+\end{ccode}
+\begin{asmcode}
+00000000 <main>:
+   0:  55                      push   %ebp
+   1:  89 e5                   mov    %esp,%ebp
+   3:  83 e4 f0                and    $0xfffffff0,%esp
+   6:  83 ec 20                sub    $0x20,%esp
+   9:  c7 04 24 00 00 00 00    movl   $0x0,(%esp)
+  10:  e8 fc ff ff ff          call   11 <main+0x11>
+  15:  8d 44 24 1c             lea    0x1c(%esp),%eax
+  19:  89 44 24 04             mov    %eax,0x4(%esp)
+  1d:  c7 04 24 11 00 00 00    movl   $0x11,(%esp)
+  24:  e8 fc ff ff ff          call   25 <main+0x25>
+  29:  8b 44 24 1c             mov    0x1c(%esp),%eax
+  2d:  89 04 24                mov    %eax,(%esp)
+  30:  e8 fc ff ff ff          call   31 <main+0x31>
+  35:  a1 00 00 00 00          mov    0x0,%eax
+  3a:  85 c0                   test   %eax,%eax
+  3c:  75 cb                   jne    9 <main+0x9>
+  3e:  c9                      leave
+  3f:  c3                      ret
+\end{asmcode}
+
+\noindent\textbf{程序模块 \code{guess.o}：}
+\begin{ccode}[numbers=none]
+#include <stdio.h>
+
+int answer;
+
+void guess( int value )
+{
+    static int seed = 2015;
+
+    if (value == seed) {
+        answer = 0;
+        printf("Bingo!\n");
+        return;
+    }
+
+    if (value > seed) {
+        answer = 1;
+        printf("Less!\n");
+    }
+    else {
+        answer = -1;
+        printf("More!\n");
+    }
+
+    seed = (value + seed) >> 1;
+}
+\end{ccode}
+\begin{asmcode}
+00000000 <guess>:
+   0:  55                      push   %ebp
+   1:  89 e5                   mov    %esp,%ebp
+   3:  83 ec 18                sub    $0x18,%esp
+   6:  a1 00 00 00 00          mov    0x0,%eax
+   b:  39 45 08                cmp    %eax,0x8(%ebp)
+   e:  75 18                   jne    28 <guess+0x28>
+  10:  c7 05 00 00 00 00 00    movl   $0x0,0x0
+  17:  00 00 00
+  1a:  c7 04 24 00 00 00 00    movl   $0x0,(%esp)
+  21:  e8 fc ff ff ff          call   22 <guess+0x22>
+  26:  eb 4a                   jmp    72 <guess+0x72>
+  28:  a1 00 00 00 00          mov    0x0,%eax
+  2d:  39 45 08                cmp    %eax,0x8(%ebp)
+  30:  7e 18                   jle    4a <guess+0x4a>
+  32:  c7 05 00 00 00 00 01    movl   $0x1,0x0
+  39:  00 00 00
+  3c:  c7 04 24 07 00 00 00    movl   $0x7,(%esp)
+  43:  e8 fc ff ff ff          call   44 <guess+0x44>
+  48:  eb 16                   jmp    60 <guess+0x60>
+  4a:  c7 05 00 00 00 00 ff    movl   $0xffffffff,0x0
+  51:  ff ff ff
+  54:  c7 04 24 0d 00 00 00    movl   $0xd,(%esp)
+  5b:  e8 fc ff ff ff          call   5c <guess+0x5c>
+  60:  8b 15 00 00 00 00       mov    0x0,%edx
+  66:  8b 45 08                mov    0x8(%ebp),%eax
+  69:  01 d0                   add    %edx,%eax
+  6b:  d1 f8                   sar    %eax
+  6d:  a3 00 00 00 00          mov    %eax,0x0
+  72:  c9                      leave
+  73:  c3                      ret
+\end{asmcode}
+
+\begin{enumerate}
+  \item 填写下表有关程序中符号的属性信息。注意：如相应表项不适用，请填写 \code{n/a}。（5 分）
+  \begin{center}
+  \small
+  \begin{tabular}{cccc}
+  \toprule
+  符号引用 & 符号定义在何可重定位模块？ & 类型（global/local/auto） & 位于可执行目标文件的何节？ \\
+  \midrule
+  \code{guess}（\code{main} 模块中）  & & & \\
+  \code{answer}（\code{guess} 模块中） & & & \\
+  \code{value}（\code{main} 模块中）  & & & \\
+  \code{value}（\code{main} 函数中）  & & & \\
+  \code{seed}（\code{guess} 模块中）  & & & \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  \item 指出 \code{main.o} 可重定位目标模块中所有需要重定位之处的偏移量及其目标符号名。（7 分）
+\end{enumerate}
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）符号属性信息表（5 分）：}
+
+\begin{center}
+\small
+\begin{tabular}{cccc}
+\toprule
+符号引用 & 符号定义在何可重定位模块？ & 类型（global/local/auto） & 位于可执行目标文件的何节？ \\
+\midrule
+\code{guess}（\code{main} 模块中）  & \code{guess.o} & \code{global} & \code{.text} \\
+\code{answer}（\code{guess} 模块中） & \code{main.o}  & \code{global} & \code{.data} \\
+\code{value}（\code{main} 模块中）  & \code{main.o}  & \code{global} & \code{.data} \\
+\code{value}（\code{main} 函数中）  & \code{n/a}     & \code{auto}   & \code{n/a}   \\
+\code{seed}（\code{guess} 模块中）  & \code{guess.o} & \code{local}  & \code{.data} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{逐项解析（必考强弱符号与局部静态变量陷阱！）}：
+\begin{itemize}
+  \item \code{guess}（\code{main} 模块中）：在 \code{guess.c} 中定义的全局函数，故定义模块为 \code{guess.o}，类型为 \code{global}，位于可执行文件的 \code{.text} 节。
+  \item \code{answer}（\code{guess} 模块中）：\code{main.c} 中的 \code{unsigned int answer = 1;} 已初始化，是\textbf{强符号}；\code{guess.c} 中的 \code{int answer;} 未初始化，是\textbf{弱符号}。根据链接器多重定义符号解析规则 2（一个强符号与多个弱符号同名时，选择强符号），\code{guess.o} 对 \code{answer} 的引用绑定到 \code{main.o} 的强符号定义，属于 \code{global}，因已非零初始化，位于 \code{.data} 节！
+  \item \code{value}（\code{main} 模块中）：指文件作用域的全局变量 \code{int value = 1;}，定义在 \code{main.o}，类型为 \code{global}，非零初始化位于 \code{.data} 节。
+  \item \code{value}（\code{main} 函数中）：指 \code{main()} 内部定义的非静态局部变量 \code{int value;}，属于自动变量（\code{auto}），遮蔽了同名全局变量，运行时分配在用户栈上（\code{0x1c(\%esp)}），不是链接器符号，也不属于可执行目标文件的任何静态节，故对应两列均填 \code{n/a}。
+  \item \code{seed}（\code{guess} 模块中）：\code{static int seed = 2015;} 是带 \code{static} 修饰的局部静态变量，编译器在 \code{guess.o} 符号表中为其生成内部链接的本地符号（\code{local}，如 \code{seed.xxxx}），因已初始化为非零值 $2015$，位于 \code{.data} 节。
+\end{itemize}
+
+\textbf{（2）\code{main.o} 中所有需要重定位之处的偏移量及目标符号名（7 分）：}\\
+逐条检查 \code{main.o} 的 \code{.text} 节机器码（注意：\code{"Input a number: "} 共 16 个字符加结束符 \code{'\textbackslash 0'} 占 $17 = \hex{0x11}$ 字节，故 \code{"Input a number: "} 位于 \code{.rodata+0x0}，\code{"\%d"} 位于 \code{.rodata+0x11}；这两处指令的立即数均为只读数据节绝对地址，都需要重定位！而 \hex{3c} 处的 \instr{jne 9} 是函数内 PC 相对短跳转，$\hex{0x3e} + (-53) = \hex{0x09}$，无需重定位）：
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}c c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.6cm} c@{}}
+\toprule
+重定位点偏移 & 所在指令起始偏移 & 汇编指令与原始字节 & 目标符号名 & 重定位类型 \\
+\midrule
+\textbf{\hex{0xc}}  & \hex{0x9}  & \code{c7 04 24 \underline{00 00 00 00}}（\instr{movl \$0x0,(\%esp)}） & \code{.rodata}（串 \code{"Input a number: "}） & \code{R\_386\_32} \\
+\textbf{\hex{0x11}} & \hex{0x10} & \code{e8 \underline{fc ff ff ff}}（\instr{call 11}）                  & \code{printf}                                 & \code{R\_386\_PC32} \\
+\textbf{\hex{0x20}} & \hex{0x1d} & \code{c7 04 24 \underline{11 00 00 00}}（\instr{movl \$0x11,(\%esp)}）& \code{.rodata}（串 \code{"\%d"}，偏移 \hex{+0x11}） & \code{R\_386\_32} \\
+\textbf{\hex{0x25}} & \hex{0x24} & \code{e8 \underline{fc ff ff ff}}（\instr{call 25}）                  & \code{scanf}（或 \code{\_\_isoc99\_scanf}）     & \code{R\_386\_PC32} \\
+\textbf{\hex{0x31}} & \hex{0x30} & \code{e8 \underline{fc ff ff ff}}（\instr{call 31}）                  & \code{guess}                                  & \code{R\_386\_PC32} \\
+\textbf{\hex{0x36}} & \hex{0x35} & \code{a1 \underline{00 00 00 00}}（\instr{mov 0x0,\%eax}）            & \code{answer}                                 & \code{R\_386\_32} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{erratanote}
+原参考答案中本题（第三大题第 1、2 小问）完全空白未作答。上述解答严格依据 ELF 链接与 IA-32 机器码字节编码逐字节核验完成（特别提醒：\hex{0x1d} 处的 \code{11 00 00 00} 并非普通立即数，而是指向 \code{.rodata+0x11} 的字符串常量 \code{"\%d"} 地址，最容易漏找！）。
+\end{erratanote}
+
+\begin{copytip}
+\textbf{找 \code{.o} 重定位偏移三招}：① 凡 \code{e8 fc ff ff ff}（\instr{call}）全要重定位，偏移 $=$ 指令地址 $+ 1$；② 凡访问全局变量（\code{a1 00 00 00 00} 等）要重定位，跳过操作码就是偏移；③ 凡向栈上传字符串常量地址（\instr{movl \$0x0/\$0x11,(\%esp)}）也要重定位到 \code{.rodata}，绝不能漏掉非零的段内初始偏移（如 \hex{0x11}）！
+\end{copytip}
+\end{solution}
+
+% ============================================================================
+\subsection*{四、4 路组相联 Cache 地址映射与查表题（共 10 分）}
+% ============================================================================
+
+\begin{exerciseitem}{2014 级第四大题（共 10 分，原参考答案全空）}
+假设内存采用字节编址，每次内存访问的字大小为 1 字节，物理地址长度为 12 比特，采用 4 路组相联 cache，包含共 32 个 cache 行，块大小为 2 字节。下表显示当前 cache 中的内容（以十六进制表示）。回答下列问题：
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\footnotesize\ttfamily
+\begin{tabular}{c|cccc|cccc|cccc|cccc}
+\toprule
+\multicolumn{17}{c}{\sffamily\bfseries 4-way Set Associative Cache} \\
+\midrule
+Index & Tag & Valid & Byte 0 & Byte 1 & Tag & Valid & Byte 0 & Byte 1 & Tag & Valid & Byte 0 & Byte 1 & Tag & Valid & Byte 0 & Byte 1 \\
+\midrule
+0 & 1C & 0 & 05 & 20 & 01 & 0 & 13 & A4 & F0 & 0 & DF & 3A & 7F & 1 & C1 & 3F \\
+1 & 3B & 0 & F3 & 66 & E0 & 0 & 95 & 1F & 3B & 1 & 49 & B5 & 37 & 1 & 70 & AC \\
+2 & 0F & 0 & 79 & AC & AF & 1 & 96 & FF & 99 & 0 & 22 & B1 & 3A & 1 & 5F & 00 \\
+3 & 29 & 0 & 38 & 68 & 87 & 0 & F2 & 29 & 7D & 1 & 64 & 39 & 8B & 1 & AE & 34 \\
+4 & EA & 1 & D3 & DE & CC & 1 & AA & 17 & 8A & 0 & 2C & 67 & 18 & 1 & DB & B4 \\
+5 & A7 & 1 & 05 & 3C & AB & 1 & A4 & 04 & E3 & 0 & EE & D2 & 01 & 0 & 04 & E2 \\
+6 & F3 & 1 & 3C & A4 & 3D & 1 & DB & 8F & 4A & 1 & A5 & 0C & D9 & 1 & 3A & 0D \\
+7 & 80 & 1 & AB & 8D & 2B & 0 & 0E & 35 & 49 & 1 & 70 & 19 & 00 & 0 & 57 & 60 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\begin{enumerate}
+  \item 给出物理地址各位的划分，即块内偏移、行索引、标记分别对应物理地址中的哪些位？（4 分）
+  \item 在下列表格中分别给出访问物理地址 \hex{0x7D7}、\hex{0x01A}、\hex{0x3DD} 时 cache 相关信息（6 分）：
+  \begin{center}
+  \small
+  \begin{tabular}{lccc}
+  \toprule
+  物理地址 & \hex{0x7D7} & \hex{0x01A} & \hex{0x3DD} \\
+  \midrule
+  块内偏移 & & & \\
+  Cache 行索引 & & & \\
+  Cache 标记 & & & \\
+  Cache 命中/缺失？ & & & \\
+  返回字节值（缺失时填 \code{n/a}） & & & \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+\end{enumerate}
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）12 位物理地址的划分（4 分）：}\\
+设最低位为第 0 位，最高位为第 11 位：
+\begin{itemize}
+  \item \textbf{块内偏移（CO）}：块大小 $B = 2\text{B} = 2^1\text{B}$，占 \textbf{1 位}，对应物理地址的\textbf{第 0 位}（最低 1 位）；
+  \item \textbf{Cache 行索引（实为组索引 CI）}：总行数 32，4 路组相联，故组数 $S = 32 / 4 = 8 = 2^3$ 组，占 \textbf{3 位}，对应物理地址的\textbf{第 1--3 位}；
+  \item \textbf{Cache 标记（Tag）}：剩余 $12 - 3 - 1 = 8$ 位，占 \textbf{8 位}，对应物理地址的\textbf{第 4--11 位}（最高 8 位）。
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[bitbox, fill=icsNavyLight, minimum width=6.2cm] (t) at (0,0) {标记 Tag（8 位，bit 11--4）};
+  \node[bitbox, fill=icsTealLight, minimum width=3.4cm, right=0pt of t] (i) {组/行索引 CI（3 位，bit 3--1）};
+  \node[bitbox, fill=icsAmberLight, minimum width=2.4cm, right=0pt of i] (o) {块内偏移（1 位，bit 0）};
+\end{tikzpicture}
+\end{center}
+
+\textbf{（2）三个物理地址的逐位分解与查表结果（6 分）：}
+\begin{itemize}
+  \item \hex{0x7D7} $= \bin{0111\,1101 \; 011 \; 1_2}$：$\text{Tag} = \hex{0x7D}$，$\text{Index} = \bin{011_2} = 3$，$\text{Offset} = 1$。查第 3 组第 3 路：$\text{Tag}=\hex{7D}$ 且 $\text{Valid}=1 \implies$ \textbf{命中}，取 Byte 1 $= \hex{0x39}$。
+  \item \hex{0x01A} $= \bin{0000\,0001 \; 101 \; 0_2}$：$\text{Tag} = \hex{0x01}$，$\text{Index} = \bin{101_2} = 5$，$\text{Offset} = 0$。查第 5 组第 4 路：虽然 $\text{Tag}=\hex{01}$ 相等，但 \textbf{$\text{Valid}=0$（无效！）}，其余三路标记分别为 \hex{A7}、\hex{AB}、\hex{E3} 均不匹配 $\implies$ \textbf{缺失}，返回 \code{n/a}。
+  \item \hex{0x3DD} $= \bin{0011\,1101 \; 110 \; 1_2}$：$\text{Tag} = \hex{0x3D}$，$\text{Index} = \bin{110_2} = 6$，$\text{Offset} = 1$。查第 6 组第 2 路：$\text{Tag}=\hex{3D}$ 且 $\text{Valid}=1 \implies$ \textbf{命中}，取 Byte 1 $= \hex{0x8F}$。
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\toprule
+物理地址 & \hex{0x7D7} & \hex{0x01A} & \hex{0x3DD} \\
+\midrule
+块内偏移 & \hex{0x1}（1） & \hex{0x0}（0） & \hex{0x1}（1） \\
+Cache 行索引 & \hex{0x3}（3） & \hex{0x5}（5） & \hex{0x6}（6） \\
+Cache 标记 & \hex{0x7D} & \hex{0x01} & \hex{0x3D} \\
+Cache 命中/缺失？ & 命中 & 缺失 & 命中 \\
+返回字节值（缺失时填 \code{n/a}） & \hex{0x39} & \code{n/a} & \hex{0x8F} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{erratanote}
+原参考答案中本题完全空白，上述全部结果已通过 Python 逐位掩码验算核对。请特别留意 \hex{0x01A} 的\textbf{有效位 \code{Valid=0} 陷阱}！
+\end{erratanote}
+\end{solution}
+
+% ============================================================================
+\subsection*{五、矩阵求和 Cache 缺失率分析题（共 9 分）}
+% ============================================================================
+
+\begin{exerciseitem}{2014 级第五大题（共 9 分，原参考答案全空）}
+考虑如下矩阵求和函数，其中 \code{src} 矩阵的存储开始于地址 0，\code{dst} 矩阵的存储紧接其后。假设使用数据区大小为 32KB 的直接映射 cache，块大小为 32 字节，\code{sizeof(int)==4}（原卷印作 \code{size(int)==4}）。Cache 初始为空，局部变量 \code{i}、\code{j}、\code{sum} 保存于寄存器中。请计算如下不同设置情况下运行函数引起的 cache 缺失率（需给出计算过程或说明）。
+
+\begin{ccode}[numbers=none]
+void sum1_matrix(int dest[ROWS][COLS], int src[ROWS][COLS])
+{
+    int i, j, sum;
+    for (i=0; i<ROWS; i++)
+        for (j=0; j<COLS; j++)
+            sum += src[i][j] + dest[ROWS-1-i][j];
+}
+\end{ccode}
+
+\begin{enumerate}
+  \item \code{ROWS=64}, \code{COLS=64}；
+  \item \code{ROWS=128}, \code{COLS=64}；
+  \item \code{ROWS=64}, \code{COLS=96}，同时函数改为如下形式：
+\begin{ccode}[numbers=none]
+void sum2_matrix(int dest[ROWS][COLS], int src[ROWS][COLS])
+{
+    int i, j, sum;
+    for (j=0; j<COLS; j++)
+        for (i=0; i<ROWS; i++)
+            sum += src[i][j] + dest[ROWS-1-i][j];
+}
+\end{ccode}
+\end{enumerate}
+\end{exerciseitem}
+\begin{solution}
+\textbf{公共参数计算}：直接映射 Cache 容量 $= 32\text{KB} = 32768\text{B}$，块大小 $B = 32\text{B}$（每块容纳 $32 / 4 = 8$ 个 \code{int}），故 Cache 共有 $S = 32768 / 32 = 1024$ 组（行），每块对应组号 $= \lfloor \text{字节地址} / 32 \rfloor \bmod 1024$。
+
+\begin{enumerate}
+  \item \textbf{\code{ROWS=64, COLS=64}（\code{sum1\_matrix}，3 分）}：
+  \begin{itemize}
+    \item 矩阵 \code{src} 占 $64 \times 64 \times 4 = 16384\text{B} = 16\text{KB}$（512 块），占据地址 $[0, 16383]$，映射到 Cache 第 \code{0--511} 组；
+    \item 矩阵 \code{dest} 紧随其后，同样占 16KB（512 块），占据地址 $[16384, 32767]$，映射到 Cache 第 \code{512--1023} 组。
+    \item 两个矩阵映射的 Cache 组完全不重叠，\textbf{无任何冲突缺失}。内层按行连续遍历 \code{j = 0..63}，每连续 8 个 \code{int} 位于同一 Cache 块，仅访问第 1 个元素时发生 1 次冷缺失，后续 7 个元素全部命中。
+    \item 总访存次数 $= 2 \times 64 \times 64 = 8192$，总缺失次数 $= 1024$，故：
+    \[
+      \text{缺失率} = \frac{1}{8} = \mathbf{12.5\%}
+    \]
+  \end{itemize}
+
+  \item \textbf{\code{ROWS=128, COLS=64}（\code{sum1\_matrix}，3 分）——极易掉坑的“反向行索引”题！}
+  \begin{itemize}
+    \item 矩阵 \code{src} 占 $128 \times 64 \times 4 = 32768\text{B} = 32\text{KB}$（1024 块），恰好占满 Cache 的 0--1023 组；\code{dest} 首地址为 $32768$（刚好是 Cache 容量的整数倍），每行占 $64 \times 4 = 256\text{B} = 8$ 块。
+    \item \textbf{关键核验：同一次内层循环中 \code{src[i][j]} 与 \code{dest[127-i][j]} 会不会冲突？}
+      \begin{itemize}
+        \item \code{src[i][j]} 所在 Cache 组号为：$(8i + \lfloor j/8 \rfloor) \bmod 1024 = 8i + \lfloor j/8 \rfloor$；
+        \item \code{dest[127-i][j]} 所在 Cache 组号为：$(1024 + 8(127-i) + \lfloor j/8 \rfloor) \bmod 1024 = 8(127-i) + \lfloor j/8 \rfloor$。
+      \end{itemize}
+      令两者相等得 $i = 127 - i \implies 2i = 127$，\textbf{无整数解}！因此对于任意行号 $i \in \{0, 1, \dots, 127\}$，\code{src[i][*]} 与 \code{dest[127-i][*]} 映射到的 8 个 Cache 组\textbf{完全互不相交}！
+    \item 虽然当外层循环执行到后半程（$i \ge 64$）时，新块会覆盖前半程已经用完的旧块，但算法对每个元素仅访问一次、绝不回头重访，故\textbf{零冲突缺失}！每个 8 元素块依然只发生 1 次冷缺失。
+    \item 总访存次数 $= 2 \times 128 \times 64 = 16384$，总缺失次数 $= 2048$，故：
+    \[
+      \text{缺失率} = \frac{1}{8} = \mathbf{12.5\%}
+    \]
+  \end{itemize}
+
+  \item \textbf{\code{ROWS=64, COLS=96}（\code{sum2\_matrix} 按列优先遍历，3 分）——反直觉的精确数论与模拟结果！}
+  \begin{itemize}
+    \item 每个矩阵占 $64 \times 96 \times 4 = 24576\text{B} = 24\text{KB}$（768 块），每行占 $96 \times 4 = 384\text{B} = 12$ 块。
+    \item \code{sum2\_matrix} 外层按列 \code{j = 0..95}、内层按行 \code{i = 0..63} 遍历。以 8 列为一组（例如 \code{j = 0..7}，共享相同的 $\lfloor j/8 \rfloor = g \in \{0,\dots,11\}$），当固定 $g$ 时：
+      \begin{itemize}
+        \item \code{src[i][j]}（$i=0..63$）映射的 64 个 Cache 组号为：$S_{\text{src}}(i) = (12i + g) \bmod 1024$；
+        \item \code{dest[63-i][j]}（$i=0..63$）的地址块号为 $768 + 12(63-i) + g = 1524 - 12i + g$，映射的 64 个 Cache 组号为：$S_{\text{dest}}(i) = (500 - 12i + g) \bmod 1024$。
+      \end{itemize}
+    \item \textbf{严密冲突检验}：
+      \begin{enumerate}
+        \item \code{src} 自身不同行 $i_1, i_2 \in [0,63]$ 冲突当且仅当 $12(i_1 - i_2) \equiv 0 \pmod{1024} \iff 3(i_1 - i_2) \equiv 0 \pmod{256} \iff i_1 \equiv i_2 \pmod{256}$，因为 $|i_1 - i_2| \le 63 < 256$，故\textbf{绝无自冲突}（\code{dest} 同理绝无自冲突）；
+        \item \code{src[i\_1]} 与 \code{dest[63-i\_2]} 冲突当且仅当：
+        \begin{align*}
+          12 i_1 &\equiv 500 - 12 i_2 \pmod{1024} \\
+          &\iff 12(i_1 + i_2) \equiv 500 \pmod{1024} \iff 3(i_1 + i_2) \equiv 125 \pmod{256}
+        \end{align*}
+        由于 $3 \times 127 = 381 \equiv 125 \pmod{256}$，唯一同余解为 $i_1 + i_2 \equiv 127 \pmod{256}$；然而 $0 \le i_1, i_2 \le 63 \implies 0 \le i_1 + i_2 \le 126 < 127$，\textbf{仍然无解}！
+      \end{enumerate}
+    \item 因此，当执行每组 8 列的第 1 列（如 \code{j = 0, 8, 16, \dots, 88}）时，\code{src} 的 64 个块与 \code{dest} 的 64 个块（共 128 块 $= 4\text{KB} \ll 32\text{KB}$）全部无冲突地装入 Cache 中（发生 128 次冷缺失）；紧接着执行同组后续 7 列（如 \code{j = 1..7}）时，这 128 个块全部留在 Cache 中，\textbf{100\% 命中（0 次缺失）}！
+    \item 总访存次数 $= 2 \times 64 \times 96 = 12288$，总缺失次数 $= 12 \times 128 = 1536$（已通过 Python 逐次访存 Cache 模拟器精确验证），故：
+    \[
+      \text{缺失率} = \frac{1536}{12288} = \frac{1}{8} = \mathbf{12.5\%}
+    \]
+  \end{itemize}
+\end{enumerate}
+
+\begin{erratanote}
+原参考答案本题空白。这是一道极具欺骗性的经典陷阱题：如果考生背诵 CSAPP 原题（\code{dst[i][j] = src[i][j]}）的结论，极易把第 2 问误答为 $100\%$，或把第 3 问按列遍历想当然误答为 $100\%$！经过严密同余方程推导与 Python 直接映射 Cache 逐访存仿真，三问缺失率均为 \textbf{$12.5\%$}（分别为 $1024/8192$、$2048/16384$、$1536/12288$）！
+\end{erratanote}
+\end{solution}
+
+% ============================================================================
+\subsection*{六、TLB、页表与 L1 Data Cache 联合地址转换题（共 10 分）}
+% ============================================================================
+
+\begin{exerciseitem}{2014 级第六大题（10 分）}
+假定一个计算机系统中有一个 TLB 和一个 L1 Data Cache。该系统按字节编址，虚拟地址 16 位，物理地址 12 位，页大小为 128B；TLB 采用 4 路组相联方式，共有 16 个页表项；L1 Data Cache 采用直接映射方式，块大小为 4B，共 16 行。在系统运行到某一时刻时，TLB、页表和 L1 Data Cache 中的部分内容如下（假定图中数据都为十六进制形式）：
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\footnotesize\ttfamily
+\begin{tabular}{c|ccc|ccc|ccc|ccc}
+\toprule
+\multicolumn{13}{c}{\sffamily\bfseries (a) TLB（4 路组相联）：4 组、16 个页表项} \\
+\midrule
+组号 & 标记 & 页框号 & 有效位 & 标记 & 页框号 & 有效位 & 标记 & 页框号 & 有效位 & 标记 & 页框号 & 有效位 \\
+\midrule
+0 & 03 & -- & 0 & 09 & 0D & 1 & 00 & -- & 0 & 07 & 02 & 1 \\
+1 & 13 & 2D & 1 & 02 & -- & 0 & 04 & -- & 0 & 0A & -- & 0 \\
+2 & 02 & -- & 0 & 08 & -- & 0 & 06 & -- & 0 & 03 & -- & 0 \\
+3 & 07 & -- & 0 & 63 & 0D & 1 & 0A & 34 & 1 & 72 & -- & 0 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\begin{center}
+\begin{minipage}[t]{0.30\linewidth}
+\centering
+\scriptsize\ttfamily
+\begin{tabular}{ccc}
+\toprule
+\multicolumn{3}{c}{\sffamily\bfseries (b) 部分页表（开始 16 项）} \\
+\midrule
+虚页号 & 页框号 & 有效位 \\
+\midrule
+00 & 08 & 1 \\
+01 & 03 & 1 \\
+02 & 14 & 1 \\
+03 & 02 & 1 \\
+04 & -- & 0 \\
+05 & 16 & 1 \\
+06 & -- & 0 \\
+07 & 07 & 1 \\
+08 & 13 & 1 \\
+09 & 17 & 1 \\
+0A & 09 & 1 \\
+0B & -- & 0 \\
+0C & 19 & 1 \\
+0D & -- & 0 \\
+0E & 11 & 1 \\
+0F & 0D & 1 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.66\linewidth}
+\centering
+\scriptsize\ttfamily
+\begin{tabular}{ccccccc}
+\toprule
+\multicolumn{7}{c}{\sffamily\bfseries (c) L1 Data Cache：直接映射，共 16 行，块大小为 4B} \\
+\midrule
+行索引 & 标记 & 有效位 & 字节 3 & 字节 2 & 字节 1 & 字节 0 \\
+\midrule
+0 & 19 & 1 & 12 & 56 & C9 & AC \\
+1 & -- & 0 & -- & -- & -- & -- \\
+2 & 1B & 1 & 03 & 45 & 12 & CD \\
+3 & -- & 0 & -- & -- & -- & -- \\
+4 & 32 & 1 & 23 & 34 & C2 & 2A \\
+5 & 0D & 1 & 46 & 67 & 23 & 3D \\
+6 & -- & 0 & -- & -- & -- & -- \\
+7 & 16 & 1 & 12 & 54 & 65 & DC \\
+8 & 24 & 1 & 23 & 62 & 12 & 3A \\
+9 & -- & 0 & -- & -- & -- & -- \\
+A & 2D & 1 & 43 & 62 & 23 & C3 \\
+B & -- & 0 & -- & -- & -- & -- \\
+C & 12 & 1 & 76 & 83 & 21 & 35 \\
+D & 16 & 1 & A3 & F4 & 23 & 11 \\
+E & 33 & 1 & 2D & 4A & 45 & 55 \\
+F & -- & 0 & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+
+请问：
+\begin{enumerate}
+  \item[(1)] 虚拟地址中哪几位表示虚拟页号？哪几位表示页内偏移量？虚拟页号中哪几位表示 TLB 标记？哪几位表示 TLB 组索引？
+  \item[(2)] 物理地址中哪几位表示物理页号？哪几位表示页内偏移量？
+  \item[(3)] CPU 从虚拟地址 \hex{067AH} 中取出的值为多少？说明 CPU 读取地址 \hex{067AH} 中内容的过程。
+\end{enumerate}
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）16 位虚拟地址（bit 15--0）划分}：
+\begin{itemize}
+  \item 页大小为 $128\text{B} = 2^7\text{B} \implies$ \textbf{低 7 位}（bit 6--0）为\textbf{页内偏移量（VPO）}，\textbf{高 9 位}（bit 15--7）为\textbf{虚拟页号（VPN）}；
+  \item TLB 共 16 项、4 路组相联，故分为 $16 / 4 = 4 = 2^2$ 组 $\implies$ 9 位虚拟页号中，\textbf{低 2 位}（bit 8--7）为 \textbf{TLB 组索引（TLBI）}，\textbf{高 7 位}（bit 15--9）为 \textbf{TLB 标记（TLBT）}。
+\end{itemize}
+
+\textbf{（2）12 位物理地址（bit 11--0）划分}：
+\begin{itemize}
+  \item 页大小为 $128\text{B} \implies$ \textbf{低 7 位}（bit 6--0）为\textbf{页内偏移量（PPO）}，\textbf{高 5 位}（bit 11--7）为\textbf{物理页号（PPN）}。
+  \item （用于 L1 Cache 查找时，12 位物理地址另按“高 6 位 Cache 标记 CT（bit 11--6）| 中间 4 位行索引 CI（bit 5--2）| 低 2 位块内偏移 CO（bit 1--0）”切分。）
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % VA
+  \node[anchor=east, font=\sffamily\bfseries\footnotesize\color{icsNavy}] at (-0.2, 0.75) {虚拟地址 \hex{067AH}：};
+  \node[bitbox, fill=icsNavyLight, minimum width=4.4cm] (tlbt) at (2.2, 0.75) {TLBT（7 位）：\bin{0000011} (\hex{03H})};
+  \node[bitbox, fill=icsTealLight, minimum width=2.2cm, right=0pt of tlbt] (tlbi) {TLBI（2 位）：\bin{00}};
+  \node[bitbox, fill=icsAmberLight, minimum width=3.8cm, right=0pt of tlbi] (vpo) {VPO（7 位）：\bin{1111010} (\hex{7AH})};
+
+  % PA
+  \node[anchor=east, font=\sffamily\bfseries\footnotesize\color{icsTeal}] at (-0.2, -0.55) {物理地址 \hex{CFAH}：};
+  \node[bitbox, fill=icsNavyLight, minimum width=4.2cm] (ct) at (2.1, -0.55) {CT（6 位）：\bin{110011} (\hex{33H})};
+  \node[bitbox, fill=icsTealLight, minimum width=3.2cm, right=0pt of ct] (ci) {CI（4 位）：\bin{1110} (\hex{EH})};
+  \node[bitbox, fill=icsAmberLight, minimum width=3.0cm, right=0pt of ci] (co) {CO（2 位）：\bin{10}（字节 2）};
+\end{tikzpicture}
+\end{center}
+
+\textbf{（3）读取虚拟地址 \hex{067AH} 的完整过程及结果}：
+\begin{enumerate}
+  \item \textbf{拆分虚拟地址}：$\hex{067AH} = \bin{0000\,0110\,0111\,1010_2}$。
+  \begin{itemize}
+    \item $\text{VPN} = \bin{000001100_2} = \hex{00CH}$，其中 $\text{TLBT} = \bin{0000011_2} = \hex{03H}$，$\text{TLBI} = \bin{00_2} = 0$；
+    \item $\text{VPO} = \bin{111\,1010_2} = \hex{7AH}$。
+  \end{itemize}
+  \item \textbf{查 TLB（组 0）}：将 $\text{TLBT} = \hex{03H}$ 与 TLB 第 0 组 4 个表项比较：第 1 路标记虽为 \hex{03} 但\textbf{有效位 $= 0$}，其余三路标记（\hex{09}、\hex{00}、\hex{07}）均不相等 $\implies$ \textbf{TLB 缺失}！
+  \item \textbf{查主存页表（慢表）}：以 $\text{VPN} = \hex{0CH}$ 索引页表，对应表项有效位 $= 1$（页命中，不缺页），读出物理页框号 $\text{PPN} = \hex{19H} = \bin{11001_2}$。
+  \item \textbf{拼接物理地址}：将 5 位 PPN 与 7 位 VPO 拼接，得到 12 位物理地址：
+  \[
+    \text{PA} = \bin{11001\;1111010_2} = \bin{1100\,1111\,1010_2} = \hex{CFAH}
+  \]
+  \item \textbf{查 L1 Data Cache}：将 12 位 PA 切分为：
+  \[
+    \text{CT} = \bin{110011_2} = \hex{33H},\quad \text{CI} = \bin{1110_2} = \hex{EH}\;(\text{第 } 14 \text{ 行}),\quad \text{CO} = \bin{10_2} = 2
+  \]
+  查 L1 Cache 第 \hex{E} 行：有效位 $= 1$ 且标记 $= \hex{33H} = \text{CT}$ $\implies$ \textbf{Cache 命中}！
+  \item \textbf{取字节}：根据 $\text{CO} = 2$，读取该行“字节 2”的内容为 \textbf{\hex{4AH}}（即 \bin{0100\,1010_2}）。
+\end{enumerate}
+\end{solution}
+
+% ============================================================================
+\subsection*{七、标准 I/O 缓冲机制输出题（共 5 分）}
+% ============================================================================
+
+\begin{exerciseitem}{2014 级第七大题（5 分）}
+以下三个 I/O 程序 A、B、C 的输出各自是什么？
+
+\begin{ccode}[numbers=none]
+#include <stdio.h>
+A: int main()
+   {
+       fprintf(stdout, "hello");
+       fprintf(stderr, "world!");
+       return 0;
+   }
+B: int main()
+   {
+       fprintf(stdout, "hello");
+       fprintf(stderr, "world!\n");
+       return 0;
+   }
+C: int main()
+   {
+       fprintf(stdout, "hello\n");
+       fprintf(stderr, "world!");
+       return 0;
+   }
+\end{ccode}
+\end{exerciseitem}
+\begin{solution}
+\textbf{核心原理}：在终端交互输出环境下，标准错误流 \code{stderr} 默认是\textbf{无缓冲}的（调用 \code{fprintf} 后立即输出到终端），而标准输出流 \code{stdout} 默认是\textbf{行缓冲}的（仅当遇到换行符 \code{'\textbackslash n'}、缓冲区满、显式 \code{fflush} 或程序正常退出 \code{return 0}/\code{exit} 时才会刷新输出）。
+
+据此逐个分析三个程序的输出：
+\begin{itemize}
+  \item \textbf{程序 A}：\code{stdout} 写入 \code{"hello"}（无换行符，暂存于行缓冲区）；随后 \code{stderr} 无缓冲立即输出 \code{"world!"}；最后 \code{return 0} 结束程序自动刷新 \code{stdout} 输出 \code{"hello"}。输出为：
+\begin{termcode}
+world!hello
+\end{termcode}
+
+  \item \textbf{程序 B}：\code{stdout} 暂存 \code{"hello"}；\code{stderr} 立即输出 \code{"world!\textbackslash n"}（含换行）；程序退出时刷新 \code{stdout} 在下一行输出 \code{"hello"}。输出为：
+\begin{termcode}
+world!
+hello
+\end{termcode}
+
+  \item \textbf{程序 C}：\code{stdout} 写入 \code{"hello\textbackslash n"}，因遇到换行符 \code{'\textbackslash n'} 立即刷新输出 \code{"hello\textbackslash n"}；随后 \code{stderr} 立即输出 \code{"world!"}。输出为：
+\begin{termcode}
+hello
+world!
+\end{termcode}
+\end{itemize}
+
+\begin{erratanote}
+原参考答案中程序 C 的输出误将 \code{world!} 印为首字母大写的 \code{World!}（Word 自动将新行首字母大写所致），代码实为小写 \code{"world!"}，此处已修正。另注：上述标准答案默认输出指向交互式终端；若将标准输出重定向至普通磁盘文件，\code{stdout} 会切换为全缓冲，程序 C 也会先输出 \code{world!}。
+\end{erratanote}
+
+\begin{copytip}
+\textbf{2014 级避坑速记}：① 强弱符号：已初始化全局 $=$ 强，未初始化全局 $=$ 弱，静态局部 $=$ \code{local}，非静态局部 $=$ \code{auto}（栈上）；② 矩阵 Cache 题绝不能背答案，一定要算\textbf{组号是否冲突}（本题 \code{dest[ROWS-1-i][j]} 恰好把三问冲突全避开了，全都是 $12.5\%$）；③ \code{stderr} 无缓冲立刻打，\code{stdout} 行缓冲遇 \code{'\textbackslash n'} 或程序结束才打！
+\end{copytip}
+\end{solution}

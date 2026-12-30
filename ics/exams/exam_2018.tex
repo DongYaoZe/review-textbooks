@@ -1,0 +1,489 @@
+% ============================================================================
+% 2018 级《计算机系统基础》期末考试试题（A 卷）全录与精解
+% 2019—2020 学年第 1 学期 | 授课教师：袁春风、苏丰、唐杰、汪亮、蒋炎岩 | 开卷
+% ============================================================================
+
+\begin{examtip}[试卷档案与命题画像（2018 级 A 卷，2019—2020 学年第 1 学期，开卷）]
+本卷以经典的“数组越界破坏栈帧返回地址触发 \code{Segmentation fault}”C 程序 \code{test.c} 为主线（总分 100 分：前九大题共 80 分，第十大题 10 道选择题共 20 分），全面覆盖浮点与补码机器数、寻址方式、IA-32 栈帧与缓冲区溢出、段故障异常处理、静态/动态链接重定位、代码 Cache 映射与控制流分析、\code{printf} 延迟绑定与系统调用等全部核心章节。
+\end{examtip}
+
+\subsection*{试卷背景与源码、反汇编清单}
+
+某生在 IA-32+Linux 平台上写了一个如下图所示的 C 语言程序 \code{test.c}。已知 IA-32 按字节编址，采用段页式存储管理方式，页大小为 4KB，主存地址位数为 32 位。假设代码 Cache 采用 4 路组相联映射，其数据区大小为 16KB，主存块大小为 64B。在 IA-32+Linux 平台上使用“\code{objdump -d test}”得到可执行目标文件 \code{test} 的反汇编部分结果如下。
+
+\begin{ccode}[title={\footnotesize\sffamily 源文件 \texttt{test.c}}]
+/* test.c */
+#include <stdio.h>
+double fun(int i)
+{   volatile double d[1]={-19.5 };
+    volatile int a[2];
+    a[i]=-1020;
+    return d[0];
+}
+int main()
+{   int j;
+    for (j=0; j<5; j++)
+        printf("j=%d, d=%lf\n", j, fun(j));
+}
+\end{ccode}
+
+\begin{asmcode}[title={\footnotesize\sffamily \texttt{objdump -d test} 反汇编部分结果}]
+    0804841d <fun>:
+ 1  804841d: 55                       push   %ebp
+ 2  804841e: 89 e5                    mov    %esp,%ebp
+ 3  8048420: 83 ec 10                 sub    $0x10,%esp
+ 4  8048423: dd 05 30 85 04 08        fldl   0x8048530
+ 5  8048429: dd 5d f0                 fstpl  -0x10(%ebp)
+ 6  804842c: 8b 45 08                 mov    0x8(%ebp),%eax
+ 7  804842f: c7 44 85 f8 -- -- -- --  movl   $0x--------,-0x8(%ebp,%eax,4)
+ 8  8048437: dd 45 f0                 fldl   -0x10(%ebp)
+ 9  804843a: c9                       leave
+10  804843b: c3                       ret
+
+    0804843c <main>:
+11  804843c: 55                       push   %ebp
+...
+15  8048445: c7 44 24 1c 00 00 00 00  movl   $0x0,0x1c(%esp)
+16  804844d: eb 29                    jmp    8048478 <main+0x3c>
+17  804844f: 8b 44 24 1c              mov    0x1c(%esp),%eax
+18  8048453: 89 04 24                 mov    %eax,(%esp)
+19  8048456: e8 -- -- -- --           call   804841d <fun>
+20  804845b: dd 5c 24 08              fstpl  0x8(%esp)
+21  804845f: 8b 44 24 1c              mov    0x1c(%esp),%eax
+22  8048463: 89 44 24 04              mov    %eax,0x4(%esp)
+23  8048467: c7 04 24 20 85 04 08     movl   $0x8048520,(%esp)
+24  804846e: e8 7d fe ff ff           call   80482f0 <printf@plt>
+25  8048473: 83 44 24 1c 01           addl   $0x1,0x1c(%esp)
+26  8048478: 83 7c 24 1c 04           cmpl   $0x4,0x1c(%esp)
+27  804847d: 7e d0                    jle    804844f <main+0x13>
+...
+\end{asmcode}
+
+\subsection*{一至九、综合分析与计算题（共 80 分）}
+
+% ---- 第 1 题 ----
+\begin{exerciseitem}{2018 级真题 一（2 分）}
+第 4 行指令中地址 \hex{0x8048530} 处存放的是何信息？该信息属于 \code{.text} 节还是 \code{.rodata} 节的内容？（2 分）
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{存放的信息}：双精度浮点常量 \code{-19.5} 的 IEEE 754 双精度机器数（占 8 字节）。（1 分）
+  \begin{itemize}
+    \item \textit{补充验算}：$-19.5 = -(16 + 2 + 1 + 0.5) = -10011.1_2 = -1.00111_2 \times 2^4$，因此 $S=1$，阶码 $E = 4 + 1023 = 1027 = \hex{0x403} = \bin{100\,0000\,0011_2}$，尾数高 4 位为 \bin{0011}、次 4 位为 \bin{1000}，其余全 0，合并得 64 位十六进制表示 \hex{0xc033\,8000\,0000\,0000}（小端序存放）。
+  \end{itemize}
+  \item \textbf{所属节}：属于 \code{.rodata}（只读数据）节的内容。（1 分）
+\end{enumerate}
+\end{solution}
+
+% ---- 第 2 题 ----
+\begin{exerciseitem}{2018 级真题 二（10 分）}
+第 7 行指令的源操作数和目的操作数各采用什么寻址方式？其中 EAX 寄存器中存放的是什么信息？目的操作数存在虚拟地址空间的哪个区域？第 7 行指令实现什么功能？对应 \code{test1.c} 中哪条语句？对应汇编指令中立即数是什么？机器指令中最后 4 个字节分别是什么（用十六进制表示）？（10 分）
+\end{exerciseitem}
+\begin{solution}
+第 7 行指令为 \code{804842f: c7 44 85 f8 -- -- -- --  movl \$0x--------,-0x8(\%ebp,\%eax,4)}：
+\begin{enumerate}
+  \item \textbf{源操作数寻址方式}：立即寻址（\code{\$0x--------}）。（1 分）
+  \item \textbf{目的操作数寻址方式}：基址 + 比例变址 + 位移量寻址（即 \code{-0x8(\%ebp,\%eax,4)}，有效地址 $\text{EA} = R[\text{ebp}] + R[\text{eax}] \times 4 - 8$）。（2 分）
+  \item \textbf{EAX 中存放的信息}：函数 \code{fun} 的入口参数 \code{i}（由第 6 行 \code{mov 0x8(\%ebp),\%eax} 读入）。（1 分）
+  \item \textbf{目的操作数所在区域}：虚拟地址空间的\textbf{用户栈区}（\code{fun} 函数的栈帧中，由 \reg{\%ebp} 基址定位）。（1 分）
+  \item \textbf{实现的功能}：将 32 位立即数 \code{-1020} 存入数组元素 \code{a[i]} 中。（1 分）
+  \item \textbf{对应的 C 语句}：\code{a[i]=-1020;}（注：原题干中文件名为 \code{test.c}，此处题面笔误写作 \code{test1.c}）。（1 分）
+  \item \textbf{汇编指令中的立即数}：将 $-1020$ 转为 32 位二进制补码：
+  \[
+    1020 = 1024 - 4 = \hex{0x000003fc} = \bin{0000\,0000\,0000\,0000\,0000\,0011\,1111\,1100_2}
+  \]
+  各位取反加 1（或用 $2^{32}-1020 = \hex{0x100000000} - \hex{0x3fc}$）：
+  \[
+    [-1020]_{\text{补}} = \bin{1111\,1111\,1111\,1111\,1111\,1100\,0000\,0100_2} = \hex{0xfffffc04}
+  \]
+  故对应汇编指令中的立即数为 \code{\$0xfffffc04}。（2 分）
+  \item \textbf{机器指令最后 4 个字节}：IA-32 采用小端方式，低字节存放在低地址，故最后 4 个字节依次为 \hex{04}、\hex{fc}、\hex{ff}、\hex{ff}。（1 分）
+\end{enumerate}
+
+\begin{copytip}
+负数转 32 位十六进制补码速算：用 \hex{0x100000000} 减去绝对值（即各位对 \hex{F} 求补再加 1）。例：$1020 = 1024-4 = \hex{0x3fc} \implies -1020 = \hex{0xfffffc04}$，小端字节序倒排为 \hex{04 fc ff ff}。
+\end{copytip}
+\end{solution}
+
+% ---- 第 3 题 ----
+\begin{exerciseitem}{2018 级真题 三（2 分）}
+整数类型返回值存放在哪里？从 \code{fun} 函数机器级代码可看出，浮点类型返回值存放在哪里？（2 分）
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{整数类型返回值}：存放在累加寄存器 \reg{EAX} 中（16 位整数用 \reg{AX}，8 位整数用 \reg{AL}；64 位整数用 \reg{EDX:EAX}）。（1 分）
+  \item \textbf{浮点类型返回值}：由第 8 行 \code{fldl -0x10(\%ebp)}（将 \code{d[0]} 压入 x87 浮点寄存器栈顶）及 \code{main} 中第 20 行 \code{fstpl 0x8(\%esp)}（从栈顶弹出存入内存）可见，浮点类型返回值存放在 \textbf{x87 浮点寄存器栈顶（即 \reg{ST(0)} / \reg{ST0}）}中。（1 分）
+\end{enumerate}
+
+\begin{erratanote}
+原官方参考答案将 8 位整数返回值寄存器误写为“\code{EAX（或 AX 或 AH）}”。按 IA-32（cdecl/System V i386 ABI）规定，8 位整数返回值应放在 \reg{EAX} 的\textbf{最低字节 \reg{AL}}，而非次低字节 \reg{AH}！此处已予以纠正。
+\end{erratanote}
+\end{solution}
+
+% ---- 第 4 题 ----
+\begin{exerciseitem}{2018 级真题 四（7 分）}
+根据反汇编结果画出函数 \code{main} 和 \code{fun} 的栈帧，要求分别用 EBP 和 ESP 标示出 \code{fun} 的栈帧底部和顶部，并标出数组 \code{d} 和 \code{a} 中各元素的位置，以及 \code{fun} 函数的入口参数 \code{i} 和返回地址的位置。（7 分）
+\end{exerciseitem}
+\begin{solution}
+分析 \code{fun} 的反汇编指令（第 1--8 行）：
+\begin{itemize}
+  \item \code{push \%ebp; mov \%esp,\%ebp}：将 \code{main} 的旧 \reg{EBP} 压栈并令 \reg{EBP} 指向此处（偏移 \code{0}）；其上方 \code{+4(\%ebp)} 为 \code{call fun} 压入的返回地址（\hex{0x0804845b}），\code{+8(\%ebp)} 为入口参数 \code{i}（对应第 6 行 \code{mov 0x8(\%ebp),\%eax}）。
+  \item \code{sub \$0x10,\%esp}：在 \code{fun} 栈帧内分配 16 字节局部空间（\code{ebp-0x10} 至 \code{ebp-0x1}），此时 \reg{ESP} 指向 \code{ebp-0x10}（即 \code{ebp-16}）。
+  \item 第 5、8 行 \code{fstpl/fldl -0x10(\%ebp)} 说明 8 字节 \code{double} 数组元素 \code{d[0]} 占据 \code{ebp-16} 至 \code{ebp-9}（8 字节）。
+  \item 第 7 行 \code{movl \$0xfffffc04, -0x8(\%ebp,\%eax,4)} 说明 4 字节 \code{int} 数组元素 \code{a[0]} 在 \code{ebp-8} 至 \code{ebp-5}，\code{a[1]} 在 \code{ebp-4} 至 \code{ebp-1}。
+\end{itemize}
+
+据此绘制 \code{main} 与 \code{fun} 的栈帧布局图如下（同时用虚线标出第 5 题中 \code{a[2]} 与 \code{a[3]} 越界覆写的位置，帮助理解第 5 题的崩溃机理）：
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  % 栈单元（高地址在上，低地址在下）
+  \node[memcell, minimum width=4.6cm, minimum height=7mm, fill=icsCodeBg] (main_top) {$\cdots\cdots$（\code{main} 栈帧其余部分）};
+  \node[memhl, minimum width=4.6cm, minimum height=7mm, below=of main_top] (arg_i) {入口参数 \code{i}（4 B）};
+  \node[memred, minimum width=4.6cm, minimum height=7mm, below=of arg_i] (ret) {返回地址 \hex{0x0804845b}（4 B）};
+  \node[memamber, minimum width=4.6cm, minimum height=7mm, below=of ret] (oldebp) {旧 \reg{EBP} 值（\code{main} 的 EBP，4 B）};
+  \node[memteal, minimum width=4.6cm, minimum height=7mm, below=of oldebp] (a1) {\code{a[1]}（4 B）};
+  \node[memteal, minimum width=4.6cm, minimum height=7mm, below=of a1] (a0) {\code{a[0]}（4 B）};
+  \node[memcell, minimum width=4.6cm, minimum height=14mm, below=of a0, fill=icsBlueLight] (d0) {\code{d[0]}（\code{double}，8 B）};
+  % d[0] 中间虚线区分高4B与低4B
+  \draw[dashed, color=icsNavy!50] (d0.west) -- (d0.east);
+
+  % 左侧偏移量标注（对应每个 4B 字的低地址边界）
+  \node[left=4pt of arg_i.south west, anchor=east, font=\ttfamily\footnotesize, color=icsSlate] {+8};
+  \node[left=4pt of ret.south west, anchor=east, font=\ttfamily\footnotesize, color=icsSlate] {+4};
+  \node[left=4pt of oldebp.south west, anchor=east, font=\ttfamily\footnotesize, color=icsNavy] {0};
+  \node[left=4pt of a1.south west, anchor=east, font=\ttfamily\footnotesize, color=icsSlate] {-4};
+  \node[left=4pt of a0.south west, anchor=east, font=\ttfamily\footnotesize, color=icsSlate] {-8};
+  \node[left=4pt of d0.west, anchor=east, font=\ttfamily\footnotesize, color=icsSlate] {-12};
+  \node[left=4pt of d0.south west, anchor=east, font=\ttfamily\footnotesize, color=icsCrimson] {-16};
+
+  % EBP 与 ESP 指针箭头
+  \draw[icsarrow, color=icsNavy] ([xshift=-1.6cm]oldebp.south west) node[left, font=\sffamily\bfseries\small, color=icsNavy] {EBP（帧底）} -- ([xshift=-0.55cm]oldebp.south west);
+  \draw[icsarrow, color=icsCrimson] ([xshift=-1.6cm]d0.south west) node[left, font=\sffamily\bfseries\small, color=icsCrimson] {ESP（帧顶）} -- ([xshift=-0.65cm]d0.south west);
+
+  % 高低地址方向标识
+  \node[above=4pt of main_top, font=\sffamily\scriptsize\color{icsMuted}] {$\uparrow$ 高地址（栈底方向）};
+  \node[below=4pt of d0, font=\sffamily\scriptsize\color{icsMuted}] {$\downarrow$ 低地址（栈增长方向）};
+
+  % 右侧大括号区分 main 栈帧与 fun 栈帧
+  \draw[icsbrace] (main_top.north east) -- (ret.south east)
+    node[midway, right=9pt, font=\sffamily\small\bfseries, color=icsNavy] {\code{main} 的栈帧};
+  \draw[icsbrace, color=icsTeal] (oldebp.north east) -- (d0.south east)
+    node[midway, right=9pt, font=\sffamily\small\bfseries, color=icsTeal] {\code{fun} 的栈帧};
+
+  % 额外越界写注记（为第5题做铺垫）
+  \node[right=2.8cm of ret, font=\sffamily\scriptsize, color=icsCrimson, align=left] (ov3) {\code{j=3} 时 \code{a[3]} 覆写此处为 \hex{0xfffffc04}\\$\implies$ \code{ret} 跳入非法地址触发段故障!};
+  \draw[icsdasharrow, color=icsCrimson] (ov3.west) -- ([xshift=2.2cm]ret.east);
+  \node[right=2.8cm of oldebp, font=\sffamily\scriptsize, color=icsAmber, align=left] (ov2) {\code{j=2} 时 \code{a[2]} 覆写旧 EBP\\（\code{main} 用 \code{\%esp} 寻址，暂未崩溃）};
+  \draw[icsdasharrow, color=icsAmber] (ov2.west) -- ([xshift=2.2cm]oldebp.east);
+\end{tikzpicture}
+\end{center}
+\end{solution}
+
+% ---- 第 5 题 ----
+\begin{exerciseitem}{2018 级真题 五（16 分）}
+可执行文件 \code{test1} 的执行结果为：
+\begin{termcode}
+j=0, d=-19.500000
+j=1, d=-19.500000
+j=2, d=-19.500000
+Segmentation fault
+\end{termcode}
+这种情况下出现的“段故障”，在 IA-32 中的中断类型号是多少？在 Linux 中的信号名是什么？IA-32+Linux 平台中的硬/软件是如何检测、响应和处理该段故障的？（要求从执行段故障指令开始进行说明，包括地址转换、保护错检测、异常响应及处理等过程，300 字左右。）（16 分）
+\end{exerciseitem}
+\begin{solution}
+\textbf{崩溃原因前置剖析}：对照第 4 题栈帧图，当 \code{j=0,1} 时正常写入 \code{a[0],a[1]}；当 \code{j=2} 时 \code{a[2]} 覆写 \code{0(\%ebp)}（旧 \reg{EBP}），但 \code{main} 仅靠 \reg{\%esp} 寻址局部变量 \code{j} 与参数，故 \code{j=2} 仍能正常打印；当 \code{j=3} 时，\code{a[3]} 覆写 \code{+4(\%ebp)} 处的\textbf{返回地址}为 \hex{0xfffffc04}（内核高地址空间）。当 \code{fun} 执行第 10 行 \code{ret} 后，\reg{EIP} 变为 \hex{0xfffffc04}，CPU 试图在用户态（$\text{CPL}=3$）从该内核/非法虚拟地址取指令，立刻触发访问保护异常。
+
+\textbf{一、中断类型号与信号名（2 分）}：
+\begin{itemize}
+  \item 按教材与官方阅卷标准：IA-32 中的中断类型号为 \textbf{13}（通用保护错 / 段故障），Linux 中的信号名为 \textbf{\code{SIGSEGV}}。（2 分）
+\end{itemize}
+
+\textbf{二、硬件检测、异常响应与内核处理全过程（14 分，三步得分点）}：
+\begin{enumerate}
+  \item \textbf{第一步：检测到发生“段故障”}。IA-32 采用段页式虚拟地址管理方式：CPU 从 \code{ret} 跳转后的新 \reg{EIP}（\hex{0xfffffc04}）取指时，先通过查询段描述符表将 48 位逻辑地址转换为 32 位线性地址；然后通过 MMU 查询 TLB / 页表将线性地址转换为物理地址。在地址转换与权限检查过程中，MMU 发现用户进程（用户态）试图访问不该访问的页面（内核空间或未映射页）或进行了与访问权限不相符的访问，硬件检测到存储保护错，从而产生异常（按教材口径为 13 号中断，即段故障）。
+  \item \textbf{第二步：硬件响应“段故障”异常}。CPU 根据中断类型号（13）索引中断描述符表（IDT）中的第 13 个表项；硬件自动将用户栈指针（\reg{SS:ESP}）切换并保存到内核栈中，并将当前断点（\reg{CS:EIP}）、机器状态（\reg{EFLAGS}）及出错码压入内核栈顶，将发生故障的线性地址保存到控制寄存器 \reg{CR2} 中，最后将 IDT 门描述符中的段选择符和偏移地址分别装入 \reg{CS} 和 \reg{EIP}，同时切换至内核态（$\text{CPL}=0$），转到内核异常处理程序执行。
+  \item \textbf{第三步：操作系统处理“段故障”异常}。Linux 采用信号机制处理此类异常：在内核异常处理程序（教材口径为 \code{general\_protection}；实际分页模型中为 \code{do\_page\_fault}）中，内核确认该访问违例属于段错误，向当前用户进程发送一个 \code{SIGSEGV} 信号，随后返回用户进程。用户进程在恢复执行前接收到 \code{SIGSEGV} 信号，转入 \code{SIGSEGV} 对应的默认信号处理动作，在终端输出“\code{Segmentation fault}”后强制终止程序执行。
+\end{enumerate}
+
+\begin{erratanote}
+\textbf{IA-32 真实硬件机理辨析}：原官方答案将\textbf{13 号异常（\code{\#GP}，\code{general\_protection}）}与\textbf{14 号异常（\code{\#PF}，\code{do\_page\_fault}）}的部分硬件细节混写在一起——在 IA-32 体系结构中，\textbf{只有 14 号页故障（\code{\#PF}）才会把故障线性地址写入 \reg{CR2}}，13 号通用保护错（\code{\#GP}）并不修改 \reg{CR2}；且在 Linux 平坦段模型（\code{CS} 段界限为 4GB）下，用户态跳转到内核地址 \hex{0xfffffc04} 时段界限并未越界，硬件是在页表权限检查（$U/S=0$）或存在位检查（$P=0$）时触发 \textbf{14 号页故障 \code{\#PF}}，由 \code{do\_page\_fault} 查 \reg{CR2} 判定非法后发送 \code{SIGSEGV}。考试作答时建议按教材口径明确写出“13 号中断、\code{SIGSEGV}、检测$\to$响应$\to$处理”三步踩满得分点，同时心中清楚真实 Linux/IA-32 中由 14 号 \code{\#PF} + \reg{CR2} + \code{do\_page\_fault} 触发 \code{SIGSEGV} 的精确链路！
+\end{erratanote}
+\end{solution}
+
+% ---- 第 6 题 ----
+\begin{exerciseitem}{2018 级真题 六（8 分）}
+第 15--27 行指令（\code{main} 函数的部分机器级代码）中，哪些指令中有重定位字段（即其中包含的引用在链接生成可执行文件时进行了重定位）？各自引用的符号（或节名）是什么？各自采用的重定位方式是哪种？（8 分）
+\end{exerciseitem}
+\begin{solution}
+逐条排查第 15--27 行指令，凡涉及跨模块符号地址或数据/只读节全局虚拟地址的字段均需在链接期重定位，共有 \textbf{3 条指令}：
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}c l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.9cm}@{}}
+\toprule
+\textbf{指令行号} & \textbf{汇编指令} & \textbf{引用的符号（或节名）} & \textbf{重定位方式} \\
+\midrule
+第 19 行 & \code{call 804841d <fun>} & \code{fun} & PC 相对地址（\code{R\_386\_PC32}） \\
+第 23 行 & \code{movl \$0x8048520,(\%esp)} & \code{.rodata}（格式串 \code{"j=\%d, d=\%lf\textbackslash n"}） & 绝对地址（\code{R\_386\_32}） \\
+第 24 行 & \code{call 80482f0 <printf@plt>} & \code{printf} & PC 相对地址（\code{R\_386\_PC32}） \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\noindent\textbf{评分对应}：找全第 19、23、24 行（3 分）；对应符号 \code{fun}、\code{.rodata}、\code{printf}（3 分）；\code{movl} 采用绝对地址方式，两条 \code{call} 指令均采用 PC 相对地址方式（2 分）。（注：第 16 行 \code{jmp} 与第 27 行 \code{jle} 是函数内部短跳转，汇编阶段已计算出相对偏移，无需链接重定位。）
+\end{solution}
+
+% ---- 第 7 题 ----
+\begin{exerciseitem}{2018 级真题 七（4 分）}
+第 19 行指令的机器代码中，后 4 个字节依次是什么（用十六进制表示）？（4 分）
+\end{exerciseitem}
+\begin{solution}
+第 19 行指令为 \code{8048456: e8 -- -- -- --  call 804841d <fun>}，采用 \textbf{PC 相对寻址方式}：
+\[
+  \text{转移目标地址} = \text{PC（下条指令地址）} + \text{偏移量}
+\]
+由反汇编列表可知，第 19 行指令的下一条指令（第 20 行）地址为 $\text{PC} = \hex{0x0804845b}$，转移目标地址为 $\hex{0x0804841d}$，故 32 位补码偏移量为：
+\[
+  \text{偏移量} = \hex{0x0804841d} - \hex{0x0804845b} = -\hex{0x3e} = -62 = \hex{0xffffffc2}
+\]
+IA-32 采用小端字节序（低字节在低地址），因此后 4 个字节依次为：\textbf{\hex{c2}、\hex{ff}、\hex{ff}、\hex{ff}}。（4 分）
+
+\begin{copytip}
+\code{call}/\code{jmp} 相对偏移铁律：$\text{偏移量} = \text{目标地址} - \text{下条指令地址}$，千万别减成当前指令地址！算完记得小端倒序写出 4 字节。
+\end{copytip}
+\end{solution}
+
+% ---- 第 8 题 ----
+\begin{exerciseitem}{2018 级真题 八（24 分）}
+访问代码 Cache 时主存地址如何划分？虚页号和页内地址各占几位？\code{fun} 函数所有代码是否在同一个页面中？为什么？\code{fun} 函数所有代码是否在同一个主存块中？为什么？\code{fun} 函数代码所在主存块对应的 Cache 的组号是什么？在 \code{j=0} 的情况下调用 \code{fun(j)} 时，执行 \code{fun} 函数前，\code{main} 函数的逻辑控制流是什么？此时执行 \code{fun} 函数过程中是否会发生代码 Cache 缺失？为什么？在 \code{j=1} 的情况下调用 \code{fun(j)} 时，执行 \code{fun} 函数过程中是否可能发生代码 Cache 缺失？为什么？（24 分）
+\end{exerciseitem}
+\begin{solution}
+本题 24 分共 9 个采分环节，逐问精密拆解如下：
+
+\begin{enumerate}
+  \item \textbf{访问代码 Cache 时主存地址划分（3 分）}：
+  主存块大小 $64\text{ B} = 2^6\text{ B} \implies$ \textbf{块内地址占 6 位}；代码 Cache 数据区容量 $16\text{ KB}$，4 路组相联，故总行数 $= 16\text{ KB}/64\text{ B} = 256$ 行，组数 $= 256 / 4 = 64 = 2^6$ 组 $\implies$ \textbf{组索引（组号）占 6 位}；剩余高 $32 - 6 - 6 = 20$ 位为\textbf{标记（Tag）字段}。
+
+  \item \textbf{虚页号与页内地址位数（2 分）}：
+  虚拟地址为 32 位，页大小为 $4\text{ KB} = 2^{12}\text{ B} \implies$ \textbf{页内地址占 12 位}，\textbf{虚页号占 $32 - 12 = 20$ 位}。
+
+  \begin{center}
+  \begin{tikzpicture}
+    % 第一行：虚拟地址划分
+    \node[bitbox, minimum width=6.4cm, fill=icsNavyLight] (vpn) {虚页号 VPN（20 位，bit 31--12）};
+    \node[bitbox, minimum width=6.4cm, right=0pt of vpn, fill=icsTealLight] (poff) {页内偏移（12 位，bit 11--0）};
+    \node[left=6pt of vpn, font=\sffamily\footnotesize\bfseries, color=icsNavy] {虚拟地址：};
+    % 第二行：物理地址 / Cache 划分
+    \node[bitbox, minimum width=6.4cm, below=6pt of vpn, fill=icsAmberLight] (tag) {Cache 标记 Tag（20 位，与 PPN 重合）};
+    \node[bitbox, minimum width=3.2cm, right=0pt of tag, fill=icsCrimsonLight] (set) {组索引（6 位）};
+    \node[bitbox, minimum width=3.2cm, right=0pt of set, fill=icsBlueLight] (boff) {块内地址（6 位）};
+    \node[left=6pt of tag, font=\sffamily\footnotesize\bfseries, color=icsNavy] {物理地址：};
+  \end{tikzpicture}
+  \end{center}
+  \textit{洞察}：因为页内偏移恰好 12 位，而组索引 + 块内地址 $= 6 + 6 = 12$ 位，页内偏移在虚实地址转换中保持不变，所以可以直接用虚拟地址低 12 位的高 6 位确定 Cache 组号！
+
+  \item \textbf{\code{fun} 所有代码是否在同一页面中？为什么？（2 分）}：
+  \textbf{在同一个页面中}（1 分）。因为 \code{fun} 函数的虚拟地址范围是 \hex{0x0804841d} $\sim$ \hex{0x0804843b}，高 20 位虚页号均为 \hex{0x08048}，因而在同一页中。（1 分）
+
+  \item \textbf{\code{fun} 所有代码是否在同一主存块中？为什么？（4 分）}：
+  \textbf{在同一个主存块中}（1 分）。因为 \code{fun} 代码在同一页面内，装入主存后处于同一页框，转换后的物理地址高 20 位必然相同；又因为低 12 位页内地址在地址转换中不变，且其中高 6 位对应 Cache 组号（也即页内主存块号）、低 6 位对应块内地址：
+  \[
+    \hex{0x41d} = \bin{0100\,00\ 01\,1101_2},\qquad \hex{0x43b} = \bin{0100\,00\ 11\,1011_2}
+  \]
+  两者低 12 位中的高 6 位均为 \bin{010000_2}，因此它们的主存块号完全相同，位于同一 64B 主存块（页内偏移 \hex{0x400} $\sim$ \hex{0x43f}）中。（3 分）
+
+  \item \textbf{\code{fun} 代码所在主存块对应的 Cache 组号（1 分）}：
+  低 12 位的高 6 位为 $\bin{010000_2} = \mathbf{16}$，故映射到代码 Cache 的\textbf{第 16 组}。（1 分）
+
+  \item \textbf{\code{j=0} 调用 \code{fun(j)} 前 \code{main} 的逻辑控制流（4 分）}：
+  从 \code{main} 入口开始，初始化 \code{j=0} 后先由第 16 行 \code{jmp} 跳至循环条件检查（第 26--27 行），满足 $0 \le 4$ 再由第 27 行 \code{jle} 跳回循环体（第 17--19 行）调用 \code{fun}，因此控制流指令地址序列为：
+  \[
+    \hex{0x0804843c}\sim\hex{0x0804844e} \;\to\; \hex{0x08048478}\sim\hex{0x0804847e} \;\to\; \hex{0x0804844f}\sim\hex{0x0804845a}
+  \]
+  然后跳转到 \code{fun} 的起始地址 \hex{0x0804841d} 执行。（4 分）
+
+  \item \textbf{\code{j=0} 时执行 \code{fun} 过程中是否发生代码 Cache 缺失？为什么？（4 分）}：
+  \textbf{不会发生代码 Cache 缺失}（1 分）。因为 \code{main} 入口指令地址 \hex{0x0804843c} 的低 12 位为 $\hex{0x43c} = \bin{0100\,00\ 11\,1100_2}$，高 6 位同样为 $\bin{010000_2} = 16$，与 \code{fun} 位于\textbf{同一个 64B 主存块}（\hex{0x08048400} $\sim$ \hex{0x0804843f}）！因此在执行 \code{main} 首条指令 \hex{0x0804843c} 时，已将包含 \code{fun} 全部代码的主存块一并调入代码 Cache 的第 16 组；此后执行到的其余 \code{main} 指令落在 \hex{0x08048440} $\sim$ \hex{0x0804847e}，低 12 位的高 6 位均为 $\bin{010001_2} = 17$（全部映射到第 17 组），不会与第 16 组冲突，故 \code{fun} 代码块仍在第 16 组中。（3 分）
+
+  \item \textbf{\code{j=1} 时执行 \code{fun} 过程中是否可能发生代码 Cache 缺失？为什么？（4 分）}：
+  \textbf{可能发生代码 Cache 缺失}（1 分）。因为 \code{j=0} 返回 \code{main} 后调用了库函数 \code{printf}（第 24 行），\code{printf} 及其动态链接解析、I/O 封装等代码体量庞大，在执行 \code{printf} 过程中很可能会把代码 Cache 第 16 组中 \code{fun} 所在的主存块替换出去；而再次调用 \code{fun} 之前，循环执行的指令（第 25--27 行与第 17--19 行）全部位于第 17 组（\hex{0x0804844f} $\sim$ \hex{0x0804847e}），并未重新经过第 16 组的 \hex{0x0804843c}，无法将 \code{fun} 代码重新预装入第 16 组，故 \code{j=1} 执行 \code{fun} 时可能发生代码 Cache 缺失。（3 分）
+\end{enumerate}
+\end{solution}
+
+% ---- 第 9 题 ----
+\begin{exerciseitem}{2018 级真题 九（7 分）}
+简述第 1 次执行 \code{printf} 函数的整个过程，并说明第 2 次以后执行 \code{printf} 函数的过程与第 1 次执行过程有什么不同。（150 字左右）（7 分）
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{第 1 次执行 \code{printf} 函数的过程}：
+  程序执行 \code{call printf@plt} 进入过程链接表（PLT）对应表项；由于采用\textbf{延迟绑定（Lazy Binding）}机制，初次调用时全局偏移表（GOT）中对应表项尚未填入 \code{printf} 真实地址，而是跳回 PLT0 并调用动态链接器进行重定位解析，查出 \code{printf} 在共享库（\code{libc.so}）中的实际虚拟地址并将其写回对应的 GOT 表项，然后跳转到 \code{printf} 函数体执行。在 \code{printf} 内部完成格式化输出后，最终会调用 \code{write} 系统调用封装函数，将系统调用号 \code{4}（IA-32 Linux 中 \code{sys\_write} 的编号）和参数存入相应寄存器并执行 \code{int \$0x80} 陷阱指令陷入内核态；内核进入系统调用处理程序 \code{system\_call}，根据系统调用号 4 跳转至 \code{sys\_write} 服务例程，依次经由设备无关软件层、设备驱动程序层驱动显示终端完成输出，最后返回用户态。
+  \item \textbf{第 2 次及以后执行的不同之处}：
+  由于第 1 次调用已将 \code{printf} 的真实入口地址回填至 GOT 表项中，第 2 次及以后调用 \code{printf@plt} 时，PLT 表项中的间接跳转指令直接通过 GOT 跳至 \code{printf} 函数执行，\textbf{无需再调用动态链接器进行重定位（符号解析与回填）}。
+\end{enumerate}
+\end{solution}
+
+\subsection*{十、选择题（每小题 2 分，共 20 分）}
+
+% ---- 选择题 1 ----
+\begin{exerciseitem}{2018 级真题 十.1（2 分）}
+考虑以下 C 语言代码：
+\begin{ccode}[numbers=none]
+int i=-129;
+unsigned short usi=i;
+\end{ccode}
+执行上述程序段后，\code{usi} 的值是（\quad）。\\
+A. $2^{15}-129$\qquad B. $2^{16}-129$\qquad C. $2^{31}-129$\qquad D. $2^{32}-129$
+\end{exerciseitem}
+\begin{solution}
+\textbf{答案：B}。\\
+\code{int}（32 位）截断为 \code{unsigned short}（16 位）时保留低 16 位并按无符号整数解释，等价于模 $2^{16}$ 运算：
+\[
+  (-129) \bmod 2^{16} = 2^{16} - 129 = 65407 \quad (\hex{0xff7f})
+\]
+故正确选项为 \textbf{B}。
+\end{solution}
+
+% ---- 选择题 2 ----
+\begin{exerciseitem}{2018 级真题 十.2（2 分）}
+$-3.75$ 采用 IEEE 754 单精度浮点数格式表示的结果（十六进制形式）是（\quad）。\\
+A. \hex{4070 0000H}\qquad B. \hex{40F0 0000H}\qquad C. \hex{C070 0000H}\qquad D. \hex{C0F0 0000H}
+\end{exerciseitem}
+\begin{solution}
+\textbf{答案：C}。\\
+$-3.75 = -(2 + 1 + 0.5 + 0.25) = -11.11_2 = -1.111_2 \times 2^1$：
+\begin{itemize}
+  \item 符号位 $S = 1$；
+  \item 阶码 $E = 1 + 127 = 128 = \bin{1000\,0000_2}$；
+  \item 尾数 $M = \bin{1110\,0000\,0000\,0000\,0000\,000_2}$。
+\end{itemize}
+拼接 32 位：\bin{1\ 1000\,0000\ 1110\,0000\ 0000\,0000\ 0000\,0000_2} $= \hex{C070\ 0000H}$，故选 \textbf{C}。
+\end{solution}
+
+% ---- 选择题 3 ----
+\begin{exerciseitem}{2018 级真题 十.3（2 分）}
+假设 $R[\text{ax}]=\hex{DFF0H}$，$R[\text{bx}]=\hex{6EF5H}$，执行指令“\code{subw \%bx, \%ax}”后，各标志为（\quad）。\\
+A. $\text{OF}=1,\ \text{SF}=0,\ \text{CF}=0$\qquad B. $\text{OF}=0,\ \text{SF}=1,\ \text{CF}=0$\\
+C. $\text{OF}=1,\ \text{SF}=0,\ \text{CF}=1$\qquad D. $\text{OF}=0,\ \text{SF}=1,\ \text{CF}=1$
+\end{exerciseitem}
+\begin{solution}
+\textbf{答案：A}。\\
+AT\&T 语法下 \code{subw \%bx, \%ax} 执行 16 位减法 $R[\text{ax}] \leftarrow R[\text{ax}] - R[\text{bx}]$：
+\[
+  \hex{DFF0H} - \hex{6EF5H} = \hex{70FBH}
+\]
+逐项检查标志位：
+\begin{itemize}
+  \item \textbf{SF}：结果 \hex{70FBH} 最高位为 0（正数），故 $\text{SF} = 0$；
+  \item \textbf{CF}（无符号借位）：无符号数 $\hex{DFF0H} > \hex{6EF5H}$，相减无借位，故 $\text{CF} = 0$；
+  \item \textbf{OF}（有符号溢出）：被减数 \hex{DFF0H} 为负（$-8208$），减数 \hex{6EF5H} 为正（$+28405$），“负 $-$ 正”应得负，而结果 \hex{70FBH} 竟为正（实际 $-36613 < -32768$），发生有符号溢出，故 $\text{OF} = 1$。
+\end{itemize}
+因此 $\text{OF}=1, \text{SF}=0, \text{CF}=0$，选 \textbf{A}。
+\end{solution}
+
+% ---- 选择题 4 ----
+\begin{exerciseitem}{2018 级真题 十.4（2 分）}
+假设 $R[\text{eax}]=\hex{0000 01F3H}$，$R[\text{ebx}]=\hex{EF89 0010H}$，执行指令“\code{mulw \%bx}”后，寄存器内容变化为（\quad）。\\
+A. $R[\text{eax}]=\hex{0000 1F30H},\ R[\text{dx}]=\hex{0000H}$\qquad B. $R[\text{eax}]=\hex{0000 0000H},\ R[\text{dx}]=\hex{1F30H}$\\
+C. $R[\text{eax}]=\hex{0000 1F30H},\ R[\text{bx}]=\hex{0000H}$\qquad D. $R[\text{eax}]=\hex{0000 1F30H}$，其余不变
+\end{exerciseitem}
+\begin{solution}
+\textbf{答案：A}。\\
+\code{mulw \%bx} 是 16 位无符号乘法，计算 $R[\text{dx}]:R[\text{ax}] \leftarrow R[\text{ax}] \times R[\text{bx}]$（仅写低 16 位 \reg{AX} 与 \reg{DX}，不影响 \reg{EAX} 高 16 位及 \reg{EBX}）：
+\[
+  \hex{01F3H} \times \hex{0010H} = \hex{0000\,1F30H}
+\]
+乘积高 16 位存入 \reg{DX} 得 $R[\text{dx}] = \hex{0000H}$，低 16 位存入 \reg{AX} 得 $R[\text{eax}] = \hex{0000\ 1F30H}$（注意即使 \reg{DX} 恰好被写为 0，也属于被该指令改写的目标寄存器，故 D 的“其余不变”不严谨），选 \textbf{A}。
+\end{solution}
+
+% ---- 选择题 5 ----
+\begin{exerciseitem}{2018 级真题 十.5（2 分）}
+指令序列如下（左边为指令地址，中间为机器代码，右边为汇编指令）：
+\begin{asmcode}
+804857c  39 c2   cmpl %eax, %edx
+804857e  7e f8   jbe  xxxxxxxx
+\end{asmcode}
+若执行到上述 \code{cmpl} 指令时，$R[\text{edx}]=80$，$R[\text{eax}]=68$，则 \code{jbe} 指令执行后将会执行（\quad）处指令。\\
+A. \hex{8048572}\qquad B. \hex{8048576}\qquad C. \hex{8048578}\qquad D. \hex{8048580}
+\end{exerciseitem}
+\begin{solution}
+\textbf{答案：D}。\\
+AT\&T 语法下 \code{cmpl \%eax, \%edx} 计算 $R[\text{edx}] - R[\text{eax}] = 80 - 68 = 12 > 0$，产生标志 $\text{ZF}=0, \text{CF}=0, \text{SF}=0, \text{OF}=0$。\\
+条件转移指令 \code{jbe}（Below or Equal，无符号 $\le$）在 $\text{CF}=1$ 或 $\text{ZF}=1$ 时跳转；此处条件\textbf{不成立}，程序顺序执行下一条指令！\\
+当前指令起始地址为 \hex{804857e}，长度 2 字节（\hex{7e f8}），故下一条指令地址为 $\hex{804857e} + 2 = \hex{8048580}$，选 \textbf{D}。（若跳转成立，目标地址为 $\hex{8048580} + (-8) = \hex{8048578}$。）
+
+\begin{erratanote}
+\textbf{原题干机器码与助记符不一致勘误}：细查机器码可知，操作码 \hex{0x7e} 在 IA-32 中对应有符号条件跳转 \textbf{\code{jle}}（$\text{ZF}=1$ 或 $\text{SF}\ne\text{OF}$），而无符号 \textbf{\code{jbe}} 的真实操作码应为 \hex{0x76}！幸运的是，本题中 $80 > 68$ 无论按有符号还是无符号比较（甚至按十六进制 \hex{0x80} 与 \hex{0x68} 比较），跳转条件均不成立，均顺序执行至 \hex{8048580}，不影响标准答案 \textbf{D}。
+\end{erratanote}
+\end{solution}
+
+% ---- 选择题 6 ----
+\begin{exerciseitem}{2018 级真题 十.6（2 分）}
+假定静态 \code{int} 型二维数组 \code{b} 和指针数组 \code{pb} 的声明如下：
+\begin{ccode}[numbers=none]
+static int b[4][4]={ {2, 9, -1, 5}, {3, 1, -6, 2}, {0, 23, 0, 10}, {0, 20, 3, 12}};
+static int *pb[4]={b[0], b[1], b[2], b[3]};
+\end{ccode}
+若 \code{b} 的首地址为 \hex{0x8049820}，则 \code{\&pb[0]} 和 \code{pb[2]} 分别是（\quad）。\\
+A. \hex{0x8049860}、\hex{0x8049840}\qquad B. \hex{0x8049884}、\hex{0x8049840}\\
+C. \hex{0x8049860}、\hex{0x8049868}\qquad D. \hex{0x8049884}、\hex{0x8049868}
+\end{exerciseitem}
+\begin{solution}
+\textbf{答案：A}。\\
+二维数组 \code{b[4][4]} 共含 $4 \times 4 = 16$ 个 \code{int}（每个 4 字节），占 $16 \times 4 = 64 = \hex{0x40}$ 字节。按顺序紧接着分配在 \code{.data} 节的指针数组 \code{pb} 首地址为：
+\[
+  \code{\&pb[0]} = \hex{0x8049820} + \hex{0x40} = \hex{0x8049860}
+\]
+而 \code{pb[2]} 存放的是第 2 行数组 \code{b[2]} 的首地址（每行 4 个 \code{int}，占 $16 = \hex{0x10}$ 字节）：
+\[
+  \code{pb[2]} = \code{\&b[2][0]} = \hex{0x8049820} + 2 \times \hex{0x10} = \hex{0x8049840}
+\]
+故选 \textbf{A}。
+\end{solution}
+
+% ---- 选择题 7 ----
+\begin{exerciseitem}{2018 级真题 十.7（2 分）}
+假定一个磁盘的转速为 7200RPM，磁盘的平均寻道时间为 8ms，内部数据传输率为 4MB/s，不考虑排队等待时间，则读一个 512B 扇区的平均时间大约为（\quad）。\\
+A. 12.16ms\qquad B. 12.29ms\qquad C. 16.32ms\qquad D. 16.46ms
+\end{exerciseitem}
+\begin{solution}
+\textbf{答案：B}。\\
+磁盘存取时间 $= T_{\text{寻道}} + T_{\text{旋转}} + T_{\text{传输}}$：
+\begin{itemize}
+  \item 平均寻道时间：$T_{\text{寻道}} = 8\text{ ms}$；
+  \item 平均旋转等待时间（半圈）：$T_{\text{旋转}} = \dfrac{1}{2} \times \dfrac{60\times 1000\text{ ms}}{7200} \approx 4.1667\text{ ms}$；
+  \item 传输 512B 时间：$T_{\text{传输}} = \dfrac{512\text{ B}}{4\times 10^6\text{ B/s}} = 0.128\text{ ms}$（若按 $4\times 2^{20}\text{ B/s}$ 算为 $0.1221\text{ ms}$）。
+\end{itemize}
+相加得 $8 + 4.1667 + 0.128 = 12.2947\text{ ms} \approx \mathbf{12.29\text{ ms}}$（按 $2^{20}$ 算为 $12.2887\text{ ms} \approx 12.29\text{ ms}$），故选 \textbf{B}。
+\end{solution}
+
+% ---- 选择题 8 ----
+\begin{exerciseitem}{2018 级真题 十.8（2 分）}
+以下选项中，不属于“故障”类的异常是（\quad）。\\
+A. 非法指令操作码\qquad B. 整数除 0\qquad C. 断点设置\qquad D. 缺页
+\end{exerciseitem}
+\begin{solution}
+\textbf{答案：C}。\\
+异常分为故障（Fault）、陷阱（Trap）和终止（Abort）三类。A（非法指令）、B（整数除 0）、D（缺页）均为可潜在修复并重新执行故障指令的\textbf{故障}；而 C（断点设置，如调试器插入的 \code{int 3} 指令）是有意触发、处理后返回\textbf{下一条指令}的\textbf{陷阱（Trap）}，故选 \textbf{C}。
+\end{solution}
+
+% ---- 选择题 9 ----
+\begin{exerciseitem}{2018 级真题 十.9（2 分）}
+以下事件中，不会引起从用户态陷入内核态的是（\quad）。\\
+A. 发生缺页\qquad B. DMA 传送完成\qquad C. 发生 cache 缺失\qquad D. 按“Ctrl+C”键
+\end{exerciseitem}
+\begin{solution}
+\textbf{答案：C}。\\
+Cache 缺失完全由 CPU 内部的 Cache 硬件控制器透明处理（自动从下级存储器调块），不触发异常或中断，不需要操作系统介入；而缺页（页故障异常）、DMA 传送完成（外部中断）、按 \code{Ctrl+C}（键盘中断并触发 \code{SIGINT}）均会导致 CPU 从用户态陷入内核态。故选 \textbf{C}。
+\end{solution}
+
+% ---- 选择题 10 ----
+\begin{exerciseitem}{2018 级真题 十.10（2 分）}
+以下程序中，不在内核态运行的是（\quad）。\\
+A. 命令行解释程序\qquad B. 设备驱动程序\qquad C. 系统调用服务例程\qquad D. 中断服务程序
+\end{exerciseitem}
+\begin{solution}
+\textbf{答案：A}。\\
+命令行解释程序（Shell，如 \code{bash}）属于普通的\textbf{用户态应用程序}；而设备驱动程序、系统调用服务例程和中断服务程序均为操作系统内核的组成部分，运行在内核态（特权级 0）。故选 \textbf{A}。
+\end{solution}

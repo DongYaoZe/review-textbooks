@@ -1,0 +1,491 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ics_style}[2026/12/29 ICS Textbook and Solutions Unified Style]
+
+% ============================================================================
+% 1. 页面布局与基础宏包
+% ============================================================================
+\RequirePackage[a4paper, left=2.1cm, right=2.1cm, top=2.35cm, bottom=2.35cm, headheight=22pt]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{amsmath,amssymb,mathtools,bm}
+\RequirePackage{booktabs,longtable,tabularx,multirow,array,makecell,colortbl}
+\RequirePackage{enumitem}
+\RequirePackage{graphicx,float}
+\RequirePackage[font={small,sf},labelfont={bf,color=icsNavy},labelsep=quad]{caption}
+\RequirePackage{subcaption}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage{titletoc}
+\RequirePackage{listings}
+\RequirePackage{tikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{fontawesome5}
+\RequirePackage{needspace}
+\RequirePackage[normalem]{ulem}
+\RequirePackage{hyperref}
+
+\usetikzlibrary{
+  arrows.meta,
+  positioning,
+  shapes.geometric,
+  shapes.multipart,
+  calc,
+  fit,
+  backgrounds,
+  decorations.pathreplacing,
+  patterns,
+  matrix,
+  chains
+}
+
+% ============================================================================
+% 2. 色彩系统（现代理工科出版级配色：深海军蓝 + 青碧 + 暖琥珀 + 绛红）
+% ============================================================================
+\definecolor{icsNavy}{HTML}{1B365D}
+\definecolor{icsNavyMid}{HTML}{2B4C7E}
+\definecolor{icsNavyLight}{HTML}{EEF3F9}
+\definecolor{icsTeal}{HTML}{0F766E}
+\definecolor{icsTealLight}{HTML}{F0FDFA}
+\definecolor{icsBlue}{HTML}{1D4ED8}
+\definecolor{icsBlueLight}{HTML}{EFF6FF}
+\definecolor{icsAmber}{HTML}{B45309}
+\definecolor{icsAmberLight}{HTML}{FFFBEB}
+\definecolor{icsCrimson}{HTML}{991B1B}
+\definecolor{icsCrimsonLight}{HTML}{FEF2F2}
+\definecolor{icsSlate}{HTML}{475569}
+\definecolor{icsMuted}{HTML}{64748B}
+\definecolor{icsBorder}{HTML}{CBD5E1}
+\definecolor{icsCodeBg}{HTML}{F8FAFC}
+\definecolor{icsGold}{HTML}{D97706}
+
+% ============================================================================
+% 3. 中英文字体与排版细节（XeLaTeX + xeCJK）
+% ============================================================================
+% Use the original typefaces if installed, and TeX Live fonts otherwise.
+\IfFontExistsTF{Georgia}{\setmainfont{Georgia}[Ligatures=TeX]}{\setmainfont{Latin Modern Roman}}
+\IfFontExistsTF{Fira Sans SemiBold}{
+  \setsansfont{Fira Sans}[BoldFont={Fira Sans SemiBold}]
+}{\setsansfont{Latin Modern Sans}}
+\IfFontExistsTF{JetBrains Mono}{
+  \setmonofont{JetBrains Mono}[Scale=0.86,Ligatures=NoCommon]
+}{\setmonofont{Latin Modern Mono}[Scale=0.90]}
+\newif\ificsfonts
+\IfFontExistsTF{LXGWNeoZhiSong.ttf}{%
+  \IfFontExistsTF{LXGWNeoXiHei.ttf}{%
+    \IfFontExistsTF{LXGWWenKaiGBLite-Regular.ttf}{\icsfontstrue}{}%
+  }{}%
+}{}
+\ificsfonts
+\setCJKmainfont{LXGWNeoZhiSong.ttf}[
+  AutoFakeBold=2.2,
+  ItalicFont={LXGWWenKaiGBLite-Regular.ttf}
+]
+\setCJKsansfont{LXGWNeoXiHei.ttf}[
+  AutoFakeBold=2.0,
+  ItalicFont={LXGWWenKaiGBLite-Regular.ttf}
+]
+\setCJKmonofont{LXGWNeoXiHei.ttf}[
+  Scale=0.88,
+  ItalicFont={LXGWWenKaiGBLite-Regular.ttf}
+]
+\newCJKfontfamily\kaifont{LXGWWenKaiGBLite-Regular.ttf}[AutoFakeBold=1.8]
+\else
+  \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf,ItalicFont=FandolKai-Regular.otf]
+  \setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf,ItalicFont=FandolKai-Regular.otf]
+  \setCJKmonofont{FandolFang-Regular.otf}[Scale=0.88]
+  \newCJKfontfamily\kaifont{FandolKai-Regular.otf}[AutoFakeBold=1.8]
+\fi
+\xeCJKDeclareCharClass{CJK}{"2460 -> "2473, "2605 -> "2606}
+
+\linespread{1.32}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.38em}
+\setlist[itemize]{itemsep=0.22em, parsep=0.1em, topsep=0.35em, leftmargin=1.8em}
+\setlist[enumerate]{itemsep=0.28em, parsep=0.1em, topsep=0.35em, leftmargin=2.0em}
+
+% 允许长行适当断行，避免大量 overfull hbox
+\emergencystretch=2.5em
+\hbadness=2500
+
+% 超链接样式
+\hypersetup{
+  colorlinks=true,
+  linkcolor=icsNavy,
+  urlcolor=icsBlue,
+  citecolor=icsTeal,
+  bookmarksnumbered=true,
+  bookmarksopen=true,
+  bookmarksopenlevel=2,
+  pdfpagemode=UseOutlines
+}
+
+% ============================================================================
+% 4. 章节标题与页眉页脚
+% ============================================================================
+\ctexset{
+  chapter = {
+    name = {第,章},
+    number = \arabic{chapter},
+    format = \sffamily\bfseries\Huge\color{icsNavy},
+    nameformat = \sffamily\bfseries\Large\color{icsTeal}\raisebox{0.15ex},
+    aftername = \hspace{0.6em},
+    titleformat = \sffamily\bfseries\Huge\color{icsNavy},
+    beforeskip = 10pt,
+    afterskip = 18pt,
+    aftertitle = {\par\vspace{5pt}\noindent\textcolor{icsTeal}{\rule{0.24\textwidth}{2.8pt}}\textcolor{icsNavy!30}{\rule{0.76\textwidth}{1.0pt}}\par},
+    pagestyle = fancy
+  },
+  section = {
+    format = \sffamily\bfseries\Large\color{icsNavy},
+    beforeskip = 14pt plus 4pt minus 2pt,
+    afterskip = 6pt plus 2pt
+  },
+  subsection = {
+    format = \sffamily\bfseries\large\color{icsNavyMid},
+    beforeskip = 10pt plus 3pt minus 2pt,
+    afterskip = 4pt plus 1pt
+  },
+  subsubsection = {
+    format = \sffamily\bfseries\normalsize\color{icsTeal},
+    beforeskip = 7pt plus 2pt minus 1pt,
+    afterskip = 3pt
+  }
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{第\thechapter 章\quad #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\quad #1}}
+\fancyhead[L]{\small\sffamily\color{icsSlate}\leftmark}
+\fancyhead[R]{\small\sffamily\color{icsMuted}\rightmark}
+\fancyfoot[C]{\small\sffamily\color{icsSlate}—~\thepage~—}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{icsBorder}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\small\sffamily\color{icsSlate}—~\thepage~—}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% ============================================================================
+% 5. 语义化行内宏命令
+% ============================================================================
+\newcommand{\hex}[1]{\text{\texttt{\color{icsNavy}#1}}}
+\newcommand{\bin}[1]{\ensuremath{\textcolor{icsTeal}{\mathtt{#1}}}}
+\newcommand{\reg}[1]{\texttt{\bfseries\color{icsNavyMid}#1}}
+\newcommand{\instr}[1]{\texttt{\bfseries\color{icsBlue}#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\term}[2]{\textbf{#1}（\textit{#2}）}
+\newcommand{\smartref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
+
+% 教材页码角标（开卷考快速翻书定位！）
+\newcommand{\tbref}[1]{%
+  \tcbox[on line, arc=2pt, colback=icsNavyLight, colframe=icsNavyMid!45,
+         boxrule=0.4pt, left=3pt, right=3pt, top=0.8pt, bottom=0.8pt,
+         fontupper=\sffamily\scriptsize\bfseries\color{icsNavy}]{教材~#1}%
+}
+
+% 考点星级（1~5星）
+\newcommand{\stars}[1]{%
+  \begingroup
+  \ifnum#1=5 \color{icsCrimson}\faStar\faStar\faStar\faStar\faStar%
+  \else\ifnum#1=4 \color{icsAmber}\faStar\faStar\faStar\faStar\textcolor{icsBorder}{\faStar}%
+  \else\ifnum#1=3 \color{icsTeal}\faStar\faStar\faStar\textcolor{icsBorder}{\faStar\faStar}%
+  \else\ifnum#1=2 \color{icsSlate}\faStar\faStar\textcolor{icsBorder}{\faStar\faStar\faStar}%
+  \else \color{icsMuted}\faStar\textcolor{icsBorder}{\faStar\faStar\faStar\faStar}%
+  \fi\fi\fi\fi
+  \endgroup
+}
+
+% ============================================================================
+% 6. 视觉层级信息盒（全部支持自动跨页 breakable）
+% ============================================================================
+\tcbset{
+  icsbase/.style={
+    enhanced,
+    breakable,
+    arc=3pt,
+    boxrule=0.5pt,
+    leftrule=3.2pt,
+    left=9pt, right=9pt, top=7pt, bottom=7pt,
+    before skip=8pt plus 2pt,
+    after skip=8pt plus 2pt,
+    fonttitle=\sffamily\bfseries\normalsize,
+    attach title to upper={\par\vspace{3pt}},
+    before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0.35em}},
+    parbox=false
+  }
+}
+
+% 开章导读盒（问题链 + 学习目标 + 考点权重）
+\newtcolorbox{chapterlead}[1][本章导读与问题链]{
+  enhanced, breakable, arc=4pt,
+  colback=icsNavyLight, colframe=icsNavy,
+  boxrule=0.7pt, toprule=2.5pt,
+  left=11pt, right=11pt, top=9pt, bottom=9pt,
+  before skip=8pt, after skip=12pt,
+  coltitle=white, colbacktitle=icsNavy,
+  fonttitle=\sffamily\bfseries\normalsize,
+  title={\faCompass\hspace{0.5em}#1},
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0.35em}},
+  parbox=false
+}
+
+% 大白话翻译 / 直觉建立
+\newtcolorbox{intuition}[1][大白话直觉]{
+  icsbase,
+  colback=icsTealLight, colframe=icsTeal,
+  coltitle=icsTeal,
+  title={\faLightbulb\hspace{0.45em}#1},
+  fontupper=\kaifont
+}
+
+% 无跳步详细推导
+\newtcolorbox{derivation}[1][无跳步详细推导]{
+  icsbase,
+  colback=icsBlueLight, colframe=icsBlue,
+  coltitle=icsBlue,
+  title={\faCalculator\hspace{0.45em}#1}
+}
+
+% 易错避坑 / 常见误区
+\newtcolorbox{pitfall}[1][高频踩坑警告]{
+  icsbase,
+  colback=icsAmberLight, colframe=icsAmber,
+  coltitle=icsAmber,
+  title={\faExclamationTriangle\hspace{0.45em}#1}
+}
+
+% 开卷考试策略 / 重点标注
+\newtcolorbox{examtip}[1][期末开卷考点与翻书提示]{
+  icsbase,
+  colback=icsCrimsonLight, colframe=icsCrimson,
+  coltitle=icsCrimson,
+  title={\faBookmark\hspace{0.45em}#1}
+}
+
+% 近邻例题与精解
+\newtcolorbox{workedexample}[1][近邻例题]{
+  enhanced, breakable, arc=3pt,
+  colback=white, colframe=icsNavyMid,
+  boxrule=0.6pt,
+  colbacktitle=icsNavyLight, coltitle=icsNavy,
+  fonttitle=\sffamily\bfseries\normalsize,
+  title={\faEdit\hspace{0.45em}#1},
+  left=9pt, right=9pt, top=7pt, bottom=7pt,
+  before skip=9pt, after skip=9pt,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0.35em}},
+  parbox=false
+}
+
+% 课后习题 / 真题卡片
+\newtcolorbox{exerciseitem}[1]{
+  enhanced, breakable, arc=3pt,
+  colback=icsCodeBg, colframe=icsNavy,
+  boxrule=0.55pt, leftrule=2.8pt,
+  colbacktitle=icsNavy, coltitle=white,
+  fonttitle=\sffamily\bfseries\normalsize,
+  title={\faPenNib\hspace{0.45em}#1},
+  left=9pt, right=9pt, top=7pt, bottom=7pt,
+  before skip=10pt, after skip=5pt,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0.35em}},
+  parbox=false
+}
+
+% 习题详细解答区
+\newtcolorbox{solution}[1][解答与解析]{
+  enhanced, breakable, arc=2pt,
+  colback=white, colframe=icsBorder,
+  boxrule=0.45pt, leftrule=2.4pt,
+  borderline west={2.4pt}{0pt}{icsTeal},
+  left=9pt, right=9pt, top=6pt, bottom=6pt,
+  before skip=3pt, after skip=10pt,
+  coltitle=icsTeal,
+  fonttitle=\sffamily\bfseries\normalsize,
+  attach title to upper={\par\vspace{2pt}},
+  title={\faCheckCircle\hspace{0.4em}#1},
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0.35em}},
+  parbox=false
+}
+
+% 官方参考答案勘误注记
+\newtcolorbox{erratanote}[1][参考答案批判性核对与勘误]{
+  enhanced, breakable, arc=2pt,
+  colback=icsAmberLight, colframe=icsAmber!80,
+  boxrule=0.45pt, leftrule=2.6pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt,
+  before skip=5pt, after skip=5pt,
+  coltitle=icsAmber,
+  fonttitle=\sffamily\bfseries\small,
+  attach title to upper={\hspace{0.4em}},
+  title={\faWrench\hspace{0.35em}#1：},
+  fontupper=\small,
+  parbox=false
+}
+
+% 抄书速记要点条
+\newtcolorbox{copytip}[1][抄书速记版]{
+  enhanced, breakable, arc=2pt,
+  colback=icsTealLight, colframe=icsTeal!75,
+  boxrule=0.45pt, leftrule=2.6pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt,
+  before skip=5pt, after skip=3pt,
+  coltitle=icsTeal,
+  fonttitle=\sffamily\bfseries\small,
+  attach title to upper={\hspace{0.4em}},
+  title={\faHighlighter\hspace{0.35em}#1：},
+  fontupper=\small,
+  parbox=false
+}
+
+% ============================================================================
+% 7. 代码块样式（C 语言 / x86 AT&T 汇编 / 终端输出）
+% ============================================================================
+\lstdefinestyle{icsBaseCode}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{icsCodeBg},
+  frame=leftline,
+  framerule=2pt,
+  rulecolor=\color{icsNavyMid!70},
+  framesep=6pt,
+  xleftmargin=12pt,
+  xrightmargin=4pt,
+  aboveskip=6pt,
+  belowskip=6pt,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=4,
+  extendedchars=false,
+  commentstyle=\color{icsMuted}\itshape,
+  stringstyle=\color{icsTeal},
+  numberstyle=\tiny\ttfamily\color{icsMuted},
+  numbers=none
+}
+
+\lstnewenvironment{ccode}[1][]{
+  \lstset{
+    style=icsBaseCode,
+    language=C,
+    keywordstyle=\bfseries\color{icsBlue},
+    numbers=left,
+    numbersep=8pt,
+    xleftmargin=20pt,
+    #1
+  }
+}{}
+
+\lstnewenvironment{asmcode}[1][]{
+  \lstset{
+    style=icsBaseCode,
+    rulecolor=\color{icsTeal!80},
+    keywordstyle=\bfseries\color{icsNavy},
+    morekeywords={mov,movb,movw,movl,movq,movzbl,movzwl,movsbl,movswl,movslq,
+                  lea,leal,leaq,push,pushl,pushq,pop,popl,popq,leave,ret,call,
+                  add,addl,addq,sub,subl,subq,imul,imull,imulq,mul,mull,mulw,idiv,idivl,div,divl,
+                  inc,incl,dec,decl,neg,negl,not,notl,and,andl,or,orl,xor,xorl,
+                  sal,sall,shl,shll,sar,sarl,shr,shrl,
+                  cmp,cmpl,cmpq,test,testl,testq,
+                  jmp,je,jne,jz,jnz,jg,jge,jl,jle,ja,jae,jb,jbe,js,jns,jo,jno,
+                  cmove,cmovne,cmovg,cmovl,sete,setne,setl,setg,
+                  cltd,cdq,cqto,cwtl,fldl,fstpl,flds,fstps,faddp,fmulp,
+                  movss,movsd,addss,addsd,mulss,mulsd,cvtsi2sd,cvttsd2si,int,syscall,nop},
+    morecomment=[l]{\#},
+    #1
+  }
+}{}
+
+\lstnewenvironment{termcode}[1][]{
+  \lstset{
+    style=icsBaseCode,
+    rulecolor=\color{icsSlate!70},
+    backgroundcolor=\color{icsNavyLight!40},
+    #1
+  }
+}{}
+
+% ============================================================================
+% 8. 统一插图封装宏（参考书/课件裁剪图统一细边框、限高、中文字注与溯源）
+% ============================================================================
+% 用法：\icsfig[0.85\textwidth]{figures/xxx.png}{自包含中文图注}{改编自 CSAPP Fig. 1.3}{fig:xxx}
+\newcommand{\icsfig}[5][0.86\textwidth]{%
+  \begin{figure}[htbp]
+    \centering
+    \setlength{\fboxsep}{4pt}%
+    \setlength{\fboxrule}{0.45pt}%
+    \fcolorbox{icsBorder}{white}{%
+      \includegraphics[width=#1, height=0.38\textheight, keepaspectratio]{#2}%
+    }%
+    \caption[#3]{#3\newline{\footnotesize\normalfont\color{icsMuted}（#4）}}%
+    \label{#5}%
+  \end{figure}
+}
+\graphicspath{{./}{figures/}}
+
+% ============================================================================
+% 9. 共享 TikZ 风格库（全书栈帧、内存布局、位域、流程图统一视觉规范）
+% ============================================================================
+\tikzset{
+  icsnode/.style={
+    draw=icsNavy, thick, rounded corners=2.5pt,
+    fill=icsNavyLight, font=\sffamily\small,
+    align=center, inner sep=5pt, minimum height=7mm
+  },
+  icstealnode/.style={
+    draw=icsTeal, thick, rounded corners=2.5pt,
+    fill=icsTealLight, font=\sffamily\small,
+    align=center, inner sep=5pt, minimum height=7mm
+  },
+  icsambernode/.style={
+    draw=icsAmber, thick, rounded corners=2.5pt,
+    fill=icsAmberLight, font=\sffamily\small,
+    align=center, inner sep=5pt, minimum height=7mm
+  },
+  icsrednode/.style={
+    draw=icsCrimson, thick, rounded corners=2.5pt,
+    fill=icsCrimsonLight, font=\sffamily\small,
+    align=center, inner sep=5pt, minimum height=7mm
+  },
+  memcell/.style={
+    draw=icsNavy!80, semithick, fill=white,
+    font=\sffamily\footnotesize, align=center,
+    minimum width=3.4cm, minimum height=6.5mm, inner sep=3pt
+  },
+  memhl/.style={
+    memcell, fill=icsNavyLight
+  },
+  memteal/.style={
+    memcell, fill=icsTealLight
+  },
+  memamber/.style={
+    memcell, fill=icsAmberLight
+  },
+  memred/.style={
+    memcell, fill=icsCrimsonLight
+  },
+  bitbox/.style={
+    draw=icsNavy, semithick, fill=white,
+    font=\ttfamily\footnotesize, align=center,
+    minimum height=7mm, inner sep=2pt
+  },
+  icsarrow/.style={
+    -{Stealth[length=2.4mm, width=1.8mm]}, thick, color=icsNavy
+  },
+  icstealarrow/.style={
+    -{Stealth[length=2.4mm, width=1.8mm]}, thick, color=icsTeal
+  },
+  icsdasharrow/.style={
+    -{Stealth[length=2.2mm, width=1.6mm]}, semithick, dashed, color=icsSlate
+  },
+  icsbrace/.style={
+    decorate, decoration={brace, amplitude=5pt, raise=2pt}, thick, color=icsNavyMid
+  }
+}
+
+% 表格通用行距优化
+\renewcommand{\arraystretch}{1.24}

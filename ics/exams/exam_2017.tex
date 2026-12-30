@@ -1,0 +1,466 @@
+% ============================================================================
+% 2017 级《计算机系统基础》期终考试试卷（bubsort）全录与精解
+% 任课教师：袁春风、苏丰、唐杰、汪亮、蒋炎岩    考试方式：开卷
+% ============================================================================
+
+\subsection*{试卷信息与题干背景}
+
+\begin{tcolorbox}[
+  enhanced, breakable, arc=3pt, colback=icsNavyLight, colframe=icsNavyMid,
+  boxrule=0.6pt, leftrule=3pt, left=9pt, right=9pt, top=7pt, bottom=7pt,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{0.32em}}, parbox=false
+]
+\textbf{考试科目}：计算机系统基础（2017 级期终考试试卷）\hfill \textbf{专业}：计算机科学与技术\\
+\textbf{任课教师}：袁春风、苏丰、唐杰、汪亮、蒋炎岩 \hfill \textbf{考试方式}：开卷\\
+\textbf{总分结构}：共十大题，常规分值 100 分 + 附加分 10 分（第三题）
+\end{tcolorbox}
+
+\textbf{题干背景}：某生写了一个 C 语言程序，用于对一个数据索引文件按关键字进行排序。该程序有两个源文件：\code{main.c} 和 \code{sort.c}，它们的内容如下所示（注：取消了写文件部分）。
+
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+\begin{ccode}[numbers=none, title={\small\sffamily\color{icsNavy} main.c}]
+#include <stdio.h>
+#include <stdlib.h>
+typedef struct record {
+    ......
+} RECORD;
+typedef struct index {
+    unsigned char key;
+    RECORD *pdata;
+} INDEX;
+extern void sort();
+INDEX rec_idx[256];
+const int rec_num = 256;
+void main(int argc, char *argv[])
+{ FILE *fp = fopen(argv[1], "rb");
+  if (fp) {
+     fread(rec_idx, sizeof(INDEX), rec_num, fp);
+     fclose(fp);
+  } else exit(1);
+  sort();
+}
+\end{ccode}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\begin{ccode}[numbers=none, title={\small\sffamily\color{icsNavy} sort.c: bubble sort}]
+extern INDEX rec_idx[];
+extern const int rec_num;
+
+void sort()
+{
+    int i, swapped;
+    INDEX temp;
+    do { swapped = 0;
+        for(i=0; i<rec_num-1; i++)
+            if (rec_idx[i].key > rec_idx[i+1].key) {
+                temp.key = rec_idx[i].key;
+                temp.pdata = rec_idx[i].pdata;
+                rec_idx[i].key = rec_idx[i+1].key;
+                rec_idx[i].pdata = rec_idx[i+1].pdata;
+                rec_idx[i+1].key = temp.key;
+                rec_idx[i+1].pdata = temp.pdata;
+                swapped = 1;
+            }
+    } while (swapped);
+}
+\end{ccode}
+\end{minipage}
+
+假设在 IA-32/Linux 平台上用 GCC 编译驱动程序处理，\code{main.c} 和 \code{sort.c} 的可重定位目标文件名分别是 \code{main.o} 和 \code{sort.o}，生成的可执行文件名为 \code{bubsort}。使用 \code{objdump -d sort}（注：原卷如此印制，实际系对可执行文件 \code{bubsort} 反汇编）得到反汇编部分结果如下：
+
+\begin{asmcode}
+ 0  08048530 <sort>:
+ 1  8048530: 55                       push   %ebp
+ 2  8048531: 89 e5                    mov    %esp,%ebp
+ 3  8048533: 83 ec 10                 sub    $0x10,%esp
+ 4  8048536: c7 45 f8 00 00 00 00     movl   $0x0,-0x8(%ebp)
+ 5  804853d: c7 45 fc 00 00 00 00     movl   $0x0,-0x4(%ebp)
+ 6  8048544: e9 93 00 00 00           jmp    80485dc <sort+0xac>
+ 7  8048549: 8b 45 fc                 mov    -0x4(%ebp),%eax
+ 8  804854c: 0f b6 14 c5 60 a0 04 08  movzbl 0x804a060(,%eax,8),%edx
+ 9  8048554: 8b 45 fc                 mov    -0x4(%ebp),%eax
+10  8048557: 83 c0 01                 add    $0x1,%eax
+11  804855a: 0f b6 04 c5 60 a0 04 08  movzbl 0x804a060(,%eax,8),%eax
+12  8048562: 38 c2                    cmp    %al,%dl
+13  8048564: 76 72                    jbe    80485d8 <sort+0xa8>
+14  8048566: 8b 45 fc                 mov    -0x4(%ebp),%eax
+15  8048569: 0f b6 04 c5 60 a0 04 08  movzbl 0x804a060(,%eax,8),%eax
+16  8048571: 88 45 f0                 mov    %al,-0x10(%ebp)
+17  8048574: 8b 45 fc                 mov    -0x4(%ebp),%eax
+18  8048577: 8b 04 c5 64 a0 04 08     mov    0x804a064(,%eax,8),%eax
+19  804857e: 89 45 f4                 mov    %eax,-0xc(%ebp)
+.........    ........................ ............................
+38  80485d1: c7 45 f8 01 00 00 00     movl   $0x1,-0x8(%ebp)
+39  80485d8: 83 45 fc 01              addl   $0x1,-0x4(%ebp)
+40  80485dc: a1 80 86 04 08           mov    0x8048680,%eax
+41  80485e1: 83 e8 01                 sub    $0x1,%eax
+42  80485e4: 3b 45 fc                 cmp    -0x4(%ebp),%eax
+43  80485e7: 0f 8f 5c ff ff ff        jg     8048549 <sort+0x19>
+44  80485ed: 83 7d f8 00              cmpl   $0x0,-0x8(%ebp)
+45  80485f1: 0f 85 3f ff ff ff        jne    8048536 <sort+0x6>
+46  80485f7: 90                       nop
+47  80485f8: c9                       leave
+48  80485f9: c3                       ret
+\end{asmcode}
+
+已知 IA-32 页大小为 4KB，主存地址位数为 32 位。假设代码 Cache 和数据 Cache 的数据区大小皆为 8KB，采用 2 路组相联映射、LRU 替换算法和直写（Write Through）策略，主存块大小为 64B，系统中没有其他用户进程在执行，请回答下列问题或完成下列任务。
+
+\subsection*{试题与完全解答}
+
+% ----------------------------------------------------------------------------
+% 第一题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2017 级第 一 题（4 分）}
+第 7--13 行指令实现什么功能？对应 \code{sort.c} 中哪条语句？第 40--41 行指令实现什么功能？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{第 7--13 行指令的功能及对应 C 语句（3 分）}：\\
+  第 7--8 行取局部变量 \code{i} 至 \reg{EAX}，再零扩展读取 \code{rec\_idx[i].key} 存入 \reg{EDX}（低 8 位为 \reg{DL}）；第 9--11 行计算 \code{i+1} 并零扩展读取 \code{rec\_idx[i+1].key} 存入 \reg{EAX}（低 8 位为 \reg{AL}）；第 12--13 行执行 \instr{cmp \%al,\%dl}（计算无符号 \code{rec\_idx[i].key - rec\_idx[i+1].key}）与 \instr{jbe 80485d8}（若 $\le$ 则跳过交换体）。\\
+  综上，第 7--13 行实现了\textbf{对 \code{rec\_idx[i].key} 与 \code{rec\_idx[i+1].key} 进行无符号比较并在不满足“大于”时跳过循环体}，对应 \code{sort.c} 中的语句：
+  \[
+    \code{if (rec\_idx[i].key > rec\_idx[i+1].key) \{ ... \}}
+  \]
+  \item \textbf{第 40--41 行指令的功能（1 分）}：\\
+  第 40 行将只读常量 \code{rec\_num}（地址 \hex{0x08048680}）装入 \reg{EAX}，第 41 行减 1，实现计算 \textbf{\code{rec\_num - 1}}，结果存放在 \reg{EAX} 寄存器中。
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第二题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2017 级第 二 题（7 分）}
+访问 Cache 时主存地址应如何划分？代码 Cache 的总容量为多少位？
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）32 位主存地址划分（3 分）：}
+\begin{itemize}
+  \item 主存块大小 $= 64\text{B} = 2^6\text{B} \implies$ \textbf{块内偏移（CO）占 6 位}（bit 5--0）；
+  \item 代码 Cache 总行数 $= 8\text{KB} / 64\text{B} = 128$ 行；2 路组相联 $\implies$ 组数 $= 128 / 2 = 64 = 2^6$ 组 $\implies$ \textbf{组索引（CI）占 6 位}（bit 11--6）；
+  \item 剩余高位为标记 $\implies$ \textbf{标记（Tag）占 $32 - 6 - 6 = 20$ 位}（bit 31--12）。
+\end{itemize}
+
+\textbf{（2）代码 Cache 的总容量（4 分）：}\\
+因为采用\textbf{直写（Write Through）策略}，\textbf{不需要修改位（Dirty bit）}！每行包含 1 位有效位、20 位标记、$64 \times 8 = 512$ 位数据。对于 2 路组相联的 LRU 替换位，有两种均被认可的计算口径：
+\begin{itemize}
+  \item \textbf{口径 A（每行 1 位 LRU 位，教材通用公式 $\log_2 E = 1$）}：
+  \[
+    128 \times (1_{\text{LRU}} + 1_{\text{Valid}} + 20_{\text{Tag}} + 64 \times 8_{\text{Data}}) = 128 \times 534 = \mathbf{68\,352\text{ 位}}
+  \]
+  \item \textbf{口径 B（每组共享 1 位 LRU 位，因 2 路只需 1 位即可指明哪一路最近最少使用）}：
+  \[
+    64 \times 1_{\text{LRU}} + 128 \times (1_{\text{Valid}} + 20_{\text{Tag}} + 64 \times 8_{\text{Data}}) = 64 + 128 \times 533 = \mathbf{68\,288\text{ 位}}
+  \]
+\end{itemize}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第三题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2017 级第 三 题（25 分，结合具体例子描述地址转换过程额外加 10 分）}
+第 18 行指令的源操作数采用什么寻址方式？第一次执行该指令时，源操作数的有效地址为多少？读取该指令过程中是否发生 TLB 缺失和缺页？为什么？读取该指令过程中是否发生 Cache 缺失？为什么？用 300 字左右简述该指令的执行过程。（25 分，若能结合题目中给出的具体例子清楚描述 IA-32/Linux 中的地址转换过程，则额外加 10 分）
+\end{exerciseitem}
+\begin{solution}
+第 18 行指令为：\hex{8048577: 8b 04 c5 64 a0 04 08} \quad \instr{mov 0x804a064(,\%eax,8),\%eax}（共 7 字节，占用虚拟地址 \hex{0x08048577}--\hex{0x0804857d}）。
+
+\textbf{（1）前 4 个定向小问（10 分）：}
+\begin{itemize}
+  \item \textbf{源操作数寻址方式（1 分）}：\textbf{比例变址 + 位移量}寻址方式。
+  \item \textbf{第一次执行时的有效地址（2 分）}：设首次进入交换分支时 $i = 0$（即 \code{rec\_idx[0].key > rec\_idx[1].key}，由第 17 行可知此时 $R[\reg{eax}] = i = 0$），则有效地址为：
+  \[
+    \text{EA} = R[\reg{eax}] \times 8 + \hex{0x0804a064} = 0 \times 8 + \hex{0x0804a064} = \mathbf{\hex{0x0804a064}}
+  \]
+  （注：更一般地，若首次触发交换的下标为 $i$，则 $\text{EA} = \hex{0x0804a064} + 8i$；按本题官方答案默认条件 $i = 0$ 取 \hex{0x0804a064}。）
+  \item \textbf{取该指令时是否发生 TLB 缺失和缺页（4 分）}：\textbf{既不会发生 TLB 缺失，也不会发生缺页}。\\
+  \textbf{理由}：第 18 行指令位于虚拟页面 \hex{0x08048}（\hex{0x08048000}--\hex{0x08048fff}），与前面刚刚顺序执行的第 1--17 行指令在\textbf{同一个 4KB 页面}内；执行到第 18 行时，该代码页早已装入主存且其页表项早已调入指令 TLB，又因为题干说明系统中无其他用户进程运行，该 TLB 表项不会被替换出去。
+  \item \textbf{取该指令时是否发生 Cache 缺失（3 分）}：\textbf{不会发生代码 Cache 缺失}。\\
+  \textbf{理由}：主存块大小为 64B（\hex{0x40} 字节对齐）。第 17 行指令位于 \hex{0x08048574}--\hex{0x08048576}，第 18 行 7 字节指令位于 \hex{0x08048577}--\hex{0x0804857d}，二者全部落在同一个 64B 主存块 \hex{0x08048540}--\hex{0x0804857f} 中（映射到代码 Cache 第 $\bin{010101_2} = 21$ 组）。执行第 17 行（乃至第 6--17 行）时该主存块已被装入代码 Cache 且未被替换，因此取第 18 行指令必然命中。
+\end{itemize}
+
+\textbf{（2）第 18 行指令的完整执行与 IA-32/Linux 地址转换全过程（15 分 + 10 分附加满分范文）：}
+\begin{enumerate}
+  \item \textbf{取指与指令译码（\hex{0x08048577}）}：\\
+  CPU 根据 \reg{EIP} $= \hex{0x08048577}$ 经平坦代码段 \reg{CS}（基址 0）得到虚拟地址 \hex{0x08048577}，其高 20 位虚页号 $\text{VPN} = \hex{0x08048}$（页目录索引 $\text{PDI} = 32$，页表索引 $\text{PTI} = 72$），低 12 位页内偏移 $\text{VPO} = \hex{0x577}$（恰由 6 位组索引 $\text{CI} = 21$ 与 6 位块内偏移 $\text{CO} = 55$ 组成）。查询指令 TLB 命中得到物理页框号 PPN，拼接 \hex{0x577} 得物理地址并访问代码 Cache 第 21 组命中，取出 7 字节指令 \code{8b 04 c5 64 a0 04 08} 送入指令寄存器译码，同时 \reg{EIP} 更新指向下一条指令 \hex{0x0804857e}。
+
+  \item \textbf{计算数据操作数有效地址与分段转换}：\\
+  译码得知该指令需读取内存源操作数并送入 \reg{EAX}。地址生成单元计算有效地址 $\text{EA} = R[\reg{eax}] \times 8 + \hex{0x0804a064} = \hex{0x0804a064}$（即 \code{rec\_idx[0].pdata}）；经 Linux 平坦数据段 \reg{DS}（基址 0，界限 4GB）权限与越界检查后，得 32 位线性/虚拟地址 $\text{VA} = \hex{0x0804a064}$。
+
+  \item \textbf{数据虚拟地址切分（二级页表 + VIPT Cache 对齐）}：\\
+  将 \hex{0x0804a064} 展开为 32 位二进制：\bin{0000\,1000\,00\;00\,0100\,1010\;0000\,0110\,0100_2}：
+  \begin{itemize}
+    \item 高 20 位虚页号 $\text{VPN} = \hex{0x0804a}$：页目录索引 $\text{PDI} = \bin{0000100000_2} = 32$，页表索引 $\text{PTI} = \bin{0001001010_2} = 74$；
+    \item 低 12 位页内偏移 $\text{VPO} = \hex{0x064} = \bin{000001\;100100_2}$，高 6 位即数据 Cache 组索引 $\text{CI} = 1$，低 6 位即块内偏移 $\text{CO} = 36$（\hex{0x24}）。
+  \end{itemize}
+
+  \item \textbf{查数据 TLB 与二级页表/缺页判断}：\\
+  MMU 用 $\text{VPN} = \hex{0x0804a}$ 查询数据 TLB：
+  \begin{itemize}
+    \item 若 \textbf{TLB 命中}（有效位 $= 1$ 且标记匹配）：校验读权限后取出 20 位 PPN，与 \hex{0x064} 拼接成 32 位物理地址 PA；
+    \item 若 \textbf{TLB 缺失}：硬件从 \reg{CR3} 查第 32 项 PDE 得页表基址，再查第 74 项 PTE：若存在位 $\text{P} = 1$，读出 PPN 回填 TLB 并拼接得 PA；若 $\text{P} = 0$ 则触发\textbf{缺页异常}陷入内核，分配页框并从磁盘/交换区调页、更新 PTE 后返回重执该指令。（注：因第 8 行刚访问了同页的 \hex{0x0804a060}，实际上数据页此时已在主存且 PTE 已在 TLB 中。）
+  \end{itemize}
+
+  \item \textbf{查数据 Cache 与写回寄存器 \reg{EAX}}：\\
+  以物理地址 PA 的组索引 $\text{CI} = 1$ 定位到 2 路组相联数据 Cache 的第 1 组，将该组 2 路的标记与有效位同 PA 的高 20 位 Tag 并行比较：
+  \begin{itemize}
+    \item 若 \textbf{Cache 命中}：从命中行块内偏移 $\text{CO} = 36$ 处取出 4 字节指针值（\code{rec\_idx[0].pdata}）送入 \reg{EAX} 寄存器（注：第 8 行访问 \hex{0x0804a060} 时已将同一 64B 块 \hex{0x0804a040}--\hex{0x0804a07f} 调入第 1 组，因此实际执行时会命中！）；
+    \item 若 \textbf{Cache 缺失}：CPU 根据 PA 从主存读出对应的 64B 主存块，按 LRU 策略装入第 1 组（直写策略淘汰旧行无需写回主存），填入 20 位 Tag 并置有效位为 1，同时将偏移 36 处的 4 字节送入 \reg{EAX}，指令执行结束。
+  \end{itemize}
+\end{enumerate}
+
+\begin{erratanote}
+对原参考答案补充两点纠偏：① 原答案说“根据指令地址 \hex{0x8048577} 中的 \hex{0x8048} 访问 TLB”，严格来说 32 位地址应写作 \hex{0x08048577}，其高 20 位虚页号是 5 位十六进制 \hex{0x08048}（对应 10 位 $\text{PDI}=32$ 和 10 位 $\text{PTI}=72$）；② 原答案默认首次执行第 18 行时 $R[\reg{eax}] = 0$（隐含首次比较 $i=0$ 即满足交换条件），且未写出 10 分附加分所需的 IA-32 二级页表及 Cache 组索引具体数值，上文均已完整补齐。
+\end{erratanote}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第四题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2017 级第 四 题（4 分）}
+从反汇编代码中的哪条指令可看出 \code{INDEX} 的长度？\code{sizeof(INDEX)} 为多少？编译器如何确定 \code{INDEX} 所占字节数？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{体现长度的指令及 \code{sizeof(INDEX)}（2 分）}：\\
+  从第 8 行（\hex{804854c}）、第 11 行（\hex{804855a}）、第 15 行（\hex{8048569}）或第 18 行（\hex{8048577}）的寻址操作数 \code{0x804a060(,\%eax,8)}（或 \code{0x804a064(,\%eax,8)}）中比例因子为 \textbf{8} 可以看出，\textbf{\code{sizeof(INDEX) = 8}}（字节）。
+  \item \textbf{编译器确定字节数的对齐原则（2 分）}：\\
+  在 IA-32/Linux 平台上，结构体成员按自身对齐要求对齐：第一个成员 \code{unsigned char key} 占 1 字节（偏移 0）；第二个成员 \code{RECORD *pdata} 是 32 位指针，占 4 字节且须按 \textbf{4 字节边界对齐}，因此编译器在 \code{key} 与 \code{pdata} 之间插入了 \textbf{3 字节填充（偏移 1--3）}，使 \code{pdata} 从偏移 4 开始（这也与第 18 行首址 \hex{0x0804a064} 比 \hex{0x0804a060} 多 4 相互印证）。总长度 $1 + 3 + 4 = 8$ 字节，恰好是最大对齐系数 4 的整数倍，故 \code{sizeof(INDEX) = 8}。
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第五题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2017 级第 五 题（7 分）}
+43 行的 \instr{jg} 指令采用的是什么寻址方式？为什么？从这条指令可以看出 IA-32 采用的是小端还是大端方式？为什么？该指令中偏移量的真值为多少？
+\end{exerciseitem}
+\begin{solution}
+第 43 行指令为：\hex{80485e7: 0f 8f 5c ff ff ff} \quad \instr{jg 8048549 <sort+0x19>}，其下条指令地址为 $\text{PC} = \hex{0x080485ed}$。
+
+\begin{enumerate}
+  \item \textbf{寻址方式及理由（4 分）}：\\
+  采用\textbf{相对寻址（PC 相对寻址）}方式（1 分）。\\
+  \textbf{理由}：转移目标地址为 \hex{0x08048549}，下条指令地址 $\text{PC} = \hex{0x080485ed}$，两者相减（32 位补码运算）：
+  \[
+    \hex{0x08048549} - \hex{0x080485ed} = \hex{0x08048549} + \hex{0xf7fb7a13} = \hex{0xffffff5c}
+  \]
+  指令机器码的后 4 个字节为 \code{5c ff ff ff}，恰为 \hex{0xffffff5c} 的逆序排列，说明后 4 字节存放的是有符号相对偏移量，满足公式 $\text{目标地址} = \text{PC} + \text{偏移量}$（3 分）。
+
+  \item \textbf{大小端方式及理由（2 分）}：\\
+  IA-32 采用\textbf{小端方式}（1 分）。因为偏移量 \hex{0xffffff5c} 的最低有效字节（LSB，\hex{5c}）存放在低地址（\hex{0x080485e9}），最高有效字节（MSB，\hex{ff}）存放在高地址（\hex{0x080485ec}）（1 分）。
+
+  \item \textbf{偏移量的真值（1 分）}：\\
+  \hex{0xffffff5c} 是 32 位负数补码，低 8 位 \hex{5c} $= \bin{0101\,1100_2}$，按位取反加 1 得绝对值 $\bin{1010\,0100_2} = 128 + 32 + 4 = 164$，故真值为：
+  \[
+    -\bin{1010\,0100_2} = \mathbf{-164} \quad\text{（}= -\hex{0xA4}\text{）}
+  \]
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第六题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2017 级第 六 题（6 分）}
+根据反汇编结果画出 \code{sort} 函数（过程）的栈帧，要求分别用 \reg{EBP} 和 \reg{ESP} 标示出 \code{sort} 函数的栈帧底部和顶部，并标出 \code{i}、\code{swapped} 和 \code{temp} 中各个成员变量的位置。
+\end{exerciseitem}
+\begin{solution}
+由反汇编逐行确定栈帧内各变量位置：
+\begin{itemize}
+  \item 第 1--3 行：\instr{push \%ebp}、\instr{mov \%esp,\%ebp}、\instr{sub \$0x10,\%esp}（分配 16 字节，偏移 $-4, -8, -12, -16$）；
+  \item 第 5 行：\instr{movl \$0x0,-0x4(\%ebp)}、第 39 行 \instr{addl \$0x1,-0x4(\%ebp)} $\implies$ \code{i} 在 \code{-4(\%ebp)}（4 字节）；
+  \item 第 4 行：\instr{movl \$0x0,-0x8(\%ebp)}、第 38 行 \instr{movl \$0x1,-0x8(\%ebp)} $\implies$ \code{swapped} 在 \code{-8(\%ebp)}（4 字节）；
+  \item 第 19 行：\instr{mov \%eax,-0xc(\%ebp)} $\implies$ \code{temp.pdata} 在 \code{-12(\%ebp)}（4 字节，偏移 $-12$ 到 $-9$）；
+  \item 第 16 行：\instr{mov \%al,-0x10(\%ebp)} $\implies$ \code{temp.key} 在 \code{-16(\%ebp)}（仅占该 4 字节字的\textbf{最低地址字节 0}，即偏移 $-16$，而字节 1--3 即偏移 $-15, -14, -13$ 为结构体对齐产生的 3 字节填充！）。
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt]
+  % 顶部字节编号（与教材小端字布局一致：左高字节 3，右低字节 0）
+  \node[font=\ttfamily\scriptsize\color{icsCrimson}] at (-1.50, 0.90) {3};
+  \node[font=\ttfamily\scriptsize\color{icsCrimson}] at (-0.50, 0.90) {2};
+  \node[font=\ttfamily\scriptsize\color{icsCrimson}] at ( 0.50, 0.90) {1};
+  \node[font=\ttfamily\scriptsize\color{icsCrimson}] at ( 1.50, 0.90) {0};
+  \node[font=\sffamily\scriptsize\color{icsMuted}] at (0, 1.25) {字内字节编号（左高字节 $\leftarrow$ 右低字节）};
+
+  % 每字宽度 4.0cm（每字节 1.0cm），高 0.65cm
+  \node[memhl, minimum width=4.0cm]    (old) at (0, 0.35)  {\reg{EBP} 在调用者中的旧值};
+  \node[memteal, minimum width=4.0cm]  (m4)  at (0, -0.30) {\code{i}（4 字节）};
+  \node[memamber, minimum width=4.0cm] (m8)  at (0, -0.95) {\code{swapped}（4 字节）};
+  \node[memred, minimum width=4.0cm]   (m12) at (0, -1.60) {\code{temp.pdata}（4 字节）};
+
+  % -16 槽：高 3 字节为填充，最低字节 0 为 temp.key
+  \node[memcell, fill=icsBorder!35, minimum width=3.0cm] (pad) at (-0.50, -2.25) {\color{icsMuted}\scriptsize 对齐填充（3 字节）};
+  \node[memred, minimum width=1.0cm]                     (key) at ( 1.50, -2.25) {\scriptsize\code{temp.key}};
+  % 画出高 3 字节分界虚线
+  \draw[dashed, color=icsSlate!60] (-1.00, -1.925) -- (-1.00, -2.575);
+  \draw[dashed, color=icsSlate!60] ( 0.00, -1.925) -- ( 0.00, -2.575);
+
+  \node[font=\sffamily\scriptsize\color{icsMuted}] at (0, -2.95) {低地址（栈顶增长方向 $\downarrow$）};
+
+  % 左侧偏移标注
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-2.12, -0.625) {-4};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-2.12, -1.275) {-8};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-2.12, -1.925) {-12};
+  \node[anchor=east, font=\ttfamily\footnotesize\color{icsSlate}] at (-2.12, -2.575) {-16};
+
+  % EBP / ESP 指针
+  \draw[icsarrow, color=icsCrimson] (-3.35, 0.025) node[left, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] {\reg{EBP}} -- (-2.05, 0.025);
+  \draw[icsarrow, color=icsCrimson] (-3.35, -2.575) node[left, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] {\reg{ESP}} -- (-2.05, -2.575);
+
+  % 右侧大括号
+  \draw[icsbrace] (2.10, 0.675) -- (2.10, -2.575)
+    node[midway, right=7pt, font=\sffamily\bfseries\small\color{icsNavy}] {\code{sort} 的栈帧};
+\end{tikzpicture}
+\end{center}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第七题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2017 级第 七 题（10 分）}
+数组 \code{rec\_idx} 和常量 \code{rec\_num} 的起始虚拟地址分别是多少？数组名 \code{rec\_idx} 和常量名 \code{rec\_num} 分别在 \code{main.o} 中的哪个节（section）中定义？可执行文件 \code{bubsort} 只读代码段的起始地址是多少？可读可写数据段的起始地址可能是多少？\code{main.c} 和 \code{sort.c} 中各定义了哪几个符号？这些符号分别属于 \code{bubsort} 的哪个段？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{起始虚拟地址（2 分）}：\\
+  由第 8 行 \instr{movzbl 0x804a060(,\%eax,8),\%edx} 可知 \code{rec\_idx} 首地址为 \textbf{\hex{0x0804a060}}；\\
+  由第 40 行 \instr{mov 0x8048680,\%eax} 可知 \code{rec\_num} 地址为 \textbf{\hex{0x08048680}}。
+
+  \item \textbf{在 \code{main.o} 中的定义节（2 分）}：\\
+  \code{rec\_idx} 是未初始化全局变量，在 \code{main.o} 的 \textbf{\code{.bss}} 节定义；\\
+  \code{rec\_num} 是 \code{const} 修饰的只读全局常量，在 \code{main.o} 的 \textbf{\code{.rodata}} 节定义。
+
+  \item \textbf{可执行文件 \code{bubsort} 两段的起始地址（2 分）}：\\
+  只读代码段（含 \code{sort} 于 \hex{0x08048530} 及 \code{rec\_num} 于 \hex{0x08048680}）按 4KB 对齐，起始地址为 \textbf{\hex{0x08048000}}；\\
+  可读可写数据段包含位于 \hex{0x0804a060} 的 \code{rec\_idx}，按 4KB 对齐，其起始地址可能是 \textbf{\hex{0x08049000} 或 \hex{0x0804a000}}（取决于 \code{.data}/\code{.got} 等节是从 \hex{0x08049xxx} 延续到 \hex{0x0804axxx}，还是直接从 \hex{0x0804a000} 开始）。
+
+  \item \textbf{两源文件定义的符号及所属段（4 分）}：
+  \begin{itemize}
+    \item \code{main.c} 中定义了符号 \textbf{\code{rec\_idx}、\code{rec\_num}、\code{main}}；\code{sort.c} 中定义了符号 \textbf{\code{sort}}（2 分）；
+    \item \textbf{\code{rec\_num}、\code{main}、\code{sort}} 属于\textbf{只读代码段}；\textbf{\code{rec\_idx}} 属于\textbf{可读可写数据段}（2 分）。
+  \end{itemize}
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第八题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2017 级第 八 题（10 分）}
+若数组 \code{rec\_idx} 定义为 \code{main} 函数内部的局部变量，则应如何调用 \code{sort} 函数（写出 \code{sort} 函数原型声明即可）？与题干中 \code{main.c} 的做法相比，程序包含的指令条数会增加还是减少？为什么？在被调用过程 \code{sort} 中，如何获得数组 \code{rec\_idx} 的首地址，相应地，\hex{804854c} 处的指令如何变化（写出两条汇编指令即可）？在 \code{rec\_idx} 被定义为非静态局部数组（即 \code{INDEX rec\_idx[256];}）和静态局部数组（即 \code{static INDEX rec\_idx[256];}）的情况下，\code{rec\_idx} 分别存放在进程虚存空间中的何处？
+\end{exerciseitem}
+\begin{solution}
+\begin{enumerate}
+  \item \textbf{\code{sort} 函数原型声明（2 分）}：\\
+  须通过参数将数组首地址传入 \code{sort}，原型声明为（以下任一写法均可）：
+  \begin{itemize}
+    \item \code{void sort(INDEX *rec\_idx);}（或 \code{void sort(INDEX rec\_idx[]);}、\code{void sort(INDEX *);}）；
+    \item 若同时传入长度亦可写为 \code{void sort(INDEX *rec\_idx, int rec\_num);}。
+  \end{itemize}
+
+  \item \textbf{指令条数变化及原因（2 分）}：\\
+  程序包含的指令条数会\textbf{增加}（1 分）。因为调用 \code{sort} 时，\code{main} 需要增加指令将局部数组首地址压栈传参，且 \code{sort} 内部需要增加指令从栈帧参数区取出该首地址到寄存器中，而原全局变量做法直接将常量地址编入指令，无需传参和取参指令（1 分）。
+
+  \item \textbf{\code{sort} 中获取首地址及 \hex{804854c} 处指令变化（4 分）}：\\
+  形参 \code{rec\_idx} 位于调用者压入的第一个参数槽 \code{0x8(\%ebp)}，需先用一条指令取出首地址放入空闲寄存器（如 \reg{ECX}），再改用\textbf{基址 + 比例变址}寻址替代原先的“位移量 + 比例变址”寻址：
+\begin{asmcode}
+movl   0x8(%ebp), %ecx         # 从栈帧参数区获取 rec_idx 首地址存入 %ecx（2 分）
+movzbl (%ecx,%eax,8), %edx     # 替代原 804854c 处的 movzbl 0x804a060(,%eax,8),%edx（2 分）
+\end{asmcode}
+
+  \item \textbf{两种局部数组在虚拟地址空间中的存放位置（2 分）}：
+  \begin{itemize}
+    \item 定义为\textbf{非静态局部数组}（\code{INDEX rec\_idx[256];}）时：存放在\textbf{用户栈区}（位于 \code{main} 过程的栈帧中）；
+    \item 定义为\textbf{静态局部数组}（\code{static INDEX rec\_idx[256];}）时：存放在\textbf{可读可写数据段}（未初始化故在 \code{.bss} 节）。
+  \end{itemize}
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第九题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2017 级第 九 题（17 分）}
+执行第 40 行指令时，源操作数所在主存块映射到数据 Cache 哪一组？\code{rec\_idx} 数组共占多少字节？\code{rec\_idx} 所在主存块被映射到数据 Cache 的哪些组中？第 40 行指令源操作数所在主存块会不会被 \code{rec\_idx} 所在主存块替换出来？假定 \code{rec\_idx} 数组各元素已经按升序排好序，且从 \code{main} 跳转到 \code{sort} 第一条指令后 $R[\reg{esp}] = \hex{0xbffa003c}$，则 \code{sort} 栈帧所在的虚拟地址范围是什么？执行 \code{sort} 函数过程中，对 \code{sort} 的局部变量的访问是否发生 Cache 缺失？为什么？执行 \code{sort} 函数过程中，\code{rec\_idx} 数组的 Cache 访问命中率为多少？
+\end{exerciseitem}
+\begin{solution}
+回顾第 2 题数据 Cache 划分：页大小 4KB（低 12 位 VPO $=$ PPO），$\text{CI} = 6$ 位（bit 11--6，共 64 组），$\text{CO} = 6$ 位（bit 5--0，64B 块），2 路组相联。因此可直接由虚拟地址低 12 位中的高 6 位求 Cache 组号！
+
+\begin{enumerate}
+  \item \textbf{第 40 行源操作数映射到数据 Cache 的组号（2 分）}：\\
+  第 40 行源操作数 \code{rec\_num} 的地址为 \hex{0x08048680}，低 12 位为：
+  \[
+    \hex{680H} = \bin{\underline{0110\,10}\;00\,0000_2} \implies \text{组号} = \bin{011010_2} = \mathbf{26}
+  \]
+  故映射到数据 Cache 的\textbf{第 26 组}。
+
+  \item \textbf{\code{rec\_idx} 占字节数及映射的 Cache 组号（3 分）}：\\
+  \code{rec\_idx} 有 256 个 \code{INDEX} 元素，每个占 8B，共占 $256 \times 8 = \mathbf{2048\text{ 字节}}$（1 分）。\\
+  起始地址为 \hex{0x0804a060}，末字节地址为 $\hex{0x0804a060} + 2048 - 1 = \hex{0x0804a85f}$：
+  \begin{align*}
+    \hex{0x0804a060} \text{ 低 12 位} &= \hex{060H} = \bin{\underline{0000\,01}\;10\,0000_2} \implies \text{首组号} = 1\text{（块内偏移 32，非块对齐！）} \\
+    \hex{0x0804a85f} \text{ 低 12 位} &= \hex{85fH} = \bin{\underline{1000\,01}\;01\,1111_2} \implies \text{末组号} = 33
+  \end{align*}
+  由于首地址不是 64B 对齐，2048B 跨越了 $2048/64 + 1 = \mathbf{33}$ 个主存块，映射到数据 Cache 的\textbf{第 1--33 组}（2 分）。
+
+  \item \textbf{第 40 行源操作数主存块会不会被 \code{rec\_idx} 替换出（2 分）}：\\
+  \textbf{不会被替换出来}。虽然第 40 行源操作数（\code{rec\_num}）映射到的第 26 组落在第 1--33 组范围内，但 \code{rec\_idx} 仅有 1 个主存块映射到第 26 组，而数据 Cache 是\textbf{2 路组相联}（每组可同时容纳 2 块），且 \code{sort} 栈帧在第 0 组、系统无其他用户进程，第 26 组恰好同时放下 \code{rec\_num} 所在块与 \code{rec\_idx} 的对应块，不会发生冲突替换！
+
+  \item \textbf{\code{sort} 栈帧所在的虚拟地址范围（2 分）}：\\
+  进入 \code{sort} 第 1 条指令时 $R[\reg{esp}] = \hex{0xbffa003c}$（指向返回地址）：
+  \begin{itemize}
+    \item 执行 \instr{push \%ebp} 与 \instr{mov \%esp,\%ebp} 后，栈帧底部 $R[\reg{ebp}] = \hex{0xbffa003c} - 4 = \mathbf{\hex{0xbffa0038}}$（旧 \reg{EBP} 占 \hex{0xbffa0038}--\hex{0xbffa003b}）；
+    \item 执行 \instr{sub \$0x10,\%esp} 后，栈帧顶部 $R[\reg{esp}] = \hex{0xbffa0038} - \hex{0x10} = \mathbf{\hex{0xbffa0028}}$。
+  \end{itemize}
+  故 \code{sort} 栈帧范围为：\textbf{顶部 $R[\reg{esp}] = \hex{0xbffa0028}$ 到 底部 $R[\reg{ebp}] = \hex{0xbffa0038}$}（完整字节区间为 \hex{0xbffa0028}--\hex{0xbffa003b}）。
+
+  \item \textbf{访问 \code{sort} 局部变量是否发生 Cache 缺失及原因（4 分）}：\\
+  \textbf{不会发生 Cache 缺失}（1 分）。\\
+  \textbf{理由}：在 \code{main} 调用 \code{sort} 时，\instr{call} 指令将返回地址压入 \hex{0xbffa003c} 处（低 12 位 \bin{0000\,00\;11\,1100_2}），已经将该地址所在的 64B 主存块 \hex{0xbffa0000}--\hex{0xbffa003f} 装入了数据 Cache 的\textbf{第 0 组}；而 \code{sort} 栈帧的全部字节（\hex{0xbffa0028}--\hex{0xbffa003b}）及所有局部变量（\code{i}、\code{swapped}、\code{temp}）均位于这\textbf{同一个主存块}中，且 \code{rec\_idx}（第 1--33 组）与 \code{rec\_num}（第 26 组）都不会映射到第 0 组，因此访问局部变量全部命中（3 分）。
+
+  \item \textbf{已升序排好序时 \code{rec\_idx} 的 Cache 访问命中率（4 分）}：\\
+  因为 \code{rec\_idx} 已按升序排好，内层 \code{if (rec\_idx[i].key > rec\_idx[i+1].key)} 恒为假，\code{swapped} 始终为 0，故外层 \code{do-while} 循环仅执行 \textbf{1 趟}，内层 \code{for} 循环执行 $256 - 1 = 255$ 次（$i = 0, 1, \dots, 254$），且从不执行交换分支。
+  \begin{itemize}
+    \item \textbf{总访问次数}：每次循环仅由第 8 行和第 11 行各访问 1 次数组元素（\code{rec\_idx[i].key} 和 \code{rec\_idx[i+1].key}），共访问 $255 \times 2 = \mathbf{510}$ 次；
+    \item \textbf{总缺失次数}：下标 $0 \dots 255$ 的 \code{key} 字段（地址 \hex{0x0804a060}, \hex{0x0804a068}, \dots, \hex{0x0804a858}）恰好触及 \code{rec\_idx} 所在的全部 33 个主存块（第 1--33 组，第 1 块含下标 0--3，第 2--32 块每块含 8 个元素，第 33 块含下标 252--255）。每个主存块仅在首次被访问时发生 1 次冷缺失，且无冲突替换，故共缺失 \textbf{33 次}；
+    \item \textbf{命中率}：
+    \[
+      \text{命中率} = \frac{510 - 33}{510} = \frac{477}{510} \approx \mathbf{93.53\%} \quad\text{（官方答案保留一位小数写作 } 93.5\%\text{）}
+    \]
+  \end{itemize}
+\end{enumerate}
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \node[draw=icsNavy, thick, fill=icsTealLight, minimum width=1.6cm, minimum height=0.75cm, align=center] (s0) at (0,0) {\textbf{第 0 组}\\栈帧 \code{sort}};
+  \node[draw=icsNavy, thick, fill=icsNavyLight, minimum width=4.8cm, minimum height=0.75cm, align=center, right=0.25cm of s0] (s1) {\textbf{第 1--25 组}\\数组 \code{rec\_idx} 前 25 块};
+  \node[draw=icsCrimson, thick, fill=icsAmberLight, minimum width=2.9cm, minimum height=0.75cm, align=center, right=0.25cm of s1] (s26) {\textbf{第 26 组（2 路共存！）}\\\code{rec\_num} + \code{rec\_idx} 1 块};
+  \node[draw=icsNavy, thick, fill=icsNavyLight, minimum width=2.8cm, minimum height=0.75cm, align=center, right=0.25cm of s26] (s27) {\textbf{第 27--33 组}\\\code{rec\_idx} 后 7 块};
+\end{tikzpicture}
+\end{center}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 第十题
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{2017 级第 十 题（10 分）}
+在执行 \code{bubsort} 程序过程中，是否会陷入内核执行？计算机系统如何实现 \code{fread} 函数的功能（要求从调用 \code{fread} 库函数开始简要说明，包括对应哪个系统调用、如何从用户态陷入内核态、内核的大致处理过程等。200 字左右）？
+\end{exerciseitem}
+\begin{solution}
+\textbf{（1）是否会陷入内核执行（1 分）：}\\
+\textbf{会}陷入内核执行（\code{main} 中调用了 \code{fopen}、\code{fread}、\code{fclose}、\code{exit} 等涉及磁盘文件 I/O 和进程退出的库函数，均须经系统调用陷入内核；此外运行期间还可能响应时钟中断或缺页异常）。
+
+\textbf{（2）计算机系统实现 \code{fread} 功能的完整过程（9 分）：}
+\begin{enumerate}
+  \item \textbf{库函数调用底层系统调用封装}：程序调用标准 C 库函数 \code{fread(rec\_idx, sizeof(INDEX), rec\_num, fp)}。当 \code{fp} 对应的用户态文件流缓冲区数据不足时，\code{fread} 调用底层系统调用封装函数 \textbf{\code{read(fd, buf, count)}}。
+  \item \textbf{参数装入与陷阱指令陷入内核态}：\code{read} 封装函数由若干 \instr{mov} 指令和一条自陷指令 \textbf{\instr{int \$0x80}} 等组成。先由 \instr{mov} 指令将系统调用号（\reg{EAX} $= 3$，对应 \code{sys\_read}）及参数（文件描述符 \reg{EBX} $= \text{fd}$、缓冲区地址 \reg{ECX} $= \text{buf}$、读取字节数 \reg{EDX} $= \text{count}$）存入相应寄存器；执行到 \instr{int \$0x80} 时触发陷阱异常，CPU 将特权级从用户态（CPL $= 3$）切换至内核态（CPL $= 0$），通过 TSS 切换至内核栈，保存用户态上下文并查 IDT 第 \hex{0x80} 项跳转到 \code{system\_call}，进而按系统调用号 \code{3} 跳转至内核服务例程 \textbf{\code{sys\_read}}。
+  \item \textbf{内核三层 I/O 软件协作读取磁盘并返回}：\code{sys\_read} 服务例程主要由三部分协同完成磁盘文件读取：
+  \begin{itemize}
+    \item \textbf{设备无关软件层（VFS / 文件系统层）}：根据进程打开文件表定位文件元数据及目标逻辑块号，先查内核页缓存，若未命中则向下发出块设备读请求并阻塞当前进程；
+    \item \textbf{设备驱动程序（磁盘驱动）}：将逻辑块号转换为磁盘物理扇区地址，向磁盘控制器寄存器写入读命令与 DMA 参数，启动 DMA 将磁盘数据直接批量读入内核缓冲区；
+    \item \textbf{中断服务程序（ISR）}：DMA 传输完成后磁盘控制器向 CPU 发磁盘完成中断，ISR 响应中断并唤醒等待的 \code{bubsort} 进程；内核随后将数据从内核缓冲区拷贝到用户空间的 \code{rec\_idx} 数组中，恢复现场并执行 \instr{iret} 返回用户态，\code{fread} 返回成功读取的记录数。
+  \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+\textbf{2017 级高频压轴考点汇总}：① 结构体对齐（\code{char} + 3 字节填充 + 指针 $= 8$ 字节，栈帧里也要画出这 3 字节填充！）；② PC 相对跳转验算小端（$\text{目标} - \text{下条指令 PC} = \text{补码偏移}$，再倒序看机器码）；③ \textbf{非对齐数组跨块数} $= \text{末组号} - \text{首组号} + 1$（2048B 占 33 组而非 32 组！）；④ \textbf{2 路组相联防替换}（同一组最多放 2 块不踢出）；⑤ \textbf{系统调用三层软件}（设备无关软件 + 设备驱动程序 + 中断服务程序）。
+\end{copytip}
+\end{solution}

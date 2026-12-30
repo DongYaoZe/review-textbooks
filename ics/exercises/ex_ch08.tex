@@ -1,0 +1,951 @@
+% ============================================================================
+% 第 8 章 进程与异常控制流 —— 教材课后习题全量转录与批判性精解（P.365--369）
+% 共 11 道大题（8.1--8.11），100% 逐字转录，含官方答案核对勘误与抄书速记版
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.1
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.1 \hfill \tbref{P.365}}
+\label{ex:ch08-01}
+给出以下概念的解释说明。
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}XXXXX@{}}
+CPU 的控制流 & 正常控制流 & 异常控制流 & 进程 & 逻辑控制流 \\
+物理控制流 & 并发（concurrency） & 并行（parallelism） & 多任务 & 时间片 \\
+进程的上下文 & 系统级上下文 & 用户级上下文 & 寄存器上下文 & 进程控制信息 \\
+上下文切换 & 内核空间 & 用户空间 & 内核控制路径 & 异常处理程序 \\
+中断服务程序 & 故障（fault） & 陷阱（trap） & 陷阱指令 & 终止（abort） \\
+中断请求信号 & 中断响应周期 & 中断类型号 & 开中断/关中断 & 可屏蔽中断 \\
+不可屏蔽中断 & 断点 & 程序状态字寄存器 & 程序状态字 & 向量中断方式 \\
+中断向量 & 异常/中断查询程序 & 异常/中断处理程序 & 中断向量表 & 中断描述符表 \\
+系统调用 & 系统调用号 & 系统调用处理程序 & 系统调用服务例程 & 进程 ID \\
+进程运行 & 进程挂起 & 进程终止 & 僵尸进程 & 孤儿进程 \\
+init 进程 & 加载程序 & 前台进程 & 后台进程 & 信号处理程序 \\
+信号捕获 & 信号处理 & 待处理信号 & 前台作业 & 后台作业 \\
+\end{tabularx}
+\end{center}
+\end{exerciseitem}
+
+\begin{solution}
+本大题共包含 60 个核心术语，按原题逐行顺序给出简明精准的考试标准解释：
+
+\begin{enumerate}[leftmargin=2.2em, itemsep=0.18em]
+  \item \textbf{CPU 的控制流}：CPU 从开机到关机所执行的指令的地址（PC/\reg{\%eip}）序列。
+  \item \textbf{正常控制流}：指令地址仅按顺序递增或经由程序内转移指令（如 \instr{jmp}、\instr{jcc}、\instr{call}、\instr{ret}）跳转形成的控制流。
+  \item \textbf{异常控制流（ECF）}：因内部异常、外部中断、进程上下文切换或信号等特殊事件打断程序正常执行而形成的意外控制流。
+  \item \textbf{进程}：具有独立功能的一个程序关于某个数据集合的一次动态运行过程，是操作系统对正在运行程序的抽象。
+  \item \textbf{逻辑控制流}：对于确定输入，单个进程自身执行的一连串确定的指令地址序列。
+  \item \textbf{物理控制流}：处理器在物理时间上实际执行的总指令地址序列，在多任务单核系统中由多个进程的逻辑控制流交错组成。
+  \item \textbf{并发（concurrency）}：多个进程的逻辑控制流在时间上相互交错或重叠的执行方式。
+  \item \textbf{并行（parallelism）}：并发的真子集，指在多处理器/多核系统中多个进程在同一物理时刻真正同时执行。
+  \item \textbf{多任务}：操作系统把处理器时间分成时间片，通过上下文切换让处理器轮流执行多个并发进程的机制。
+  \item \textbf{时间片}：多任务系统中，单个进程连续占用处理器执行的一个时间段。
+  \item \textbf{进程的上下文}：进程的物理实体（代码和数据等）以及支持进程运行的全部环境信息的总和。
+  \item \textbf{系统级上下文}：位于内核空间中支持进程运行的内核信息，包括进程标识信息、进程现场信息、进程控制信息（如 \code{task\_struct}、页表）和系统内核栈。
+  \item \textbf{用户级上下文}：位于用户空间的进程存储器映像，包括代码段、数据段、共享库区、运行时堆和用户栈。
+  \item \textbf{寄存器上下文（硬件上下文）}：进程在 CPU 上运行时处理器各寄存器（通用寄存器、PC、标志寄存器、段寄存器、\reg{CR3} 等）的内容，即进程的现场信息。
+  \item \textbf{进程控制信息}：系统级上下文中用于描述、调度和管理进程的数据结构信息（如 Linux 中的进程描述符 \code{task\_struct}、内存描述符 \code{mm\_struct}、页表等）。
+  \item \textbf{上下文切换}：操作系统内核保存当前进程寄存器上下文、恢复另一进程上下文并将控制权移交该进程，从而实现多进程交替执行的机制。
+  \item \textbf{内核空间}：进程虚拟地址空间中供操作系统内核使用的特权区域（IA-32+Linux 中为高 1\,GB：\hex{0xC0000000}--\hex{0xFFFFFFFF}），用户态不可直接访问。
+  \item \textbf{用户空间}：进程虚拟地址空间中供用户程序使用的区域（IA-32+Linux 中为低 3\,GB：\hex{0x00000000}--\hex{0xBFFFFFFF}）。
+  \item \textbf{内核控制路径}：发生异常、中断或系统调用时，代表当前进程在内核态执行的一段独立内核指令序列（它比进程更轻，不涉及进程切换）。
+  \item \textbf{异常处理程序}：操作系统内核中用于处理 CPU 内部异常事件的程序。
+  \item \textbf{中断服务程序}：操作系统内核中用于处理来自外部 I/O 设备中断请求的程序。
+  \item \textbf{故障（fault）}：执行某条指令时由硬件检测到的意外错误事件；若可恢复（如缺页），处理后返回当前故障指令重执，否则（如整除 0、段错）终止进程。
+  \item \textbf{陷阱（trap）}：由程序预先刻意安排的同步异常事件（如系统调用、断点、单步调试），处理完成后总是返回陷阱指令的下一条指令。
+  \item \textbf{陷阱指令（自陷指令/访管指令）}：用于主动引发陷阱异常的特殊指令（如 IA-32 的 \code{int \$0x80}、\code{int 3}、\code{sysenter}，x86-64 的 \code{syscall}）。
+  \item \textbf{终止（abort）}：由不可挽回的严重硬件故障（如内存校验错、双重故障）引发的异常，无法确定故障指令，只能强制终止进程或重启系统。
+  \item \textbf{中断请求信号}：外部 I/O 设备通过中断请求信号线（如 \code{IRQ} $\to$ \code{INTR}/\code{NMI}）向 CPU 发出的异步处理请求信号。
+  \item \textbf{中断响应周期}：CPU 在每条指令执行完毕检测到有效中断请求信号后，进入的由硬件自动完成的响应阶段（保护断点和 PSW、关中断、获取类型号并转中断服务程序）。
+  \item \textbf{中断类型号（向量号）}：向量中断方式中分配给每种异常和中断的唯一编号（IA-32 为 $0\sim 255$），用作查表的索引。
+  \item \textbf{开中断/关中断}：通过置 1 或清 0 中断允许标志位（如 IA-32 的 \code{EFLAGS.IF}，用 \instr{sti}/\instr{cli} 指令），控制 CPU 是否允许响应外部可屏蔽中断的状态。
+  \item \textbf{可屏蔽中断}：通过 \code{INTR} 引脚向 CPU 申请的外部中断（主要来自 I/O 外设），可通过关中断或中断控制器屏蔽字予以屏蔽。
+  \item \textbf{不可屏蔽中断（NMI）}：由非常紧急的硬件故障（如电源掉电、线路故障）通过 \code{NMI} 引脚申请的中断（IA-32 类型号 2），任何时候都不能被屏蔽。
+  \item \textbf{断点}：异常或中断处理完成后，返回原来被打断的程序继续执行时的指令地址（故障为原指令地址，陷阱与中断为下一条指令地址）；在调试中也指人为设置的暂停点（\code{int 3}）。
+  \item \textbf{程序状态字寄存器（PSWR）}：CPU 中用于存放程序状态字的专用寄存器（IA-32 中为标志寄存器 \reg{\%eflags}）。
+  \item \textbf{程序状态字（PSW）}：反映当前运行程序状态的一组标志位与控制位信息（包括条件码、中断允许位 IF、陷阱标志 TF、特权级等）。
+  \item \textbf{向量中断方式}：硬件识别异常/中断事件的方式，利用中断类型号直接索引中断向量表/中断描述符表以获取对应处理程序入口地址并跳转。
+  \item \textbf{中断向量}：中断向量表中存放的对应异常/中断处理程序的入口地址（或跳转指令）；在 IA-32 实模式下为 4 字节的 \code{CS:IP}。
+  \item \textbf{异常/中断查询程序}：在软件识别方式（如 MIPS）中，由操作系统编写的统一入口程序，按优先级查询异常原因寄存器以判定具体事件并分发处理。
+  \item \textbf{异常/中断处理程序}：异常处理程序与中断服务程序的合称，即内核中响应异常或中断后执行的处理代码。
+  \item \textbf{中断向量表（IVT）}：集中存放全部中断向量的表格；IA-32 实模式下固定位于物理内存 \hex{00000H}--\hex{003FFH}，共 256 项 $\times$ 4\,B = 1\,KB。
+  \item \textbf{中断描述符表（IDT）}：IA-32/x86-64 保护模式下由操作系统初始化的内核表格，首址存于 \reg{IDTR}，含 256 个门描述符（IA-32 每项 8\,B，共 2\,KB），用于索引异常/中断处理程序入口。
+  \item \textbf{系统调用}：操作系统内核通过陷阱机制向用户程序提供的受控服务接口，使用户程序能安全请求内核执行特权操作（如文件读写、进程控制）。
+  \item \textbf{系统调用号}：操作系统为每个系统调用分配的唯一整数编号，用作内核系统调用跳转表的索引。
+  \item \textbf{系统调用处理程序}：内核中所有系统调用的统一入口程序（Linux 下为 \code{system\_call}），负责保存现场并根据系统调用号查跳转表分派到具体服务例程。
+  \item \textbf{系统调用服务例程}：内核中实现某项具体系统调用功能的函数（如 \code{sys\_write}、\code{sys\_fork}）。
+  \item \textbf{进程 ID（PID）}：操作系统分配给每个进程的唯一正整数标识符。
+  \item \textbf{进程运行}：进程处于正在 CPU 上执行或就绪等待操作系统调度上 CPU 执行的状态。
+  \item \textbf{进程挂起}：进程的执行被暂时停止且不能被调度运行的状态（如收到 \code{SIGSTOP}/\code{SIGTSTP}），直到收到 \code{SIGCONT} 信号才恢复运行状态。
+  \item \textbf{进程终止}：进程因收到默认行为为终止的信号、从 \code{main} 返回或调用 \code{exit()} 而永久停止运行的状态。
+  \item \textbf{僵尸进程}：已经终止但尚未被父进程调用 \code{wait}/\code{waitpid} 回收、内核中仍残留其退出状态等资源的子进程。
+  \item \textbf{孤儿进程}：父进程先于子进程消亡后留下的子进程，将由 \code{init} 进程（PID=1）自动领养并负责回收。
+  \item \textbf{init 进程}：系统启动时由内核创建的第一个用户态祖先进程，PID 恒为 1、永不终止，负责领养并回收所有孤儿进程。
+  \item \textbf{加载程序（加载器）}：操作系统中负责把可执行目标文件的代码与数据映像装入进程虚拟地址空间、建立页表和用户栈并跳转到入口运行的系统程序（在 Linux 中由 \code{execve()} 启动）。
+  \item \textbf{前台进程}：当前控制标准输入/输出（终端）、能直接接收用户键盘输入与终端信号的进程。
+  \item \textbf{后台进程}：不占用终端交互、在后台运行的进程（shell 中命令行末尾加 \code{\&} 启动），不阻塞 shell 继续接收新命令。
+  \item \textbf{信号处理程序}：当目标进程收到某类信号后转去执行的用户自定义处理函数（或系统默认处理例程）。
+  \item \textbf{信号捕获}：目标进程接收到某信号后，不执行默认行为而是调用已注册的自定义信号处理程序的过程。
+  \item \textbf{信号处理}：具体执行信号处理程序代码以响应所接收信号的过程。
+  \item \textbf{待处理信号（pending signal）}：已经发出但尚未被目标进程接收的信号；对每种标准信号，每个进程同一时刻最多只记录 1 个待处理信号。
+  \item \textbf{前台作业}：在 shell 前台运行、由当前命令行中所有相关进程（同属一个独立前台进程组）构成的作业，可直接接收 \code{Ctrl+C}/\code{Ctrl+Z} 等键盘信号。
+  \item \textbf{后台作业}：在 shell 命令行末尾加 \code{\&} 启动、位于后台进程组运行的作业，shell 无需等待其结束即可继续接受下一条命令。
+\end{enumerate}
+
+\begin{erratanote}
+老师下发的官方《习题参考答案 8》\textbf{仅给出了第 3、4、5 题的答案}，省略了第 1、2、6、7、8、9、10、11 题。以上 60 个术语均严格依据教材第 8 章原文及 2026 课件补全。
+\end{erratanote}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.2
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.2 \hfill \tbref{P.365--366}}
+\label{ex:ch08-02}
+简单回答下列问题。
+\begin{enumerate}[label=（\arabic*）, leftmargin=2.4em]
+  \item 引起异常控制流的事件主要有哪几类？
+  \item 进程和程序之间最大的区别在哪里？
+  \item 进程的引入为应用程序提供了哪两个方面的假象？这种假象带来了哪些好处？
+  \item “一个进程的逻辑控制流总是确定的，不管中间是否被其他进程打断，也不管被打断几次或在哪里被打断，这样，就可以保证一个进程的执行不管怎么被打断其行为总是一致的。”计算机系统主要靠什么机制实现这个能力？
+  \item 在进行进程上下文切换时，操作系统主要完成哪几项工作？
+  \item 在 IA-32+Linux 系统平台中，一个进程的虚拟地址空间布局是怎样的？
+  \item 简述异常和中断事件形成异常控制流的过程。
+  \item 调试程序时的单步跟踪是通过什么机制实现的？
+  \item 在异常和中断的响应过程中，CPU（硬件）要保存一些信息，这些信息包含哪些内容？
+  \item 在执行异常处理程序和中断服务程序过程中，（软件）要保存一些信息，这些信息包含哪些内容？
+  \item 普通的过程（函数）调用和操作系统提供的系统调用之间有哪些相同之处？有哪些不同之处？
+  \item 在 IA-32 中，中断向量表和中断描述符表各自记录了什么样的信息？
+  \item 子进程被新创建时，与父进程有什么不同？可用哪个函数新创建一个子进程？
+  \item 可用哪几种方式终止一个进程？进程被终止后是否还占用系统资源？
+  \item Linux 系统中提供了哪几种发送信号的机制？信号发送后一定被目标进程接收吗？为什么？
+  \item 非本地跳转机制可以解决哪几种应用问题？
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+\begin{enumerate}[label=（\arabic*）, leftmargin=2.4em]
+  \item 主要有四类：\textcircled{\scriptsize 1} \textbf{硬件层内部异常}（故障、陷阱、终止，如缺页、越界/越权、整除 0、非法指令、系统调用）；\textcircled{\scriptsize 2} \textbf{硬件层外部中断}（外设 I/O 中断、时钟中断、键盘 \code{Ctrl+C}、DMA 结束等）；\textcircled{\scriptsize 3} \textbf{操作系统层进程上下文切换}（处理器调度）；\textcircled{\scriptsize 4} \textbf{应用软件层信号与非本地跳转}（进程间或内核向进程发送信号、\code{setjmp}/\code{longjmp}）。
+  \item \textbf{静态与动态的区别}：程序是静态的指令和数据集合（如磁盘上的可执行文件）；进程是程序关于某一数据集的一次动态执行过程，具有创建、运行、挂起、终止的生命周期。一个程序可以同时对应多个不同的进程。
+  \item 提供两大假象：\textcircled{\scriptsize 1} \textbf{独立的逻辑控制流}（仿佛独占处理器）；\textcircled{\scriptsize 2} \textbf{私有的虚拟地址空间}（仿佛独占存储器）。好处：彻底隔离各进程、屏蔽多任务并发与物理内存分配细节，大大简化了程序员编程以及编译、链接、共享和加载全过程。
+  \item 主要依靠\textbf{进程的上下文切换机制}（配合虚拟存储隔离机制）：进程被打断切出时，操作系统完整保存该进程的寄存器上下文（含断点 \reg{\%eip}、\reg{\%eflags}、通用寄存器、页表基址 \reg{CR3} 等）到其系统级上下文中；重新调度切入时原样恢复，使其从原断点无缝续跑且行为完全一致。
+  \item 主要完成三项工作：\textcircled{\scriptsize 1} 保存当前被换下进程的寄存器上下文到其系统级上下文中；\textcircled{\scriptsize 2} 恢复被调度换上进程先前保存的寄存器上下文（含切换页目录基址寄存器 \reg{CR3}）；\textcircled{\scriptsize 3} 将处理器控制权转移到新换上进程的断点处继续执行。
+  \item 总大小为 4\,GB（\hex{0x00000000}--\hex{0xFFFFFFFF}），分为两部分：
+    \begin{itemize}
+      \item \textbf{低 3\,GB 为用户空间（\hex{0x00000000}--\hex{0xBFFFFFFF}）}：自低向高依次为保留区、只读代码与只读数据段（自 \hex{0x08048000} 起，\code{.text}/\code{.rodata}）、可读写数据段（\code{.data}/\code{.bss}）、运行时堆（向高地址增长）、共享库内存映射区、用户栈（从 \hex{0xBFFFFFFF} 向下向低地址增长，顶部存放命令行参数与环境变量）。
+      \item \textbf{高 1\,GB 为内核空间（\hex{0xC0000000}--\hex{0xFFFFFFFF}）}：存放内核代码与数据、页表、各进程的控制信息（\code{task\_struct}、\code{mm\_struct}、TSS）及内核栈等系统级上下文，仅内核态可访问。
+    \end{itemize}
+  \item CPU 执行用户进程第 $i$ 条指令过程中检测到内部异常，或在该条指令执行结束时采样到外部中断请求 $\to$ 暂停当前用户进程，由硬件进入异常/中断响应阶段（切换至内核态、切内核栈、保护断点和 PSW、查表获取处理程序入口）$\to$ 转入操作系统内核态执行一段\textbf{内核控制路径}（异常处理程序或中断服务程序）$\to$ 处理完成后按事件类型采取不同去向：可恢复故障返回当前故障指令重执，陷阱与中断返回下一条指令继续执行，不可恢复故障或终止类异常则发送信号或调用 \code{abort} 终止当前进程。
+  \item 通过\textbf{陷阱（Trap）机制}实现。在 IA-32/x86-64 中，当标志寄存器的陷阱标志 \code{TF=1}（且 \code{IF=1}）时，CPU 进入单步跟踪状态，每执行完一条指令就自动产生 \textbf{1 号调试异常（\code{\#DB}）}，转去执行单步跟踪处理程序（响应前硬件将标志寄存器压栈并清零 TF/IF，使处理程序正常运行；处理完显示结果并用 \instr{iret} 恢复标志后重新回到单步状态；若被跟踪指令是转移指令，则断点是转移目标指令）。
+  \item CPU 硬件在响应过程中保存：\textcircled{\scriptsize 1} 若发生特权级切换（用户态 $\to$ 内核态），在内核栈保存原用户栈的 \reg{\%ss} 和 \reg{\%esp}；\textcircled{\scriptsize 2} 在当前栈（内核栈）保存程序状态字 \reg{\%eflags} 与返回断点 \reg{\%cs}、\reg{\%eip}；\textcircled{\scriptsize 3} 若该异常有硬件出错码（如 \code{\#PF}、\code{\#GP}），将其压入内核栈（此外 \code{\#PF} 时硬件还会把故障线性地址存入 \reg{CR2}）。
+  \item 软件在异常/中断处理程序的准备阶段主要在内核栈中保存：\textcircled{\scriptsize 1} \textbf{所有通用寄存器的内容}（即现场信息，如 \reg{\%eax}--\reg{\%edi} 及必要的数据段寄存器）；\textcircled{\scriptsize 2} 异常类型号、出错码（或外部中断请求号 \code{IRQ}$i$）等辅助参数信息（异常处理函数也会将出错码和类型号记入进程描述符）。
+  \item \textbf{相同之处}：在 C 语言形式上（通过系统调用封装函数）看起来一样，都会转移控制流去完成某项功能，且正常完成后都返回调用点的下一条指令继续执行。\\
+    \textbf{不同之处}：\textcircled{\scriptsize 1} \textbf{实现指令不同}：普通函数用 \instr{call}/\instr{ret} 指令，系统调用用陷阱指令（\code{int \$0x80}/\code{sysenter}/\code{syscall}）和 \instr{iret}/\code{sysexit}/\code{sysret}；\textcircled{\scriptsize 2} \textbf{运行特权级不同}：普通函数全程在用户态（CPL=3）运行且使用用户栈，系统调用会陷入内核态（CPL=0）并切换到内核栈，能执行特权指令并访问内核空间；\textcircled{\scriptsize 3} \textbf{传参方式不同}：IA-32 普通函数主要用用户栈传参，Linux 系统调用用寄存器（\reg{\%eax} 放调用号，\reg{\%ebx}--\reg{\%ebp} 传参）传参；\textcircled{\scriptsize 4} \textbf{开销不同}：系统调用涉及特权级切换与安全检查，开销远大于普通函数调用。
+  \item \textbf{中断向量表（IVT，实地址模式）}：位于 \hex{00000H}--\hex{003FFH}，共 256 项，每项 4 字节，直接记录对应异常/中断处理程序的入口地址（16 位段地址 CS + 16 位偏移量 IP）。\\
+    \textbf{中断描述符表（IDT，保护模式）}：首址在 \reg{IDTR} 中，共 256 项，每项 8 字节（门描述符：中断门、陷阱门或任务门），记录\textbf{目标段选择符}（指向 GDT 中内核代码段或双重故障 TSS）、\textbf{32 位入口偏移地址}、存在位 \code{P}、门特权级 \code{DPL} 和门类型 \code{TYPE} 等属性与访问控制信息。
+  \item 新创建的子进程与父进程有以下不同：\textcircled{\scriptsize 1} \textbf{进程 ID（PID）不同}（子进程有唯一新 PID，且子进程的父进程 ID 即 PPID 为父进程的 PID）；\textcircled{\scriptsize 2} \textbf{\code{fork()} 返回值不同}（父进程返回子进程 PID，子进程返回 0）；\textcircled{\scriptsize 3} \textbf{独立的私有虚拟地址空间}（虽初始内容完全相同，但各自独立，通过写时拷贝隔离，修改变量互不影响）；\textcircled{\scriptsize 4} 其他独立内核统计与控制属性（如运行时间、待处理信号集清空等）。可用 \code{fork()} 函数（或封装函数 \code{Fork()}）创建新子进程。
+  \item 三种终止方式：\textcircled{\scriptsize 1} 收到一个默认行为为终止进程的信号；\textcircled{\scriptsize 2} 从主函数 \code{main()} 执行 \code{return} 返回；\textcircled{\scriptsize 3} 显式调用 \code{exit()}（或 \code{\_exit()}）函数。\\
+    \textbf{终止后仍可能短暂占用系统资源}：子进程终止后、在被父进程调用 \code{wait}/\code{waitpid} 回收之前会处于\textbf{僵尸进程}状态，内核中仍保留其进程描述符与退出状态等少量残留资源，直到被父进程（或孤儿进程被 \code{init} 进程）回收后才彻底清除释放。
+  \item 三种发送信号机制：\textcircled{\scriptsize 1} 调用系统级函数（如 \code{kill()}、\code{alarm()}）；\textcircled{\scriptsize 2} 使用 \code{/bin/kill} 命令行程序；\textcircled{\scriptsize 3} 通过键盘按键（如 \code{Ctrl+C} 发 \code{SIGINT}，\code{Ctrl+Z} 发 \code{SIGTSTP}）。\\
+    \textbf{信号发送后不一定被目标进程接收}。原因：\textcircled{\scriptsize 1} 目标进程可能阻塞（屏蔽）了该信号；\textcircled{\scriptsize 2} 同类标准信号不排队，若该进程已有同种待处理信号，后续同类信号会被直接丢弃；\textcircled{\scriptsize 3} 目标进程在接收信号前可能已先终止，或已将该信号设为忽略（\code{SIG\_IGN}）。
+  \item 主要解决两类应用问题：\textcircled{\scriptsize 1} \textbf{深层嵌套函数中的错误恢复}：当深层嵌套调用检测到错误时，借助 \code{setjmp}/\code{longjmp} 跳过中间所有调用栈帧直接返回顶层错误处理代码；\textcircled{\scriptsize 2} \textbf{信号处理程序中的安全逃逸}：借助 \code{sigsetjmp}/\code{siglongjmp}，在捕获特定信号（如 \code{SIGINT}、\code{SIGFPE}）时直接跳回主程序预设安全点并恢复信号掩码，而非返回原出错指令导致死循环。
+\end{enumerate}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.3
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.3 \hfill \tbref{P.366}}
+\label{ex:ch08-03}
+根据表 8.4 给出的 4 个进程运行的开始时刻和结束时刻，指出每个进程对 $P_1\text{--}P_2$、$P_1\text{--}P_3$、$P_1\text{--}P_4$、$P_2\text{--}P_3$、$P_3\text{--}P_4$ 中的两个进程是否并发运行？
+
+\begin{center}
+\small
+\textbf{表 8.4\quad 题 3 表}\\[4pt]
+\begin{tabular}{ccc}
+\toprule
+进程 & 开始时刻 & 结束时刻 \\
+\midrule
+$P_1$ & 1 & 7 \\
+$P_2$ & 4 & 6 \\
+$P_3$ & 3 & 8 \\
+$P_4$ & 2 & 5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{exerciseitem}
+
+\begin{solution}
+判定两个进程是否\textbf{并发运行}的充要条件是：它们的运行时间区间 $[s_i, e_i]$ 与 $[s_j, e_j]$ \textbf{存在重叠（交错）}，即 $\max(s_i, s_j) < \min(e_i, e_j)$。
+
+将 4 个进程的运行时间区间列出：
+\[
+  P_1:[1, 7],\qquad P_2:[4, 6],\qquad P_3:[3, 8],\qquad P_4:[2, 5]
+\]
+逐一检验题目给出的 5 个进程对（并补充检验未列出的 $P_2\text{--}P_4$）：
+\begin{itemize}[leftmargin=1.8em]
+  \item $P_1\text{--}P_2$：$[1,7] \cap [4,6] = [4,6] \ne \varnothing \implies$ \textbf{并发}；
+  \item $P_1\text{--}P_3$：$[1,7] \cap [3,8] = [3,7] \ne \varnothing \implies$ \textbf{并发}；
+  \item $P_1\text{--}P_4$：$[1,7] \cap [2,5] = [2,5] \ne \varnothing \implies$ \textbf{并发}；
+  \item $P_2\text{--}P_3$：$[4,6] \cap [3,8] = [4,6] \ne \varnothing \implies$ \textbf{并发}；
+  \item $P_3\text{--}P_4$：$[3,8] \cap [2,5] = [3,5] \ne \varnothing \implies$ \textbf{并发}；
+  \item （补充 $P_2\text{--}P_4$：$[4,6] \cap [2,5] = [4,5] \ne \varnothing \implies$ 同样\textbf{并发}。）
+\end{itemize}
+\textbf{结论}：题目所列 5 个进程对中的两个进程\textbf{全部都是并发运行}的（实际上 4 个进程两两构成的 6 个进程对全都在 $[4,5]$ 内有交集，因此全部并发）。
+
+\begin{erratanote}
+教材原题题干共列举了 5 个进程对（漏写了 $P_2\text{--}P_4$），而官方《习题参考答案 8》直接给出了全部 6 个进程对的结论（多包含“$P_2$ 和 $P_4$ 并发”）。因所有区间交集均非空，6 个对确实全部并发，考试作答时将题干 5 对写全即可，也可顺带注明 $P_2\text{--}P_4$ 亦并发。
+\end{erratanote}
+
+\begin{copytip}
+并发判据：区间 $[s_1,e_1]$ 与 $[s_2,e_2]$ 有重叠（$\max(s_1,s_2)<\min(e_1,e_2)$）即并发！本题 4 进程全含 $[4,5]$，两两皆并发。
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.4
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.4 \hfill \tbref{P.366}}
+\label{ex:ch08-04}
+假设在 IA-32+Linux 系统中一个 \code{main} 函数的 C 语言源程序 P 如下：
+\begin{ccode}
+unsigned short b[2500];
+unsigned short k;
+main( ) {
+    b[1000]=1023;
+    b[2500]=2049%k;
+    b[10000]=20000;
+    return 0;
+}
+\end{ccode}
+经编译、链接后，第 5 行、第 6 行和第 7 行源代码对应的指令序列如下：
+\begin{asmcode}[numbers=left, xleftmargin=20pt, morecomment={[l]{//}}]
+movw  $0x3ff, 0x80497d0    // b[1000]=1023
+movw  0x804a388, %cx       // R[cx]=k
+movw  $0x801, %ax          // R[ax]=2049
+xorw  %dx, %dx             // R[dx]=0
+div   %cx                  // R[dx]=2049%k
+movw  %dx, 0x804a388       // b[2500]=2049%k
+movw  $0x4e20, 0x804de20   // b[10000]=20000
+\end{asmcode}
+假设系统采用分页虚拟存储管理方式，页大小为 4KB，第 1 行指令对应的虚拟地址为 \hex{0x80482c0}，在运行 P 对应的进程时，系统中没有其他进程在运行，回答下列问题。
+\begin{enumerate}[label=（\arabic*）, leftmargin=2.4em]
+  \item 对于上述 7 条指令的执行，是否可能在取指令时发生缺页故障？
+  \item 执行第 1 行、第 2 行、第 6 行和第 7 行指令时，在访问存储器操作数的过程中是否会发生页故障或其他问题？哪些指令中的问题是可恢复的？哪些指令中的问题是不可恢复的？分别画出第 1 行和第 7 行指令所发生故障的处理过程示意图。
+  \item 执行第 5 条指令时会发生什么故障？该故障能否恢复？
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+在 IA-32+Linux 中，初始化时所有段基址均为 0，故虚拟（逻辑）地址等于线性地址。页大小 $4\,\text{KB} = 2^{12}\,\text{B} = \hex{0x1000}$，因此线性地址的高 20 位为虚页号，低 12 位为页内偏移（页面起始地址低三位十六进制数必为 \hex{000}）。先核对数组 \code{b}（元素类型 \code{unsigned short}，占 2 字节）及变量 \code{k} 的地址布局：
+\begin{itemize}[leftmargin=1.8em]
+  \item 由 \code{\&b[1000] = 0x80497d0}，反推数组首地址：$\text{\&b[0]} = \hex{0x80497d0} - 1000\times 2 = \hex{0x80497d0} - \hex{0x7d0} = \hex{0x8049000}$；
+  \item 合法元素 \code{b[0]..b[2499]} 占据 \hex{0x8049000}--\hex{0x804a387}（横跨 \hex{0x8049000} 和 \hex{0x804a000} 两页）；
+  \item 越界元素 \code{\&b[2500]} $= \hex{0x8049000} + 2500\times 2 = \hex{0x8049000} + \hex{0x1388} = \hex{0x804a388}$，恰好与紧随其后的全局变量 \code{k} 地址重合；
+  \item 严重越界元素 \code{\&b[10000]} $= \hex{0x8049000} + 10000\times 2 = \hex{0x8049000} + \hex{0x4e20} = \hex{0x804de20}$，位于虚页 \hex{0x804d000} 中。
+\end{itemize}
+
+\medskip
+\noindent\textbf{（1）取指令阶段是否发生缺页故障？}
+
+\textbf{不会发生缺页故障。} 第 1 行指令地址为 \hex{0x80482c0}，位于起始地址为 \hex{0x8048000} 的 4\,KB 代码页内（距离该页末尾 \hex{0x8048fff} 还有 $\hex{0x1000}-\hex{0x2c0}=3392$ 字节，全部 7 条指令总长仅几十字节，完全落在同一页面 \hex{0x8048000} 内）。由于 \hex{0x80482c0} 不是该页首地址，在执行它之前必定已执行过该页前面的指令（如 \code{main} 函数序言），故该代码页早已装入主存；又因系统中没有其他进程运行，该页不会被置换出主存，因此 7 条指令取指时均不会缺页。
+
+\medskip
+\noindent\textbf{（2）第 1、2、6、7 行访存操作数分析（按程序能够执行到各条指令分别讨论）}
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{第 1 行（\code{movw \$0x3ff, 0x80497d0}）}：\textbf{会发生缺页故障，属于可恢复的故障。} 原因：访问 \code{b[1000]}（地址 \hex{0x80497d0}）是对起始地址为 \hex{0x8049000} 的数据页的首次访问，该页尚未装入主存（页表存在位 $P=0$）。CPU 暂停进程 P，陷入内核执行页故障处理程序；经检查未越界、未越权，于是将该页调入主存（对于 \code{.bss} 匿名页则为分配零页）并修改页表，最后返回第 1 行 \instr{movw} 指令重新执行并成功写入 1023。
+  \item \textbf{第 2 行（\code{movw 0x804a388, \%cx}）}：\textbf{会发生缺页故障，属于可恢复的故障。} 原因：地址 \hex{0x804a388} 位于起始地址为 \hex{0x804a000} 的新页面中，是该页的首次访问，与第 1 行同理，由内核调入该页并改页表后返回第 2 行重执。
+  \item \textbf{第 6 行（\code{movw \%dx, 0x804a388}）}：\textbf{不会发生页故障，但存在数组越界覆盖数据的逻辑错误。} 原因：第 2 行已将 \hex{0x804a000} 所在页调入主存，故访问 \hex{0x804a388} 不会缺页；然而 \code{b[2500]} 越界 1 个元素，由于 C 编译器不做数组边界检查，该写操作会悄无声息地破坏原本存放在 \hex{0x804a388} 处的变量 \code{k} 的值！
+  \item \textbf{第 7 行（\code{movw \$0x4e20, 0x804de20}）}：\textbf{很可能会发生页故障，属于不可恢复的故障（段故障）。} 原因：\code{b[10000]} 并不存在，其地址 \hex{0x804de20} 偏离数组首址 \hex{0x8049000} 达 $2\times 10000 = 20000$ 字节（写入末端偏离 20002 字节，跨出 4--5 个页面，超出 \code{b} 和 \code{k} 末尾所在页 \hex{0x804a000} 达 3 个页面），极可能超出进程合法的可读写数据区范围，导致地址越界或访问越权。CPU 转入内核页故障处理程序后，检测到越界/越权，向进程 P 发送 \code{SIGSEGV} 信号；进程 P 接收该信号后执行默认信号处理程序，在屏幕输出“\code{Segmentation fault}”并终止进程。
+\end{itemize}
+
+\noindent\textbf{总结可恢复性}：第 1 行、第 2 行的缺页故障是\textbf{可恢复的}；第 7 行的地址越界/越权页故障（段故障）是\textbf{不可恢复的}；第 6 行不触发异常但产生静默数据破坏。（注：若结合第（3）问看真实一次运行，程序实际上在第 5 行就会因除 0 提前崩溃，执行不到第 6、7 行；此处第（2）问按假设 \code{k}$\ne$0 能到达第 6、7 行进行考察。）
+
+\begin{center}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  % 左图：第 1 行指令可恢复缺页处理
+  \begin{scope}[xshift=0cm]
+    \node[font=\sffamily\bfseries\color{icsNavy}] at (2.2, 3.15) {第 1 行指令：可恢复缺页故障处理示意图};
+    \node[font=\bfseries\color{icsNavy}] (u1) at (0.8, 2.55) {用户进程 P};
+    \node[font=\bfseries\color{icsTeal}, align=center] (k1) at (4.6, 2.50) {OS 页故障\\处理程序};
+    \draw[icsarrow] (0.8, 2.25) -- (0.8, 1.55);
+    \node[anchor=east, font=\ttfamily\scriptsize, color=icsNavy] at (0.72, 1.48) {80482c0: movw \$0x3ff, 0x80497d0};
+    \draw[icsarrow, color=icsAmber, very thick] (0.8, 1.48) -- node[above, font=\scriptsize\color{icsAmber}] {14 号页故障 (\#PF)} (4.6, 1.48);
+    \draw[icstealarrow, very thick] (4.6, 1.48) -- (4.6, 0.35);
+    \node[anchor=west, align=left, font=\scriptsize\color{icsTeal}] at (4.72, 0.92) {检无越界/越权\\装入 \hex{0x8049000} 页\\并修改页表};
+    \draw[icstealarrow, very thick] (4.6, 0.35) -- node[below, sloped, font=\scriptsize\color{icsTeal}] {返回故障指令重执} (0.86, 1.42);
+    \draw[icsarrow] (0.8, 1.40) -- (0.8, 0.15);
+  \end{scope}
+
+  % 右图：第 7 行指令不可恢复段故障处理（xshift=11.6cm 完全避开左图右侧注释）
+  \begin{scope}[xshift=11.6cm]
+    \node[font=\sffamily\bfseries\color{icsCrimson}] at (2.2, 3.15) {第 7 行指令：不可恢复段故障处理示意图};
+    \node[font=\bfseries\color{icsNavy}] (u2) at (0.6, 2.55) {用户进程 P};
+    \node[font=\bfseries\color{icsCrimson}, align=center] (k2) at (4.4, 2.50) {OS 页故障\\处理程序};
+    \draw[icsarrow] (0.6, 2.25) -- (0.6, 1.55);
+    \node[anchor=east, font=\ttfamily\scriptsize, color=icsCrimson] at (0.52, 1.48) {movw \$0x4e20, 0x804de20};
+    \draw[icsarrow, color=icsCrimson, very thick] (0.6, 1.48) -- node[above, font=\scriptsize\color{icsCrimson}] {14 号页故障 (\#PF)} (4.4, 1.48);
+    \draw[icsarrow, color=icsCrimson, very thick] (4.4, 1.48) -- (4.4, 0.35);
+    \node[anchor=west, align=left, font=\scriptsize\color{icsCrimson}] at (4.52, 0.92) {检出越界/越权\\发 \code{SIGSEGV} 信号\\打印段故障并终止};
+    \node[font=\scriptsize\bfseries\color{icsCrimson}] at (4.4, 0.12) {$\times$ 进程终止};
+  \end{scope}
+\end{tikzpicture}%
+}
+\end{center}
+
+\medskip
+\noindent\textbf{（3）执行第 5 条指令（\code{div \%cx}）会发生什么故障？能否恢复？}
+
+全局变量 \code{k} 未显式初始化，存放在 \code{.bss} 节中，程序加载运行时初值自动为 \textbf{0}。因此执行第 5 行 \code{div \%cx}（16 位无符号除法 \code{DX:AX / CX}）时，除数为 0，CPU 触发 \textbf{0 号异常“除法错 / 整除 0”故障（\code{\#DE}）}，Linux 内核向进程 P 发送 \code{SIGFPE} 信号（编号 8），屏幕显示 \code{Floating point exception} 并终止进程。\textbf{该故障不可恢复。}
+
+\begin{erratanote}
+经逐项程序验算与核对，原题及官方《习题参考答案 8》存在以下 5 处错漏，抄书与复习务必修正：
+\begin{enumerate}[leftmargin=1.6em, itemsep=0.1em]
+  \item \textbf{教材题干行号未同步}：2024 版教材把 \code{\{} 合并到第 3 行并新增第 7 行 \code{return 0;}，故赋值语句实际是\textbf{第 4、5、6 行}，而非题干所写的“第 5、6、7 行”；
+  \item \textbf{参考答案指令助记符写错}：官方答案正文与两张示意图中均误写成 \code{movl}（沿用了教材例 8.1 的 32 位 \code{int a[1000]}），本题元素是 16 位 \code{unsigned short}，应严格为 \textbf{\code{movw}}；
+  \item \textbf{参考答案数组名写错}：官方答案第（2）问误写“显然，\code{a[10000]} 并不存在”，本题数组名是 \textbf{\code{b}} 而非 \code{a}；
+  \item \textbf{偏离字节数表述微瑕}：\code{0x804de20 - 0x8049000 = 0x4e20 = 20000} 字节（非 20002；20002 是加上该 2 字节元素本身后的末尾偏离）；
+  \item \textbf{逻辑前后关联补充}：按第（3）问，因 \code{k=0}，实际运行时第 5 行 \code{div \%cx} 即已触发 \code{\#DE} 终止进程，第 6、7 行仅在“假设 \code{k}$\ne$0 或独立考察各行访存行为”的前提下才会被执行到。
+\end{enumerate}
+\end{erratanote}
+
+\begin{copytip}
+(1) \hex{0x80482c0} 在 \hex{0x8048000} 页内非页首且无其他进程 $\implies$ 取指不缺页；(2) 行 1（\hex{0x8049000} 首次访问）与行 2（\hex{0x804a000} 首次访问）可恢复缺页；行 6 不缺页但越界覆盖 \code{k}；行 7 越界约 4--5 页，不可恢复段故障（\code{SIGSEGV}）；(3) \code{k} 在 \code{.bss} 初值为 0 $\implies$ 行 5 整除 0 故障（\code{\#DE} $\to$ \code{SIGFPE}），不可恢复！（注意是 \code{movw} 和 \code{b}！）
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.5
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.5 \hfill \tbref{P.366--367}}
+\label{ex:ch08-05}
+若用户程序希望将字符串 \code{"hello, world!\textbackslash n"} 中的 14 个字符显示在标准输出设备文件 \code{stdout} 上，则可以使用系统调用 \code{write} 对应的封装函数 \code{write(1, "hello, world!\textbackslash n", 14)}，在 IA-32+Linux 系统中，可以用以下机器级代码（用汇编指令表示）实现。
+\begin{asmcode}[numbers=left, xleftmargin=20pt, morecomment={[l]{//}}]
+movl  $4, %eax        // 调用号为 4，送 EAX
+movl  $1, %ebx        // 标准输出设备 stdout 的文件描述符为 1，送 EBX
+movl  $string, %ecx   // 字符串 "hello, world!\n" 的首地址等于 string 的值，送 ECX
+movl  $14, %edx       // 字符串的长度为 14，送 EDX
+int   $0x80           // 系统调用
+\end{asmcode}
+针对上述机器级代码，回答下列问题或完成下列任务。
+\begin{enumerate}[label=（\arabic*）, leftmargin=2.4em]
+  \item 执行该段代码时，系统处于用户态还是内核态？为什么？执行完第 5 行指令后的下一个时钟周期，系统处于用户态还是内核态？
+  \item 第 5 行指令是否属于陷阱指令？执行该指令时，通过 5 种类型门（中断门、系统门、系统中断门、陷阱门和任务门）描述符中的哪种类型门描述符来激活异常处理程序？对应的中断类型号是多少？对应门描述符中的字段 P、DPL、TYPE 的内容分别是什么？根据对应门描述符中的段选择符取出的 GDT 中的段描述符中的基地址、限界、字段 G、S、TYPE（包含 A）、DPL、D 和 P 分别是什么？
+  \item 详细描述第 5 行指令的执行过程。
+\end{enumerate}
+\end{exerciseitem}
+
+\begin{solution}
+\noindent\textbf{（1）运行状态分析}
+
+执行该段代码（第 1--5 行）时，系统处于\textbf{用户态（CPL=3）}，因为这是用户程序调用的标准 C 库系统调用封装函数，运行在用户地址空间、执行用户级功能。
+
+执行完第 5 行软中断指令 \code{int \$0x80} 后的\textbf{下一个时钟周期}，系统已完成异常响应并将内核代码段选择符 \hex{0x60}（最低两位 \bin{00}）装入 \reg{\%cs}、将 \code{system\_call} 入口偏移装入 \reg{\%eip}，因此系统切换至\textbf{内核态（CPL=0）}开始执行内核系统调用处理程序。
+
+\medskip
+\noindent\textbf{（2）门描述符与 GDT 段描述符字段核查}
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{是否属于陷阱指令}：\textbf{是}，\code{int \$0x80} 属于陷阱指令（编程异常/软中断指令）。
+  \item \textbf{门描述符类型}：\textbf{系统门（system gate）}描述符。
+  \item \textbf{中断类型号}：\textbf{128}（即 \hex{0x80}）。
+  \item \textbf{IDT[128] 系统门描述符各字段}：
+    \[
+      P = 1\text{（存在）},\qquad \text{DPL} = 3\text{（允许用户态调用）},\qquad \text{TYPE} = \bin{1111B}\text{（32 位陷阱门格式）}
+    \]
+  \item \textbf{对应 GDT 段描述符各字段}：系统门中段选择符为 \hex{0x60}（\code{\_\_KERNEL\_CS}，对应 GDT 索引 $12$，指向 Linux \textbf{内核代码段}，参见教材表 7.2）：
+    \begin{center}
+    \small
+    \begin{tabular}{ccccccccc}
+    \toprule
+    目标段 & 基地址 & 限界 & G & S & TYPE（含 A） & DPL & D & P \\
+    \midrule
+    内核代码段（\hex{0x60}） & \hex{0x00000000}（0） & \hex{0xFFFFF} & 1 & 1 & \bin{1010B}（十进制 10） & 0 & 1 & 1 \\
+    \bottomrule
+    \end{tabular}
+    \end{center}
+    （注：代码段 \code{TYPE} 的 4 位依次为 \code{1-C-R-A}，初始 \bin{1010B} 表示“代码段、非一致、可读、未访问 \code{A=0}”；若被 CPU 访问后硬件把访问位 \code{A} 置 1，则为 \bin{1011B}，按教材表 7.2 初始化设定填 \bin{1010B} / 10。）
+\end{itemize}
+
+\medskip
+\noindent\textbf{（3）第 5 行指令 \code{int \$0x80} 的详细执行过程（IA-32 硬件响应 + 返回闭环）}
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{查 IDT}：确定中断类型号为 128（\hex{0x80}），从 \reg{IDTR} 指向的 IDT 中取出索引为 128 的表项 \code{IDT[128]}（Linux 初始化设定的系统门描述符：\code{P=1, DPL=3, TYPE=1111B}，段选择符为 \hex{0x60}）。
+  \item \textbf{查 GDT}：根据 \code{IDT[128]} 中的段选择符 \hex{0x60}，从 \reg{GDTR} 指向的 GDT 中取出内核代码段描述符，获知其段基址为 0、段特权级 $\text{DPL}_{\text{seg}}=0$。
+  \item \textbf{双重特权级检验}：
+    \begin{itemize}
+      \item 检查当前特权级 $\text{CPL}$（\reg{\%cs} 最低两位，用户态为 3）与目标代码段 $\text{DPL}_{\text{seg}}$（0）：若 $\text{CPL} < \text{DPL}_{\text{seg}}$ 则触发 13 号异常 \code{\#GP}；此处 $3 < 0$ 不成立，通过；
+      \item 因 \code{int \$0x80} 属于\textbf{编程异常（陷阱指令）}，还必须检查 $\text{CPL}$ 与门描述符 $\text{DPL}_{\text{gate}}$（3）：若 $\text{DPL}_{\text{gate}} < \text{CPL}$ 则触发 13 号异常 \code{\#GP}；此处 $\text{DPL}_{\text{gate}}=3 \not< \text{CPL}=3$，通过！
+    \end{itemize}
+  \item \textbf{特权级变化与切换内核栈}：因 $\text{CPL}=3 \ne \text{DPL}_{\text{seg}}=0$，需要从用户栈切换到内核栈：
+    \begin{itemize}
+      \item 读 \reg{TR} 寄存器，访问当前运行进程的 TSS 段；
+      \item 将 TSS 中保存的内核栈段选择符和栈指针装入 \reg{\%ss} 和 \reg{\%esp}，随后\textbf{在内核栈中压入原用户栈的 \reg{\%ss} 和 \reg{\%esp}}。
+    \end{itemize}
+  \item \textbf{确定返回断点}：因 \code{int \$0x80} 是陷阱指令（非故障），\reg{\%cs}:\reg{\%eip} 保持指向第 5 行指令的\textbf{下一条指令}（无需回退），保证系统调用结束后从下一条指令继续执行。
+  \item \textbf{压栈保存程序状态与断点}：在内核栈中依次压入 \reg{\%eflags}、\reg{\%cs}、\reg{\%eip}。（因使用系统门 \code{TYPE=1111B}，硬件不清除 \code{EFLAGS.IF}，且无硬件出错码压栈。）
+  \item \textbf{装载内核入口}：将 \code{IDT[128]} 中的段选择符 \hex{0x60} 装入 \reg{\%cs}（CPL 变为 0，进入内核态），将偏移地址装入 \reg{\%eip}（指向系统调用统一处理程序 \code{system\_call} 的第一条指令）。
+  \item \textbf{内核执行与返回}：下一时钟周期开始执行 \code{system\_call}，保存通用寄存器并根据 \reg{\%eax}=4 查系统调用跳转表调用 \code{sys\_write} 输出 14 字节，最后恢复通用寄存器并执行 \instr{iret} 弹栈切回用户态，返回 \code{int \$0x80} 的下一条指令继续执行。
+\end{enumerate}
+
+\begin{erratanote}
+核对官方《习题参考答案 8》第 5（3）题发现两处重要疏漏与不严谨处：
+\begin{enumerate}[leftmargin=1.6em, itemsep=0.1em]
+  \item \textbf{步骤 \textcircled{\scriptsize 3} 漏掉了编程异常的关键安检}：官方答案只写了比较 $\text{CPL}$ 与 GDT 段描述符 $\text{DPL}$，完全遗漏了编程异常（\code{int \$0x80}）必须检验\textbf{门描述符 $\text{DPL}_{\text{gate}} \ge \text{CPL}$}（教材 P.342 明确列出，这正是第（2）问专门设置系统门 \code{DPL=3} 的根本原因！）；
+  \item \textbf{步骤 \textcircled{\scriptsize 5} 表述欠严谨}：官方答案写“将第 5 行后面一条指令的逻辑地址写入 CS 和 EIP”，而实际上取指译码 \code{int \$0x80} 后 \code{CS:EIP} 原本就指向下一条指令，只需保持不变（仅故障才需回写原故障指令地址）；此外 \code{IDT[128]} 严格说是 0 基索引的第 128 项（第 129 个表项）。
+\end{enumerate}
+\end{erratanote}
+
+\begin{copytip}
+\code{int \$0x80}：陷阱指令 $\to$ \textbf{系统门}（128 号，\code{P=1, DPL=3, TYPE=1111B}）$\to$ GDT \hex{0x60} 内核代码段（基址 0、限 \hex{FFFFFH}、\code{G=1, S=1, TYPE=1010B, DPL=0, D=1, P=1}）；执行 7 步：查 IDT/GDT $\to$ 检 $\text{CPL}\ge\text{DPL}_{\text{seg}}$ 且 $\text{CPL}\le\text{DPL}_{\text{gate}}$ $\to$ 查 TSS 切内核栈存用户 SS/ESP $\to$ 压 EFLAGS/CS/EIP（下条指令）$\to$ 装 \code{0x60:system\_call} $\to$ 末行 \instr{iret} 返回。
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.6
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.6 \hfill \tbref{P.367}}
+\label{ex:ch08-06}
+IA-32 和 Linux 分别代表了硬件和软件（操作系统内核），根据它们各自在整个异常和中断处理过程中所做的具体工作，归纳总结出硬件和软件在异常和中断处理过程中分别完成哪些工作。
+\end{exerciseitem}
+
+\begin{solution}
+在 IA-32+Linux 系统中，异常与中断处理的精髓是\textbf{硬件管“检测、响应、特权切换与返回”，软件管“初始化表项、保存通用现场与具体业务处理”}。分工汇总如下表：
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X X}
+\toprule
+处理阶段 & 硬件（IA-32 CPU / MMU / PIC）完成的工作 & 软件（Linux 操作系统内核）完成的工作 \\
+\midrule
+0. 事前初始化 & 提供 \reg{IDTR}、\reg{GDTR}、\reg{TR} 等控制寄存器及 3 种门描述符硬件格式，支持 \instr{lidt}/\instr{lgdt} 等指令。 & 开机初始化阶段建立 GDT（4 个内核/用户段及 TSS）与 IDT（256 项，构造 5 类门描述符），装填 \reg{GDTR}/\reg{IDTR}/\reg{TR}，编写全部异常/中断处理程序与系统调用跳转表。 \\
+\midrule
+1. 事件检测 & 指令执行中由 CPU/MMU 自动检测内部异常（\code{\#PF} 时把出错线性地址写入 \reg{CR2}）；每条指令结束时采样 \code{INTR}/\code{NMI} 引脚，由 PIC 判优并送出中断类型号。 & 无（纯硬件完成；软件仅可通过 \code{IF} 位或 PIC 屏蔽字预先配置可屏蔽中断开关）。 \\
+\midrule
+2. 响应进入 & \textcircled{\scriptsize 1} 以类型号 $i$ 查 \reg{IDTR}$\to\text{IDT}_i$ 与 \reg{GDTR}$\to$GDT；\textcircled{\scriptsize 2} 双重特权级安检（非法则报 \code{\#GP}）；\textcircled{\scriptsize 3} 特权级变化时查 \reg{TR}$\to$TSS 切内核栈并压入用户 \reg{\%ss}:\reg{\%esp}；\textcircled{\scriptsize 4} 故障回退 \code{CS:EIP}，中断门清 \code{IF=0}；\textcircled{\scriptsize 5} 压栈 \code{EFLAGS, CS, EIP} 及可选硬件出错码；\textcircled{\scriptsize 6} 装入新 \code{CS:EIP} 跳入处理程序。 & 无（纯硬件原子完成）。 \\
+\midrule
+3. 具体处理 & 正常逐条执行内核指令流。 & \textbf{准备阶段}：汇编保存全部通用寄存器现场（外设中断向 PIC 应答）；\textbf{处理阶段}：C 函数 \code{do\_xxx()} 分类处置（缺页调页改页表；不可恢复异常向当前进程发信号如 \code{SIGSEGV}/\code{SIGFPE}；系统调用查表执行 \code{sys\_xxx}；外设中断执行 ISR）；\textbf{恢复阶段}：弹出通用寄存器、清理出错码、检查未阻塞待处理信号，最后执行 \instr{iret}。 \\
+\midrule
+4. 返回原进程 & 执行 \instr{iret} 指令：\textcircled{\scriptsize 1} 弹出 \code{EIP, CS, EFLAGS}；\textcircled{\scriptsize 2} 若特权级从 0 回到 3，则弹回用户栈 \code{ESP, SS}；\textcircled{\scriptsize 3} 清理 $\text{DPL}<\text{CPL}$ 的 \code{DS/ES/FS/GS} 防越权偷窥内核。 & 若返回前检测到待处理信号，内核安排用户进程转去执行对应信号处理程序（或默认终止）。 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{copytip}
+硬软分工口诀：\textbf{软初始化（GDT/IDT/处理程序）$\to$ 硬检测响应（查表、检权、换内核栈、压用户现场与断点、装内核 CS:EIP）$\to$ 软处理（压通用寄存器 $\to$ 调页/发信号/系统调用/ISR $\to$ 弹通用寄存器）$\to$ 硬 \instr{iret} 返回用户态}！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.7
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.7 \hfill \tbref{P.367}}
+\label{ex:ch08-07}
+画出以下程序的进程图，给出程序执行结果并说明产生了多少个僵尸进程。如何修改程序使这些僵尸进程得以回收？
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+int x=100 ;
+int main(int argc, char*argv[]){
+    int i, n;
+    printf("create child processes!\n");
+    if (argc < 2) {
+        printf("too few parameters.\n");
+        exit(0);
+    }
+    n = atoi(argv[1]);
+    for (i = 0; i < n; i++) {
+        if (Fork()==0) {
+            printf("CP%d, x=%d\n", i+1, ++x);
+            break;
+        }
+        sleep(i);
+        printf("PP, order=%d, x=%d\n", i+1, ++x);
+    }
+    return 0;
+}
+\end{ccode}
+\end{exerciseitem}
+
+\begin{solution}
+\noindent\textbf{（1）程序行为分析与进程图}
+
+全局变量 \code{x} 初始为 100。每次 \code{for} 循环（$i=0,1,\dots,n-1$）中，父进程（PP）调用一次 \code{Fork()} 产生一个子进程 \code{CP}$(i+1)$，且子进程在输出后立刻 \code{break} 跳出循环并 \code{return 0} 退出（因此子进程\textbf{不会}再继续生子进程！）；父进程则休眠 $i$ 秒后把自己的 \code{x} 自增 1 并输出，因此第 $i$ 轮 \code{Fork()} 前父进程的 \code{x} 恰好等于 $100+i$，父、子进程独立执行 \code{++x} 后各自得到 $100+i+1$。
+
+以 $n=3$ 为例（一般正整数 $n$ 依此类推，共创建 $n$ 个子进程），进程图如下：
+\begin{center}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  \tikzset{pdot/.style={circle, fill=icsNavy, inner sep=1.9pt}}
+  \tikzset{cdot/.style={circle, fill=icsTeal, inner sep=1.9pt}}
+
+  % 父进程主线 (y=0.5)
+  \node[pdot, label=below:{\scriptsize main}] (m) at (0, 0.5) {};
+  \node[pdot, label=above:{\scriptsize\ttfamily create...}, label=below:{\scriptsize printf}] (p0) at (1.5, 0.5) {};
+  \node[pdot, label=below:{\scriptsize fork(i=0)}] (f0) at (3.2, 0.5) {};
+  \node[pdot, label=above:{\scriptsize\ttfamily PP,order=1,x=101}, label=below:{\scriptsize sleep(0);printf}] (pp1) at (5.6, 0.5) {};
+  \node[pdot, label=below:{\scriptsize fork(i=1)}] (f1) at (7.5, 0.5) {};
+  \node[pdot, label=above:{\scriptsize\ttfamily PP,order=2,x=102}, label=below:{\scriptsize sleep(1);printf}] (pp2) at (10.0, 0.5) {};
+  \node[pdot, label=below:{\scriptsize fork(i=2)}] (f2) at (11.9, 0.5) {};
+  \node[pdot, label=above:{\scriptsize\ttfamily PP,order=3,x=103}, label=below:{\scriptsize sleep(2);printf}] (pp3) at (14.4, 0.5) {};
+  \node[pdot, label=right:{\scriptsize return 0 (PP)}] (ep) at (15.8, 0.5) {};
+
+  \draw[icsarrow] (m) -- (p0);
+  \draw[icsarrow] (p0) -- (f0);
+  \draw[icsarrow] (f0) -- (pp1);
+  \draw[icsarrow] (pp1) -- (f1);
+  \draw[icsarrow] (f1) -- (pp2);
+  \draw[icsarrow] (pp2) -- (f2);
+  \draw[icsarrow] (f2) -- (pp3);
+  \draw[icsarrow] (pp3) -- (ep);
+
+  % CP1 (y=1.8)
+  \node[cdot, label=above:{\scriptsize\color{icsTeal}\ttfamily CP1, x=101}, label=below:{\scriptsize printf;break}] (c1) at (5.2, 1.8) {};
+  \node[cdot, label=right:{\scriptsize return 0 (CP1 僵尸)}] (ec1) at (7.2, 1.8) {};
+  \draw[icstealarrow] (f0) |- (c1);
+  \draw[icstealarrow] (c1) -- (ec1);
+
+  % CP2 (y=2.85)
+  \node[cdot, label=above:{\scriptsize\color{icsTeal}\ttfamily CP2, x=102}, label=below:{\scriptsize printf;break}] (c2) at (9.6, 2.85) {};
+  \node[cdot, label=right:{\scriptsize return 0 (CP2 僵尸)}] (ec2) at (11.6, 2.85) {};
+  \draw[icstealarrow] (f1) |- (c2);
+  \draw[icstealarrow] (c2) -- (ec2);
+
+  % CP3 (y=3.9)
+  \node[cdot, label=above:{\scriptsize\color{icsTeal}\ttfamily CP3, x=103}, label=below:{\scriptsize printf;break}] (c3) at (13.8, 3.9) {};
+  \node[cdot, label=right:{\scriptsize return 0 (CP3 僵尸)}] (ec3) at (15.6, 3.9) {};
+  \draw[icstealarrow] (f2) |- (c3);
+  \draw[icstealarrow] (c3) -- (ec3);
+\end{tikzpicture}%
+}
+\end{center}
+
+\noindent\textbf{（2）程序执行结果}
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{若未提供命令行参数（\code{argc < 2}）}：输出两行后立即退出，无子进程产生：
+    \begin{termcode}
+create child processes!
+too few parameters.
+    \end{termcode}
+  \item \textbf{若提供参数且 $n = \text{atoi(argv[1])} \le 0$}：仅输出 \code{create child processes!} 后直接结束，无子进程。
+  \item \textbf{若提供正整数参数 $n > 0$（例如命令行输入 \code{./prog 3}）}：首行必为 \code{create child processes!}，随后共输出 $2n$ 行——父进程严格按序输出 $n$ 行 \code{PP, order=1, x=101} $\to \cdots \to$ \code{PP, order=}$n$\code{, x=}$(100+n)$，同时各子进程分别输出 \code{CP}$k$\code{, x=}$(100+k)$（$k=1,\dots,n$）。因为当 $i \ge 1$ 时父进程会 \code{sleep(i)} 至少 1 秒，绝大多数情况下子进程 \code{CP}$(i+1)$ 会先于 \code{PP, order=}$(i+1)$ 输出（仅 $i=0$ 时 \code{sleep(0)}，故 \code{CP1} 与 \code{PP, order=1} 谁先谁后不确定；严格按拓扑排序，只需保证每个 \code{CP}$k$ 不早于上一轮 \code{PP, order=}$(k-1)$ 即可）。例如 $n=3$ 时最典型的一组输出为：
+    \begin{termcode}
+create child processes!
+CP1, x=101
+PP, order=1, x=101
+CP2, x=102
+PP, order=2, x=102
+CP3, x=103
+PP, order=3, x=103
+    \end{termcode}
+    （其中 \code{CP1, x=101} 与 \code{PP, order=1, x=101} 的先后顺序可能互换。）
+\end{itemize}
+
+\noindent\textbf{（3）产生的僵尸进程个数}
+
+父进程总共创建了 \textbf{$n$ 个子进程}（当 \code{argc >= 2} 且 $n>0$ 时），但程序中\textbf{从未调用 \code{wait()} 或 \code{waitpid()}} 回收子进程。因为父进程需要依次休眠 $0+1+\dots+(n-1)=\frac{n(n-1)}{2}$ 秒，各个子进程执行完一行 \code{printf} 后便迅速终止，在父进程结束前全部变为僵尸进程——因此\textbf{最多可产生 $n$ 个僵尸进程}（直到父进程执行 \code{return 0} 退出后，它们才由 \code{init} 进程统一领养回收）。
+
+\noindent\textbf{（4）修改程序回收全部僵尸进程}
+
+在程序顶部增加头文件 \code{\#include <sys/types.h>} 和 \code{\#include <sys/wait.h>}，并在父进程 \code{for} 循环结束后、第 21 行 \code{return 0;} 之前增加循环回收代码（保留子进程并发性，推荐做法）：
+\begin{ccode}[numbers=none]
+    while (wait(NULL) > 0) ;   // 或 while (waitpid(-1, NULL, 0) > 0) ;
+\end{ccode}
+（另解：若在 \code{for} 循环内部 \code{sleep(i);} 之后加一句 \code{wait(NULL);}，也可逐个回收，但会使每轮串行等待子进程结束；若希望父进程在漫长 \code{sleep} 期间就即时回收不积压，还可注册 \code{SIGCHLD} 信号处理函数，在其中执行 \code{while (waitpid(-1, NULL, WNOHANG) > 0) ;}。）
+
+\begin{copytip}
+子进程 \code{printf} 后立刻 \code{break} 退出 $\implies$ 共生 $n$ 个子进程，第 $k$ 个子进程与父进程第 $k$ 轮均输出 $x=100+k$；未调 \code{wait} 故产生 $n$ 个僵尸进程；改法：加 \code{<sys/wait.h>} 并在 \code{for} 后加 \code{while(wait(NULL)>0);}。
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.8
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.8 \hfill \tbref{P.367--368}}
+\label{ex:ch08-08}
+画出以下程序的进程图，给出正常执行情况下程序的执行结果。
+\begin{ccode}
+#include <stdlib.h>
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+int main() {
+    int status, i;
+    pid_t pid;
+
+    for (i=0; i < 1; i++)
+        if (Fork()==0) break;
+    if (i < 1) {
+        sleep(5);
+        printf("I am CP%d. PID=%d\n", i+1, getpid());
+    }
+    else {
+        if ((pid = wait(&status))== -1) {
+            printf("waitpid error.\n");
+            exit(1);
+        }
+        printf("CP%d reaped. PID=%d\n", i, pid);
+        if (WIFEXITED(status))
+            printf("CP%d exited normally. status=%d\n", i, WEXITSTATUS(status));
+        else printf("CP%d exited abnormally.\n", i);
+        printf("I am PP. PID=%d\n", getpid());
+    }
+    return 100;
+}
+\end{ccode}
+\end{exerciseitem}
+
+\begin{solution}
+\noindent\textbf{（1）程序追踪与进程图}
+
+\code{for (i=0; i < 1; i++)} 只执行 1 轮（\code{i = 0}），调用一次 \code{Fork()}：
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{子进程（CP1）}：\code{Fork()==0} 成立并 \code{break}，此时 \code{i = 0}，满足 \code{if (i < 1)}：先 \code{sleep(5)} 休眠 5 秒，再打印 \code{I am CP1. PID=xxx}，随后跳出 \code{if-else} 执行第 27 行 \code{return 100;}，以正常退出码 \textbf{100} 终止。
+  \item \textbf{父进程（PP）}：不 \code{break}，执行 \code{i++} 后 \code{i = 1} 退出循环，进入 \code{else} 分支：调用 \code{wait(\&status)} 阻塞等待约 5 秒，直到成功回收子进程 CP1（返回子进程 PID=\code{xxx}，\code{WIFEXITED(status)} 为真，\code{WEXITSTATUS(status) = 100}），然后依次打印 3 行（注意此时 \code{i = 1}），最后执行 \code{return 100;} 终止。
+\end{itemize}
+
+\begin{center}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  \tikzset{pdot/.style={circle, fill=icsNavy, inner sep=2pt}}
+  \tikzset{cdot/.style={circle, fill=icsTeal, inner sep=2pt}}
+
+  % 父进程主线 (y=0.6)
+  \node[pdot, label=below:{\scriptsize main}] (m) at (0, 0.6) {};
+  \node[pdot, label=below:{\scriptsize fork(i=0)}] (f) at (1.8, 0.6) {};
+  \node[pdot, label=below:{\scriptsize wait(\&status) (i=1)}] (w) at (5.6, 0.6) {};
+  \node[pdot, label=above:{\scriptsize\ttfamily CP1 reaped...}, label=below:{\scriptsize printf}] (p1) at (8.4, 0.6) {};
+  \node[pdot, label=above:{\scriptsize\ttfamily status=100}, label=below:{\scriptsize printf}] (p2) at (11.1, 0.6) {};
+  \node[pdot, label=above:{\scriptsize\ttfamily I am PP...}, label=below:{\scriptsize printf}] (p3) at (13.6, 0.6) {};
+  \node[pdot, label=right:{\scriptsize return 100}] (ep) at (15.0, 0.6) {};
+
+  % 子进程线 (y=2.4)
+  \node[cdot, label=above:{\scriptsize\ttfamily sleep(5) (i=0)}] (cs) at (3.2, 2.4) {};
+  \node[cdot, label=above:{\scriptsize\color{icsTeal}\ttfamily I am CP1. PID=xxx}, label=below:{\scriptsize printf}] (cp) at (6.0, 2.4) {};
+  \node[cdot, label=above:{\scriptsize\color{icsTeal}return 100}] (ce) at (8.2, 2.4) {};
+
+  \draw[icsarrow] (m) -- (f);
+  \draw[icsarrow] (f) -- (w);
+  \draw[icsarrow] (w) -- (p1);
+  \draw[icsarrow] (p1) -- (p2);
+  \draw[icsarrow] (p2) -- (p3);
+  \draw[icsarrow] (p3) -- (ep);
+
+  \draw[icstealarrow] (f) |- (cs);
+  \draw[icstealarrow] (cs) -- (cp);
+  \draw[icstealarrow] (cp) -- (ce);
+
+  % 回收同步虚线箭头
+  \draw[icsdasharrow, color=icsCrimson, thick] (ce.south) -- ++(0, -0.82) -| node[pos=0.25, above, font=\scriptsize\bfseries\color{icsCrimson}] {子进程终止，唤醒父进程 wait()} (w.north);
+\end{tikzpicture}%
+}
+\end{center}
+
+\noindent\textbf{（2）正常执行结果（顺序唯一确定！）}
+
+程序运行约 5 秒后，屏幕上依次输出以下 4 行（其中 \code{xxx} 为子进程 CP1 的 PID，\code{yyy} 为父进程 PP 的 PID）：
+\begin{termcode}
+I am CP1. PID=xxx
+CP1 reaped. PID=xxx
+CP1 exited normally. status=100
+I am PP. PID=yyy
+\end{termcode}
+
+\begin{copytip}
+子进程 \code{i=0} 睡 5 秒后打 \code{CP1} 并 \code{return 100}；父进程 \code{i=1} 被 \code{wait} 同步阻塞，回收后得 \code{WEXITSTATUS=100}，4 行输出顺序严格确定！
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.9
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.9 \hfill \tbref{P.368}}
+\label{ex:ch08-09}
+说明以下程序正常执行情况下的执行结果，并给出应包含的头文件。
+\begin{ccode}
+int main() {
+    int status, i;
+    pid_t pid;
+
+    for (i=0; i < 4; i++)
+        if (Fork()==0) break;
+    if (i < 4) {
+        sleep(i);
+        printf("I am CP%d. PID=%d\n", i+1, getpid());
+    }
+    else {
+        sleep(i);
+        while (pid = wait(&status) != -1) {
+            printf("CP%d reaped. PID=%d\n", i, pid);
+            if (WIFEXITED(status))
+                printf("CP%d exited normally with status=%d\n",i,WEXITSTATUS(status));
+            else printf("CP%d exited abnormally.\n",i);
+            printf("I am PP. PID=%d\n", getpid());
+        }
+        if (pid == -1) {
+            printf("waitpid finished.\n");
+            exit(1);
+        }
+    }
+    exit(i+10);
+}
+\end{ccode}
+\end{exerciseitem}
+
+\begin{solution}
+\noindent\textbf{（1）应包含的头文件}
+\begin{itemize}[leftmargin=1.8em]
+  \item 标准必含头文件（5 个）：\code{<stdio.h>}（\code{printf}）、\code{<stdlib.h>}（\code{exit}）、\code{<unistd.h>}（\code{fork}, \code{sleep}, \code{getpid}）、\code{<sys/types.h>}（\code{pid\_t}）、\code{<sys/wait.h>}（\code{wait}, \code{WIFEXITED}, \code{WEXITSTATUS}）。
+  \item 若同时实现教材例 8.3 的错误检查封装函数 \code{Fork()}，还需包含 \code{<string.h>}（\code{strerror}）与 \code{<errno.h>}（\code{errno}）。
+\end{itemize}
+
+\medskip
+\noindent\textbf{（2）正常执行情况下的执行过程与结果分析}
+
+\code{for (i=0; i < 4; i++)} 中父进程依次创建 \textbf{4 个子进程} CP1--CP4：
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{4 个子进程}分别带着 $i=0, 1, 2, 3$ 跳出循环进入 \code{if (i < 4)}：
+    \begin{itemize}
+      \item CP1（$i=0$）：休眠 0\,s $\to$ 输出 \code{I am CP1. PID=pid1} $\to$ 执行第 25 行 \code{exit(10)}；
+      \item CP2（$i=1$）：休眠 1\,s $\to$ 输出 \code{I am CP2. PID=pid2} $\to$ 执行 \code{exit(11)}；
+      \item CP3（$i=2$）：休眠 2\,s $\to$ 输出 \code{I am CP3. PID=pid3} $\to$ 执行 \code{exit(12)}；
+      \item CP4（$i=3$）：休眠 3\,s $\to$ 输出 \code{I am CP4. PID=pid4} $\to$ 执行 \code{exit(13)}。
+    \end{itemize}
+  \item \textbf{父进程（PP）}退出 \code{for} 循环时 \textbf{\code{i = 4}}，进入 \code{else} 后先 \code{sleep(4)} 休眠 4\,s。此时 4 个子进程通常均已按 CP1、CP2、CP3、CP4 的顺序打印完毕并终止成为僵尸进程。接着父进程醒来，进入 \code{while} 循环逐个回收 4 个子进程（注意：\textcircled{\scriptsize 1} 循环中 \code{i} 始终为 \textbf{4}，故 4 次回收打印的编号前缀均为 \code{CP4}！\textcircled{\scriptsize 2} \code{wait()} 回收多个已终止子进程的先后顺序在 POSIX 下并不固定，4 次回收得到的退出码 \code{WEXITSTATUS(status)} 必为 \{10, 11, 12, 13\} 的某种排列）。
+\end{itemize}
+
+\textbf{特别注意第 13 行 C 语言运算符优先级大坑！} 本题印刷代码第 13 行为 \code{while (pid = wait(\&status) != -1)}（\textbf{缺少括号}），由于关系运算符 \code{!=} 优先级高于赋值运算符 \code{=}，编译器实际按 \code{while (pid = (wait(\&status) != -1))} 解析！下面分别给出\textbf{严格按原代码编译运行的真实结果}与\textbf{补齐括号后（原题命题本意）的结果}：
+
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{严格按印刷原代码（无括号）运行的结果}：前 4 次 \code{wait} 成功返回子进程 PID（$\ne -1$），表达式 \code{wait(\&status) != -1} 为真（值 \textbf{1}），故 \code{pid} 被赋为 \textbf{1}（而非子进程真实 PID！）；第 5 次 \code{wait} 无子进程返回 $-1$，表达式 \code{-1 != -1} 为假（值 \textbf{0}），故 \code{pid} 被赋为 \textbf{0} 并退出 \code{while}；随后第 20 行 \code{if (pid == -1)} 为\textbf{假}，\textbf{不会输出 \code{waitpid finished.}}，父进程直接落到第 25 行执行 \code{exit(14)}！输出为（设 4 组回收按 10--13 顺序，实际顺序可能任意排列）：
+    \begin{termcode}
+I am CP1. PID=pid1
+I am CP2. PID=pid2
+I am CP3. PID=pid3
+I am CP4. PID=pid4
+CP4 reaped. PID=1
+CP4 exited normally with status=10
+I am PP. PID=ppid
+CP4 reaped. PID=1
+CP4 exited normally with status=11
+I am PP. PID=ppid
+CP4 reaped. PID=1
+CP4 exited normally with status=12
+I am PP. PID=ppid
+CP4 reaped. PID=1
+CP4 exited normally with status=13
+I am PP. PID=ppid
+    \end{termcode}
+  \item \textbf{按命题者本意（第 13 行应为 \code{while ((pid = wait(\&status)) != -1)}）的结果}：前 4 组中的 \code{PID=1} 变为实际回收到的子进程 PID（\code{pid1}--\code{pid4} 的对应排列），且第 5 次 \code{wait} 返回 $-1$ 后 \code{pid == -1} 成立，最后多输出一行 \code{waitpid finished.} 并执行 \code{exit(1)}！（即便补齐括号，因 \code{i} 在父进程中始终为 4，打印的仍是 \code{CP4 reaped.} 与 \code{CP4 exited normally...}。）
+\end{enumerate}
+
+\begin{erratanote}
+教材印刷代码存在两处经典陷阱：\textcircled{\scriptsize 1} 第 13 行漏写括号（\code{pid = wait(\&status) != -1}，对比第 8 题第 17 行写对了双层括号），导致严格 C 语义下 \code{pid} 变成布尔值 \code{1}/\code{0} 且跳过 \code{waitpid finished.}；\textcircled{\scriptsize 2} 父进程进入 \code{else} 后 \code{i} 固定为 4，导致回收 4 个不同子进程时全都打印 \code{CP4}。考试遇到类似题建议把命题原意与优先级坑点一并点明，滴水不漏！
+\end{erratanote}
+
+\begin{copytip}
+头文件：\code{stdio.h, stdlib.h, unistd.h, sys/types.h, sys/wait.h}（及 \code{Fork} 所需 \code{string.h, errno.h}）。4 子进程分别睡 0/1/2/3\,s 后以 \code{exit(10/11/12/13)} 退出；父进程 \code{i=4} 睡 4\,s 后循环回收（打印均带 \code{CP4}，回收顺序不定；且注意原代码行 13 漏括号会令 \code{pid=1/0} 而跳过 \code{waitpid finished.}！）。
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.10
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.10 \hfill \tbref{P.368--369}}
+\label{ex:ch08-10}
+画出以下程序的进程图，给出程序的执行结果，并说明应包含的头文件。
+\begin{ccode}
+int x=100
+int main() {
+    pit_t pid;
+
+    if ((pid=Fork())==0) {
+        printf("CPPID=%d, x=%d\n",getpid(),++x);
+        pause();
+        exit(0);
+    }
+    kill(pid, SIGINT);
+    exit(0);
+}
+\end{ccode}
+\end{exerciseitem}
+
+\begin{solution}
+\noindent\textbf{（1）应包含的头文件}
+
+\code{<stdio.h>}（\code{printf}）、\code{<stdlib.h>}（\code{exit}）、\code{<unistd.h>}（\code{fork}, \code{getpid}, \code{pause}）、\code{<sys/types.h>}（\code{pid\_t}）、\code{<signal.h>}（\code{kill}, \code{SIGINT}）；若自带 \code{Fork()} 错误封装还需 \code{<string.h>} 和 \code{<errno.h>}。
+
+\medskip
+\noindent\textbf{（2）进程图与执行结果分析（修正第 1、3 行印刷笔误后）}
+
+父进程调用 \code{Fork()} 创建子进程，父子进程随后并发运行：
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{典型/教材预期执行路径（子进程先执行完 \code{printf} 进入 \code{pause()}）}：子进程将私有副本 \code{x} 自增为 101 并输出 \code{CPPID=xxx, x=101}，接着调用 \code{pause()} 挂起等待信号；父进程执行 \code{kill(pid, SIGINT)} 向子进程发送 \code{SIGINT} 信号，随后父进程 \code{exit(0)} 退出。子进程因未注册自定义 \code{SIGINT} 处理函数，收到 \code{SIGINT} 后按默认行为\textbf{直接终止}（绝不会执行第 8 行 \code{exit(0)}）。最终屏幕输出：
+    \begin{termcode}
+CPPID=xxx, x=101
+    \end{termcode}
+    （其中 \code{xxx} 为子进程的 PID。）
+  \item \textbf{并发竞态情形（补充严谨性）}：由于父进程在 \code{kill(pid, SIGINT)} 之前没有任何同步或休眠，若内核先调度父进程执行 \code{kill(pid, SIGINT)}，子进程在尚未执行第 6 行 \code{printf} 时就已收到默认行为为终止的 \code{SIGINT} 信号，则会直接终止而\textbf{没有任何屏幕输出}！
+\end{itemize}
+
+\begin{center}
+\resizebox{0.9\linewidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  \tikzset{pdot/.style={circle, fill=icsNavy, inner sep=2pt}}
+  \tikzset{cdot/.style={circle, fill=icsTeal, inner sep=2pt}}
+
+  % 父进程 (y=0.6)
+  \node[pdot, label=below:{\scriptsize main}] (m) at (0, 0.6) {};
+  \node[pdot, label=below:{\scriptsize fork}] (f) at (2.0, 0.6) {};
+  \node[pdot, label=below:{\scriptsize kill(pid, SIGINT)}] (k) at (6.8, 0.6) {};
+  \node[pdot, label=right:{\scriptsize exit(0) (PP)}] (ep) at (9.6, 0.6) {};
+
+  % 子进程 (y=2.3)
+  \node[cdot, label=above:{\scriptsize\color{icsTeal}\ttfamily CPPID=xxx, x=101}, label=below:{\scriptsize printf}] (cp) at (4.4, 2.3) {};
+  \node[cdot, label=above:{\scriptsize pause() 挂起}] (pa) at (6.8, 2.3) {};
+  \node[font=\scriptsize\bfseries\color{icsCrimson}, right=4pt] at (pa.east) {$\times$ 收到 SIGINT 被迫终止（不达 exit(0)）};
+
+  \draw[icsarrow] (m) -- node[above, font=\scriptsize\ttfamily] {x=100} (f);
+  \draw[icsarrow] (f) -- (k);
+  \draw[icsarrow] (k) -- (ep);
+
+  \draw[icstealarrow] (f) |- (cp);
+  \draw[icstealarrow] (cp) -- (pa);
+
+  % 信号发送虚线箭头
+  \draw[icsdasharrow, color=icsCrimson, very thick] (k.north) -- node[right, font=\scriptsize\bfseries\color{icsCrimson}] {发送 SIGINT} (pa.south);
+\end{tikzpicture}%
+}
+\end{center}
+
+\begin{erratanote}
+教材 P.368 印刷代码中存在两处语法拼写错误：\textcircled{\scriptsize 1} 第 1 行 \code{int x=100} 末尾漏了分号 \code{;}；\textcircled{\scriptsize 2} 第 3 行 \code{pit\_t pid;} 为 \code{pid\_t pid;} 之误拼。实际编译运行前须修正这两处笔误。
+\end{erratanote}
+
+\begin{copytip}
+头文件：\code{stdio.h, stdlib.h, unistd.h, sys/types.h, signal.h}（+ \code{string.h, errno.h}）。典型输出：\code{CPPID=xxx, x=101}，随后子进程在 \code{pause()} 中被父进程 \code{kill(SIGINT)} 默认终止（若父进程 \code{kill} 先于子进程 \code{printf} 到达则无输出）。
+\end{copytip}
+\end{solution}
+
+% ----------------------------------------------------------------------------
+% 教材习题 8.11
+% ----------------------------------------------------------------------------
+\begin{exerciseitem}{教材习题 8.11 \hfill \tbref{P.369}}
+\label{ex:ch08-11}
+说明以下程序的执行过程和执行结果，并给出应包含的头文件。
+\begin{ccode}
+sigjmp_buf buf;
+
+void INThandler(int sig) {
+    printf("signal type is SIGINT!\n");
+    siglongjmp(buf,1);
+}
+
+int main() {
+    pid_t pid;
+
+    signal(SIGINT, INThandler);
+    if (!sigsetjmp(buf,1)) {
+        if ((pid=Fork())==0) {
+            printf("CPPID=%d\n", getpid());
+            pause();
+            exit(0);
+        }
+        kill(pid, SIGINT);
+    }
+    printf("INThandler finished.\n");
+    exit(0);
+}
+\end{ccode}
+\end{exerciseitem}
+
+\begin{solution}
+\noindent\textbf{（1）应包含的头文件}
+
+\code{<stdio.h>}（\code{printf}）、\code{<stdlib.h>}（\code{exit}）、\code{<unistd.h>}（\code{fork}, \code{getpid}, \code{pause}）、\code{<sys/types.h>}（\code{pid\_t}）、\code{<signal.h>}（\code{signal}, \code{kill}, \code{SIGINT}）、\code{<setjmp.h>}（\code{sigjmp\_buf}, \code{sigsetjmp}, \code{siglongjmp}）；若自行实现 \code{Fork()} 封装函数还需 \code{<string.h>} 和 \code{<errno.h>}。
+
+\medskip
+\noindent\textbf{（2）详细执行过程追踪（关键：父、子进程\textbf{都会}执行第 20 行！）}
+\begin{enumerate}[leftmargin=1.8em]
+  \item 第 11 行：父进程调用 \code{signal(SIGINT, INThandler)}，将 \code{SIGINT} 绑定到自定义信号处理函数 \code{INThandler}。
+  \item 第 12 行：父进程首次调用 \code{sigsetjmp(buf, 1)}，将当前调用环境与信号掩码保存到全局缓冲区 \code{buf} 中并\textbf{返回 0}，故 \code{!0} 为真，进入外层 \code{if} 分支。
+  \item 第 13 行：父进程调用 \code{Fork()} 创建子进程。\textbf{关键继承关系}：子进程不仅完整继承了 \code{SIGINT} $\to$ \code{INThandler} 的信号处理设置，还复制了已经填好的 \code{buf} 跳转环境！
+  \item \textbf{父进程执行路径}：\code{Fork()} 返回子进程 PID（$\ne 0$），跳过内层 \code{if}，执行第 18 行 \code{kill(pid, SIGINT)} 向子进程发送 \code{SIGINT} 信号；紧接着\textbf{自然走出外层 \code{if} 块，执行第 20 行打印 \code{INThandler finished.}}，然后第 21 行 \code{exit(0)} 正常退出！（注意：父进程从未收到 \code{SIGINT}，但同样会执行第 20 行！）
+  \item \textbf{子进程执行路径}：\code{Fork()} 返回 0，进入内层 \code{if}：
+    \begin{itemize}
+      \item \emph{典型情形（子进程先打印 \code{CPPID} 并休眠，再收到 \code{SIGINT}）}：第 14 行输出 \code{CPPID=xxx} $\to$ 第 15 行 \code{pause()} 挂起 $\to$ 收到父进程发来的 \code{SIGINT} $\to$ 捕获信号转入 \code{INThandler}，输出 \code{signal type is SIGINT!} $\to$ 第 5 行执行 \code{siglongjmp(buf, 1)} 非本地跳转回第 12 行的 \code{sigsetjmp(buf, 1)}，使其返回 \textbf{1}（同时恢复信号掩码）$\to$ 此时 \code{!1} 为假，跳过整个外层 \code{if} 块 $\to$ \textbf{执行第 20 行再次打印 \code{INThandler finished.}} $\to$ 第 21 行 \code{exit(0)} 正常退出！
+      \item \emph{并发竞态情形}：若父进程的 \code{kill(pid, SIGINT)} 在子进程执行第 14 行 \code{printf} 之前就送达并被子进程捕获，则子进程直接跳进 \code{INThandler} $\to$ \code{siglongjmp} $\to$ 第 20 行，不会打印 \code{CPPID=xxx}。
+    \end{itemize}
+\end{enumerate}
+
+\begin{center}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\footnotesize]
+  \tikzset{pdot/.style={circle, fill=icsNavy, inner sep=2pt}}
+  \tikzset{cdot/.style={circle, fill=icsTeal, inner sep=2pt}}
+  \tikzset{sdot/.style={circle, fill=icsCrimson, inner sep=2pt}}
+
+  % 父进程主线 (y=0.6)
+  \node[pdot, label=below:{\scriptsize signal}] (s0) at (0, 0.6) {};
+  \node[pdot, label=below:{\scriptsize sigsetjmp$\to$0}] (sj) at (1.9, 0.6) {};
+  \node[pdot, label=below:{\scriptsize fork}] (f) at (3.6, 0.6) {};
+  \node[pdot, label=below:{\scriptsize kill(SIGINT)}] (k) at (6.8, 0.6) {};
+  \node[pdot, label=above:{\scriptsize\color{icsNavy}\ttfamily INThandler finished.}, label=below:{\scriptsize printf (PP)}] (pp) at (10.5, 0.6) {};
+  \node[pdot, label=right:{\scriptsize exit(0) (PP)}] (ep) at (12.8, 0.6) {};
+
+  % 子进程线 (y=2.5)
+  \node[cdot, label=above:{\scriptsize\color{icsTeal}\ttfamily CPPID=xxx}, label=below:{\scriptsize printf}] (cp) at (5.0, 2.5) {};
+  \node[cdot, label=above:{\scriptsize pause()}] (pa) at (6.8, 2.5) {};
+  \node[sdot, label=above:{\scriptsize\color{icsCrimson}\ttfamily signal type is SIGINT!}, label=below:{\scriptsize INThandler}] (ih) at (9.8, 2.5) {};
+  \node[cdot, label=above:{\scriptsize\color{icsTeal}\ttfamily INThandler finished.}, label=below:{\scriptsize siglongjmp$\to$printf (CP)}] (cp2) at (13.8, 2.5) {};
+  \node[cdot, label=right:{\scriptsize exit(0) (CP)}] (ec) at (15.6, 2.5) {};
+
+  \draw[icsarrow] (s0) -- (sj);
+  \draw[icsarrow] (sj) -- (f);
+  \draw[icsarrow] (f) -- (k);
+  \draw[icsarrow] (k) -- (pp);
+  \draw[icsarrow] (pp) -- (ep);
+
+  \draw[icstealarrow] (f) |- (cp);
+  \draw[icstealarrow] (cp) -- (pa);
+  \draw[icsarrow, color=icsCrimson] (pa) -- node[below, font=\scriptsize\color{icsCrimson}] {捕获} (ih);
+  \draw[icstealarrow] (ih) -- node[below, font=\scriptsize\color{icsTeal}] {跳转返回 1} (cp2);
+  \draw[icstealarrow] (cp2) -- (ec);
+
+  \draw[icsdasharrow, color=icsCrimson, very thick] (k.north) -- node[right, font=\scriptsize\bfseries\color{icsCrimson}] {发 SIGINT} (pa.south);
+\end{tikzpicture}%
+}
+\end{center}
+
+\medskip
+\noindent\textbf{（3）程序执行结果}
+
+在典型执行路径（子进程先打印 \code{CPPID=xxx} 再捕获 \code{SIGINT}）下，共输出 \textbf{4 行}——因为父进程与子进程并发输出各自的 \code{INThandler finished.}，有以下 \textbf{3 种合法输出顺序}（其中 \code{xxx} 为子进程 PID）：
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{顺序一}（父进程先打印结束语）：
+    \begin{termcode}
+CPPID=xxx
+INThandler finished.
+signal type is SIGINT!
+INThandler finished.
+    \end{termcode}
+  \item \textbf{顺序二}（父进程结束语插在信号处理与子进程结束语之间）：
+    \begin{termcode}
+CPPID=xxx
+signal type is SIGINT!
+INThandler finished.
+INThandler finished.
+    \end{termcode}
+  \item \textbf{顺序三}（子进程完整跑完后父进程再打印结束语，输出文本与顺序二相同，只是最后两行分别来自子进程和父进程）。
+\end{itemize}
+（补充：若触发竞态条件，父进程的 \code{SIGINT} 在子进程执行第 14 行之前送达，则不输出 \code{CPPID=xxx}，仅输出 1 行 \code{signal type is SIGINT!} 与 2 行 \code{INThandler finished.}。）
+
+\begin{copytip}
+最大暗坑：\textbf{父、子进程都会执行第 20 行}，故一定会输出\textbf{两遍} \code{INThandler finished.}！子进程继承 \code{INThandler} 与 \code{buf}，捕获 \code{SIGINT} 后经 \code{siglongjmp(buf,1)} 让 \code{sigsetjmp} 返回 1 跳过 \code{if} 块。头文件比 8.10 多一个 \code{<setjmp.h>}。
+\end{copytip}
+\end{solution}
