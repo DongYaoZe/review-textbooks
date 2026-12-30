@@ -2,7 +2,7 @@
 
 南京大学 · 2026 秋季学期
 
-这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 19 份 PDF。
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 20 份 PDF。
 
 | 编号 | 教材与源码 | 内容 | PDF 下载 |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@
 | 11 | [人工智能导论 · 复习课本](intro-ai/) | 15 章课程复习、例题与章末习题提示 | [复习课本 · 78 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.1/11-intro-ai.pdf) |
 | 12 | [人工智能导论 · 原理、方法与实践](ai-handbook/) | Zhu 编著，含基础理论、扩展专题、编程实践和附录 | [完整讲义 · 623 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.1/12-ai-handbook.pdf) |
 | 13 | [离散数学 · 历年试题与解答](discrete-math-exams/) | 计科 17 套、人工智能学院 3 套，按院系和时间编排 | [试题与解答 · 168 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.1/13-discrete-math-exams.pdf) |
-| 14 | [计算机系统基础（ICS）](ics/) | x86 与 Linux，含 9 章课后习题、6 套历年卷和 1 套样卷 | [复习教材 · 447 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.1/14-ics-textbook.pdf) |
+| 14 | [计算机系统基础（ICS）](ics/) | x86 与 Linux，含 9 章课后习题、6 套历年卷和 1 套样卷 | [复习教材 · 447 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.1/14-ics-textbook.pdf)<br>[习题与真题解答 · 289 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.1/14-ics-solutions.pdf) |
 
 ## 阅读建议
 
@@ -28,6 +28,7 @@
 - 近代物理两版都覆盖第 22–30 章。第一次接触量子力学，可以先读零基础版的第 0 章，再按章号对照标准版。
 - 证券行业研究附 [第一版自测](securities-v1/quiz.html)、[第二版自测](securities-v2/quiz.html)。下载 HTML 和对应的主册 PDF，保留 PDF 文件名并放在同一目录，浏览器打开 HTML 即可答题。交卷后可以从解析跳回书中对应页。
 - 人工智能导论的 78 页版适合按课回顾。Zhu 的 623 页版可以按“主体知识、扩展专题、编程实践”分段阅读。
+- ICS 复习教材含理论和例题。单独刷题可用解答手册，两册共用 `exercises/` 和 `exams/` 中的源码。
 
 ## 从源码构建
 
@@ -35,11 +36,11 @@
 
 ```bash
 python build.py --list
-python build.py discrete-math
+python build.py discrete-math discrete-math-exams ics
 python build.py --all
 ```
 
-单独编译时，把 `discrete-math` 换成书名链接对应的目录名。也可以一次指定多个目录。增加 `-j 2` 可并行编译两本。
+单独编译时，给 `python build.py` 传入书名链接对应的目录名。也可以像上例那样一次指定多个目录。增加 `-j 2` 可并行编译两本。
 
 脚本在 `.build/` 下为每本书建立独立副本，把成品放进 `dist/`。文件名由两位编号、英文书名和可选的分册名组成，用连字符分隔。编号和输出文件的对应关系见 [catalog.json](catalog.json)。构建失败时保留当次日志，方便排查。
 
