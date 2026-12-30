@@ -1,9 +1,9 @@
 \chapter{进程与异常控制流}\label{ch:ch08}
 
 \begin{chapterlead}[本章导读与问题链]
-\textbf{为什么这一章决定你的期末高分？} 前七章我们一直活在一个“理想国”里：CPU 乖乖地一条接一条执行我们的程序，偶尔靠 \instr{jmp}/\instr{call}/\instr{ret} 拐个弯，仿佛整台计算机只有这一个程序在跑、永远不会出错、也没有任何键盘鼠标或硬盘来打扰它。可现实恰恰相反：你在实验室里一定被 \code{Segmentation fault (core dumped)} 迎面痛击过，也一定按过 \code{Ctrl+C} 强行杀死死循环，还可能在写代码时纳闷过——为什么单核 CPU 能同时放音乐、开浏览器、跑编译器？
+\textbf{本章的核心价值}：前七章假定程序在理想环境下独占处理器顺序执行，控制流仅因 \instr{jmp}/\instr{call}/\instr{ret} 发生平滑跳转。而实际运行环境中，程序既可能因越界访存触发 \code{Segmentation fault}、被用户按 \code{Ctrl+C} 终止，也需要与多个进程并发共享同一颗 CPU。理解这些系统行为的关键，正是异常控制流机制。
 
-本章打破“单一程序顺利跑到头”的幻想，直面系统层最核心的机制——\textbf{异常控制流（ECF）}，并打通\textbf{硬件（IA-32/x86-64 CPU、MMU、IDT/GDT、TSS）与软件（Linux 内核、页故障处理、系统调用、进程与信号）}的任督二脉。在南大 ICS 期末考试中，本章是\textbf{ 10--16 分压轴硬软协同简答题}（段故障、缺页故障、系统调用 \code{int \$0x80} 全过程）与\textbf{进程图/\code{fork} 输出追踪题}的核心发源地！
+本章打破“单一程序顺利跑到头”的幻想，直面系统层最核心的机制——\textbf{异常控制流（ECF）}，并贯通\textbf{硬件（IA-32/x86-64 CPU、MMU、IDT/GDT、TSS）与软件（Linux 内核、页故障处理、系统调用、进程与信号）}之间的协同机制。在南大 ICS 期末考试中，本章是\textbf{ 10--16 分压轴硬软协同简答题}（段故障、缺页故障、系统调用 \code{int \$0x80} 全过程）与\textbf{进程图/\code{fork} 输出追踪题}的核心发源地！
 
 \medskip
 \noindent\textbf{核心问题链：}
@@ -11,7 +11,7 @@
   \item 一个 CPU 一次只能执行一条指令，操作系统怎么让几十个程序“看起来同时运行”，还互相不串味？
   \item 当你的代码写越界触发段错误，或除以 0 弹出“浮点异常”时，CPU 硬件和 Linux 内核究竟接力干了哪几件事？
   \item 用户程序想打印一行字，明明没权限碰硬件，为什么一条 \code{int \$0x80}（或 \code{syscall}）就能体面地“请内核代劳”？
-  \item 为什么 \code{fork()} 调用一次却返回两次？怎样用一张“进程图”十秒内穷举所有合法输出，并彻底消灭僵尸进程？
+  \item 为什么 \code{fork()} 调用一次却返回两次？怎样用一张“进程图”系统地枚举所有合法输出，并彻底消灭僵尸进程？
   \item 信号为什么“不排队”？\code{sigsetjmp}/\code{siglongjmp} 又是怎么让人从信号处理程序里“瞬间穿越”回主函数的？
 \end{enumerate}
 
@@ -41,7 +41,7 @@
 
 一个程序可以被同时加载运行多次，对应\textbf{多个不同的进程}。在 Linux 内核源码里，进程也常被称为\textbf{任务（task）}：内核为每个进程维护一个称为\term{进程描述符}{process descriptor}的 C 结构体 \code{task\_struct}，里面塞满了一个进程的全部家当（进程号 PID、状态、打开文件表、指向虚拟内存描述符 \code{mm\_struct} 的指针等），而系统中所有进程的 \code{task\_struct} 通过一个双向循环链表串起来，称为\term{任务列表}{task list} \tbref{P.328}。
 
-\begin{intuition}[两大“善意的谎言”：为什么程序员写代码这么爽？]
+\begin{intuition}[进程的两种核心抽象]
 写 C 语言的时候，你从来不用操心“此刻别人也在用 \reg{\%eax} 寄存器怎么办”，也不用操心“我的全局变量地址 \hex{0x080497d0} 会不会跟微信冲突”。这是因为操作系统借着“进程”概念，给每个应用程序编织了两大极其成功的假象 \tbref{P.327--328}：
 \begin{enumerate}[leftmargin=1.6em]
   \item \textbf{独占处理器的假象}：每个进程仿佛拥有一条\textbf{独立的逻辑控制流}，从头到尾顺畅执行，完全意识不到中间被别人插队打断过。
@@ -61,7 +61,7 @@ CPU 从上电到关机，不停地“取指令 $\to$ 译码 $\to$ 执行”。�
 
 把镜头聚焦到\textbf{单个进程}上：只要输入数据确定，该进程自身执行过的指令虚拟地址序列就是唯一确定的，称为该进程的\term{逻辑控制流}{logical control flow} \tbref{P.328}。而在单核 CPU 上，所有进程轮流上台执行，CPU 实际跑出来的那一条把多个进程指令混编在一起的地址总序列，称为\term{物理控制流}{physical control flow}。
 
-\begin{derivation}[如何秒判两个进程是否“并发”？]
+\begin{derivation}[如何判定两个进程是否并发执行？]
 设进程 $P_i$ 从开始运行到彻底结束的时间区间为 $[s_i, e_i]$（注意：看的是整个生命周期的起止时刻，而不是某一瞬是否同时占着 CPU 核！）。
 \begin{itemize}
   \item \term{并发}{concurrency}：两个进程的逻辑控制流在时间上\textbf{交错或重叠}，即区间 $[s_1, e_1]$ 与 $[s_2, e_2]$ 有交集（满足 $\max(s_1, s_2) < \min(e_1, e_2)$，或者其中一个在另一个结束前就已经开始）。单核 CPU 通过把处理器时间切成许多\term{时间片}{time slice}，让多个进程轮流执行（称为\term{多任务}{multitasking}），就能实现并发！
@@ -115,69 +115,7 @@ CPU 从上电到关机，不停地“取指令 $\to$ 译码 $\to$ 执行”。�
   \item \textbf{移交控制权}：跳转到进程 B 上次被打断时的断点 \reg{\%eip}，让进程 B 在用户态无缝继续执行。
 \end{enumerate}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[font=\sffamily\small]
-  % 时间轴（横向）
-  \draw[icsarrow, very thick] (0,0) -- (15.4,0) node[right, font=\sffamily\bfseries\color{icsNavy}] {时间 $t$};
-  \foreach \x/\lbl in {2.4/$t_0$, 4.2/$t_1$, 5.8/$t_2$, 9.2/$t_3$, 10.8/$t_4$, 14.2/$t_5$} {
-    \draw[icsBorder, dashed] (\x, 0) -- (\x, 6.2);
-    \node[below=2pt, font=\footnotesize\color{icsSlate}] at (\x, 0) {\lbl};
-  }
-
-  % 泳道背景
-  \fill[icsNavyLight!60, rounded corners=2pt] (0.15, 4.35) rectangle (14.9, 6.0);
-  \fill[icsCrimsonLight!55, rounded corners=2pt] (0.15, 2.35) rectangle (14.9, 4.05);
-  \fill[icsTealLight!70, rounded corners=2pt] (0.15, 0.45) rectangle (14.9, 2.05);
-
-  % 左侧泳道标签（位于 x=0.25..2.2，完全避开 t_0 虚线）
-  \node[anchor=west, font=\sffamily\bfseries\color{icsNavy}, align=left] at (0.25, 5.18) {进程 A\\{\scriptsize (用户态 CPL=3)}};
-  \node[anchor=west, font=\sffamily\bfseries\color{icsCrimson}, align=left] at (0.25, 3.20) {OS 内核\\{\scriptsize (内核态 CPL=0)}};
-  \node[anchor=west, font=\sffamily\bfseries\color{icsTeal}, align=left] at (0.25, 1.25) {进程 B\\{\scriptsize (用户态 CPL=3)}};
-
-  % 进程 A 第一段运行 [t0, t1]
-  \draw[draw=icsNavy, fill=icsNavy!18, thick, rounded corners=2pt] (2.4, 4.65) rectangle (4.2, 5.7);
-  \node[align=center, font=\scriptsize\color{icsNavy}] at (3.3, 5.18) {\textbf{执行 A 指令}\\{\ttfamily A11$\to$A12}};
-
-  % 切入内核1 [t1, t2]
-  \draw[icsarrow, color=icsCrimson] (4.2, 4.65) -- (4.2, 3.72);
-  \draw[draw=icsCrimson, fill=white, thick, rounded corners=2pt] (4.2, 2.65) rectangle (5.8, 3.72);
-  \node[align=center, font=\scriptsize\color{icsCrimson}] at (5.0, 3.18) {\textbf{上下文切换}\\存 A 现场\\载 B 现场};
-  \draw[icsarrow, color=icsTeal] (5.8, 2.65) -- (5.8, 1.78);
-
-  % 进程 B 运行 [t2, t3]
-  \draw[draw=icsTeal, fill=icsTeal!18, thick, rounded corners=2pt] (5.8, 0.72) rectangle (9.2, 1.78);
-  \node[align=center, font=\scriptsize\color{icsTeal}] at (7.5, 1.25) {\textbf{执行 B 指令（时间片）}\\{\ttfamily B21 $\to$ B22 $\to$ B23 $\to$ B24}};
-
-  % 切入内核2 [t3, t4]
-  \draw[icsarrow, color=icsCrimson] (9.2, 1.78) -- (9.2, 2.65);
-  \draw[draw=icsCrimson, fill=white, thick, rounded corners=2pt] (9.2, 2.65) rectangle (10.8, 3.72);
-  \node[align=center, font=\scriptsize\color{icsCrimson}] at (10.0, 3.18) {\textbf{上下文切换}\\存 B 现场\\载 A 现场};
-  \draw[icsarrow, color=icsNavy] (10.8, 3.72) -- (10.8, 4.65);
-
-  % 进程 A 第二段运行 [t4, t5]
-  \draw[draw=icsNavy, fill=icsNavy!18, thick, rounded corners=2pt] (10.8, 4.65) rectangle (14.2, 5.7);
-  \node[align=center, font=\scriptsize\color{icsNavy}] at (12.5, 5.18) {\textbf{从断点无缝续跑 A}\\{\ttfamily A13 $\to$ A14 $\to$ A15}};
-
-  % 标注进程 A 逻辑控制流虚线连接（无视打断）
-  \draw[icsdasharrow, color=icsNavy, very thick] (4.2, 5.45) to[out=12, in=168] node[above, font=\scriptsize\bfseries\color{icsNavy}] {A 的逻辑控制流连续不断：{\ttfamily A11$\to$A12$\to$A13$\to$A14$\to$A15}} (10.8, 5.45);
-
-  % 切出/切入事件标注
-  \node[icsambernode, font=\scriptsize, inner sep=3pt] at (4.2, 6.48) {切出点：时钟中断/I/O阻塞};
-  \draw[icsdasharrow, color=icsAmber] (4.2, 6.18) -- (4.2, 5.72);
-
-  \node[icsambernode, font=\scriptsize, inner sep=3pt] at (10.8, 6.48) {切入点：重新调度恢复 A};
-  \draw[icsdasharrow, color=icsAmber] (10.8, 6.18) -- (10.8, 5.72);
-
-  % 底部说明物理控制流
-  \node[draw=icsBorder, fill=icsCodeBg, rounded corners=2pt, font=\scriptsize\color{icsSlate}, inner sep=4pt] at (7.8, -0.78)
-    {\textbf{CPU 物理控制流} = {\ttfamily A11, A12} $\to$ [OS内核切换] $\to$ {\ttfamily B21..B24} $\to$ [OS内核切换] $\to$ {\ttfamily A13..A15}\quad（A 与 B 时间区间重叠 $\implies$ 并发）};
-\end{tikzpicture}%
-}
-\caption{单核 CPU 上并发进程 A 与 B 的逻辑控制流交错与内核上下文切换时间轴}
-\label{fig:ch08-context-switch}
-\end{figure}
+\icsfig[0.78\textwidth]{figures/csapp_fig8_14_ctx.png}{进程上下文切换解剖图：进程 A 执行 \code{read} 陷入内核等待磁盘时，内核调度器保存进程 A 上下文并切换至进程 B 运行；磁盘完成发出中断后，内核再次切换回进程 A 继续执行。}{引自 CSAPP Fig. 8.14，对照教材 8.1.3 节 \tbref{P.329--331}}{fig:ch08-context-switch}
 
 为了防止用户程序乱改页表、乱动硬件或偷看别的进程，处理器把运行特权严格分成两种模式 \tbref{P.329--330}：
 \begin{itemize}
@@ -192,11 +130,11 @@ CPU 从上电到关机，不停地“取指令 $\to$ 译码 $\to$ 执行”。�
   \item \code{sys}（系统时间）：内核替该进程在\textbf{内核态}干活消耗的 CPU 时间（例如执行 \code{sys\_write}、处理缺页）；
   \item \code{real}（实际/挂钟时间）：从启动到结束墙上时钟走过的真实时间。
 \end{itemize}
-\textbf{避坑}：$\text{CPU 时间} = \text{user} + \text{sys}$，但 \code{real} \textbf{不一定等于} $\text{user}+\text{sys}$！单核上如果进程等待磁盘 I/O 或被调度挂起，\code{real} 会远大于 $\text{user}+\text{sys}$；多核上多线程并行时，\code{user}+\code{sys} 又可能大于 \code{real}。
+\textbf{注意}：$\text{CPU 时间} = \text{user} + \text{sys}$，但 \code{real} \textbf{不一定等于} $\text{user}+\text{sys}$。单核上如果进程等待磁盘 I/O 或被调度挂起，\code{real} 会远大于 $\text{user}+\text{sys}$；多核上多线程并行时，\code{user}+\code{sys} 又可能大于 \code{real}。
 \end{pitfall}
 
 % ============================================================================
-\section{异常和中断：打断正常控制流的四大幕后推手}\label{sec:ch08-exc-int}
+\section{异常和中断}\label{sec:ch08-exc-int}
 % ============================================================================
 
 \subsection{异常控制流的四大成因与“内核控制路径”}\label{sec:ch08-ecf-cause}
@@ -213,13 +151,13 @@ CPU 从上电到关机，不停地“取指令 $\to$ 译码 $\to$ 执行”。�
 \textbf{不是！}当用户进程 P 执行某条指令触发异常或收到外部中断而陷入内核时，CPU 确实从用户态切到了内核态，但此时内核执行的不是一个“新进程”，而是一段称为\term{内核控制路径}{kernel control path}的独立内核指令序列——它\textbf{仍代表当前进程 P} 在内核态干活（不需要切换页表 \reg{CR3}，上下文开销比完整进程切换小得多），处理完通常直接返回进程 P！只有当内核决定换上\textbf{另一个用户进程 Q} 时，才叫进程上下文切换 \tbref{P.332}。
 \end{pitfall}
 
-\subsection{异常三分类与外部中断：四分类终极对照}\label{sec:ch08-exc-class}
+\subsection{异常三分类与外部中断：四分类系统对照}\label{sec:ch08-exc-class}
 
 不同教材对“异常”和“中断”的叫法略有差异：CSAPP 把中断归为异常的四类之一，而南大《计算机系统：基于 x86+Linux 平台》与 Intel 手册将\textbf{同步发生的内部事件}称为\textbf{异常}（分为\textbf{故障、陷阱、终止}三类），将\textbf{异步发生的外部 I/O 事件}单独称为\textbf{中断}（分为\textbf{可屏蔽中断}与\textbf{不可屏蔽中断}）\tbref{P.333--337}。无论怎么归类，期末考试核心考的都是\textbf{表 \ref{tab:ch08-four-classes}} 里的四个维度：
 
 \begin{table}[htbp]
 \centering
-\caption{异常三类与外部中断的四分类终极对照表 \tbref{P.333--337}}
+\caption{异常三类与外部中断的四分类系统对照表 \tbref{P.333--337}}
 \label{tab:ch08-four-classes}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -235,7 +173,7 @@ CPU 从上电到关机，不停地“取指令 $\to$ 译码 $\to$ 执行”。�
 \end{tabularx}
 \end{table}
 
-\begin{pitfall}[期末选择题五大高频“杀手坑”！]
+\begin{pitfall}[期末选择题五大常见易错点]
 \begin{enumerate}[leftmargin=1.6em]
   \item \textbf{Cache 缺失是不是异常？} \textbf{绝对不是！} Cache 命中与缺失完全由硬件电路透明完成，CPU 只需停顿等待主存块搬进 Cache，\textbf{不会}转入操作系统内核，绝不产生异常控制流！（对比：\textbf{缺页}才是 14 号异常 \code{\#PF}，需要 OS 调页！）
   \item \textbf{断点（\code{int 3}）与单步跟踪（\code{TF=1}）是 Fault 还是 Trap？} 是\textbf{陷阱（Trap）}！它们是调试器刻意安排的编程异常（比如 GDB 把某指令首字节改成 \hex{0xCC} 即 \code{int 3}）。注意特例：若单步跟踪的指令本身是转移指令（如 \instr{jmp}），处理完应返回\textbf{转移目标指令}，而非顺序下一条指令 \tbref{P.335--336}。
@@ -263,7 +201,7 @@ CPU 从上电到关机，不停地“取指令 $\to$ 译码 $\to$ 执行”。�
 \section{IA-32/x86-64+Linux 的异常、中断与系统调用机制}\label{sec:ch08-ia32-linux}
 % ============================================================================
 
-本节是\textbf{整本教材期末含金量最高的硬核章节} \stars{5}。所有 10--16 分“请详细说明某条指令触发段错误 / 缺页 / 系统调用时，硬件和操作系统是如何协同处理的”大题，标准得分点全部藏在这里！
+本节是\textbf{本教材期末考查分值最高的核心章节之一} \stars{5}。所有 10--16 分“请详细说明某条指令触发段错误 / 缺页 / 系统调用时，硬件和操作系统是如何协同处理的”大题，标准得分点全部藏在这里！
 
 \subsection{中断向量表（IVT）与中断描述符表（IDT）}\label{sec:ch08-idt}
 
@@ -276,10 +214,11 @@ IA-32/x86-64 采用\textbf{向量中断方式}，共支持 \textbf{256} 种异�
 
 \begin{table}[htbp]
 \centering
-\caption{IA-32/Linux 期末必背中断类型号、处理程序与对应信号速查表 \tbref{P.339--340, P.344}}
+\caption{IA-32/Linux 常用中断类型号、处理程序与对应信号速查表（教材 P.339--340, P.344）}
 \label{tab:ch08-idt-vectors}
-\small
-\begin{tabularx}{\textwidth}{c l l l l X}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}c c c l >{\raggedright\arraybackslash}p{2.3cm} X@{}}
 \toprule
 \textbf{类型号} & \textbf{助记符} & \textbf{类别} & \textbf{含义} & \textbf{Linux 信号} & \textbf{典型触发源与期末考点} \\
 \midrule
@@ -373,67 +312,9 @@ CPU 在每条指令执行过程中检测内部异常（如 MMU 查页表发现�
 \end{enumerate}
 \end{derivation}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[font=\sffamily\small, node distance=5.5mm]
-  % 顶部四分类速览横条
-  \node[icsambernode, minimum width=3.55cm, minimum height=1.25cm] (c1) at (0, 6.2)
-    {\textbf{故障 Fault}（同步）\\{\scriptsize 可恢复$\to$重执当前指令}\\{\scriptsize 不可恢复$\to$发信号终止}};
-  \node[icstealnode, minimum width=3.55cm, minimum height=1.25cm] (c2) at (3.95, 6.2)
-    {\textbf{陷阱 Trap}（同步）\\{\scriptsize 预先埋雷（系统调用/断点）}\\{\scriptsize 总是返回下一条指令}};
-  \node[icsrednode, minimum width=3.55cm, minimum height=1.25cm] (c3) at (7.90, 6.2)
-    {\textbf{终止 Abort}（同步）\\{\scriptsize 致命硬件错（如 \code{\#DF}）}\\{\scriptsize 不可恢复，直接终止}};
-  \node[icsnode, minimum width=3.55cm, minimum height=1.25cm] (c4) at (11.85, 6.2)
-    {\textbf{中断 Interrupt}（异步）\\{\scriptsize 外部 \code{INTR}/\code{NMI} 信号}\\{\scriptsize 总是返回下一条指令}};
+\icsfig[0.78\textwidth]{figures/csapp_fig8_3_exctab.png}{异常处理程序入口地址的硬件生成机制：CPU 将异常/中断类型号 $k$ 乘以表项长度后与异常表基址寄存器（IA-32 中为 \reg{IDTR}）相加，查异常表（IDT）获得对应内核处理例程首址。}{引自 CSAPP Fig. 8.3，对照教材 8.3.1 节 \tbref{P.339--342}}{fig:ch08-exception-flow}
 
-  % 区域分隔底框：硬件检测与响应 vs 内核软件处理 vs 返回结果
-  \fill[icsNavyLight!55, rounded corners=4pt] (-2.05, 1.50) rectangle (6.20, 5.25);
-  \node[anchor=north west, font=\sffamily\bfseries\scriptsize\color{icsNavy}] at (-1.92, 5.18) {阶段 1--2：CPU 硬件自动检测与响应（特权级 3 $\to$ 0）};
-
-  \fill[icsTealLight!65, rounded corners=4pt] (6.45, 1.50) rectangle (13.85, 5.25);
-  \node[anchor=north west, font=\sffamily\bfseries\scriptsize\color{icsTeal}] at (6.58, 5.18) {阶段 3：Linux 内核异常处理程序（内核态软件）};
-
-  % 硬件主流程节点
-  \node[icsnode, text width=3.3cm] (h1) at (0.0, 4.18)
-    {\textbf{1. 硬件检测事件}\\{\scriptsize 获类型号 $i$；\code{\#PF} 将故障线性地址写入 \reg{CR2}}};
-  \node[icsnode, text width=3.3cm] (h2) at (4.15, 4.18)
-    {\textbf{2. 查 IDT 与 GDT}\\{\scriptsize \reg{IDTR}+8$i$ 得 $\text{IDT}_i$；查 GDT 得内核代码段，检 \code{CPL/DPL}}};
-  \node[icsnode, text width=3.3cm] (h3) at (0.0, 2.40)
-    {\textbf{3. 切内核栈并压现场}\\{\scriptsize 查 \reg{TR}$\to$TSS 切内核 \reg{\%ss}:\reg{\%esp}；依次压用户 \code{SS,ESP,EFLAGS,CS,EIP} 及出错码}};
-  \node[icsnode, text width=3.3cm] (h4) at (4.15, 2.40)
-    {\textbf{4. 装载内核入口}\\{\scriptsize 故障回退 \code{CS:EIP}；中断门清 \code{IF=0}；装入新 \code{CS(0x60):EIP}}};
-
-  % 软件主流程节点
-  \node[icstealnode, text width=3.05cm] (s1) at (8.25, 4.18)
-    {\textbf{5. 准备阶段（汇编）}\\{\scriptsize 内核栈压入全部通用寄存器，构造现场帧}};
-  \node[icstealnode, text width=3.2cm] (s2) at (11.95, 4.18)
-    {\textbf{6. 处理阶段（\code{do\_xxx}）}\\{\scriptsize 缺页$\to$调页改页表}\\{\scriptsize 越界/越权$\to$发 \code{SIGSEGV}}\\{\scriptsize 系统调用$\to$\code{sys\_xxx}}};
-  \node[icstealnode, text width=6.7cm] (s3) at (10.12, 2.40)
-    {\textbf{7. 恢复阶段与 \instr{iret} 返回硬件动作}\\{\scriptsize 弹出通用寄存器 $\to$ 检查未阻塞待处理信号 $\to$ 执行 \instr{iret}（弹 \code{EIP/CS/EFLAGS} 与用户 \code{ESP/SS}，清非法段寄存器）}};
-
-  % 底部两条分叉出口
-  \node[icstealnode, text width=6.4cm] (out1) at (2.1, 0.30)
-    {\textbf{路径 A（可恢复故障 / 陷阱 / 中断）}\\{\scriptsize 切回用户态（CPL=3），重执原故障指令（如缺页后）或继续执行下一条指令（如系统调用后）}};
-  \node[icsrednode, text width=6.4cm] (out2) at (10.12, 0.30)
-    {\textbf{路径 B（不可恢复异常，如段错 / 除零）}\\{\scriptsize 返回用户态转信号处理程序（或默认终止进程，屏幕打印 \code{Segmentation fault} / \code{Floating point exception}）}};
-
-  % 连接箭头
-  \draw[icsarrow] (h1) -- (h2);
-  \draw[icsarrow] (h2.south) -- ++(0,-0.22) -| (h3.north);
-  \draw[icsarrow] (h3) -- (h4);
-  \draw[icstealarrow, very thick] (h4.east) -- ++(0.24,0) |- (s1.west);
-  \draw[icstealarrow] (s1) -- (s2);
-  \draw[icstealarrow] (s2.south) -- (s2.south |- s3.north);
-  \draw[icstealarrow] (s3.south) -- ++(0,-0.32) -| (out1.north);
-  \draw[icsarrow, color=icsCrimson] (s3.south) -- (out2.north);
-\end{tikzpicture}%
-}
-\caption{异常与中断四分类速览及 IA-32+Linux 硬软件协同处理全流程图}
-\label{fig:ch08-exception-flow}
-\end{figure}
-
-\begin{examtip}[期末 10--16 分压轴简答题“黄金三段式”万能作答模板！]
+\begin{examtip}[异常与中断综合简答题的三段式分析框架]
 南大期末考最爱给一条具体的汇编指令（比如数组越界写 \code{movl \$4, 0x8052c40}、首次访问合法数据页、或 \code{int \$0x80}），让你用 10--16 分的篇幅“详细说明硬件和操作系统是如何协同处理的”。\textbf{直接照抄以下“检测 $\to$ 响应 $\to$ 处理与返回”三段式，稳拿满分}：
 \begin{enumerate}[leftmargin=1.8em]
   \item \textbf{第一段：硬件检测与事件定性}
@@ -515,7 +396,7 @@ int   $0x80           // 陷阱指令，触发 128 号系统门陷入内核
     \end{itemize}
 \end{itemize}
 
-\begin{intuition}[零基础秒杀 \code{fork()} 题的核武器：进程图 + 拓扑排序！]
+\begin{intuition}[分析 \code{fork()} 并发输出的有效工具：进程图与拓扑排序]
 每当你看到代码里出现两三个 \code{Fork()} 套来套去，千万别用脑子硬想！按三步画\term{进程图}{process graph}，直接降维打击：
 \begin{enumerate}[leftmargin=1.6em]
   \item \textbf{每条水平线代表一个进程}，箭头向右代表时间流逝；
@@ -524,75 +405,7 @@ int   $0x80           // 陷阱指令，触发 128 号系统门陷入内核
 \end{enumerate}
 \end{intuition}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[font=\sffamily\small]
-  % 左侧代码说明盒
-  \node[draw=icsNavy, fill=icsCodeBg, rounded corners=3pt, text width=4.6cm, align=left, inner sep=6pt, font=\ttfamily\scriptsize] (codebox) at (0, 2.2) {%
-    \textbf{\sffamily\color{icsNavy}经典两层 fork() 示例代码：}\\[2pt]
-    int x = 1;\\
-    Fork(); \qquad\qquad\quad {\color{icsMuted}// fork\_1}\\
-    if (Fork() == 0) \quad {\color{icsMuted}// fork\_2}\\
-    \ \ printf("CP:\%d\textbackslash n", --x);\\
-    printf("PP:\%d\textbackslash n", ++x);\\
-    exit(0);
-  };
-
-  % 进程图节点（4 个进程）
-  \tikzset{pdot/.style={circle, fill=icsNavy, inner sep=2pt}}
-  \tikzset{cdot/.style={circle, fill=icsTeal, inner sep=2pt}}
-
-  % 主进程 P0 (y=0.5)
-  \node[pdot, label=below:{\scriptsize\ttfamily main}] (m0) at (3.2, 0.5) {};
-  \node[pdot, label=below:{\scriptsize\ttfamily fork\_1}] (f1) at (4.8, 0.5) {};
-  \node[pdot, label=below:{\scriptsize\ttfamily fork\_2}] (f2a) at (6.6, 0.5) {};
-  \node[pdot, label=above:{\scriptsize\color{icsNavy}\textbf{PP:2}}, label=below:{\scriptsize\ttfamily printf}] (p0a) at (9.6, 0.5) {};
-  \node[pdot, label=right:{\scriptsize\ttfamily exit (P0)}] (e0) at (12.8, 0.5) {};
-
-  % P0 的子进程 P2 (由 fork_2 生出，y=1.8)
-  \node[cdot, label=above:{\scriptsize\color{icsTeal}\textbf{CP:0}}, label=below:{\scriptsize\ttfamily printf}] (p2a) at (8.4, 1.8) {};
-  \node[cdot, label=above:{\scriptsize\color{icsTeal}\textbf{PP:1}}, label=below:{\scriptsize\ttfamily printf}] (p2b) at (10.8, 1.8) {};
-  \node[cdot, label=right:{\scriptsize\ttfamily exit (P2)}] (e2) at (12.8, 1.8) {};
-
-  % P0 的子进程 P1 (由 fork_1 生出，y=3.1)
-  \node[pdot, label=below:{\scriptsize\ttfamily fork\_2}] (f2b) at (6.6, 3.1) {};
-  \node[pdot, label=above:{\scriptsize\color{icsNavy}\textbf{PP:2}}, label=below:{\scriptsize\ttfamily printf}] (p1a) at (9.6, 3.1) {};
-  \node[pdot, label=right:{\scriptsize\ttfamily exit (P1)}] (e1) at (12.8, 3.1) {};
-
-  % P1 的子进程 P3 (由 fork_2 生出，y=4.4)
-  \node[cdot, label=above:{\scriptsize\color{icsTeal}\textbf{CP:0}}, label=below:{\scriptsize\ttfamily printf}] (p3a) at (8.4, 4.4) {};
-  \node[cdot, label=above:{\scriptsize\color{icsTeal}\textbf{PP:1}}, label=below:{\scriptsize\ttfamily printf}] (p3b) at (10.8, 4.4) {};
-  \node[cdot, label=right:{\scriptsize\ttfamily exit (P3)}] (e3) at (12.8, 4.4) {};
-
-  % 连线
-  \draw[icsarrow] (m0) -- node[above, font=\scriptsize\ttfamily] {x=1} (f1);
-  \draw[icsarrow] (f1) -- (f2a);
-  \draw[icsarrow] (f2a) -- (p0a);
-  \draw[icsarrow] (p0a) -- (e0);
-
-  \draw[icstealarrow] (f2a) |- (p2a);
-  \draw[icstealarrow] (p2a) -- (p2b);
-  \draw[icstealarrow] (p2b) -- (e2);
-
-  \draw[icsarrow] (f1) |- (f2b);
-  \draw[icsarrow] (f2b) -- (p1a);
-  \draw[icsarrow] (p1a) -- (e1);
-
-  \draw[icstealarrow] (f2b) |- (p3a);
-  \draw[icstealarrow] (p3a) -- (p3b);
-  \draw[icstealarrow] (p3b) -- (e3);
-
-  % 底部拓扑排序结论框
-  \node[draw=icsTeal, fill=icsTealLight, rounded corners=2.5pt, font=\scriptsize\color{icsNavy}, inner sep=4pt, align=left] at (8.2, -0.78) {%
-    \textbf{拓扑排序一眼判合法}：共 4 个进程输出 6 行（两个 \code{PP:2}，以及两组有序对 \code{CP:0} $\to$ \code{PP:1}）。\\
-    只要任意前缀中 \code{CP:0} 出现次数 $\ge$ \code{PP:1} 出现次数，输出序列即合法！（例如 \code{PP:2, CP:0, CP:0, PP:1, PP:2, PP:1} 合法；\code{PP:1} 先于 \code{CP:0} 非法！）
-  };
-\end{tikzpicture}%
-}
-\caption{经典两层 \code{fork()} 进程图与拓扑排序合法输出判定示例}
-\label{fig:ch08-fork-graph}
-\end{figure}
+\icsfig[0.82\textwidth]{figures/csapp_fig8_17_fork.png}{嵌套 \code{fork()} 调用对应的进程图（Process Graph）示例：每次 \code{fork()} 将控制流一分为二，图中任意一条拓扑排序均对应一种合法的并发输出顺序。}{引自 CSAPP Fig. 8.17，对照教材 8.4.1 节 \tbref{P.349--351}}{fig:ch08-fork-graph}
 
 \subsection{进程 ID 获取与 \code{wait}/\code{waitpid} 子进程回收}\label{sec:ch08-waitpid}
 
@@ -608,7 +421,7 @@ pid_t wait(int *wstatusp);   // 等价于 waitpid(-1, wstatusp, 0)
 \end{itemize}
 
 \begin{pitfall}[注意 \code{wait()} 回收多个子进程的顺序是\textbf{不确定}的！]
-若父进程创建了多个子进程且调用 \code{while ((pid = wait(\&status)) > 0)} 循环回收，POSIX 标准\textbf{不保证}内核按创建顺序回收它们（除非父进程用 \code{waitpid(child\_pid[k], ...)} 显式指定顺序）！另外写循环时千万别漏掉括号——\code{while (pid = wait(\&status) != -1)} 会因 \code{!=} 优先级高于 \code{=} 而把布尔值 \code{1}/\code{0} 赋给 \code{pid}！（本书习题 8.9 就有这个惊天大坑！）
+若父进程创建了多个子进程且调用 \code{while ((pid = wait(\&status)) > 0)} 循环回收，POSIX 标准\textbf{不保证}内核按创建顺序回收它们（除非父进程用 \code{waitpid(child\_pid[k], ...)} 显式指定顺序）！另外写循环时千万别漏掉括号——\code{while (pid = wait(\&status) != -1)} 会因 \code{!=} 优先级高于 \code{=} 而把布尔值 \code{1}/\code{0} 赋给 \code{pid}！（本书习题 8.9 就有这个极易忽略的运算符优先级错误！）
 \end{pitfall}
 
 \subsection{\code{execve()} 加载与运行新程序}\label{sec:ch08-execve}
@@ -651,10 +464,10 @@ int execve(const char *filename, char *const argv[], char *const envp[]);
   \item \textbf{捕获与修改默认行为}：用 \code{signal(int signum, sighandler\_t handler)} 将信号绑定为 \code{SIG\_IGN}（忽略）、\code{SIG\_DFL}（恢复默认）或自定义函数地址（称为\textbf{信号捕获}）。
 \end{itemize}
 
-\begin{pitfall}[信号三大铁律，考前必背！]
+\begin{pitfall}[Linux 信号机制的三条核心性质]
 \begin{enumerate}[leftmargin=1.6em]
   \item \textbf{同类标准信号绝不排队！} 因为 \code{pending} 里每个信号只有 1 个 bit，任何时刻同一进程每种标准信号最多只能有 1 个待处理信号，后续发来的同种标准信号会被\textbf{直接丢弃}！（所以如果 5 个子进程几乎同时结束并发来 5 个 \code{SIGCHLD}，信号处理程序可能只被调用 1--2 次，必须用 \code{while (waitpid(-1, NULL, WNOHANG) > 0)} 循环回收！）
-  \item \textbf{\code{SIGKILL}（9）与 \code{SIGSTOP}（19）不可忽略、不可捕获、不可阻塞}——这是操作系统留给管理员的“最后杀手锏”。
+  \item \textbf{\code{SIGKILL}（9）与 \code{SIGSTOP}（19）不可忽略、不可捕获、不可阻塞}——这是操作系统留给管理员的不可屏蔽的最高控制手段。
   \item \textbf{信号发送后不一定立刻被接收，甚至可能永远不被接收}：可能被进程阻塞在 \code{blocked} 中、被设为 \code{SIG\_IGN} 忽略、因已有同类待处理信号而被丢弃，或在接收前目标进程就已先终止。
 \end{enumerate}
 \end{pitfall}
@@ -685,7 +498,7 @@ int execve(const char *filename, char *const argv[], char *const envp[]);
 异常三类 + 中断分类、例 8.1 页故障 & \tbref{P.333--337} & 故障/陷阱/终止/中断对比；缺页可恢复 vs 段错不可恢复（\code{SIGSEGV}） \\
 通用响应三步曲（软识别 vs 向量中断） & \tbref{P.337--339} & 保护断点+PSW、关中断、MIPS 软件查 \code{Cause} vs IA-32 向量中断 \\
 IA-32 中断类型表 8.1 与 IDT 门格式 & \tbref{P.339--341} & 0 \code{\#DE}、3 \code{\#BP}、6 \code{\#UD}、8 \code{\#DF}、13 \code{\#GP}、14 \code{\#PF}、128 系统调用 \\
-\textbf{硬件响应 8 步 + \instr{iret} 4 步 + 五类门} & \tbref{P.341--343} & \textbf{16 分压轴简答题必翻页！} 查 IDT/GDT $\to$ 检权 $\to$ 查 TSS 切内核栈 $\to$ 压现场 \\
+\textbf{硬件响应 8 步 + \instr{iret} 4 步 + 五类门} & \tbref{P.341--343} & \textbf{16 分综合简答题必翻页！} 查 IDT/GDT $\to$ 检权 $\to$ 查 TSS 切内核栈 $\to$ 压现场 \\
 Linux 异常处理三阶段与信号表 8.2 & \tbref{P.343--345} & 准备/处理/恢复；例 8.2 解释 \code{0x80000000/-1} 为何报 \code{Floating point exception} \\
 系统调用表 8.3、\code{int \$0x80} 与 \code{sysenter} & \tbref{P.345--348} & \reg{\%eax} 调用号，\reg{\%ebx}--\reg{\%ebp} 传 6 参；\code{Fork()} 错误封装（例 8.3） \\
 \code{fork}/\code{sleep}/\code{waitpid}/\code{execve} 与栈图 & \tbref{P.348--357} & 僵尸与孤儿进程；\code{WIFEXITED}/\code{WEXITSTATUS}；\code{main} 启动时用户栈布局 \\

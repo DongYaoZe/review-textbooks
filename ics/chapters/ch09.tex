@@ -9,7 +9,7 @@
   \item 在 \code{printf("hello");} 后面调用 \code{fork()}，输出到屏幕只打印一次，把输出重定向到文件（\code{./a.out > out.txt}）怎么突然打印了\textbf{两次}？
   \item 同样是复制一个 1\,MB 的文件，用标准库 \code{getc/putc} 毫秒级完成，用系统调用 \code{read/write} 逐字节读写为什么慢上百倍？
   \item 当磁盘以每秒几兆甚至几百兆字节的速度狂飙时，CPU 用“轮询”或“中断”去一个字节一个字节搬运为什么会直接崩盘，非得请出 DMA 控制器不可？
-  \item \textbf{全书大一统悬念}：当你在终端里敲下 \code{./hello} 并按下回车，从键盘按下那一刻到屏幕上出现 \code{Hello, world!} 再回到提示符，第 1--9 章学过的数据编码、栈帧、ELF、动态链接、Cache、页表、缺页、进程调度、中断与 I/O 是如何严丝合缝咬合在一起的？
+  \item \textbf{全书贯通问题}：当你在终端里敲下 \code{./hello} 并按下回车，从键盘按下那一刻到屏幕上出现 \code{Hello, world!} 再回到提示符，第 1--9 章学过的数据编码、栈帧、ELF、动态链接、Cache、页表、缺页、进程调度、中断与 I/O 是如何严丝合缝咬合在一起的？
 \end{enumerate}
 
 \textbf{本章考点分布与翻书坐标}：本章整体权重 \stars{3}，其中 \textbf{9.2 用户空间 I/O 软件}（\code{printf} $\to$ \code{write} $\to$ \instr{int \$0x80} $\to$ \code{sys\_write} 链路、内核三张文件表、用户态缓冲策略）与 \textbf{9.5 \code{hello} 全链路综述} 为高价值综合压轴素材（\stars{4}，\tbref{P.372--385, P.409--417}）；\textbf{9.4 硬件接口与三种 I/O 控制方式}（总线带宽、独立编址 vs MMIO、中断嵌套、轮询/中断/DMA 的 CPU 开销占比计算）为高频计算与简答题源头（\stars{3}，\tbref{P.398--409}）。
@@ -31,96 +31,7 @@
 
 为了同时兼顾易用性、安全性与硬件无关性，Linux 将整个 I/O 子系统按“\textbf{离用户越近越抽象、离硬件越近越具体}”的原则划分为\textbf{四个软件层次}（外加底层的 I/O 硬件接口与物理外设），如\autoref{fig:ch09-io-arch} 所示。\tbref{P.371}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-  layerbox/.style={
-    draw=icsNavy, thick, rounded corners=3pt, fill=icsNavyLight,
-    minimum width=11.4cm, minimum height=1.05cm, align=center, font=\sffamily\small
-  },
-  subbox/.style={
-    draw=icsNavyMid, semithick, rounded corners=2pt, fill=white,
-    minimum height=0.72cm, align=center, font=\sffamily\footnotesize, inner sep=4pt
-  },
-  sidezone/.style={
-    draw=none, font=\sffamily\bfseries\small, align=center
-  }
-]
-  % 背景分区
-  \fill[icsBlueLight!45, rounded corners=4pt] (-7.5, 4.15) rectangle (7.4, 7.35);
-  \fill[icsTealLight!55, rounded corners=4pt] (-7.5, -1.35) rectangle (7.4, 3.65);
-  \fill[icsAmberLight!65, rounded corners=4pt] (-7.5, -4.45) rectangle (7.4, -1.85);
-
-  % 左侧大区域标签
-  \node[sidezone, color=icsBlue] at (-6.35, 5.75) {用户空间\\(Ring 3)\\用户态};
-  \node[sidezone, color=icsTeal] at (-6.35, 1.15) {内核空间\\(Ring 0)\\内核态};
-  \node[sidezone, color=icsAmber] at (-6.35, -3.15) {硬件层\\I/O 硬件};
-
-  % 第 1 层：用户空间 I/O 软件
-  \node[layerbox, fill=white, draw=icsBlue, minimum height=2.55cm] (L1) at (1.1, 5.75) {};
-  \node[font=\sffamily\bfseries\footnotesize\color{icsBlue}, anchor=north west] at (-4.45, 6.95) {第 1 层：用户空间 I/O 软件（库函数 + 系统调用封装函数）};
-  \node[subbox, draw=icsBlue, fill=icsBlueLight, minimum width=2.8cm] (uapp) at (-2.75, 5.45) {\textbf{用户程序}\\\code{printf("Hello\textbackslash n");}};
-  \node[subbox, draw=icsBlue, fill=icsBlueLight, minimum width=3.3cm] (stdio) at (0.9, 5.45) {\textbf{C 标准 I/O 库函数}\\\code{FILE} 流缓冲区 / 格式化};
-  \node[subbox, draw=icsNavy, fill=icsNavyLight, minimum width=3.3cm] (wrap) at (4.75, 5.45) {\textbf{系统调用封装函数}\\\code{write()} 含 \instr{int \$0x80}};
-  \draw[icsarrow, color=icsBlue] (uapp) -- (stdio);
-  \draw[icsarrow, color=icsBlue] (stdio) -- (wrap);
-
-  % 用户态 / 内核态边界线
-  \draw[icsCrimson, very thick, dashed] (-7.4, 3.9) -- (7.3, 3.9);
-  \node[fill=icsCrimsonLight, draw=icsCrimson, rounded corners=2pt, font=\sffamily\bfseries\scriptsize\color{icsCrimson}, inner sep=3pt]
-    at (-1.2, 3.9) {软硬件特权级边界：系统调用陷阱 \instr{int \$0x80}（唯一合法入口） / \instr{iret} 返回};
-
-  % 第 2 层：设备无关 I/O 软件层
-  \node[layerbox, fill=white, draw=icsTeal, minimum height=1.75cm] (L2) at (1.1, 2.55) {};
-  \node[font=\sffamily\bfseries\footnotesize\color{icsTeal}, anchor=north west] at (-4.45, 3.35) {第 2 层：与设备无关的操作系统 I/O 软件};
-  \node[subbox, draw=icsTeal, fill=icsTealLight, minimum width=2.55cm] (syscall) at (-2.9, 2.3) {\textbf{系统调用入口}\\\code{system\_call}$\to$\code{sys\_write}};
-  \node[subbox, draw=icsTeal, fill=icsTealLight, minimum width=2.55cm] (vfs) at (0.05, 2.3) {\textbf{虚拟文件系统 VFS}\\三张表 / 统一接口};
-  \node[subbox, draw=icsTeal, fill=icsTealLight, minimum width=2.55cm] (cache) at (3.0, 2.3) {\textbf{内核高速缓存}\\磁盘 Page Cache};
-  \node[subbox, draw=icsTeal, fill=icsTealLight, minimum width=2.25cm] (blk) at (5.55, 2.3) {\textbf{通用块层}\\逻辑块/调度};
-  \draw[icstealarrow] (syscall) -- (vfs);
-  \draw[icstealarrow] (vfs) -- (cache);
-  \draw[icstealarrow] (cache) -- (blk);
-
-  % 第 3 层：设备驱动程序层
-  \node[layerbox, fill=icsTealLight!85, draw=icsTeal, minimum height=0.92cm, minimum width=6.7cm] (L3) at (-1.25, 0.72)
-    {\textbf{第 3 层：设备驱动程序}（如 \code{tty\_write} / 磁盘驱动：写控制/数据端口，启动外设并阻塞进程）};
-
-  % 第 4 层：中断服务程序层
-  \node[layerbox, fill=icsCrimsonLight!75, draw=icsCrimson, minimum height=0.92cm, minimum width=4.3cm] (L4) at (4.65, 0.72)
-    {\textbf{第 4 层：中断服务程序 (ISR)}\\响应外设完成中断、唤醒进程};
-
-  % 内核中层说明条
-  \node[font=\sffamily\scriptsize\color{icsSlate}] at (1.1, -0.58)
-    {使用特权 I/O 指令（\instr{in}/\instr{out} 或 MMIO 访存指令）、开/关中断指令（\instr{sti}/\instr{cli}）直接控制硬件};
-
-  % 软硬件边界线
-  \draw[icsAmber, very thick, dashed] (-7.4, -1.6) -- (7.3, -1.6);
-  \node[fill=icsAmberLight, draw=icsAmber, rounded corners=2pt, font=\sffamily\bfseries\scriptsize\color{icsAmber}, inner sep=3pt]
-    at (1.1, -1.6) {软件 / 硬件边界：I/O 端口地址空间 + 总线事务 + 外部中断引脚 (INTR)};
-
-  % 硬件层
-  \node[layerbox, fill=white, draw=icsAmber, minimum height=0.95cm] (HW1) at (1.1, -2.55)
-    {\textbf{I/O 接口 / 设备控制器}（数据端口、状态端口、控制端口、DMA 控制器、中断控制器 PIC/IOAPIC）};
-  \node[layerbox, fill=icsAmberLight, draw=icsAmber, minimum height=0.82cm] (HW2) at (1.1, -3.8)
-    {\textbf{物理外部设备}（终端键盘 / 显示器 / 机械硬盘 / 固态硬盘 / 打印机 / 网卡）};
-
-  % 纵向控制流箭头
-  \draw[icsarrow, color=icsCrimson, line width=1.1pt] (wrap.south) -- ++(0,-0.55) -| (syscall.north);
-  \draw[icstealarrow, line width=1.0pt] (vfs.south) -- ++(0,-0.25) -| (L3.north);
-  \draw[icstealarrow, line width=1.0pt] (blk.south) |- ([yshift=2mm]L3.east);
-  \draw[icsarrow, color=icsAmber, line width=1.0pt] ([xshift=-0.5cm]L3.south) -- ([xshift=-0.5cm]L3.south |- HW1.north)
-    node[midway, left, font=\sffamily\scriptsize\color{icsAmber}] {写命令/数据、读状态};
-  \draw[icsarrow, color=icsCrimson, line width=1.0pt] ([xshift=0.3cm]L4.south |- HW1.north) -- ([xshift=0.3cm]L4.south)
-    node[midway, right, font=\sffamily\scriptsize\color{icsCrimson}] {硬件中断请求 (IRQ)};
-  \draw[icstealarrow, dashed] (L4.north) |- (syscall.south east);
-  \draw[icsarrow, color=icsAmber, <->] (HW1.south) -- (HW2.north)
-    node[midway, right, font=\sffamily\scriptsize\color{icsAmber}] {电缆（数据/控制/状态线）};
-\end{tikzpicture}%
-}
-\caption{Linux I/O 子系统的四层软件与硬件全景架构（从 \code{printf} 跨越特权级到物理外设）}
-\label{fig:ch09-io-arch}
-\end{figure}
+\icsfig[0.52\textwidth]{figures/tb_fig9_2_io_arch.png}{Linux 的 I/O 子系统分层架构：自顶向下依次跨越用户层（标准 I/O 库与系统调用封装函数）、系统调用接口（\instr{int \$0x80}/\instr{syscall}）、内核层（虚拟文件系统、页缓存、文件系统、通用块层、设备驱动与中断服务程序）及底层硬件控制器。}{引自教材图 9.2，\tbref{P.371}}{fig:ch09-io-arch}
 
 \begin{intuition}[把 I/O 子系统想象成“寄快递”]
 你在屋里（\textbf{用户态}）想寄一箱苹果：\code{printf()} 像是在自己屋里用泡沫箱打包凑齐整箱（\textbf{用户态流缓冲区}）；凑满后你走到门口按门铃把包裹交给顺丰小哥（\textbf{系统调用封装函数} \code{write()} 执行 \instr{int \$0x80}）；顺丰分拣中心不管里面装的是苹果还是书，统一贴面单、暂存仓库、规划路线（\textbf{设备无关层 VFS + 内核缓存 + 块调度}）；具体开货车还是开飞机送货由对应司机的操作手册决定（\textbf{设备驱动程序}）；货送到后对方回发一条签收短信（\textbf{中断服务程序}），你这才知道送达。最关键的一条铁律：\textbf{普通住户永远不能自己跑去开货车，唯一合法通道就是按门铃（系统调用陷阱）！}
@@ -147,7 +58,7 @@
   \underbrace{\code{system\_call()} \longrightarrow \code{sys\_write()}}_{\text{内核空间、运行在内核态（Ring 0）}}
 \]
 
-\textbf{系统调用封装函数的机器级结构有一个极其统一的套路}：\tbref{P.373--374}
+\textbf{系统调用封装函数的机器级结构具有高度一致的规范结构}：\tbref{P.373--374}
 \textbf{若干条数据传送指令（把系统调用号和实参装入约定寄存器） + 一条陷阱指令（陷入内核） + 返回值检错逻辑}。
 
 \begin{derivation}[逐指令拆解 IA-32 Linux 下的 \code{write()} 系统调用封装函数]
@@ -216,7 +127,7 @@ write:
 
 \icsfig[0.84\textwidth]{figures/csapp_fig10_12_open_files.png}{Linux 内核表示打开文件的三级数据结构：每进程私有的描述符表、全系统共享的打开文件表与 v-node（inode）表}{改编自 CSAPP Fig.\,10.12，对应教材 P.376--387}{fig:ch09-csapp-open-files}
 
-请务必死死记住这三张表的\textbf{作用域}与\textbf{存放内容}：
+请务必牢记这三张表的\textbf{作用域}与\textbf{存放内容}：
 \begin{enumerate}
   \item \textbf{打开文件描述符表（Descriptor Table）}：\textbf{每个进程私有}一份（位于该进程的 PCB 中）。以整数 \code{fd} 为下标索引，每个有效表项存放一个指向“系统打开文件表”某一项的指针。
   \item \textbf{系统打开文件表（Open File Table）}：\textbf{全系统所有进程共享}一张。每个表项对应一次成功的 \code{open()} 操作，记录文件的\textbf{动态访问状态}：当前读写偏移量（\code{file pos}）、打开模式（只读/只写/追加等）、\textbf{引用计数（\code{refcnt}）}，以及指向 v-node 表的指针。只有当 \code{refcnt} 降为 0 时，内核才会删除该表项！
@@ -231,88 +142,7 @@ write:
   \item \textbf{场景 C：调用 \code{dup2(oldfd, newfd)} 实现 I/O 重定向} $\implies$ 先关闭 \code{newfd}（若原本已打开），再把 \code{oldfd} 的描述符表项指针复制到 \code{newfd}，使两个描述符指向\textbf{同一个打开文件表项}（\code{refcnt} 加 1）。Shell 执行 \code{./hello > out.txt} 时，就是先打开 \code{out.txt} 得到 \code{fd=4}，再执行 \code{dup2(4, 1)} 让 \code{fd=1}（\code{stdout}）指向 \code{out.txt}！
 \end{itemize}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-  tbl/.style={draw=icsNavy, semithick, fill=white, minimum width=1.9cm, minimum height=0.52cm, font=\sffamily\scriptsize, align=center},
-  tblhl/.style={tbl, fill=icsNavyLight},
-  tblteal/.style={tbl, draw=icsTeal, fill=icsTealLight},
-  tblamber/.style={tbl, draw=icsAmber, fill=icsAmberLight},
-  hdr/.style={font=\sffamily\bfseries\footnotesize\color{icsNavy}, align=center}
-]
-  % ==================== 左面板：fork() 共享 ====================
-  \draw[icsBorder, thick, rounded corners=4pt, fill=icsCodeBg!40] (-0.3, -4.4) rectangle (7.45, 2.35);
-  \node[font=\sffamily\bfseries\small\color{icsNavy}] at (3.55, 2.0) {（a）\code{fork()} 后父子进程共享打开文件表项};
-
-  % 父进程描述符表
-  \node[hdr] at (0.85, 1.35) {父进程描述符表};
-  \node[tbl] (p0) at (0.85, 0.8) {fd 0 (\code{stdin})};
-  \node[tbl] (p1) at (0.85, 0.28) {fd 1 (\code{stdout})};
-  \node[tblhl] (p3) at (0.85, -0.24) {\textbf{fd 3} (\code{a.txt})};
-
-  % 子进程描述符表
-  \node[hdr] at (0.85, -1.65) {子进程描述符表};
-  \node[tbl] (c0) at (0.85, -2.2) {fd 0 (\code{stdin})};
-  \node[tbl] (c1) at (0.85, -2.72) {fd 1 (\code{stdout})};
-  \node[tblhl] (c3) at (0.85, -3.24) {\textbf{fd 3} (\code{a.txt})};
-
-  % 系统打开文件表（共享）
-  \node[hdr, color=icsTeal] at (3.75, 0.45) {系统打开文件表};
-  \node[tblteal, minimum width=2.2cm] (of1) at (3.75, -0.24) {\textbf{file pos = k}};
-  \node[tblteal, minimum width=2.2cm] (of2) at (3.75, -0.76) {\textbf{refcnt = 2}};
-  \node[tblteal, minimum width=2.2cm] (of3) at (3.75, -1.28) {flags: \code{O\_RDONLY}};
-  \node[tblteal, minimum width=2.2cm] (of4) at (3.75, -1.80) {inode 指针};
-
-  % inode 表
-  \node[hdr, color=icsAmber] at (6.35, 0.45) {inode 表};
-  \node[tblamber, minimum width=1.65cm] (in1) at (6.35, -0.24) {\code{a.txt}};
-  \node[tblamber, minimum width=1.65cm] (in2) at (6.35, -0.76) {大小 / 权限};
-  \node[tblamber, minimum width=1.65cm] (in3) at (6.35, -1.28) {磁盘块位置};
-
-  \draw[icsarrow, color=icsNavy] (p3.east) -- (of1.west);
-  \draw[icsarrow, color=icsCrimson] (c3.east) -- ++(0.35,0) |- (of2.west);
-  \draw[icstealarrow] (of4.east) -- ++(0.25,0) |- (in1.west);
-
-  \node[font=\sffamily\scriptsize\color{icsCrimson}, align=center] at (4.85, -3.45)
-    {父进程 \code{read} 使 \code{pos} 前进 $\implies$\\子进程接着从\textbf{新位置}继续读！};
-
-  % ==================== 右面板：dup2(4, 1) 重定向 ====================
-  \draw[icsBorder, thick, rounded corners=4pt, fill=icsCodeBg!40] (7.85, -4.4) rectangle (15.5, 2.35);
-  \node[font=\sffamily\bfseries\small\color{icsNavy}] at (11.65, 2.0) {（b）\code{dup2(4, 1)} 实现 \code{stdout} 重定向};
-
-  \node[hdr] at (9.05, 1.35) {进程描述符表};
-  \node[tbl] (d0) at (9.05, 0.8) {fd 0 (\code{stdin})};
-  \node[tbl, draw=icsCrimson, fill=icsCrimsonLight] (d1) at (9.05, 0.28) {\textbf{fd 1} (原终端)};
-  \node[tbl] (d2) at (9.05, -0.24) {fd 2 (\code{stderr})};
-  \node[tbl] (d3) at (9.05, -0.76) {fd 3};
-  \node[tblhl] (d4) at (9.05, -1.28) {\textbf{fd 4} (\code{out.txt})};
-
-  \node[hdr, color=icsTeal] at (11.95, 1.35) {系统打开文件表};
-  \node[tbl, draw=icsMuted, fill=icsCodeBg, minimum width=2.1cm] (dt1) at (11.95, 0.65) {\color{icsMuted}原终端表项};
-  \node[tbl, draw=icsMuted, fill=icsCodeBg, minimum width=2.1cm] (dt2) at (11.95, 0.13) {\color{icsMuted}\code{refcnt: 1$\to$0 (关闭)}};
-
-  \node[tblteal, minimum width=2.1cm] (do1) at (11.95, -1.1) {\code{out.txt} 表项};
-  \node[tblteal, minimum width=2.1cm] (do2) at (11.95, -1.62) {\textbf{refcnt = 2}};
-  \node[tblteal, minimum width=2.1cm] (do3) at (11.95, -2.14) {inode 指针};
-
-  \node[hdr, color=icsAmber] at (14.45, -0.45) {inode 表};
-  \node[tblamber, minimum width=1.45cm] (din1) at (14.45, -1.1) {\code{out.txt}};
-  \node[tblamber, minimum width=1.45cm] (din2) at (14.45, -1.62) {元数据};
-
-  % 叉掉旧连接，连上新连接
-  \draw[icsdasharrow, color=icsMuted] (d1.east) -- (dt1.west) node[midway, font=\sffamily\bfseries\footnotesize\color{icsCrimson}] {$\times$};
-  \draw[icsarrow, color=icsCrimson, line width=1.0pt] (d1.east) -- ++(0.38,0) |- ([yshift=1.5mm]do1.west);
-  \draw[icsarrow, color=icsNavy] (d4.east) -- ++(0.22,0) |- ([yshift=-1.5mm]do1.west);
-  \draw[icstealarrow] (do3.east) -- ++(0.18,0) |- (din1.west);
-
-  \node[font=\sffamily\scriptsize\color{icsTeal}, align=center] at (11.75, -3.45)
-    {此后 \code{printf()} 写入 \code{fd=1} 时，\\数据自动进入 \code{out.txt} 而非屏幕！};
-\end{tikzpicture}%
-}
-\caption{\code{fork()} 进程派生与 \code{dup2()} I/O 重定向下的内核三张表指针共享对比}
-\label{fig:ch09-fork-dup2}
-\end{figure}
+\icsfig[0.92\textwidth]{figures/csapp_fig10_14_15_fork_dup2.png}{内核打开文件三张表在进程派生与重定向下的指针共享对比：左图为 \code{fork()} 后父子进程共享同一打开文件表项（引用计数 \code{refcnt=2}，共享读写偏移）；右图为 \code{dup2(4, 1)} 将标准输出重定向至文件 B 后的描述符指向。}{整合自 CSAPP Fig. 10.14 与 Fig. 10.15，对照教材 9.2.2--9.2.3 节 \tbref{P.375--379}}{fig:ch09-fork-dup2}
 
 \subsection{系统级 I/O 函数}\label{sec:ch09-sys-io}
 
@@ -322,8 +152,9 @@ write:
 \centering
 \caption{Linux 常用系统级 I/O 函数速查表}
 \label{tab:ch09-sysio}
-\small
-\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}p{3.0cm} X@{}}
 \toprule
 \textbf{函数原型} & \textbf{返回值} & \textbf{核心行为与高频考点} \\
 \midrule
@@ -338,7 +169,7 @@ write:
 \end{tabularx}
 \end{table}
 
-\begin{workedexample}[内核三张表秒杀实战：\code{open}/\code{close}/\code{fork}/\code{dup2} 输出追踪]
+\begin{workedexample}[内核三张表综合例题：\code{open}/\code{close}/\code{fork}/\code{dup2} 输出追踪]
 假设磁盘文件 \code{foobar.txt} 的内容为 6 个 ASCII 字符 \code{"foobar"}。分析下列两段程序的输出结果：
 \begin{ccode}
 // 片段 A: fork() 共享偏移                 // 片段 B: 两次 open() 独立偏移 + close 复用 fd
@@ -365,7 +196,7 @@ printf("c = %c\n", c);
 假设要复制一个长度为 $n$ 字节的文件：
 \begin{itemize}
   \item \textbf{无缓冲逐字节系统调用}（\code{while (read(fd1, \&c, 1) != 0) write(fd2, \&c, 1);}）：每搬 1 个字节就要陷入内核 2 次，总共需要\textbf{$2n$ 次系统调用}！复制 1\,MB 文件要陷入内核 200 万次！
-  \item \textbf{C 标准 I/O 库}（\code{while ((c = getc(infp)) != EOF) putc(c, outfp);}）：C 库在用户空间为每个打开的文件维护一个 \code{FILE} 结构体，内含一块大小通常为 \code{BUFSIZ}（教材经典示例为 1024 字节，现代 glibc 为 4096 字节）的\term{流缓冲区}{stream buffer}。第一次 \code{getc()} 时，底层调用 \code{\_fillbuf()} 用一次 \code{read()} 批量读入 1024 字节，随后 1023 次 \code{getc()} 全部在用户态内存里挪指针完成，\textbf{一次内核都不进}！写操作同理，攒满 1024 字节才调用一次 \code{\_flushbuf()} 触发 \code{write()}。按 \code{BUFSIZ=1024} 计，总系统调用次数暴降至约 $2 \times \frac{n}{1024} = \mathbf{\frac{n}{512}}$ 次——整整减少了 1024 倍！
+  \item \textbf{C 标准 I/O 库}（\code{while ((c = getc(infp)) != EOF) putc(c, outfp);}）：C 库在用户空间为每个打开的文件维护一个 \code{FILE} 结构体，内含一块大小通常为 \code{BUFSIZ}（教材经典示例为 1024 字节，现代 glibc 为 4096 字节）的\term{流缓冲区}{stream buffer}。第一次 \code{getc()} 时，底层调用 \code{\_fillbuf()} 用一次 \code{read()} 批量读入 1024 字节，随后 1023 次 \code{getc()} 全部在用户态内存里挪指针完成，\textbf{一次内核都不进}！写操作同理，攒满 1024 字节才调用一次 \code{\_flushbuf()} 触发 \code{write()}。按 \code{BUFSIZ=1024} 计，总系统调用次数大幅降低至约 $2 \times \frac{n}{1024} = \mathbf{\frac{n}{512}}$ 次——整整减少了 1024 倍！
 \end{itemize}
 
 C 标准库（\code{stdio.h}）将打开的文件抽象为\textbf{流（Stream）}，用结构体 \code{FILE} 描述（\tbref{P.381}）：
@@ -385,8 +216,9 @@ typedef struct _iobuf {
 \centering
 \caption{C 标准 I/O 流的三种缓冲策略与刷新时机}
 \label{tab:ch09-buffering}
-\small
-\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{3.6cm} X@{}}
 \toprule
 \textbf{缓冲策略} & \textbf{典型默认对象} & \textbf{触发 \code{write()} 刷新条件} & \textbf{经典考场陷阱现象} \\
 \midrule
@@ -397,8 +229,8 @@ typedef struct _iobuf {
 \end{tabularx}
 \end{table}
 
-\begin{pitfall}[两大反直觉输出之谜彻底破案！]
-\textbf{谜案 1：为什么 \code{stderr} 会“插队”跑到 \code{stdout} 前面？}
+\begin{pitfall}[两类典型反直觉输出行为解析]
+\textbf{现象 1：为什么 \code{stderr} 会“插队”跑到 \code{stdout} 前面？}
 \begin{ccode}
 fprintf(stdout, "hello ");   // stdout 连终端为行缓冲：无 '\n'，暂存用户缓冲区，未调 write()！
 fprintf(stderr, "world!");   // stderr 无缓冲：立刻调 write(2, "world!", 6) 上屏！
@@ -406,11 +238,11 @@ return 0;                    // 进程退出前由 C 运行时刷新 stdout，�
 \end{ccode}
 于是屏幕上赫然显示：\code{world!hello }！只要把第 1 行改成 \code{"hello \textbackslash n"}，\code{stdout} 遇换行立刻刷新，就会恢复正常顺序。
 
-\textbf{谜案 2：为什么 \code{printf("hello\textbackslash n"); fork();} 输出到终端打印 1 次，重定向到文件却打印 2 次？}
+\textbf{现象 2：为什么 \code{printf("hello\textbackslash n"); fork();} 输出到终端打印 1 次，重定向到文件却打印 2 次？}
 \begin{itemize}
   \item \textbf{输出到终端}：\code{stdout} 是\textbf{行缓冲}，\code{"hello\textbackslash n"} 里的 \code{\textbackslash n} 在 \code{fork()} 之前就已把缓冲区刷空写到屏幕；子进程继承的是一个\textbf{空缓冲区}，所以总共只输出 1 次。
   \item \textbf{重定向到文件（\code{./a.out > out.txt}）}：内核检测到 \code{fd=1} 不再是终端而是普通磁盘文件，C 库自动把 \code{stdout} 切换为\textbf{全缓冲}！\code{"hello\textbackslash n"} 没写满 4\,KB，继续留在用户态缓冲区里；紧接着 \code{fork()} 把整个用户地址空间（含这个未刷新的缓冲区！）拷贝了一份给子进程；最后父子进程各自退出时分别刷新自己的缓冲区，于是 \code{out.txt} 里惊现两行 \code{hello}！
-  \item \textbf{避坑铁律}：在 \code{fork()} 或混用 \code{printf}/\code{write} 之前，务必调用 \code{fflush(stdout);} 清空用户态缓冲区！
+  \item \textbf{重要原则}：在 \code{fork()} 或混用 \code{printf}/\code{write} 之前，务必调用 \code{fflush(stdout);} 清空用户态缓冲区！
 \end{itemize}
 \end{pitfall}
 
@@ -440,7 +272,7 @@ return 0;                    // 进程退出前由 C 运行时刷新 stdout，�
 \end{enumerate}
 
 \begin{intuition}[为什么除了用户态流缓冲，内核里还要再搞一个磁盘高速缓存？]
-初学者经常迷糊：C 库的 \code{FILE} 已经有缓冲区了，内核搞个磁盘高速缓存不是多此一举吗？绝非如此！它有三个用户态缓冲做不到的杀手锏：
+初学者常会产生疑问：C 库的 \code{FILE} 已经有缓冲区了，内核搞个磁盘高速缓存不是多此一举吗？绝非如此！它有三个用户态缓冲无法替代的核心优势：
 \begin{enumerate}
   \item \textbf{跨进程共享加速}：进程 A 刚读完一个配置文件，进程 B 马上再读，直接命中内核 Page Cache，零磁盘 I/O！
   \item \textbf{防止“换出死锁”}：普通用户进程的缓冲区在用户虚拟地址空间里，当进程等待磁盘 I/O 被阻塞挂起期间，它的用户态页面可能会被操作系统的页面置换算法\textbf{换出到磁盘}！若磁盘 DMA 控制器直接往用户态地址写数据，就会写飞！而内核高速缓存常驻物理主存、永不换出，安全无虞！
@@ -465,7 +297,7 @@ return 0;                    // 进程退出前由 C 运行时刷新 stdout，�
 
 在中断控制与 DMA 方式下，外设完成一次操作后会向 CPU 的 \code{INTR} 引脚发出外部中断请求。回忆第 8 章，CPU 在每条指令执行完毕时采样中断引脚，当同时满足三个条件——\textbf{1）CPU 处于开中断状态（\code{IF=1}）；2）当前指令执行结束；3）至少存在一个未被屏蔽的中断请求}——硬件立即执行\textbf{中断响应}（“中断隐指令”）：\tbref{P.396--398}
 \[
-  \text{硬件自动关中断（\code{IF}$\leftarrow 0$）} \;\longrightarrow\; \text{保存断点（PC）与程序状态字（PSW）} \;\longrightarrow\; \text{读入中断类型号并跳至 ISR 入口}
+  \text{硬件自动关中断（\code{IF}$\leftarrow 0$）} \to \text{保存断点（PC）与程序状态字（PSW）} \to \text{读入中断类型号并跳至 ISR 入口}
 \]
 
 随后进入软件执行的\term{中断服务程序}{Interrupt Service Routine, ISR}。对于只允许单重中断的系统，整个 ISR 执行期间始终关中断直到返回前才开中断；而在现代支持\term{多重中断}{multiple interrupts}（即\term{中断嵌套}{interrupt nesting}，高处理优先级中断可以打断正在执行的低优先级中断）的系统中，一个标准的 ISR 严格划分为\textbf{三个阶段}：\tbref{P.397}
@@ -557,7 +389,7 @@ return 0;                    // 进程退出前由 C 运行时刷新 stdout，�
 \end{tabularx}
 \end{table}
 
-\begin{pitfall}[教材例 9.6 精华：MMIO 编程的两大隐形杀手——\code{volatile} 与 Cache 绕过！\tbref{P.406--407}]
+\begin{pitfall}[教材例 9.6 精华：MMIO 编程中的两类关键隐患——\code{volatile} 与 Cache 绕过！\tbref{P.406--407}]
 采用 MMIO 后，CPU 用普通指针就能轮询设备状态端口。看下面这段串口驱动代码：
 \begin{ccode}
 char *status_port = (char *)0xf0000000L;
@@ -565,7 +397,7 @@ char *data_port   = (char *)0xf0000004L;
 while (*status_port != 1);   // 等待串口就绪 (1=就绪, 0=忙)
 *data_port = ch;
 \end{ccode}
-用 \code{gcc -O1} 一编译，只要串口当时正忙，系统立刻\textbf{永久死循环卡死}！背后藏着\textbf{软件和硬件两道巨坑}：
+用 \code{gcc -O1} 一编译，只要串口当时正忙，系统立刻\textbf{永久死循环卡死}！背后藏着\textbf{软件编译与硬件缓存两层隐患}：
 \begin{enumerate}
   \item \textbf{编译器优化坑（软件侧）}：编译器以为 \code{status\_port} 指向普通内存，循环体里谁也没改写它，于是“贴心地”把读取 \code{*status\_port} 提到循环外面只读一次，循环里永远拿寄存器里的旧值 \code{0} 跟 \code{1} 比较！\textbf{解法}：必须给指针加上 \code{volatile} 修饰符（\code{volatile char *status\_port}），告诉编译器“这个地址的值会由外部硬件悄悄改变，每次必须老老实实重新访存，严禁优化掉！”
   \item \textbf{Cache 缓存坑（硬件侧）}：就算编译出了反复访存指令，如果第一次读出的 \code{0} 被装进了 CPU 的 Cache，后续访存全部命中 Cache，CPU 永远看不到硬件寄存器已变成 \code{1}；而且写回式 Cache 会把写往 \code{data\_port} 的字符扣在 Cache 里发不出去！\textbf{解法}：硬件与操作系统必须在页表项中将该段 MMIO 物理地址标记为\textbf{禁止缓存（Uncached）}（如 MIPS 的 \code{kseg1} 区），使所有 MMIO 访存直接绕过 Cache 直达总线！
@@ -576,81 +408,7 @@ while (*status_port != 1);   // 等待串口就绪 (1=就绪, 0=忙)
 
 硬件控制器已经就位，接下来要决定最核心的问题：\textbf{主存与外设之间搬运数据时，CPU 到底该介入多深？} 这引出了计算机系统最经典的三种 I/O 控制方式（\autoref{fig:ch09-io-modes}）。\tbref{P.391--396, P.408--409}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-  bar/.style={minimum height=0.58cm, font=\sffamily\scriptsize, align=center, inner sep=1pt},
-  lbl/.style={font=\sffamily\bfseries\footnotesize\color{icsNavy}, anchor=east}
-]
-  % ==================== 1. 程序直接控制 (轮询) ====================
-  \node[font=\sffamily\bfseries\small\color{icsAmber}, anchor=west] at (0, 5.45)
-    {（a）程序直接控制（轮询 Polling）：CPU 与外设完全串行，“踏步”忙等，CPU 占用率 100\%};
-  \node[lbl] at (1.5, 4.75) {CPU};
-  \node[lbl] at (1.5, 4.0) {外设};
-  \draw[icsNavy, ->] (1.6, 4.45) -- (14.8, 4.45);
-  \draw[icsNavy, ->] (1.6, 3.7) -- (14.8, 3.7);
-
-  \node[bar, draw=icsNavy, fill=icsNavyLight, minimum width=1.1cm] (p_s1) at (2.25, 4.75) {启动1};
-  \node[bar, draw=icsAmber, fill=icsAmberLight, minimum width=3.5cm] (p_w1) at (4.55, 4.75) {循环读状态（忙等“踏步”）};
-  \node[bar, draw=icsNavy, fill=icsNavyLight, minimum width=1.2cm] (p_s2) at (6.9, 4.75) {传数/启2};
-  \node[bar, draw=icsAmber, fill=icsAmberLight, minimum width=3.5cm] (p_w2) at (9.25, 4.75) {循环读状态（忙等“踏步”）};
-  \node[bar, draw=icsNavy, fill=icsNavyLight, minimum width=1.2cm] (p_s3) at (11.6, 4.75) {传数/结束};
-  \node[bar, draw=icsTeal, fill=icsTealLight, minimum width=1.6cm] at (13.3, 4.75) {返回进程 P};
-
-  \node[bar, draw=icsAmber, fill=icsAmberLight!70, minimum width=3.5cm] (pd1) at (4.55, 4.0) {外设工作（准备字 1）};
-  \node[bar, draw=icsAmber, fill=icsAmberLight!70, minimum width=3.5cm] (pd2) at (9.25, 4.0) {外设工作（准备字 2）};
-  \draw[icsarrow, color=icsNavy] (p_s1.south east) -- (pd1.north west);
-  \draw[icsarrow, color=icsNavy] (p_s2.south east) -- (pd2.north west);
-
-  % ==================== 2. 中断控制 I/O ====================
-  \node[font=\sffamily\bfseries\small\color{icsTeal}, anchor=west] at (0, 2.85)
-    {（b）中断控制 I/O：CPU 与外设并行，每传 1 字符/字进一次 ISR（经 CPU 寄存器中转），适合中低速设备};
-  \node[lbl] at (1.5, 2.15) {CPU};
-  \node[lbl] at (1.5, 1.4) {外设};
-  \draw[icsNavy, ->] (1.6, 1.85) -- (14.8, 1.85);
-  \draw[icsNavy, ->] (1.6, 1.1) -- (14.8, 1.1);
-
-  \node[bar, draw=icsNavy, fill=icsNavyLight, minimum width=1.1cm] (i_s1) at (2.25, 2.15) {启1/阻P};
-  \node[bar, draw=icsTeal, fill=icsTealLight, minimum width=3.1cm] (i_q1) at (4.35, 2.15) {\textbf{并行执行其他进程 Q}};
-  \node[bar, draw=icsCrimson, fill=icsCrimsonLight, minimum width=1.4cm] (i_r1) at (6.6, 2.15) {ISR1(传/启2)};
-  \node[bar, draw=icsTeal, fill=icsTealLight, minimum width=3.1cm] (i_q2) at (8.85, 2.15) {\textbf{并行执行其他进程 Q}};
-  \node[bar, draw=icsCrimson, fill=icsCrimsonLight, minimum width=1.4cm] (i_r2) at (11.1, 2.15) {ISR2(唤醒P)};
-  \node[bar, draw=icsTeal, fill=icsTealLight, minimum width=1.9cm] at (13.0, 2.15) {继续 Q / 调度 P};
-
-  \node[bar, draw=icsAmber, fill=icsAmberLight!70, minimum width=3.1cm] (id1) at (4.35, 1.4) {外设工作（字 1）};
-  \node[bar, draw=icsAmber, fill=icsAmberLight!70, minimum width=3.1cm] (id2) at (8.85, 1.4) {外设工作（字 2）};
-  \draw[icsarrow, color=icsNavy] (i_s1.south east) -- (id1.north west);
-  \draw[icsarrow, color=icsCrimson] (id1.north east) -- (i_r1.south west) node[midway, left, font=\sffamily\tiny\color{icsCrimson}] {IRQ};
-  \draw[icsarrow, color=icsNavy] (i_r1.south east) -- (id2.north west);
-  \draw[icsarrow, color=icsCrimson] (id2.north east) -- (i_r2.south west) node[midway, left, font=\sffamily\tiny\color{icsCrimson}] {IRQ};
-
-  % ==================== 3. DMA 控制 I/O ====================
-  \node[font=\sffamily\bfseries\small\color{icsBlue}, anchor=west] at (0, 0.25)
-    {（c）DMA 控制 I/O：整块数据由 DMA 硬件直通主存（周期挪用），仅首尾两次 CPU 介入，适合高速块设备};
-  \node[lbl] at (1.5, -0.45) {CPU};
-  \node[lbl] at (1.5, -1.2) {DMA/外设};
-  \draw[icsNavy, ->] (1.6, -0.75) -- (14.8, -0.75);
-  \draw[icsNavy, ->] (1.6, -1.5) -- (14.8, -1.5);
-
-  \node[bar, draw=icsNavy, fill=icsNavyLight, minimum width=1.6cm] (d_s1) at (2.5, -0.45) {初始化 DMA\\启动/阻 P};
-  \node[bar, draw=icsTeal, fill=icsTealLight, minimum width=8.2cm] (d_q) at (7.4, -0.45) {\textbf{持续并行执行其他进程 Q（偶发微弱周期挪用，几乎零中断开销！）}};
-  \node[bar, draw=icsCrimson, fill=icsCrimsonLight, minimum width=1.55cm] (d_r) at (12.28, -0.45) {DMA 结束\\ISR(唤醒 P)};
-  \node[bar, draw=icsTeal, fill=icsTealLight, minimum width=1.15cm] at (13.85, -0.45) {调度 P};
-
-  \node[bar, draw=icsBlue, fill=icsBlueLight, minimum width=8.2cm] (dd) at (7.4, -1.2)
-    {\textbf{DMA 控制器接管总线，整块数据直传：外设 $\longleftrightarrow$ DMA $\longleftrightarrow$ 主存（计数减至 0）}};
-  \draw[icsarrow, color=icsNavy] (d_s1.south east) -- (dd.north west);
-  \draw[icsarrow, color=icsCrimson] (dd.north east) -- (d_r.south west) node[midway, left, font=\sffamily\tiny\color{icsCrimson}] {DMA 结束 IRQ};
-
-  % 数据通路小注释框
-  \node[draw=icsBorder, rounded corners=2pt, fill=icsCodeBg, font=\sffamily\scriptsize, align=center] at (8.1, -2.25)
-    {\textbf{数据通路核心差异}：\quad 轮询 / 中断方式：\code{外设 $\leftrightarrow$ 接口 $\leftrightarrow$ \textbf{CPU 寄存器} $\leftrightarrow$ 主存} \qquad vs \qquad DMA 方式：\code{外设 $\leftrightarrow$ \textbf{DMA 控制器} $\leftrightarrow$ 主存（不经过 CPU！）}};
-\end{tikzpicture}%
-}
-\caption{三种 I/O 传送控制方式（程序查询、中断驱动、DMA）的时间轴与数据通路对比}
-\label{fig:ch09-io-modes}
-\end{figure}
+\icsfig[0.58\textwidth]{figures/sl_ch9_io_modes.png}{程序查询方式（上）与中断驱动方式（下）的 CPU 时间利用率对比：程序查询期间 CPU 全程轮询忙等；中断方式下 CPU 在外设准备期间可执行其他任务，仅在数据就绪触发中断时短暂介入。}{引自 2026 理论课课件第 9 章，对照教材 9.4.5 节 \tbref{P.408--409}}{fig:ch09-io-modes}
 
 \begin{derivation}[期末计算题必背：三种 I/O 方式的 CPU 时间开销与可行性黄金公式]
 设 CPU 主频为 $f_{\text{CPU}}$，外设数据传输率为 $R_{\text{dev}}$（单位 B/s）。判断某方式是否可行以及计算 CPU 占用率（开销占比），只需抓住\textbf{“每秒需要干多少次活 $\times$ 每次活耗时 $\div$ 1 秒”}这一条万能主线：
@@ -700,85 +458,15 @@ while (*status_port != 1);   // 等待串口就绪 (1=就绪, 0=忙)
 \end{workedexample}
 
 % ============================================================================
-\section{全书大一统：\code{hello} 程序运行过程综述}\label{sec:ch09-hello-finale}
+\section{全书贯通：\code{hello} 程序运行过程综述}\label{sec:ch09-hello-finale}
 % ============================================================================
 
-恭喜你读到了整本《计算机系统基础》的\textbf{大结局高光时刻} \stars{4} \tbref{P.409--417}！
+本节将串联全书各章知识，完整梳理 \stars{4} \tbref{P.409--417}！
 前面九章，我们分别拆解了补码与 ASCII 编码（第 2 章）、指令与寻址（第 3 章）、栈帧（第 4 章）、ELF 链接与加载（第 5 章）、Cache 与 DRAM（第 6 章）、页表与虚存（第 7 章）、进程与异常中断（第 8 章）以及 I/O 软硬件全栈（第 9 章）。
 
 现在，让我们在 IA-32 + Linux 平台上，把镜头对准命令行提示符 \code{linux>}，用\textbf{一镜到底}的方式完整追踪：当你敲下 \code{./hello[Enter]} 并看到屏幕上打印出 \code{Hello, world!} 的短短几毫秒里，整台计算机究竟发生了怎样波澜壮阔的软硬件交响乐！全景总图见\autoref{fig:ch09-hello-finale}。
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-  stage/.style={
-    draw=icsNavy, thick, rounded corners=3pt, fill=white,
-    minimum width=14.6cm, minimum height=1.22cm, align=left, inner sep=6pt
-  },
-  badge/.style={
-    draw=none, rounded corners=2pt, font=\sffamily\bfseries\scriptsize\color{white},
-    minimum width=1.85cm, minimum height=0.85cm, align=center
-  },
-  chtag/.style={
-    draw=icsTeal, semithick, rounded corners=2pt, fill=icsTealLight,
-    font=\sffamily\bfseries\scriptsize\color{icsTeal}, inner sep=2.5pt
-  }
-]
-  % Stage 1
-  \node[stage] (s1) at (0, 7.5) {};
-  \node[badge, fill=icsNavy] at (-6.2, 7.5) {阶段 1\\9.5.1};
-  \node[anchor=west, font=\sffamily\footnotesize, text width=9.6cm] at (-5.05, 7.5)
-    {\textbf{Shell 等待键盘输入}：打印 \code{linux>} 后调用 \code{fgets(buf,80,stdin)} $\to$ \code{read(0,buf,80)} $\to$ \instr{int \$0x80}（查 IDTR/IDT/GDT/TSS 切内核栈）$\to$ \code{sys\_read} $\to$ \code{vfs\_read} $\to$ \code{tty\_read} 发现缓冲空 $\to$ \textbf{阻塞 Shell}，\code{schedule()} 切至进程 P};
-  \node[chtag] at (6.05, 7.5) {第 4/8/9 章};
-
-  % Stage 2
-  \node[stage] (s2) at (0, 5.9) {};
-  \node[badge, fill=icsAmber] at (-6.2, 5.9) {阶段 2\\9.5.2--9.5.3};
-  \node[anchor=west, font=\sffamily\footnotesize, text width=9.6cm] at (-5.05, 5.9)
-    {\textbf{敲击 \code{./hello[Enter]} 与唤醒 Shell}：按键触发 IOAPIC 外部中断 $\to$ CPU 关中断查中断门 $\to$ 键盘 ISR 读扫描码转 ASCII 写入 tty 缓冲并回显；回车触发\textbf{唤醒 Shell 进就绪队列} $\to$ LAPIC 时钟中断触发 \code{schedule()} 切回 Shell $\to$ 拷贝 8\,B 到 \code{buf}，\instr{iret} 返回用户态};
-  \node[chtag] at (6.05, 5.9) {第 2/8/9 章};
-
-  % Stage 3
-  \node[stage] (s3) at (0, 4.3) {};
-  \node[badge, fill=icsTeal] at (-6.2, 4.3) {阶段 3\\9.5.4};
-  \node[anchor=west, font=\sffamily\footnotesize, text width=9.6cm] at (-5.05, 4.3)
-    {\textbf{\code{fork()} 克隆与写时拷贝（COW）}：\code{sys\_fork} 复制 \code{mm\_struct}/页表、私有页标只读、重写 \reg{CR3} 刷 TLB $\to$ 首次写触发 TLB 缺失 $\to$ PTW 查页表判保护错（写 \reg{CR2}）$\to$ COW 分配新物理页框并拷贝 $\to$ 重执 \instr{Store} 经 L1/LLC 缺失由 DRAM 突发读加载 $\to$ 父进程 \code{wait()} 阻塞，切至子进程};
-  \node[chtag] at (6.05, 4.3) {第 6/7/8 章};
-
-  % Stage 4
-  \node[stage] (s4) at (0, 2.7) {};
-  \node[badge, fill=icsBlue] at (-6.2, 2.7) {阶段 4\\9.5.5(上)};
-  \node[anchor=west, font=\sffamily\footnotesize, text width=9.6cm] at (-5.05, 2.7)
-    {\textbf{\code{execve("./hello")} 懒加载与 DMA 调页}：\code{sys\_execve} 清空旧地址空间（保留打开文件表）、压入 \code{argv}/\code{envp}、读 ELF \code{PT\_INTERP}（\code{/lib/ld-linux.so.2}）、用 \code{do\_mmap} 映射各段 $\to$ 取首条指令缺页（valid=0）$\to$ 磁盘缓存未命中 $\to$ \code{ext4\_read} $\to$ 块调度 $\to$ \textbf{磁盘 DMA 读盘} + 阻塞切 Q $\to$ DMA 结束中断唤醒、填 PTE 并重执取指};
-  \node[chtag] at (6.05, 2.7) {第 5/6/7/9 章};
-
-  % Stage 5
-  \node[stage] (s5) at (0, 1.1) {};
-  \node[badge, fill=icsCrimson] at (-6.2, 1.1) {阶段 5\\9.5.5(中)};
-  \node[anchor=west, font=\sffamily\footnotesize, text width=9.6cm] at (-5.05, 1.1)
-    {\textbf{动态链接延迟绑定与屏幕输出}：动态加载器载入 \code{libc.so} 并跳入 \code{\_start} $\to$ \code{\_\_libc\_start\_main} $\to$ \code{main()} $\to$ 首次调用 \code{printf@plt} 经 \code{PLT[0]}/\code{GOT[2]} 调 \code{\_dl\_runtime\_resolve} 解析地址并回填 GOT $\to$ \code{printf} 调 \code{write(1,...)} $\to$ \instr{int \$0x80} $\to$ \code{sys\_write} $\to$ \code{vfs\_write} $\to$ \code{tty\_write} 点亮屏幕！};
-  \node[chtag] at (6.05, 1.1) {第 3/4/5/9 章};
-
-  % Stage 6
-  \node[stage] (s6) at (0, -0.5) {};
-  \node[badge, fill=icsSlate] at (-6.2, -0.5) {阶段 6\\9.5.5(下)};
-  \node[anchor=west, font=\sffamily\footnotesize, text width=9.6cm] at (-5.05, -0.5)
-    {\textbf{进程终止、回收与循环闭环}：\code{main()} 返回 \code{\_\_libc\_start\_main} $\to$ \code{exit(0)} $\to$ \code{exit\_group} 系统调用回收全部虚拟内存页表、文件描述符与 PCB 资源 $\to$ 唤醒父进程 Shell $\to$ Shell 从 \code{wait()} 返回，再次打印 \code{linux>} 并调用 \code{fgets()} 等待下一条命令！};
-  \node[chtag] at (6.05, -0.5) {第 8/9 章};
-
-  % 连接箭头
-  \foreach \a/\b in {s1/s2, s2/s3, s3/s4, s4/s5, s5/s6} {
-    \draw[icsarrow, line width=1.1pt] (\a.south) -- (\b.north);
-  }
-  % 闭环回指箭头
-  \draw[icstealarrow, dashed, line width=1pt] (s6.east) -- ++(0.38,0) |- (s1.east)
-    node[pos=0.25, right, font=\sffamily\scriptsize\color{icsTeal}, align=center] {下一条\\命令};
-\end{tikzpicture}%
-}
-\caption{全书大一统：\code{hello} 程序从键盘敲击到屏幕输出跨越第 1--9 章的完整执行链路}
-\label{fig:ch09-hello-finale}
-\end{figure}
+\icsfig[0.86\textwidth]{figures/sl_ch1_hello_flow.png}{\code{hello} 程序运行全过程的数据流动全景图：红色路径表示 Shell 接收键盘输入 \code{./hello}；蓝色路径表示操作系统通过 DMA 将磁盘可执行文件加载至主存；青色路径表示 CPU 执行代码并将字符串 \code{"hello, world\textbackslash n"} 经总线送往显示适配器输出。}{引自 2026 理论课课件第 1/9 章，对照教材 9.5 节 \tbref{P.409--417}}{fig:ch09-hello-finale}
 
 下面我们按教材 9.5.1--9.5.5 节的顺序，把每一个关键硬件寄存器和内核函数名精准落位，供你考前总复习和开卷定位：\tbref{P.409--417}
 
@@ -792,7 +480,7 @@ Shell 打印出 \code{linux>} 后，调用 C 标准 I/O 库函数 \code{fgets(bu
 \subsection{阶段二：用户敲击 \code{./hello[Enter]} 并唤醒 shell（9.5.2--9.5.3）}\label{sec:ch09-hello-2}
 当用户依次敲下 \code{'.', '/', 'h', 'e', 'l', 'l', 'o', '[Enter]'} 时：\tbref{P.410--412}
 \begin{enumerate}
-  \item \textbf{外部键盘中断}：键盘控制器向中断控制器（IA-32 上为 \textbf{IOAPIC}）发中断请求 $\to$ 记入中断请求寄存器，因屏蔽字对应位为 1（允许），判优电路编码出中断号 $N$ 并拉高 \code{INTR}。正在执行进程 P 的 CPU 在当前指令结束时检测到 \code{IF=1} 且 \code{INTR} 有效，通过\textbf{中断门}（硬件自动\textbf{关中断}！）进入外部中断处理程序。
+  \item \textbf{外部键盘中断}：键盘控制器向中断控制器（IA-32 上为 \textbf{IOAPIC}）发中断请求 $\to$ 记入中断请求寄存器，因屏蔽字对应位为 1（允许），判优电路编码出中断号 $N$ 并使 \code{INTR} 置为高电平。正在执行进程 P 的 CPU 在当前指令结束时检测到 \code{IF=1} 且 \code{INTR} 有效，通过\textbf{中断门}（硬件自动\textbf{关中断}！）进入外部中断处理程序。
   \item \textbf{读码、转码、回显与清中断}：读出中断号 $N$ 并调用注册的键盘 ISR $\to$ 执行 I/O 读指令取回扫描码 $\to$ 查表转换为 ASCII 码（第 2 章）存入按键缓冲 $\to$ 通过延迟任务送入 tty 输入缓冲区并回显到显示器 $\to$ 向中断控制器发 I/O 写指令应答（EOI）清除中断请求，返回进程 P 继续运行。
   \item \textbf{回车唤醒与时钟调度}：当最后一个回车键 \code{Enter} 写入 tty 缓冲时，tty 驱动立即\textbf{唤醒阻塞的 shell 进程}（移入就绪队列）。随后 CPU 核心内置的本地中断控制器 \textbf{LAPIC} 触发\textbf{时钟中断}，扣减进程 P 的时间片；时间片用完时 \code{schedule()} 切换上下文至 shell！
   \item \textbf{返回用户态 \instr{iret}}：shell 从 \code{tty\_read()} 断点恢复，把 8 个字符 \code{"./hello\textbackslash n"} 拷贝到用户缓冲区 \code{buf}，将返回值 \code{8} 写入 \reg{\%eax}，恢复上下文后执行 \instr{iret}：弹出 \code{EIP}、\code{CS}、\code{EFLAGS}，发现 \code{CS} 的 \code{CPL} 从 0 变回 3，再弹出 \code{ESP3}、\code{SS3} 切回用户栈，返回 \code{read()} 和 \code{fgets()}！
@@ -815,12 +503,12 @@ Shell 拿到命令 \code{"./hello"} 后，调用 \code{fork()} $\to$ \code{sys\_
 子进程立刻调用 \code{execve("./hello", argv, envp)} $\to$ \code{sys\_execve()}，把自己的外壳彻底“脱胎换骨”为 \code{hello}：\tbref{P.414--417}
 \begin{enumerate}
   \item \textbf{建立虚存映像（此时一字节磁盘数据都还没读！）}：回收旧的用户虚存页表与数据（但\textbf{默认保留打开文件描述符表}，所以 \code{hello} 天然继承了终端的 \code{fd=0,1,2}！）；分配用户栈并压入 \code{argv}/\code{envp}；读 \code{hello} 的 ELF 程序头表找到 \code{PT\_INTERP} 解释器路径 \code{/lib/ld-linux.so.2}；用 \code{do\_mmap()} 将 \code{hello} 和动态加载器的可加载段懒映射到 \code{vm\_area\_struct}；把进程入口 PC 设为动态加载器首地址。
-  \item \textbf{缺页触发 DMA 读盘（第 7 + 9 章终极联动！）}：CPU 取动态加载器第 1 条指令 $\to$ TLB 缺失 $\to$ PTE 有效位为 0 $\to$ \textbf{缺页异常} $\to$ 查磁盘高速缓存未命中 $\to$ 调 \code{ext4\_read()} 翻译为磁盘块号 $\to$ 通用块层 I/O 调度合并重排 $\to$ 磁盘驱动初始化 \textbf{DMA 控制器}并启动 DMA 传送，阻塞 \code{hello} 切至进程 Q $\to$ DMA 硬件将磁盘块搬入内核页缓存后发\textbf{DMA 结束中断} $\to$ ISR 唤醒 \code{hello} $\to$ 缺页处理更新 PTE（valid=1）并返回重执取指，经 L1 指令 Cache 命中开始飞奔！
+  \item \textbf{缺页触发 DMA 读盘（第 7 章与第 9 章协同机制）}：CPU 取动态加载器第 1 条指令 $\to$ TLB 缺失 $\to$ PTE 有效位为 0 $\to$ \textbf{缺页异常} $\to$ 查磁盘高速缓存未命中 $\to$ 调 \code{ext4\_read()} 翻译为磁盘块号 $\to$ 通用块层 I/O 调度合并重排 $\to$ 磁盘驱动初始化 \textbf{DMA 控制器}并启动 DMA 传送，阻塞 \code{hello} 切至进程 Q $\to$ DMA 硬件将磁盘块搬入内核页缓存后发\textbf{DMA 结束中断} $\to$ ISR 唤醒 \code{hello} $\to$ 缺页处理更新 PTE（valid=1）并返回重执取指，经 L1 指令 Cache 命中开始飞奔！
   \item \textbf{动态链接与延迟绑定（第 5 章！）}：动态加载器把 \code{libc.so} 映射到共享库区并初始化 GOT，跳转到 \code{hello} 的 \code{\_start} $\to$ \code{\_\_libc\_start\_main()} $\to$ \code{main()}。当 \code{main()} 首次调用 \code{printf("Hello, world.\textbackslash n")}（注：高版本 gcc 对无格式符调用常优化为 \code{puts}，此处按 \code{printf} 流程追踪）：跳至桩函数 \code{printf@plt} $\to$ 经初始 GOT 跳往 \code{PLT[0]} $\to$ 经 \code{GOT[2]} 进入动态链接器 \code{\_dl\_runtime\_resolve()} 解析出 \code{printf} 真实虚拟地址并\textbf{回填 GOT 表项}，再跳入 \code{printf()}！
   \item \textbf{最终点亮屏幕与优雅退场}：\code{printf()} 最终调用 \code{write(1, ..., len)} $\to$ \instr{int \$0x80} $\to$ \code{sys\_write()} 查 \code{fd=1} $\to$ \code{vfs\_write()} $\to$ \code{tty\_write()} 把字符串显示在终端屏幕上！随后 \code{main()} 返回 \code{\_\_libc\_start\_main()} $\to$ 调用 \code{exit(0)} $\to$ \code{exit\_group} 系统调用回收全部资源并唤醒阻塞在 \code{wait()} 的父进程 shell $\to$ shell 重新输出 \code{linux>}，等待你的下一条命令！
 \end{enumerate}
 
-\begin{examtip}[期末大综合简答题的终极拆招法]
+\begin{examtip}[期末综合简答题的分层作答思路]
 南大 ICS 历年期末卷的压轴综合题，本质上就是把上面 9.5 节的 6 个阶段切下一两块来考你！例如：
 \begin{itemize}
   \item 问“\code{printf} 如何从用户态到内核态输出字符串？” $\implies$ 直接答\textbf{9.2.1 + 9.5.1/9.5.5}（\code{printf} $\to$ \code{write} $\to$ \instr{int \$0x80} $\to$ IDT/TSS 切内核栈 $\to$ \code{system\_call} $\to$ \code{sys\_write} $\to$ \code{vfs\_write} $\to$ \code{tty\_write}）；

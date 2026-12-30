@@ -136,7 +136,7 @@
   \item \textbf{映射到统一虚拟存储空间的好处}（2 点 \tbref{P.195}）：
   \begin{itemize}
     \item \textbf{简化链接器设计与实现}：每个可执行文件都按 ABI 规范映射到统一的虚拟地址空间（如 IA-32 始终从 \hex{0x08048000} 起），链接器重定位时无需关心代码和数据将来在物理主存或磁盘中的实际位置；
-    \item \textbf{简化加载器设计与加载过程}：可装入段在虚拟地址空间中是连续且按 4\,KB 页对齐的区域，加载器只需轻松建立页表项完成映射，无需启动时一次性将全部文件读入主存（可配合缺页异常按需调页）。
+    \item \textbf{简化加载器设计与加载过程}：可装入段在虚拟地址空间中是连续且按 4\,KB 页对齐的区域，加载器只需建立页表项完成映射，无需启动时一次性将全部文件读入主存（可配合缺页异常按需调页）。
   \end{itemize}
   \item \textbf{静态链接与动态链接的主要差别}：
   \begin{itemize}
@@ -154,7 +154,7 @@
 % ----------------------------------------------------------------------------
 % 习题 5.3
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 5.3 \hfill \tbref{P.228--229}}
+\begin{exerciseitem}{教材习题 5.3 \hwtag{第4次作业} \hfill \tbref{P.228--229}}
 假设一个 C 程序有两个源文件 \code{main.c} 和 \code{test.c}，其内容如图 5.30 所示。
 
 \noindent\begin{minipage}[t]{0.48\linewidth}
@@ -219,14 +219,14 @@ int sum(){
 \end{erratanote}
 
 \begin{copytip}
-符号表填表 4 步秒杀：（1）栈上普通局部变量（无 \code{static}）$\to$ \textbf{不在}；（2）\code{extern} 引用 $\to$ 在 / 外部 / 定义模块的节（本文件 \code{UND}）；（3）\code{static} $\to$ 在 / 本地；（4）非 \code{static} 全局/函数 $\to$ 在 / 全局，初值非 0 进 \code{.data}、初值 0 或未初始化进 \code{.bss}。
+符号表填表 四步判定法：（1）栈上普通局部变量（无 \code{static}）$\to$ \textbf{不在}；（2）\code{extern} 引用 $\to$ 在 / 外部 / 定义模块的节（本文件 \code{UND}）；（3）\code{static} $\to$ 在 / 本地；（4）非 \code{static} 全局/函数 $\to$ 在 / 全局，初值非 0 进 \code{.data}、初值 0 或未初始化进 \code{.bss}。
 \end{copytip}
 \end{solution}
 
 % ----------------------------------------------------------------------------
 % 习题 5.4
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 5.4 \hfill \tbref{P.229}}
+\begin{exerciseitem}{教材习题 5.4 \hwtag{第4次作业} \hfill \tbref{P.229}}
 假设一个 C 程序有两个源文件 \code{main.c} 和 \code{swap.c}，其中 \code{main.c} 中的内容如图 5.9a 所示，\code{swap.c} 中的内容如下：
 \begin{ccode}
 extern int buf[];
@@ -296,7 +296,7 @@ void swap() {
 % ----------------------------------------------------------------------------
 % 习题 5.5
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 5.5 \hfill \tbref{P.229--230}}
+\begin{exerciseitem}{教材习题 5.5 \hwtag{第4次作业} \hfill \tbref{P.229--230}}
 假设一个 C 语言程序有两个源文件 \code{main.c} 和 \code{proc1.c}，它们的内容如图 5.31 所示。
 
 \noindent\begin{minipage}[t]{0.52\linewidth}
@@ -467,7 +467,7 @@ $-1.5$ 的 \code{double} 编码 = \hex{0xBFF8\,0000\,0000\,0000}，小端 8 字�
 % ----------------------------------------------------------------------------
 % 习题 5.6
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 5.6 \hfill \tbref{P.230--231}}
+\begin{exerciseitem}{教材习题 5.6 \hwtag{第4次作业·第(3)问} \hfill \tbref{P.230--231}}
 以下每一小题给出了两个源程序文件，它们被分别编译生成可重定位目标模块 \code{m1.o} 和 \code{m2.o}。在模块 \code{mj} 中对符号 \code{x} 的任意引用与模块 \code{mi} 中定义的符号 \code{x} 关联记为 \code{REF(mj.x)} $\to$ \code{DEF(mi.x)}。请在下列空格处填写模块名和符号名，以说明给出的引用符号所关联的定义符号，若发生链接错误则说明其原因，若从多个定义符号中任选则给出全部可能的定义符号，若是局部变量则说明不存在关联。
 
 \textbf{（1）}
@@ -696,7 +696,7 @@ void p1()
   因此 \code{main[0]} 读出 \hex{0x55}，\code{main[1]} 读出 \hex{0x89}，拼接打印出字符串 \code{"0x5589\textbackslash n"}！
 \end{enumerate}
 
-\textbf{严谨拓展（实机实验避坑）}：在默认把 \code{char} 当作\textbf{有符号}（\code{signed char}）的 x86 Linux + GCC 上（加 \code{-fcommon} 编译），\code{main[1]} 的字节 \hex{0x89}（最高位为 1，十进制 $-119$）传入可变参数函数 \code{printf} 时会发生整型符号扩展变为 \hex{0xffffff89}，实际打印 \code{0x55ffffff89}；只有在 \code{char} 为无符号（如加 \code{-funsigned-char} 或写为 \code{unsigned char main[2]}）时，才严格输出 \code{0x5589}。考试作答时紧扣“强函数符号 \code{main} 压倒 COMMON 数组 \code{main} + IA-32 序言 \hex{55}（\instr{push \%ebp}）与 \hex{89}（\instr{mov \%esp,\%ebp} 首字节）”即可稳拿满分！
+\textbf{严谨拓展（实机验证注意）}：在默认把 \code{char} 当作\textbf{有符号}（\code{signed char}）的 x86 Linux + GCC 上（加 \code{-fcommon} 编译），\code{main[1]} 的字节 \hex{0x89}（最高位为 1，十进制 $-119$）传入可变参数函数 \code{printf} 时会发生整型符号扩展变为 \hex{0xffffff89}，实际打印 \code{0x55ffffff89}；只有在 \code{char} 为无符号（如加 \code{-funsigned-char} 或写为 \code{unsigned char main[2]}）时，才严格输出 \code{0x5589}。考试作答时紧扣“强函数符号 \code{main} 压倒 COMMON 数组 \code{main} + IA-32 序言 \hex{55}（\instr{push \%ebp}）与 \hex{89}（\instr{mov \%esp,\%ebp} 首字节）”即可稳拿满分！
 
 \begin{copytip}
 \code{m1} 函数 \code{main}（强）压倒 \code{m2} 数组 \code{char main[2]}（COMMON）$\implies$ \code{main[0..1]} 读出 IA-32 函数序言前 2 字节：\hex{55}（\instr{push \%ebp}）与 \hex{89}（\instr{mov \%esp,\%ebp} 首字节）$\implies$ \code{0x5589}！
@@ -706,7 +706,7 @@ void p1()
 % ----------------------------------------------------------------------------
 % 习题 5.8
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 5.8 \hfill \tbref{P.231}}
+\begin{exerciseitem}{教材习题 5.8 \hwtag{第4次作业} \hfill \tbref{P.231}}
 图 5.32 中给出了用 \code{OBJDUMP} 显示的某个可执行文件的程序头表的部分信息，其中，可读写数据段（Read/write data segment）的信息表明，该数据段对应虚拟存储空间中起始地址为 \hex{0x8049448}、长度为 \hex{0x104} 个字节的存储区，其数据来自可执行文件中从偏移地址 \hex{0x448} 开始的 \hex{0xe8} 个字节。这里，可执行文件中的数据长度和虚拟地址空间中的存储区大小之间相差了 28 字节。请解释可能的原因。
 
 \begin{termcode}[title={\footnotesize\sffamily\color{icsNavy} 图 5.32 某可执行文件程序头表的部分内容}]
@@ -743,7 +743,7 @@ LOAD off   0x00000448 vaddr 0x08049448 paddr 0x08049448 align 2**12
 % ----------------------------------------------------------------------------
 % 习题 5.9
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 5.9 \hfill \tbref{P.232}}
+\begin{exerciseitem}{教材习题 5.9 \hwtag{第4次作业} \hfill \tbref{P.232}}
 假定 $a$ 和 $b$ 是可重定位文件或静态库文件，$a \to b$ 表示 $b$ 中定义了一个被 $a$ 引用的符号。对于以下每一小题出现的情况，给出一个最短命令行（含有最少数量的可重定位目标文件或静态库文件参数），使得链接器能够解析所有的符号引用。
 \begin{enumerate}[label=（\arabic*）]
   \item \code{p.o} $\to$ \code{libx.a} $\to$ \code{liby.a}
@@ -861,7 +861,7 @@ gcc -static -o p p.o libx.a liby.a libx.a libz.a
 % ----------------------------------------------------------------------------
 % 习题 5.11
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 5.11 \hfill \tbref{P.232}}
+\begin{exerciseitem}{教材习题 5.11 \hwtag{第4次作业} \hfill \tbref{P.232}}
 图 5.20 给出了图 5.9b 中 \code{swap.c} 对应的 \code{swap.o} 中 \code{.text} 节和 \code{.rel.text} 节的内容，图中显示 \code{.text} 节中共有 6 处需重定位。假定链接后生成的可执行文件中 \code{buf} 和 \code{bufp0} 的存储地址分别是 \hex{0x80495c8} 和 \hex{0x80495d0}，\code{bufp1} 的存储地址位于 \code{.bss} 节的开始，为 \hex{0x8049620}。根据对图 5.20 的分析，仿照例子填写表 5.3，指出各个重定位的符号名、相对于 \code{.text} 节起始位置的位移、指令所在行号、重定位类型、重定位前的内容、重定位后的内容。
 \end{exerciseitem}
 
@@ -915,7 +915,7 @@ gcc -static -o p p.o libx.a liby.a libx.a libz.a
 
 \textbf{关键点解析}：
 \begin{itemize}
-  \item \textbf{第 2 项（\hex{0xc}，最易踩坑！）}：指令 \code{movl \$0x4, 0x0} 对应 C 语句 \code{bufp1 = \&buf[1];}。偏移 \hex{0xc} 处的 4 字节跨第 6 行末尾（\hex{04}）和第 7 行（\hex{00 00 00}），小端序合起来正是初始值 $\text{init} = \hex{0x00000004}$（代表 \code{buf[1]} 相对 \code{buf} 的 4 字节偏移）。因此重定位后不是 \hex{0x80495c8}，而是：
+  \item \textbf{第 2 项（\hex{0xc}，最易出错！）}：指令 \code{movl \$0x4, 0x0} 对应 C 语句 \code{bufp1 = \&buf[1];}。偏移 \hex{0xc} 处的 4 字节跨第 6 行末尾（\hex{04}）和第 7 行（\hex{00 00 00}），小端序合起来正是初始值 $\text{init} = \hex{0x00000004}$（代表 \code{buf[1]} 相对 \code{buf} 的 4 字节偏移）。因此重定位后不是 \hex{0x80495c8}，而是：
   \[
     \text{ADDR}(\code{buf}) + \hex{0x4} = \hex{0x080495c8} + \hex{0x4} = \hex{0x080495cc}
   \]

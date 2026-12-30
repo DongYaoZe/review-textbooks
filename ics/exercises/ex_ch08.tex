@@ -158,7 +158,7 @@ init 进程 & 加载程序 & 前台进程 & 后台进程 & 信号处理程序 \\
 % ----------------------------------------------------------------------------
 % 教材习题 8.3
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 8.3 \hfill \tbref{P.366}}
+\begin{exerciseitem}{教材习题 8.3 \hwtag{第7次作业} \hfill \tbref{P.366}}
 \label{ex:ch08-03}
 根据表 8.4 给出的 4 个进程运行的开始时刻和结束时刻，指出每个进程对 $P_1\text{--}P_2$、$P_1\text{--}P_3$、$P_1\text{--}P_4$、$P_2\text{--}P_3$、$P_3\text{--}P_4$ 中的两个进程是否并发运行？
 
@@ -208,7 +208,7 @@ $P_4$ & 2 & 5 \\
 % ----------------------------------------------------------------------------
 % 教材习题 8.4
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 8.4 \hfill \tbref{P.366}}
+\begin{exerciseitem}{教材习题 8.4 \hwtag{第7次作业} \hfill \tbref{P.366}}
 \label{ex:ch08-04}
 假设在 IA-32+Linux 系统中一个 \code{main} 函数的 C 语言源程序 P 如下：
 \begin{ccode}
@@ -321,7 +321,7 @@ movw  $0x4e20, 0x804de20   // b[10000]=20000
 % ----------------------------------------------------------------------------
 % 教材习题 8.5
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 8.5 \hfill \tbref{P.366--367}}
+\begin{exerciseitem}{教材习题 8.5 \hwtag{第7次作业} \hfill \tbref{P.366--367}}
 \label{ex:ch08-05}
 若用户程序希望将字符串 \code{"hello, world!\textbackslash n"} 中的 14 个字符显示在标准输出设备文件 \code{stdout} 上，则可以使用系统调用 \code{write} 对应的封装函数 \code{write(1, "hello, world!\textbackslash n", 14)}，在 IA-32+Linux 系统中，可以用以下机器级代码（用汇编指令表示）实现。
 \begin{asmcode}[numbers=left, xleftmargin=20pt, morecomment={[l]{//}}]
@@ -719,7 +719,7 @@ int main() {
   \item \textbf{父进程（PP）}退出 \code{for} 循环时 \textbf{\code{i = 4}}，进入 \code{else} 后先 \code{sleep(4)} 休眠 4\,s。此时 4 个子进程通常均已按 CP1、CP2、CP3、CP4 的顺序打印完毕并终止成为僵尸进程。接着父进程醒来，进入 \code{while} 循环逐个回收 4 个子进程（注意：\textcircled{\scriptsize 1} 循环中 \code{i} 始终为 \textbf{4}，故 4 次回收打印的编号前缀均为 \code{CP4}！\textcircled{\scriptsize 2} \code{wait()} 回收多个已终止子进程的先后顺序在 POSIX 下并不固定，4 次回收得到的退出码 \code{WEXITSTATUS(status)} 必为 \{10, 11, 12, 13\} 的某种排列）。
 \end{itemize}
 
-\textbf{特别注意第 13 行 C 语言运算符优先级大坑！} 本题印刷代码第 13 行为 \code{while (pid = wait(\&status) != -1)}（\textbf{缺少括号}），由于关系运算符 \code{!=} 优先级高于赋值运算符 \code{=}，编译器实际按 \code{while (pid = (wait(\&status) != -1))} 解析！下面分别给出\textbf{严格按原代码编译运行的真实结果}与\textbf{补齐括号后（原题命题本意）的结果}：
+\textbf{特别注意第 13 行 C 语言运算符优先级易错点！} 本题印刷代码第 13 行为 \code{while (pid = wait(\&status) != -1)}（\textbf{缺少括号}），由于关系运算符 \code{!=} 优先级高于赋值运算符 \code{=}，编译器实际按 \code{while (pid = (wait(\&status) != -1))} 解析！下面分别给出\textbf{严格按原代码编译运行的真实结果}与\textbf{补齐括号后（原题命题本意）的结果}：
 
 \begin{enumerate}[leftmargin=1.8em]
   \item \textbf{严格按印刷原代码（无括号）运行的结果}：前 4 次 \code{wait} 成功返回子进程 PID（$\ne -1$），表达式 \code{wait(\&status) != -1} 为真（值 \textbf{1}），故 \code{pid} 被赋为 \textbf{1}（而非子进程真实 PID！）；第 5 次 \code{wait} 无子进程返回 $-1$，表达式 \code{-1 != -1} 为假（值 \textbf{0}），故 \code{pid} 被赋为 \textbf{0} 并退出 \code{while}；随后第 20 行 \code{if (pid == -1)} 为\textbf{假}，\textbf{不会输出 \code{waitpid finished.}}，父进程直接落到第 25 行执行 \code{exit(14)}！输出为（设 4 组回收按 10--13 顺序，实际顺序可能任意排列）：
@@ -946,6 +946,6 @@ INThandler finished.
 （补充：若触发竞态条件，父进程的 \code{SIGINT} 在子进程执行第 14 行之前送达，则不输出 \code{CPPID=xxx}，仅输出 1 行 \code{signal type is SIGINT!} 与 2 行 \code{INThandler finished.}。）
 
 \begin{copytip}
-最大暗坑：\textbf{父、子进程都会执行第 20 行}，故一定会输出\textbf{两遍} \code{INThandler finished.}！子进程继承 \code{INThandler} 与 \code{buf}，捕获 \code{SIGINT} 后经 \code{siglongjmp(buf,1)} 让 \code{sigsetjmp} 返回 1 跳过 \code{if} 块。头文件比 8.10 多一个 \code{<setjmp.h>}。
+核心易错点：\textbf{父、子进程都会执行第 20 行}，故一定会输出\textbf{两遍} \code{INThandler finished.}！子进程继承 \code{INThandler} 与 \code{buf}，捕获 \code{SIGINT} 后经 \code{siglongjmp(buf,1)} 让 \code{sigsetjmp} 返回 1 跳过 \code{if} 块。头文件比 8.10 多一个 \code{<setjmp.h>}。
 \end{copytip}
 \end{solution}

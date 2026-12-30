@@ -3,7 +3,7 @@
 \begin{chapterlead}[本章导读与问题链]
 第 3 章我们认识了单条机器指令如何搬运数据、做算术运算和修改标志位，但真实程序不是一串平铺直叙的指令，而是由\textbf{函数调用}、\textbf{分支循环}、\textbf{数组结构体}编织而成的精密工程。本章是整门 ICS 课程\textbf{分值最重、综合度最高的五星必考章节} \stars{5}，全章紧扣四把钥匙展开：
 \begin{enumerate}
-  \item \textbf{过程调用与栈帧（\stars{5}）}：CPU 只有一套通用寄存器，函数 $P$ 调用函数 $Q$ 时，如何传参、如何不踩烂彼此的寄存器、返回后如何精确接续执行？为什么 \code{swap(a, b)} 换不了值而 \code{swap(\&a, \&b)} 可以？x86-64 又是如何靠寄存器传参把速度拉满的？\hfill \tbref{P.122--142}
+  \item \textbf{过程调用与栈帧（\stars{5}）}：CPU 只有一套通用寄存器，函数 $P$ 调用函数 $Q$ 时，如何传递参数、如何保护调用者与被调用者的寄存器现场、返回后又如何准确恢复执行？为什么 \code{swap(a, b)} 无法交换实参而 \code{swap(\&a, \&b)} 可以？x86-64 又是如何通过寄存器传参降低栈访存开销的？\hfill \tbref{P.122--142}
   \item \textbf{流程控制逆向（\stars{4}）}：\code{if-else}、\code{while}、\code{for} 在底层如何退化为“比较 + 条件跳转”？为什么 \code{switch} 能在 $O(1)$ 时间内一步跳进目标分支，而不必挨个做 \code{if} 判断？\hfill \tbref{P.143--150}
   \item \textbf{复杂数据类型与内存对齐（\stars{5}）}：三维数组 \code{a[L][M][N]} 如何展平成一维地址？为什么调换结构体里两个成员的声明顺序，就能凭空省下三分之一的内存？\textbf{IA-32+Linux}、\textbf{Windows} 与 \textbf{x86-64+Linux} 的对齐规则有何致命区别？\hfill \tbref{P.150--163}
   \item \textbf{越界访问与缓冲区溢出（\stars{4}）}：仅仅向一个 8 字节的字符数组多输入 19 个字符，凭什么能让 CPU 乖乖跳去执行黑客指定的函数？现代系统又靠哪“三板斧”（ASLR、栈金丝雀、NX）堵死这条漏洞链？\hfill \tbref{P.163--170}
@@ -77,95 +77,9 @@
 \subsubsection*{3. 用户栈与栈帧（Stack Frame）全景图}
 在 Linux 进程虚拟地址空间中，\term{用户栈}{user stack}位于高地址端（IA-32 下从 \hex{0xC0000000} 附近开始），并且\textbf{从高地址向低地址生长}：每执行一次 \instr{pushl}，\reg{\%esp} 先减 4 再写入；每执行一次 \instr{popl}，先读出数据再将 \reg{\%esp} 加 4。每个正在执行的函数都在栈上占据一段专属区域，称为该过程的\term{栈帧}{stack frame}（图~\ref{fig:ch04-ia32-stackframe}）。
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[node distance=0pt]
-  % ===== 左侧：栈帧详细结构 =====
-  \node[font=\sffamily\bfseries\small, color=icsNavy] at (2.2, 0.75) {IA-32 用户栈帧布局（高地址 $\to$ 低地址生长）};
+\icsfig[0.92\textwidth]{figures/sl_ch4_stack_ia32.png}{IA-32 过程调用过程中栈与栈帧的动态演变：（a）调用过程 $Q$ 前，实参自右向左入栈且 \instr{call} 压入返回地址；（b）过程 $Q$ 执行中，\reg{\%ebp} 与 \reg{\%esp} 界定当前栈帧；（c）退帧并执行 \instr{ret} 返回过程 $P$ 前。}{引自 2026 理论课课件第 4 章，对照教材图 4.1 \tbref{P.123}}{fig:ch04-ia32-stackframe}
 
-  % 高地址方向箭头
-  \draw[icsarrow, line width=1.1pt] (-3.2, -0.3) -- (-3.2, -9.2)
-    node[midway, left, align=center, font=\sffamily\footnotesize\bfseries, color=icsNavyMid] {栈增长\\方向\\[-2pt]（地址\\减小）};
-  \node[font=\sffamily\scriptsize\bfseries, color=icsCrimson] at (-3.2, 0.05) {高地址};
-  \node[font=\sffamily\scriptsize\bfseries, color=icsTeal] at (-3.2, -9.55) {低地址};
-
-  % 栈帧单元格（统一宽度 4.4cm）
-  \tikzset{sfcell/.style={memcell, minimum width=4.5cm, minimum height=0.72cm}}
-  \node[sfcell, fill=icsSlate!10] (p_loc) at (2.2, -0.3) {过程 $P$ 的局部变量与保存区};
-  \node[sfcell, fill=icsNavyLight, below=of p_loc] (argn) {入口参数 $n$（最右侧实参）};
-  \node[sfcell, fill=icsNavyLight, below=of argn, minimum height=0.52cm] (argdots) {$\vdots$};
-  \node[sfcell, fill=icsNavyLight, below=of argdots] (arg2) {入口参数 2};
-  \node[sfcell, fill=icsNavyLight, below=of arg2] (arg1) {入口参数 1（最左侧实参）};
-  \node[sfcell, fill=icsCrimsonLight, below=of arg1] (ret) {\textbf{返回地址}（$P$ 中 \instr{call} 的下条地址）};
-
-  % 栈帧分界粗虚线
-  \draw[very thick, dashed, color=icsCrimson] (-0.25, -3.76) -- (4.75, -3.76);
-
-  \node[sfcell, fill=icsTealLight, below=of ret] (oldebp) {\textbf{调用者 $P$ 的旧 \reg{\%ebp}}};
-  \node[sfcell, fill=icsAmberLight, below=of oldebp] (saved) {被调用者保存寄存器（\reg{\%ebx}/\reg{\%esi}/\reg{\%edi}）};
-  \node[sfcell, fill=white, below=of saved, minimum height=1.15cm] (qloc) {过程 $Q$ 的非静态局部变量\\与临时对齐填充区};
-  \node[sfcell, fill=icsBlueLight, below=of qloc, minimum height=1.15cm] (qargs) {$Q$ 为其子过程准备的\\参数构造区（\code{0(\%esp)}, \code{4(\%esp)}\dots）};
-
-  % 左侧相对 %ebp / %esp 的偏移标签
-  \node[left=5pt of arg2, font=\ttfamily\scriptsize, color=icsNavy] {\code{+12(\%ebp)}};
-  \node[left=5pt of arg1, font=\ttfamily\scriptsize, color=icsNavy] {\code{+8(\%ebp)}};
-  \node[left=5pt of ret, font=\ttfamily\scriptsize\bfseries, color=icsCrimson] {\code{+4(\%ebp)}};
-  \node[left=5pt of oldebp, font=\ttfamily\scriptsize\bfseries, color=icsTeal] {\code{0(\%ebp)}};
-  \node[left=5pt of saved, font=\ttfamily\scriptsize, color=icsAmber] {\code{-4(\%ebp)}\dots};
-
-  % %ebp 和 %esp 指针箭头（从右侧接入）
-  \draw[icstealarrow, line width=1.1pt] (5.55, -4.12) -- (oldebp.east);
-  \node[right, font=\sffamily\footnotesize\bfseries, color=icsTeal] at (5.55, -4.12) {\reg{\%ebp}（$Q$ 帧底）};
-
-  \draw[icsarrow, line width=1.1pt] (5.55, -7.52) -- (qargs.south east);
-  \node[right, font=\sffamily\footnotesize\bfseries, color=icsNavy] at (5.55, -7.52) {\reg{\%esp}（$Q$ 栈顶）};
-
-  % 最右侧大括号区分 P 栈帧与 Q 栈帧
-  \draw[icsbrace, color=icsNavyMid] (4.65, 0.02) -- (4.65, -3.70)
-    node[midway, right=7pt, align=left, font=\sffamily\footnotesize\bfseries, color=icsNavyMid] {调用者 $P$\\的栈帧};
-  \draw[icsbrace, color=icsTeal] (4.65, -3.82) -- (4.65, -7.50)
-    node[midway, right=7pt, align=left, font=\sffamily\footnotesize\bfseries, color=icsTeal] {当前被调用者\\$Q$ 的栈帧};
-
-  % ===== 右侧：四步关键指令指针变化 =====
-  \begin{scope}[xshift=8.5cm, yshift=-0.1cm]
-    \node[font=\sffamily\bfseries\small, color=icsNavy] at (3.2, 0.85) {核心四条指令对指针与栈的精确作用};
-
-    \node[icsnode, text width=6.1cm, align=left, anchor=north west] (s1) at (0, 0.3) {%
-      \textbf{① \instr{call Q}（进入 $Q$ 前，由 $P$ 执行）}\\
-      \footnotesize \code{R[esp] $\leftarrow$ R[esp] - 4};\quad \code{M[R[esp]] $\leftarrow$ 返回地址}\\
-      \footnotesize \code{R[eip] $\leftarrow$ Q 的入口地址}（此时 \reg{\%esp} 指向返回地址）
-    };
-
-    \node[icstealnode, text width=6.1cm, align=left, anchor=north west] (s2) at (0, -1.75) {%
-      \textbf{② 准备阶段：\instr{pushl \%ebp}; \instr{movl \%esp, \%ebp}; \instr{subl \$N, \%esp}}\\
-      \footnotesize \code{pushl \%ebp}：\reg{\%esp} 减 4，压入旧 \reg{\%ebp}（$P$ 帧底）\\
-      \footnotesize \code{movl \%esp, \%ebp}：新 \reg{\%ebp} 锁定 $Q$ 帧底\\
-      \footnotesize \code{subl \$N, \%esp}：一次性开辟 $Q$ 的局部变量与参数区
-    };
-
-    \node[icsambernode, text width=6.1cm, align=left, anchor=north west] (s3) at (0, -4.3) {%
-      \textbf{③ 结束退帧：\instr{leave}（等价两条指令）}\\
-      \footnotesize 等价于 \instr{movl \%ebp, \%esp}（瞬间回收 $Q$ 栈帧）\\
-      \footnotesize 紧接着 \instr{popl \%ebp}（弹出旧 \reg{\%ebp}，\reg{\%esp} 指回返回地址）
-    };
-
-    \node[icsrednode, text width=6.1cm, align=left, anchor=north west] (s4) at (0, -6.3) {%
-      \textbf{④ 返回控制：\instr{ret}（回到 $P$）}\\
-      \footnotesize \code{R[eip] $\leftarrow$ M[R[esp]]};\quad \code{R[esp] $\leftarrow$ R[esp] + 4}\\
-      \footnotesize CPU 从返回地址处继续执行 $P$ 的后续代码
-    };
-
-    \draw[icsarrow] (s1.south) -- (s2.north);
-    \draw[icstealarrow] (s2.south) -- (s3.north);
-    \draw[icsarrow, color=icsAmber] (s3.south) -- (s4.north);
-  \end{scope}
-\end{tikzpicture}%
-}
-\caption{IA-32 过程调用栈帧全景结构及 \instr{call}/\instr{pushl}/\instr{leave}/\instr{ret} 四步指针变换图。}\label{fig:ch04-ia32-stackframe}
-\end{figure}
-
-请死死记住图~\ref{fig:ch04-ia32-stackframe} 中最核心的三个“铁打不动的坐标”：
+请务必熟记图~\ref{fig:ch04-ia32-stackframe} 中最核心的三个基准偏移坐标：
 \begin{enumerate}
   \item \textbf{\code{0(\%ebp)} 存的是调用者的旧 \reg{\%ebp}}；
   \item \textbf{\code{+4(\%ebp)} 存的是返回地址}；
@@ -241,7 +155,7 @@ add:
 \end{tabularx}
 \end{table}
 
-\begin{pitfall}[非静态局部变量的两个致命考题坑]
+\begin{pitfall}[非静态局部变量的常见认知误区]
 \begin{enumerate}
   \item \textbf{未初始化局部变量的“幽灵乱码”与作用域遮蔽}：若全局有 \code{int x = 100;}，而 \code{main()} 内部又写了未赋初值的 \code{int x; printf("\%d", x);}，打印的不是 100 也不是 0，而是一个随机垃圾值！因为局部变量 \code{x} 遮蔽了全局变量 \code{x}，且它分配在栈帧中，栈内存不会被自动清零，读出的是上次残留在栈单元里的旧比特。若改为 \code{static int x;}，它移入 \code{.bss} 静态区并自动清零，才会稳定输出 0。
   \item \textbf{局部变量地址大小不可预测}：C 标准\textbf{没有规定}编译器必须按声明顺序在栈中排布非静态局部变量（例如 VC、MinGW、GCC 的排布顺序各不相同），而且简单变量可能干脆被优化进通用寄存器、压根没有内存地址！因此，C 标准明确规定：\textbf{对两个不同变量的指针做除 \code{==} 和 \code{!=} 之外的关系比较（如 \code{\&var1 < \&var2}）属于未定义行为（Undefined Behavior）}，毫无意义。不过，\textbf{复杂数据类型}（数组、结构体、联合体）通常一定会分配在存储器中。
@@ -309,56 +223,9 @@ IA-32 的最大瓶颈在于只有 8 个通用寄存器，被迫频繁读写内�
   \item \textbf{栈帧极简化}：64 位地址占 8 字节，\instr{callq} 使 \code{R[rsp] $\leftarrow$ R[rsp] - 8}，\instr{ret} 使 \code{R[rsp] $\leftarrow$ R[rsp] + 8}。大多数叶子过程甚至无需建立 \reg{\%rbp} 栈帧（\reg{\%rbp} 可释放为普通被调用者保存寄存器），所有局部数据直接相对 \reg{\%rsp} 偏移访问！
 \end{enumerate}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[node distance=0pt]
-  % ===== 左栏：IA-32 =====
-  \node[font=\sffamily\bfseries\normalsize, color=icsNavy] at (2.4, 0.7) {IA-32（i386 System V ABI）};
-  \draw[icsNavy!40, thick, rounded corners=4pt, fill=icsNavyLight!25] (-0.5, 0.35) rectangle (5.3, -6.5);
+\icsfig[0.56\textwidth]{figures/csapp_fig3_25_stack64.png}{x86-64（System V AMD64 ABI）运行时栈帧通用结构：前 6 个整型/指针参数优先通过寄存器传递，仅第 7 个及以上实参经调用者栈帧参数构造区压栈传递。}{引自 CSAPP Fig. 3.25，对照教材 4.1.6 节 \tbref{P.136--141}}{fig:ch04-ia32-vs-x64}
 
-  \node[icsnode, minimum width=4.8cm, font=\sffamily\footnotesize] (ia_reg) at (2.4, -0.35) {全部参数均通过\textbf{内存栈}传递\\[-1pt]（无寄存器传参，开销大）};
-
-  \tikzset{cmpcell/.style={memcell, minimum width=4.2cm, minimum height=0.62cm, font=\sffamily\footnotesize}}
-  \node[cmpcell, fill=icsNavyLight] (ia_p3) at (2.4, -1.45) {参数 3 \quad \code{+16(\%ebp)}};
-  \node[cmpcell, fill=icsNavyLight, below=of ia_p3] (ia_p2) {参数 2 \quad \code{+12(\%ebp)}};
-  \node[cmpcell, fill=icsNavyLight, below=of ia_p2] (ia_p1) {参数 1 \quad \code{+8(\%ebp)}};
-  \node[cmpcell, fill=icsCrimsonLight, below=of ia_p1] (ia_ret) {32 位返回地址（4\,B）\code{+4(\%ebp)}};
-  \node[cmpcell, fill=icsTealLight, below=of ia_ret] (ia_ebp) {旧 \reg{\%ebp}（4\,B）\code{0(\%ebp)}};
-  \node[cmpcell, fill=white, below=of ia_ebp, minimum height=0.9cm] (ia_loc) {被调用者保存区与局部变量\\（常用 \reg{\%ebp} 负偏移定位）};
-
-  \node[font=\sffamily\scriptsize, color=icsSlate, align=center] at (2.4, -6.05) {返回整型：\reg{\%eax}\quad 返回浮点：\reg{ST(0)}\\每项参数占 4\,B，栈指针 4\,B 步进};
-
-  % ===== 中间对比箭头 =====
-  \draw[icstealarrow, line width=1.6pt] (5.55, -3.1) -- (6.95, -3.1)
-    node[midway, above=3pt, font=\sffamily\footnotesize\bfseries, color=icsTeal] {演进至 64 位};
-
-  % ===== 右栏：x86-64 =====
-  \node[font=\sffamily\bfseries\normalsize, color=icsTeal] at (11.2, 0.7) {x86-64（AMD64 System V ABI）};
-  \draw[icsTeal!45, thick, rounded corners=4pt, fill=icsTealLight!30] (7.2, 0.35) rectangle (15.2, -6.5);
-
-  % 寄存器组
-  \node[icstealnode, minimum width=7.2cm, font=\sffamily\footnotesize, align=left] (x64_ireg) at (11.2, -0.48) {%
-    \textbf{前 6 个整型/指针参数}：\reg{\%rdi} $\to$ \reg{\%rsi} $\to$ \reg{\%rdx} $\to$ \reg{\%rcx} $\to$ \reg{\%r8} $\to$ \reg{\%r9}\\
-    \textbf{前 8 个浮点参数}：\reg{\%xmm0} $\sim$ \reg{\%xmm7}（独立编号）
-  };
-
-  % x64 栈结构
-  \node[cmpcell, minimum width=5.6cm, fill=icsNavyLight] (x64_p8) at (11.2, -1.75) {参数 8（8\,B 对齐）\quad \code{+16(\%rsp)}};
-  \node[cmpcell, minimum width=5.6cm, fill=icsNavyLight, below=of x64_p8] (x64_p7) {参数 7（8\,B 对齐）\quad \code{+8(\%rsp)}};
-  \node[cmpcell, minimum width=5.6cm, fill=icsCrimsonLight, below=of x64_p7] (x64_ret) {64 位返回地址（8\,B）\quad \code{0(\%rsp)}（刚进函数时）};
-  \node[cmpcell, minimum width=5.6cm, fill=white, below=of x64_ret, minimum height=1.2cm] (x64_loc) {局部数组 / 被调用者保存寄存器\\（常省去 \reg{\%rbp}，直接以 \reg{\%rsp} 正偏移定位；\\叶子过程参数 $\le 6$ 时往往完全不动栈！）};
-
-  \draw[icstealarrow] (7.55, -3.0) -- (x64_ret.west);
-  \node[left, font=\ttfamily\scriptsize\bfseries, color=icsTeal] at (7.55, -3.0) {};
-
-  \node[font=\sffamily\scriptsize, color=icsSlate, align=center] at (11.2, -6.05) {返回整型：\reg{\%rax}\quad 返回浮点：\reg{\%xmm0}\\超出寄存器上限的参数才入栈，每项按 8\,B 对齐};
-\end{tikzpicture}%
-}
-\caption{IA-32 与 x86-64 过程调用参数传递机制及栈帧结构对比图。}\label{fig:ch04-ia32-vs-x64}
-\end{figure}
-
-\begin{intuition}[如何 3 秒背牢 x86-64 的 6 个传参寄存器顺序？]
+\begin{intuition}[x86-64 前 6 个整型参数寄存器的记忆方法]
 念一句顺口溜：\textbf{“Di-Si-D-C-8-9”（底细电池八九）} $\longrightarrow$ \reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}、\reg{\%rcx}、\reg{\%r8}、\reg{\%r9}！尤其注意 \reg{\%rdx} 排在第 3、\reg{\%rcx} 排在第 4（不是按字母表 C 在 D 前，别背反！）。
 \end{intuition}
 
@@ -392,7 +259,7 @@ CPU 硬件里并没有 \code{if}、\code{switch}、\code{while} 或 \code{for} �
 .L_done:
 \end{asmcode}
 
-\begin{pitfall}[逆向 \code{if-else} 时两大高频翻车点]
+\begin{pitfall}[逆向 \code{if-else} 时两类常见错误]
 \begin{enumerate}
   \item \textbf{AT\&T 语法 \instr{cmp} 的减法方向是反的！} \code{cmpl S2, S1} 实际计算的是 \textbf{\code{S1 - S2}}（右边减左边！），后面的 \code{jg}/\code{jl}/\code{ja}/\code{jb} 判定的是 \code{S1 > S2}、\code{S1 < S2} 等关系。千万不要从左往右直觉读反！
   \item \textbf{指针比较用无符号跳转，逻辑 \code{\&\&}/\code{||} 会拆成多条跳转}：内存地址是无符号数，因此 \code{if (p1 > p2)} 编译出的是无符号跳转 \instr{jbe}（而不是有符号 \instr{jle}，见课件第 49 页）。而 \code{if (A \&\& B)} 具有\textbf{短路求值}语义，编译器必须先判断 \code{A}，为假直接跳出，绝不继续求值 \code{B}，故会生成两条条件跳转指令。
@@ -408,64 +275,7 @@ CPU 硬件里并没有 \code{if}、\code{switch}、\code{while} 或 \code{for} �
   \item \textbf{空洞补 \code{default}、共享标号与穿透（fall-through）}：区间内未出现的 \code{case} 值，其表项填 \code{default} 标号；多个 \code{case} 合并同一段代码时，对应表项填相同标号；若某个 \code{case} 末尾故意漏写 \code{break}，则汇编中不出现 \code{jmp .L\_done}，直接顺流落入下一标号！
 \end{enumerate}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[node distance=0pt]
-  % 左侧：分发代码
-  \node[font=\sffamily\bfseries\small, color=icsNavy] at (2.4, 0.7) {① 归一化、越界检查与间接查表};
-  \node[icsnode, text width=4.9cm, align=left, font=\ttfamily\scriptsize] (code) at (2.4, -1.6) {%
-    movl  8(\%ebp), \%eax\quad \# \%eax = a\\
-    subl  \$10, \%eax\qquad\quad \# i = a - 10\\
-    cmpl  \$7, \%eax\qquad\quad\ \# 无符号比较 i 与 7\\
-    ja    .L5\qquad\qquad\quad\ \# a<10 或 a>17 $\to$ default\\
-    \textbf{jmp   *.L8(, \%eax, 4)}\ \# 跳至 M[.L8 + 4*i]
-  };
-
-  % 中间：.rodata 跳转表
-  \node[font=\sffamily\bfseries\small, color=icsTeal] at (8.3, 0.7) {② \code{.rodata} 只读跳转表（\code{.L8}）};
-  \tikzset{jtcell/.style={memcell, minimum width=2.5cm, minimum height=0.50cm, font=\ttfamily\scriptsize}}
-  \node[jtcell, fill=icsTealLight] (j0) at (8.3, 0.0) {.long  .L3};
-  \node[jtcell, fill=icsCrimsonLight, below=of j0] (j1) {.long  .L5};
-  \node[jtcell, fill=icsAmberLight, below=of j1] (j2) {.long  .L4};
-  \node[jtcell, fill=icsCrimsonLight, below=of j2] (j3) {.long  .L5};
-  \node[jtcell, fill=icsNavyLight, below=of j3] (j4) {.long  .L6};
-  \node[jtcell, fill=icsTealLight, below=of j4] (j5) {.long  .L2};
-  \node[jtcell, fill=icsCrimsonLight, below=of j5] (j6) {.long  .L5};
-  \node[jtcell, fill=icsAmberLight, below=of j6] (j7) {.long  .L4};
-
-  % 表左侧索引标注
-  \foreach \k/\a/\n in {0/10/j0, 1/11/j1, 2/12/j2, 3/13/j3, 4/14/j4, 5/15/j5, 6/16/j6, 7/17/j7} {
-    \node[left=4pt of \n, font=\sffamily\scriptsize, color=icsSlate] {$i=\k$ ($a=\a$)};
-  }
-
-  % 右侧：目标分支代码块
-  \node[font=\sffamily\bfseries\small, color=icsNavy] at (13.3, 0.7) {③ 各 \code{case} 分支代码};
-  \node[icstealnode, minimum width=3.2cm, font=\sffamily\scriptsize, align=left] (b2) at (13.3, -0.3) {\textbf{.L2} (\code{case 15}):\\ \code{c = b \& 0x0f;} (无 \code{break}!)};
-  \node[icstealnode, minimum width=3.2cm, font=\sffamily\scriptsize, align=left] (b3) at (13.3, -1.35) {\textbf{.L3} (\code{case 10}):\\ \code{result = c + 50; break;}};
-  \node[icsambernode, minimum width=3.2cm, font=\sffamily\scriptsize, align=left] (b4) at (13.3, -2.35) {\textbf{.L4} (\code{case 12, 17}):\\ \code{result = b + 50; break;}};
-  \node[icsnode, minimum width=3.2cm, font=\sffamily\scriptsize, align=left] (b6) at (13.3, -3.25) {\textbf{.L6} (\code{case 14}):\\ \code{result = b; break;}};
-  \node[icsrednode, minimum width=3.2cm, font=\sffamily\scriptsize, align=left] (b5) at (13.3, -4.2) {\textbf{.L5} (\code{default}):\\ \code{result = a;}};
-
-  % 穿透箭头 .L2 -> .L3
-  \draw[icstealarrow, thick] (b2.south) -- (b3.north) node[midway, right=2pt, font=\sffamily\tiny\bfseries, color=icsCrimson] {穿透};
-
-  % 连接箭头：分发 -> 跳转表
-  \draw[icsarrow, thick] (code.east) -- ++(0.45, 0) |- (j2.west);
-  \draw[icsdasharrow, color=icsCrimson] (code.south) -- ++(0, -1.7) -| (b5.south)
-    node[pos=0.25, below, font=\sffamily\scriptsize\bfseries, color=icsCrimson] {\instr{ja .L5}（$a<10$ 或 $a>17$ 直接跳 \code{default}）};
-
-  % 跳转表 -> 分支
-  \draw[icstealarrow] (j0.east) -- ++(0.35, 0) |- (b3.west);
-  \draw[icstealarrow, color=icsAmber] (j2.east) -- ++(0.55, 0) |- (b4.west);
-  \draw[icstealarrow, color=icsAmber] (j7.east) -- ++(0.55, 0) |- (b4.west);
-  \draw[icsarrow] (j4.east) -- ++(0.75, 0) |- (b6.west);
-  \draw[icstealarrow] (j5.east) -- ++(0.95, 0) |- (b2.west);
-  \draw[icsdasharrow, color=icsCrimson] (j6.east) -- ++(0.35, 0) |- (b5.west);
-\end{tikzpicture}%
-}
-\caption{\code{switch} 语句只读跳转表与间接跳转 \code{jmp *.L8(, \%eax, 4)} 执行原理示意图（以教材 \code{sw\_test} 为例，展示合并分支与穿透落入）。}\label{fig:ch04-switch-jt}
-\end{figure}
+\icsfig[0.92\textwidth]{figures/tb_fig4_18_switch.png}{\code{switch} 语句（左）与对应的 IA-32 汇编及 \code{.rodata} 只读跳转表 \code{.L8}（右）：通过归一化、无符号越界检查与间接跳转 \code{jmp *.L8(,\%eax,4)} 实现 $O(1)$ 多分支分发。}{引自教材图 4.18，\tbref{P.146}}{fig:ch04-switch-jt}
 
 % ----------------------------------------------------------------------------
 \subsection{循环语句：\code{do-while}、\code{while} 与 \code{for} \stars{4} \hfill \tbref{P.147--150}}
@@ -477,7 +287,7 @@ CPU 硬件里并没有 \code{if}、\code{switch}、\code{while} 或 \code{for} �
   \item \textbf{\code{for (init; cond; update) body}}：完全等价于先执行 \code{init}，再按 \code{while (cond) \{ body; update; \}} 翻译。
 \end{enumerate}
 
-\begin{derivation}[汇编逆向还原循环的四步套路（专治期中期末逆向填空题！）]
+\begin{derivation}[汇编逆向还原循环的四步分析法（适用于汇编逆向还原题）]
 拿到一段循环汇编，按以下四步抽丝剥茧，100\% 不迷路：
 \begin{enumerate}
   \item \textbf{找回跳标号定边界}：找到往上跳的条件跳转指令（如 \code{jne .L12}），标号 \code{.L12} 到该跳转之间就是循环体 + 更新语句；
@@ -595,76 +405,7 @@ C 语言的多维数组按\textbf{行优先（Row-Major）}顺序连续展开成
 \end{tabularx}
 \end{table}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}
-  \tikzset{
-    bytebox/.style={draw=icsNavy!75, semithick, minimum width=0.56cm, minimum height=0.64cm, font=\ttfamily\scriptsize, align=center, inner sep=0pt},
-    padbox/.style={bytebox, fill=icsSlate!18, pattern=north east lines, pattern color=icsSlate!45}
-  }
-
-  % ===== 上半部：成员排序对空间的影响（x86-64+Linux）=====
-  \node[anchor=west, font=\sffamily\bfseries\small, color=icsNavy] at (0, 2.35) {(a) 成员排序优化（x86-64+Linux）：按大小降序排布可从 24\,B 压缩至 16\,B！};
-
-  % Bad order: char c; int i; double d; short s; -> 24B
-  \node[anchor=west, font=\ttfamily\scriptsize, color=icsCrimson] at (0, 1.8) {未优化：\code{struct \{ char c; int i; double d; short s; \}} $\Rightarrow$ \textbf{24 字节}（浪费 9 字节填充）};
-  \foreach \x in {0,...,23} {
-    \node[font=\tiny\ttfamily, color=icsMuted] at (\x*0.56 + 0.28, 1.48) {\x};
-  }
-  \node[bytebox, fill=icsTealLight] at (0*0.56+0.28, 1.02) {c};
-  \foreach \x in {1,2,3} {\node[padbox] at (\x*0.56+0.28, 1.02) {};}
-  \node[bytebox, fill=icsNavyLight, minimum width=4*0.56cm] at (4*0.56+2*0.56, 1.02) {int i (4B)};
-  \node[bytebox, fill=icsAmberLight, minimum width=8*0.56cm] at (8*0.56+4*0.56, 1.02) {double d (8B)};
-  \node[bytebox, fill=icsBlueLight, minimum width=2*0.56cm] at (16*0.56+1*0.56, 1.02) {s};
-  \foreach \x in {18,...,23} {\node[padbox] at (\x*0.56+0.28, 1.02) {};}
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, color=icsCrimson] at (24*0.56+0.15, 1.02) {24\,B};
-
-  % Good order: double d; int i; short s; char c; -> 16B
-  \node[anchor=west, font=\ttfamily\scriptsize, color=icsTeal] at (0, 0.32) {重排后：\code{struct \{ double d; int i; short s; char c; \}} $\Rightarrow$ \textbf{16 字节}（仅浪费 1 字节填充）};
-  \node[bytebox, fill=icsAmberLight, minimum width=8*0.56cm] at (0*0.56+4*0.56, -0.25) {double d (8B)};
-  \node[bytebox, fill=icsNavyLight, minimum width=4*0.56cm] at (8*0.56+2*0.56, -0.25) {int i (4B)};
-  \node[bytebox, fill=icsBlueLight, minimum width=2*0.56cm] at (12*0.56+1*0.56, -0.25) {s};
-  \node[bytebox, fill=icsTealLight] at (14*0.56+0.28, -0.25) {c};
-  \node[padbox] at (15*0.56+0.28, -0.25) {};
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, color=icsTeal] at (16*0.56+0.15, -0.25) {16\,B（节省 33\%!）};
-
-  % 分隔线
-  \draw[dashed, color=icsBorder, thick] (0, -0.9) -- (14.8, -0.9);
-
-  % ===== 下半部：同一结构体在不同平台的对齐差异 =====
-  \node[anchor=west, font=\sffamily\bfseries\small, color=icsNavy] at (0, -1.35) {(b) 平台对齐差异：同一 \code{struct P \{ int i; double d; char c; \}} 在两大平台的截然不同布局};
-
-  % IA-32+Linux: i@0, d@4 (4B aligned!), c@12, pad 3 -> 16B
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, color=icsBlue] at (0, -1.85) {IA-32+Linux（\code{double} 按 4\,B 对齐）：\code{i@0, d@4, c@12} $\Rightarrow$ 总长 \textbf{16\,B}，按 4\,B 对齐};
-  \foreach \x in {0,...,15} {
-    \node[font=\tiny\ttfamily, color=icsMuted] at (\x*0.56 + 0.28, -2.18) {\x};
-  }
-  \node[bytebox, fill=icsNavyLight, minimum width=4*0.56cm] at (0*0.56+2*0.56, -2.62) {int i (4B)};
-  \node[bytebox, fill=icsAmberLight, minimum width=8*0.56cm] at (4*0.56+4*0.56, -2.62) {double d (8B，偏移 4!)};
-  \node[bytebox, fill=icsTealLight] at (12*0.56+0.28, -2.62) {c};
-  \foreach \x in {13,14,15} {\node[padbox] at (\x*0.56+0.28, -2.62) {};}
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, color=icsBlue] at (16*0.56+0.15, -2.62) {16\,B};
-
-  % x86-64+Linux / Win32: i@0, pad 4, d@8, c@16, pad 7 -> 24B
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, color=icsCrimson] at (0, -3.32) {x86-64+Linux / Windows（\code{double} 按 8\,B 对齐）：\code{i@0, d@8, c@16} $\Rightarrow$ 总长 \textbf{24\,B}，按 8\,B 对齐};
-  \foreach \x in {0,...,23} {
-    \node[font=\tiny\ttfamily, color=icsMuted] at (\x*0.56 + 0.28, -3.65) {\x};
-  }
-  \node[bytebox, fill=icsNavyLight, minimum width=4*0.56cm] at (0*0.56+2*0.56, -4.09) {int i (4B)};
-  \foreach \x in {4,5,6,7} {\node[padbox] at (\x*0.56+0.28, -4.09) {};}
-  \node[bytebox, fill=icsAmberLight, minimum width=8*0.56cm] at (8*0.56+4*0.56, -4.09) {double d (8B，偏移 8!)};
-  \node[bytebox, fill=icsTealLight] at (16*0.56+0.28, -4.09) {c};
-  \foreach \x in {17,...,23} {\node[padbox] at (\x*0.56+0.28, -4.09) {};}
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, color=icsCrimson] at (24*0.56+0.15, -4.09) {24\,B};
-
-  % 图例
-  \node[padbox, minimum width=0.45cm, minimum height=0.35cm] at (11.5, -1.85) {};
-  \node[anchor=west, font=\sffamily\scriptsize, color=icsSlate] at (11.82, -1.85) {阴影格 = 填充字节（Padding）};
-\end{tikzpicture}%
-}
-\caption{结构体内存对齐、成员排序优化及 IA-32+Linux 与 x86-64+Linux/Windows 对齐差异示意图。}\label{fig:ch04-struct-align}
-\end{figure}
+\icsfig[0.78\textwidth]{figures/sl_ch4_align.png}{数据的按边界对齐（上）与边界不对齐（下）内存布局对比：按边界对齐虽可能引入少量填充字节，但可确保多字节数据在最少访存周期内读出。}{引自 2026 理论课课件第 4 章，对照教材 4.3.4 节 \tbref{P.160--162}}{fig:ch04-struct-align}
 
 \subsubsection*{3. 手动控制对齐的三个编译器指令（课件拓展考点）}
 \begin{itemize}
@@ -692,7 +433,7 @@ C 语言的多维数组按\textbf{行优先（Row-Major）}顺序连续展开成
 
 为了追求极致的运行性能，C 语言把数组完全视作裸指针偏移，\textbf{不做任何编译期或运行期的数组边界检查}。只要下标越界，读写操作就会悄无声息地踩踏栈帧上紧邻的其他局部变量、甚至更致命的\textbf{旧 \reg{\%ebp} 与返回地址}！
 
-教材第 163 页和课件第 20--21 页给出了一个令人拍案叫绝的演示：
+教材第 163 页和课件第 20--21 页给出了一个极具启发性的实验案例：
 \begin{ccode}
 double fun(int i) {
     volatile double d[1] = {3.14};
@@ -741,52 +482,7 @@ double fun(int i) {
   \item \textbf{限制可执行代码区域（NX / DEP 非可执行栈）}：通过硬件页表中的不可执行位（NX / XD bit），将栈区和堆区标记为“仅可读写、\textbf{不可执行}”。即便攻击者成功把恶意机器码（shellcode）注入栈缓冲区并劫持了 \reg{\%eip}，CPU 一旦试图从栈里取指就会立刻触发硬件异常而终止。
 \end{enumerate}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[node distance=0pt]
-  \tikzset{ovcell/.style={memcell, minimum width=4.6cm, minimum height=0.68cm, font=\sffamily\footnotesize}}
-
-  % ===== 左图：无保护栈溢出攻击 =====
-  \node[font=\sffamily\bfseries\small, color=icsCrimson] at (2.4, 0.7) {无防御：溢出精准覆写返回地址};
-  \node[ovcell, fill=icsSlate!10] (l_p) at (2.4, 0.0) {调用者栈帧（含入口参数）};
-  \node[ovcell, fill=icsCrimsonLight, below=of l_p] (l_ret) {\textbf{返回地址} $\to$ 遭覆写为 \hex{0x08048411}};
-  \node[ovcell, fill=icsCrimsonLight!60, below=of l_ret] (l_ebp) {旧 \reg{\%ebp} $\to$ 遭覆写为 \code{"XXXX"}};
-  \node[ovcell, fill=icsAmberLight, below=of l_ebp, minimum height=1.25cm] (l_buf) {\code{char buffer[16]}\\（写满 \code{"0123456789ABCDEF"}）};
-
-  % 向上溢出箭头
-  \draw[-{Stealth[length=2.8mm,width=2.2mm]}, ultra thick, color=icsCrimson]
-    (-0.55, -2.95) -- (-0.55, -0.55)
-    node[midway, left=3pt, align=center, font=\sffamily\scriptsize\bfseries, color=icsCrimson] {向高地址\\持续越界\\覆写！};
-
-  % ret 劫持结果
-  \node[icsrednode, minimum width=4.6cm, font=\sffamily\scriptsize, below=0.45cm of l_buf] (l_res)
-    {\instr{ret} 弹出伪造返址 $\Rightarrow$ CPU 跳入 \code{hacker()}！};
-  \draw[icsarrow, color=icsCrimson] (l_ret.east) -- ++(0.65, 0) |- (l_res.east);
-
-  % ===== 右图：栈金丝雀（Stack Canary）防御 =====
-  \begin{scope}[xshift=8.4cm]
-    \node[font=\sffamily\bfseries\small, color=icsTeal] at (2.4, 0.7) {开启 Stack Canary：返回前即时拦截};
-    \node[ovcell, fill=icsSlate!10] (r_p) at (2.4, 0.0) {调用者栈帧（含入口参数）};
-    \node[ovcell, fill=icsNavyLight, below=of r_p] (r_ret) {\textbf{返回地址}（待保护目标）};
-    \node[ovcell, fill=icsNavyLight!50, below=of r_ret] (r_ebp) {旧 \reg{\%ebp}};
-    \node[ovcell, fill=icsTealLight, draw=icsTeal, very thick, below=of r_ebp] (r_can) {\textbf{金丝雀值 Canary}（来自 \code{\%gs:0x14} / \code{\%fs:0x28}）};
-    \node[ovcell, fill=icsAmberLight, below=of r_can, minimum height=0.95cm] (r_buf) {\code{char buffer[16]}（越界写入起点）};
-
-    % 向上溢出撞击金丝雀
-    \draw[-{Stealth[length=2.6mm,width=2mm]}, ultra thick, color=icsAmber]
-      (-0.55, -3.2) -- (-0.55, -1.95)
-      node[midway, left=3pt, align=center, font=\sffamily\scriptsize\bfseries, color=icsAmber] {溢出必先\\踩碎哨兵};
-
-    % 返回前校验
-    \node[icstealnode, minimum width=5.0cm, font=\sffamily\scriptsize, below=0.4cm of r_buf] (r_res)
-      {\instr{ret} 前比对：\code{xorl \%gs:0x14, \%eax; jne \_\_stack\_chk\_fail}\\检测到被篡改 $\Rightarrow$ 立刻异常中止，攻击失败！};
-    \draw[icstealarrow] (r_can.east) -- ++(0.55, 0) |- (r_res.east);
-  \end{scope}
-\end{tikzpicture}%
-}
-\caption{缓冲区溢出覆写返回地址（左）与栈金丝雀 Stack Canary 检测拦截机制（右）对比图。}\label{fig:ch04-overflow-canary}
-\end{figure}
+\icsfig[0.58\textwidth]{figures/tb_fig4_27_overflow.png}{缓冲区溢出攻击栈帧示意图：未检查边界的 \code{strcpy} 向局部数组 \code{buffer[16]} 写入超长数据，顺次覆盖旧 \reg{\%ebp} 与返回地址，劫持 \instr{ret} 控制流。}{引自教材图 4.27，\tbref{P.166}}{fig:ch04-overflow-canary}
 
 \begin{intuition}[为什么偏偏叫“金丝雀”？]
 早年矿工下井前都会提一笼金丝雀——这种小鸟对瓦斯毒气极其敏感，只要金丝雀先倒下，矿工就知道前面有危险、立刻撤离。栈里的随机守卫值放在缓冲区与返回地址的必经之路上：黑客要想从低地址的缓冲区一路向上覆写到高地址的返回地址，就\textbf{绝对绕不开先踩死这只“金丝雀”}！函数在执行 \instr{ret} 前回头看一眼金丝雀是否还活着，一旦不对劲当场拉响警报中止程序。
@@ -804,7 +500,7 @@ double fun(int i) {
 \small
 \begin{tabularx}{\textwidth}{@{}lclX@{}}
 \toprule
-\textbf{考试常见题型} & \textbf{星级} & \textbf{原教材定位} & \textbf{秒杀核查清单} \\
+\textbf{考试常见题型} & \textbf{星级} & \textbf{原教材定位} & \textbf{快速核查清单} \\
 \midrule
 IA-32 栈帧绘制与地址追踪 & \stars{5} & \tbref{P.122--132} & 高地址在上、低地址在下；\code{0(\%ebp)} 旧帧底、\code{+4(\%ebp)} 返址、\code{+8/+12} 实参；\instr{call} 减 4、\instr{leave} 复原。 \\
 x86-64 寄存器传参 / IA-32 转 x64 & \stars{5} & \tbref{P.136--142} & 整型前 6 个：\reg{\%rdi}, \reg{\%rsi}, \reg{\%rdx}, \reg{\%rcx}, \reg{\%r8}, \reg{\%r9}；浮点前 8 个：\reg{\%xmm0}--\reg{\%xmm7}；指针变 8\,B，结构体偏移会变！ \\

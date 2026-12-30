@@ -7,8 +7,8 @@
 \begin{enumerate}
   \item \textbf{为什么在 32 位 C 程序里，\code{-1 < 0U} 竟然是假（0），而 \code{50000 * 50000} 会算出一个负数？}（整数的补码表示与 C 语言隐式类型转换陷阱）
   \item \textbf{同一串 32 位比特 \hex{0x8080108B}，当无符号数看是 21 亿，当有符号数看是 $-21$ 亿，当浮点数看却是 $-1.18\times 10^{-38}$？}（机器数无类型，解释权全在指令）
-  \item \textbf{为什么 1991 年海湾战争爱国者导弹漏拦飞毛腿导弹、1996 年阿丽亚娜 5 号火箭升空 37 秒自爆？}（IEEE 754 浮点数精度、舍入与类型转换溢出）
-  \item \textbf{为什么某同学写了个 \code{union} 探测字节序，却把自己的 Intel x86 电脑测成了“大端机”？}（大/小端存储与 \code{char} 符号扩展暗坑）
+  \item \textbf{为什么 1991 年海湾战争爱国者导弹漏拦飞毛腿导弹、1996 年阿丽亚娜 5 号火箭升空 37 秒失控解体？}（IEEE 754 浮点数精度、舍入与类型转换溢出）
+  \item \textbf{为什么某同学写了个 \code{union} 探测字节序，却把自己的 Intel x86 电脑测成了“大端机”？}（大/小端存储与 \code{char} 符号扩展陷阱）
 \end{enumerate}
 
 \medskip
@@ -110,346 +110,83 @@
 
 \subsubsection*{2. 补码（Two's Complement）——用“模运算”干掉减法器}
 
-\begin{intuition}[大白话秒懂补码：12 点钟表为什么不需要“倒着拨”？]
+\begin{intuition}[直观理解补码：12 点钟表与模运算模型]
 假设你的老式挂钟坏了，指针\textbf{只能顺时针拨}。现在时针指着 10 点，你想把它调到 6 点（做减法 $10 - 4 = 6$），怎么办？顺时针往前拨 8 格就行：$10 + 8 = 18$，转满一圈 12 格自动归零，剩下恰好是 6 点！数学上写成 $10 - 4 \equiv 10 + (12 - 4) = 10 + 8 \pmod{12}$。
 
-计算机里 $n$ 位的运算器就是一个\textbf{只有 $n$ 档的二进制算盘}——满 $2^n$ 就自动把最高位进位扔掉（模 $2^n$ 系统）。所以硬件工程师拍案叫绝：只要我们把负数 $-X$ 编码成它的“顺时针等价步数” $2^n - X$，那么\textbf{减去一个数，就彻底等价于加上这个负数的补码}！硬件里连减法器都省了，一个加法器通吃加减法！
+计算机里 $n$ 位的运算器本质上是一个模 $2^n$ 系统——结果超过 $2^n$ 时最高位进位自然丢弃。硬件设计者利用这一性质，将负数 $-X$ 编码为其顺时针等价步数 $2^n - X$，从而使\textbf{减法完全等价于加上负数的补码}，只需一套加法器电路即可同时完成加、减运算。
 \end{intuition}
 
-\begin{figure}[htbp]
-  \centering
-  \begin{tikzpicture}[scale=1.02]
-    % Outer ring guide
-    \draw[thick, icsNavy!35] (0,0) circle (2.55cm);
-    \draw[thick, icsNavy!20, fill=icsNavyLight!45] (0,0) circle (1.92cm);
-    \draw[thick, icsNavy!25, fill=white] (0,0) circle (1.28cm);
-
-    % Semicircle shading hints
-    \draw[line width=2.2pt, icsBlue!65] (90:2.55cm) arc (90:-67.5:2.55cm);
-    \draw[line width=2.2pt, icsTeal!80] (-90:2.55cm) arc (-90:-247.5:2.55cm);
-
-    % 16 positions clockwise starting at 12 o'clock (90 deg)
-    \foreach \i/\bits/\sval/\uval in {
-      0/0000/0/0,
-      1/0001/+1/1,
-      2/0010/+2/2,
-      3/0011/+3/3,
-      4/0100/+4/4,
-      5/0101/+5/5,
-      6/0110/+6/6,
-      7/0111/+7/7,
-      8/1000/-8/8,
-      9/1001/-7/9,
-      10/1010/-6/10,
-      11/1011/-5/11,
-      12/1100/-4/12,
-      13/1101/-3/13,
-      14/1110/-2/14,
-      15/1111/-1/15
-    }{
-      \pgfmathsetmacro{\ang}{90 - \i * 22.5}
-      \draw[icsNavy!50, semithick] (\ang:2.45cm) -- (\ang:2.65cm);
-      \ifnum\i<8
-        \node[font=\ttfamily\scriptsize\bfseries, color=icsNavy] at (\ang:3.08cm) {\bits};
-        \node[font=\sffamily\footnotesize\bfseries, color=icsBlue] at (\ang:1.60cm) {\sval};
-      \else
-        \node[font=\ttfamily\scriptsize\bfseries, color=icsTeal] at (\ang:3.08cm) {\bits};
-        \node[font=\sffamily\footnotesize\bfseries, color=icsTeal] at (\ang:1.60cm) {\sval};
-      \fi
-    }
-
-    % Overflow cliff between +7 (ang = -67.5) and -8 (ang = -90), mid = -78.75
-    \draw[line width=2.4pt, icsCrimson, dashed] (-78.75:1.15cm) -- (-78.75:3.55cm);
-    \node[icsrednode, font=\sffamily\scriptsize, align=left, anchor=west] at (1.55,-3.35)
-      {\textbf{带符号溢出断崖（OF=1）}\\
-       正溢：$+7 + 1 \to -8$（顺时针跨界）\\
-       负溢：$-8 - 1 \to +7$（逆时针跨界）};
-    \draw[-{Stealth[length=2mm]}, thick, icsCrimson] (1.55,-3.15) to[bend left=18] (-78.75:2.85cm);
-
-    % Unsigned wrap boundary between 1111 (ang=112.5) and 0000 (ang=90), mid = 101.25
-    \draw[line width=2.0pt, icsAmber, dashed] (101.25:1.15cm) -- (101.25:3.55cm);
-    \node[icsambernode, font=\sffamily\scriptsize, align=left, anchor=east] at (-1.55,3.25)
-      {\textbf{无符号回绕界（CF=1）}\\
-       补码 $-1 + 1 = 0$ 跨此线\textbf{不溢出}\\
-       无符号 $15 + 1 \to 0$ 跨此线溢出};
-    \draw[-{Stealth[length=2mm]}, thick, icsAmber] (-1.55,3.05) to[bend left=15] (101.25:2.85cm);
-
-    % Direction arrows
-    \draw[-{Stealth[length=2.2mm]}, thick, icsBlue] (65:0.95cm) arc (65:-35:0.95cm);
-    \node[font=\sffamily\scriptsize\bfseries, color=icsBlue] at (0.38,0.18) {加正数};
-    \node[font=\sffamily\scriptsize, color=icsSlate] at (0.38,-0.15) {顺时针};
-    \node[font=\sffamily\scriptsize\bfseries, color=icsNavy] at (0,-0.68) {模 $2^4=16$};
-
-    % Legend right side
-    \node[icsnode, font=\sffamily\scriptsize, align=left, anchor=west] at (4.15, 1.55)
-      {\textbf{外圈}：4 位机器数（\bin{0000}$\sim$\bin{1111}）\\
-       \textbf{内圈}：补码真值（$-8\sim +7$）};
-    \node[icstealnode, font=\sffamily\scriptsize, align=left, anchor=west] at (4.15, 0.15)
-      {\textbf{为什么 $T_{\max}+1 = T_{\min}$？}\\
-       \bin{0111}（$+7$）顺时针走 1 格\\
-       立刻落到 \bin{1000}（$-8$）！};
-    \node[icsnode, fill=white, draw=icsBorder, font=\sffamily\scriptsize, align=left, anchor=west] at (4.15, -1.25)
-      {\textbf{为什么补码 $0$ 唯一且多一个 $-8$？}\\
-       \bin{0000} 独占 $0$，对称的 \bin{1000}\\
-       不再浪费给 $-0$，腾给 $-2^{n-1}$};
-  \end{tikzpicture}
-  \caption{4 位补码的模 $2^4=16$ 时钟环示意图：直观区分“带符号溢出断崖（\code{OF=1}）”与“无符号回绕边界（\code{CF=1}）”。}
-  \label{fig:ch02-twos-ring}
-\end{figure}
-
-图 \ref{fig:ch02-twos-ring} 是理解整章整数运算的“上帝视角”。请务必盯着这张圆环记住两个结论：
-\begin{itemize}
-  \item \textbf{无符号回绕线}在 12 点钟（\bin{1111} 与 \bin{0000} 之间）：无符号数加减跨过这里才会溢出（\code{CF=1}），而补码 $-1 + 1 = 0$ 跨过这里完全正常！
-  \item \textbf{带符号溢出断崖}在 6 点钟（\bin{0111} 即 $T_{\max}$ 与 \bin{1000} 即 $T_{\min}$ 之间）：补码加减只要跨过这条红线，正数就会突然“跌成”负数（正溢），或者负数突然“弹成”正数（负溢），硬件立刻拉高 \code{OF=1}！
-\end{itemize}
-
-\begin{derivation}[补码的数学定义、取反加一法则与位权秒算公式]
-设机器数为 $n$ 位定点整数，真值 $X \in [-2^{n-1},\, 2^{n-1}-1]$，则\term{补码}{two's complement}定义为：
+对 $n$ 位定点整数 $X \in [-2^{n-1},\, 2^{n-1}-1]$，其\term{补码}{two's complement}定义为：
 \[
   [X]_{\text{补}} = 2^n + X \pmod{2^n}
 \]
-由此可无跳步推导出所有考试必用性质：
+由定义可直接导出补码的四条核心性质：\tbref{P.25--28}
 \begin{enumerate}
-  \item \textbf{零唯一}：$[+0]_{\text{补}} = [-0]_{\text{补}} = 00\dots 0_2$（$n$ 个 0）；
-  \item \textbf{最小负数}：$[-2^{n-1}]_{\text{补}} = 2^n - 2^{n-1} = 2^{n-1} = 100\dots 0_2$（最高位 1，其余 $n-1$ 个 0）；
-  \item \textbf{全 1 永远是 $-1$}：$[-1]_{\text{补}} = 2^n - 1 = 11\dots 1_2$（$n$ 个 1）；
-  \item \textbf{为什么“求相反数 $[-X]_{\text{补}}$”等于“连同符号位全部按位取反，末位加 1”？}
-  因为 $2^n - 1 = 11\dots 1_2$，用全 1 减去任意 $n$ 位二进制串 $B$ 恰好等于对 $B$ 逐位取反（记作 $\sim B$），于是：
-  \[
-    [-X]_{\text{补}} \equiv 2^n - [X]_{\text{补}} = (2^n - 1 - [X]_{\text{补}}) + 1 = (\sim [X]_{\text{补}}) + 1 \pmod{2^n}
-  \]
-  注意：这条公式\textbf{对正变负、负变正完全通用}！且对 $X = -2^{n-1}$（\bin{100\dots 0}）求反加一后得到 \bin{011\dots 1 + 1 = 100\dots 0}，\textbf{竟然还是它自己}（$-T_{\min} = T_{\min}$），这是全书最高频的考题暗雷！
-  \item \textbf{已知补码秒算真值（位权展开法）}：若 $[X]_{\text{补}} = x_{n-1}x_{n-2}\dots x_1 x_0$，则最高位的权值不是 $+2^{n-1}$，而是\textbf{带负号的 $-2^{n-1}$}：
-  \[
-    X = -x_{n-1} \cdot 2^{n-1} + \sum_{i=0}^{n-2} x_i \cdot 2^i
-  \]
-  验证：\bin{1100\,0101} $= -128 + 64 + 4 + 1 = -59$，一步出答案，根本不需要先取反再加一！
+  \item \textbf{零的表示唯一}：$[+0]_{\text{补}} = [-0]_{\text{补}} = \bin{00\dots 0}$（全 0）；
+  \item \textbf{最小负数不对称}：编码 \bin{100\dots 0} 不再表示 $-0$，而是表示 $-2^{n-1}$，因此 $n$ 位补码范围为 $[-2^{n-1},\, 2^{n-1}-1]$，比原码多表示一个最小负数；
+  \item \textbf{按位权直接求真值}：最高位 $b_{n-1}$ 的位权为 $-2^{n-1}$，其余位权为 $+2^i$，即 $X = -b_{n-1}2^{n-1} + \sum_{i=0}^{n-2} b_i 2^i$；
+  \item \textbf{求负速算法}：对任意 $[X]_{\text{补}}$（除 $-2^{n-1}$ 外），执行“\textbf{按位取反再末位加 1}”即得 $[-X]_{\text{补}}$（本质是 $(2^n - 1 - [X]_{\text{补}}) + 1 = 2^n - [X]_{\text{补}}$）。
 \end{enumerate}
-\end{derivation}
 
 \subsubsection*{3. 变形补码与移码}
+
 \begin{itemize}
-  \item \term{变形补码}{modified two's complement} \tbref{P.28}：用\textbf{两位符号位}表示定点补码（\bin{00} 表示正，\bin{11} 表示负），又称“模 4 补码”（定点小数）或双符号位补码。两数相加后，只要两位符号位不同就立刻暴露溢出：\bin{01} 为\textbf{正溢出}，\bin{10} 为\textbf{负溢出}，硬件溢出检测极快。
-  \item \term{移码}{biased notation / excess notation} \tbref{P.28}：把真值整体平移一个非负\textbf{偏置常数}（Bias），全部变成非负无符号整数：
-  \[
-    [X]_{\text{移}} = \text{Bias} + X
-  \]
-  当 $n$ 位移码取标准偏置 $\text{Bias} = 2^{n-1}$ 时，真值范围 $[-2^{n-1},\, 2^{n-1}-1]$ 恰好映射到 $[0,\, 2^n-1]$，且\textbf{移码与补码仅最高位（符号位）相反，其余各位完全一致}！移码的最大价值在于\textbf{真值大小顺序与无符号二进制字典序完全一致}（最小真值对应全 0，最大真值对应全 1），因此被专门用于表示浮点数的\textbf{阶码}，让硬件直接用无符号比较器就能比出阶码大小。
+  \item \term{变形补码}{modified two's complement}：采用\textbf{两位符号位}（\bin{00} 表示正，\bin{11} 表示负）。运算后若两位符号位不同，立即判定溢出：\bin{01} 为正溢，\bin{10} 为负溢。
+  \item \term{移码}{excess/biased notation}：在真值上加一个固定偏置常数 $\text{Bias}$（通常取 $2^{n-1}$ 或 $2^{n-1}-1$），即 $[X]_{\text{移}} = \text{Bias} + X$。移码把负数统一平移到非负区间，其\textbf{无符号大小顺序与真值大小顺序完全一致}，便于直接按无符号数比较大小，因此被专门用于表示浮点数的阶码 \tbref{P.28}。
 \end{itemize}
 
-\begin{table}[htbp]
-  \centering
-  \caption{$n$ 位定点整数的四种常见机器编码对比汇总（含无符号数）}
-  \label{tab:ch02-fixed-codes}
-  \small
-  \begin{tabularx}{\textwidth}{@{} l c c c X @{}}
-    \toprule
-    \textbf{编码类型} & \textbf{表示范围（定点整数）} & \textbf{0 的编码} & \textbf{核心公式} & \textbf{现代计算机主要用途} \\
-    \midrule
-    无符号整数 & $[0,\; 2^n-1]$ & 唯一（全 0） & $\sum_{i=0}^{n-1} x_i 2^i$ & 内存地址、数组下标、大小计数 \\
-    原码 & $[-(2^{n-1}-1),\; 2^{n-1}-1]$ & 不唯一（$+0,-0$） & 符号位 + $|X|$ & 浮点数的\textbf{尾数}（定点小数） \\
-    补码 & $[-2^{n-1},\; 2^{n-1}-1]$ & 唯一（全 0） & $-x_{n-1}2^{n-1}+\sum_{i=0}^{n-2}x_i 2^i$ & C/C++ 等所有\textbf{带符号整数} \\
-    移码（偏置 $2^{n-1}$） & $[-2^{n-1},\; 2^{n-1}-1]$ & 唯一（\bin{100\dots 0}） & $2^{n-1}+X$（补码符取反） & 浮点数的\textbf{阶码}（IEEE 754 偏置 $2^{n-1}-1$） \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-\begin{workedexample}[近邻例题 2.1：8 位补码、移码与“定点小数原码”陷阱]
+\begin{workedexample}[近邻例题 2.1：8 位补码、移码与“定点小数原码”边界]
 假定机器数为 8 位（1 位符号，7 位数值）：（1）求十进制整数 $-19$ 和 $-128$ 的补码与标准移码（$\text{Bias}=128$）；（2）判断二进制小数 $-1.0$ 能否用 8 位原码定点小数表示？能否用 8 位补码定点小数表示？
 
-\medskip
-\noindent\textbf{解析}：
+\textbf{解析}：
 \begin{enumerate}
-  \item $+19 = 16 + 2 + 1 = \bin{0001\,0011}$。各位取反得 \bin{1110\,1100}，末位加 1 得 $[-19]_{\text{补}} = \bin{1110\,1101}$（\hex{0xED}）；最高位取反即得移码 $[-19]_{\text{移}} = \bin{0110\,1101}$（验算：$128 - 19 = 109 = 64+32+8+4+1$，完全吻合）。
-  对 $-128 = -2^7$：$[-128]_{\text{补}} = \bin{1000\,0000}$（\hex{0x80}），$[-128]_{\text{移}} = \bin{0000\,0000}$（\hex{0x00}）。
-  \item 8 位\textbf{原码定点小数}（1 位符号 + 7 位小数）的范围是 $[-(1-2^{-7}),\, +(1-2^{-7})] = [-0.1111111_2,\, +0.1111111_2]$，因此\textbf{无法表示 $\pm 1.0$}（会发生溢出）！而 8 位\textbf{补码定点小数}的范围是 $[-1,\, 1-2^{-7}]$，因为 $[-0]$ 腾出了编码 \bin{1.0000000}，恰好用来表示 $-1.0$，所以补码定点小数可以表示 $-1.0$（但仍不能表示 $+1.0$）。
+  \item $+19 = 16 + 2 + 1 = \bin{0001\,0011}$，各位取反得 \bin{1110\,1100}，末位加 1 得 $[-19]_{\text{补}} = \bin{1110\,1101}$（\hex{0xED}）；最高位取反即得标准移码 $[-19]_{\text{移}} = \bin{0110\,1101}$（验证：$128 - 19 = 109 = \hex{0x6D}$）。对 $-128 = -2^7$：$[-128]_{\text{补}} = \bin{1000\,0000}$（\hex{0x80}），$[-128]_{\text{移}} = \bin{0000\,0000}$（\hex{0x00}）。
+  \item 8 位原码定点小数（1 位符号 + 7 位小数）的范围是 $[-(1-2^{-7}),\; +(1-2^{-7})]$，无法表示 $\pm 1.0$；而 8 位补码定点小数利用原 $-0$ 编码 \bin{1.0000000} 表示 $-1.0$，范围为 $[-1,\; 1-2^{-7}]$，因此补码可以表示 $-1.0$（但仍不能表示 $+1.0$）。
 \end{enumerate}
 \end{workedexample}
 
 % ============================================================================
-\section{整数的表示与 C 语言类型转换陷阱}\label{sec:ch02-int}
+\section{整数的表示与 C 语言类型转换 \stars{4}}\label{sec:ch02-int}
 % ============================================================================
 
-\noindent\tbref{P.29--32} 理解了补码，你就可以直接破解本节开头那个令人头皮发麻的悬案：为什么在 C 语言里，写个再正常不过的 \code{-1 < 0U} 会返回 \code{0}（假）？
+\noindent\tbref{P.29--32} 理解了补码之后，便能直接解释 C 语言中常见的反直觉整数行为——例如为什么表达式 \code{-1 < 0U} 的求值结果为 \code{0}（假）。
 
-\subsection{无符号整数、带符号整数与比特顺序}\label{subsec:ch02-msb-lsb}
+\subsection{无符号整数、带符号整数与比特顺序}\label{subsec:ch02-signed-unsigned}
 
-在描述一串二进制位的位置时，说“最左边（leftmost）”或“最右边（rightmost）”容易因书写习惯产生歧义，因此体系结构统一使用两个专业缩写：
+在计算机体系结构中，统一使用以下术语描述二进制串的两端：
 \begin{itemize}
-  \item \term{最高有效位}{Most Significant Bit, \textbf{MSB}}：权值最大的那一位（在无符号数中权为 $2^{n-1}$，在补码中为符号位、权为 $-2^{n-1}$）；
-  \item \term{最低有效位}{Least Significant Bit, \textbf{LSB}}：权值最小（$2^0=1$）的那一位。
+  \item \term{最高有效位}{Most Significant Bit, MSB}：权值最大的一位（无符号数中为 $2^{n-1}$，补码中为符号位，权值为 $-2^{n-1}$）；
+  \item \term{最低有效位}{Least Significant Bit, LSB}：权值最小（$2^0=1$）的一位。
 \end{itemize}
-当以字节为单位讨论多字节数据时，\textbf{MSB} 也常指\term{最高有效字节}{Most Significant Byte}，\textbf{LSB} 指\term{最低有效字节}{Least Significant Byte}（结合上下文区分即可）。
-
-在 32 位机器上（例如教材所基于的 IA-32 / x86-Linux 平台），两种最常用的 32 位整数边界值请务必刻进肌肉记忆：
+在 32 位系统（如教材基于的 IA-32+Linux 平台）下，必须熟记以下边界值：
 \begin{itemize}
   \item \code{unsigned int}：$U_{\min} = 0$（\hex{0x00000000}），$U_{\max} = 2^{32}-1 = 4\,294\,967\,295$（\hex{0xFFFFFFFF}）；
   \item \code{int}（32 位补码）：$T_{\min} = -2^{31} = -2\,147\,483\,648$（\hex{0x80000000}），$T_{\max} = 2^{31}-1 = 2\,147\,483\,647$（\hex{0x7FFFFFFF}）。
 \end{itemize}
-注意一个关键不对称性：$|T_{\min}| = T_{\max} + 1$。这直接引出了 C 语言头文件 \code{<limits.h>} 里一条看似古怪的写法：
-\begin{ccode}
-#define INT_MAX  2147483647
-#define INT_MIN  (-INT_MAX - 1)   // 为什么不直接写 -2147483648 ？
-\end{ccode}
+由于 $|T_{\min}| = T_{\max} + 1$，C90 标准中 \code{<limits.h>} 将 \code{INT\_MIN} 定义为 \code{(-INT\_MAX - 1)} 而非直接书写 \code{-2147483648}：因为字面量 \code{2147483648} 超出 32 位 \code{int} 正数上限，在 C90 下会被解释为无符号数 \code{unsigned int}，取负后依然是无符号类型，从而导致 \code{-2147483648 < 2147483647} 按无符号比较得到假！
 
-\begin{pitfall}[C90 vs C99：为什么直接写 \code{-2147483648 < 2147483647} 可能为假？]
-在 C 语言语法中，\code{-2147483648} 不是一个单独的负常量，而是\textbf{一元负号 \code{-} 作用在正整数常量 \code{2147483648} 上}！由于 $2147483648 = 2^{31}$ 超过了 32 位 \code{int} 的最大值 $T_{\max}$：
-\begin{itemize}
-  \item 在 \textbf{ISO C90} 标准下，32 位机常量默认类型依次按 \code{int} $\to$ \code{unsigned int} $\to$ \code{long long} 匹配，因此 \code{2147483648} 被当作 \code{unsigned int}（机器数 \hex{0x80000000}），取负后仍为 \code{unsigned int}（\hex{0x80000000} $= 2^{31}$）！于是 \code{-2147483648 < 2147483647} 触发无符号比较：$2^{31} < 2^{31}-1$，结果竟为\textbf{假（0）}！
-  \item 在 \textbf{ISO C99} 标准下，十进制无后缀常量只在有符号类型中匹配（\code{int} $\to$ \code{long} $\to$ \code{long long}），因此 \code{2147483648} 升级为 64 位有符号 \code{long long}，表达式为\textbf{真（1）}。
-\end{itemize}
-而写成 \code{-2147483647 - 1} 时，两个常量都在 \code{int} 范围内，无论 C90 还是 C99 都是严格的 32 位 \code{int} 类型！
-\end{pitfall}
+\subsection{C 语言中的整数类型转换规则}\label{subsec:ch02-c-int-conv}
 
-\subsection{C 语言中的整数类型转换铁律}\label{subsec:ch02-c-cast}
-
-\noindent\tbref{P.30--32} C 语言允许有符号数与无符号数之间自由显式或隐式转换，掌握以下\textbf{两条铁律}就能横扫所有整数转换题：
+\noindent\tbref{P.30--32} 掌握 C 语言整数类型转换，只需记住三条严格规则：
 \begin{enumerate}
-  \item \textbf{等宽转换铁律（位不变，解释变）}：在同等字宽的 \code{int} 与 \code{unsigned} 之间转换时，\textbf{底层 0/1 位模式完全不变，仅仅改变解释方式}。
-  \begin{itemize}
-    \item 负数 $x$ 转无符号数：$T2U_w(x) = x + 2^w$（例如 32 位 \code{-1} $\to 2^{32}-1 = 4\,294\,967\,295$）；
-    \item 大于等于 $2^{w-1}$ 的无符号数 $u$ 转补码：$U2T_w(u) = u - 2^w$（例如 \code{2147483648U} $\to -2\,147\,483\,648$）。
-  \end{itemize}
-  \item \textbf{混合运算铁律（有符号遇无符号，全按无符号算！）}：在同一个表达式中，如果同时出现等宽的带符号整数和无符号整数（比如 \code{-1 < 0U}），C 语言会\textbf{把带符号整数隐式转换为无符号整数}再执行运算或比较！
+  \item \textbf{等宽有/无符号转换：底层比特不变，仅改变解释方式}。例如 32 位 \code{int x = -1}（\hex{0xFFFFFFFF}）转为 \code{unsigned} 时，比特串仍为 \hex{0xFFFFFFFF}，但按无符号解释为 $2^{32}-1$；
+  \item \textbf{同宽有/无符号混合运算：一律隐式转换为无符号数}。因此 \code{-1 < 0U} 会把 \code{-1} 转为 \code{4294967295U}，比较 \code{4294967295U < 0U} 得到假（\code{0}）；
+  \item \textbf{跨宽度转换（如 \code{short} $\to$ \code{unsigned int}）：先按源类型符号属性改变位宽，再按目标类型重新解释符号}。例如 \code{short s = -1}（\hex{0xFFFF}）转为 \code{unsigned int}，第一步按 \code{short}（带符号）符号扩展为 \hex{0xFFFFFFFF}，第二步解释为 $2^{32}-1$，绝非先变无符号再零扩展为 \hex{0x0000FFFF}！
 \end{enumerate}
 
-\begin{pitfall}[期末最爱考的两个“隐式无符号”经典 Bug]
-\begin{enumerate}
-  \item \textbf{课件第 4 页 \code{sum} 函数死循环/段错误}：
-  \begin{ccode}
-int sum(int a[], unsigned len) {
-    int i, sum = 0;
-    for (i = 0; i <= len - 1; i++)   // 致命 Bug！
-        sum += a[i];
-    return sum;
-}
-  \end{ccode}
-  当传入 \code{len = 0} 时，因为 \code{len} 是 \code{unsigned}，\code{len - 1} 按无符号运算发生回绕，结果不是 $-1$，而是 \hex{0xFFFFFFFF} $= 2^{32}-1$！接着 \code{i <= len - 1} 把 \code{i} 也转成无符号比较，循环狂跑 42 亿次，数组瞬间越界触发段错误（Segmentation Fault）！修复方法：把条件改为 \code{i < len} 或将 \code{len} 改为 \code{int}。
-  \item \textbf{\code{strlen} 相减比长短（教材习题 2.18）}：\code{strlen()} 返回类型是 \code{size\_t}（即 \code{unsigned int}）。写 \code{strlen(s1) - strlen(s2) > 0} 时，只要 \code{s1} 比 \code{s2} 短，无符号相减就会下溢成一个巨大的正数，结果恒返回 \code{1}！必须改为直接比较 \code{strlen(s1) > strlen(s2)}。
-\end{enumerate}
-\end{pitfall}
-
-\begin{examtip}[开卷翻书定位：表 2.3 与 C90/C99 规则]
-教材 \tbref{P.31} 表 2.3 列出了 8 组最经典的 C 整数关系表达式真值判断（也是教材习题 2.8 原题），考试遇到类似混合比较题，直接遵循“先看有没有 \code{U}/\code{unsigned} $\to$ 判定按无符号还是带符号比 $\to$ 写出 32 位首尾比特对比”三步法，零失误！
-\end{examtip}
-
 % ============================================================================
-\section{浮点数的表示与 IEEE 754 标准 \stars{5}}\label{sec:ch02-float}
+\section{浮点数的表示与 IEEE 754 标准 \stars{4}}\label{sec:ch02-float}
 % ============================================================================
 
-\noindent\tbref{P.32--38} 32 位整数最大只能表示到约 $4.29 \times 10^9$，既装不下地球质量，也装不下原子半径，更装不下 $3.14159$。怎么用同样区区 32 位（或 64 位），把从 $10^{-38}$ 到 $10^{+38}$ 跨度近 80 个数量级的实数都装进去？答案就是模仿科学计数法的\textbf{浮点数}。
+\noindent\tbref{P.32--38} 定点数的小数点位置固定，32 位最多只能覆盖约 $4\times 10^9$ 的跨度；而在科学计算中，既需要表示电子质量 $9.1\times 10^{-31}\,\text{kg}$，也需要表示宇宙距离 $10^{26}\,\text{m}$。\term{浮点数}{floating-point number}借鉴科学计数法，将实数写成 $V = (-1)^S \times M \times R^E$，用有限位数分别存储符号 $S$、尾数 $M$ 和阶码 $E$，实现了极大的动态范围。
 
-\subsection{浮点数的范围、精度与规格化}\label{subsec:ch02-fp-norm}
+\subsection{规格化与 IEEE 754 标准}\label{subsec:ch02-ieee754}
 
-任意二进制实数都可以写成：
-\[
-  V = (-1)^S \times M \times R^E
-\]
-其中 $S$ 为数符（0 正 1 负），$M$ 为\term{尾数}{significand / mantissa}（用定点小数编码），$R$ 为\term{基数}{radix}（二进制中 $R=2$，约定好无需存储），$E$ 为\term{阶}{exponent}（用移码编码为\textbf{阶码}）。
+若不加约束，同一个二进制实数可以有多种浮点写法（如 $1.1_2 \times 2^2 = 0.11_2 \times 2^3 = 11.0_2 \times 2^1$）。为了保证表示唯一并充分利用尾数有效位，IEEE 754 规定\term{规格化浮点数}{normalized number}的尾数最高位固定为非零的 \bin{1}（即形如 $1.F_2$）；既然小数点前恒为 \bin{1}，便可将其\textbf{隐含省略}不占存储位，从而白白多出 1 位有效精度（单精度 23 位显式尾数实际拥有 24 位有效精度，双精度 52 位显式尾数拥有 53 位有效精度）。
 
-在总位数和基数 $R$ 固定时，阶码位数与尾数位数是一对\textbf{鱼和熊掌}：
-\begin{itemize}
-  \item \textbf{阶码位数越多}，指数变化幅度越大，浮点数的\textbf{表示范围越大}；
-  \item \textbf{尾数位数越多}，有效数字越多，浮点数的\textbf{表示精度越高}；
-  \item 总位数不变时，多给阶码一位就必须少给尾数一位——\textbf{范围扩大必然以牺牲精度为代价，反之亦然}！此外，32 位总编码数永远不超过 $2^{32}$ 个，所以浮点数虽然范围比定点数大无数倍，但\textbf{数轴上的点变得稀疏且分布极不均匀}（离 0 越近越密，离 0 越远越稀！）。
-\end{itemize}
+图~\ref{fig:ch02-ieee754} 展示了 IEEE 754 单精度（\code{float}，32 位：$1+8+23$，$\text{Bias}=127$）与双精度（\code{double}，64 位：$1+11+52$，$\text{Bias}=1023$）的位域格式及实数轴表示范围分布。
 
-同一个实数可以有无数种科学计数法写法，比如 $0.125 = 0.1_2\times 2^{-2} = 0.001_2\times 2^0 = 1.0_2\times 2^{-3}$。如果不统一写法，不仅比较大小极难，尾数前面白白塞满无意义的 0 还会浪费宝贵的有效精度位！因此必须规定唯一的\term{规格化形式}{normalized form}：\textbf{让尾数最高有效位不为 0}（在 IEEE 754 中规定为 $1.\text{xxxx}_2 \times 2^e$，既然小数点前面永远是 1，干脆不存这个 1，白赚 1 位精度，称为\textbf{隐含前导 1}！）。
-
-\subsection{IEEE 754 浮点标准全解剖}\label{subsec:ch02-ieee754}
-
-\noindent\tbref{P.33--37} 1985 年，由 UC Berkeley 数学教授 William Kahan 主导制定的 \textbf{IEEE 754 标准} 终结了各厂商浮点数互不兼容的混乱时代。现代几乎所有 CPU（x86、ARM、RISC-V）都严格实现 IEEE 754 的两种基础格式：
-\begin{itemize}
-  \item \textbf{单精度（Single Precision，C 语言 \code{float}，32 位）}：1 位符号 $S$ + 8 位阶码 $E$（偏置 $\text{Bias}=127$）+ 23 位尾数小数部分 $F$；
-  \item \textbf{双精度（Double Precision，C 语言 \code{double}，64 位）}：1 位符号 $S$ + 11 位阶码 $E$（偏置 $\text{Bias}=1023$）+ 52 位尾数小数部分 $F$。
-\end{itemize}
-
-\begin{figure}[htbp]
-  \centering
-  \resizebox{\linewidth}{!}{%
-  \begin{tikzpicture}[font=\sffamily\small]
-    % ===== Top Panel: Bit-field layout (SP and DP) =====
-    \node[anchor=west, font=\sffamily\bfseries\normalsize, color=icsNavy] at (0, 4.75) {（a）IEEE 754 单精度（32 位 \code{float}）与双精度（64 位 \code{double}）位域格式};
-
-    % SP bar
-    \node[anchor=east, font=\sffamily\footnotesize\bfseries, color=icsSlate] at (-0.15, 3.85) {单精度（32 位）};
-    \draw[fill=icsCrimsonLight, draw=icsCrimson, thick] (0, 3.45) rectangle (1.1, 4.25);
-    \node[color=icsCrimson, font=\sffamily\bfseries\footnotesize] at (0.55, 3.85) {$S$（1位）};
-    \draw[fill=icsAmberLight, draw=icsAmber, thick] (1.1, 3.45) rectangle (5.1, 4.25);
-    \node[color=icsAmber, font=\sffamily\bfseries\footnotesize] at (3.1, 3.85) {阶码 $E$（8 位移码，Bias $= 127$）};
-    \draw[fill=icsTealLight, draw=icsTeal, thick] (5.1, 3.45) rectangle (14.4, 4.25);
-    \node[color=icsTeal, font=\sffamily\bfseries\footnotesize] at (9.75, 3.85) {尾数小数部分 $F$（23 位，规格化隐含前导 $1.$）};
-    % SP bit indices
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (0.18, 4.43) {31};
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (1.35, 4.43) {30};
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (4.85, 4.43) {23};
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (5.35, 4.43) {22};
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (14.22, 4.43) {0};
-
-    % DP bar
-    \node[anchor=east, font=\sffamily\footnotesize\bfseries, color=icsSlate] at (-0.15, 2.45) {双精度（64 位）};
-    \draw[fill=icsCrimsonLight, draw=icsCrimson, thick] (0, 2.05) rectangle (1.1, 2.85);
-    \node[color=icsCrimson, font=\sffamily\bfseries\footnotesize] at (0.55, 2.45) {$S$（1位）};
-    \draw[fill=icsAmberLight, draw=icsAmber, thick] (1.1, 2.05) rectangle (5.6, 2.85);
-    \node[color=icsAmber, font=\sffamily\bfseries\footnotesize] at (3.35, 2.45) {阶码 $E$（11 位移码，Bias $= 1023$）};
-    \draw[fill=icsTealLight, draw=icsTeal, thick] (5.6, 2.05) rectangle (14.4, 2.85);
-    \node[color=icsTeal, font=\sffamily\bfseries\footnotesize] at (10.0, 2.45) {尾数小数部分 $F$（52 位，规格化隐含前导 $1.$）};
-    % DP bit indices
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (0.18, 3.03) {63};
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (1.35, 3.03) {62};
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (5.35, 3.03) {52};
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (5.85, 3.03) {51};
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (14.22, 3.03) {0};
-
-    % ===== Bottom Panel: Real Number Line Zones (SP) =====
-    \node[anchor=west, font=\sffamily\bfseries\normalsize, color=icsNavy] at (0, 1.25) {（b）IEEE 754 单精度浮点数在实数轴上的区间分布（非等比例示意）};
-
-    % Colored bands on number line (y = -0.35 to 0.15)
-    \fill[icsCrimsonLight] (0.0, -0.30) rectangle (1.9, 0.20);
-    \fill[icsNavyLight]    (1.9, -0.30) rectangle (5.2, 0.20);
-    \fill[icsTealLight]    (5.2, -0.30) rectangle (6.7, 0.20);
-    \fill[icsAmberLight]   (6.7, -0.30) rectangle (7.7, 0.20);
-    \fill[icsTealLight]    (7.7, -0.30) rectangle (9.2, 0.20);
-    \fill[icsNavyLight]    (9.2, -0.30) rectangle (12.5, 0.20);
-    \fill[icsCrimsonLight] (12.5,-0.30) rectangle (14.4, 0.20);
-
-    % Axis line
-    \draw[-{Stealth[length=2.8mm]}, thick, icsNavy] (-0.2, -0.05) -- (14.7, -0.05);
-
-    % Tick marks and critical coordinates
-    \foreach \x in {1.9, 5.2, 6.7, 7.2, 7.7, 9.2, 12.5}{
-      \draw[thick, icsNavy] (\x, -0.35) -- (\x, 0.25);
-    }
-    \fill[icsCrimson] (7.2, -0.05) circle (2.2pt);
-
-    % Region labels above
-    \node[font=\sffamily\scriptsize\bfseries, color=icsCrimson] at (0.95, 0.50) {负上溢区（$-\infty$）};
-    \node[font=\sffamily\scriptsize\bfseries, color=icsNavy]    at (3.55, 0.50) {负规格化数};
-    \node[font=\sffamily\scriptsize\bfseries, color=icsTeal]    at (5.95, 0.50) {负非规格化};
-    \node[font=\sffamily\scriptsize\bfseries, color=icsAmber]   at (7.20, 0.50) {$\pm 0$（下溢）};
-    \node[font=\sffamily\scriptsize\bfseries, color=icsTeal]    at (8.45, 0.50) {正非规格化};
-    \node[font=\sffamily\scriptsize\bfseries, color=icsNavy]    at (10.85, 0.50) {正规格化数};
-    \node[font=\sffamily\scriptsize\bfseries, color=icsCrimson] at (13.45, 0.50) {正上溢区（$+\infty$）};
-
-    % Boundary values below
-    \node[font=\scriptsize, align=center, color=icsCrimson] at (1.9, -0.85) {$-(2-2^{-23})\times 2^{127}$\\$\approx -3.4\times 10^{38}$};
-    \node[font=\scriptsize, align=center, color=icsNavy]    at (5.05, -0.85) {$-2^{-126}$\\$\approx -1.18\times 10^{-38}$};
-    \node[font=\scriptsize, align=center, color=icsTeal]    at (6.45, -1.45) {$-2^{-149}$};
-    \draw[icsSlate, thin] (6.7, -0.35) -- (6.5, -1.25);
-    \node[font=\scriptsize\bfseries, color=icsAmber]        at (7.2, -0.68) {$0$};
-    \node[font=\scriptsize, align=center, color=icsTeal]    at (7.95, -1.45) {$+2^{-149}$};
-    \draw[icsSlate, thin] (7.7, -0.35) -- (7.9, -1.25);
-    \node[font=\scriptsize, align=center, color=icsNavy]    at (9.35, -0.85) {$+2^{-126}$\\$\approx +1.18\times 10^{-38}$};
-    \node[font=\scriptsize, align=center, color=icsCrimson] at (12.5, -0.85) {$+(2-2^{-23})\times 2^{127}$\\$\approx +3.4\times 10^{38}$};
-
-    % Special note box for NaN
-    \node[icsnode, fill=icsCodeBg, draw=icsBorder, font=\sffamily\scriptsize, anchor=north] at (7.2, -1.85)
-      {另有非实数编码 \textbf{NaN}（阶码全 1、尾数非 0），用于表示 $0/0$、$\sqrt{-4.0}$、$\infty-\infty$ 等未定义运算结果；非规格化数完美填补 $[-2^{-126}, +2^{-126}]$ 的渐进下溢间隙！};
-  \end{tikzpicture}%
-  }
-  \caption{IEEE 754 浮点数格式位域解剖（a）与单精度实数轴区间分布（b）。}
-  \label{fig:ch02-ieee754}
-\end{figure}
+\icsfig[0.86\textwidth]{figures/tb_fig2_3_4_ieee754.png}{IEEE 754 单精度（32 位）与双精度（64 位）浮点数位域格式（上）及规格化浮点数的实数轴表示范围分布（下）。}{整合自教材图 2.3 与图 2.4，\tbref{P.33--34}}{fig:ch02-ieee754}
 
 把全 0 和全 1 两个极端阶码留出来表示特殊值后，IEEE 754 把所有比特模式清晰地划分为\textbf{五大类}（表 \ref{tab:ch02-ieee-cases}）：
 
@@ -471,7 +208,7 @@ int sum(int a[], unsigned len) {
   \end{tabularx}
 \end{table}
 
-\begin{intuition}[两大“灵魂发问”，一次彻底背会 IEEE 754！]
+\begin{intuition}[深入理解 IEEE 754 偏置常数与非规格化数的设计动机]
 \begin{enumerate}
   \item \textbf{为什么单精度阶码偏置是 $127$ 而不是 $128$？}
   8 位阶码扣掉全 0（0）和全 1（255），规格化阶码只剩 $1\sim 254$。若偏置 $127$，指数真值范围是 $[-126, +127]$，最大正数约 $2^{128}$，最小正规格化数是 $2^{-126}$，那么最小规格化数的倒数 $1 / 2^{-126} = 2^{126}$ 依然在安全范围内不会上溢！若用 $128$，指数范围 $[-127, +126]$，则 $1 / 2^{-127} = 2^{127}$ 逼近甚至超过上界。
@@ -488,10 +225,10 @@ int sum(int a[], unsigned len) {
   \item \textbf{规格化}：$1100.11_2 = \mathbf{1}.10011_2 \times 2^{\mathbf{3}}$，于是真值指数 $e = 3$，小数尾数 $F = 1001100\dots 0_2$（右边补足至 23 位）；
   \item \textbf{算移码阶码}：$E = e + 127 = 3 + 127 = 130 = 128 + 2 = 1000\,0010_2$；
   \item \textbf{拼接转十六进制}：
-  \[
-    \underbrace{1}_{S}\,\underbrace{1000\,0010}_{E}\,\underbrace{100\,1100\,0000\,0000\,0000\,0000}_{F}
-    = \bin{1100\;0001\;0100\;1100\;0000\;0000\;0000\;0000} = \hex{C14C\,0000H}
-  \]
+  \begin{align*}
+    &\underbrace{1}_{S}\,\underbrace{1000\,0010}_{E}\,\underbrace{100\,1100\,0000\,0000\,0000\,0000}_{F} \\
+    &= \bin{1100\;0001\;0100\;1100\;0000\;0000\;0000\;0000} = \hex{C14C\,0000H}
+  \end{align*}
 \end{enumerate}
 
 \textbf{任务 B（IEEE 754 单精度 $\to$ 十进制）}：求机器数 \hex{BEE0\,0000H} 的真值。
@@ -515,7 +252,7 @@ int sum(int a[], unsigned len) {
 \end{itemize}
 
 \begin{pitfall}[价值 5 亿美元的类型转换：1996 年阿丽亚娜 5 号火箭解体]
-1996 年 6 月 4 日，欧洲阿丽亚娜 5 号火箭首次发射，仅升空 37 秒就偏离航道解体爆炸。事故调查结果令人唏嘘：惯性导航系统复用了一段老旧的阿丽亚娜 4 号代码，把一个 64 位浮点数（水平速率）强制转换为 16 位带符号整数。由于新型火箭速度远超 4 号，速率值突破了 $32\,767$，触发整数溢出异常并令主备计算机双双宕机！这就是底层数据表示失误在工程界的血泪教训。
+1996 年 6 月 4 日，欧洲阿丽亚娜 5 号火箭首次发射，仅升空 37 秒便偏离航道失控解体。事故调查表明：惯性导航系统复用了一段阿丽亚娜 4 号的遗留代码，将一个 64 位浮点数（水平速率）强制转换为 16 位带符号整数。由于新型火箭速度高于前代型号，该数值超过了 $32\,767$，触发整数溢出异常并导致主备制导计算机相继停机。这是底层数据表示与类型转换失误在工程史上的著名教训。
 \end{pitfall}
 
 \begin{workedexample}[近邻例题 2.2：判断下列 C 浮点/整数混合表达式是否永真（假定 \code{f}, \code{d} 均非 NaN）]
@@ -611,212 +348,70 @@ int sum(int a[], unsigned len) {
 \noindent\tbref{P.43--47} 现代内存以字节为房间号（地址）。当一个占 4 字节的 \code{int}（如 \hex{0x12345678}）住进地址 \hex{0x100}$\sim$\hex{0x103} 时，首先规定\textbf{数据的地址永远是它所占连续字节中的最小地址}（此处为 \hex{0x100}）。那么这 4 个字节 \hex{12}（MSB，最高有效字节）、\hex{34}、\hex{56}、\hex{78}（LSB，最低有效字节）按什么顺序摆进房间？业界分成了两大阵营：
 \begin{itemize}
   \item \term{大端方式}{Big-Endian}：\textbf{MSB 放在低地址}（大头朝低地址，按地址递增读出来就是 \hex{12 34 56 78}，符合人类从左到右阅读顺序）。代表：IBM 大型机、MIPS（默认）、SPARC、网络字节序（TCP/IP）。
-  \item \term{小端方式}{Little-Endian}：\textbf{LSB 放在低地址}（“低对低、高对高”：低有效字节住低地址，高有效字节住高地址，按地址递增读出来是 \hex{78 56 34 12}）。代表：\textbf{Intel x86 / x86-64}、绝大多数 ARM/RISC-V 运行环境。
+  \item \term{小端方式}{Little-Endian}：\textbf{LSB 放在低地址}（低有效字节存低地址、高有效字节存高地址，按地址递增读出为 \hex{78 56 34 12}）。代表架构：\textbf{Intel x86 / x86-64} 及绝大多数 ARM/RISC-V 运行环境。
 \end{itemize}
 
-\begin{figure}[htbp]
+\begin{table}[htbp]
   \centering
-  \resizebox{\linewidth}{!}{%
-  \begin{tikzpicture}[font=\sffamily\small]
-    % Title banner for value
-    \node[icsnode, minimum width=12.8cm, fill=icsNavyLight] at (6.4, 4.35)
-      {同一 32 位整数 \code{int x = \hex{0x12345678}}（地址 \hex{0x100}）与字符串 \code{char s[4] = "ABCD"}（地址 \hex{0x200}）的内存布局对比};
+  \caption{大端方式与小端方式的内存字节排列对比（以 \code{int x = 0x12345678} 与字符串 \code{"ABCD"} 为例）}
+  \label{tab:ch02-endian-cmp}
+  \small
+  \begin{tabular}{@{} c c c c c @{}}
+    \toprule
+    \textbf{内存地址} & \textbf{大端 \code{x}（\hex{0x12345678}）} & \textbf{小端 \code{x}（\hex{0x12345678}）} & \textbf{大端 \code{"ABCD"}} & \textbf{小端 \code{"ABCD"}} \\
+    \midrule
+    \hex{0x100} & \hex{12}（MSB） & \hex{78}（LSB） & \hex{41}（\code{'A'}） & \hex{41}（\code{'A'}） \\
+    \hex{0x101} & \hex{34} & \hex{56} & \hex{42}（\code{'B'}） & \hex{42}（\code{'B'}） \\
+    \hex{0x102} & \hex{56} & \hex{34} & \hex{43}（\code{'C'}） & \hex{43}（\code{'C'}） \\
+    \hex{0x103} & \hex{78}（LSB） & \hex{12}（MSB） & \hex{44}（\code{'D'}） & \hex{44}（\code{'D'}） \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-    % Byte breakdown of 0x12345678
-    \node[bitbox, fill=icsCrimsonLight, draw=icsCrimson, minimum width=1.6cm] (b3) at (3.2, 3.30) {\hex{12}\\{\tiny MSB（最高字节）}};
-    \node[bitbox, fill=icsAmberLight,   draw=icsAmber,   minimum width=1.6cm, right=0pt of b3] (b2) {\hex{34}\\{\tiny 次高字节}};
-    \node[bitbox, fill=icsBlueLight,    draw=icsBlue,    minimum width=1.6cm, right=0pt of b2] (b1) {\hex{56}\\{\tiny 次低字节}};
-    \node[bitbox, fill=icsTealLight,    draw=icsTeal,    minimum width=1.6cm, right=0pt of b1] (b0) {\hex{78}\\{\tiny LSB（最低字节）}};
-
-    % ===== Left: Big Endian =====
-    \node[font=\sffamily\bfseries, color=icsCrimson] at (2.8, 2.25) {大端方式（Big-Endian：MSB 在低地址）};
-    \node[font=\sffamily\scriptsize, color=icsSlate] at (1.0, 1.72) {内存地址};
-    \node[font=\sffamily\scriptsize, color=icsSlate] at (2.7, 1.72) {\code{int x}};
-    \node[font=\sffamily\scriptsize, color=icsSlate] at (4.8, 1.72) {\code{char s[4]}（无差异！）};
-
-    \foreach \idx/\addr/\val/\col/\saddr/\ch in {
-      0/0x100/12/icsCrimsonLight/0x200/'A' (41H),
-      1/0x101/34/icsAmberLight/0x201/'B' (42H),
-      2/0x102/56/icsBlueLight/0x202/'C' (43H),
-      3/0x103/78/icsTealLight/0x203/'D' (44H)
-    }{
-      \pgfmathsetmacro{\y}{1.25 - \idx * 0.65}
-      \node[font=\ttfamily\scriptsize, color=icsNavy] at (1.0, \y) {\addr};
-      \node[bitbox, fill=\col, minimum width=1.7cm, minimum height=0.60cm] at (2.7, \y) {\hex{0x\val}};
-      \node[bitbox, fill=white, draw=icsBorder, minimum width=2.2cm, minimum height=0.60cm] at (4.8, \y) {\scriptsize \saddr: \code{\ch}};
-    }
-    \draw[-{Stealth[length=2mm]}, thick, icsSlate] (0.15, 1.45) -- (0.15, -0.95) node[midway, left, font=\sffamily\scriptsize, align=center] {地\\址\\递\\增};
-
-    % ===== Right: Little Endian =====
-    \node[font=\sffamily\bfseries, color=icsTeal] at (10.2, 2.25) {小端方式（Little-Endian：LSB 在低地址，x86）};
-    \node[font=\sffamily\scriptsize, color=icsSlate] at (8.4, 1.72) {内存地址};
-    \node[font=\sffamily\scriptsize, color=icsSlate] at (10.1, 1.72) {\code{int x}};
-    \node[font=\sffamily\scriptsize, color=icsSlate] at (12.2, 1.72) {\code{char s[4]}（完全一致！）};
-
-    \foreach \idx/\addr/\val/\col/\saddr/\ch in {
-      0/0x100/78/icsTealLight/0x200/'A' (41H),
-      1/0x101/56/icsBlueLight/0x201/'B' (42H),
-      2/0x102/34/icsAmberLight/0x202/'C' (43H),
-      3/0x103/12/icsCrimsonLight/0x203/'D' (44H)
-    }{
-      \pgfmathsetmacro{\y}{1.25 - \idx * 0.65}
-      \node[font=\ttfamily\scriptsize, color=icsNavy] at (8.4, \y) {\addr};
-      \node[bitbox, fill=\col, minimum width=1.7cm, minimum height=0.60cm] at (10.1, \y) {\hex{0x\val}};
-      \node[bitbox, fill=white, draw=icsBorder, minimum width=2.2cm, minimum height=0.60cm] at (12.2, \y) {\scriptsize \saddr: \code{\ch}};
-    }
-    \draw[-{Stealth[length=2mm]}, thick, icsSlate] (7.55, 1.45) -- (7.55, -0.95) node[midway, left, font=\sffamily\scriptsize, align=center] {地\\址\\递\\增};
-
-    % Bottom takeaway
-    \node[icstealnode, minimum width=12.8cm, font=\sffamily\scriptsize] at (6.4, -1.65)
-      {\textbf{铁律提醒}：大小端只影响\textbf{单个多字节数值内部各字节的排列}（字节内部的 8 个比特顺序不变！）；\textbf{单字节字符数组（字符串）}每个元素仅 1 字节，因此在大端机与小端机上的内存排列\textbf{完全一样}！};
-  \end{tikzpicture}%
-  }
-  \caption{大端方式与小端方式的内存字节排列对比：多字节整数 \hex{0x12345678} 与单字节字符串 \code{"ABCD"}。}
-  \label{fig:ch02-endian}
-\end{figure}
-
-\begin{pitfall}[课件经典悬案揭秘：为什么 \code{union} 会把 Intel x86 错判成“大端机”？]
-在 C 语言中，\code{union} 的所有成员共享同一块起始低地址内存，常用来探测机器端序。但下面这段代码在 Intel x86（明明是小端机！）上竟然打印出 \code{"Big endian"}，为什么？
-\begin{ccode}
-union { int a; char b; } test;
-test.a = 0xff;               // 小端内存低->高：FF 00 00 00，故 test.b = 0xFF
-if (test.b == 0xff)          // 暗坑在这里！
-    printf("Little endian");
-else
-    printf("Big endian");    // x86 上实际走了这里！
-\end{ccode}
-\textbf{真相}：执行 \code{test.b == 0xff} 时，右边的 \code{0xff} 是 \code{int}（真值 $+255$），左边的 \code{char} 型变量 \code{test.b} 必须先发生\textbf{整型提升（Integer Promotion）}变成 \code{int}！在 IA-32 上 \code{char} 默认是\textbf{带符号的 \code{signed char}}，于是字节 \hex{0xFF} 经过\textbf{符号扩展}变成 32 位 \hex{0xFFFFFFFF}（真值 $-1$）！$-1 == 255$ 为假，于是冤枉了 x86！在 RISC-V 等 \code{char} 默认无符号的平台上它又碰巧打印 \code{Little endian}——这属于 C 标准的\textbf{实现定义行为}。修复只需将 \code{char b} 改为 \code{unsigned char b}（或将 \code{test.a = 1} 并判 \code{test.b == 1}）。
+\begin{pitfall}[注意：大小端仅影响多字节数据，不影响单字节字符数组！]
+ASCII 字符串 \code{"ABCD"} 由 4 个独立的 1 字节 \code{char} 顺序组成，每个元素自身宽度仅为 1 字节，不存在内部字节拆分，因此无论大端机还是小端机，地址 \hex{0x100}--\hex{0x103} 中永远依次存放 \hex{41 42 43 44}。
 \end{pitfall}
 
-\begin{workedexample}[近邻例题 2.3：从小端反汇编字节流还原补码真值（教材题 2.17 同型）]
-在 IA-32 小端机反汇编输出中看到一行指令：\code{80483d2: 89 85 a0 fe ff ff \quad mov \%eax, 0xfffffea0(\%ebp)}。请将字节序列 \hex{a0 fe ff ff} 还原为 32 位补码机器数并求出其十进制真值。
+\begin{workedexample}[近邻例题 2.2：小端反汇编机器码解码（真题同型）]
+在 IA-32 平台反汇编中看到指令 \code{80485d2: 89 85 a0 fe ff ff  mov \%eax, 0xfffffea0(\%ebp)}，请将字节序列 \hex{a0 fe ff ff} 还原为 32 位补码机器数并求十进制真值。
 
-\medskip
-\noindent\textbf{解答}：
-IA-32 是小端机，地址从低到高排布的 4 个字节 \hex{a0}、\hex{fe}、\hex{ff}、\hex{ff} 依次是最低字节到最高字节，因此必须\textbf{按字节整体倒序拼回}（绝不能把单个字节内的两个十六进制数字倒转！）：
-\[
-  \text{机器数} = \hex{FFFF\,FEA0H}
-\]
-最高位为 \bin{1}，说明是负数。对 \hex{FFFF\,FEA0H} 连同符号位按位取反得 \hex{0000\,015FH}，末位加 1 得绝对值 \hex{0000\,0160H} $= 1\times 256 + 6\times 16 = 352$，故真值为 \textbf{$-352$}。
+\textbf{解答}：IA-32 为小端机，从低地址到高地址的 4 个字节 \hex{a0, fe, ff, ff} 依次对应最低字节到最高字节，整体按字节逆序拼接得 32 位补码 \hex{0xfffffea0}。求负得 $2^{32} - \hex{0xfffffea0} = \hex{0x160} = 1\times 256 + 6\times 16 = 352$，故十进制真值为 \textbf{$-352$}。
 \end{workedexample}
 
-另外顺带提一句\textbf{边界对齐} \tbref{P.45}：主存通常按字（4 字节或 8 字节）突发读取，如果一个 4 字节 \code{int} 存放在地址是 4 的倍数的边界上，CPU 一次访存就能读完；如果歪放在地址 1$\sim$4，硬件就得读两次再拼装，性能减半。结构体成员对齐的详细规则将在第 3、4 章深入展开。
-
 % ============================================================================
-\section{数据的基本运算与硬件实现 \stars{5}}\label{sec:ch02-ops}
+\section{数据的基本运算与硬件实现 \stars{4}}\label{sec:ch02-ops}
 % ============================================================================
 
-\noindent\tbref{P.47--63} 终于来到本章最硬核、期末计算分值最高的板块！我们将从最简单的按位/移位运算一路推进到整数加减法 ALU 标志位、乘除法优化，最后攻克浮点数加减流水线。
+\noindent\tbref{P.47--63} 掌握数据在内存中的表示后，进一步分析 CPU 运算部件对数据进行位运算、移位、位宽转换与加减乘除的底层机制。
 
-\subsection{按位运算、逻辑运算、移位与位扩展/截断}\label{subsec:ch02-bitops}
+\subsection{按位运算、移位、位扩展与位截断}\label{subsec:ch02-bit-shift}
 
-\noindent\tbref{P.47--49}
+\begin{itemize}
+  \item \textbf{按位运算（\code{\&, |, \textasciicircum, \textasciitilde}）vs 逻辑运算（\code{\&\&, ||, !}）}：按位运算逐比特独立操作，结果仍为多位二进制串；逻辑运算将整个非零操作数视为真（\code{1}）、全零视为假（\code{0}），结果只能是 \code{0} 或 \code{1}，且 \code{\&\&}/\code{||} 具有短路求值特性。
+  \item \textbf{左移与右移（\tbref{P.47--48}）}：
+  \begin{itemize}
+    \item \textbf{左移（\code{<<}）}：低位补 \bin{0}，高位丢弃（无符号数与补码数左移规则相同，左移 $k$ 位相当于乘以 $2^k$，若移出有效位则发生溢出）；
+    \item \textbf{逻辑右移}（用于无符号整数）：高位补 \bin{0}，低位丢弃，相当于无符号除以 $2^k$ 并向下取整；
+    \item \textbf{算术右移}（用于带符号整数）：高位\textbf{补符号位}，低位丢弃，相当于除以 $2^k$ 并\textbf{向负无穷取整}（例如 $-5 \gg 1 = -3$，而非 C 语言整数除法要求的向零取整 $-2$，这也是编译器对负数常量除法加偏置的根本原因）。
+  \end{itemize}
+  \item \textbf{位扩展与位截断（\tbref{P.48--49}）}：
+  \begin{itemize}
+    \item \textbf{零扩展}（无符号数扩宽）：高位全部补 \bin{0}，数值保持不变；
+    \item \textbf{符号扩展}（补码带符号数扩宽）：高位全部复制原符号位 $b_{n-1}$，由按权展开可证真值严格不变（$-b_{n-1}2^n + b_{n-1}2^{n-1} = -b_{n-1}2^{n-1}$）；
+    \item \textbf{位截断}（宽转窄）：直接丢弃高位，保留低 $k$ 位（无符号数等价于 $\bmod 2^k$，带符号数等价于先 $\bmod 2^k$ 再按 $k$ 位补码重新解释）。
+  \end{itemize}
+\end{itemize}
+
+\subsection{整数加减法运算与 ALU 标志位生成规则 \stars{5}}\label{subsec:ch02-add-sub}
+
+\noindent\tbref{P.49--53} 硬件加法器在设计上遵循三条核心原则：
 \begin{enumerate}
-  \item \textbf{按位运算 vs 逻辑运算}：
-  \begin{itemize}
-    \item 按位运算（\code{\&}, \code{|}, \code{\textasciitilde}, \code{\textasciicircum}）把操作数当成位串，\textbf{逐位独立运算}，最经典用途是构造\term{掩码}{mask}（如 \code{x \& 0xFF} 保留最低字节，\code{x | 0xFF} 将最低字节全置 1，\code{x \textasciicircum{} \textasciitilde 0xFF} 将除最低字节外各位取反）。
-    \item 逻辑运算（\code{\&\&}, \code{||}, \code{!}）把操作数看成一个整体（非 0 即真，0 即假），结果只能是 \hex{0x01} 或 \hex{0x00}，且具有短路求值特性。
-    \item \textbf{高频优先级暗坑}：C 语言中比较运算符（\code{==}, \code{!=}）的优先级\textbf{高于}按位运算符（\code{\&}, \code{\textasciicircum}, \code{|}）！所以 \code{x \& 0xf != 15} 会被解析成 \code{x \& (0xf != 15)} $= \code{x \& 0} = 0$，写掩码判断必须给按位运算加括号！
-  \end{itemize}
-  \item \textbf{逻辑移位 vs 算术移位}：
-  \begin{itemize}
-    \item \textbf{无符号整数}采用\textbf{逻辑移位}：左移低位补 0（高位移出 1 即溢出）；右移高位补 0。
-    \item \textbf{带符号整数}采用\textbf{算术移位}：左移低位补 0（\textbf{若移出的最高位不等于新的符号位，则发生溢出}）；\textbf{算术右移高位补符号位}！注意：对负数算术右移总是\textbf{向负无穷方向取整}（例如 $-1 \gg 2 = -1$，$-5 \gg 1 = -3$，永远满足 $(x \gg k) \ll k \le x$）。
-  \end{itemize}
-  \item \textbf{位扩展与位截断}：
-  \begin{itemize}
-    \item \textbf{零扩展}（无符号短转长）：高位全补 0，真值不变；
-    \item \textbf{符号扩展}（带符号补码短转长）：高位全补原符号位，\textbf{真值严格不变}！
-    \item \textbf{位截断}（长转短）：直接暴力丢弃高位，仅保留低 $k$ 位（等价于模 $2^k$），极易溢出（如 32 位 \code{int i = 32768} 截断为 16 位 \code{short} 后变成 \hex{0x8000} $= -32768$）。
-  \end{itemize}
+  \item \textbf{不区分数据类型}：无论是 C 语言的 \code{unsigned} 还是 \code{int}，底层都送入同一个 $n$ 位二进制加法器，产生完全相同的 $n$ 位结果比特串；
+  \item \textbf{减法通过取反加 1 化为加法}：引入控制信号 \code{Sub}（\code{Sub=0} 做加法，\code{Sub=1} 做减法），减法时将 $B$ 经多路选择器按位取反得 $\overline{B}$ 并置最低位进位 $C_{\text{in}} = \text{Sub} = 1$，硬件实际完成 $A + \overline{B} + 1 = [A - B]_{\text{补}}$；
+  \item \textbf{溢出由硬件标志位统一记录}：加法器自身不报错，而是同步输出四大条件标志 \code{ZF}（结果为 0 则为 1）、\code{SF}（结果最高位 $F_{n-1}$）、\code{OF}（带符号补码溢出）与 \code{CF}（无符号进位/借位），交由后续条件跳转指令按数据类型分别判读（图~\ref{fig:ch02-alu-flags}）。
 \end{enumerate}
 
-\begin{derivation}[为什么补码符号扩展 1 位后真值纹丝不动？]
-设 $n$ 位补码为 $x_{n-1}x_{n-2}\dots x_0$，在最高位左侧再复制一位符号位 $x_{n-1}$ 构成 $n+1$ 位补码 $x_{n-1}x_{n-1}x_{n-2}\dots x_0$。按位权展开，新旧两项的差别仅在于最高两位：
-\[
-  -x_{n-1}\cdot 2^n + x_{n-1}\cdot 2^{n-1} = x_{n-1}\cdot (-2^n + 2^{n-1}) = -x_{n-1}\cdot 2^{n-1}
-\]
-与原来 $n$ 位补码的符号位权值\textbf{一模一样}！归纳下去，扩展任意多位符号位，真值都严格守恒。
-\end{derivation}
-
-\subsection{整数加减运算与 ALU 标志位硬件生成规则 \stars{5}}\label{subsec:ch02-addsub}
-
-\noindent\tbref{P.49--53} 这是全书最漂亮的硬件设计之一。请你牢记关于计算机整数加减运算器的\textbf{三条黄金铁律}：
-\begin{enumerate}
-  \item \textbf{加法器既不管正负，也不分类型}：无论你在 C 代码里写的是 \code{unsigned} 还是 \code{int}，底层都是\textbf{同一个 $n$ 位整数加/减运算部件}！
-  \item \textbf{减法就是加取反再加 1}：引入 1 位控制信号 \code{Sub}（\code{Sub=0} 做加，\code{Sub=1} 做减），将操作数 $B$ 经多路选择器送入加法器（做减时取 $\sim B$），并把 \code{Sub} 同时接到加法器的最低位进位输入 \code{Cin}，硬件自动完成 $A + \sim B + 1 = [A - B]_{\text{补}}$！
-  \item \textbf{加法器从不报错，只输出低 $n$ 位和 4 个条件标志}：结果究竟有没有溢出、两数谁大谁小，全留给后续指令去读 4 个标志位（\code{ZF}、\code{SF}、\code{CF}、\code{OF}）来裁决！
-\end{enumerate}
-
-\begin{figure}[htbp]
-  \centering
-  \resizebox{\linewidth}{!}{%
-  \begin{tikzpicture}[font=\sffamily\small]
-    % Inputs A and B
-    \node[icsnode, minimum width=1.6cm] (A) at (0, 3.0) {$A$（$n$ 位）};
-    \node[icsnode, minimum width=1.6cm] (B) at (0, 0.8) {$B$（$n$ 位）};
-
-    % Inverter on B
-    \node[draw=icsNavy, thick, fill=white, regular polygon, regular polygon sides=3, shape border rotate=0, minimum size=0.85cm, inner sep=0pt] (inv) at (2.1, -0.15) {};
-    \draw[thick, icsNavy, fill=white] ($(inv.east)+(0.09,0)$) circle (2.2pt);
-    \node[font=\sffamily\scriptsize, color=icsNavy] at (2.1, -0.78) {按位取反 $\sim B$};
-
-    % MUX
-    \node[draw=icsAmber, thick, fill=icsAmberLight, trapezium, trapezium stretches=true, shape border rotate=270, minimum width=1.7cm, minimum height=0.85cm, font=\sffamily\footnotesize\bfseries, color=icsAmber] (mux) at (4.1, 0.45) {MUX};
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (3.72, 0.82) {0};
-    \node[font=\ttfamily\scriptsize, color=icsSlate] at (3.72, 0.08) {1};
-
-    % Wires B -> MUX & inv -> MUX
-    \draw[icsarrow] (B.east) -- (3.65, 0.82);
-    \draw[thick, icsNavy] (1.25, 0.8) |- (inv.west);
-    \fill[icsNavy] (1.25, 0.8) circle (1.8pt);
-    \draw[icsarrow] ($(inv.east)+(0.18,0)$) -- (3.0, -0.15) |- (3.65, 0.08);
-
-    % Sub control line
-    \node[icsrednode, minimum width=2.4cm, font=\sffamily\footnotesize] (sub) at (4.1, -1.65) {\textbf{Sub}（0=加, 1=减）};
-    \draw[icsarrow, color=icsCrimson] (sub.north) -- (mux.south);
-
-    % Main n-bit Adder
-    \node[draw=icsNavy, very thick, fill=icsNavyLight, rounded corners=4pt, minimum width=3.2cm, minimum height=3.6cm, align=center] (adder) at (7.6, 1.75)
-      {\textbf{$n$ 位带标志加法器}\\[4pt]
-       \scriptsize $F = A + B' + C_{\text{in}} \pmod{2^n}$\\[4pt]
-       \scriptsize 内部产生最高位进位 $C_n=C_{\text{out}}$\\
-       \scriptsize 及次高位进位 $C_{n-1}$};
-
-    % A and B' into Adder
-    \draw[icsarrow] (A.east) -- (6.0, 3.0) node[midway, above, font=\sffamily\scriptsize] {$A$};
-    \draw[icsarrow] (mux.east) -- (6.0, 0.45) node[midway, above, font=\sffamily\scriptsize] {$B'$（$B$ 或 $\sim B$）};
-
-    % Sub -> Cin of Adder
-    \draw[icsarrow, color=icsCrimson] (sub.east) -| (7.6, -0.05) node[pos=0.82, right, font=\ttfamily\scriptsize, color=icsCrimson] {$C_{\text{in}}=\text{Sub}$};
-
-    % Output F (Sum)
-    \draw[icsarrow, very thick] (9.2, 2.75) -- (11.5, 2.75) node[right, icsnode, fill=white, minimum width=2.5cm] {\textbf{结果 $F$（$n$ 位）}};
-
-    % Flag 1: ZF
-    \node[icstealnode, minimum width=3.4cm, align=left, font=\sffamily\scriptsize] (zf) at (13.3, 1.70) {\textbf{ZF}（零标志）\\$F = 00\dots 0$ 时 $\text{ZF}=1$};
-    \draw[icstealarrow] (10.35, 2.75) |- (zf.west);
-    \fill[icsNavy] (10.35, 2.75) circle (1.8pt);
-
-    % Flag 2: SF
-    \node[icstealnode, minimum width=3.4cm, align=left, font=\sffamily\scriptsize] (sf) at (13.3, 0.65) {\textbf{SF}（符号标志）\\$\text{SF} = F_{n-1}$（最高位）};
-    \draw[icstealarrow] (10.35, 1.70) |- (sf.west);
-
-    % Flag 3: OF = Cn XOR C_{n-1}
-    \node[icsrednode, minimum width=3.4cm, align=left, font=\sffamily\scriptsize] (of) at (13.3, -0.50) {\textbf{OF}（带符号溢出标志）\\$\text{OF} = C_n \oplus C_{n-1}$};
-    \draw[icsarrow, color=icsCrimson] (9.2, 0.85) -- (9.9, 0.85) |- (of.west) node[pos=0.25, left, font=\ttfamily\scriptsize, color=icsCrimson] {$C_n, C_{n-1}$};
-
-    % Flag 4: CF = Cout XOR Sub
-    \node[icsambernode, minimum width=3.4cm, align=left, font=\sffamily\scriptsize] (cf) at (13.3, -1.65) {\textbf{CF}（无符号进/借位）\\$\text{CF} = C_{\text{out}} \oplus \text{Sub}$};
-    \draw[icsarrow, color=icsAmber] (9.2, 0.25) -- (9.55, 0.25) |- ($(cf.west)+(0,0.14)$) node[pos=0.18, right, font=\ttfamily\scriptsize, color=icsAmber] {$C_{\text{out}}$};
-    \draw[icsarrow, color=icsCrimson, dashed] (7.6, -1.65) -- (11.6, -1.65);
-    \fill[icsCrimson] (7.6, -1.65) circle (1.8pt);
-    \node[font=\ttfamily\scriptsize, color=icsCrimson] at (10.55, -1.42) {Sub};
-  \end{tikzpicture}%
-  }
-  \caption{$n$ 位整数加/减运算部件及四大条件标志（\code{ZF, SF, CF, OF}）的硬件生成逻辑（对应教材图 2.8）。}
-  \label{fig:ch02-alu-flags}
-\end{figure}
+\icsfig[0.72\textwidth]{figures/sl_ch2_alu.png}{$n$ 位整数加/减运算部件及四大条件标志（\code{ZF}、\code{SF}、\code{OF}、\code{CF}）的硬件生成逻辑：\code{Sub=0} 执行加法，\code{Sub=1} 对 $B$ 按位取反并置低位进位 $C_{\text{in}}=1$ 执行减法。}{引自 2026 理论课课件第 2 章，对照教材图 2.8 \tbref{P.50}}{fig:ch02-alu-flags}
 
 \begin{derivation}[彻底证透两大“最易背混”标志位：\code{CF} 与 \code{OF}]
 \begin{enumerate}
@@ -880,7 +475,7 @@ IA-32 是小端机，地址从低到高排布的 4 个字节 \hex{a0}、\hex{fe}
 \end{itemize}
 
 \begin{pitfall}[教材例 2.31：震惊安全界的整数乘法溢出漏洞（\code{copy\_array}）]
-在 32 位系统中，如果程序写 \code{int *p = (int *)malloc(count * sizeof(int));}，然后循环复制 \code{count} 个元素：当攻击者恶意传入 \code{count = $2^{30}+1$ = 1073741825} 时，\code{count * 4} 溢出回绕成区区 \textbf{4 字节}！\code{malloc(4)} 申请成功，随后 \code{for} 循环把 10 亿个整数疯狂写入这块 4 字节缓冲区，彻底踩毁堆内存，甚至实现远程代码执行（2002 年 Sun RPC XDR 漏洞即源于此）！
+在 32 位系统中，如果程序写 \code{int *p = (int *)malloc(count * sizeof(int));}，随后循环复制 \code{count} 个元素：当攻击者恶意传入 \code{count = $2^{30}+1$ = 1073741825} 时，\code{count * 4} 溢出回绕为区区 \textbf{4 字节}。\code{malloc(4)} 申请成功，随后的 \code{for} 循环将大量整数越界写入这块 4 字节缓冲区，破坏堆内存结构，甚至引发远程代码执行（2002 年 Sun RPC XDR 漏洞即源于此）。
 \end{pitfall}
 
 \subsubsection*{2. 整数除法：向零舍入与唯一溢出特例}
@@ -891,7 +486,7 @@ IA-32 是小端机，地址从低到高排布的 4 个字节 \hex{a0}、\hex{fe}
 \end{itemize}
 
 \subsubsection*{3. 编译器对常量乘除的移位优化 \tbref{P.56--57}}
-一次整数乘法往往耗时多个周期，除法甚至耗时几十个周期，而移位、加减只需 1 个周期，因此编译器会疯狂优化变量与常量的乘除：
+一次整数乘法往往耗时多个周期，除法甚至耗时几十个周期，而移位、加减只需 1 个周期，因此编译器会积极优化变量与常量的乘除运算：
 \begin{itemize}
   \item \textbf{常量乘法}：把常数拆成 $2$ 的幂次之和或差。例如 $x \times 15 = (x \ll 4) - x$，$x \times 55 = (x \ll 6) - (x \ll 3) - x$（仅需 4 周期！）。无论无符号还是补码，\textbf{哪怕溢出，移位加减的结果也与直接乘法完全一致}。
   \item \textbf{常量除以 $2^k$}：
@@ -949,7 +544,7 @@ IA-32 是小端机，地址从低到高排布的 4 个字节 \hex{a0}、\hex{fe}
   \small
   \begin{tabularx}{\textwidth}{@{} l c X @{}}
     \toprule
-    \textbf{考题特征 / 关键词} & \textbf{速翻页码} & \textbf{核心核对公式与防踩坑提醒} \\
+    \textbf{考题特征 / 关键词} & \textbf{速翻页码} & \textbf{核心核对公式与常见误区提醒} \\
     \midrule
     补码/移码/变形补码互转 & \tbref{P.25--29} & $[X]_{\text{补}} = -x_{n-1}2^{n-1}+\sum x_i 2^i$；标准移码 = 补码符号位取反；$-T_{\min}=T_{\min}$ \\
     C 整数混合比较 / C90 vs C99 & \tbref{P.30--32} & 等宽混算一律转无符号；\code{unsigned len=0} 时 \code{len-1} 回绕；表 2.3 \\

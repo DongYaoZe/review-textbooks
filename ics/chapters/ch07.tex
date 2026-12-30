@@ -1,7 +1,7 @@
 \chapter{虚拟存储器}\label{ch:ch07}
 
 \begin{chapterlead}[本章导读与问题链 \hfill \stars{5} \quad \tbref{P.279--326}]
-第 6 章我们刚弄明白：为了追上 CPU 的速度，硬件在 CPU 和主存之间搭起了 Cache。但只要你把电脑任务管理器打开，立刻就会撞上一个比“速度不够快”更离谱的谜题——
+第 6 章我们刚弄明白：为了追上 CPU 的速度，硬件在 CPU 和主存之间搭起了 Cache。但只要你把电脑任务管理器打开，立刻就会撞上一个比“访存速度不足”更为深刻的问题——
 \begin{enumerate}
   \item \textbf{“空间魔法”之谜}：你的电脑明明只有 8\,GB 物理内存，为什么同时运行十几个 32 位或 64 位程序时，\textbf{每一个程序}都能理直气壮地宣称自己独占 4\,GB（甚至 128\,TB）的连续地址空间，而且每个进程的代码都从同一个地址 \hex{0x08048000}（或 \hex{0x00400000}）开始，却完全不会互相覆盖？
   \item \textbf{“查表拖后腿”之谜}：CPU 指令里写的是虚拟地址，物理内存条只认物理地址。如果每次访存都要先去主存里查一次页表、再凭结果访问真正的数据，访存次数直接翻倍，性能岂不腰斩？\textbf{快表（TLB）}是怎么只靠几十个表项就把地址转换压回 1 个周期的？
@@ -29,7 +29,7 @@
   \item \textbf{天然实现进程隔离与存储保护}：每个进程只能访问自己页表中映射到的物理页框，且每个页表项里都刻着读写执行与用户/内核权限位。任何试图窥探内核、踩踏其他进程内存或篡改只读代码段的操作，都会在地址转换的瞬间被硬件拦截。
 \end{enumerate}
 
-\begin{intuition}[大白话：虚拟存储器就是“全自动图书馆借阅制”]
+\begin{intuition}[类比理解：虚拟存储器的按需调页机制]
 你可以把\textbf{磁盘}想象成藏书百万册的巨型仓库，把\textbf{物理主存}想象成你书桌的桌面（只能摊开 20 页纸），而\textbf{虚拟地址空间}则是你脑海里“一本从第 0 页编到第 100 万页的完整个人笔记”。你写代码时只管按笔记页码（虚拟地址）翻书，图书管理员（MMU + 操作系统）会悄悄把你正在读的那几页搬到桌面（主存页框），并在登记簿（页表）上记下“笔记第 $x$ 页目前摊在桌面第 $y$ 格”。桌面满了他就自动把最久没翻的那页收走（写回磁盘），再把新页搬上来——只要你不是每读一个字就跨几十万页乱翻，你根本察觉不到桌面其实很小！
 \end{intuition}
 
@@ -56,7 +56,7 @@
 
 \subsection{进程的虚拟地址空间与存储器映像 \tbref{P.280--282} \stars{5}}
 
-还记得第 5 章末尾画过的可执行文件存储器映像吗？那一节留下的悬念——“程序加载时是不是把整个可执行文件一口气拷贝到物理内存里？”——现在终于可以揭晓答案：\textbf{根本没有拷贝！}
+还记得第 5 章末尾画过的可执行文件存储器映像吗？那一节留下的悬念——“程序加载时是不是把整个可执行文件一次性全部拷贝到物理内存？”——现在终于可以揭晓答案：\textbf{根本没有拷贝！}
 
 操作系统为每个 Linux 进程构建了一套高度规整的虚拟地址空间：
 \begin{itemize}
@@ -141,7 +141,7 @@
 
 由于页面大小 $P$ 总是 $2$ 的幂（如 $4\text{\,KB}=2^{12}\text{\,B}$），每一个虚拟页和每一个物理页框的起始地址都严格对齐在低 $p$ 位全为 $0$ 的边界上，且\textbf{页内字节的相对位置在虚实转换前后完全不变}。
 
-\begin{derivation}[虚拟地址与物理地址切分的黄金公式（必背！）]
+\begin{derivation}[虚拟地址与物理地址字段划分公式]
 假设系统按字节编址，虚拟地址宽度为 $n$ 位（虚拟地址空间大小 $N=2^n\text{\,B}$），物理地址宽度为 $m$ 位（物理主存最大容量 $M=2^m\text{\,B}$），页大小为 $P=2^p\text{\,B}$，则：
 \begin{enumerate}
   \item \textbf{页内偏移位数}：$\text{VPO 位数} = \text{PPO 位数} = p = \log_2 P$，且数值上恒有 $\mathrm{PPO} = \mathrm{VPO}$；
@@ -157,13 +157,13 @@
 \end{enumerate}
 \end{derivation}
 
-不过，刚刚算出的单级页表项数 $2^{n-p}$ 隐藏着一个惊人的空间灾难！我们来算两笔账：
+不过，刚刚算出的单级页表项数 $2^{n-p}$ 隐藏着一个显著的空间灾难！我们来算两笔账：
 \begin{itemize}
   \item \textbf{32 位 IA-32 系统}：$n=32$，页大小 $4\text{\,KB}$（$p=12$），每项 PTE 占 $4\text{\,B}$，则\textbf{每个进程}的单级页表需要 $2^{32-12} \times 4\text{\,B} = 2^{20} \times 4\text{\,B} = \mathbf{4\text{\,MB}}$ 连续物理内存！如果有 100 个进程同时在后台运行，光页表就要吃掉 400\,MB 物理内存——更荒唐的是，绝大多数小进程实际上只用到了几百 KB 的空间，页表里 99\% 以上都是全 0 的空洞！
   \item \textbf{64 位系统（48 位 VA）}：$n=48$，页大小 $4\text{\,KB}$（$p=12$），每项 PTE 占 $8\text{\,B}$，单级页表高达 $2^{36} \times 8\text{\,B} = \mathbf{512\text{\,GB}}$——把全世界最贵的内存条插满都放不下一个进程的页表！
 \end{itemize}
 
-如何破解这个死局？答案非常朴素：\textbf{多级页表（分层目录）}！就像新华字典不会把几万个字排成一整张大墙报，而是先做一个极小的“部首目录”：如果某个部首（4\,MB 虚拟区域）下压根没有任何字（全是空洞），就把目录里对应这一行的存在位标为 $P=0$，\textbf{整张二级页表根本不用创建、一字节主存都不占}！
+如何解决这一空间开销问题？答案非常朴素：\textbf{多级页表（分层目录）}！就像新华字典不会把几万个字排成一整张大墙报，而是先做一个极小的“部首目录”：如果某个部首（4\,MB 虚拟区域）下压根没有任何字（全是空洞），就把目录里对应这一行的存在位标为 $P=0$，\textbf{整张二级页表根本不用创建、一字节主存都不占}！
 
 以 IA-32 两级页表为例：
 \begin{itemize}
@@ -172,99 +172,7 @@
   \item 每个 PDE 管理一段 $1024 \times 4\text{\,KB} = \mathbf{4\text{\,MB}}$ 的虚拟地址区间。只有当这 4\,MB 区间内至少有一个已分配页时，OS 才需要分配一张 4\,KB 的二级页表（含 1024 个 PTE），并把它的物理基址填入该 PDE；其余几百个空洞区间对应的 PDE 直接令 $P=0$，彻底省掉二级页表！
 \end{itemize}
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-  font=\sffamily\footnotesize,
-  box/.style={draw=icsNavy, thick, fill=white, align=center, inner sep=3pt, minimum height=6.5mm},
-  hlbox/.style={box, fill=icsNavyLight},
-  tealbox/.style={box, draw=icsTeal, fill=icsTealLight},
-  amberbox/.style={box, draw=icsAmber, fill=icsAmberLight},
-  ptcell/.style={draw=icsNavy!75, semithick, fill=white, minimum width=2.2cm, minimum height=5.2mm, inner sep=1pt, font=\ttfamily\scriptsize},
-  lbl/.style={font=\sffamily\bfseries\small, color=icsNavy}
-]
-  % ================= LEFT PANEL: SINGLE-LEVEL =================
-  \node[lbl] at (2.8, 5.25) {(a) 单级页表地址转换};
-  \draw[icsBorder, dashed, rounded corners=4pt] (-0.5, -0.5) rectangle (6.1, 4.95);
-
-  % VA
-  \node[hlbox, minimum width=2.0cm] (va1_vpn) at (2.4, 4.25) {\textbf{VPN} ($n-p$ 位)};
-  \node[tealbox, minimum width=1.8cm, right=0pt of va1_vpn] (va1_vpo) {\textbf{VPO} ($p$ 位)};
-  \node[above=1pt of va1_vpn.north east, font=\sffamily\scriptsize\color{icsSlate}] {虚拟地址 VA ($n$ 位)};
-
-  % CR3
-  \node[amberbox, minimum width=1.6cm] (cr3_1) at (0.5, 3.15) {\textbf{CR3}\\页表基址};
-
-  % Page Table
-  \node[ptcell] (pt1_0) at (2.4, 2.75) {V=1 | PPN$_0$};
-  \node[ptcell, below=0pt of pt1_0] (pt1_1) {V=0 | disk};
-  \node[ptcell, below=0pt of pt1_1, fill=icsNavyLight, draw=icsNavy, thick] (pt1_2) {\textbf{V=1 | PPN}};
-  \node[ptcell, below=0pt of pt1_2] (pt1_3) {$\vdots$};
-  \node[below=2pt of pt1_3, font=\sffamily\scriptsize\color{icsSlate}] {主存页表 ($2^{n-p}$ 项)};
-
-  % Plus node for CR3 + VPN
-  \node[circle, draw=icsNavy, thick, fill=white, inner sep=1pt, font=\bfseries\scriptsize] (add1) at (0.5, 2.2) {$+$};
-  \draw[icsarrow] (cr3_1.south) -- (add1.north);
-  \draw[icsarrow] (va1_vpn.south) |- (add1.east);
-  \draw[icsarrow] (add1.south) |- (pt1_2.west);
-
-  % PA
-  \node[hlbox, minimum width=2.0cm] (pa1_ppn) at (2.4, 0.2) {\textbf{PPN} ($m-p$ 位)};
-  \node[tealbox, minimum width=1.8cm, right=0pt of pa1_ppn] (pa1_ppo) {\textbf{PPO} ($p$ 位)};
-  \node[below=1pt of pa1_ppn.south east, font=\sffamily\scriptsize\color{icsSlate}] {物理地址 PA ($m$ 位)};
-
-  \draw[icsarrow] (pt1_2.east) -- ++(0.35,0) |- ($(pa1_ppn.north)+(0.35,0.45)$) -- ($(pa1_ppn.north)+(0.35,0)$);
-  \draw[icstealarrow] (va1_vpo.south) -- (pa1_ppo.north) node[midway, right, font=\sffamily\scriptsize\color{icsTeal}] {直接抄下};
-
-  % ================= RIGHT PANEL: IA-32 TWO-LEVEL =================
-  \node[lbl] at (11.5, 5.25) {(b) IA-32 两级页表地址转换（4\,KB 页，每项 4\,B）};
-  \draw[icsBorder, dashed, rounded corners=4pt] (6.4, -0.5) rectangle (16.6, 4.95);
-
-  % 32-bit LA
-  \node[hlbox, minimum width=2.05cm] (la_dir) at (9.6, 4.25) {\textbf{DIR} (10 位)};
-  \node[hlbox, minimum width=2.05cm, right=0pt of la_dir, fill=icsBlueLight] (la_page) {\textbf{PAGE} (10 位)};
-  \node[tealbox, minimum width=2.1cm, right=0pt of la_page] (la_off) {\textbf{OFFSET} (12 位)};
-  \node[above=1pt of la_page.north, font=\sffamily\scriptsize\color{icsSlate}] {32 位线性地址（高 20 位 VPN = DIR + PAGE）};
-
-  % CR3
-  \node[amberbox, minimum width=1.55cm] (cr3_2) at (7.4, 3.15) {\textbf{CR3}\\页目录基址};
-
-  % Page Directory
-  \node[ptcell, minimum width=2.0cm] (pd_0) at (9.6, 2.75) {PDE$_0$};
-  \node[ptcell, minimum width=2.0cm, below=0pt of pd_0, fill=icsNavyLight, draw=icsNavy, thick] (pd_1) {\textbf{PDE} (页表基址)};
-  \node[ptcell, minimum width=2.0cm, below=0pt of pd_1] (pd_2) {$\vdots$ (1024 项)};
-  \node[below=2pt of pd_2, font=\sffamily\scriptsize\color{icsSlate}] {一级：页目录表 (4\,KB)};
-
-  % Page Table L2
-  \node[ptcell, minimum width=2.0cm] (pt2_0) at (12.6, 2.75) {PTE$_0$};
-  \node[ptcell, minimum width=2.0cm, below=0pt of pt2_0, fill=icsBlueLight, draw=icsBlue, thick] (pt2_1) {\textbf{PTE} (PPN 20 位)};
-  \node[ptcell, minimum width=2.0cm, below=0pt of pt2_1] (pt2_2) {$\vdots$ (1024 项)};
-  \node[below=2pt of pt2_2, font=\sffamily\scriptsize\color{icsSlate}] {二级：页表 (4\,KB)};
-
-  % Address arithmetic arrows
-  \node[circle, draw=icsNavy, thick, fill=white, inner sep=1pt, font=\bfseries\scriptsize] (add_pd) at (7.4, 2.2) {$+$};
-  \draw[icsarrow] (cr3_2.south) -- (add_pd.north);
-  \draw[icsarrow] (la_dir.south) -- ++(0,-0.25) -| node[pos=0.25, above, font=\tiny\color{icsNavy}] {$\times 4$} (add_pd.east);
-  \draw[icsarrow] (add_pd.south) |- (pd_1.west);
-
-  \node[circle, draw=icsBlue, thick, fill=white, inner sep=1pt, font=\bfseries\scriptsize] (add_pt) at (11.1, 2.2) {$+$};
-  \draw[icsarrow] (pd_1.east) -- (add_pt.west);
-  \draw[icsarrow] (la_page.south) -- ++(0,-0.35) -| node[pos=0.22, above, font=\tiny\color{icsBlue}] {$\times 4$} (add_pt.north);
-  \draw[icsarrow] (add_pt.east) -- (pt2_1.west);
-
-  % PA
-  \node[hlbox, minimum width=2.6cm] (pa2_ppn) at (12.4, 0.2) {\textbf{PPN} (20 位页框号)};
-  \node[tealbox, minimum width=2.1cm, right=0pt of pa2_ppn] (pa2_ppo) {\textbf{OFFSET} (12 位)};
-  \node[below=1pt of pa2_ppn.south east, font=\sffamily\scriptsize\color{icsSlate}] {32 位物理地址（直指主存字节）};
-
-  \draw[icsarrow] (pt2_1.east) -- ++(0.25,0) |- ($(pa2_ppn.north)+(0.5,0.45)$) -- ($(pa2_ppn.north)+(0.5,0)$);
-  \draw[icstealarrow] (la_off.south) -- ++(0,-2.65) -| (pa2_ppo.north);
-\end{tikzpicture}%
-}
-\caption{页式虚拟存储器的单级页表与 IA-32 两级页表地址转换机制对比（注意：两级查表时每一级索引都需乘以表项字节数 $4$，即左移 $2$ 位，而低 12 位页内偏移量全程原封不动）}
-\label{fig:ch07-pagetable}
-\end{figure}
+\icsfig[0.78\textwidth]{figures/tb_fig7_5_pagetable.png}{页式虚拟存储管理总体结构：展示 Linux 进程描述符 \code{task\_struct}、虚拟内存区域链表 \code{vm\_area\_struct}、可执行文件节区、页表（\code{VP\#} $\to$ \code{PF\#}）与主存物理页框之间的完整映射关系。}{引自教材图 7.5，\tbref{P.286}}{fig:ch07-pagetable}
 
 \begin{workedexample}[近邻例题 7.1：两级页表到底省了多少主存？]
 某 IA-32+Linux 进程采用 32 位虚拟地址、4\,KB 页大小、两级页表（10+10+12），每项 PDE/PTE 占 4\,B。已知该进程当前仅使用了三段有效区域：只读代码段 64\,KB（起于 \hex{0x08048000}）、数据段 16\,KB（起于 \hex{0x08059000}）、用户栈 16\,KB（止于 \hex{0xBFFFFFFF}）。试计算：
@@ -286,11 +194,11 @@
 
 \subsection{快表（TLB）：把查页表拉回 1 个时钟周期 \tbref{P.287--290} \stars{5}}
 
-两级页表解决了空间爆炸，却把时间矛盾推向了极致：现在每访问一次数据，岂不是要先去主存查页目录、再去主存查二级页表、最后才访问真正的数据——\textbf{一次访存变成三次访存}（x86-64 四级页表更是变成五次访存）？！
+两级页表解决了页表空间过大的问题，却把时间矛盾推向了极致：现在每访问一次数据，岂不是要先去主存查页目录、再去主存查二级页表、最后才访问真正的数据——\textbf{一次访存变成三次访存}（x86-64 四级页表更是变成五次访存）？！
 
 解决之道正是把第 6 章的缓存思想再复用一次：在 MMU 内部集成一块极小、极快（SRAM 或触发器实现，命中延迟仅 0.5--1 个周期）的专用高速缓存，专门用来缓存最近最活跃的少数几条页表项，称为\term{转换旁查缓冲器}{Translation Lookaside Buffer, TLB}，俗称\textbf{快表}；相应地，放在主存里的完整页表被称为\textbf{慢表}。
 
-\begin{derivation}[组相联 TLB 的地址切分方法（期末必考计算！）]
+\begin{derivation}[组相联 TLB 的地址划分方法]
 由于程序具有极强的时间和空间局部性，一个 4\,KB 页面里装得下上千条指令或上千个 \code{int}，所以只有 16--512 项的 TLB 命中率通常高达 \textbf{99\%--99.99\%}！为了进一步减少冲突缺失，TLB 一般采用\textbf{全相联}或\textbf{高路组相联}结构。
 
 设虚拟页号 $\mathrm{VPN}$ 共 $(n-p)$ 位，TLB 共有 $N_{\text{TLB}}$ 个表项、采用 $E_{\text{TLB}}$ 路组相联，则：
@@ -320,76 +228,7 @@
 
 每当 CPU 执行一条指令（无论是取指令还是读写内存操作数），都会给出一个虚拟地址 VA。图~\ref{fig:ch07-cpu-access} 给出了从发出 VA 到最终拿到数据的完整硬件+操作系统端到端决策流程：
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-  font=\sffamily\footnotesize,
-  proc/.style={draw=icsNavy, thick, rounded corners=3pt, fill=icsNavyLight, align=center, inner sep=5pt, minimum width=3.1cm, minimum height=8mm},
-  tealproc/.style={proc, draw=icsTeal, fill=icsTealLight},
-  amberproc/.style={proc, draw=icsAmber, fill=icsAmberLight},
-  redproc/.style={proc, draw=icsCrimson, fill=icsCrimsonLight},
-  dec/.style={diamond, draw=icsNavy, thick, fill=white, aspect=2.1, align=center, inner sep=2pt, font=\sffamily\footnotesize\bfseries},
-  yeslbl/.style={font=\sffamily\scriptsize\bfseries\color{icsTeal}},
-  nolbl/.style={font=\sffamily\scriptsize\bfseries\color{icsCrimson}}
-]
-  % Top start
-  \node[proc, fill=icsNavy, text=white, minimum width=4.0cm] (start) at (5.5, 9.6) {\textbf{CPU 发出虚拟地址 VA}（VPN $\Vert$ VPO）};
-
-  % TLB decision
-  \node[dec] (tlb) at (5.5, 8.15) {查 TLB：命中？};
-  \draw[icsarrow] (start) -- (tlb);
-
-  % Right branch: TLB Hit -> PA
-  \node[tealproc, minimum width=3.6cm] (pa) at (11.5, 8.15) {\textbf{检验权限并合成物理地址 PA}\\$\mathrm{PA} = \mathrm{PPN} \Vert \mathrm{PPO}$};
-  \draw[icstealarrow] (tlb.east) -- node[above, yeslbl] {是（TLB 命中）} (pa.west);
-
-  % Left branch: TLB Miss -> Page Table Walk
-  \node[amberproc, minimum width=3.3cm] (pt) at (5.5, 6.45) {\textbf{TLB 缺失处理（查慢表）}\\由 CR3 索引主存页表取 PTE};
-  \draw[icsarrow, color=icsCrimson] (tlb.south) -- node[right, nolbl] {否（TLB 缺失）} (pt.north);
-
-  % Page in RAM?
-  \node[dec] (pagein) at (5.5, 4.9) {PTE 有效位 $V=1$？\\（页在主存中？）};
-  \draw[icsarrow] (pt) -- (pagein);
-
-  % Page Hit -> update TLB -> PA
-  \node[tealproc, minimum width=3.2cm] (updtlb) at (9.5, 4.9) {\textbf{页表命中}\\回填 PTE 到 TLB};
-  \draw[icstealarrow] (pagein.east) -- node[above, yeslbl] {是（页命中）} (updtlb.west);
-  \draw[icstealarrow] (updtlb.north) |- ($(pa.south)-(0.8,0.45)$) -- ($(pa.south)-(0.8,0)$);
-
-  % Page Fault -> OS handler
-  \node[redproc, minimum width=3.9cm] (pf_check) at (0.8, 4.9) {\textbf{缺页异常（陷入 OS 内核）}\\检查是否越界/越权？\\若非法则发 \code{SIGSEGV} 终止};
-  \draw[icsarrow, color=icsCrimson] (pagein.west) -- node[above, nolbl] {否（缺页）} (pf_check.east);
-
-  \node[redproc, minimum width=3.9cm] (pf_disk) at (0.8, 2.95) {\textbf{OS 调页处理}\\① 若无空闲页框则淘汰一页\\（$D=1$ 写回磁盘）\\② 从磁盘读入缺失页到页框\\③ 更新页表（置 $V=1$）与 TLB};
-  \draw[icsarrow, color=icsCrimson] (pf_check) -- node[right, font=\sffamily\scriptsize\color{icsSlate}] {合法缺页} (pf_disk);
-
-  % Restart instruction arrow back to start/TLB
-  \draw[icsarrow, color=icsAmber, dashed] (pf_disk.west) -- ++(-0.55,0) |- node[pos=0.25, left, align=center, font=\sffamily\scriptsize\bfseries\color{icsAmber}] {返回并\\重新执行\\原指令} (start.west);
-
-  % Cache Decision
-  \node[dec] (cache) at (11.5, 6.25) {用 PA 查 Cache：\\命中？};
-  \draw[icsarrow] (pa.south) -- (cache.north);
-
-  % Cache Hit -> Access data
-  \node[tealproc, minimum width=3.5cm, fill=icsTeal, text=white] (done) at (11.5, 1.35) {\textbf{从 Cache 读写目标字节/字}\\返回 CPU，本次访存结束！};
-  \draw[icstealarrow] (cache.east) -- ++(1.3,0) |- node[pos=0.25, right, yeslbl] {是（Cache 命中）} (done.east);
-
-  % Cache Miss -> Main Memory
-  \node[amberproc, minimum width=3.8cm] (cmiss) at (11.5, 3.65) {\textbf{Cache 缺失处理（硬件）}\\① 若组内无空闲行则淘汰一行\\（脏行写回主存）\\② 从主存读入目标块装入 Cache\\③ 更新标记与有效位};
-  \draw[icsarrow, color=icsCrimson] (cache.south) -- node[right, nolbl] {否（Cache 缺失）} (cmiss.north);
-  \draw[icsarrow] (cmiss.south) -- (done.north);
-
-  % Background group boxes
-  \begin{scope}[on background layer]
-    \node[draw=icsCrimson!50, fill=icsCrimsonLight!35, rounded corners=5pt, fit=(pf_check)(pf_disk), inner sep=6pt, label={[font=\sffamily\scriptsize\bfseries\color{icsCrimson}]below:操作系统软件处理（数百万周期）}] {};
-    \node[draw=icsAmber!60, fill=icsAmberLight!30, rounded corners=5pt, fit=(cmiss), inner sep=5pt, label={[font=\sffamily\scriptsize\bfseries\color{icsAmber}]left:几十$\sim$百余周期}] {};
-  \end{scope}
-\end{tikzpicture}%
-}
-\caption{具有 TLB、页表与 Cache 的 CPU 端到端完整访存决策流程图（对照教材图 7.8 \tbref{P.292}；注：若在地址转换阶段检测到访问越权或越级，同样陷入 OS 保护违例处理）}
-\label{fig:ch07-cpu-access}
-\end{figure}
+\icsfig[0.86\textwidth]{figures/tb_fig7_8_cpu_access.png}{具有 TLB、页表与 Cache 的 CPU 端到端完整访存决策流程（五星必考原图）：依次经历 TLB 查询、页表查询、缺页调页异常处理与 Cache 查找/替换。}{引自教材图 7.8，\tbref{P.292}}{fig:ch07-cpu-access}
 
 \subsection{必考黄金表：TLB、页表与 Cache 命中/缺失的全部 8 种组合 \tbref{P.292} \stars{5}}
 
@@ -426,7 +265,7 @@
 \end{table}
 \footnotetext{教材表 7.1 按单级页表计数：第 3 种情况查一次慢表记为访主存 1 次，第 4 种情况记为 2 次；若采用 $k$ 级页表，则每查一次慢表需访主存 $k$ 次（若页目录/中间页表被数据 Cache 缓存则还可能加速）。考试作答以教材单级模型口径为主，注明多级页表差异更显专业。}
 
-\begin{examtip}[表 7.1 考场秒杀口诀（直接抄在教材 P.292 空白处！）]
+\begin{examtip}[表 7.1 考场速查结论（直接抄在教材 P.292 空白处！）]
 \textbf{一页定生死}：先看 \textbf{Page（页表）} 这一列！
 \begin{itemize}
   \item 只要 \textbf{Page = 命中}：TLB 和 Cache 随便怎么组合，\textbf{全部 4 种都可能}（1--4 号）！
@@ -482,7 +321,7 @@
 假定某小端机按字节编址：虚拟地址 14 位，物理地址 12 位，页大小 64\,B；TLB 共 16 项、4 路组相联；L1 Data Cache 共 16 行、直接映射、块大小 4\,B。已知当前 TLB 第 3 组含有效项 \code{(Tag=0x03, PPN=0x0D, V=1)}，第 0 组无有效匹配项；页表中 \code{VPN=0x00} 对应 \code{(PPN=0x28, V=1)}；L1 Cache 第 5 行有 \code{(Tag=0x0D, V=1, B3..B0 = 1D F0 72 36)}，第 8 行有 \code{(Tag=0x24, V=1, B3..B0 = 89 51 00 3A)}。
 分别追踪 CPU 从虚拟地址 (a) \hex{0x03D4} 读取 1 字节，以及 (b) \hex{0x0020} 读取 1 字节的完整过程！
 
-\textbf{解：先一口气切好所有字段位数（做此类题的固定第 0 步！）}
+\textbf{解：先统一划分所有地址字段位数（做此类题的固定第 0 步！）}
 \begin{itemize}
   \item 页大小 $64\text{\,B}=2^6$ $\implies$ $\mathrm{VPO}=\mathrm{PPO}=6$ 位，故 $\mathrm{VPN}=14-6=8$ 位，$\mathrm{PPN}=12-6=6$ 位。
   \item TLB 共 16 项、4 路 $\implies$ 组数 $16/4=4=2^2$ $\implies$ $\mathrm{TLBI}=2$ 位（VPN 低 2 位），$\mathrm{TLBT}=8-2=6$ 位（VPN 高 6 位）。
@@ -556,69 +395,12 @@
 \[
   \text{线性地址 LA} = \text{段基址} + \text{有效地址 EA}
 \]
-为了让 Linux 能轻松移植到不支持分段的 RISC 架构，Linux 在启动初始化时干脆实施\textbf{“平坦模式”}（教材表 7.2，\tbref{P.299}）：将 GDT 中 4 个核心段（用户代码段、用户数据段、内核代码段、内核数据段）的\textbf{段基址统统设为 \hex{0x00000000}}，粒度 $G=1$（4\,KB），界限统统设为 \hex{0xFFFFF}（覆盖全部 $2^{20}\times 4\text{\,KB}=4\text{\,GB}$），仅靠 DPL 区分用户态（3）与内核态（0）以及 TYPE 区分代码/数据权限！于是，在 IA-32+Linux 下，\textbf{线性地址在数值上恒等于 32 位有效地址 EA}。
+为了让 Linux 能便捷地移植到不支持分段的 RISC 架构，Linux 在启动初始化时干脆实施\textbf{“平坦模式”}（教材表 7.2，\tbref{P.299}）：将 GDT 中 4 个核心段（用户代码段、用户数据段、内核代码段、内核数据段）的\textbf{段基址统统设为 \hex{0x00000000}}，粒度 $G=1$（4\,KB），界限统统设为 \hex{0xFFFFF}（覆盖全部 $2^{20}\times 4\text{\,KB}=4\text{\,GB}$），仅靠 DPL 区分用户态（3）与内核态（0）以及 TYPE 区分代码/数据权限！于是，在 IA-32+Linux 下，\textbf{线性地址在数值上恒等于 32 位有效地址 EA}。
 
 \textbf{第二步：分页转换（32 位线性地址 $\to$ 32 位物理地址）}。
 开启保护模式（\reg{CR0.PE}=1）与分页模式（\reg{CR0.PG}=1）后（此外仅当 \reg{CR0.NW}=0 且 \reg{CR0.CD}=0 时 Cache 才正常工作），32 位线性地址按 $10+10+12$ 切分为 \code{DIR | PAGE | OFFSET}，MMU 以 \reg{CR3} 为页目录物理基址查两级页表（先查 TLB，缺失再查慢表），最终把 PTE 中的 20 位页框号与低 12 位 \code{OFFSET} 拼成 32 位物理地址。若发生缺页，硬件自动将导致故障的线性地址存入 \reg{CR2}！
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-  font=\sffamily\footnotesize,
-  box/.style={draw=icsNavy, thick, rounded corners=2pt, fill=white, align=center, inner sep=3.5pt, minimum height=7mm},
-  hl/.style={box, fill=icsNavyLight},
-  teal/.style={box, draw=icsTeal, fill=icsTealLight},
-  amber/.style={box, draw=icsAmber, fill=icsAmberLight},
-  stage/.style={font=\sffamily\bfseries\small\color{icsTeal}}
-]
-  % Stage 1: Segmentation
-  \node[stage] at (3.2, 4.35) {第一阶段：分段机制（逻辑地址 $\to$ 线性地址）};
-  \draw[icsBorder, dashed, rounded corners=4pt] (-0.4, -0.3) rectangle (6.8, 4.05);
-
-  \node[amber, minimum width=2.2cm] (sel) at (1.1, 3.25) {\textbf{段选择符}\\16 位 (Idx|TI|RPL)};
-  \node[hl, minimum width=2.6cm, right=0pt of sel] (ea) {\textbf{段内偏移量 EA}\\32 位有效地址};
-  \node[above=1pt of sel.north east, font=\sffamily\scriptsize\color{icsSlate}] {48 位逻辑地址};
-
-  \node[box, fill=icsAmberLight!60, minimum width=2.7cm] (gdt) at (1.1, 1.75) {\textbf{段描述符表 / 描述符 Cache}\\查段基址、段限、DPL\\（Linux 设基址 $=0$）};
-  \draw[icsarrow] (sel.south) -- (gdt.north);
-
-  \node[circle, draw=icsNavy, thick, fill=white, inner sep=1.2pt, font=\bfseries] (plus1) at (3.8, 1.75) {$+$};
-  \draw[icsarrow] (gdt.east) -- node[above, font=\tiny] {基址(0)} (plus1.west);
-  \draw[icsarrow] (ea.south) -- ++(0,-0.45) -| (plus1.north);
-
-  \node[hl, minimum width=5.6cm] (la_bar) at (3.2, 0.35) {\textbf{32 位线性地址}（Linux 下 $\mathrm{LA}=\mathrm{EA}$）};
-  \draw[icsarrow] (plus1.south) |- (la_bar.east);
-
-  % Bridge arrow
-  \draw[icstealarrow, line width=1.4pt] (6.85, 2.0) -- (7.55, 2.0);
-
-  % Stage 2: Paging
-  \node[stage] at (12.0, 4.35) {第二阶段：两级分页（线性地址 $\to$ 物理地址）};
-  \draw[icsBorder, dashed, rounded corners=4pt] (7.6, -0.3) rectangle (16.4, 4.05);
-
-  \node[hl, minimum width=2.3cm] (dir) at (9.1, 3.25) {\textbf{页目录索引}\\10 位 (DIR)};
-  \node[hl, minimum width=2.3cm, right=0pt of dir, fill=icsBlueLight] (pg) {\textbf{页表索引}\\10 位 (PAGE)};
-  \node[teal, minimum width=2.5cm, right=0pt of pg] (off) {\textbf{页内偏移}\\12 位 (OFFSET)};
-
-  \node[amber, minimum width=2.2cm] (pd) at (9.1, 1.75) {\textbf{CR3 $\to$ 页目录表}\\1024 个 PDE ($\times 4$)};
-  \node[box, fill=icsBlueLight, draw=icsBlue, minimum width=2.2cm] (pt) at (12.0, 1.75) {\textbf{二级页表}\\1024 个 PTE ($\times 4$)};
-
-  \draw[icsarrow] (dir.south) -- (pd.north);
-  \draw[icsarrow] (pd.east) -- node[above, font=\tiny] {页表基址} (pt.west);
-  \draw[icsarrow] (pg.south) -- ++(0,-0.25) -| (pt.north);
-
-  \node[hl, minimum width=3.5cm] (ppn) at (11.1, 0.35) {\textbf{20 位物理页框号 (PPN)}};
-  \node[teal, minimum width=2.5cm, right=0pt of ppn] (ppo) {\textbf{12 位页内偏移}};
-  \node[below=1pt of ppn.south east, font=\sffamily\scriptsize\color{icsSlate}] {32 位物理地址（直指主存）};
-
-  \draw[icsarrow] (pt.south) -- ++(0,-0.25) -| (ppn.north);
-  \draw[icstealarrow] (off.south) -- (ppo.north);
-\end{tikzpicture}%
-}
-\caption{IA-32+Linux 段页式两级地址转换全景简图（对照教材图 7.12 与图 7.14 \tbref{P.298, 301}）}
-\label{fig:ch07-ia32-segpage}
-\end{figure}
+\icsfig[0.96\textwidth]{figures/sl_ch7_segpage.png}{IA-32+Linux 段页式两级地址转换全貌：左图将 48 位逻辑地址经段选择符与 GDT/LDT 段描述符表转换为 32 位线性地址；右图将 32 位线性地址按 10--10--12 拆分为页目录索引、页表索引与页内偏移，经 \reg{CR3} 查二级页表得到 32 位物理地址。}{引自 2026 理论课课件第 7 章，对照教材图 7.12 与图 7.14 \tbref{P.298, 301}}{fig:ch07-ia32-segpage}
 
 \subsection{实例：Intel Core i7 + Linux 64 位虚存系统 \tbref{P.302--309}}
 

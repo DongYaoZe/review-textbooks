@@ -63,7 +63,9 @@
 % 3. 中英文字体与排版细节（XeLaTeX + xeCJK）
 % ============================================================================
 % Use the original typefaces if installed, and TeX Live fonts otherwise.
-\IfFontExistsTF{Georgia}{\setmainfont{Georgia}[Ligatures=TeX]}{\setmainfont{Latin Modern Roman}}
+\IfFontExistsTF{STIX Two Text SemiBold}{
+  \setmainfont{STIX Two Text}[Ligatures=TeX,Numbers=Lining,BoldFont={STIX Two Text SemiBold}]
+}{\setmainfont{Latin Modern Roman}}
 \IfFontExistsTF{Fira Sans SemiBold}{
   \setsansfont{Fira Sans}[BoldFont={Fira Sans SemiBold}]
 }{\setsansfont{Latin Modern Sans}}
@@ -188,6 +190,14 @@
          fontupper=\sffamily\scriptsize\bfseries\color{icsNavy}]{教材~#1}%
 }
 
+% 平时作业角标（高辨识度暖金徽章，贴在习题卡片标题栏上）
+\newcommand{\hwtag}[1]{%
+  \hspace{0.4em}%
+  \tcbox[on line, arc=2pt, colback=icsAmberLight, colframe=icsGold,
+         boxrule=0.55pt, left=4pt, right=4pt, top=0.8pt, bottom=0.8pt,
+         fontupper=\sffamily\scriptsize\bfseries\color{icsAmber}]{\faPen\hspace{0.25em}#1}%
+}
+
 % 考点星级（1~5星）
 \newcommand{\stars}[1]{%
   \begingroup
@@ -235,7 +245,7 @@
 }
 
 % 大白话翻译 / 直觉建立
-\newtcolorbox{intuition}[1][大白话直觉]{
+\newtcolorbox{intuition}[1][直观理解]{
   icsbase,
   colback=icsTealLight, colframe=icsTeal,
   coltitle=icsTeal,
@@ -252,7 +262,7 @@
 }
 
 % 易错避坑 / 常见误区
-\newtcolorbox{pitfall}[1][高频踩坑警告]{
+\newtcolorbox{pitfall}[1][易错点辨析]{
   icsbase,
   colback=icsAmberLight, colframe=icsAmber,
   coltitle=icsAmber,
@@ -260,7 +270,7 @@
 }
 
 % 开卷考试策略 / 重点标注
-\newtcolorbox{examtip}[1][期末开卷考点与翻书提示]{
+\newtcolorbox{examtip}[1][考点提示与教材定位]{
   icsbase,
   colback=icsCrimsonLight, colframe=icsCrimson,
   coltitle=icsCrimson,

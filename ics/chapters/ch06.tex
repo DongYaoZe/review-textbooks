@@ -88,8 +88,8 @@
   \item \textbf{总线带宽}：单位时间内总线可传输的最大数据量，通常为 $\text{总线宽度（字节）} \times \text{总线有效传输频率}$。
 \end{enumerate}
 
-\begin{pitfall}[单位前缀大坑：二进制 $2^{10}$ 还是十进制 $10^3$？]
-这是本章计算题最容易翻车的地方（\tbref{P.235}）！记住一条铁律：
+\begin{pitfall}[单位前缀易错辨析：二进制 $2^{10}$ 还是十进制 $10^3$？]
+这是本章计算题最容易出错的环节（\tbref{P.235}）！务必明确以下约定：
 \begin{itemize}
   \item \textbf{内存、Cache、操作系统文件/数据块容量}：几乎一律用\textbf{二进制前缀}（$1\text{ K}=2^{10}=1024$，$1\text{ M}=2^{20}$，$1\text{ G}=2^{30}$），严格 IEC 写法是 KiB/MiB/GiB，但教材与考题常直接写 KB/MB/GB。
   \item \textbf{磁盘标称容量、磁盘传输速率、网络带宽、CPU 时钟频率}：厂商与物理量普遍用\textbf{十进制前缀}（$1\text{ K}=10^3$，$1\text{ M}=10^6$，$1\text{ G}=10^9$，$1\text{ T}=10^{12}$）。
@@ -168,7 +168,7 @@ int sumarraycols(int a[2048][2048]) {
 
 两者的核心分水岭在于\textbf{用什么物理元件记 1 个 bit}（\tbref{P.238--240}）：
 \begin{itemize}
-  \item \term{静态 RAM}{SRAM}：每个记忆单元由 \textbf{6 个 MOS 晶体管（6T）}搭成一对首尾相接的反相器（双稳态触发器/锁存器）。只要不断电，状态就像跷跷板一样死死锁在左倾或右倾，\textbf{非破坏性读出、无需刷新}，速度飞快且抗干扰强；缺点是晶体管多、占面积大、功耗高、贵。因此专用于片内 \textbf{Cache}。
+  \item \term{静态 RAM}{SRAM}：每个记忆单元由 \textbf{6 个 MOS 晶体管（6T）}搭成一对首尾相接的反相器（双稳态触发器/锁存器）。只要不断电，状态就像跷跷板一样稳定保持在左倾或右倾，\textbf{非破坏性读出、无需刷新}，速度飞快且抗干扰强；缺点是晶体管多、占面积大、功耗高、贵。因此专用于片内 \textbf{Cache}。
   \item \term{动态 RAM}{DRAM}：每个记忆单元极度精简，只需 \textbf{1 个晶体管 + 1 个微型电容（1T1C）}，靠电容上有没有电荷来存 1 或 0。因为结构极小，同面积能塞下比 SRAM 多得多的容量且便宜省电；但致命软肋有两个：
     \begin{enumerate}
       \item \textbf{电荷会慢慢漏光}（通常几十毫秒内就衰减到分不清 0 和 1），所以必须定期\textbf{按行刷新}（读出放大后再写回，所有芯片同一行同时刷新，刷新时间约占总时间的 1\%--2\%）；
@@ -224,7 +224,7 @@ int sumarraycols(int a[2048][2048]) {
 \begin{itemize}
   \item \textbf{同步定时}：每步操作全部挂在系统时钟节拍上，等待周期完全确定，不再浪费握手延时。
   \item \textbf{突发传输（Burst）}：给一次首地址，就能按设定的\textbf{突发长度（BL = 1/2/4/8）}连续吐出一串相邻数据，专门配合 Cache 按“块”搬运！从发出读命令（CAS）到第一个数据出现在总线上的时钟周期数称为 \textbf{CAS 潜伏期（CL）}。
-  \item \textbf{DDR（双倍数据速率）}：在时钟脉冲的\textbf{上升沿和下降沿各传一次数据}，带宽直接翻倍；DDR2/DDR3/DDR4/DDR5 更通过多体预取（如 4n/8n 预取）进一步拉高等效传输速率。
+  \item \textbf{DDR（双倍数据速率）}：在时钟脉冲的\textbf{上升沿和下降沿各传一次数据}，带宽直接翻倍；DDR2/DDR3/\allowbreak DDR4/DDR5 更通过多体预取（如 4n/8n 预取）进一步提升等效传输速率。
 \end{itemize}
 
 单颗 DRAM 芯片的数据引脚通常只有 4 位或 8 位，而现代 CPU 内存总线宽度是 \textbf{64 位}（8 字节）。把 8 颗 $16\text{M}\times 8$ 位 DRAM 芯片焊在同一块窄电路板上，就构成了一根 128\,MB、位宽 64 位的\textbf{内存条（主存模块）}（\tbref{P.243--245}）。
@@ -252,70 +252,10 @@ int sumarraycols(int a[2048][2048]) {
 
 图~\ref{fig:ch06-chip-expansion} 用一套完整的工程实例（16 位地址总线 $A_{15}\text{--}A_0$、8 位数据总线 $D_7\text{--}D_0$，低 32\,KB 为 ROM、高 32\,KB 用 4 片 $16\text{K}\times 4$ 位 RAM 做字位同时扩展）把地址线拆分、译码片选与数据拼接画得明明白白：
 
-\begin{figure}[htbp]
-  \centering
-  \resizebox{\linewidth}{!}{%
-  \begin{tikzpicture}[font=\sffamily\footnotesize]
-    % CPU block (x: -1.2 to 1.2, y: -2.9 to 2.9)
-    \node[icsnode, minimum width=2.4cm, minimum height=5.8cm, fill=icsNavy!12] (cpu) at (0,0) {\textbf{CPU}\\[4pt]地址线\\$A_{15}\text{--}A_0$\\[6pt]数据线\\$D_7\text{--}D_0$\\[6pt]控制线\\$\overline{\text{RD}}/\overline{\text{WR}}$};
-
-    % Decoder box (x: 2.3 to 4.8, y: 0.7 to 2.9)
-    \node[icstealnode, minimum width=2.5cm, minimum height=2.2cm] (dec) at (3.55,1.8) {\textbf{地址译码器}\\（片选逻辑）\\[2pt]\scriptsize $A_{15}{=}0 \Rightarrow \text{ROM}$\\[-1pt]\scriptsize $A_{15}{=}1, A_{14}{=}0 \Rightarrow \text{组0}$\\[-1pt]\scriptsize $A_{15}{=}1, A_{14}{=}1 \Rightarrow \text{组1}$};
-
-    % Address lines CPU -> Decoder & lower address bus
-    \draw[icsarrow] (1.2,2.35) -- (dec.west |- 0,2.35) node[midway, above, font=\ttfamily\scriptsize] {$A_{15}$};
-    \draw[icsarrow] (1.2,1.35) -- (dec.west |- 0,1.35) node[midway, above, font=\ttfamily\scriptsize] {$A_{14}$};
-    \draw[thick, color=icsTeal] (1.2,-1.85) -- (15.1,-1.85);
-    \node[anchor=west, color=icsTeal, font=\ttfamily\scriptsize] at (1.45,-1.58) {$A_{13}\text{--}A_0$（低 14 位片内地址并联送所有芯片；ROM 另接 $A_{14}$）};
-
-    % Data bus at bottom
-    \draw[very thick, color=icsAmber] (1.2,-2.65) -- (15.1,-2.65);
-    \node[anchor=west, color=icsAmber, font=\ttfamily\scriptsize] at (1.45,-2.95) {数据总线 $D_7\text{--}D_0$（每组左片接高 4 位 $D_7\text{--}D_4$，右片接低 4 位 $D_3\text{--}D_0$）};
-
-    % ROM chip (x: 5.75 to 8.05, y: -1.1 to 1.4)
-    \node[icsnode, minimum width=2.3cm, minimum height=2.5cm, fill=icsNavyLight] (rom) at (6.9,0.15) {\textbf{ROM 区}\\[2pt]$32\text{K}\times 8$ 位\\[3pt]\scriptsize \hex{0000H--7FFFH}\\[2pt]\scriptsize 接 $A_{14}\text{--}A_0$\\[-1pt]\scriptsize 接 $D_7\text{--}D_0$};
-
-    % RAM Group 0 (x: 8.65 to 11.85, y: -1.1 to 1.95)
-    \node[draw=icsTeal, dashed, rounded corners=3pt, fill=icsTealLight!55, minimum width=3.2cm, minimum height=3.05cm] (grp0) at (10.25,0.42) {};
-    \node[anchor=north, color=icsTeal, font=\sffamily\scriptsize\bfseries] at (10.25,1.88) {RAM 组 0 \hex{8000--BFFFH}};
-    \node[memcell, minimum width=1.35cm, minimum height=2.05cm, fill=white] (r0h) at (9.48,0.12) {\textbf{RAM\,0H}\\$16\text{K}{\times}4$\\[2pt]\scriptsize $D_7\text{--}D_4$};
-    \node[memcell, minimum width=1.35cm, minimum height=2.05cm, fill=white] (r0l) at (11.02,0.12) {\textbf{RAM\,0L}\\$16\text{K}{\times}4$\\[2pt]\scriptsize $D_3\text{--}D_0$};
-
-    % RAM Group 1 (x: 12.45 to 15.65, y: -1.1 to 1.95)
-    \node[draw=icsAmber, dashed, rounded corners=3pt, fill=icsAmberLight!55, minimum width=3.2cm, minimum height=3.05cm] (grp1) at (14.05,0.42) {};
-    \node[anchor=north, color=icsAmber, font=\sffamily\scriptsize\bfseries] at (14.05,1.88) {RAM 组 1 \hex{C000--FFFFH}};
-    \node[memcell, minimum width=1.35cm, minimum height=2.05cm, fill=white] (r1h) at (13.28,0.12) {\textbf{RAM\,1H}\\$16\text{K}{\times}4$\\[2pt]\scriptsize $D_7\text{--}D_4$};
-    \node[memcell, minimum width=1.35cm, minimum height=2.05cm, fill=white] (r1l) at (14.82,0.12) {\textbf{RAM\,1L}\\$16\text{K}{\times}4$\\[2pt]\scriptsize $D_3\text{--}D_0$};
-
-    % Non-crossing CS signals from decoder (lowest -> ROM, mid -> grp0, top -> grp1)
-    \draw[icsarrow] (dec.east |- 0,1.85) -| (rom.north) node[pos=0.32, above, font=\scriptsize] {$\overline{\text{CS}}_{\text{ROM}}$};
-    \draw[icstealarrow] (dec.east |- 0,2.30) -| (grp0.north) node[pos=0.36, above, font=\scriptsize] {$\overline{\text{CS}}_0$（字扩展 0）};
-    \draw[icsarrow, color=icsAmber] (dec.east |- 0,2.75) -| (grp1.north) node[pos=0.45, above, font=\scriptsize] {$\overline{\text{CS}}_1$（字扩展 1）};
-
-    % Tap A13-A0 into chips
-    \foreach \n in {rom, r0h, r0l, r1h, r1l} {
-      \draw[icstealarrow] ([xshift=-0.25cm]\n.south |- 0,-1.85) -- ([xshift=-0.25cm]\n.south);
-    }
-    % Tap Data bus
-    \foreach \n in {rom, r0h, r0l, r1h, r1l} {
-      \draw[icsarrow, color=icsAmber, <->] ([xshift=0.25cm]\n.south |- 0,-2.65) -- ([xshift=0.25cm]\n.south);
-    }
-
-    % Address field breakdown bar on top
-    \node[bitbox, minimum width=1.8cm, fill=icsNavyLight] (b15) at (6.7,3.85) {$A_{15}$ (1b)};
-    \node[bitbox, minimum width=1.8cm, fill=icsAmberLight, right=0pt of b15] (b14) {$A_{14}$ (1b)};
-    \node[bitbox, minimum width=5.8cm, fill=icsTealLight, right=0pt of b14] (b13) {$A_{13}\text{--}A_0$ (14 位片内地址 = 16\,K 单元)};
-    \node[left=4pt of b15, font=\sffamily\footnotesize\bfseries, color=icsNavy] {16 位地址拆分：};
-    \node[above=1pt of b15, font=\scriptsize, color=icsNavy] {选 ROM/RAM};
-    \node[above=1pt of b14, font=\scriptsize, color=icsAmber] {RAM 字扩展};
-    \node[above=1pt of b13, font=\scriptsize, color=icsTeal] {送每片 RAM 内部译码};
-  \end{tikzpicture}%
-  }
-  \caption{存储器芯片“位扩展 + 字扩展”地址线、数据线与译码片选连接示意图（以 64\,KB 地址空间中 32\,KB ROM + 4 片 $16\text{K}\times 4$ 位 RAM 芯片拼出 32\,KB RAM 为例，\tbref{P.245--247}）}\label{fig:ch06-chip-expansion}
-\end{figure}
+\icsfig[0.86\textwidth]{figures/tb_fig6_12_dram_exp.png}{存储器芯片扩展实例：由 8 片 $16\text{M}\times 4\text{ 位}$（实际内含 $4096\times 4096\times 8$ 位阵列）DRAM 芯片并联构成 64 位数据宽度的 128\,MB 内存条，同一地址可并行读出 8 字节。}{引自教材图 6.12，\tbref{P.245}}{fig:ch06-chip-expansion}
 
 \begin{examtip}[芯片扩展计算题 3 步万能模板]
-考试遇到“用 $M_0\times N_0$ 芯片拼出 $M\times N$ 存储器/划分地址位”题目，直接套下面 3 步，1 分钟拿满分：
+考试遇到“用 $M_0\times N_0$ 芯片拼出 $M\times N$ 存储器/划分地址位”题目，可按以下 3 个步骤系统求解：
 \begin{enumerate}
   \item \textbf{算总片数}：先看位宽 $k_{\text{位}} = N/N_0$，再看容量 $k_{\text{字}} = M/M_0$，总片数 $= k_{\text{位}}\times k_{\text{字}}$（若内存条与主存总空间两层嵌套，分两步除）。
   \item \textbf{划地址位域}：总地址位数 $m = \log_2(\text{最大寻址单元数})$；单片片内地址位数 $n = \log_2 M_0$；字扩展片选位数 $= \log_2 k_{\text{字}}$。若是 DRAM 芯片，再把片内 $n$ 位按 $r \le c$ 且 $|r-c|$ 最小分成高位行地址、低位列地址。
@@ -409,7 +349,7 @@ CPU 并不直接操心不同型号硬盘有几个盘面、几个柱面，而是�
 \section{高速缓冲存储器（Cache）★★★★★}\label{sec:ch06-cache}
 % ============================================================================
 
-欢迎来到全章乃至全书最硬核、分值最高的 5 星核心区（\tbref{P.253--273}）！往年南大 ICS 期末卷上，Cache 地址位域划分、总位数计算、数组访问命中率追踪几乎\textbf{年年必出大题}。只要按“先搭硬件模型 $\to$ 再算地址切分与容量 $\to$ 最后模拟代码轨迹”三步吃透，这部分反而是整张卷子最稳的送分大户！
+本节是全章乃至全书最重要的五星核心内容（\tbref{P.253--273}）。历年南大 ICS 期末卷中，Cache 地址位域划分、总位数计算、数组访问命中率分析几乎每年均以大题形式考查。只要按“理解硬件模型 $\to$ 掌握地址划分与容量计算 $\to$ 模拟代码访存轨迹”三步系统掌握，即可在这一模块稳定得分。
 
 \subsection{Cache 基本原理、有效位与平均访存时间}\label{subsec:ch06-cache-basic}
 
@@ -433,7 +373,7 @@ CPU 并不直接操心不同型号硬盘有几个盘面、几个柱面，而是�
 
 \subsection{Cache 映射方式、物理地址划分与总容量计算（★★★★★）}\label{subsec:ch06-cache-mapping}
 
-主存有成百万个块，而 Cache 只有区区几十到几千行。“某个主存块调进来，允许放到 Cache 哪几行？CPU 给一个物理地址，硬件怎么在 1\,ns 内查出它在不在？”——这就是\textbf{地址映射}要解决的终极问题（\tbref{P.254--261}）。
+主存有成百万个块，而 Cache 只有区区几十到几千行。“某个主存块调进来，允许放到 Cache 哪几行？CPU 给一个物理地址，硬件怎么在 1\,ns 内查出它在不在？”——这就是\textbf{地址映射}要解决的核心问题（\tbref{P.254--261}）。
 
 我们可以用一套高度统一的四元组参数 $(S, E, B, m)$ 统领全部三种映射方式：
 \begin{itemize}
@@ -450,7 +390,7 @@ CPU 并不直接操心不同型号硬盘有几个盘面、几个柱面，而是�
 其中\textbf{高 $m - b$ 位合起来就是“主存块号”}（$\text{主存块号} = \lfloor \text{字节地址} / B \rfloor$），而\textbf{组号 = 主存块号 $\bmod\; S$}（正是取主存块号的低 $s$ 位！）。
 
 \begin{enumerate}
-  \item \textbf{直接映射（Direct-Mapped，$E = 1$）}：每组只有 1 行，所以“组号”就是“行号”（$\text{Cache 行号} = \text{主存块号} \bmod \text{总行数}$）。硬件只要拿行索引译码找到唯一那一行，配 \textbf{1 个 $t$ 位比较器}比对 Tag 并检查 $V=1$ 即可。优点是电路最简、命中时间最短、\textbf{无需替换算法}；致命缺点是“一个萝卜一个坑”，只要两个常用块恰好模同余（比如主存第 0 块和第 16 块在 16 行 Cache 中都抢第 0 行），就算其余 15 行全空着也会疯狂互相踢出，产生严重\textbf{冲突缺失}！
+  \item \textbf{直接映射（Direct-Mapped，$E = 1$）}：每组只有 1 行，故“组号”即“行号”（$\text{Cache 行号} = \text{主存块号} \bmod \text{总行数}$）。硬件只需按行索引译码定位唯一一行，配 \textbf{1 个 $t$ 位比较器}比对 Tag 并检查 $V=1$ 即可。其优点是电路最简、命中时间最短、\textbf{无需替换算法}；主要缺点是映射位置唯一，若两个频繁访问的主存块模同余（例如主存第 0 块与第 16 块在 16 行 Cache 中均映射到第 0 行），即使其余 15 行全部空闲也会反复互相替换，引发严重的\textbf{冲突缺失}。
   \item \textbf{全相联映射（Fully Associative，$S = 1, s = 0$）}：整个 Cache 只有 1 个大组，任意主存块可以放进任意空闲行，“是坑就能占”，彻底消灭冲突缺失。地址里没有组索引字段，整个高 $m - b$ 位全是 Tag。致命缺点是查找时必须\textbf{同时把所有 $E$ 行的 Tag 并行比较一遍}，需要 $E$ 个极宽的比较器，硬件贵、功耗炸、延迟大，只适合极小容量的缓存（如几十项的快表 TLB）。
   \item \textbf{$E$-路组相联映射（$E$-Way Set Associative，$1 < E < C/B$）}：完美的折中方案！“\textbf{组间直接映射（模 $S$ 定位唯一一组），组内全相联（可放该组任意 1 路）}”。硬件先用 $s$ 位组索引定位 1 组，再并行启动 $E$ 个比较器比对组内 $E$ 行的 Tag（现代 CPU 的 L1/L2 Cache 普遍采用 4 路或 8 路组相联）。
 \end{enumerate}
@@ -459,124 +399,24 @@ CPU 并不直接操心不同型号硬盘有几个盘面、几个柱面，而是�
 
 \begin{figure}[htbp]
   \centering
-  \resizebox{\linewidth}{!}{%
-  \begin{tikzpicture}[font=\sffamily\footnotesize]
-    % ===== TOP PART: Address bit-field comparison =====
-    \node[font=\sffamily\small\bfseries, color=icsNavy, anchor=west] at (0, 6.2) {(a) 三种映射方式下 $m$ 位物理地址字段划分对比（块大小 $B=2^b$，总行数 $L=C/B$）};
-
-    % Direct Mapped
-    \node[anchor=west, font=\sffamily\footnotesize\bfseries, color=icsNavy] at (0.1, 5.45) {直接映射 ($E{=}1, S{=}L$)};
-    \node[bitbox, minimum width=4.6cm, fill=icsNavyLight] (dm_t) at (6.6, 5.45) {标记 Tag ($t = m - s - b$ 位)};
-    \node[bitbox, minimum width=3.4cm, fill=icsTealLight, right=0pt of dm_t] (dm_s) {行索引 Index ($s=\log_2 L$)};
-    \node[bitbox, minimum width=2.8cm, fill=icsAmberLight, right=0pt of dm_s] (dm_b) {块内偏移 ($b=\log_2 B$)};
-
-    % Set Associative
-    \node[anchor=west, font=\sffamily\footnotesize\bfseries, color=icsTeal] at (0.1, 4.55) {$E$-路组相联 ($S{=}L/E$)};
-    \node[bitbox, minimum width=5.5cm, fill=icsNavyLight] (sa_t) at (7.05, 4.55) {标记 Tag ($t = m - s' - b$ 位，比直接映射多 $\log_2 E$ 位)};
-    \node[bitbox, minimum width=2.5cm, fill=icsTealLight, right=0pt of sa_t] (sa_s) {组索引 ($s'=\log_2 S$)};
-    \node[bitbox, minimum width=2.8cm, fill=icsAmberLight, right=0pt of sa_s] (sa_b) {块内偏移 ($b=\log_2 B$)};
-
-    % Fully Associative
-    \node[anchor=west, font=\sffamily\footnotesize\bfseries, color=icsCrimson] at (0.1, 3.65) {全相联 ($S{=}1, E{=}L$)};
-    \node[bitbox, minimum width=8.0cm, fill=icsNavyLight] (fa_t) at (8.3, 3.65) {标记 Tag ($t = m - b$ 位 = 完整主存块号，无组索引)};
-    \node[bitbox, minimum width=2.8cm, fill=icsAmberLight, right=0pt of fa_t] (fa_b) {块内偏移 ($b=\log_2 B$)};
-
-    % Divider
-    \draw[dashed, color=icsBorder, thick] (0, 3.0) -- (15.2, 3.0);
-
-    % ===== BOTTOM PART: 2-Way Set Associative Hardware Lookup =====
-    \node[font=\sffamily\small\bfseries, color=icsNavy, anchor=west] at (0, 2.55) {(b) 2 路组相联 Cache 硬件查找匹配数据通路（退化特例：$E{=}1$ 即直接映射，$S{=}1$ 即全相联）};
-
-    % Address register at top
-    \node[bitbox, minimum width=2.8cm, fill=icsNavyLight] (ad_t) at (5.6, 1.85) {\textbf{Tag} ($t$ 位)};
-    \node[bitbox, minimum width=2.0cm, fill=icsTealLight, right=0pt of ad_t] (ad_s) {\textbf{Set Index} ($s$ 位)};
-    \node[bitbox, minimum width=2.2cm, fill=icsAmberLight, right=0pt of ad_s] (ad_b) {\textbf{Offset} ($b$ 位)};
-    \node[left=4pt of ad_t, font=\sffamily\footnotesize\bfseries, color=icsNavy] {CPU 物理地址：};
-
-    % Way 0 table
-    \node[font=\sffamily\scriptsize\bfseries, color=icsNavy] at (2.8, 1.05) {第 0 路（Way 0）};
-    \node[memcell, minimum width=0.6cm, minimum height=0.55cm, fill=icsNavyLight] (w0v0) at (1.0, 0.55) {\scriptsize V};
-    \node[memcell, minimum width=1.4cm, minimum height=0.55cm, fill=icsNavyLight, right=0pt of w0v0] (w0t0) {\scriptsize Tag};
-    \node[memcell, minimum width=2.0cm, minimum height=0.55cm, fill=icsNavyLight, right=0pt of w0t0] (w0d0) {\scriptsize Data ($B$ 字节)};
-
-    \node[memcell, minimum width=0.6cm, minimum height=0.55cm, below=0pt of w0v0] (w0v1) {\scriptsize \dots};
-    \node[memcell, minimum width=1.4cm, minimum height=0.55cm, below=0pt of w0t0] (w0t1) {\scriptsize \dots};
-    \node[memcell, minimum width=2.0cm, minimum height=0.55cm, below=0pt of w0d0] (w0d1) {\scriptsize \dots};
-
-    \node[memteal, minimum width=0.6cm, minimum height=0.6cm, below=0pt of w0v1] (w0vs) {\scriptsize $V_0$};
-    \node[memteal, minimum width=1.4cm, minimum height=0.6cm, below=0pt of w0t1] (w0ts) {\scriptsize $\text{Tag}_0$};
-    \node[memteal, minimum width=2.0cm, minimum height=0.6cm, below=0pt of w0d1] (w0ds) {\scriptsize $\text{Block}_0$};
-
-    \node[memcell, minimum width=0.6cm, minimum height=0.5cm, below=0pt of w0vs] (w0v2) {\scriptsize \dots};
-    \node[memcell, minimum width=1.4cm, minimum height=0.5cm, below=0pt of w0ts] (w0t2) {\scriptsize \dots};
-    \node[memcell, minimum width=2.0cm, minimum height=0.5cm, below=0pt of w0ds] (w0d2) {\scriptsize \dots};
-
-    % Way 1 table
-    \node[font=\sffamily\scriptsize\bfseries, color=icsNavy] at (10.3, 1.05) {第 1 路（Way 1）};
-    \node[memcell, minimum width=0.6cm, minimum height=0.55cm, fill=icsNavyLight] (w1v0) at (8.5, 0.55) {\scriptsize V};
-    \node[memcell, minimum width=1.4cm, minimum height=0.55cm, fill=icsNavyLight, right=0pt of w1v0] (w1t0) {\scriptsize Tag};
-    \node[memcell, minimum width=2.0cm, minimum height=0.55cm, fill=icsNavyLight, right=0pt of w1t0] (w1d0) {\scriptsize Data ($B$ 字节)};
-
-    \node[memcell, minimum width=0.6cm, minimum height=0.55cm, below=0pt of w1v0] (w1v1) {\scriptsize \dots};
-    \node[memcell, minimum width=1.4cm, minimum height=0.55cm, below=0pt of w1t0] (w1t1) {\scriptsize \dots};
-    \node[memcell, minimum width=2.0cm, minimum height=0.55cm, below=0pt of w1d0] (w1d1) {\scriptsize \dots};
-
-    \node[memteal, minimum width=0.6cm, minimum height=0.6cm, below=0pt of w1v1] (w1vs) {\scriptsize $V_1$};
-    \node[memteal, minimum width=1.4cm, minimum height=0.6cm, below=0pt of w1t1] (w1ts) {\scriptsize $\text{Tag}_1$};
-    \node[memteal, minimum width=2.0cm, minimum height=0.6cm, below=0pt of w1d1] (w1ds) {\scriptsize $\text{Block}_1$};
-
-    \node[memcell, minimum width=0.6cm, minimum height=0.5cm, below=0pt of w1vs] (w1v2) {\scriptsize \dots};
-    \node[memcell, minimum width=1.4cm, minimum height=0.5cm, below=0pt of w1ts] (w1t2) {\scriptsize \dots};
-    \node[memcell, minimum width=2.0cm, minimum height=0.5cm, below=0pt of w1ds] (w1d2) {\scriptsize \dots};
-
-    % Set index decoder in middle (x: 5.5 to 7.3)
-    \node[icstealnode, minimum width=1.7cm, minimum height=0.95cm] (sdec) at (6.4, -0.58) {\scriptsize 组译码\\[-1pt]\scriptsize 选第 $i$ 组};
-    \draw[icstealarrow] (ad_s.south) -- ++(0,-0.32) -| (sdec.north);
-    \draw[icstealarrow] (sdec.west) -- (w0ds.east);
-    \draw[icstealarrow] (sdec.east) -- (w1vs.west);
-
-    % Comparators & AND gates (cleanly below bottom cells y=-1.38)
-    \node[circle, draw=icsNavy, thick, fill=icsBlueLight, inner sep=2.5pt, font=\bfseries\footnotesize] (cmp0) at (2.0, -2.25) {=};
-    \node[circle, draw=icsNavy, thick, fill=icsBlueLight, inner sep=2.5pt, font=\bfseries\footnotesize] (cmp1) at (9.5, -2.25) {=};
-
-    \node[icsnode, minimum width=1.0cm, minimum height=0.6cm, fill=icsTealLight, draw=icsTeal] (and0) at (1.8, -3.25) {\scriptsize AND};
-    \node[icsnode, minimum width=1.0cm, minimum height=0.6cm, fill=icsTealLight, draw=icsTeal] (and1) at (9.3, -3.25) {\scriptsize AND};
-
-    % Connect Tag from Address cleanly around left & under tables to both comparators
-    \draw[icsarrow] (ad_t.south) -- ++(0,-0.22) -- (0.25, 1.28) -- (0.25, -2.25) -- (cmp0.west);
-    \draw[icsarrow] (0.25, -1.78) -- (7.65, -1.78) |- (cmp1.west);
-    % Connect Tag0, Tag1 from bottom of Tag columns to comparators
-    \draw[icsarrow] (w0t2.south) -- (cmp0.north);
-    \draw[icsarrow] (w1t2.south) -- (cmp1.north);
-    % Connect V0, V1 from bottom of V columns & cmp outputs to AND gates
-    \draw[icsarrow] (w0v2.south) |- (and0.west);
-    \draw[icsarrow] (cmp0.south) -- (and0.north -| cmp0.south);
-    \draw[icsarrow] (w1v2.south) |- (and1.west);
-    \draw[icsarrow] (cmp1.south) -- (and1.north -| cmp1.south);
-
-    % OR gate for Hit
-    \node[icsrednode, minimum width=1.3cm, minimum height=0.65cm] (org) at (5.55, -4.35) {\textbf{OR}};
-    \draw[icsarrow] (and0.south) |- (org.west) node[pos=0.25, left, font=\scriptsize] {$\text{Hit}_0$};
-    \draw[icsarrow] (and1.south) |- (org.east) node[pos=0.25, right, font=\scriptsize] {$\text{Hit}_1$};
-    \draw[icsarrow, color=icsCrimson] (org.south) -- ++(0,-0.52) node[below, font=\sffamily\footnotesize\bfseries, color=icsCrimson] {命中信号（Hit / Miss）};
-
-    % 2-to-1 MUX for Way selection (shifted right to clear Way 1 cleanly)
-    \node[icsambernode, minimum width=2.4cm, minimum height=0.7cm] (muxw) at (13.3, -3.25) {\textbf{2 选 1 MUX}\\（选命中路数据块）};
-    \draw[icsarrow] (w0d2.south) -- ++(0,-0.62) -- (12.8, -2.0) -- (12.8, -2.9);
-    \draw[icsarrow] (w1d2.south) -- ++(0,-0.32) -| (13.8, -2.9);
-    \draw[icsdasharrow] (and1.east) -- (muxw.west) node[midway, above, font=\scriptsize] {选路控制};
-
-    % Byte/Word MUX using Offset
-    \node[icsambernode, minimum width=2.6cm, minimum height=0.7cm] (muxb) at (13.3, -4.5) {\textbf{块内字节/字选择}\\（由 Offset 控制）};
-    \draw[icsarrow] (muxw.south) -- (muxb.north);
-    \draw[icsarrow, color=icsAmber] (ad_b.east) -- (15.1, 1.85) -- (15.1, -4.5) -- (muxb.east);
-    \draw[icstealarrow] (muxb.south) -- ++(0,-0.4) node[below, font=\sffamily\footnotesize\bfseries, color=icsTeal] {返回给 CPU 的目标数据};
-  \end{tikzpicture}%
-  }
-  \caption{Cache 三种映射方式的地址位域划分对比及 2 路组相联硬件查找匹配结构图（\tbref{P.254--261}）}\label{fig:ch06-cache-mapping}
+  \begin{subfigure}[b]{0.92\textwidth}
+    \centering
+    \setlength{\fboxsep}{4pt}\setlength{\fboxrule}{0.45pt}%
+    \fcolorbox{icsBorder}{white}{\includegraphics[width=\linewidth, height=0.26\textheight, keepaspectratio]{figures/tb_fig6_20_cache_dm.png}}
+    \caption{直接映射：主存地址划分为“标记（$t$ 位）+ 行号（$c$ 位）+ 块内地址（$b$ 位）”（教材图 6.21，教材 P.255）}
+  \end{subfigure}
+  \vspace{6pt}
+  \begin{subfigure}[b]{0.92\textwidth}
+    \centering
+    \setlength{\fboxsep}{4pt}\setlength{\fboxrule}{0.45pt}%
+    \fcolorbox{icsBorder}{white}{\includegraphics[width=\linewidth, height=0.24\textheight, keepaspectratio]{figures/sl_ch6_2way.png}}
+    \caption{2 路组相联：按组索引定位 Cache 组后，组内两路并行比较标记并经多路选择器输出命中块（2026 理论课课件第 6 章）}
+  \end{subfigure}
+  \caption{Cache 直接映射（上）与 2 路组相联映射（下）的组织结构与硬件查找匹配流程。}
+  \label{fig:ch06-cache-mapping}
 \end{figure}
 
-\begin{derivation}[Cache 总容量（SRAM 总位数）黄金公式——考试必背！]
+\begin{derivation}[Cache 总容量（SRAM 总位数）计算公式]
 题目说“Cache 数据区大小为 $C$”，\textbf{数据区只算真正存数据的 $8B$ 位，不算标记和控制位}；而问“\textbf{Cache 的总容量为多少位}”时，必须把每行的所有附加位全加进去！
 \[
   \text{Cache 总位数} = \underbrace{(S \times E)}_{\text{总行数}} \times \Big(\underbrace{1}_{\text{有效位 } V} + \underbrace{d}_{\text{脏位 } D} + \underbrace{l}_{\text{替换位 LRU}} + \underbrace{t}_{\text{标记位 Tag}} + \underbrace{8B}_{\text{数据位 Data}}\Big)
@@ -622,7 +462,7 @@ CPU 并不直接操心不同型号硬盘有几个盘面、几个柱面，而是�
 
 \begin{itemize}
   \item \textbf{随机替换（Random）}：掷骰子随便挑一行踢掉。硬件最省，性能出人意料地不算太差，但不利用时间局部性。
-  \item \textbf{先进先出（FIFO）}：谁最早搬进这组就踢谁。硬件只需简单队列指针，但\textbf{违背时间局部性}——最早搬进来、但现在天天在用的热点块也会被无情踢出！更神奇的是，FIFO 不是栈算法，存在 \textbf{Belady 异常}（组内行数从 3 行增到 4 行，对序列 \code{1,2,3,4,1,2,5,1,2,3,4,5} 的命中次数反而从 3 次掉到 2 次！）。
+  \item \textbf{先进先出（FIFO）}：谁最早搬进这组就踢谁。硬件只需简单队列指针，但\textbf{违背时间局部性}——最早搬进来、但现在天天在用的热点块也会被无情踢出！值得注意的是，FIFO 不是栈算法，存在 \textbf{Belady 异常}（组内行数从 3 行增到 4 行，对序列 \code{1,2,3,4,1,2,5,1,2,3,4,5} 的命中次数反而从 3 次掉到 2 次！）。
   \item \term{最近最少用}{LRU}：永远淘汰\textbf{最长时间没被访问过}的那一行，最贴合时间局部性，且属于栈算法（增大关联度不会出现 Belady 异常）。
   \item \textbf{最不经常用（LFU）}：淘汰历史上累计访问次数最少的行（注意区分：LRU 看“多久没用”，LFU 看“一共用过几次”）。
 \end{itemize}
@@ -636,7 +476,7 @@ CPU 并不直接操心不同型号硬盘有几个盘面、几个柱面，而是�
 \end{enumerate}
 \end{derivation}
 
-\begin{pitfall}[LRU 的死穴：循环抖动（Thrashing）]
+\begin{pitfall}[LRU 替换算法的局限：循环抖动（Thrashing）]
 假设某组有 4 路（最多放 4 块），而你的循环刚好反复按顺序访问映射到该组的 \textbf{5 个块} \code{A, B, C, D, E, A, B, C, D, E, \dots}。猜猜用 LRU 命中率是多少？\textbf{0\%}！因为当你刚访问完 \code{E} 时，被踢掉的正好是下一个马上要用的 \code{A}；访问 \code{A} 时踢掉的正好是下一个要用的 \code{B}……次次完美错过！教材习题 6.14(3)（68 块循环扫进 16 组 4 路 Cache）和习题 6.17（3 块争 2 路 LRU 反输给直接映射）考的正是这个现象！
 \end{pitfall}
 
@@ -726,7 +566,7 @@ CPU 并不直接操心不同型号硬盘有几个盘面、几个柱面，而是�
   \item \textbf{多体交叉主存降低缺失损失}：假定送地址 1 周期、主存读延迟 10 周期、传 1 字 1 周期，要搬运 4 字的一个主存块：
     \begin{itemize}
       \item 窄总线单主存体（串行取 4 次）：$4\times(1 + 10 + 1) = 48$ 周期；
-      \item 4 体低位交叉主存（1 次发地址，4 个主存体并行花 10 周期各自读出，再分 4 拍连续送上总线）：$1 + 10 + 4\times 1 = \mathbf{15}$ \textbf{周期}！代价几乎不涨，速度飙升 3 倍以上！
+      \item 4 体低位交叉主存（1 次发地址，4 个主存体并行花 10 周期各自读出，再分 4 拍连续送上总线）：$1 + 10 + 4\times 1 = \mathbf{15}$ \textbf{周期}！代价几乎不涨，访存带宽提升 3 倍以上！
     \end{itemize}
 \end{enumerate}
 
@@ -781,7 +621,7 @@ CPU 并不直接操心不同型号硬盘有几个盘面、几个柱面，而是�
 (1) \textbf{紧盯最内层循环}（程序绝大部分时间花在内层）；
 (2) \textbf{尽量保持步长为 1 的顺序访存}（行优先扫描 C 多维数组）；
 (3) \textbf{警惕 2 的幂次数组尺寸/步长}（容易在直接映射或低路组相联中触发严重的模同余冲突抖动，适当加数组填充 Padding 如 \code{float x[12]} 替代 \code{float x[8]} 即可奇效破局，见习题 6.12(4)！）；
-(4) \textbf{对大矩阵乘法/转置使用循环分块（Blocking）}，把子块工作集死死锁在 L1 Cache 内反复复用。
+(4) \textbf{对大矩阵乘法/转置使用循环分块（Blocking）}，把子块工作集稳定保持在 L1 Cache 内反复复用。
 
 % ============================================================================
 \section{本章全景小结与开卷翻书地图}\label{sec:ch06-summary}

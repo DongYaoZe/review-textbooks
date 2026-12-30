@@ -3,7 +3,7 @@
 \begin{chapterlead}[本章导读与问题链]
 \textbf{期末权重}：\stars{5}（\textbf{五星必考核心大章}！ELF 存储器映像、符号解析与强弱/COMMON 冲突、静态库扫描顺序、\code{R\_386\_32} 与 \code{R\_386\_PC32} 重定位计算几乎年年必考大题或压轴综合题）\hfill \tbref{P.184--232}
 
-前四章我们看懂了单个 \code{.c} 源文件怎样变成机器指令，但真实软件动辄成百上千个源文件，还调用了 \code{printf}、\code{malloc} 等现成库函数。把这些各自为政的“零件”拼成一台能直接跑起来的程序，靠的正是\textbf{链接器（Linker）}与\textbf{加载器（Loader）}。读完本章，你将彻底破解以下 5 个让人抓狂的底层谜题：
+前四章讨论了单个 \code{.c} 源文件如何转换为机器指令，而实际工程项目通常由大量源文件组成，并需调用 \code{printf}、\code{malloc} 等外部库函数。将这些独立编译的模块整合为可运行的程序，正是\textbf{链接器（Linker）}与\textbf{加载器（Loader）}的核心职责。读完本章，你将清晰理解以下 5 个关键底层问题：
 \begin{enumerate}
   \item \textbf{地址大碰撞之谜}：把 \code{main.c} 和 \code{swap.c} 分别编译成 \code{main.o} 和 \code{swap.o} 后，两个文件里的代码段都从 \hex{0x00000000} 开始编号，合并成一个可执行文件后为什么不会互相覆盖？
   \item \textbf{静默篡改邻居家变量之谜}：在 \code{main.c} 里定义 \code{unsigned x=257; short z=2;}，在另一个文件 \code{proc1.c} 里只写一句未初始化的 \code{double x;} 再赋值为 \code{-1.5}，链接器不仅一声不吭放行，跑完后竟然把毫无关系的变量 \code{z} 也改成了 \code{0} 甚至 \code{-16392}——这是怎么做到的？
@@ -63,7 +63,7 @@ void swap() {
   \item \textbf{链接（\code{ld}）}：把 \code{main.o}、\code{swap.o} 以及必要的系统启动代码/库模块合并，算出每个函数和变量的最终虚拟地址，并把之前留下的占位符全部回填正确，生成\term{可执行目标文件}{executable object file} \code{p}。
 \end{enumerate}
 
-\begin{intuition}[大白话：引入链接到底带来哪两大好处？]
+\begin{intuition}[直观理解：引入链接机制的两大工程优势]
 考试简答题常问“引入链接的好处”（对应教材习题 5.2(2) \tbref{P.185, P.228}），记住四个字：\textbf{模块化}与\textbf{高效率}！
 \begin{itemize}
   \item \textbf{模块化}：大工程可拆成多个独立源程序文件多人并行开发；还能把常用功能（I/O、数学运算）封装成公共函数库反复复用。
@@ -81,94 +81,7 @@ void swap() {
 
 图~\ref{fig:ch05-section-merge} 直观展示了多个 \code{.o} 文件如何“同类节合并”，最终组装成可执行 ELF 文件的两大可装入段。
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-  secbox/.style={draw=icsNavy, semithick, minimum width=3.0cm, minimum height=0.62cm, font=\sffamily\footnotesize, align=center},
-  hdrbox/.style={draw=icsSlate, semithick, fill=icsCodeBg, minimum width=3.6cm, minimum height=0.58cm, font=\sffamily\footnotesize, align=center},
-  exesec/.style={draw=icsNavy, semithick, minimum width=3.6cm, minimum height=0.60cm, font=\sffamily\footnotesize, align=center}
-]
-  % Left title
-  \node[font=\sffamily\bfseries\small, color=icsNavy] at (1.5, 6.9) {输入：多个可重定位目标文件（\code{.o}）};
-
-  % System crt*.o
-  \node[font=\sffamily\bfseries\footnotesize, color=icsSlate, anchor=west] at (0, 6.35) {系统启动模块（\code{crt*.o} 等）};
-  \node[secbox, fill=icsNavyLight] (sys_t) at (1.5, 5.8) {系统启动代码（\code{\_start} 等）};
-  \node[secbox, fill=icsTealLight] (sys_d) at (1.5, 5.18) {系统数据};
-  \node[font=\ttfamily\scriptsize, color=icsNavyMid, anchor=west] at (3.1, 5.8) {.text};
-  \node[font=\ttfamily\scriptsize, color=icsTeal, anchor=west] at (3.1, 5.18) {.data};
-
-  % main.o
-  \node[font=\sffamily\bfseries\footnotesize, color=icsNavy, anchor=west] at (0, 4.35) {\code{main.o}（地址从 0 开始）};
-  \node[secbox, fill=icsNavyLight] (main_t) at (1.5, 3.8) {\code{main()} 机器代码};
-  \node[secbox, fill=icsTealLight] (main_d) at (1.5, 3.18) {\code{int buf[2] = \{1,2\}}};
-  \node[secbox, fill=icsAmberLight] (main_r) at (1.5, 2.56) {重定位表 + 符号表};
-  \node[font=\ttfamily\scriptsize, color=icsNavyMid, anchor=west] at (3.1, 3.8) {.text};
-  \node[font=\ttfamily\scriptsize, color=icsTeal, anchor=west] at (3.1, 3.18) {.data};
-  \node[font=\ttfamily\scriptsize, color=icsAmber, anchor=west] at (3.1, 2.56) {.rel.*/.symtab};
-
-  % swap.o
-  \node[font=\sffamily\bfseries\footnotesize, color=icsNavy, anchor=west] at (0, 1.72) {\code{swap.o}（地址从 0 开始）};
-  \node[secbox, fill=icsNavyLight] (swap_t) at (1.5, 1.17) {\code{swap()} 机器代码};
-  \node[secbox, fill=icsTealLight] (swap_d) at (1.5, 0.55) {\code{int *bufp0 = \&buf[0]}};
-  \node[secbox, fill=icsCrimsonLight] (swap_b) at (1.5, -0.07) {\code{static int *bufp1}};
-  \node[secbox, fill=icsAmberLight] (swap_r) at (1.5, -0.69) {重定位表 + 符号表};
-  \node[font=\ttfamily\scriptsize, color=icsNavyMid, anchor=west] at (3.1, 1.17) {.text};
-  \node[font=\ttfamily\scriptsize, color=icsTeal, anchor=west] at (3.1, 0.55) {.data};
-  \node[font=\ttfamily\scriptsize, color=icsCrimson, anchor=west] at (3.1, -0.07) {.bss};
-  \node[font=\ttfamily\scriptsize, color=icsAmber, anchor=west] at (3.1, -0.69) {.rel.*/.symtab};
-
-  % Linker box in middle
-  \node[draw=icsTeal, very thick, rounded corners=4pt, fill=icsTealLight!70,
-        minimum width=2.2cm, minimum height=2.5cm, align=center, font=\sffamily\bfseries\small, color=icsNavy]
-        (ldbox) at (6.6, 2.8) {静态链接器\\\code{ld}\\[4pt]\normalfont\scriptsize 1. 符号解析\\2. 同类节合并\\3. 地址重定位};
-
-  % Right title
-  \node[font=\sffamily\bfseries\small, color=icsNavy] at (11.6, 6.9) {输出：可执行目标文件（如 \code{p}）};
-
-  % Executable ELF layout
-  \node[hdrbox] (exe_hdr) at (11.6, 6.1) {ELF 头 + 程序头表（新增）};
-  \node[exesec, fill=icsNavyLight!70] (exe_init) at (11.6, 5.5) {\code{.init} / \code{.fini} 节（新增）};
-  \node[exesec, fill=icsNavyLight] (exe_sys_t) at (11.6, 4.9) {系统启动代码};
-  \node[exesec, fill=icsNavyLight] (exe_main_t) at (11.6, 4.3) {\code{main()}（\code{call swap} 已重定位）};
-  \node[exesec, fill=icsNavyLight] (exe_swap_t) at (11.6, 3.7) {\code{swap()}（6 处引用已重定位）};
-  \node[exesec, fill=icsNavyLight!55] (exe_ro) at (11.6, 3.1) {合并后的 \code{.rodata} 节};
-  \node[exesec, fill=icsTealLight] (exe_sys_d) at (11.6, 2.5) {系统数据};
-  \node[exesec, fill=icsTealLight] (exe_main_d) at (11.6, 1.9) {\code{buf[2] = \{1,2\}}};
-  \node[exesec, fill=icsTealLight] (exe_swap_d) at (11.6, 1.3) {\code{bufp0 = \&buf[0]}（已重定位）};
-  \node[exesec, fill=icsCrimsonLight] (exe_bss) at (11.6, 0.7) {合并后的 \code{.bss} 节（\code{bufp1}，不占磁盘）};
-  \node[hdrbox] (exe_sym) at (11.6, 0.1) {\code{.symtab} / \code{.debug} / \code{.strtab} / 节头表};
-  \node[font=\sffamily\scriptsize\itshape, color=icsCrimson] at (11.6, -0.55) {（已剔除 \code{.rel.text} 和 \code{.rel.data}）};
-
-  % Arrows from inputs to ld and from ld to merged sections
-  \draw[icsarrow, color=icsNavyMid] (4.35, 5.8) -- (5.4, 3.6);
-  \draw[icsarrow, color=icsNavyMid] (4.35, 3.8) -- (5.4, 3.2);
-  \draw[icsarrow, color=icsNavyMid] (4.35, 1.17) -- (5.4, 2.5);
-  \draw[icsarrow, color=icsTeal]    (4.35, 5.18) -- (5.4, 3.4);
-  \draw[icsarrow, color=icsTeal]    (4.35, 3.18) -- (5.4, 2.9);
-  \draw[icsarrow, color=icsTeal]    (4.35, 0.55) -- (5.4, 2.2);
-  \draw[icsarrow, color=icsCrimson] (4.35, -0.07) -- (5.4, 1.9);
-
-  \draw[icsarrow, color=icsNavy] (7.75, 3.6) -- (9.75, 4.3);
-  \draw[icsarrow, color=icsTeal] (7.75, 2.6) -- (9.75, 1.9);
-  \draw[icsarrow, color=icsCrimson] (7.75, 2.0) -- (9.75, 0.7);
-
-  % Braces on right showing segments
-  \draw[icsbrace] (13.55, 6.38) -- (13.55, 2.82)
-    node[midway, right=7pt, align=left, font=\sffamily\bfseries\footnotesize, color=icsNavy]
-    {只读代码段\\(\code{r-x})\\映射到 \hex{0x08048000}};
-  \draw[icsbrace, color=icsTeal] (13.55, 2.78) -- (13.55, 0.42)
-    node[midway, right=7pt, align=left, font=\sffamily\bfseries\footnotesize, color=icsTeal]
-    {可读写数据段\\(\code{rw-})\\4\,KB 对齐};
-  \draw[icsbrace, color=icsSlate] (13.55, 0.38) -- (13.55, -0.22)
-    node[midway, right=7pt, align=left, font=\sffamily\footnotesize, color=icsSlate]
-    {不装入内存};
-\end{tikzpicture}%
-}
-\caption{静态链接的核心本质：合并多个可重定位目标文件的同类节，生成包含“只读代码段”与“可读写数据段”的可执行 ELF 文件。}
-\label{fig:ch05-section-merge}
-\end{figure}
+\icsfig[0.86\textwidth]{figures/sl_ch5_link.png}{静态链接的节合并本质：链接器将多个可重定位目标文件（\code{main.o}、\code{swap.o} 与系统启动代码）的同类节（\code{.text}、\code{.data}、\code{.bss}）合并，构建可执行 ELF 文件。}{引自 2026 理论课课件第 5 章，对照教材图 5.2 \tbref{P.186}}{fig:ch05-section-merge}
 
 \subsection{三类目标文件}\label{subsec:ch05-obj-types}
 
@@ -226,7 +139,7 @@ void swap() {
 \end{tabularx}
 \end{table}
 
-\begin{pitfall}[火眼金睛看 \code{readelf -S}：凭什么说 \code{.bss} 不占磁盘空间？]
+\begin{pitfall}[结合 \code{readelf -S} 理解为何 \code{.bss} 不占磁盘空间]
 教材 P.191--192 给出了 \code{readelf -S test.o} 的真实输出（也是经典考题）：
 \begin{termcode}
 [Nr] Name      Type     Addr     Off    Size   ES Flg Lk Inf Al
@@ -276,109 +189,7 @@ LOAD  0x000f0c 0x08049f0c 0x08049f0c 0x00108 0x00110 RW  0x1000
 
 不会！因为每个进程都独享一套完全独立、由 ABI 规范统一划定的\textbf{虚拟地址空间}（第 7 章虚拟存储器将彻底揭秘其硬件映射机制）。对于 IA-32 + Linux（i386 System V ABI），4\,GB 虚拟地址空间（\hex{0x00000000}--\hex{0xFFFFFFFF}）被划分为严格的六大区域，如图~\ref{fig:ch05-mem-image} 所示 \tbref{P.194--195}。
 
-\begin{figure}[htbp]
-\centering
-\resizebox{0.96\linewidth}{!}{%
-\begin{tikzpicture}[
-  filebox/.style={draw=icsNavy!85, semithick, minimum width=3.5cm, minimum height=0.52cm, font=\sffamily\footnotesize, align=center},
-  vmbox/.style={draw=icsNavy, semithick, minimum width=5.0cm, font=\sffamily\footnotesize, align=center}
-]
-  % Titles
-  \node[font=\sffamily\bfseries\small, color=icsNavy] at (1.75, 10.65) {磁盘上的可执行 ELF 文件};
-  \node[font=\sffamily\bfseries\small, color=icsNavy] at (10.2, 10.65) {IA-32 + Linux 进程虚拟地址空间（4\,GB）};
-
-  % Left: ELF file (top = offset 0, bottom = higher offset)
-  \node[filebox, fill=icsNavyLight!55] (f_ehdr)   at (1.75, 9.85) {ELF 头};
-  \node[filebox, fill=icsNavyLight!55] (f_phdr)   at (1.75, 9.33) {程序（段）头表};
-  \node[filebox, fill=icsNavyLight]    (f_init)   at (1.75, 8.81) {\code{.init} / \code{.fini} 节};
-  \node[filebox, fill=icsNavyLight]    (f_text)   at (1.75, 8.29) {\code{.text} 节};
-  \node[filebox, fill=icsNavyLight]    (f_rodata) at (1.75, 7.77) {\code{.rodata} 节};
-  \node[filebox, fill=white, dashed, minimum height=0.38cm] (f_gap) at (1.75, 7.32) {$\cdots$（页对齐填充）};
-  \node[filebox, fill=icsTealLight]    (f_data)   at (1.75, 6.87) {\code{.data} 节};
-  \node[filebox, fill=icsCrimsonLight, dashed] (f_bss) at (1.75, 6.35) {\code{.bss} 节（磁盘占 0 字节）};
-  \node[filebox, fill=icsCodeBg]       (f_sym)    at (1.75, 5.83) {\code{.symtab} 节};
-  \node[filebox, fill=icsCodeBg]       (f_dbg)    at (1.75, 5.31) {\code{.debug} / \code{.line} 节};
-  \node[filebox, fill=icsCodeBg]       (f_str)    at (1.75, 4.79) {\code{.strtab} / \code{.shstrtab}};
-  \node[filebox, fill=icsCodeBg]       (f_shdr)   at (1.75, 4.27) {节头表};
-
-  % File offsets on left
-  \node[font=\ttfamily\scriptsize, color=icsSlate, anchor=east] at (-0.08, 10.10) {0x00000};
-  \node[font=\ttfamily\scriptsize, color=icsSlate, anchor=east] at (-0.08, 7.52)  {0x004d3};
-  \node[font=\ttfamily\scriptsize, color=icsSlate, anchor=east] at (-0.08, 7.12)  {0x00f0c};
-  \node[font=\ttfamily\scriptsize, color=icsSlate, anchor=east] at (-0.08, 6.60)  {0x01014};
-
-  % Braces on ELF file
-  \draw[icsbrace] (3.62, 10.10) -- (3.62, 7.52) coordinate[midway] (brace_code);
-  \draw[icsbrace, color=icsTeal] (3.62, 7.12) -- (3.62, 6.10) coordinate[midway] (brace_data);
-  \draw[icsbrace, color=icsSlate] (3.62, 6.05) -- (3.62, 4.02)
-    node[midway, right=6pt, font=\sffamily\scriptsize, color=icsSlate, align=left] {不映射到\\虚拟空间};
-
-  % Right: 4GB Virtual Address Space (bottom = 0x00000000, top = 0xFFFFFFFF)
-  % Reserved 0..0x08048000
-  \node[vmbox, fill=icsCodeBg, minimum height=0.85cm] (vm_res) at (10.2, 0.85)
-    {\color{icsMuted}保留未使用区（不可访问，空指针解引用触发段错误）};
-  % Read-only code segment
-  \node[vmbox, fill=icsNavyLight, minimum height=1.35cm] (vm_code) at (10.2, 1.95)
-    {\textbf{只读代码段（\code{r-x}）}\\ELF 头、程序头表、\code{.init}、\code{.text}、\code{.rodata}};
-  % Read/write data segment
-  \node[vmbox, fill=icsTealLight, minimum height=1.15cm] (vm_data) at (10.2, 3.20)
-    {\textbf{可读写数据段（\code{rw-}）}\\\code{.data}（已初始化非0）+ \code{.bss}（运行时清零）};
-  % Heap
-  \node[vmbox, fill=icsAmberLight!75, minimum height=1.15cm] (vm_heap) at (10.2, 4.35)
-    {\textbf{运行时堆（Run-time Heap）}\\由 \code{malloc}/\code{free} 动态管理，向高地址增长};
-  % Free gap 1
-  \node[vmbox, fill=white, dashed, minimum height=0.82cm] (vm_gap1) at (10.2, 5.33)
-    {\color{icsMuted}（堆增长预留空闲区）};
-  % Shared libraries
-  \node[vmbox, fill=icsBlueLight, minimum height=1.05cm] (vm_shlib) at (10.2, 6.27)
-    {\textbf{共享库映射区（Memory-mapped Region）}\\\code{libc.so}、\code{ld-linux.so}、\code{mmap} 映射文件};
-  % Free gap 2
-  \node[vmbox, fill=white, dashed, minimum height=0.82cm] (vm_gap2) at (10.2, 7.20)
-    {\color{icsMuted}（栈增长预留空闲区）};
-  % User stack
-  \node[vmbox, fill=icsAmberLight, minimum height=1.15cm] (vm_stack) at (10.2, 8.19)
-    {\textbf{用户栈（User Stack）}\\存放栈帧与非静态局部变量，向低地址增长};
-  % Kernel space
-  \node[vmbox, fill=icsCrimsonLight, minimum height=1.35cm] (vm_kern) at (10.2, 9.44)
-    {\textbf{\color{icsCrimson}操作系统内核虚拟存储区（用户态不可访问）}\\内核代码、内核数据、PCB、页表与内核栈};
-
-  % Growth arrows inside gap1 & gap2
-  \draw[icstealarrow, very thick, color=icsAmber] (10.2, 4.95) -- (10.2, 5.62);
-  \draw[icstealarrow, very thick, color=icsAmber] (10.2, 7.58) -- (10.2, 6.92);
-
-  % Key addresses on left edge of VM
-  \node[font=\ttfamily\scriptsize\bfseries, color=icsSlate, anchor=east]   at (7.60, 0.43) {0x00000000};
-  \node[font=\ttfamily\scriptsize\bfseries, color=icsNavy, anchor=east]    at (7.60, 1.28) {0x08048000};
-  \node[font=\ttfamily\scriptsize\bfseries, color=icsTeal, anchor=east]    at (7.60, 2.63) {4\,KB 对齐};
-  \node[font=\ttfamily\scriptsize\bfseries, color=icsCrimson, anchor=east] at (7.60, 8.77) {0xC0000000};
-  \node[font=\ttfamily\scriptsize\bfseries, color=icsCrimson, anchor=east] at (7.60, 10.10){0xFFFFFFFF};
-
-  % Right side pointers & annotations
-  \draw[icsarrow, color=icsAmber] (13.3, 4.92) -- (12.75, 4.92);
-  \node[font=\sffamily\footnotesize\bfseries, color=icsAmber, anchor=west] at (13.35, 4.92) {\code{brk} 指针（堆顶）};
-
-  \draw[icsarrow, color=icsAmber] (13.3, 7.62) -- (12.75, 7.62);
-  \node[font=\sffamily\footnotesize\bfseries, color=icsAmber, anchor=west] at (13.35, 7.62) {\reg{\%esp}（用户栈顶）};
-
-  \draw[icsbrace, color=icsNavy] (12.82, 3.77) -- (12.82, 1.28)
-    node[midway, right=6pt, font=\sffamily\footnotesize\bfseries, color=icsNavy, align=left] {从可执行\\文件映射};
-
-  \draw[icsbrace, color=icsCrimson] (12.82, 10.10) -- (12.82, 8.77)
-    node[midway, right=6pt, font=\sffamily\footnotesize\bfseries, color=icsCrimson, align=left] {内核空间\\1\,GB};
-
-  \draw[icsbrace, color=icsSlate] (12.82, 8.73) -- (12.82, 0.43)
-    node[midway, right=2.15cm, font=\sffamily\footnotesize\bfseries, color=icsSlate, align=left] {用户空间\\3\,GB};
-
-  % Mapping arrows from ELF file to VM segments
-  \draw[icsarrow, thick, color=icsNavy] (3.85, 8.81) .. controls (5.4, 8.6) and (5.3, 2.2) .. (7.62, 1.95);
-  \draw[icsarrow, thick, color=icsTeal] (3.85, 6.61) .. controls (5.6, 6.4) and (5.7, 3.5) .. (7.62, 3.20);
-  \node[font=\sffamily\scriptsize\bfseries, color=icsNavyMid, fill=white, inner sep=2pt, align=center]
-    at (5.35, 5.15) {由程序头表\\描述映射关系};
-\end{tikzpicture}%
-}
-\caption[IA-32 + Linux 可执行文件的存储器映像全景图]{IA-32 + Linux（i386 System V ABI）可执行文件的存储器映像全景图 \tbref{P.195}。高地址顶部 1\,GB 为内核虚存区，用户空间自低向高依次排布保留区、\hex{0x08048000} 起的只读代码段、4\,KB 对齐的可读写数据段、向上增长的运行时堆、共享库区以及向下增长的用户栈。}
-\label{fig:ch05-mem-image}
-\end{figure}
+\icsfig[0.86\textwidth]{figures/tb_fig5_8_memimage.png}{IA-32+Linux 可执行文件运行时的存储器映像（五星必考原图）：左为磁盘 ELF 可执行文件结构，右为 4\,GB 虚拟地址空间布局（\hex{0x08048000} 起为只读代码段、读写数据段、运行时堆、共享库区、向下生长的用户栈，\hex{0xC0000000} 以上为 1\,GB 内核虚存区）。}{引自教材图 5.8，\tbref{P.195}}{fig:ch05-mem-image}
 
 \begin{examtip}[必背考点：两个数字 + 一个简答题（对应习题 5.2(9)）]
 \begin{itemize}
@@ -387,7 +198,7 @@ LOAD  0x000f0c 0x08049f0c 0x08049f0c 0x00108 0x00110 RW  0x1000
   \item \textbf{高频简答：把可装入段映射到统一虚拟地址空间有什么好处？} \tbref{P.195}
   \begin{enumerate}
     \item \textbf{简化链接器设计}：链接器重定位时只需按 ABI 规定的统一虚拟地址编址（永远从 \hex{0x08048000} 开始），完全不必操心程序将来在物理内存或磁盘的具体位置；
-    \item \textbf{简化加载器设计}：每个可执行文件的代码段和数据段都是连续且按 4\,KB 页对齐的虚拟区域，加载器只需轻松建立页表映射，不必在启动时把整个文件拷入物理内存（配合按需调页，启动飞快）。
+    \item \textbf{简化加载器设计}：每个可执行文件的代码段和数据段都是连续且按 4\,KB 页对齐的虚拟区域，加载器只需直接建立页表映射，不必在启动时把整个文件拷入物理内存（配合按需调页，启动飞快）。
   \end{enumerate}
 \end{itemize}
 \end{examtip}
@@ -398,7 +209,7 @@ LOAD  0x000f0c 0x08049f0c 0x08049f0c 0x00108 0x00110 RW  0x1000
 
 \noindent\textbf{本节权重}：\stars{5}\hfill\tbref{P.195--204}
 
-本节是第 5 章最容易出“阴间陷阱题”的地方——一个没加 \code{static} 的未初始化全局变量，就能悄无声息地炸穿另一个文件里的邻居变量！要想百毒不侵，必须彻底掌握三张底牌：\textbf{符号表分类}、\textbf{强/COMMON/弱五条铁律}和\textbf{静态库 $E/U/D$ 扫描算法}。
+本节是第 5 章极易出现隐蔽错误的部分——未加 \code{static} 修饰的未初始化全局变量可能在链接时意外覆盖其他模块的相邻变量。要准确分析此类问题，必须掌握以下三个核心要点：\textbf{符号表分类}、\textbf{强/COMMON/弱五条铁律}和\textbf{静态库 $E/U/D$ 扫描算法}。
 
 \subsection{三类链接器符号与 \code{.symtab} 表项}\label{subsec:ch05-symtab}
 
@@ -409,8 +220,8 @@ LOAD  0x000f0c 0x08049f0c 0x08049f0c 0x00108 0x00110 RW  0x1000
   \item \textbf{本地符号（Local Symbol，又称局部符号）}：带 \code{static} 属性的函数名、\code{static} 全局变量名以及\textbf{函数内部的 \code{static} 静态局部变量}！虽说函数内的 \code{static} 变量作用域仅限该函数，但它的生存期贯穿整个程序运行期，绝不放在栈上，而是分配在静态数据区（\code{.data} 或 \code{.bss} 节）。如果同一文件里两个函数 \code{func1} 和 \code{func2} 都定义了 \code{static int x}，编译器会自动起名（如 \code{x.1}、\code{x.2}）分别入表，互不干扰。
 \end{enumerate}
 
-\begin{pitfall}[第一号送命题：普通局部变量不在符号表里！]
-函数内部不带 \code{static} 的普通局部变量（即 \code{auto} 变量，如 \code{swap()} 中的 \code{int temp;}、\code{sum()} 中的 \code{int i;}）在程序运行时动态分配在\textbf{用户栈}（或寄存器）中，链接器压根不需要管它们，因此\textbf{绝对不会出现在 \code{.symtab} 符号表中}！遇到填表题问“\code{temp} / \code{i} 是否在符号表中？”，闭眼写“不在 / -- / -- / --”！
+\begin{pitfall}[常见误区：普通局部变量不出现在符号表中]
+函数内部不带 \code{static} 的普通局部变量（即 \code{auto} 变量，如 \code{swap()} 中的 \code{int temp;}、\code{sum()} 中的 \code{int i;}）在程序运行时动态分配在\textbf{用户栈}（或寄存器）中，不由链接器管理，因此\textbf{不会出现在 \code{.symtab} 符号表中}。在符号表填写题中，遇到此类变量应直接标注“不在 / -- / -- / --”。
 \end{pitfall}
 
 符号表 \code{.symtab} 是一个 \code{Elf32\_Sym} 结构体数组（每项 16 字节；64 位为 24 字节），通过 \code{readelf -s} 查看 \tbref{P.196--198}：
@@ -535,7 +346,7 @@ void p1() {
 \end{enumerate}
 \end{workedexample}
 
-\begin{intuition}[程序员防踩坑四条黄金军规]
+\begin{intuition}[工程编程中的四条重要规范]
 为了彻底杜绝这类“编译零报错、上线半夜炸”的幽灵 Bug（见 \tbref{P.201}），请牢记：（1）尽量少用全局变量；（2）局限于本文件的变量/函数统统加 \code{static}；（3）必须定义全局变量时\textbf{一律显式赋初值}（强符号冲突直接爆错）；（4）引用外部全局变量一律写 \code{extern}，且编译开启 \code{-fno-common -Wall -Werror}。
 \end{intuition}
 
@@ -571,7 +382,7 @@ void p1() {
 \end{enumerate}
 \end{derivation}
 
-\begin{pitfall}[命令行顺序黄金铁律与两个超级大坑！]
+\begin{pitfall}[静态库命令行顺序规则与常见错误]
 \begin{enumerate}
   \item \textbf{坑 1：把静态库放在 \code{.o} 前面必炸！} 若写 \code{gcc -static -o myproc ./mylib.a main.o}：先扫到 \code{mylib.a} 时，由于初始 $U = \varnothing$，库里没有任何模块被提取，整座库被直接丢弃！接着扫 \code{main.o}，把 \code{myfunc1} 放进 $U$，后面再也找不到它了，直接报错！\textbf{口诀：谁调用别人，谁放前面；静态库一律靠右排！}
   \item \textbf{坑 2：\code{.a} 循环依赖要重复写，但 \code{.o} 绝不能重复写！} 若 \code{libx.a} 和 \code{liby.a} 互相引用（\code{p.o} $\to$ \code{libx.a} $\to$ \code{liby.a} 且 \code{liby.a} $\to$ \code{libx.a}），命令行必须写成 \code{p.o libx.a liby.a libx.a}，让链接器回头再扫一次 \code{libx.a}；\textbf{但是}，如果 \code{liby.a} 反向引用了 \code{p.o} 中的符号，千万\textbf{不要}在末尾再写一个 \code{p.o}！因为第一次扫 \code{p.o} 时它的所有定义早就放进 $D$ 了，写两遍 \code{p.o} 反而会触发强符号多重定义报错！
@@ -584,7 +395,7 @@ void p1() {
 
 \noindent\textbf{本节权重}：\stars{5}\hfill\tbref{P.204--209}
 
-符号解析刚刚确认了“谁找谁”，但还没填地址。现在进入链接器最硬核、期末计算大题最爱考的环节——\term{重定位}{relocation}。如果把符号解析比作“确认收件人姓名”，重定位就是“查出每个收件人的精确门牌号，并把所有信封上的空白地址栏逐一填满”。
+符号解析刚刚确认了“谁找谁”，但还没填地址。现在进入链接器最为关键、期末计算大题高频考查的环节——\term{重定位}{relocation}。如果把符号解析比作“确认收件人姓名”，重定位就是“查出每个收件人的精确门牌号，并把所有信封上的空白地址栏逐一填满”。
 
 \subsection{重定位的两阶段与重定位条目 \code{Elf32\_Rel}}\label{subsec:ch05-rel-entry}
 
@@ -634,108 +445,9 @@ IA-32 最基本的两种重定位类型是 \code{R\_386\_32} 与 \code{R\_386\_P
 \textbf{最后一步铁律（必做！）}：算出 32 位十六进制重定位值后，在 x86 机器码中必须按\textbf{小端方式（低字节在前、高字节在后）}逐字节回填！
 \end{derivation}
 
-图~\ref{fig:ch05-reloc-compare} 将这两种重定位的完整数据流与小端序回填过程同框对比，让你一眼建立永不混淆的肌肉记忆。
+图~\ref{fig:ch05-reloc-compare} 将这两种重定位的完整数据流与小端序回填过程同框对比，便于直观对比与准确记忆。
 
-\begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[
-  codebox/.style={draw=icsNavy!80, semithick, rounded corners=2pt, fill=icsCodeBg, font=\ttfamily\footnotesize, align=left, inner sep=6pt},
-  bytebox/.style={draw=icsNavy, semithick, minimum width=0.82cm, minimum height=0.58cm, font=\ttfamily\footnotesize\bfseries, align=center},
-  formulabox/.style={draw=icsTeal, thick, rounded corners=3pt, fill=icsTealLight, font=\sffamily\footnotesize, align=left, inner sep=6pt}
-]
-  % ==================== LEFT PANEL: R_386_32 ====================
-  \node[font=\sffamily\bfseries\normalsize, color=icsNavy] at (3.6, 6.7) {(a) 绝对地址重定位 \code{R\_386\_32}（如 \code{bufp1 = \&buf[1]}）};
-
-  % Before instruction
-  \node[font=\sffamily\scriptsize\bfseries, color=icsSlate, anchor=west] at (0.0, 6.05) {重定位前（\code{swap.o} 中偏移 \hex{0x6} 处）：};
-  \node[bytebox, fill=white]        (a_op1) at (0.45, 5.45) {c7};
-  \node[bytebox, fill=white]        (a_op2) at (1.27, 5.45) {05};
-  \node[bytebox, fill=icsAmberLight](a_d0)  at (2.09, 5.45) {00};
-  \node[bytebox, fill=icsAmberLight](a_d1)  at (2.91, 5.45) {00};
-  \node[bytebox, fill=icsAmberLight](a_d2)  at (3.73, 5.45) {00};
-  \node[bytebox, fill=icsAmberLight](a_d3)  at (4.55, 5.45) {00};
-  \node[bytebox, fill=icsCrimsonLight](a_i0) at (5.37, 5.45) {04};
-  \node[bytebox, fill=icsCrimsonLight](a_i1) at (6.19, 5.45) {00};
-  \node[bytebox, fill=icsCrimsonLight](a_i2) at (7.01, 5.45) {00};
-  \node[bytebox, fill=icsCrimsonLight](a_i3) at (7.83, 5.45) {00};
-
-  \node[font=\ttfamily\scriptsize, color=icsAmber] at (3.32, 4.92) {偏移 0x8: \code{init = 0x0}};
-  \node[font=\ttfamily\scriptsize, color=icsCrimson] at (6.60, 4.92) {偏移 0xc: \code{init = 0x4}};
-
-  % Reloc entries
-  \node[formulabox, draw=icsAmber, fill=icsAmberLight!60, text width=7.8cm] (a_calc) at (4.14, 3.35) {
-    \textbf{已知链接后地址}：\code{ADDR(buf)} = \hex{0x08049620}，\code{ADDR(.bss/bufp1)} = \hex{0x08049700}\\[3pt]
-    \textbullet\ \code{8: R\_386\_32 .bss} $\implies \text{值} = \hex{0x08049700} + \hex{0x0} = \hex{0x08049700}$\\
-    \textbullet\ \code{c: R\_386\_32 buf} \ $\implies \text{值} = \hex{0x08049620} + \hex{0x4} = \hex{0x08049624}$
-  };
-
-  \draw[icsarrow, color=icsAmber] (3.32, 4.68) -- (3.32, 4.18);
-  \draw[icsarrow, color=icsCrimson] (6.60, 4.68) -- (6.60, 4.18);
-
-  % After instruction
-  \node[font=\sffamily\scriptsize\bfseries, color=icsTeal, anchor=west] at (0.0, 1.85) {重定位后（按小端序回填，高位字节放高地址）：};
-  \node[bytebox, fill=white]        (b_op1) at (0.45, 1.25) {c7};
-  \node[bytebox, fill=white]        (b_op2) at (1.27, 1.25) {05};
-  \node[bytebox, fill=icsTealLight] (b_d0)  at (2.09, 1.25) {00};
-  \node[bytebox, fill=icsTealLight] (b_d1)  at (2.91, 1.25) {97};
-  \node[bytebox, fill=icsTealLight] (b_d2)  at (3.73, 1.25) {04};
-  \node[bytebox, fill=icsTealLight] (b_d3)  at (4.55, 1.25) {08};
-  \node[bytebox, fill=icsBlueLight] (b_i0)  at (5.37, 1.25) {24};
-  \node[bytebox, fill=icsBlueLight] (b_i1)  at (6.19, 1.25) {96};
-  \node[bytebox, fill=icsBlueLight] (b_i2)  at (7.01, 1.25) {04};
-  \node[bytebox, fill=icsBlueLight] (b_i3)  at (7.83, 1.25) {08};
-
-  \draw[icsarrow, color=icsTeal] (3.32, 2.50) -- (3.32, 1.60);
-  \draw[icsarrow, color=icsBlue] (6.60, 2.50) -- (6.60, 1.60);
-
-  \node[font=\ttfamily\scriptsize, color=icsNavy] at (4.14, 0.55) {movl \$0x8049624, 0x8049700 \quad（小端字节序！）};
-
-  % Vertical divider
-  \draw[dashed, thick, color=icsBorder] (8.65, 0.25) -- (8.65, 7.0);
-
-  % ==================== RIGHT PANEL: R_386_PC32 ====================
-  \node[font=\sffamily\bfseries\normalsize, color=icsNavy] at (12.85, 6.7) {(b) PC 相对重定位 \code{R\_386\_PC32}（\code{call swap}）};
-
-  \node[font=\sffamily\scriptsize\bfseries, color=icsSlate, anchor=west] at (9.1, 6.05) {重定位前（\code{main.o} 中偏移 \hex{0x6} 处）：};
-  \node[bytebox, fill=white]          (p_op) at (9.65, 5.45) {e8};
-  \node[bytebox, fill=icsCrimsonLight](p_b0) at (10.47, 5.45) {fc};
-  \node[bytebox, fill=icsCrimsonLight](p_b1) at (11.29, 5.45) {ff};
-  \node[bytebox, fill=icsCrimsonLight](p_b2) at (12.11, 5.45) {ff};
-  \node[bytebox, fill=icsCrimsonLight](p_b3) at (12.93, 5.45) {ff};
-  \node[bytebox, fill=icsCodeBg, minimum width=2.4cm, font=\ttfamily\scriptsize] (p_next) at (14.65, 5.45) {下条指令 \code{mov}};
-
-  \node[font=\ttfamily\scriptsize, color=icsSlate]   at (9.65, 4.92)  {+0x6};
-  \node[font=\ttfamily\scriptsize, color=icsCrimson] at (11.70, 4.92) {+0x7: \code{init = -4}（小端）};
-  \node[font=\ttfamily\scriptsize, color=icsTeal]    at (14.65, 4.92) {+0xb: \code{NextPC}};
-
-  % Calculation box
-  \node[formulabox, text width=7.1cm] (p_calc) at (12.85, 3.35) {
-    \textbf{已知}：\code{ADDR(main)} = \hex{0x08048380}，\code{ADDR(swap)} = \hex{0x08048394}\\[3pt]
-    \textbullet\ 待修正处 $P = \hex{0x08048380} + \hex{0x7} = \hex{0x08048387}$\\
-    \textbullet\ $\text{NextPC} = P - \text{init} = P + 4 = \hex{0x0804838b}$\\
-    \textbullet\ $\text{重定位值} = S - \text{NextPC} = \hex{0x08048394} - \hex{0x0804838b} = \hex{0x00000009}$
-  };
-
-  \draw[icsarrow, color=icsCrimson] (11.70, 4.68) -- (11.70, 4.25);
-
-  % After instruction
-  \node[font=\sffamily\scriptsize\bfseries, color=icsTeal, anchor=west] at (9.1, 1.85) {重定位后（\hex{0x00000009} 按小端序填入 \hex{09 00 00 00}）：};
-  \node[bytebox, fill=white]        (q_op) at (9.65, 1.25) {e8};
-  \node[bytebox, fill=icsTealLight] (q_b0) at (10.47, 1.25) {09};
-  \node[bytebox, fill=icsTealLight] (q_b1) at (11.29, 1.25) {00};
-  \node[bytebox, fill=icsTealLight] (q_b2) at (12.11, 1.25) {00};
-  \node[bytebox, fill=icsTealLight] (q_b3) at (12.93, 1.25) {00};
-  \node[bytebox, fill=icsCodeBg, minimum width=2.4cm, font=\ttfamily\scriptsize] (q_next) at (14.65, 1.25) {804838b: \code{mov}};
-
-  \draw[icsarrow, color=icsTeal] (11.70, 2.42) -- (11.70, 1.60);
-
-  \node[font=\ttfamily\scriptsize, color=icsNavy] at (12.85, 0.55) {运行时验算：\code{NextPC + 0x9 = 0x0804838b + 0x9 = 0x08048394 <swap>}};
-\end{tikzpicture}%
-}
-\caption{IA-32 两大核心重定位类型原理与小端字节回填对比图：(a) \code{R\_386\_32} 直接填入符号绝对地址加上初始偏移 \code{init}；(b) \code{R\_386\_PC32} 填入目标地址与 \instr{call} 下一条指令地址 \code{NextPC} 之差。}
-\label{fig:ch05-reloc-compare}
-\end{figure}
+\icsfig[0.84\textwidth]{figures/tb_fig5_17_reloc.png}{可重定位目标文件 \code{main.o} 中 \code{.text} 节与 \code{.rel.text} 节的反汇编示例：偏移 \hex{0x7} 处标注 \code{R\_386\_PC32 swap}，链接器据此计算 PC 相对位移并按小端序回填至 \code{fc ff ff ff} 占位处。}{引自教材图 5.17，\tbref{P.206}}{fig:ch05-reloc-compare}
 
 \begin{workedexample}[近邻例题：向后调用（负位移！）的 x86-64 \code{R\_X86\_64\_PC32} 重定位]
 假设在 x86-64 可执行文件中，函数 \code{foo} 链接后的首地址为 \hex{0x00400500}，而在地址 \hex{0x00400520} 处有一条 5 字节调用指令 \code{e8 XX XX XX XX}（即 \code{callq foo}），对应的重定位条目为 \code{R\_X86\_64\_PC32}，符号为 \code{foo}，\code{r\_addend = -4}。求重定位后的 32 位位移值及完整机器码字节序列。
@@ -792,7 +504,7 @@ IA-32 最基本的两种重定位类型是 \code{R\_386\_32} 与 \code{R\_386\_P
 
 \subsection{位置无关代码（PIC）与 PLT/GOT 延迟绑定}\label{subsec:ch05-pic-plt-got}
 
-\textbf{核心矛盾}：同一个共享库 \code{libc.so} 的只读代码段在物理内存里只有一份，但进程 A 把它映射到虚拟地址 \hex{0x40000000}，进程 B 可能把它映射到 \hex{0x50000000}。如果代码段里写死了绝对地址，进程 A 改完重定位，进程 B 就全乱套了！因此共享库必须编译成\term{位置无关代码}{Position-Independent Code, PIC}（加 \code{-fPIC} 选项）——无论加载到虚拟空间的何处，\textbf{代码段一个字节都不许修改}就能正确执行 \tbref{P.213--214}！
+\textbf{核心矛盾}：同一个共享库 \code{libc.so} 的只读代码段在物理内存里只有一份，但进程 A 把它映射到虚拟地址 \hex{0x40000000}，进程 B 可能把它映射到 \hex{0x50000000}。如果代码段里写死了绝对地址，进程 A 改完重定位，进程 B 就全错乱了！因此共享库必须编译成\term{位置无关代码}{Position-Independent Code, PIC}（加 \code{-fPIC} 选项）——无论加载到虚拟空间的何处，\textbf{代码段一个字节都不许修改}就能正确执行 \tbref{P.213--214}！
 
 怎么做到代码段纹丝不动？分 4 种引用场景逐个击破 \tbref{P.214--218}：
 \begin{enumerate}
@@ -808,7 +520,7 @@ IA-32 最基本的两种重定位类型是 \code{R\_386\_32} 与 \code{R\_386\_P
 
 \icsfig[0.94\textwidth]{figures/csapp_fig7_19_plt_got.png}{动态链接的 PLT/GOT 延迟绑定机制对比。左图 (a) 为\textbf{首次调用 \code{addvec()}} 的 4 步曲：（1）用户代码调用 \code{PLT[2]}（\hex{0x4005c0}）；（2）\code{PLT[2]} 第一条指令间接跳转到 \code{*GOT[4]}，但此时 \code{GOT[4]} 里预先填的正是 \code{PLT[2]} 的下一条指令地址 \hex{0x4005c6}，于是“原地回弹”并把 \code{addvec} 的编号 \hex{0x1} 压栈；（3）跳转到 \code{PLT[0]}，压入模块标识 \code{GOT[1]}；（4）通过 \code{*GOT[2]} 跳入动态链接器，查出 \code{addvec} 的真实地址并\textbf{直接覆写 \code{GOT[4]}}，随后转去执行 \code{addvec}。右图 (b) 为\textbf{后续调用 \code{addvec()}} 的 2 步直达：（1）调用 \code{PLT[2]}；（2）\code{jmpq *GOT[4]} 此时直接读取刚填好的真实地址 \code{\&addvec()}，一步直飞目标函数，从此不再惊动动态链接器！}{改编自 CSAPP Fig. 7.19，对应教材 P.216--218}{fig:ch05-plt-got}
 
-\begin{intuition}[大白话：PLT/GOT 延迟绑定就像“查公司前台分机号”]
+\begin{intuition}[类比理解：PLT/GOT 延迟绑定的工作机制]
 你想找外公司的 \code{addvec} 先生，桌上有本通讯录（\textbf{GOT}），门口有个秘书（\textbf{PLT}）。
 \begin{itemize}
   \item \textbf{第一次拨号}：你找秘书（\code{PLT[2]}），秘书翻通讯录（\code{GOT[4]}），发现上面写着“还没查，先转总机（\code{PLT[0]}）找查号台（动态链接器）”。查号台查到 \code{addvec} 先生的真实分机号后，顺手帮你把号码写进通讯录 \code{GOT[4]}，再帮你接通。

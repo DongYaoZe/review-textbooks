@@ -126,7 +126,7 @@ jl    .L2             # 检查标志位：若 SF != OF（即带符号 R[eax] < R
 % ----------------------------------------------------------------------------
 % 习题 3.3
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 3.3 \hfill \tbref{P.118--119}}
+\begin{exerciseitem}{教材习题 3.3 \hwtag{第2次作业} \hfill \tbref{P.118--119}}
 \label{ex:ch03-03}
 对于以下 AT\&T 格式汇编指令，根据操作数的长度确定对应指令助记符中的长度后缀，并说明每个操作数的寻址方式。
 \begin{asmcode}
@@ -180,7 +180,7 @@ jl    .L2             # 检查标志位：若 SF != OF（即带符号 R[eax] < R
 % ----------------------------------------------------------------------------
 % 习题 3.4
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 3.4 \hfill \tbref{P.119}}
+\begin{exerciseitem}{教材习题 3.4 \hwtag{第2次作业} \hfill \tbref{P.119}}
 \label{ex:ch03-04}
 使用汇编器处理以下 IA-32/x86-64 中 AT\&T 格式代码时都会产生错误，请说明每一行代码存在什么错误。
 \begin{asmcode}
@@ -236,7 +236,7 @@ AT\&T 汇编查错“六把手术刀”：\textcircled{\scriptsize 1} 立即数�
 % ----------------------------------------------------------------------------
 % 习题 3.5
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 3.5 \hfill \tbref{P.119}}
+\begin{exerciseitem}{教材习题 3.5 \hwtag{第2次作业} \hfill \tbref{P.119}}
 \label{ex:ch03-05}
 假设变量 \code{x} 和 \code{ptr} 的类型声明如下：
 \begin{ccode}
@@ -292,7 +292,7 @@ dst_type *ptr;
 \midrule
 \code{unsigned char} & \code{unsigned} & \makecell[l]{\code{movzbl \%al, \%eax}\\\code{movl\ \ \ \%eax, (\%edx)}} & 1 B 无符号 $\to$ 4 B 无符号：先零扩展至 32 位，再存 4 B \\
 \midrule
-\code{char} & \code{unsigned} & \makecell[l]{\code{movsbl \%al, \%eax}\\\code{movl\ \ \ \%eax, (\%edx)}} & \textbf{高频坑！}先按源类型 \code{char}（带符号）符号扩展为 32 位，再按无符号存 4 B \\
+\code{char} & \code{unsigned} & \makecell[l]{\code{movsbl \%al, \%eax}\\\code{movl\ \ \ \%eax, (\%edx)}} & \textbf{易错点！}先按源类型 \code{char}（带符号）符号扩展为 32 位，再按无符号存 4 B \\
 \midrule
 \code{int} & \code{int} & \code{movl\ \ \ \%eax, (\%edx)} & 同类型直接存 4 B \\
 \bottomrule
@@ -349,7 +349,7 @@ dst_type *ptr;
 % ----------------------------------------------------------------------------
 % 习题 3.7
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 3.7 \hfill \tbref{P.119--120}}
+\begin{exerciseitem}{教材习题 3.7 \hwtag{第2次作业} \hfill \tbref{P.119--120}}
 \label{ex:ch03-07}
 假设在 IA-32 系统中以下地址以及寄存器中存放的机器数如表 3.12 所示。
 
@@ -470,7 +470,7 @@ dst_type *ptr;
 % ----------------------------------------------------------------------------
 % 习题 3.8
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 3.8 \hfill \tbref{P.120}}
+\begin{exerciseitem}{教材习题 3.8 \hwtag{第2次作业} \hfill \tbref{P.120}}
 \label{ex:ch03-08}
 已知 IA-32 采用小端方式，根据给出的 IA-32 代码反汇编结果（部分信息用 \code{x...x} 表示）回答问题。
 
@@ -616,7 +616,7 @@ x86-64 新寄存器后缀秒译：\code{r8}\textasciitilde\code{r15} 末尾无�
 % ----------------------------------------------------------------------------
 % 习题 3.10
 % ----------------------------------------------------------------------------
-\begin{exerciseitem}{教材习题 3.10 \hfill \tbref{P.121}}
+\begin{exerciseitem}{教材习题 3.10 \hwtag{第2次作业} \hfill \tbref{P.121}}
 \label{ex:ch03-10}
 假设 x86-64 系统某程序中变量 \code{x} 和 \code{ptr} 的类型声明如下：
 \begin{ccode}
@@ -661,13 +661,13 @@ dst_type *ptr;
 \midrule
 \code{int} & \code{char} & \code{movb\ \ \ \%al, (\%rdx)} & 4 B $\to$ 1 B：直接截断取低 8 位 \reg{\%al} 存 1 B \\
 \midrule
-\code{int} & \code{unsigned long} & \makecell[l]{\code{movslq \%eax, \%rax}\\\code{movq\ \ \ \%rax, (\%rdx)}} & \textbf{必考坑！}源是带符号 4 B \code{int}，必须先\textbf{符号扩展}到 64 位（也可写 \code{cltq}），再按 8 B 无符号存入 \\
+\code{int} & \code{unsigned long} & \makecell[l]{\code{movslq \%eax, \%rax}\\\code{movq\ \ \ \%rax, (\%rdx)}} & \textbf{常考易错点！}源是带符号 4 B \code{int}，必须先\textbf{符号扩展}到 64 位（也可写 \code{cltq}），再按 8 B 无符号存入 \\
 \midrule
 \code{short} & \code{int} & \makecell[l]{\code{movswl \%ax, \%eax}\\\code{movl\ \ \ \%eax, (\%rdx)}} & 2 B 带符号 $\to$ 4 B 带符号：符号扩展至 32 位，再存 4 B \\
 \midrule
 \code{unsigned char} & \code{unsigned} & \makecell[l]{\code{movzbl \%al, \%eax}\\\code{movl\ \ \ \%eax, (\%rdx)}} & 1 B 无符号 $\to$ 4 B 无符号：零扩展至 32 位（顺带清零 \reg{\%rax} 高 32 位），再存 4 B \\
 \midrule
-\code{char} & \code{unsigned long} & \makecell[l]{\code{movsbq \%al, \%rax}\\\code{movq\ \ \ \%rax, (\%rdx)}} & \textbf{必考坑！}源是带符号 1 B \code{char}，先符号扩展到 64 位，再存 8 B \\
+\code{char} & \code{unsigned long} & \makecell[l]{\code{movsbq \%al, \%rax}\\\code{movq\ \ \ \%rax, (\%rdx)}} & \textbf{常考易错点！}源是带符号 1 B \code{char}，先符号扩展到 64 位，再存 8 B \\
 \midrule
 \code{unsigned long} & \code{int} & \code{movl\ \ \ \%eax, (\%rdx)} & 8 B $\to$ 4 B：直接截断取低 32 位 \reg{\%eax} 存 4 B \\
 \bottomrule

@@ -113,9 +113,10 @@ int sum()
     \item 尾数（隐含前导 1）：$M = \bin{1001\,0000\,0000\,0000\,0000\,000_2}$。
   \end{itemize}
   \item 拼接 32 位机器数并按每 4 位转为十六进制：
-  \[
-    \bin{1\;10000101\;10010000000000000000000_2} = \bin{1100\;0010\;1100\;1000\;0000\;0000\;0000\;0000_2} = \hex{0xC2C80000}
-  \]
+  \begin{align*}
+    &\bin{1\;10000101\;10010000000000000000000_2} \\
+    &= \bin{1100\;0010\;1100\;1000\;0000\;0000\;0000\;0000_2} = \hex{0xC2C80000}
+  \end{align*}
   \item 按小端方式从低地址到高地址存放，\hex{0x080496e0} 到 \hex{0x080496e3} 依次为：
   \[
     \hex{00H},\quad \hex{00H},\quad \hex{C8H},\quad \hex{C2H}
@@ -536,7 +537,9 @@ Disassembly of section .text:
 逐条对比 \code{test.o} 与可执行文件 \code{test} 中 \code{sum} 的机器码，共有以下 \textbf{4 条指令}（每条 1 分）发生了重定位（其余指令如 \hex{d} 处的 \instr{jmp} 和 \hex{2d} 处的 \instr{jle} 属于函数内部 PC 相对转移，偏移量 \hex{1a} 与 \hex{e0} 保持不变，无需重定位）：
 
 \begin{center}
-\small
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{cccccc}
 \toprule
 \code{test.o} 指令偏移 & 精确重定位字节偏移 & \code{test} 中地址 & 重定位前 $\to$ 重定位后 & 目标符号 & 重定位类型 \\
@@ -546,7 +549,8 @@ Disassembly of section .text:
 \hex{0x20} & \hex{0x21} & \hex{0x08048468} & \code{00 00 00 00} $\to$ \code{f0 96 04 08} & \code{val} & \code{R\_386\_32}（绝对） \\
 \hex{0x2f} & \hex{0x30} & \hex{0x08048477} & \code{00 00 00 00} $\to$ \code{f0 96 04 08} & \code{val} & \code{R\_386\_32}（绝对） \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{center}
 
 \textbf{简要结论}：在位移量为 \textbf{\hex{0x12}、\hex{0x19}、\hex{0x20}、\hex{0x2f}} 的 4 条 \instr{mov} 指令中进行了重定位（对应被修改的 4 字节地址字段精确偏移分别为 \hex{0x15}、\hex{0x1a}、\hex{0x21}、\hex{0x30}）。

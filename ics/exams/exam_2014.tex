@@ -583,7 +583,7 @@ void sum2_matrix(int dest[ROWS][COLS], int src[ROWS][COLS])
     \]
   \end{itemize}
 
-  \item \textbf{\code{ROWS=128, COLS=64}（\code{sum1\_matrix}，3 分）——极易掉坑的“反向行索引”题！}
+  \item \textbf{\code{ROWS=128, COLS=64}（\code{sum1\_matrix}，3 分）——容易出错的“反向行索引”题！}
   \begin{itemize}
     \item 矩阵 \code{src} 占 $128 \times 64 \times 4 = 32768\text{B} = 32\text{KB}$（1024 块），恰好占满 Cache 的 0--1023 组；\code{dest} 首地址为 $32768$（刚好是 Cache 容量的整数倍），每行占 $64 \times 4 = 256\text{B} = 8$ 块。
     \item \textbf{关键核验：同一次内层循环中 \code{src[i][j]} 与 \code{dest[127-i][j]} 会不会冲突？}
@@ -828,6 +828,6 @@ world!
 \end{erratanote}
 
 \begin{copytip}
-\textbf{2014 级避坑速记}：① 强弱符号：已初始化全局 $=$ 强，未初始化全局 $=$ 弱，静态局部 $=$ \code{local}，非静态局部 $=$ \code{auto}（栈上）；② 矩阵 Cache 题绝不能背答案，一定要算\textbf{组号是否冲突}（本题 \code{dest[ROWS-1-i][j]} 恰好把三问冲突全避开了，全都是 $12.5\%$）；③ \code{stderr} 无缓冲立刻打，\code{stdout} 行缓冲遇 \code{'\textbackslash n'} 或程序结束才打！
+\textbf{2014 级易错点速记}：① 强弱符号：已初始化全局 $=$ 强，未初始化全局 $=$ 弱，静态局部 $=$ \code{local}，非静态局部 $=$ \code{auto}（栈上）；② 矩阵 Cache 题绝不能背答案，一定要算\textbf{组号是否冲突}（本题 \code{dest[ROWS-1-i][j]} 恰好把三问冲突全避开了，全都是 $12.5\%$）；③ \code{stderr} 无缓冲立刻打，\code{stdout} 行缓冲遇 \code{'\textbackslash n'} 或程序结束才打！
 \end{copytip}
 \end{solution}

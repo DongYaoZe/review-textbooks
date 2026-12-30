@@ -303,10 +303,10 @@ IEEE 754 单精度 \code{float} 类型仅有 23 位显式尾数 + 1 位隐含前
 \end{tabular}
 \end{center}
 
-\textbf{避坑解析}：
+\textbf{易错点辨析}：
 \begin{itemize}
   \item \code{i\_max}：在 \code{test.c} 中定义的全局函数，位于 \code{test.o} 的 \code{.text} 节（原参考答案漏写了节名前的点号，写成了 \code{text}，标准 ELF 节名为 \code{.text}）。
-  \item \textbf{\code{inval}（高频大坑！）}：虽然 \code{main.c} 中定义了一个全局变量 \code{int inval;}，但在 \code{test.c} 中 \code{inval} 是 \code{i\_max(unsigned inval)} 的\textbf{函数形参}（位于栈帧 \code{0x8(\%ebp)}），\code{test.c} 从未以 \code{extern} 引用外部全局变量 \code{inval}！因此 \code{inval} \textbf{绝对不会}出现在 \code{test.o} 的符号表中！
+  \item \textbf{\code{inval}（常见易错点！）}：虽然 \code{main.c} 中定义了一个全局变量 \code{int inval;}，但在 \code{test.c} 中 \code{inval} 是 \code{i\_max(unsigned inval)} 的\textbf{函数形参}（位于栈帧 \code{0x8(\%ebp)}），\code{test.c} 从未以 \code{extern} 引用外部全局变量 \code{inval}！因此 \code{inval} \textbf{不会}出现在 \code{test.o} 的符号表中！
   \item \code{sum}：\code{i\_max} 的非静态局部变量（位于栈帧 \code{-0x4(\%ebp)}），不出现在符号表中。
 \end{itemize}
 \end{solution}
@@ -423,7 +423,7 @@ IEEE 754 单精度 \code{float} 类型仅有 23 位显式尾数 + 1 位隐含前
 综上，执行 \code{i\_max} 函数过程中共可能发生 \textbf{0 次或 1 次} Cache 缺失。
 
 \begin{copytip}
-\textbf{“跨块函数调用求指令 Cache 缺失”秒杀套路}：先算调用点 \instr{call} 和被调函数各指令的 64B 块号（右移 6 位）！只要被调函数有一段代码与调用者 \code{main} 的 \instr{call} 落在\textbf{同一个 64B 块}（如此处的 \hex{0x480--0x4bf}），那一段就\textbf{白嫖预热，必然 0 缺失}！
+\textbf{“跨块函数调用求指令 Cache 缺失”解题步骤}：先算调用点 \instr{call} 和被调函数各指令的 64B 块号（右移 6 位）！只要被调函数有一段代码与调用者 \code{main} 的 \instr{call} 落在\textbf{同一个 64B 块}（如此处的 \hex{0x480--0x4bf}），那一段就\textbf{白嫖预热，必然 0 缺失}！
 \end{copytip}
 \end{solution}
 
