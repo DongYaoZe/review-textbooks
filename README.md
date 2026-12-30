@@ -2,7 +2,7 @@
 
 南京大学 · 2026 秋季学期
 
-这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 22 份 PDF。
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 23 份 PDF。
 
 | 编号 | 教材与源码 | 内容 | PDF 下载 |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@
 | 12 | [人工智能导论 · 原理、方法与实践](ai-handbook/) | Zhu 编著，含基础理论、扩展专题、编程实践和附录 | [完整讲义 · 623 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/12-ai-handbook.pdf) |
 | 13 | [离散数学 · 历年试题与解答](discrete-math-exams/) | 计科 17 套、人工智能学院 3 套，按院系和时间编排 | [试题与解答 · 168 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/13-discrete-math-exams.pdf) |
 | 14 | [计算机系统基础（ICS）](ics/) | x86 与 Linux，含 7 次作业索引、6 套历年卷和 1 套样卷 | [复习教材 · 437 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-textbook.pdf)<br>[习题与真题解答 · 292 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-solutions.pdf) |
-| 14 | [ICS · B5 打印版](ics/) | 教材第 1–9 章课后习题，每章从奇数页开始 | [B5 习题与解答 · 209 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-exercises-b5.pdf)<br>[B5 纯答案 · 156 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-answers-b5.pdf) |
+| 14 | [ICS · B5 打印版](ics/) | 教材第 1–9 章课后习题，每章从奇数页开始 | [B5 习题与解答 · 209 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-exercises-b5.pdf)<br>[B5 纯答案 · 156 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-answers-b5.pdf)<br>[B5 精简答案 · 90 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-compact-b5.pdf) |
 
 ## 阅读建议
 
@@ -30,6 +30,7 @@
 - 证券行业研究附 [第一版自测](securities-v1/quiz.html)、[第二版自测](securities-v2/quiz.html)。下载 HTML 和对应的主册 PDF，保留 PDF 文件名并放在同一目录，浏览器打开 HTML 即可答题。交卷后可以从解析跳回书中对应页。
 - 人工智能导论的 78 页版适合按课回顾。Zhu 的 623 页版可以按“主体知识、扩展专题、编程实践”分段阅读。
 - ICS 复习教材和解答手册都收录了 9 章课后习题和 7 套试卷。查作业时，可从书前的题号总览定位到标有作业次数的 54 道题。
+- 打印 ICS 习题时，不带原书可选「习题与解答」。手边有原书可选「纯答案」，只想核对计算和推导可选「精简答案」，后者省去了每章首道概念解释题。三版均为 ISO B5（176 × 250 mm），可双面长边翻页。
 
 ## 从源码构建
 
@@ -50,7 +51,7 @@ python build.py --all
 - 概统历年卷从同一份试卷源码分别编译题面和答案，再生成两册目录。只需运行 `python build.py probability-exams`，无需下载原卷扫描件。
 - 概统精讲教材优先使用霞鹜新致宋、新晰黑和文楷 GB Lite。缺少这些字体时使用 ctex 默认字体。不同字体和 TeX 版本可能改变分页。
 - 证券分册由各版的 `make_booklets.py` 从主册抽取。统一构建会同时生成分册并复制自测网页。
-- ICS 的原版字体包括 STIX Two Text、Fira Sans、JetBrains Mono 和霞鹜系列。缺少时自动选用 TeX Live 字体，分页可能有差异。
+- 运行 `python build.py ics` 可以生成全部五册。B5 打印版优先使用 Times New Roman 和 Courier New。ICS 主册的原版字体包括 STIX Two Text、Fira Sans、JetBrains Mono 和霞鹜系列。缺少时自动选用 TeX Live 字体，分页可能有差异。
 
 ## 版本与勘误
 

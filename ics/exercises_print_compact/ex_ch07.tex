@@ -1,0 +1,451 @@
+% ============================================================================
+% 第 7 章 虚拟存储器 —— 课后习题全录与批判性精解（教材 P.323--326，共 10 题）
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% 习题 7.1
+% ----------------------------------------------------------------------------
+
+% ----------------------------------------------------------------------------
+% 习题 7.2
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 7.2 \hfill \tbref{P.324}}
+\begin{enumerate}
+  \item[(1)] \textbf{物理地址与逻辑地址及地址转换主体}：
+    \begin{itemize}
+      \item \textbf{物理地址}（实地址）：主存（DRAM）单元的实际地址，经地址总线送主存控制器。
+      \item \textbf{逻辑地址}（虚拟地址）：编译链接后指令使用的进程私有虚拟空间地址（IA-32 分段后为 32 位线性地址，Linux 平坦模式下数值相等）。
+      \item \textbf{由硬件实现（CPU 内 MMU 与 TLB）}：几乎每条指令（取指与访存）均需虚实转换；若用软件实现，每次访存陷入例程执行数十条指令，性能将骤降几十倍。页表构建、维护及缺页处理则由操作系统软件完成。
+    \end{itemize}
+  \item[(2)] \textbf{页表与快表（TLB）}：
+    \begin{itemize}
+      \item \textbf{页表}（慢表）：存于主存内核区、按进程建立的映射表，以虚页号索引记录物理页框号（或外存位置）及有效、修改、使用、访问权限等控制位。
+      \item \textbf{快表（TLB）}：MMU 内以高速 SRAM/触发器实现的小容量专用缓存，缓存最活跃页表项（TLB 标记 + PTE）。利用程序局部性，多数转换直接命中 TLB，免去访存查慢表。
+    \end{itemize}
+  \item[(3)] \textbf{“Cache--主存”与“主存--磁盘”核心区别}（\tbrefbare{P.280}）：
+    \begin{center}
+    \small
+    \begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{4.3cm} X@{}}
+      \toprule
+\rowcolor{tbGreenTint}
+      \textbf{比较项} & \textbf{Cache--主存} & \textbf{主存--磁盘（虚拟存储器）} \\
+      \midrule
+      传输单位 & 块（Block），$32\text{\,B}\sim 64\text{\,B}$ & 页（Page），$4\text{\,KB}\sim 64\text{\,KB}$，分摊磁盘高延迟 \\
+      映射方式 & 直接映射或低路组相联（4/8 路） & 全相联，尽量降低冲突缺页率 \\
+      缺失代价 & 较小（几十$\sim$几百周期） & 极大（数百万周期，磁盘寻道/旋转慢） \\
+      缺失处理 & 完全由\textbf{硬件}自动处理 & 由\textbf{操作系统软件}（缺页异常）处理 \\
+      写策略 & 通写（Write-Through）或回写 & 仅用\textbf{回写（Write-Back）}，避免频繁写盘 \\
+      替换算法 & 简单硬件近似（随机/伪 LRU） & 精细软件算法（时钟/近似 LRU） \\
+      \bottomrule
+    \end{tabularx}
+    \end{center}
+  \item[(4)] \textbf{Cache 的 4 种查找方式}（\tbrefbare{P.293}）：
+    \begin{itemize}
+      \item \textbf{实索引实标记（PIPT）}：索引与标记均用物理地址。无别名/同名问题，但须等地址转换完成再查 Cache，较慢，常用于 L2/L3。
+      \item \textbf{虚索引虚标记（VIVT）}：索引与标记均用虚拟地址。无需转换最快查 Cache（仅缺失时翻译），但须硬件解决\textbf{别名（alias）}、\textbf{同名（homonym，冲刷或加 ASID）}及\textbf{页表一致性}。
+      \item \textbf{虚索引实标记（VIPT）}：虚地址索引、实地址比标记，可与查 TLB \textbf{并行}；若 $s+b\le p$（单路容量 $\le$ 页大小），则无别名/同名问题，广泛用于 L1 Cache。
+      \item \textbf{实索引虚标记（PIVT）}：既等转换又有虚标记一致性难题，兼有二者缺点，极少使用。
+    \end{itemize}
+  \item[(5)] \textbf{静态存储分配}：相对运行期堆上动态分配，\textbf{静态存储分配}指变量所需空间大小与位置在\textbf{编译链接期}即确定（全局变量、\code{static} 变量、定长数组，存于 \code{.data}/\code{.bss}），运行期大小不可变、生命周期贯穿进程。优点是访问高效、无分配器开销；缺点是规模运行期才定时只能按上限预估，过大浪费、过小溢出或须重编译。
+  \item[(6)] \textbf{存储访问常见错误举例}（\tbrefbare{P.320--322}）：
+    \begin{itemize}
+      \item \textbf{间接引用坏指针}：\code{scanf("\%d", val);} 漏 \code{\&}，将整数作地址写，致段故障或破坏内存。
+      \item \textbf{读未初始化堆内存}：\code{malloc} 后未清零即 \code{p[i] += x[i];}（误当 \code{calloc}）。
+      \item \textbf{栈缓冲区溢出}：\code{char buf[16]; strcpy(buf, long\_str);} 覆盖旧 \reg{\%ebp} 与返回地址。
+      \item \textbf{混淆指针与对象大小}：64 位机写 \code{int **a = malloc(n * sizeof(int));}，漏 \code{*} 致后半段越界。
+      \item \textbf{差一越界写}：分配 $n$ 元却写 \code{for (i = 0; i <= n; i++) a[i] = 0;}，踩坏相邻堆块头部。
+      \item \textbf{悬空指针}：返回局部变量地址 \code{return \&local\_val;} 或 \code{free(p);} 后继续读写 \code{*p}。
+      \item \textbf{内存泄漏}：循环中反复 \code{malloc} 却漏 \code{free}，导致堆耗尽。
+    \end{itemize}
+\end{enumerate}
+\begin{copytip}
+(3) 口诀：\textbf{大页、全相联、只写回、软件缺页、硬件转址}；(4) VIPT 黄金条件：$s+b\le p$（单路 $\le$ 页大小），并行且无别名。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 7.3
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 7.3 \hwtag{第6次作业} \hfill \tbref{P.324}}
+\textbf{（1）计算每进程页表大小}：
+\begin{enumerate}
+  \item \textbf{虚页数（页表项数）}：按字节编址，页大小 $16\text{\,KB}=2^{14}\text{\,B}$（页内偏移 $p=14$ 位），40 位虚地址中 VPN 占 $40-14=26$ 位，共 $\dfrac{2^{40}\text{\,B}}{2^{14}\text{\,B}} = 2^{26}$ 项。
+  \item \textbf{单表项宽度}：物理页框号（PPN）占 $36-14=22$ 位，加上有效、访问权限、修改、使用共 4 位控制位（磁盘地址不记入页表）得 $22+4=26$ 位；为按字对齐高速访问，每项向上取整至 \textbf{32 位（4\,B）}（原始 26 位紧缩理论下界为 $2^{26}\times 26\text{\,bit}=208\text{\,MB}$，工程不跨字位访问）。
+  \item \textbf{页表总大小}：$2^{26}\times 4\text{\,B} = 2^{28}\text{\,B} = \mathbf{256\text{\,MB}}$。
+\end{enumerate}
+
+\textbf{（2）单级页表的问题与对策}：
+\begin{itemize}
+  \item \textbf{超单页且需大块连续主存}：256\,MB 远大于 16\,KB 页大小，无法作为单个页面装入，也难找到 256\,MB 连续物理内存；
+  \item \textbf{多进程浪费严重}：每进程一表，10 进程仅页表即耗 2.5\,GB，而虚空间大部为空洞；
+  \item \textbf{解决途径}：采用\textbf{多级页表}（每级单表恰占 16\,KB 即 1 页框，空洞不建下级表）或哈希倒置页表。
+\end{itemize}
+
+\begin{copytip}
+三步算：① 项数 $=2^{n-p}$；② 项宽 $=(m-p)+\text{控制位}$，\textbf{向上取整至整字（4/8\,B）}；③ 总量 $=2^{26}\times 4\text{\,B}=256\text{\,MB}$。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 7.4
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 7.4 \hwtag{第6次作业} \hfill \tbref{P.324--325}}
+设最低位为第 0 位。
+
+\textbf{（1）16 位虚拟地址与 TLB 字段划分}：
+页大小 $128\text{\,B}=2^7\text{\,B}$，故\textbf{页内偏移 VPO 占低 7 位（6--0 位）}，\textbf{虚页号 VPN 占高 9 位（15--7 位）}。TLB 共 16 项、4 路组相联，组数 $16/4=4=2^2$；9 位 VPN 中\textbf{低 2 位（8--7 位）为 TLB 组索引 TLBI}，\textbf{高 7 位（15--9 位）为 TLB 标记 TLBT}。
+
+\textbf{（2）12 位物理地址分页划分}：
+物理页框同为 128\,B，\textbf{页内偏移 PPO 占低 7 位（6--0 位）}，\textbf{物理页号 PPN 占高 5 位（11--7 位）}。
+
+\textbf{（3）12 位物理地址 Cache 字段划分}：
+L1 Data Cache 块 $4\text{\,B}=2^2\text{\,B}$、直接映射 $16=2^4$ 行：\textbf{块内地址 CO} 占低 2 位（1--0 位），\textbf{行索引 CI} 占中 4 位（5--2 位），\textbf{标记 CT} 占高 6 位（11--6 位）。
+
+\textbf{（4）从虚拟地址 \hex{067AH} 读取 \code{short} 型变量的过程与结果}：
+\begin{enumerate}
+  \item \textbf{展开并切分 16 位 VA}：$\hex{067AH} = \bin{0000\,0110\,0111\,1010_2}$，按高 9 位 VPN + 低 7 位 VPO 切分得 $\mathrm{VPN}=\bin{0000011\,00_2}=\hex{00CH}$，$\mathrm{VPO}=\bin{111\,1010_2}=\hex{7AH}$；再切分 VPN 得 $\mathrm{TLBT}=\bin{0000011_2}=\hex{03H}$，$\mathrm{TLBI}=\bin{00_2}=0$（映射至 TLB 第 0 组）。
+  \item \textbf{查 TLB}：查看图 7.27(a) 第 0 组 4 项：\code{(03, --, V=0)}、\code{(09, 0D, V=1)}、\code{(00, --, V=0)}、\code{(07, 02, V=1)}。标记 \hex{03H} 的表项\textbf{有效位 $V=0$}，其余表项标记均不等，故发生 \textbf{TLB 缺失}，须查主存慢表（页表）。
+  \item \textbf{查主存页表并合成 PA}：以 $\mathrm{VPN}=\hex{0CH}$ 索引图 7.27(b) 页表，查得\textbf{有效位 $V=1$}（页表命中，不发生缺页），对应物理页框号 $\mathrm{PPN}=\hex{19H}=\bin{11001_2}$。硬件更新 TLB 并拼接 12 位物理地址：
+    \[
+      \mathrm{PA} = \mathrm{PPN} \Vert \mathrm{PPO} = \bin{11001\,1111010_2} = \hex{CFAH}
+    \]
+  \item \textbf{查 L1 Data Cache}：将 12 位 PA 按 $6+4+2$ 切分为 $\bin{110011\;\;1110\;\;10_2}$，得 $\mathrm{CT}=\bin{110011_2}=\hex{33H}$，$\mathrm{CI}=\bin{1110_2}=\hex{EH}$（第 14 行），$\mathrm{CO}=\bin{10_2}=2$。查看图 7.27(c) 第 E 行：\textbf{$V=1$ 且标记 \hex{33H} $=$ CT}，\textbf{L1 Data Cache 命中}。
+  \item \textbf{提取 \code{short} 型变量（2\,B）}：起始块内偏移 $\mathrm{CO}=2$，故取出第 E 行\textbf{字节 2（\hex{CFAH}）$=\hex{4AH}$} 与\textbf{字节 3（\hex{CFBH}）$=\hex{2DH}$}（同块无跨块）：
+    \begin{itemize}
+      \item \textbf{小端（x86/Linux 默认）}：低址存低字节，值为 \hex{0x2D4A}（$\bin{0010\,1101\,0100\,1010_2} = +11594$）；
+      \item \textbf{大端（对照）}：低址存高字节，值为 \hex{0x4A2D}（$\bin{0100\,1010\,0010\,1101_2} = +18989$）。
+    \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+五步法：\textbf{VA 转二进制 $\to$ 切 (TLBT|TLBI)|VPO 查 TLB（\underline{检有效位 V}）$\to$ 缺 TLB 查页表得 PPN $\to$ 拼 PA 重切 CT|CI|CO 查 Cache $\to$ 小端高址放高位}。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 7.5
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 7.5 \hfill \tbref{P.325}}
+栈缓冲区溢出攻击常通过超长输入覆盖返回地址，使其跳入栈内注入的恶意机器码。结合虚拟存储器机制，核心防御有三：
+\begin{enumerate}
+  \item \textbf{不可执行栈/堆（NX / XD 位，\tbrefbare{P.284, 305}）}：利用页表项权限位（x86-64 第 63 位 \code{XD}，Linux \code{mmap} 去除 \code{PROT\_EXEC}），将用户栈、堆与数据页设为\textbf{可读写不可执行}。一旦企图从栈取指，MMU 即报页故障（发 \code{SIGSEGV} 终止进程），从根源瓦解代码注入。
+  \item \textbf{地址空间布局随机化（ASLR）}：虚实地址解耦使加载时可低开销随机化栈、堆和共享库起始虚址（调整 \code{vm\_area\_struct} 与页表），令攻击者无法预知缓冲区准确地址。
+  \item \textbf{保护页（Guard Page）}：在栈底或缓冲区边界映射 $P=0$ 或 \code{PROT\_NONE} 页，大跨度溢出触及即触发保护异常拦截。
+\end{enumerate}
+（编译器层面常叠加\textbf{栈金丝雀 Stack Canary}，返回前校验哨兵值是否被篡改。）
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 7.6
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 7.6 \hwtag{第6次作业} \hfill \tbref{P.325--326}}
+\textbf{（1）手工汇编序列及与 GCC 优化代码比较}：
+IA-32 下 \code{long}/\code{int} 均占 4\,B；\reg{\%edx} 存 \code{a}，\reg{\%ecx} 存 \code{i}，\reg{\%eax} 存 \code{sum}，\reg{\%ebx} 存 \code{N}。手工直译 AT\&T 汇编：
+\begin{asmcode}
+    movl  $0, %ecx                # i = 0
+.LOOP:
+    cmpl  %ebx, %ecx              # 比较 i - N
+    jge   .EXIT                   # 若 i >= N 则退出循环
+    addl  (%edx, %ecx, 4), %eax   # 指令 I：sum += a[i]
+    incl  %ecx                    # i++
+    jmp   .LOOP                   # 跳回循环首部
+.EXIT:
+\end{asmcode}
+\textbf{与 GCC 优化对比}：直译版每轮执行 \instr{jge} 与 \instr{jmp} \textbf{两条分支}；GCC（\code{-O1/-O2}）常改写为\textbf{“前置守卫 + 底部测试”的 \code{do-while} 结构}（入循环前用 \instr{testl/jle} 判 $N\le 0$，尾部仅一条 \instr{cmpl/jl} 条件跳转），每轮少 1 条无条件跳转，提升流水线效率。
+
+\textbf{（2）\reg{CR0} 的 PE 与 PG 位}：
+IA-32+Linux 处于保护模式且启用分页，故 \textbf{\code{PE = 1}}（保护模式允许）、\textbf{\code{PG = 1}}（分页允许）。
+
+\textbf{（3）指令 I 的 AT\&T 形式与寻址方式}：
+\begin{itemize}
+  \item \textbf{AT\&T 形式}：\code{addl (\%edx, \%ecx, 4), \%eax}（\code{long} 占 4\,B，后缀 \code{l}，比例因子 4）。
+  \item \textbf{寻址方式}：\textbf{基址加比例变址寻址}（基址 \reg{\%edx}，变址 \reg{\%ecx}，比例因子 4，偏移量 0）。
+\end{itemize}
+
+\textbf{（4）分段、两级分页地址转换与 PTE 字段}：
+\begin{enumerate}
+  \item \textbf{取指线性地址}：由表 7.2（\tbrefbare{P.299}）用户代码段 $\mathrm{DPL}=3$、基址 0；当前 $\mathrm{CPL}=3\le\mathrm{DPL}$ 未越级，故 $\mathrm{LA}_{\text{instr}} = \hex{0x0}+\hex{0x8048c08} = \mathbf{\hex{0x08048c08}}$。
+  \item \textbf{$i=50$ 取操作数线性地址}：用户数据段 $\mathrm{DPL}=3$、基址 0。操作数有效地址 $\mathrm{EA} = \mathrm{R[edx]} + \mathrm{R[ecx]}\times 4 = \hex{0x8049300} + 50\times 4 = \hex{0x8049300} + \hex{0xc8} = \hex{0x080493c8}$，故 $\mathrm{LA}_{\text{op}} = \mathbf{\hex{0x080493c8}}$。
+  \item \textbf{指令 I 线性地址二进制拆解}：
+    \[
+      \hex{0x08048c08} = \bin{0000\,1000\,00}\;\big|\;\bin{00\,0100\,1000}\;\big|\;\bin{1100\,0000\,1000_2}
+    \]
+    得\textbf{虚页号 VPN（高 20 位）}$=\mathbf{\hex{0x08048}}$，\textbf{页目录索引 DIR（高 10 位）}$=\mathbf{\hex{0x020}}$（十进制 32），\textbf{页表索引 PAGE（中 10 位）}$=\mathbf{\hex{0x048}}$（十进制 72），\textbf{页内偏移 OFFSET（低 12 位）}$=\mathbf{\hex{0xc08}}$。
+  \item \textbf{页目录项、页表项与指令 I 主存物理地址}（每项 PDE/PTE 占 4\,B，索引左移 2 位即乘 4）：
+    \begin{itemize}
+      \item \textbf{页目录项主存地址}：$\hex{0x3d000} + (\hex{0x020}\ll 2) = \hex{0x3d000} + \hex{0x80} = \mathbf{\hex{0x0003d080}}$；
+      \item \textbf{页表项主存地址}：$\hex{0x5c8000} + (\hex{0x048}\ll 2) = \hex{0x5c8000} + \hex{0x120} = \mathbf{\hex{0x005c8120}}$；
+      \item \textbf{指令 I 主存物理地址}：页框号 $1020_{10} = 1024 - 4 = \hex{0x3fc}$，左移 12 位并拼页内偏移 \hex{0xc08} 得：
+        \[
+          \mathrm{PA}_{\text{instr}} = (\hex{0x3fc}\ll 12) + \hex{0xc08} = \mathbf{\hex{0x003fcc08}}
+        \]
+    \end{itemize}
+  \item \textbf{首次执行指令 I 时 PTE 标志位}：\textbf{\code{P = 1}}（代码页在主存）、\textbf{\code{R/W = 0}}（只读）、\textbf{\code{U/S = 1}}（用户态可访）、\textbf{\code{A = 1}}（已访问）、\textbf{\code{D = 0}}（只读未改）。
+\end{enumerate}
+
+\textbf{（5）首次执行指令 I 是否可能缺页}：
+\textbf{可能发生。}\textbf{取指不缺页}：指令 I 页内偏移 \hex{0xc08}$\ne 0$，前驱指令同页已将该代码页调入主存；\textbf{取操作数可能缺页}：首次执行时 $i=0$，读 \code{a[0]}（\hex{0x08049300}，虚页 \hex{0x08049} $\ne$ 代码页），该数据页可能未装入主存。若缺页，\textbf{故障线性地址为 \hex{0x08049300}}，由硬件存入 \textbf{\reg{CR2}}。
+
+\textbf{（6）TLB 缺失判断、切分与查表求指令 I 物理地址}：
+\begin{itemize}
+  \item \textbf{可能发生 TLB 缺失}：同 (5)，取指不缺指令 TLB；取 \code{a[0]} 时虚页 \hex{0x08049} 可能首次访问，触发\textbf{数据 TLB 缺失}。
+  \item \textbf{指令 TLB 切分}：16 项 4 路组相联 $\implies 4=2^2$ 组。20 位 VPN 中\textbf{高 18 位（31--14 位）为 TLBT}，\textbf{低 2 位（13--12 位）为 TLBI}。
+  \item \textbf{查表求指令 I 物理地址}：将 20 位虚页号 $\mathrm{VPN}=\hex{0x08048}=\bin{0000\,1000\,0000\,0100\,10\;\;00_2}$ 拆分为：
+    \[
+      \mathrm{TLBT} = \bin{00\,0010\,0000\,0001\,0010_2} = \hex{02012H}, \qquad \mathrm{TLBI} = \bin{00_2} = 0\text{（第 0 组）}
+    \]
+    \begin{enumerate}
+      \item \textbf{严格按题表查第 0 组}：4 项标记依次为 \hex{03010}(V=1)、\hex{02101}(V=1)、\hex{00000}(V=0)、\hex{00000}(V=0)，无 \hex{02012H} 有效项，发生 \textbf{TLB 缺失}；查慢表得页框号 $1020=\hex{0x3fc}$，物理地址为 \textbf{\hex{0x003fcc08}}。
+      \item \textbf{补充说明}：题表第 1 组第 2 项恰为 \code{(标记 02012, 页框号 028B0, V=1)}（疑原制表误排入第 1 组）；若按该项命中 TLB 计，拼偏移 \hex{c08H} 得物理地址 \textbf{\hex{0x028B0C08}}。
+    \end{enumerate}
+\end{itemize}
+
+\textbf{（7）指令 Cache 缺失判断与映射组号}：
+\begin{itemize}
+  \item \textbf{切分}：8\,KB 指令 Cache、块 $32\text{\,B}=2^5\text{\,B}$（$b=5$），256 行、2 路组相联 $\implies 128=2^7$ 组（$s=7$），高 20 位为标记。
+  \item \textbf{映射组号}：因 $s+b=12=p$（VIPT），物理与线性地址低 12 位一致。$\hex{0xc08}=\bin{1100\,0000\,1000_2}$ 切分为\textbf{组索引 $\mathrm{CI}=\bin{110\,0000_2}=\mathbf{96}$（\hex{0x60}）}，块内偏移 $\mathrm{CO}=\bin{01000_2}=8$，即映射到\textbf{第 96 组}。
+  \item \textbf{不发生指令 Cache 缺失}：$\mathrm{CO}=8\ne 0$，不在 32\,B 块（\hex{0x8048c00}--\hex{0x8048c1f}）首址，顺序执行前驱指令时整块已调入第 96 组（且 \code{NW=0, CD=0}）。
+\end{itemize}
+
+\textbf{（8）$N=2000$ 时数组 \code{a} 占页情况与 \code{a[1200]} 所在页}：
+\begin{itemize}
+  \item \textbf{总字节数与起止地址}：$2000\times 4=8000\text{\,B}=\hex{0x1f40\,B}$，范围 \hex{0x08049300}--\hex{0x0804b23f}。
+  \item \textbf{逐页精确分布}（注意 $\hex{0x300}=3\times 256=\mathbf{768}\text{\,B}$）：
+    \begin{itemize}
+      \item 第 1 页（\textbf{\hex{0x08049}}）：\hex{0x08049300}--\hex{0x08049fff}，共 $4096-768=\mathbf{3328\text{\,B}}$（\code{a[0]}--\code{a[831]}）；
+      \item 第 2 页（\textbf{\hex{0x0804a}}）：\hex{0x0804a000}--\hex{0x0804afff}，占满整页 $\mathbf{4096\text{\,B}}$（\code{a[832]}--\code{a[1855]}）；
+      \item 第 3 页（\textbf{\hex{0x0804b}}）：\hex{0x0804b000}--\hex{0x0804b23f}，剩余 $\mathbf{576\text{\,B}}$（\code{a[1856]}--\code{a[1999]}）。
+    \end{itemize}
+    故数组 \code{a} 共占 \textbf{3 个页面}，虚页号为 \textbf{\hex{0x08049}}、\textbf{\hex{0x0804a}}、\textbf{\hex{0x0804b}}。
+  \item \textbf{定位 \code{a[1200]}}：起始线性地址 $\hex{0x08049300}+1200\times 4=\hex{0x08049300}+\hex{0x12c0}=\hex{0x0804a5c0}$，高 20 位为 \textbf{\hex{0x0804a}}（第 2 页，与 $3328<4800<7424$ 吻合）。
+\end{itemize}
+
+\begin{copytip}
+要点：① PDE/PTE 物理址 $=$ 基址 $+(\text{索引}\ll 2)$；② $s+b\le 12$ 时低 12 位直接定 Cache 组；③ 非页首/块首取指不缺，跨页取数据可能缺页/缺 TLB；④ 十六进制偏移先转十进制（\hex{0x300}$=768$）。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 7.7
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 7.7 \hfill \tbref{P.326}}
+核心要点：以 \code{O\_RDWR} 打开文件，并用 \code{PROT\_READ | PROT\_WRITE} 与 \code{MAP\_SHARED} 映射；原地修改后调用 \code{msync()}/\code{munmap()} 同步写回磁盘：
+
+\begin{ccode}
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <sys/mman.h>
+
+int main(void) {
+    int fd = open("test.txt", O_RDWR);
+    if (fd < 0) { perror("open"); return 1; }
+
+    struct stat st;
+    if (fstat(fd, &st) < 0) { perror("fstat"); close(fd); return 1; }
+
+    /* 必须用 MAP_SHARED，写操作才回写磁盘文件 */
+    char *buf = (char *)mmap(NULL, st.st_size, PROT_READ | PROT_WRITE,
+                             MAP_SHARED, fd, 0);
+    if (buf == MAP_FAILED) { perror("mmap"); close(fd); return 1; }
+
+    if (st.st_size >= 4) { memcpy(buf, "That", 4); } /* "This" -> "That" */
+
+    msync(buf, st.st_size, MS_SYNC);
+    munmap(buf, st.st_size);
+    close(fd);
+    return 0;
+}
+\end{ccode}
+
+\begin{copytip}
+两处关键：① 须用 \code{MAP\_SHARED}（\code{MAP\_PRIVATE} 写时拷贝不回盘）；② \code{open} 须用 \code{O\_RDWR}（不可只用 \code{O\_WRONLY}）。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 7.8
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 7.8 \hfill \tbref{P.326}}
+按教材例 7.2（\tbrefbare{P.311}）简化模型（无头部，载荷向上舍入至双字 8\,B 即 2 字倍数，采用\textbf{首次适配}）：
+\begin{itemize}
+  \item 第 1 行 \code{p1 = malloc(4);}：舍入为 8\,B（字 0 载荷，字 1 填充）；
+  \item 第 2 行 \code{p2 = malloc(5*sizeof(int));}（20\,B）：舍入为 24\,B（字 2--6 载荷，字 7 填充）；
+  \item 第 3 行 \code{p3 = malloc(7);}：舍入为 8\,B（字 8 与字 9 前 3\,B 载荷，字 9 末 1\,B 填充）；字 10--15（24\,B）空闲；
+  \item 第 4 行 \code{free(p2);}：释放字 2--7（24\,B）为空闲块；
+  \item 第 5 行 \code{p4 = malloc(2*sizeof(int));}（8\,B，无填充）：首次适配命中字 2--7，分割字 2--3 分配给 \code{p4}，余字 4--7（16\,B）及字 10--15（24\,B）空闲（下次适配则可分字 10--11）。
+\end{itemize}
+
+第 3、4、5 行后 16 字堆分布如图（每格 4\,B；字 9 含 3\,B 载荷 + 1\,B 填充）：
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[
+  x=0.82cm, y=0.65cm,
+  font=\sffamily\scriptsize,
+  cell/.style={draw=icsNavy, semithick},
+  pay/.style={cell, fill=tbGreen!65},
+  pad/.style={cell, fill=tbGrayLight},
+  fre/.style={cell, fill=white}
+]
+  % Legend
+  \fill[tbGreen!65] (0, 6.85) rectangle (0.6, 7.35); \draw[cell] (0, 6.85) rectangle (0.6, 7.35);
+  \node[right] at (0.7, 7.10) {有效载荷};
+  \fill[tbGrayLight] (3.1, 6.85) rectangle (3.7, 7.35); \draw[cell] (3.1, 6.85) rectangle (3.7, 7.35);
+  \node[right] at (3.8, 7.10) {内部碎片（填充）};
+  \fill[white] (7.5, 6.85) rectangle (8.1, 7.35); \draw[cell] (7.5, 6.85) rectangle (8.1, 7.35);
+  \node[right] at (8.2, 7.10) {空闲字（每格 4\,B，共 16 字）};
+
+  % --- Row (a): After line 3 ---
+  \node[left, font=\sffamily\footnotesize\bfseries\color{icsNavy}] at (-0.2, 4.9) {第 3 行后};
+  % p1: w0 pay, w1 pad
+  \draw[pay] (0,4.5) rectangle (1,5.3);
+  \draw[pad] (1,4.5) rectangle (2,5.3);
+  % p2: w2..w6 pay, w7 pad
+  \foreach \i in {2,3,4,5,6} {\draw[pay] (\i,4.5) rectangle (\i+1,5.3);}
+  \draw[pad] (7,4.5) rectangle (8,5.3);
+  % p3: w8 pay, w9 3B pay + 1B pad
+  \draw[pay] (8,4.5) rectangle (9,5.3);
+  \fill[tbGreen!65] (9,4.5) rectangle (9.75,5.3);
+  \fill[tbGrayLight] (9.75,4.5) rectangle (10,5.3);
+  \draw[cell] (9,4.5) rectangle (10,5.3);
+  % free: w10..w15
+  \foreach \i in {10,...,15} {\draw[fre] (\i,4.5) rectangle (\i+1,5.3);}
+  % Pointers
+  \draw[icsarrow] (0,5.9) node[above] {\code{p1}} -- (0,5.35);
+  \draw[icsarrow] (2,5.9) node[above] {\code{p2}} -- (2,5.35);
+  \draw[icsarrow] (8,5.9) node[above] {\code{p3}} -- (8,5.35);
+
+  % --- Row (b): After line 4 ---
+  \node[left, font=\sffamily\footnotesize\bfseries\color{icsNavy}] at (-0.2, 2.7) {第 4 行后};
+  \draw[pay] (0,2.3) rectangle (1,3.1);
+  \draw[pad] (1,2.3) rectangle (2,3.1);
+  \foreach \i in {2,...,7} {\draw[fre] (\i,2.3) rectangle (\i+1,3.1);}
+  \draw[pay] (8,2.3) rectangle (9,3.1);
+  \fill[tbGreen!65] (9,2.3) rectangle (9.75,3.1);
+  \fill[tbGrayLight] (9.75,2.3) rectangle (10,3.1);
+  \draw[cell] (9,2.3) rectangle (10,3.1);
+  \foreach \i in {10,...,15} {\draw[fre] (\i,2.3) rectangle (\i+1,3.1);}
+  \draw[icsarrow] (0,3.7) node[above] {\code{p1}} -- (0,3.15);
+  \draw[icsdasharrow] (2,3.7) node[above, color=icsSlate] {\code{p2}(已释)} -- (2,3.15);
+  \draw[icsarrow] (8,3.7) node[above] {\code{p3}} -- (8,3.15);
+
+  % --- Row (c): After line 5 (First-Fit) ---
+  \node[left, font=\sffamily\footnotesize\bfseries\color{icsNavy}] at (-0.2, 0.5) {第 5 行后};
+  \draw[pay] (0,0.1) rectangle (1,0.9);
+  \draw[pad] (1,0.1) rectangle (2,0.9);
+  \draw[pay] (2,0.1) rectangle (3,0.9);
+  \draw[pay] (3,0.1) rectangle (4,0.9);
+  \foreach \i in {4,...,7} {\draw[fre] (\i,0.1) rectangle (\i+1,0.9);}
+  \draw[pay] (8,0.1) rectangle (9,0.9);
+  \fill[tbGreen!65] (9,0.1) rectangle (9.75,0.9);
+  \fill[tbGrayLight] (9.75,0.1) rectangle (10,0.9);
+  \draw[cell] (9,0.1) rectangle (10,0.9);
+  \foreach \i in {10,...,15} {\draw[fre] (\i,0.1) rectangle (\i+1,0.9);}
+  \draw[icsarrow] (0,1.5) node[above] {\code{p1}} -- (0,0.95);
+  \draw[icstealarrow] (2,1.5) node[above, color=icsTeal] {\code{p4}} -- (2,0.95);
+  \draw[icsarrow] (8,1.5) node[above] {\code{p3}} -- (8,0.95);
+
+  % Word index axis
+  \foreach \i in {0,...,15} {
+    \node[below, font=\ttfamily\tiny\color{icsMuted}] at (\i+0.5, 0.05) {\i};
+  }
+\end{tikzpicture}
+\end{adjustbox}
+\end{center}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 7.9
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 7.9 \hfill \tbref{P.326}}
+图 7.23（\tbrefbare{P.314}）隐式空闲链表采用\textbf{双字（8\,B）对齐}，每块含 4\,B 头部（高 29 位存含头总字节数，最低位 $A=1$ 已分配/$0$ 空闲），\code{malloc()} 返回载荷首址；堆共 $16\times 4=64\text{\,B}$：
+\begin{enumerate}
+  \item \code{p1 = malloc(2);}：头 4 + 载 2 $=6\to$ 舍入 \textbf{8\,B}（字 0--1，含 2\,B 填充），头 \code{8/1}（\hex{0x00000009}）。
+  \item \code{p2 = malloc(5*sizeof(int));}：头 4 + 载 20 $=24\text{\,B}$（字 2--7，无填充），头 \code{24/1} $= \mathbf{\hex{0x00000019}}$。
+  \item \code{free(p1);}：释放字 0--1，头清低位为 \code{8/0} $= \mathbf{\hex{0x00000008}}$。
+  \item \code{p3 = malloc(4*sizeof(int));}：头 4 + 载 16 $=20\to$ 舍入 \textbf{24\,B}（含 4\,B 填充）。首块 8\,B 放不下，从 \code{p2} 后分配字 8--13，头 \code{24/1} $= \mathbf{\hex{0x00000019}}$。
+  \item \textbf{剩余空闲块}：已用 14 字，余字 14--15（\textbf{8\,B}），头 \code{8/0} $= \mathbf{\hex{0x00000008}}$。
+\end{enumerate}
+
+最终 16 字隐式空闲链表如图（浅青为头部、深青为载荷、浅灰为填充）：
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[
+  x=0.82cm, y=0.68cm,
+  font=\sffamily\scriptsize,
+  cell/.style={draw=icsNavy, semithick},
+  hdr/.style={cell, fill=icsTealLight},
+  pay/.style={cell, fill=tbGreen!65},
+  pad/.style={cell, fill=tbGrayLight},
+  fre/.style={cell, fill=white}
+]
+  % Block 1 (freed p1): w0=8/0, w1=free
+  \draw[hdr] (0,0) rectangle (1,0.95) node[midway] {\textbf{8/0}};
+  \draw[fre] (1,0) rectangle (2,0.95);
+  % Block 2 (p2): w2=24/1, w3..w7=pay
+  \draw[hdr] (2,0) rectangle (3,0.95) node[midway] {\textbf{24/1}};
+  \foreach \i in {3,4,5,6,7} {\draw[pay] (\i,0) rectangle (\i+1,0.95);}
+  % Block 3 (p3): w8=24/1, w9..w12=pay, w13=pad
+  \draw[hdr] (8,0) rectangle (9,0.95) node[midway] {\textbf{24/1}};
+  \foreach \i in {9,10,11,12} {\draw[pay] (\i,0) rectangle (\i+1,0.95);}
+  \draw[pad] (13,0) rectangle (14,0.95);
+  % Block 4 (rem free): w14=8/0, w15=free
+  \draw[hdr] (14,0) rectangle (15,0.95) node[midway] {\textbf{8/0}};
+  \draw[fre] (15,0) rectangle (16,0.95);
+
+  % Pointer arrows (pointing to payload, i.e., word after header!)
+  \draw[icsdasharrow] (1,1.65) node[above, color=icsSlate] {\code{p1}(已释)} -- (1,1.0);
+  \draw[icsarrow] (3,1.65) node[above] {\code{p2}} -- (3,1.0);
+  \draw[icsarrow] (9,1.65) node[above] {\code{p3}} -- (9,1.0);
+
+  % Chain linkage arcs underneath
+  \draw[icstealarrow] (0.5,0) to[out=-45,in=-135] (2.5,0);
+  \draw[icstealarrow] (2.5,0) to[out=-30,in=-150] (8.5,0);
+  \draw[icstealarrow] (8.5,0) to[out=-30,in=-150] (14.5,0);
+
+  % Hex headers below
+  \node[font=\ttfamily\scriptsize\color{icsNavy}] at (1.0,-1.05) {0x00000008};
+  \node[font=\ttfamily\scriptsize\color{icsNavy}] at (5.0,-1.05) {0x00000019};
+  \node[font=\ttfamily\scriptsize\color{icsNavy}] at (11.0,-1.05) {0x00000019};
+  \node[font=\ttfamily\scriptsize\color{icsNavy}] at (15.0,-1.05) {0x00000008};
+\end{tikzpicture}
+\end{adjustbox}
+\end{center}
+
+\textbf{各块头部（十六进制）依次为}：第 1 块（原 \code{p1}，空闲 8\,B）\textbf{\hex{0x00000008}}；第 2 块（\code{p2}，24\,B）\textbf{\hex{0x00000019}}；第 3 块（\code{p3}，24\,B）\textbf{\hex{0x00000019}}；第 4 块（余空闲 8\,B）\textbf{\hex{0x00000008}}。（4 块恰满 16 字；若仿例 7.3 \tbrefbare{P.314} 另设第 17 字终止头部，其值为 \hex{0x00000001}。）
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 7.10
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 7.10 \hfill \tbref{P.326}}
+因已分配块与空闲块会原地互转，最小块大小须同时容纳二者：
+\[
+  \text{最小块大小} = \max\bigl(\text{对齐后的最小已分配块},\;\; \text{对齐后的最小空闲块}\bigr)
+\]
+每字 4\,B，载荷至少 1\,B，头/脚各 4\,B；\textbf{显式空闲链表}的空闲块须在载荷区存 \textbf{4\,B 前驱 + 4\,B 后继指针}。按单/双/四字（4/8/16\,B）对齐计算（\tbrefbare{P.316}）：
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}X c c c@{}}
+\toprule
+\rowcolor{tbGreenTint}
+\textbf{对齐要求与头/脚部组合} & \textbf{最小已分配块（对齐后）} & \textbf{最小空闲块（对齐后）} & \textbf{最小块大小} \\
+\midrule
+单字对齐（4\,B）、已分配块与空闲块均有头/脚部 & $\lceil(4+1+4)/4\rceil\times 4 = 12\text{\,B}$ & $\lceil(4+4+4+4)/4\rceil\times 4 = 16\text{\,B}$ & \textbf{16\,B} \\
+单字对齐（4\,B）、已分配块仅头部、空闲块有头/脚部 & $\lceil(4+1)/4\rceil\times 4 = 8\text{\,B}$ & $\lceil(4+4+4+4)/4\rceil\times 4 = 16\text{\,B}$ & \textbf{16\,B} \\
+双字对齐（8\,B）、已分配块仅头部、空闲块有头/脚部 & $\lceil(4+1)/8\rceil\times 8 = 8\text{\,B}$ & $\lceil(4+4+4+4)/8\rceil\times 8 = 16\text{\,B}$ & \textbf{16\,B} \\
+四字对齐（16\,B）、已分配块与空闲块均有头/脚部 & $\lceil(4+1+4)/16\rceil\times 16 = 16\text{\,B}$ & $\lceil(4+4+4+4)/16\rceil\times 16 = 16\text{\,B}$ & \textbf{16\,B} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{结论}：4 种组合下最小块大小\textbf{均为 16\,B}。显式双向空闲链表每块元数据即占“头 4 + 前驱 4 + 后继 4 + 脚 4 $=16\text{\,B}$”，恰为 4/8/16 公倍数且 $\ge$ 各最小已分配块，故由空闲块主导；搜索虽由 $O(N_{\text{总}})$ 降至 $O(N_{\text{空}})$，但提高了最小块下限与小请求内部碎片（\tbrefbare{P.317}）。
+
+\begin{copytip}
+公式：$\max(\text{对齐}(\text{头}+\text{脚}+1),\;\text{对齐}(\text{头}+\text{脚}+\text{前后指针}))$；显式双向带脚空闲块元数据即占 $16\text{\,B}$。
+\end{copytip}
+\end{answeritem}

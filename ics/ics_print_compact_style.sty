@@ -1,0 +1,414 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ics_print_compact_style}[2026/12/30 Compact Textbook-Matched ISO B5 Print Style (<100 pages)]
+
+% ============================================================================
+% 1. 页面布局：ISO B5 (176mm x 250mm)，微收留白以容纳更多内容，仍保持附书不露边
+% ============================================================================
+\RequirePackage[
+  paperwidth=176mm,
+  paperheight=250mm,
+  inner=17.5mm,
+  outer=14.5mm,
+  top=19.5mm,
+  bottom=12.0mm,
+  headheight=23pt,
+  headsep=5.8mm,
+  footskip=6pt
+]{geometry}
+
+\RequirePackage{xcolor}
+\RequirePackage{amsmath,mathtools}
+\RequirePackage{unicode-math}
+\RequirePackage{booktabs,longtable,tabularx,multirow,array,makecell,colortbl}
+\RequirePackage{enumitem}
+\RequirePackage{graphicx,float}
+\RequirePackage{adjustbox}
+\RequirePackage{fancyhdr}
+\RequirePackage{emptypage}
+\RequirePackage{listings}
+\RequirePackage{tikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage{needspace}
+\RequirePackage[hidelinks,bookmarksnumbered=true,bookmarksopen=true,bookmarksopenlevel=1]{hyperref}
+
+\usetikzlibrary{
+  arrows.meta,
+  positioning,
+  shapes.geometric,
+  shapes.multipart,
+  calc,
+  fit,
+  backgrounds,
+  decorations.pathreplacing,
+  patterns,
+  matrix,
+  chains
+}
+
+% ============================================================================
+% 2. 原书双色印刷色彩体系（黑墨 + 机械工业出版社 101 计划深青绿专色 #214B52）
+% ============================================================================
+\definecolor{tbInk}{HTML}{000000}
+\definecolor{tbGreen}{HTML}{214B52}
+\definecolor{tbGreenDark}{HTML}{16353B}
+\definecolor{tbGreenMid}{HTML}{2D626B}
+\definecolor{tbGreenTint}{HTML}{C6E2E6}
+\definecolor{tbGreenPale}{HTML}{EAF4F6}
+\definecolor{tbGray}{HTML}{4A595C}
+\definecolor{tbGrayLight}{HTML}{E9EEEF}
+\definecolor{tbBorder}{HTML}{7A9397}
+
+\colorlet{icsNavy}{tbGreen}
+\colorlet{icsNavyMid}{tbGreenMid}
+\colorlet{icsNavyLight}{tbGreenPale}
+\colorlet{icsTeal}{tbGreen}
+\colorlet{icsTealLight}{tbGreenTint}
+\colorlet{icsBlue}{tbGreenDark}
+\colorlet{icsBlueLight}{tbGreenPale}
+\colorlet{icsAmber}{tbGray}
+\colorlet{icsAmberLight}{tbGrayLight}
+\colorlet{icsCrimson}{tbGreenDark}
+\colorlet{icsCrimsonLight}{tbGrayLight}
+\colorlet{icsSlate}{tbGray}
+\colorlet{icsMuted}{tbGray}
+\colorlet{icsBorder}{tbBorder}
+\colorlet{icsCodeBg}{white}
+\colorlet{icsGold}{tbGreen}
+
+% ============================================================================
+% 3. 原书一致字体体系 + 紧凑版字号/行距（对照原书习题区 9.5bp + 紧凑清晰 13.4bp 行距）
+% ============================================================================
+\IfFontExistsTF{Times New Roman}{
+  \setmainfont{Times New Roman}[Ligatures=TeX]
+  \setsansfont{Times New Roman}[Ligatures=TeX]
+  \newfontfamily\codefont{Times New Roman}
+}{
+  \setmainfont{TeX Gyre Termes}[Ligatures=TeX]
+  \setsansfont{TeX Gyre Termes}[Ligatures=TeX]
+  \newfontfamily\codefont{TeX Gyre Termes}
+}
+\IfFontExistsTF{Courier New}{
+  \setmonofont{Courier New}[Scale=0.85, Ligatures=NoCommon]
+}{
+  \setmonofont{Latin Modern Mono}[Scale=0.85, Ligatures=NoCommon]
+}
+\setmathfont{TeX Gyre Termes Math}
+
+\newif\ificswinfonts
+\IfFontExistsTF{SimSun}{%
+  \IfFontExistsTF{SimHei}{%
+    \IfFontExistsTF{FangSong}{\IfFontExistsTF{KaiTi}{\icswinfontstrue}{}}{}%
+  }{}%
+}{}
+\ificswinfonts
+  \xeCJKsetup{AutoFallBack=true}
+\fi
+\setCJKmainfont{FandolSong-Regular.otf}[
+  BoldFont={FandolHei-Regular.otf},
+  ItalicFont={FandolFang-Regular.otf},
+  BoldItalicFont={FandolHei-Regular.otf}
+]
+\ificswinfonts
+\setCJKfallbackfamilyfont{\CJKrmdefault}{SimSun}[
+  BoldFont={SimHei},
+  ItalicFont={FangSong}
+]
+\fi
+\setCJKsansfont{FandolHei-Regular.otf}[
+  BoldFont={FandolHei-Regular.otf}
+]
+\ificswinfonts
+\setCJKfallbackfamilyfont{\CJKsfdefault}{SimHei}
+\fi
+\setCJKmonofont{FandolSong-Regular.otf}
+\ificswinfonts
+\setCJKfallbackfamilyfont{\CJKttdefault}{SimSun}
+\fi
+\newCJKfontfamily[tbFang]\fangsong{FandolFang-Regular.otf}[
+  BoldFont={FandolHei-Regular.otf}
+]
+\ificswinfonts
+\setCJKfallbackfamilyfont{tbFang}{FangSong}[BoldFont={SimHei}]
+\fi
+\newCJKfontfamily[tbKai]\kaifont{FandolKai-Regular.otf}[
+  BoldFont={FandolHei-Regular.otf}
+]
+\ificswinfonts
+\setCJKfallbackfamilyfont{tbKai}{KaiTi}[BoldFont={SimHei}]
+\fi
+\xeCJKDeclareCharClass{CJK}{"2460 -> "2473}
+
+% 紧凑版字号与行距：正文 9.5bp / 13.4bp（基线距 4.73mm，略紧凑但清晰舒适，与原书习题字号一致）
+\linespread{1.0}
+\renewcommand{\normalsize}{%
+  \@setfontsize\normalsize{9.5bp}{13.4bp}%
+  \abovedisplayskip 3pt \@plus 1.5pt \@minus 1pt
+  \abovedisplayshortskip 1.5pt \@plus 1pt
+  \belowdisplayshortskip 2.5pt \@plus 1pt \@minus 1pt
+  \belowdisplayskip \abovedisplayskip
+}
+\renewcommand{\small}{%
+  \@setfontsize\small{8.6bp}{11.8bp}%
+  \abovedisplayskip 2.5pt \@plus 1pt \@minus 1pt
+  \abovedisplayshortskip 1pt \@plus 1pt
+  \belowdisplayshortskip 2pt \@plus 1pt \@minus 0.5pt
+  \belowdisplayskip \abovedisplayskip
+}
+\renewcommand{\footnotesize}{%
+  \@setfontsize\footnotesize{8.0bp}{10.6bp}%
+  \abovedisplayskip 2pt \@plus 1pt \@minus 0.5pt
+  \belowdisplayskip \abovedisplayskip
+}
+\renewcommand{\scriptsize}{\@setfontsize\scriptsize{7.2bp}{9.6bp}}
+\renewcommand{\tiny}{\@setfontsize\tiny{6.4bp}{8.5bp}}
+\renewcommand{\large}{\@setfontsize\large{11.0bp}{15.5bp}}
+\renewcommand{\Large}{\@setfontsize\Large{12.8bp}{18.0bp}}
+\renewcommand{\LARGE}{\@setfontsize\LARGE{15.0bp}{21.0bp}}
+\AtBeginDocument{\normalsize}
+
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlist[itemize]{
+  label={\tikz[baseline=-0.55ex]\fill[tbGreen] (0,0) circle (0.29ex);},
+  leftmargin=1.8em,
+  listparindent=2em,
+  itemsep=0.5pt,
+  parsep=0pt,
+  topsep=1.5pt,
+  partopsep=0pt
+}
+\setlist[enumerate]{
+  leftmargin=2.0em,
+  listparindent=2em,
+  itemsep=0.6pt,
+  parsep=0pt,
+  topsep=1.5pt,
+  partopsep=0pt
+}
+
+\emergencystretch=2.2em
+\hbadness=3000
+\clubpenalty=120
+\widowpenalty=120
+
+% ============================================================================
+% 4. 正文加粗 (\textbf) -> 课本风格：黑体 + 深青绿 (#214B52)
+% ============================================================================
+\NewCommandCopy{\origtextbf}{\textbf}
+\RenewDocumentCommand{\textbf}{m}{{\color{tbGreen}\origtextbf{#1}}}
+
+% ============================================================================
+% 5. 章节标题与双面奇偶页眉（复刻原书版式，收紧章首空白以节省页数）
+% ============================================================================
+\ctexset{
+  chapter = {
+    name = {第,章},
+    number = \arabic{chapter},
+    format = \centering\sffamily\fontsize{15.0bp}{20bp}\selectfont\color{tbGreen},
+    aftername = \quad,
+    beforeskip = 5mm,
+    afterskip = 5.5mm,
+    pagestyle = empty
+  },
+  section = {
+    format = \hspace{2em}\fangsong\fontsize{12.5bp}{17bp}\selectfont\color{tbGreen},
+    beforeskip = 7pt plus 2pt minus 1pt,
+    afterskip = 3pt plus 1pt
+  },
+  subsection = {
+    format = \hspace{2em}\fangsong\fontsize{11.5bp}{16bp}\selectfont\color{tbGreen},
+    beforeskip = 6pt plus 2pt minus 1pt,
+    afterskip = 2.5pt plus 1pt
+  },
+  subsubsection = {
+    format = \hspace{2em}\sffamily\fontsize{10.0bp}{14bp}\selectfont\color{tbGreen},
+    beforeskip = 5pt plus 1.5pt minus 1pt,
+    afterskip = 2pt plus 1pt
+  }
+}
+
+\newcommand{\chaptersubtitle}[1]{%
+  \vspace{-4.2mm}%
+  \begin{center}
+    {\fangsong\fontsize{9.2bp}{12bp}\selectfont\color{tbGreen}#1}
+  \end{center}
+  \vspace{2.0mm}%
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{第\thechapter 章\quad #1}{}}
+\renewcommand{\sectionmark}[1]{}
+\newcommand{\tbheadfont}[1]{\raisebox{0pt}[9.5pt][2pt]{\fontsize{8.6bp}{10.2bp}\selectfont #1}}
+\fancyhead[CO]{\tbheadfont{\leftmark}}
+\fancyhead[RO]{\tbheadfont{\thepage}}
+\fancyhead[CE]{\tbheadfont{计算机系统：基于 x86+Linux 平台}}
+\fancyhead[LE]{\tbheadfont{\thepage}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{tbInk}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+% ============================================================================
+% 6. 行内语义宏（与原书一致：纯黑正体，无彩色标签盒）
+% ============================================================================
+\newcommand{\hex}[1]{\ifmmode\text{\codefont #1}\else{\codefont #1}\fi}
+\newcommand{\bin}[1]{\ensuremath{\mathrm{#1}}}
+\newcommand{\reg}[1]{{\codefont #1}}
+\newcommand{\instr}[1]{{\codefont #1}}
+\newcommand{\code}[1]{{\codefont #1}}
+\newcommand{\term}[2]{\textbf{#1}（\textit{#2}）}
+\newcommand{\smartref}[2]{#2}
+\newcommand{\tbref}[1]{{\normalfont\fontsize{8.0bp}{10bp}\selectfont\color{tbGray}（#1）}}
+\newcommand{\tbrefbare}[1]{{\normalfont\fontsize{8.0bp}{10bp}\selectfont\color{tbGray}#1}}
+\newcommand{\hwtag}[1]{{\normalfont\fangsong\fontsize{8.0bp}{10bp}\selectfont\color{tbGreen}\,［#1］}}
+
+% ============================================================================
+% 7. 纯答案精简版环境（紧凑排版，去除冗余竖向空行）
+% ============================================================================
+\newenvironment{answeritem}[1]{%
+  \par\addvspace{4.5pt plus 1.5pt minus 1pt}%
+  \needspace{3\baselineskip}%
+  \begingroup
+  \noindent\hspace{2em}{\color{tbGreen}\sffamily\origtextbf{#1}}\par\nopagebreak
+  \vspace{1pt}\nopagebreak
+  \normalfont\normalsize\setlength{\parindent}{2em}\setlength{\parskip}{0pt}%
+  \@beginparpenalty=10000
+  \ignorespaces
+}{%
+  \par\endgroup\addvspace{1.5pt plus 1pt minus 0.5pt}%
+}
+
+\newenvironment{copytip}[1][要点]{%
+  \par\addvspace{1.5pt plus 0.5pt minus 0.5pt}%
+  \needspace{2\baselineskip}%
+  \begingroup
+  \fangsong\small\setlength{\parindent}{2em}\setlength{\parskip}{0pt}%
+  \@beginparpenalty=10000
+  \noindent\hspace{2em}{\color{tbGreen}\sffamily\origtextbf{要点：}}\ignorespaces
+}{%
+  \par\endgroup\addvspace{1pt plus 0.5pt minus 0.5pt}%
+}
+
+\RequirePackage{comment}
+\excludecomment{erratanote}
+
+% ============================================================================
+% 8. 代码清单样式（纯黑 Courier New，白底无框，紧凑行距）
+% ============================================================================
+\lstdefinestyle{tbBaseCode}{
+  basicstyle=\ttfamily\footnotesize\color{tbInk},
+  backgroundcolor=\color{white},
+  frame=none,
+  xleftmargin=1.4em,
+  xrightmargin=0pt,
+  aboveskip=2.5pt,
+  belowskip=2.5pt,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=4,
+  extendedchars=false,
+  keywordstyle=\ttfamily\color{tbInk},
+  commentstyle=\ttfamily\color{tbInk},
+  stringstyle=\ttfamily\color{tbInk},
+  numberstyle=\footnotesize\ttfamily\color{tbInk},
+  numbers=none
+}
+
+\lstnewenvironment{ccode}[1][]{
+  \lstset{
+    style=tbBaseCode,
+    language=C,
+    numbers=left,
+    numbersep=7pt,
+    xleftmargin=2.9em,
+    #1
+  }
+}{}
+
+\lstnewenvironment{asmcode}[1][]{
+  \lstset{
+    style=tbBaseCode,
+    #1
+  }
+}{}
+
+\lstnewenvironment{termcode}[1][]{
+  \lstset{
+    style=tbBaseCode,
+    #1
+  }
+}{}
+
+% ============================================================================
+% 9. 表格样式（原书浅青绿表头 + 紧凑行高）
+% ============================================================================
+\setlength{\heavyrulewidth}{1.0pt}
+\setlength{\lightrulewidth}{0.45pt}
+\setlength{\cmidrulewidth}{0.4pt}
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0pt}
+\setlength{\extrarowheight}{1.2pt}
+\renewcommand{\arraystretch}{1.10}
+\setlength{\tabcolsep}{4pt}
+
+% 紧凑版居中块减少上下大段留白
+\renewenvironment{center}{%
+  \par\addvspace{2.5pt plus 1pt minus 0.5pt}%
+  \centering
+}{%
+  \par\addvspace{2.5pt plus 1pt minus 0.5pt}%
+}
+
+% ============================================================================
+% 10. 共享 TikZ 风格（复刻原书双色工程图，略微限高防跨页留大空白）
+% ============================================================================
+\tikzset{
+  icsnode/.style={
+    draw=tbGreen, semithick,
+    fill=white, font=\footnotesize,
+    align=center, inner sep=3.5pt, minimum height=5.8mm
+  },
+  icstealnode/.style={
+    draw=tbGreen, semithick,
+    fill=tbGreenPale, font=\footnotesize,
+    align=center, inner sep=3.5pt, minimum height=5.8mm
+  },
+  icsambernode/.style={
+    draw=tbGreen, semithick,
+    fill=tbGrayLight, font=\footnotesize,
+    align=center, inner sep=3.5pt, minimum height=5.8mm
+  },
+  icsrednode/.style={
+    draw=tbGreenDark, semithick,
+    fill=tbGreenTint, font=\footnotesize,
+    align=center, inner sep=3.5pt, minimum height=5.8mm
+  },
+  memcell/.style={
+    draw=tbGreen, semithick, fill=white,
+    font=\footnotesize, align=center,
+    minimum width=3.1cm, minimum height=5.5mm, inner sep=2pt
+  },
+  memhl/.style={memcell, fill=tbGreenPale},
+  memteal/.style={memcell, fill=tbGreenTint},
+  memamber/.style={memcell, fill=tbGrayLight},
+  memred/.style={memcell, fill=tbGreenTint},
+  bitbox/.style={
+    draw=tbGreen, semithick, fill=white,
+    font=\ttfamily\footnotesize, align=center,
+    minimum height=5.8mm, inner sep=2pt
+  },
+  icsarrow/.style={-{Stealth[length=2.1mm, width=1.5mm]}, semithick, color=tbGreen},
+  icstealarrow/.style={-{Stealth[length=2.1mm, width=1.5mm]}, semithick, color=tbGreen},
+  icsdasharrow/.style={-{Stealth[length=1.9mm, width=1.4mm]}, semithick, dashed, color=tbGreen},
+  icsbrace/.style={decorate, decoration={brace, amplitude=4pt, raise=1.5pt}, semithick, color=tbGreen}
+}

@@ -1,0 +1,180 @@
+% 第 1 章 教材课后习题全解（纯内容片段，可独立复用）
+
+% ----------------------------------------------------------------------------
+
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 1.2 \hfill \tbref{P.17--18}}\label{ex:ch01-02}
+\begin{enumerate}[label=（\arabic*）, leftmargin=2.4em]
+  \item \textbf{冯·诺依曼计算机的五大基本部件及功能} \tbref{P.2}：
+  \begin{itemize}
+    \item \textbf{运算器}：对数据进行算术（加、减、乘、除等）和逻辑（与、或、非、移位等）运算；
+    \item \textbf{控制器}：从主存自动逐条取指令、译码并产生控制信号，协调全机各部件执行程序；
+    \item \textbf{存储器}：存放程序和数据，二者均以二进制按地址存储，形式上无区别；
+    \item \textbf{输入设备}：将外部程序、原始数据及控制命令转换为二进制信息送入主机；
+    \item \textbf{输出设备}：将处理后的二进制结果转换为文字、图像、声音等外部可识别形式输出。
+  \end{itemize}
+
+  \item \textbf{“存储程序”工作方式} \tbref{P.2}：
+  须事先编写程序并将\textbf{程序与原始数据一同存入主存}；启动后无需人工干预，计算机按程序计数器（PC）自动周而复始地逐条取指执行，直至程序结束。
+
+  \item \textbf{一条指令的执行阶段} \tbref{P.4--5, P.17}：
+  通常分为 6 个阶段（译码与 PC 增量、取数与执行常合并表述）：
+  \begin{gather*}
+    \text{取指令} \to \text{指令译码} \to \text{PC 增量（计算下条指令地址）} \\
+    \to \text{取操作数} \to \text{运算（执行）} \to \text{送结果（回写）}
+  \end{gather*}
+
+  \item \textbf{计算机系统的层次结构划分} \tbref{P.11--12, P.16--17}：
+  \begin{itemize}
+    \item \textbf{按抽象层转换（自顶向下，图~1.10）}：\textbf{应用（问题）层} $\to$ \textbf{算法层} $\to$ \textbf{编程（语言）层} $\to$ \textbf{操作系统/虚拟机层} $\to$ \textbf{指令集体系结构（ISA）层} $\to$ \textbf{微体系结构层} $\to$ \textbf{功能部件/RTL 层} $\to$ \textbf{逻辑电路层} $\to$ \textbf{电子器件层}。ISA 层是软硬件分界线，其上为软件层，其下为硬件层。
+    \item \textbf{按用户所见虚拟机层次（自顶向下，图~1.11）}：\textbf{应用程序层}、\textbf{高级语言虚拟机层}（编译器/解释器）、\textbf{汇编语言虚拟机层}（汇编程序）、\textbf{操作系统虚拟机层}（操作系统）、\textbf{机器语言机器层}（ISA 硬件层）。
+  \end{itemize}
+
+  \item \textbf{语言标准规范中的三种特殊行为} \tbref{P.13}：
+  \begin{itemize}
+    \item \textbf{未定义行为（Undefined Behavior）}：符合语法但标准\textbf{完全未规定结果}，不同运行或平台结果不可预测甚至崩溃（如 C 语言中最小负整数除以 $-1$、数组越界、带符号整数溢出）。
+    \item \textbf{未指定行为（Unspecified Behavior）}：标准\textbf{给出多种合法结果由编译器自选}且无需文档说明，不同编译器/版本结果可能不同（如 \code{f(i++, i++)} 的实参求值顺序）。
+    \item \textbf{实现定义行为（Implementation-Defined Behavior）}：属于未指定行为，但\textbf{编译器须在文档中明文说明所作选择}，同环境确定而跨平台可变（如 \code{char} 默认符号性：IA-32 为 \code{signed char}，RISC-V 为 \code{unsigned char}）。
+  \end{itemize}
+
+  \item \textbf{四类用户及工作层次} \tbref{P.14--17}：
+  \textbf{最终用户}工作在\textbf{应用程序层}；\textbf{系统管理员}工作在\textbf{操作系统层}；\textbf{应用程序员}工作在\textbf{语言处理系统层}（高级语言或汇编语言虚拟机层）；\textbf{系统程序员}工作在\textbf{ISA 层}（机器语言机器），面向 ISA 开发操作系统、编译器、汇编器等系统软件。
+
+  \item \textbf{ABI 与 API 对应的用户类别} \tbref{P.13--16}：
+  \begin{itemize}
+    \item \textbf{API（应用程序接口）}与\textbf{应用程序员}最密切：定义源代码与库函数/操作系统服务的高层接口（与硬件无关），应用程序员据此调用库函数和系统服务（如 \code{<stdio.h>} 中的 \code{printf()}）。
+    \item \textbf{ABI（应用程序二进制接口）}与\textbf{系统程序员}最密切：定义特定 ISA 与操作系统上的机器级目标代码规约（含过程/系统调用约定、目标文件格式、寄存器使用规定、虚拟地址空间划分等），供开发编译器后端、汇编器、链接器、加载器、运行时库和内核使用。
+  \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+三种行为区别在“未规定 / 多选一不需文档 / 多选一须写文档”；\textbf{API}（源码级、硬件无关）面向\textbf{应用程序员}，\textbf{ABI}（二进制级、ISA+OS 绑定）面向\textbf{系统程序员}。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 1.3 \hfill \tbref{P.18}}\label{ex:ch01-03}
+可以\textbf{“厨房按菜谱做菜”}类比计算机系统的工作流程：
+\begin{enumerate}
+  \item \textbf{翻译与加载}：人类编写的高级语言源程序（菜谱）先经编译器、汇编器与链接器翻译为机器可识别的二进制可执行文件（密码菜谱）存于外存（仓库）；运行程序时，操作系统（大管家）将其与原始数据（食材）一同装入按地址编址的主存（高速货架）。
+  \item \textbf{存储程序循环执行}：CPU 控制器（主厨）按程序计数器 PC（记页本）指示的地址自动循环执行每条指令——\textbf{取指令}（按 PC 从主存读取）、\textbf{PC 增量}（指向下条指令）、\textbf{指令译码}（识别操作类型）、\textbf{取数与执行}（从主存或通用寄存器取数送入 ALU 运算）及\textbf{送结果}（写回寄存器/主存或经输出设备呈现）。
+  \item \textbf{高速重复成复杂功能}：单条指令仅完成简单算术或数据传送，但现代 CPU 每秒可执行数十亿次指令周期，依靠软件分解与硬件高速自动执行支撑各类复杂应用。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 1.4 \hfill \tbref{P.18}}\label{ex:ch01-04}
+结合计算机系统层次结构，可从以下三方面总结：
+\begin{enumerate}
+  \item \textbf{最熟悉的部分}：顶层的\textbf{应用程序层}、\textbf{操作系统用户界面}（Windows/Linux 图形与基础命令行操作），以及\textbf{高级语言编程层}（C/C++、Python 语法与基础算法）。
+  \item \textbf{最不熟悉的部分}：软硬件交界处及以下机制，包括高级语言到汇编与栈帧的映射、目标文件符号解析与重定位、Cache 与虚拟存储地址转换、异常/中断驱动的进程切换，以及程序调用 \code{printf}/\code{read} 经驱动与设备控制器到达外设的完整过程。
+  \item \textbf{重点学习方向}：系统掌握数据编码与溢出规律（第 2 章）、x86/x86-64 汇编与过程调用及缓冲区溢出防护（第 3--4 章）、ELF 链接机制（第 5 章）、Cache 局部性优化与虚存页表转换（第 6--7 章）以及异常控制流与 I/O 链路（第 8--9 章），建立贯通软硬件的系统观。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 1.5 \hfill \tbref{P.18}}\label{ex:ch01-05}
+\textbf{第一步：确定指令顺序与主存布局}
+
+模型机 $M$ 的 8 位指令格式（教材表~1.1 \tbrefbare{P.4}）如下：\textbf{R 型}（\code{op[4]|rt[2]|rs[2]}）执行 $R[rt] \leftarrow R[rt]\;\text{op}\;R[rs]$（\instr{mov} 为 $R[rt] \leftarrow R[rs]$，本题新增 \instr{sub} \code{op=0010}、\instr{mul} \code{op=0011}）；\textbf{M 型}（\code{op[4]|addr[4]}）中 \instr{load}（\code{1110}）固定读入 $R[0]$，\instr{store}（\code{1111}）固定写自 $R[0]$。
+
+求解 \code{z = (x - y) * y;} 的设计要点：
+\begin{enumerate}
+  \item \textbf{指令编排}：因减法不满足交换律，先取 $y$ 经 \code{mov r1, r0} 存入 \code{r1}，再取 $x$ 入 \code{r0}；随后 \code{sub r0, r1} 得 $R[0] = x - y$，且 \code{r1} 保留 $y$ 供 \code{mul r0, r1} 复用得 $R[0]=(x-y)\times y$，最后存回主存，共需最优 \textbf{6 条指令}。
+  \item \textbf{主存与初值分配}：$I_1 \sim I_6$ 占用主存 $0 \sim 5$ 号单元，故将 $x, y, z$ 置于 \textbf{6、7、8 号单元}（地址 \bin{0110}、\bin{0111}、\bin{1000}），避免与指令冲突。为防 8 位溢出，取初值 $x = 15$（\bin{0000\,1111}）、$y = 6$（\bin{0000\,0110}）、$z = 0$，预期结果 $z = (15 - 6) \times 6 = 54$（\bin{0011\,0110}）（其他无冲突且不溢出的合法分配同样正确）。
+\end{enumerate}
+
+\medskip
+\textbf{第二步：仿照教材图~1.3 给出主存初始内容、机器代码与汇编指令}
+
+\begin{center}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ccll}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{主存地址} & \textbf{主存单元内容（机器代码）} & \textbf{内容说明（$I_i$ 表示第 $i$ 条指令）} & \textbf{对应的汇编指令} \\
+  \midrule
+  0 (\bin{0000}) & \bin{1110\,0111} & $I_1$: $R[0] \leftarrow M[7]$；\code{op=1110}（取数 $y$） & \code{load r0, 7\#} \\
+  1 (\bin{0001}) & \bin{0000\,0100} & $I_2$: $R[1] \leftarrow R[0]$；\code{op=0000}（传送，\code{rt=01, rs=00}） & \code{mov r1, r0} \\
+  2 (\bin{0010}) & \bin{1110\,0110} & $I_3$: $R[0] \leftarrow M[6]$；\code{op=1110}（取数 $x$） & \code{load r0, 6\#} \\
+  3 (\bin{0011}) & \bin{0010\,0001} & $I_4$: $R[0] \leftarrow R[0] - R[1]$；\code{op=0010}（减，\code{rt=00, rs=01}） & \code{sub r0, r1} \\
+  4 (\bin{0100}) & \bin{0011\,0001} & $I_5$: $R[0] \leftarrow R[0] \times R[1]$；\code{op=0011}（乘，\code{rt=00, rs=01}） & \code{mul r0, r1} \\
+  5 (\bin{0101}) & \bin{1111\,1000} & $I_6$: $M[8] \leftarrow R[0]$；\code{op=1111}（存数 $z$） & \code{store 8\#, r0} \\
+  \midrule
+  6 (\bin{0110}) & \bin{0000\,1111} & 操作数 $x$，十进制值为 $15$ & — \\
+  7 (\bin{0111}) & \bin{0000\,0110} & 操作数 $y$，十进制值为 $6$ & — \\
+  8 (\bin{1000}) & \bin{0000\,0000} & 结果 $z$，初始值为 $0$（执行后变为 $54$，即 \bin{0011\,0110}） & — \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\medskip
+\textbf{第三步：仿照教材图~1.5 给出每条指令的执行过程}
+
+程序启动前将首地址 \bin{0000} 装入 PC，随后 CPU 自动依次执行 $I_1 \to I_2 \to I_3 \to I_4 \to I_5 \to I_6$：
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{执行阶段} & \textbf{$I_1$: \bin{1110\,0111}（\code{load r0, 7\#}）} & \textbf{$I_2$: \bin{0000\,0100}（\code{mov r1, r0}）} & \textbf{$I_3$: \bin{1110\,0110}（\code{load r0, 6\#}）} \\
+  \midrule
+  取指令 & $\text{IR} \leftarrow M[\bin{0000}]$ & $\text{IR} \leftarrow M[\bin{0001}]$ & $\text{IR} \leftarrow M[\bin{0010}]$ \\
+  指令译码 & \code{op=1110}，取数 & \code{op=0000}，传送 & \code{op=1110}，取数 \\
+  PC 增量 & $\text{PC} \leftarrow \bin{0000} + 1\;(\bin{0001})$ & $\text{PC} \leftarrow \bin{0001} + 1\;(\bin{0010})$ & $\text{PC} \leftarrow \bin{0010} + 1\;(\bin{0011})$ \\
+  取数并执行 & $\text{MDR} \leftarrow M[\bin{0111}]$ & $A \leftarrow R[0]$，\code{mov}（$F=A$） & $\text{MDR} \leftarrow M[\bin{0110}]$ \\
+  送结果 & $R[0] \leftarrow \text{MDR}$ & $R[1] \leftarrow F$ & $R[0] \leftarrow \text{MDR}$ \\
+  \midrule
+  \textbf{执行结果} & $R[0] = 6$ & $R[1] = 6$ & $R[0] = 15$ \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{执行阶段} & \textbf{$I_4$: \bin{0010\,0001}（\code{sub r0, r1}）} & \textbf{$I_5$: \bin{0011\,0001}（\code{mul r0, r1}）} & \textbf{$I_6$: \bin{1111\,1000}（\code{store 8\#, r0}）} \\
+  \midrule
+  取指令 & $\text{IR} \leftarrow M[\bin{0011}]$ & $\text{IR} \leftarrow M[\bin{0100}]$ & $\text{IR} \leftarrow M[\bin{0101}]$ \\
+  指令译码 & \code{op=0010}，减 & \code{op=0011}，乘 & \code{op=1111}，存数 \\
+  PC 增量 & $\text{PC} \leftarrow \bin{0011} + 1\;(\bin{0100})$ & $\text{PC} \leftarrow \bin{0100} + 1\;(\bin{0101})$ & $\text{PC} \leftarrow \bin{0101} + 1\;(\bin{0110})$ \\
+  取数并执行 & $A \leftarrow R[0], B \leftarrow R[1]$，\code{sub} & $A \leftarrow R[0], B \leftarrow R[1]$，\code{mul} & $\text{MDR} \leftarrow R[0]$ \\
+  送结果 & $R[0] \leftarrow F$ & $R[0] \leftarrow F$ & $M[\bin{1000}] \leftarrow \text{MDR}$ \\
+  \midrule
+  \textbf{执行结果} & $R[0] = 15 - 6 = 9$ & $R[0] = 9 \times 6 = 54$ & $M[8] = 54$（\bin{0011\,0110}） \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\medskip
+\textbf{第四步：完整微操作序列} \tbref{P.5}
+
+每条指令的\textbf{取指、PC 增量与译码}微操作相同：
+\[
+  \text{MAR} \leftarrow \text{PC} \;;\quad \text{控制线} \leftarrow \text{Read} \;;\quad \text{IR} \leftarrow \text{MDR} \;;\quad \text{PC} \leftarrow \text{PC} + 1 \;;\quad \text{对 } \text{IR}[\text{op}] \text{ 译码}
+\]
+各指令的\textbf{取操作数、执行与送结果}微操作如下：
+\begin{itemize}
+  \item \textbf{$I_1$（\code{load r0, 7\#}）}：$\text{MAR} \leftarrow \text{IR}[\text{addr}]\;(\bin{0111})$；$\text{控制线} \leftarrow \text{Read}$；$R[0] \leftarrow \text{MDR}$。
+  \item \textbf{$I_2$（\code{mov r1, r0}）}：$A \leftarrow R[0]$；$\text{ALUop} \leftarrow \text{mov}$（$F = A$）；$R[1] \leftarrow F$。
+  \item \textbf{$I_3$（\code{load r0, 6\#}）}：$\text{MAR} \leftarrow \text{IR}[\text{addr}]\;(\bin{0110})$；$\text{控制线} \leftarrow \text{Read}$；$R[0] \leftarrow \text{MDR}$。
+  \item \textbf{$I_4$（\code{sub r0, r1}）}：$A \leftarrow R[0]$；$B \leftarrow R[1]$；$\text{ALUop} \leftarrow \text{sub}$（$F = A - B$，更新标志）；$R[0] \leftarrow F$。
+  \item \textbf{$I_5$（\code{mul r0, r1}）}：$A \leftarrow R[0]$；$B \leftarrow R[1]$；$\text{ALUop} \leftarrow \text{mul}$（$F = A \times B$，更新标志）；$R[0] \leftarrow F$。
+  \item \textbf{$I_6$（\code{store 8\#, r0}）}：$\text{MAR} \leftarrow \text{IR}[\text{addr}]\;(\bin{1000})$；$\text{MDR} \leftarrow R[0]$；$\text{控制线} \leftarrow \text{Write}$。
+\end{itemize}
+
+\begin{copytip}
+要点：$k$ 条指令占 $0 \sim k-1$ 单元，数据从地址 $k$ 起放；R 型为 \code{op(4)|rt(2)|rs(2)} 且 $R[rt] \leftarrow R[rt]\;\text{op}\;R[rs]$；微操作遵循取指/取数 $\text{MAR}\to\text{Read}\to\text{MDR}$、存数 $\text{MAR},\text{MDR}\to\text{Write}$、运算 $A,B\to\text{ALUop}\to F$。
+\end{copytip}
+\end{answeritem}
