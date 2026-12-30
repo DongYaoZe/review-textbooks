@@ -1,0 +1,1085 @@
+% 第4章课后习题全解（教材习题 4.1 ~ 4.29，P.171--183）
+% 注意：本文件将被主教材 \input 到 \section 下，也被独立习题集 \input 到 \chapter 下，严禁包含 \chapter 或 \section！
+
+% ----------------------------------------------------------------------------
+% 习题 4.1
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.1 \hfill \tbref{P.171}}
+\begin{enumerate}
+  \item \textbf{过程调用（Procedure Call）}：程序执行过程中，一个过程（调用者 $P$）暂停当前指令序列，传递参数并将控制权转移给另一个过程（被调用者 $Q$），待 $Q$ 执行完毕后带回结果并返回 $P$ 的断点继续执行的控制转移机制。
+  \item \textbf{调用约定（Calling Convention）}：过程调用双方必须共同遵守的机器级接口规则，规定了参数传递方式（栈或寄存器及顺序）、返回值存放位置、通用寄存器保存职责以及栈帧建立与清理方式。
+  \item \textbf{非静态局部变量（Non-static Local Variable）}：在函数内部定义、不带 \code{static} 修饰（默认 \code{auto} 存储类）的变量；仅在函数被调用时动态分配在栈帧或通用寄存器中，函数返回时自动释放，且未显式初始化时初值不确定。
+  \item \textbf{现场信息（Context / State Information）}：过程调用发生时为保证返回后能正确接续执行而需要保护的处理器状态，主要包括通用寄存器的值、帧指针与返回地址等。
+  \item \textbf{栈（Stack）}：进程虚拟地址空间中按“后进先出（LIFO）”方式管理的动态内存区域，在 x86+Linux 系统中位于高地址端并从高地址向低地址生长，用于保存返回地址、入口参数、被保存寄存器及非静态局部变量。
+  \item \textbf{ABI 规范（Application Binary Interface，应用程序二进制接口）}：操作系统与处理器架构共同定义的二进制级兼容标准，涵盖基本数据类型长度与对齐、调用约定、目标文件格式与系统调用接口等（如 i386 System V ABI、AMD64 System V ABI）。
+  \item \textbf{叶子过程（Leaf Procedure）}：在自身过程体内不再调用其他任何过程的过程；因其无需为下层准备参数区，栈帧结构通常最精简，甚至可省去栈空间分配。
+  \item \textbf{当前栈帧（Current Stack Frame）}：当前正在执行的过程在用户栈上所占据的一段连续内存区域，由帧指针寄存器（如 \reg{\%ebp}）指示其底部，由栈指针寄存器（如 \reg{\%esp}）指示其顶部。
+  \item \textbf{调用者保存寄存器（Caller-saved Registers）}：调用约定规定由调用者负责保护的通用寄存器（IA-32 为 \reg{\%eax}, \reg{\%ecx}, \reg{\%edx}；x86-64 为 \reg{\%rax}, \reg{\%rdi}, \reg{\%rsi}, \reg{\%rdx}, \reg{\%rcx}, \reg{\%r8}--\reg{\%r11} 及全部 XMM 寄存器）。被调用者可直接使用而不必备份，若调用者在返回后仍需其旧值须自行提前压栈保存。
+  \item \textbf{被调用者保存寄存器（Callee-saved Registers）}：调用约定规定由被调用者负责保护的通用寄存器（IA-32 为 \reg{\%ebx}, \reg{\%esi}, \reg{\%edi} 及 \reg{\%ebp}；x86-64 为 \reg{\%rbx}, \reg{\%rbp}, \reg{\%r12}--\reg{\%r15}）。被调用者若要修改它们，必须在入口先压栈保存、返回前恢复原值。
+  \item \textbf{帧指针寄存器（Frame Pointer Register）}：用来固定指向当前栈帧底部的专用寄存器（IA-32 中为 \reg{\%ebp}，x86-64 中为 \reg{\%rbp}），作为访问当前过程入口参数（正偏移）与局部变量（负偏移）的稳定基准。
+  \item \textbf{按值传递参数（Pass by Value）}：调用者将实参的数值拷贝一份送入约定的栈参数区或寄存器，被调用者在过程体内对形参的修改仅作用于该副本，不会影响调用者原始变量的值。
+  \item \textbf{按地址传递参数（Pass by Address / Reference）}：调用者将实参所在存储单元的内存地址（指针）传递给被调用者，被调用者通过解引用指针可直接读写调用者栈帧或数据区中的原始变量。
+  \item \textbf{嵌套调用（Nested Call）}：在执行某个过程 $P$ 的过程中调用过程 $Q$，而在 $Q$ 的执行过程中又进一步调用过程 $R$ 的多层调用结构。
+  \item \textbf{递归调用（Recursive Call）}：过程直接或间接地调用自身的过程调用方式；每一次递归激活都会在用户栈上独立分配一个新的栈帧。
+  \item \textbf{栈溢出（Stack Overflow）}：当函数嵌套或递归过深、或在栈上分配了过大的局部数组，导致用户栈的生长超出操作系统为其分配的栈空间上限时发生的内存越界错误（通常触发段错误）。
+  \item \textbf{缓冲区溢出（Buffer Overflow）}：程序向数组（缓冲区）写入数据时缺乏边界检查，写入的数据量超过缓冲区容量，从而越界覆盖相邻栈单元或堆内存的现象。
+  \item \textbf{缓冲区溢出攻击（Buffer Overflow Attack）}：攻击者刻意构造超长输入触发缓冲区溢出，精准篡改栈中保存的返回地址（或其他关键控制数据），使函数返回时跳转去执行恶意注入代码或指定函数的安全攻击手段。
+  \item \textbf{栈随机化（Stack Randomization）}：地址空间布局随机化（ASLR）的核心技术之一，在程序每次启动加载时于栈顶插入一段随机大小的空间，使每次运行栈帧的虚拟地址都不同，从而增加攻击者定位注入代码地址的难度。
+  \item \textbf{金丝雀值（Canary / Stack Guard Value）}：编译器在启用栈保护机制时，于函数入口随机生成并插入栈中局部缓冲区与旧帧指针/返回地址之间的特殊检测字；在函数返回前校验其是否被改写，一旦发现变化立即异常终止程序以阻断溢出攻击。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.2
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.2 \hfill \tbref{P.171}}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{按值传递与按地址传递的主要不同点}：
+    \begin{itemize}
+      \item \textbf{传递内容不同}：按值传递传送的是实参的\textbf{数据副本}；按地址传递传送的是实参的\textbf{存储单元地址（指针）}。
+      \item \textbf{是否能修改实参}：按值传递时，被调用者对形参的任何修改只改变副本，\textbf{无法}改变调用者的原始实参（单向传递）；按地址传递时，被调用者通过指针间接访问可直接修改调用者的原始变量（双向传递）。
+      \item \textbf{时空开销不同}：当实参为大型结构体等复杂数据时，按值传递需逐字节拷贝整个结构体到栈中，时间和栈空间开销大；按地址传递只需传递一个 4 字节（IA-32）或 8 字节（x86-64）的指针，开销极小。
+    \end{itemize}
+  \item \textbf{递归深度较深时时空开销大的原因}：
+    \begin{itemize}
+      \item \textbf{时间开销大}：每一次递归调用都必须完整执行过程调用的准备阶段（传参、\instr{call}、压旧 \reg{\%ebp}、保存被调用者保存寄存器、开辟栈帧）和结束阶段（恢复现场、\instr{leave}、\instr{ret}），产生大量额外指令；深度为 $n$ 时这些管理开销成倍累加，远高于等价的循环结构。
+      \item \textbf{空间开销大}：在递归到达基线条件开始回退之前，每一层调用的栈帧都必须同时驻留在用户栈中，占用空间与递归深度 $n$ 成正比；深度过大时极易耗尽系统栈限额导致栈溢出。
+    \end{itemize}
+  \item \textbf{\code{auto} 型变量的分配与地址比较}：
+    \begin{itemize}
+      \item \textbf{分配方式与存储区}：对于简单的 \code{auto} 型标量变量，开启优化时编译器会尽量将其直接分配到\textbf{通用寄存器}中；若寄存器不足、对其取地址（\code{\&x}）或属于数组/结构体/联合体等复杂类型，则分配在当前过程的\textbf{用户栈帧}中，函数调用时开辟、返回时自动释放。
+      \item \textbf{地址大小比较毫无意义}：因为 C 语言标准并未规定非静态局部变量在栈中的排布顺序，不同编译器、不同优化选项甚至不同运行环境下变量的栈地址相对位置都可能不同（更可能根本不在内存中）。C 标准明确规定，对不同独立对象的地址进行除 \code{==} 和 \code{!=} 外的大小关系比较（\code{<, <=, >, >=}）属于\textbf{未定义行为}。
+    \end{itemize}
+  \item \textbf{数据按对齐方式存放的原因}：
+    现代计算机主存通常按字宽（如 32 位 / 4 字节或 64 位 / 8 字节）组织并一次性并行读写固定边界的连续字节块（例如 $8i \sim 8i+7$）。若长度为 $K$ 字节的数据按 $K$ 字节边界对齐存放，CPU 只需\textbf{一次访存周期}即可完整读写该数据；若未对齐而跨越两个存储字/缓存行边界，硬件就必须执行\textbf{两次访存}并对高低字节移位拼接，严重降低执行效率（某些严格对齐的 RISC 架构甚至会直接触发硬件对齐异常）。
+  \item \textbf{防止缓冲区溢出攻击的基本方法}：
+    \begin{itemize}
+      \item \textbf{程序员编码防范}：避免使用 \code{gets}、\code{strcpy}、\code{sprintf} 等无长度限制的危险函数，改用 \code{fgets}、\code{strncpy}、\code{snprintf} 等安全版本，显式检查数组边界，并借助静态代码检查工具排查漏洞；
+      \item \textbf{地址空间随机化（ASLR / 栈随机化）}：每次加载程序时随机化栈、堆、共享库等区域的基址，使攻击者难以预测缓冲区和代码的准确地址；
+      \item \textbf{栈破坏检测（Stack Canary / 栈金丝雀）}：在局部缓冲区与旧帧指针/返回地址之间插入随机金丝雀值，返回前检查其是否被篡改，若遭修改则立即中止程序；
+      \item \textbf{限制可执行代码区域（NX / DEP 非可执行栈）}：通过硬件页表属性将栈区和堆区标记为不可执行，阻止 CPU 执行被注入缓冲区的恶意机器代码。
+    \end{itemize}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.3
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.3 \hwtag{第3次作业} \hfill \tbref{P.171}}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{是在 IA-32 系统中生成的}。理由：① 汇编指令中使用的全部是 32 位通用寄存器（\reg{\%ebp}, \reg{\%eax}, \reg{\%ebx}, \reg{\%ecx}, \reg{\%edx}, \reg{\%esi}, \reg{\%edi}）；② 入口指针参数通过用户栈传递，且每个指针占 4 字节（分别位于 \code{8(\%ebp)}、\code{12(\%ebp)}、\code{16(\%ebp)}），符合 IA-32 调用约定（而 x86-64 会用 64 位寄存器 \reg{\%rdi}, \reg{\%rsi}, \reg{\%rdx} 直接传递前三个指针参数）。
+  \item 三个入口参数对应实参存放的存储单元地址依次为：
+    \begin{itemize}
+      \item \code{xptr}：$\code{R[ebp] + 8}$；
+      \item \code{yptr}：$\code{R[ebp] + 12}$；
+      \item \code{zptr}：$\code{R[ebp] + 16}$。
+    \end{itemize}
+  \item 逐行追踪汇编逻辑：
+    \begin{itemize}
+      \item 第 1--3 行：\reg{\%eax} $= \code{xptr}$，\reg{\%ebx} $= \code{yptr}$，\reg{\%ecx} $= \code{zptr}$；
+      \item 第 4--6 行：\reg{\%edx} $= \code{*yptr}$，\reg{\%esi} $= \code{*zptr}$，\reg{\%edi} $= \code{*xptr}$；
+      \item 第 7--9 行：\code{*yptr} $= \reg{\%edi}$（原 \code{*xptr}），\code{*zptr} $= \reg{\%edx}$（原 \code{*yptr}），\code{*xptr} $= \reg{\%esi}$（原 \code{*zptr}）。
+    \end{itemize}
+    这是一个将三者值按 $x \to y \to z \to x$ 循环轮换的函数，对应的 C 语言代码如下：
+\begin{ccode}
+void func(int *xptr, int *yptr, int *zptr) {
+    int tempx = *xptr;
+    int tempy = *yptr;
+    int tempz = *zptr;
+    *yptr = tempx;
+    *zptr = tempy;
+    *xptr = tempz;
+}
+\end{ccode}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.4
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.4 \hwtag{第3次作业} \hfill \tbref{P.171--172}}
+\begin{enumerate}[label=（\arabic*）]
+  \item 四个入口参数 \code{x, y, z, k} 在 IA-32 栈中的地址分别为 \code{8(\%ebp)}、\code{12(\%ebp)}、\code{16(\%ebp)}、\code{20(\%ebp)}。又因为 $65520_{10} = \hex{0xFFF0}$、左移 8 位等价于乘 $2^8 = 256$，逐行注释如下：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+movl  12(%ebp), %ecx   # R[ecx] <- M[R[ebp]+12]，将 y 送 ECX
+sall  $8, %ecx         # R[ecx] <- R[ecx] << 8，将 y<<8 (即 y*256) 送 ECX
+movl  8(%ebp), %eax    # R[eax] <- M[R[ebp]+8]，将 x 送 EAX
+movl  20(%ebp), %edx   # R[edx] <- M[R[ebp]+20]，将 k 送 EDX
+imull %edx, %eax       # R[eax] <- R[eax] * R[edx]，将 x*k 送 EAX
+movl  16(%ebp), %edx   # R[edx] <- M[R[ebp]+16]，将 z 送 EDX
+andl  $65520, %edx     # R[edx] <- R[edx] & 65520，将 (z & 0xFFF0) 送 EDX
+addl  %ecx, %edx       # R[edx] <- R[edx] + R[ecx]，将 (z & 0xFFF0) + (y << 8) 送 EDX
+subl  %edx, %eax       # R[eax] <- R[eax] - R[edx]，将 x*k - ((z & 0xFFF0) + (y << 8)) 送 EAX
+\end{asmcode}
+    故第 2 行缺失部分为（\textbf{注意按位与 \code{\&} 的括号不可省略}）：
+    \begin{align*}
+      &\code{int v = x * k - ((z \& 0xFFF0) + (y << 8));} \\
+      &\text{或等价写作}\quad \code{int v = x * k - ((z \& 65520) + y * 256);}
+    \end{align*}
+
+  \item 在 x86-64+Linux 系统中，4 个 \code{int} 参数 \code{x, y, z, k} 直接通过 32 位寄存器 \reg{\%edi}、\reg{\%esi}、\reg{\%edx}、\reg{\%ecx} 传入，返回值放在 \reg{\%eax} 中。过程体对应的 x86-64 汇编代码如下：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+sall  $8, %esi         # R[esi] <- R[esi] << 8，将 y*256 送 ESI
+imull %edi, %ecx       # R[ecx] <- R[ecx] * R[edi]，将 x*k 送 ECX
+andl  $65520, %edx     # R[edx] <- R[edx] & 65520，将 (z & 0xFFF0) 送 EDX
+addl  %esi, %edx       # R[edx] <- R[edx] + R[esi]，将 (z & 0xFFF0) + y*256 送 EDX
+subl  %edx, %ecx       # R[ecx] <- R[ecx] - R[edx]，将最终结果送 ECX
+movl  %ecx, %eax       # R[eax] <- R[ecx]，将结果送 EAX 作为返回值
+\end{asmcode}
+    \textbf{性能比较}：x86-64 通过通用寄存器直接传递前 6 个整型参数，相比 IA-32 省去了 4 条从内存栈帧加载入口参数的访存指令（即 IA-32 第 1、3、4、6 行），指令条数由 9 条减少到 6 条；而且这 4 条被消除的指令都涉及读写内存栈，访存延迟远高于纯寄存器算术指令，因此 x86-64 版本的执行时间明显更短、性能更高。
+\end{enumerate}
+
+\begin{copytip}
+C 语言中算术运算符（\code{*, +, -}）与移位（\code{<<, >>}）的优先级均\textbf{高于}按位逻辑（\code{\&, \textasciicircum, |}）！汇编逆向还原 C 表达式时，凡是位运算参与加减，\textbf{务必随手给位运算加上括号}！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.5
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.5 \hfill \tbref{P.172}}
+\textbf{1. 每条汇编指令的注释}：
+
+入口参数按栈偏移排布：第 1 参数指针 \code{d} 占 4 字节，位于 \code{8(\%ebp)}；第 2 参数 \code{unsigned x} 占 4 字节，位于 \code{12(\%ebp)}；第 3 参数 \code{y} 从 \code{16(\%ebp)} 开始，并且指令同时访问了 \code{16(\%ebp)} 和 \code{20(\%ebp)}，表明 \code{y} 是一个 \textbf{64 位（8 字节）}整数！小端模式下，\code{16(\%ebp)} 存 \code{y} 的低 32 位 $y_L$，\code{20(\%ebp)} 存 \code{y} 的高 32 位 $y_H$。
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+movl  12(%ebp), %eax      # R[eax] <- x（32 位无符号数，高 32 位自然为 0）
+movl  20(%ebp), %ecx      # R[ecx] <- y_H（y 的高 32 位）
+imull %eax, %ecx          # R[ecx] <- (x * y_H) mod 2^32（乘积高 32 位的交叉项）
+mull  16(%ebp)            # R[edx]:R[eax] <- x * y_L（无符号 32x32 -> 64 位全乘积）
+leal  (%ecx, %edx), %edx  # R[edx] <- (x * y_H + hi32(x * y_L)) mod 2^32（最终高 32 位）
+movl  8(%ebp), %ecx       # R[ecx] <- d（目的指针）
+movl  %eax, (%ecx)        # M[d]   <- 64 位乘积的低 32 位
+movl  %edx, 4(%ecx)       # M[d+4] <- 64 位乘积的高 32 位
+\end{asmcode}
+
+\textbf{2. \code{num\_type} 的类型推导（无跳步验证）}：
+\begin{itemize}
+  \item 由参数 \code{y} 占用 \code{16(\%ebp)} 与 \code{20(\%ebp)} 共 8 字节，且结果 \code{*d} 写入 \code{(\%ecx)} 与 \code{4(\%ecx)} 共 8 字节可知，在 IA-32 系统中 \code{num\_type} 必为 \textbf{64 位整数类型}（IA-32 下 \code{int} 和 \code{long} 均为 32 位，故只能是 \code{long long} 或 \code{unsigned long long}）。
+  \item 记 64 位整数 $y$ 的 64 位无符号位模式为 $y_H \cdot 2^{32} + y_L$，由于 \code{x} 为 32 位 \code{unsigned}，无论 \code{num\_type} 是带符号的 \code{long long} 还是无符号的 \code{unsigned long long}，根据 C 语言常规算术转换，\code{x} 提升为 64 位时高 32 位均补 0（即 $x_H = 0$）。故 64 位截断乘积为：
+    \[
+      (0 \cdot 2^{32} + x)(y_H \cdot 2^{32} + y_L) \bmod 2^{64}
+      = \bigl((x \cdot y_H + \lfloor x \cdot y_L / 2^{32}\rfloor) \bmod 2^{32}\bigr) \cdot 2^{32} + (x \cdot y_L \bmod 2^{32})
+    \]
+  \item 因为 64 位补码乘法与 64 位无符号乘法在模 $2^{64}$ 意义下位级完全等价，所以 \code{num\_type} 可以是 \textbf{\code{long long}}，也可以是 \textbf{\code{unsigned long long}}（即 64 位整型）。
+\end{itemize}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.6
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.6 \hfill \tbref{P.172}}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{是 x86-64 对应的汇编代码}。理由：① 出现了 64 位通用寄存器 \reg{\%rsi} 和 64 位指令 \instr{testq}；② 出现了 IA-32 中不存在的 8 位低字节寄存器 \reg{\%dil}；③ 入口参数 \code{x} 和 \code{p} 直接通过寄存器 \reg{\%dil} 和 \reg{\%rsi} 传递，而非从栈中读取。
+  \item 每条汇编指令注释如下（\code{x} 在 \reg{\%dil}，\code{p} 在 \reg{\%rsi}）：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+testq  %rsi, %rsi       # 测试 p & p，若 p == NULL 则置 ZF=1
+je     .L1              # 若 p == NULL（ZF=1），短路跳出 if 块
+testb  $0x80, %dil      # 测试 x 的最高符号位（bit 7）：x < 0 时结果 0x80 (SF=1)，否则 0 (SF=0)
+jns    .L1              # 若非负（SF=0，即 x >= 0），跳出 if 块
+movsbl %dil, %edi       # 将 8 位带符号 char x 符号扩展为 32 位 int 存入 %edi
+addl   %edi, (%rsi)     # M[p] <- M[p] + x，执行 *p += x
+.L1:                    # if 语句结束出口
+\end{asmcode}
+    \textbf{为什么 1 个 \code{if} 对应 2 条条件跳转指令？}
+    一方面，机器指令集中的单条条件跳转只能检测一次测试对应的条件标志；另一方面，C 语言逻辑与运算符 \code{\&\&} 具有\textbf{短路求值（short-circuit evaluation）}特性——必须先判断左侧条件 \code{p != NULL}（第 1--2 行），若为假直接跳过整个分支，只有当 \code{p} 非空时才继续测试右侧条件 \code{x < 0}（第 3--4 行），因此复合条件 \code{p \&\& x < 0} 被拆分为两条顺序串联的条件跳转指令。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.7
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.7 \hfill \tbref{P.172--173}}
+先建立寄存器映射：\reg{\%eax} 存放 \code{x}（并最终存放返回值 \code{z}），\reg{\%edx} 存放 \code{y}。注意 AT\&T 语法 \code{cmpl S2, S1} 实际计算 \code{S1 - S2}！逐支剖析四条路径：
+\begin{enumerate}
+  \item \textbf{外层判定}（第 3--4 行）：\code{cmpl \$-100, \%eax; jg .L1}，当 $x > -100$ 时跳到 \code{.L1}（即 \code{else if} 分支）；因此顺序落入的外层 \code{if} 条件为 \textbf{\code{x <= -100}}。
+  \item \textbf{外层 \code{if} 内部双分支}（第 5--11 行）：\code{cmpl \%eax, \%edx} 计算 $y - x$，\code{jle .L2} 表示若 $y \le x$（即 $x \ge y$）则跳向 \code{.L2}（内层 \code{else}）；故顺序落入的内层 \code{if} 条件为 \textbf{\code{x < y}}（或 \code{y > x}），执行 \code{addl \%edx, \%eax} 即 \textbf{\code{z = x + y}}；而 \code{.L2} 处执行 \code{subl \%edx, \%eax} 即 \textbf{\code{z = x - y}}。
+  \item \textbf{外层 \code{else if} 与 \code{z} 的初值}（第 12--18 行）：进入 \code{.L1} 后，\code{cmpl \$16, \%eax; jl .L4} 表示当 $x < 16$ 时跳过 \code{else if} 体、去执行 \code{.L4} 处的 \code{imull \%edx, \%eax}（即 $x \times y$）；当 $x \ge 16$ 时顺序执行 \code{andl \%edx, \%eax}（即 $x \,\&\, y$）。由于 C 代码框架在 \code{else if} 后没有 \code{else}，当 \code{else if} 不成立时函数直接返回第 3 行赋给 \code{z} 的初始值！编译器将该初值计算优化下沉到了 \code{.L4}，故第 3 行为 \textbf{\code{int z = x * y;}}，第 9 行为 \textbf{\code{else if (x >= 16)}}，第 10 行为 \textbf{\code{z = x \& y;}}。
+\end{enumerate}
+
+完整补全的 C 语言代码如下（注：将第 3 行与第 10 行对调、同时第 9 行改为 \code{x < 16} 在逻辑上也完全等价，但下方版本与汇编中 \code{jl .L4} 的分支极性完全一致）：
+\begin{ccode}
+int func(int x, int y) {
+    int z = x * y;
+    if (x <= -100) {
+        if (x < y)
+            z = x + y;
+        else
+            z = x - y;
+    } else if (x >= 16)
+        z = x & y;
+    return z;
+}
+\end{ccode}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.8
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.8 \hwtag{第3次作业} \hfill \tbref{P.172--173}}
+\begin{enumerate}[label=（\arabic*）]
+  \item IA-32 中每个入口参数均按 4 字节对齐入栈，故 \code{x, y, k} 分别位于 \code{8(\%ebp)}、\code{12(\%ebp)}、\code{16(\%ebp)} 的低 2 字节。逐行注释及目的寄存器内容如下：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+movw   8(%ebp), %bx    # R[bx] <- M[R[ebp]+8]，BX 存放参数 x
+movw   12(%ebp), %si   # R[si] <- M[R[ebp]+12]，SI 存放参数 y
+movw   16(%ebp), %cx   # R[cx] <- M[R[ebp]+16]，CX 存放参数 k
+.L1:
+movw   %si, %dx        # R[dx] <- R[si]，DX 存放 y
+movw   %dx, %ax        # R[ax] <- R[dx]，AX 存放 y（作为 32 位被除数低 16 位）
+sarw   $15, %dx        # R[dx] <- R[dx] >> 15，DX 存放 y 的 16 位符号扩展（全 0 或全 1）
+idiv   %cx             # 16 位带符号除 DX:AX / CX：AX 存商 y/k，DX 存余数 y%k
+imulw  %dx, %bx        # R[bx] <- R[bx] * R[dx]，BX 存放更新后的 x = x * (y % k)
+decw   %cx             # R[cx] <- R[cx] - 1，CX 存放 k - 1
+testw  %cx, %cx        # 测试 k & k（清零 OF, CF；据结果置 SF, ZF），不修改 CX
+jle    .L2             # 若 k <= 0，结束循环跳至 .L2
+cmpw   %cx, %si        # 计算 R[si] - R[cx] 即 y - k 并置标志位，不修改寄存器
+jg     .L1             # 若 y > k，回跳至 .L1 继续循环
+.L2:
+movswl %bx, %eax       # R[eax] <- sign_ext(R[bx])，EAX 存放最终 x 符号扩展后的 32 位返回值
+\end{asmcode}
+
+  \item \textbf{寄存器分类与保存}：
+    \begin{itemize}
+      \item \textbf{被调用者保存寄存器}：\reg{\%bx}（\reg{\%ebx}）和 \reg{\%si}（\reg{\%esi}）（此外帧指针 \reg{\%ebp} 也属被调用者保存）；
+      \item \textbf{调用者保存寄存器}：\reg{\%ax}（\reg{\%eax}）、\reg{\%cx}（\reg{\%ecx}）和 \reg{\%dx}（\reg{\%edx}）；
+      \item \textbf{准备阶段必须压栈保存的寄存器}：\reg{\%ebx} 和 \reg{\%esi}（以及建立栈帧时的旧 \reg{\%ebp}）。
+    \end{itemize}
+
+  \item \textbf{\code{sarw \$15, \%dx} 的作用}：
+    第 8 行的 16 位带符号除法指令 \code{idiv \%cx} 要求 32 位带符号被除数由寄存器对 \reg{DX:AX} 组成（高 16 位在 \reg{DX}，低 16 位在 \reg{AX}）。在执行前 \reg{AX} 与 \reg{DX} 中均放着 16 位带符号数 \code{y}，将 \reg{DX} 算术右移 15 位可把 \code{y} 的符号位复制填满整个 \reg{DX}（非负则全 0，负则全 1），从而完成 16 位到 32 位的符号扩展（等效于 \instr{cwtd} 指令）。
+
+  \item \textbf{对应的 x86-64 汇编代码}（参数 \code{x, y, k} 依次传入 \reg{\%di}、\reg{\%si}、\reg{\%dx}，全为调用者保存寄存器，无需压栈保存现场！因除法占用 \reg{\%dx}，先将 \code{k} 移至 \reg{\%cx}）：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+movw   %dx, %cx        # R[cx] <- k（腾出 %dx 供除法使用）
+.L1:
+movw   %si, %dx        # R[dx] <- y
+movw   %dx, %ax        # R[ax] <- y
+sarw   $15, %dx        # 符号扩展 y 至 DX:AX
+idiv   %cx             # DX <- y % k，AX <- y / k
+imulw  %dx, %di        # x *= (y % k)（结果留在 %di）
+decw   %cx             # k--
+testw  %cx, %cx        # 测试 k
+jle    .L2             # 若 k <= 0 跳出
+cmpw   %cx, %si        # 比较 y 与 k
+jg     .L1             # 若 y > k 继续循环
+.L2:
+movswl %di, %eax       # 将最终结果 x 符号扩展为 32 位放入 %eax 返回
+\end{asmcode}
+\end{enumerate}
+
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.9
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.9 \hfill \tbref{P.174}}
+\textbf{1. 逐行分析汇编代码}（x86-64 参数 \code{unsigned x} 在 \reg{\%edi}，局部变量 \code{y} 与返回值在 \reg{\%eax}）：
+\begin{itemize}
+  \item 第 1 行：\code{y = 0}；
+  \item 第 2、4 行：测试 \code{x}，若 \code{x == 0} 则直接跳到 \code{.L1}（\code{while} 循环的入口预检）；
+  \item 第 6 行：\code{y \textasciicircum= x}；
+  \item 第 7--8 行：\code{x >>= 1}（无符号逻辑右移 1 位）；注意 \instr{shrl} 会根据移位后的结果直接设置零标志 \code{ZF}，故 \code{jne .L2} 表示若 \code{x != 0} 则继续循环；
+  \item 第 10 行：\code{andl \$1, \%eax}，返回 \code{y \& 1}（保留最低位）。
+\end{itemize}
+
+\textbf{2. 补全 C 语言代码}：
+\begin{ccode}
+int f1(unsigned x) {
+    int y = 0;
+    while (x != 0) {
+        y ^= x; x >>= 1;
+    }
+    return y & 1;
+}
+\end{ccode}
+（注：若严格配合第 5 行仅有一个分号，也可使用逗号表达式写作 \code{y \textasciicircum= x, x >>= 1;}。）
+
+\textbf{3. 函数 \code{f1()} 的功能}：
+在循环过程中，\code{x} 每次右移 1 位并与 \code{y} 异或，因此 \code{y} 的第 0 位恰好等于 \code{x} 的所有 32 个二进制位逐位异或的结果（$x_0 \oplus x_1 \oplus \dots \oplus x_{31}$）。最后 \code{y \& 1} 取出第 0 位，即该函数用于\textbf{计算无符号整数 \code{x} 的二进制奇偶校验值}：当 \code{x} 的二进制表示中 \code{1} 的个数为\textbf{奇数}时返回 \code{1}，为\textbf{偶数}时返回 \code{0}。
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.10
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.10 \hwtag{第3次作业} \hfill \tbref{P.174}}
+\begin{enumerate}[label=（\arabic*）]
+  \item 入口参数 \code{x} 读入 \reg{\%eax} 后执行 \code{addl \$3, \%eax}，得到跳转表下标 $i = x + 3$。第 3--4 行 \code{cmpl \$7, \%eax; ja .L7} 做\textbf{无符号比较}：只要无符号意义下 $x + 3 > 7$（等价于带符号的 $x > 4$ 或 $x < -3$），就直接跳转到 \code{.L7}（即 \code{default} 分支）；当 $0 \le x + 3 \le 7$（即 $-3 \le x \le 4$）时，按跳转表 \code{.L8} 的 8 个表项间接跳转：
+
+\begin{center}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+\rowcolor{tbGreenTint}
+跳转表下标 $i = x+3$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\
+\midrule
+对应的 $x$ 取值 & $-3$ & $-2$ & $-1$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
+跳转目标标号 & \code{.L7} & \code{.L2} & \code{.L2} & \code{.L3} & \code{.L4} & \code{.L5} & \code{.L7} & \code{.L6} \\
+所属分支 & \code{default} & \code{case -2/-1} & \code{case -2/-1} & \code{case 0} & \code{case 1} & \code{case 2} & \code{default} & \code{case 4} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+  由此可知，\code{switch(x)} 中包含的 \code{case} 标号取值为 \textbf{$-2, -1, 0, 1, 2, 4$} 以及 \code{default}，其结构框架为：
+\begin{ccode}[numbers=none, xleftmargin=12pt]
+case -2:
+case -1:  /* .L2 对应语句 */  break;
+case  0:  /* .L3 对应语句 */  break;
+case  1:  /* .L4 对应语句 */  break;
+case  2:  /* .L5 对应语句 */  break;
+case  4:  /* .L6 对应语句 */  break;
+default:  /* .L7 对应语句 */
+\end{ccode}
+  （注：因题目未给出各分支末尾代码，不能排除个别分支存在无 \code{break} 穿透的可能，以上按常规含 \code{break} 结构列出。）
+
+  \item \textbf{执行 \code{default} 分支的情况}：当 \code{x} 取值在集合 $\{-2, -1, 0, 1, 2, 4\}$ 之外时（即 $x < -3$、$x = -3$、$x = 3$ 或 $x > 4$），均跳转到 \code{.L7} 执行 \code{default} 分支。\\
+  \textbf{执行同一个 \code{case} 分支的情况}：当 \code{x} 为 \textbf{$-2$} 和 \textbf{$-1$} 时，跳转表项均为 \code{.L2}，执行同一个 \code{case} 分支。
+\end{enumerate}
+
+\begin{copytip}
+\code{switch} 跳转表速解三步：① 看 \code{sub/add} 求出下标表达式 $i = x - c$；② \code{ja .L\_def} 指向的标号就是 \code{default}；③ 从 $i=0$ 起逐项列出 $x = i + c \mapsto \text{标号}$，等于 \code{default} 的是空洞，标号相同的合并 \code{case}！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.11
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.11 \hwtag{第3次作业} \hfill \tbref{P.174--175}}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{推导参数顺序与类型}：
+    \begin{itemize}
+      \item 第 1--3 行：从 \code{20(\%ebp)} 取指针 \code{p} 送入 \reg{\%edx}（说明 \code{p} 是第 4 个参数）；从 \code{8(\%ebp)} 用 \instr{movsbw}（8 位到 16 位\textbf{符号扩展}）读取 \code{a} 至 \reg{\%ax}，再用 \code{movw \%ax, (\%edx)} 写入 16 位存储单元（说明 \code{a} 是第 1 个参数，类型为 \textbf{\code{char}}；\code{p} 指向 16 位整型，类型为 \textbf{\code{short *}} 或 \code{unsigned short *}）；
+      \item 第 4--5 行：从 \code{12(\%ebp)} 和 \code{16(\%ebp)} 分别用 \instr{movzwl}（16 位到 32 位\textbf{零扩展}）读取 \code{b} 和 \code{c}（说明 \code{b}、\code{c} 分别是第 2、第 3 个参数，类型均为 \textbf{\code{unsigned short}}）；
+      \item 第 6 行：单操作数无符号乘法 \code{mull \%ecx} 计算 $\reg{\%edx}:\reg{\%eax} \leftarrow \reg{\%eax} \times \reg{\%ecx}$，以 \reg{\%eax} 返回 32 位无符号乘积，故返回值类型为 \textbf{\code{unsigned int}}。
+    \end{itemize}
+    综上，函数 \code{test()} 的原型为：
+\begin{ccode}[numbers=none, xleftmargin=12pt]
+unsigned int test(char a, unsigned short b, unsigned short c, short *p);
+\end{ccode}
+    （注：\code{b} 与 \code{c} 在乘法中可交换，因此将 \code{b, c} 位置对调也等价。）
+
+  \item \textbf{对应的 x86-64 汇编代码}（参数 \code{a, b, c, p} 依次在 \reg{\%dil}, \reg{\%si}, \reg{\%dx}, \reg{\%rcx} 中；注意 \code{mull} 会改写 \reg{\%edx}，故须先将 \reg{\%dx} 读入 \reg{\%ecx} 再乘）：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+movsbw %dil, %ax       # 将 char a 符号扩展为 16 位放入 %ax
+movw   %ax, (%rcx)     # *p = a
+movzwl %si, %eax       # 将 unsigned short b 零扩展为 32 位放入 %eax
+movzwl %dx, %ecx       # 将 unsigned short c 零扩展为 32 位放入 %ecx
+mull   %ecx            # 单操作数无符号乘：%edx:%eax <- %eax * %ecx，结果在 %eax
+\end{asmcode}
+    （注：若只需低 32 位乘积，第 5 行也可用双操作数指令 \code{imull \%ecx, \%eax} 替代，二者低 32 位位级完全相同。）
+\end{enumerate}
+
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.12
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.12 \hwtag{第3次作业} \hfill \tbref{P.175}}
+先按步精确追踪每一条改变栈指针的指令：
+\begin{itemize}
+  \item 进入 \code{funct}：$\code{R[esp]} = \hex{0xbc000020}$，$\code{R[ebp]} = \hex{0xbc000030}$；
+  \item 第 2 行 \code{pushl \%ebp}：$\code{R[esp]} = \hex{0xbc000020} - 4 = \hex{0xbc00001c}$，$\code{M[0xbc00001c]} = \hex{0xbc000030}$；
+  \item 第 3 行 \code{movl \%esp, \%ebp}：$\code{R[ebp]} = \hex{0xbc00001c}$，$\code{R[esp]} = \hex{0xbc00001c}$；
+  \item 第 4 行 \code{subl \$40, \%esp}：$40_{10} = \hex{0x28}$，$\code{R[esp]} = \hex{0xbc00001c} - \hex{0x28} = \hex{0xbbfffff4}$；
+  \item 第 5--6 行：\code{\&y} $= \code{R[ebp]} - 8 = \hex{0xbc000014}$，存入 \code{8(\%esp)} $= \hex{0xbbfffff4} + 8 = \hex{0xbbfffffc}$；
+  \item 第 7--8 行：\code{\&x} $= \code{R[ebp]} - 4 = \hex{0xbc000018}$，存入 \code{4(\%esp)} $= \hex{0xbbfffff4} + 4 = \hex{0xbbfffff8}$；
+  \item 第 9 行：字符串指针 \hex{0x0804c000} 存入 \code{(\%esp)} $= \hex{0xbbfffff4}$。
+\end{itemize}
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{寄存器 EBP 的内容}：
+    \begin{itemize}
+      \item 执行第 3 行后：\hex{0xbc00001c}；
+      \item 执行第 10 行后：\hex{0xbc00001c}（\code{scanf} 遵循调用约定，返回后会恢复调用者的 \reg{\%ebp}）；
+      \item 执行第 13 行（\instr{leave} $= \code{movl \%ebp, \%esp; popl \%ebp}$）后：\hex{0xbc000030}（恢复进入 \code{funct} 时的旧值）。
+    \end{itemize}
+  \item \textbf{寄存器 ESP 的内容}：
+    \begin{itemize}
+      \item 执行第 3 行后：\hex{0xbc00001c}；
+      \item 执行第 10 行（\code{call scanf}）后：需区分两个瞬间——① \textbf{刚执行完 \code{call} 指令本身、转入 \code{scanf} 入口时}，压入 4 字节返回地址，$\code{R[esp]} = \hex{0xbbfffff4} - 4 = \hex{0xbbfffff0}$；② \textbf{\code{scanf} 执行完毕并返回到第 11 行前}，\code{scanf} 的 \instr{ret} 已弹出返回地址，故 $\code{R[esp]} = \hex{0xbbfffff4}$；
+      \item 执行第 13 行（\instr{leave}）后：先 \code{R[esp] $\leftarrow$ 0xbc00001c}，再 \code{popl \%ebp} 加 4，恢复为 \hex{0xbc000020}。
+    \end{itemize}
+  \item \textbf{局部变量 \code{x} 和 \code{y} 的地址}：由参数顺序 \code{scanf("\%d \%d", \&x, \&y)} 可知，\code{4(\%esp)} 传的是第 2 参数 \code{\&x}，\code{8(\%esp)} 传的是第 3 参数 \code{\&y}。因此 \code{x} 的地址为 \hex{0xbc000018}（\code{-4(\%ebp)}），\code{y} 的地址为 \hex{0xbc000014}（\code{-8(\%ebp)}）。
+  \item \textbf{执行第 10 行指令后 \code{funct} 的栈帧图}（同时标出 \code{call} 压栈瞬间与 \code{scanf} 返回后的 \reg{\%esp} 位置）：
+
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=0pt]
+  \tikzset{f12/.style={memcell, minimum width=4.0cm, minimum height=0.54cm, font=\ttfamily\scriptsize}}
+  \node[f12, fill=icsTealLight] (c0) at (0, 0) {0xbc000030（旧 \%ebp）};
+  \node[f12, fill=icsNavyLight, below=of c0] (c1) {x = 15 (0x0000000f)};
+  \node[f12, fill=icsNavyLight, below=of c1] (c2) {y = 20 (0x00000014)};
+  \node[f12, fill=icsSlate!10, below=of c2, minimum height=1.05cm, font=\sffamily\scriptsize] (c3) {未使用对齐填充区（20 字节）\\[-1pt]\ttfamily 0xbc000010 $\sim$ 0xbc000000};
+  \node[f12, fill=icsAmberLight, below=of c3] (c4) {0xbc000014（参数3: \&y）};
+  \node[f12, fill=icsAmberLight, below=of c4] (c5) {0xbc000018（参数2: \&x）};
+  \node[f12, fill=icsAmberLight, below=of c5] (c6) {0x0804c000（参数1: .LC0）};
+  \node[f12, fill=icsCrimsonLight, dashed, below=of c6] (c7) {call 压入的 scanf 返回地址};
+
+  % 左侧地址
+  \node[left=5pt of c0, font=\ttfamily\scriptsize\bfseries, color=icsTeal] {0xbc00001c};
+  \node[left=5pt of c1, font=\ttfamily\scriptsize, color=icsNavy] {0xbc000018};
+  \node[left=5pt of c2, font=\ttfamily\scriptsize, color=icsNavy] {0xbc000014};
+  \node[left=5pt of c3, font=\ttfamily\scriptsize, color=icsMuted] {0xbc000000};
+  \node[left=5pt of c4, font=\ttfamily\scriptsize, color=icsAmber] {0xbbfffffc};
+  \node[left=5pt of c5, font=\ttfamily\scriptsize, color=icsAmber] {0xbbfffff8};
+  \node[left=5pt of c6, font=\ttfamily\scriptsize, color=icsAmber] {0xbbfffff4};
+  \node[left=5pt of c7, font=\ttfamily\scriptsize, color=icsCrimson] {0xbbfffff0};
+
+  % 右侧指针标注
+  \draw[icstealarrow] (2.9, 0) -- (c0.east);
+  \node[right, font=\sffamily\scriptsize\bfseries, color=icsTeal] at (2.9, 0) {\reg{\%ebp}（funct 栈帧底部）};
+
+  \draw[icsarrow] (2.9, -3.75) -- (c6.east);
+  \node[right, font=\sffamily\scriptsize\bfseries, color=icsNavy] at (2.9, -3.75) {\reg{\%esp}（scanf 返回后，此时 x=15, y=20）};
+
+  \draw[icsdasharrow, color=icsCrimson] (2.9, -4.29) -- (c7.east);
+  \node[right, font=\sffamily\scriptsize, color=icsCrimson] at (2.9, -4.29) {\reg{\%esp}（刚执行 call、进入 scanf 瞬间）};
+\end{tikzpicture}
+\end{adjustbox}
+\end{center}
+\end{enumerate}
+
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.13
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.13 \hfill \tbref{P.175--176}}
+\textbf{1. 逐行追踪汇编}：
+\begin{itemize}
+  \item 第 1--4 行：把入口参数 \code{x} 存入被调用者保存寄存器 \reg{\%ebx}（确保跨越递归 \instr{call} 后 \code{x} 仍保持不变！），先设默认返回值 \reg{\%eax} $= 0$，测试 \code{x}，若 \code{x == 0} 直接跳到 \code{.L2} 返回 \code{0}；
+  \item 第 5--8 行：计算 \code{nx = x >> 1}（逻辑右移 1 位），放入栈顶 \code{(\%esp)} 作为实参递归调用 \code{refunc(nx)}，返回值 \code{rv} 回到 \reg{\%eax}；
+  \item 第 9--11 行：计算 \reg{\%edx} $= \code{x \& 1}$，再用 \code{leal (\%edx, \%eax), \%eax} 算出 \code{(x \& 1) + rv} 作为返回值。
+\end{itemize}
+
+\textbf{2. 补全 C 语言代码}：
+\begin{ccode}
+int refunc(unsigned x) {
+    if (x == 0)
+        return 0;
+    unsigned nx = x >> 1;
+    int rv = refunc(nx);
+    return (x & 1) + rv;
+}
+\end{ccode}
+
+\textbf{3. 函数的功能}：
+每次递归取出 \code{x} 的最低位 \code{x \& 1} 并累加剩余高位 \code{x >> 1} 中的 1 的个数，直到 \code{x} 右移为 0 为止。因此该函数的功能是：\textbf{计算无符号整数 \code{x} 的二进制表示中“1”的个数（即汉明重量 / popcount）}。
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.14
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.14 \hfill \tbref{P.176}}
+在 Linux 平台上：\code{int} 恒为 4\,B；\code{long} 与所有指针类型（无论是一级指针 \code{short*}、二级指针 \code{short**} 还是 \code{long double*}）在 IA-32 下均为 \textbf{4\,B}，在 x86-64 下均为 \textbf{8\,B}；最容易出错的是 \code{long double}（80 位扩展精度，实际占 10\,B），为了边界对齐，在 IA-32+Linux 下分配 \textbf{12\,B}，在 x86-64+Linux 下分配 \textbf{16\,B}！填写结果如下：
+
+\begin{center}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}l|ccc|ccc@{}}
+\toprule
+\rowcolor{tbGreenTint}
+ & \multicolumn{3}{c|}{\textbf{IA-32+Linux}} & \multicolumn{3}{c}{\textbf{x86-64+Linux}} \\
+\rowcolor{tbGreenTint}
+ \multirow{-2}{*}{\textbf{数组}} & 元素/B & 数组/B & 元素 $i$ 的地址 & 元素/B & 数组/B & 元素 $i$ 的地址 \\
+\midrule
+\code{int A[10]} & 4 & 40 & \code{\&A[0] + 4*i} & 4 & 40 & \code{\&A[0] + 4*i} \\
+\code{long B[100]} & 4 & 400 & \code{\&B[0] + 4*i} & 8 & 800 & \code{\&B[0] + 8*i} \\
+\code{short *C[5]} & 4 & 20 & \code{\&C[0] + 4*i} & 8 & 40 & \code{\&C[0] + 8*i} \\
+\code{short **D[6]} & 4 & 24 & \code{\&D[0] + 4*i} & 8 & 48 & \code{\&D[0] + 8*i} \\
+\code{long double E[10]} & \textbf{12} & \textbf{120} & \code{\&E[0] + 12*i} & \textbf{16} & \textbf{160} & \code{\&E[0] + 16*i} \\
+\code{long double *F[10]} & 4 & 40 & \code{\&F[0] + 4*i} & 8 & 80 & \code{\&F[0] + 8*i} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\begin{copytip}
+易错点对比：① \code{long}：IA-32 占 4\,B，x86-64+Linux 占 8\,B；② \code{long double}：IA-32+Linux 占 \textbf{12\,B}，x86-64+Linux 占 \textbf{16\,B}；③ \code{long double *F[10]} 是\textbf{指针数组}，元素是指针（4\,B / 8\,B），不是 12\,B / 16\,B！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.15
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.15 \hfill \tbref{P.176}}
+每个 \code{short} 元素占 2 字节，指针在 x86-64 下占 8 字节（存于 \reg{\%rax}），元素值占 2 字节（存于 \reg{\%ax}）。特别留意两点：① \code{\&S[i] - S} 是同类型指针相减，结果是\textbf{相差的元素个数} $i$（而非字节差 $2i$），类型为 \code{ptrdiff\_t}（x86-64+Linux 下即 64 位有符号整型 \code{long}）；② \code{S[4*i + 4]} 的字节偏移为 $2(4i+4) = 8i + 8$，比例因子 8 恰好在合法集合 $\{1,2,4,8\}$ 内，一条指令即可搞定！完整填表如下：
+
+\begin{center}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\rowcolor{tbGreenTint}
+\textbf{表达式} & \textbf{类型} & \textbf{值} & \textbf{汇编代码} \\
+\midrule
+\code{S} & \code{short *} & \code{AS} & \code{movq \%rdx, \%rax} \\
+\code{S+i-3} & \code{short *} & \code{AS + 2*i - 6} & \code{leaq -6(\%rdx, \%rcx, 2), \%rax} \\
+\code{S[i]} & \code{short} & \code{M[AS + 2*i]} & \code{movw (\%rdx, \%rcx, 2), \%ax} \\
+\code{\&S[10]} & \code{short *} & \code{AS + 20} & \code{leaq 20(\%rdx), \%rax} \\
+\code{\&S[i+2]} & \code{short *} & \code{AS + 2*i + 4} & \code{leaq 4(\%rdx, \%rcx, 2), \%rax} \\
+\code{\&S[i]-S} & \code{long}（\code{ptrdiff\_t}） & \code{i} & \code{movq \%rcx, \%rax} \\
+\code{S[4*i+4]} & \code{short} & \code{M[AS + 8*i + 8]} & \code{movw 8(\%rdx, \%rcx, 8), \%ax} \\
+\code{*(S+i-2)} & \code{short} & \code{M[AS + 2*i - 4]} & \code{movw -4(\%rdx, \%rcx, 2), \%ax} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.16
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.16 \hfill \tbref{P.176--177}}
+逐行推导两个二维数组元素的地址表达式（\reg{\%ecx} 存 \code{i}，\reg{\%edx} 存 \code{j}）：
+\begin{itemize}
+  \item 第 3--5 行：\reg{\%eax} $= 8i - i + j = 7i + j$；第 8 行取 \code{M[a + 4*(7*i + j)]}，即 \code{a[i][j]}。对照二维数组 \code{int a[M][N]} 的行优先地址公式 $\code{a} + 4(N \cdot i + j)$，立得 \textbf{$N = 7$}。
+  \item 第 6--7 行：\reg{\%edx} $= (j + 4j) + i = 5j + i$；第 9 行加上 \code{M[b + 4*(5*j + i)]}，即 \code{b[j][i]}。对照二维数组 \code{int b[N][M]} 的行优先地址公式 $\code{b} + 4(M \cdot j + i)$，立得 \textbf{$M = 5$}。
+\end{itemize}
+因此，\textbf{$M = 5$}，\textbf{$N = 7$}。
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.17
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.17 \hwtag{第3次作业} \hfill \tbref{P.177}}
+\textbf{1. 确定 \code{L}、\code{M}、\code{N} 的值}：
+
+设参数 \code{i, j, k, dst} 分别位于 \code{8(\%ebp), 12(\%ebp), 16(\%ebp), 20(\%ebp)}：
+\begin{itemize}
+  \item 第 1--3 行：\reg{\%ecx} $= i$，\reg{\%edx} $= j + 8j = 9j$；
+  \item 第 4--6 行：\reg{\%eax} $= (i \ll 6) - i = 64i - i = 63i$；
+  \item 第 7--8 行：\reg{\%edx} $= 63i + 9j + k$；
+  \item 第 9 行访问的地址为 $\code{a} + 4 \cdot (63i + 9j + k)$。
+\end{itemize}
+对照三维数组 \code{int a[L][M][N]} 的行优先地址计算公式：
+\[
+  \&a[i][j][k] = \code{a} + 4 \cdot (M \cdot N \cdot i + N \cdot j + k)
+\]
+逐项比对系数，注意\textbf{$j$ 的系数是最后一维 $N$，而非 $M$}：
+\begin{itemize}
+  \item $N = \mathbf{9}$；
+  \item $M \cdot N = 63 \implies M = 63 / 9 = \mathbf{7}$；
+  \item 第 12 行返回 $\code{sizeof(a)} = 4 \cdot L \cdot M \cdot N = 4 \cdot L \cdot 63 = 252L = 4536 \implies L = 4536 / 252 = \mathbf{18}$。
+\end{itemize}
+验算：$4 \times 18 \times 7 \times 9 = 4536$，完全吻合！故 \textbf{$L = 18,\; M = 7,\; N = 9$}。
+
+\textbf{2. 对应的 x86-64 汇编代码}：
+
+参数 \code{i, j, k, dst} 依次传入 \reg{\%edi}、\reg{\%esi}、\reg{\%edx}、\reg{\%rcx}。由于 \code{i, j, k} 为 32 位带符号 \code{int}，用于 64 位地址变址前须用 \instr{movslq} 做符号扩展：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+movslq %esi, %rsi              # 将 int j 符号扩展为 64 位
+leaq   (%rsi, %rsi, 8), %rax   # %rax = 9*j
+movslq %edi, %rdi              # 将 int i 符号扩展为 64 位
+movq   %rdi, %r10              # %r10 = i
+salq   $6, %r10                # %r10 = 64*i
+subq   %rdi, %r10              # %r10 = 63*i
+addq   %rax, %r10              # %r10 = 63*i + 9*j
+movslq %edx, %rdx              # 将 int k 符号扩展为 64 位
+addq   %rdx, %r10              # %r10 = 63*i + 9*j + k
+movl   a(, %r10, 4), %eax      # %eax = a[i][j][k]
+movl   %eax, (%rcx)            # *dst = a[i][j][k]
+movl   $4536, %eax             # 返回 sizeof(a) = 4536
+\end{asmcode}
+
+\begin{copytip}
+三维数组 \code{T a[L][M][N]} 地址公式：$\&a[i][j][k] = a + \text{sizeof}(T)\cdot(\mathbf{MN}\cdot i + \mathbf{N}\cdot j + k)$。\textbf{下标越靠右，系数越简单：$k$ 系数为 1，$j$ 系数是 $N$，$i$ 系数是 $MN$！}
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.18
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.18 \hfill \tbref{P.177--178}}
+\begin{enumerate}[label=（\arabic*）]
+  \item 分析内循环每条指令：
+    \begin{itemize}
+      \item \reg{\%esi} 指向当前第 $i$ 行首地址 \code{\&a[i][0]}，\reg{\%ecx} 每次递增 1（\code{addl \$1, \%ecx}），用于按行扫描 \code{a[i][j]}（\code{(\%esi, \%ecx, 4)}）；
+      \item \reg{\%ebx} 指向列元素 \code{\&a[j][i]}，内循环每轮向下跨过一行（即增加 $M$ 个 \code{int}，共 $4M$ 字节），第 7 行 \code{addl \$76, \%ebx} 说明每行占 76 字节，故：
+        \[
+          M = \frac{76}{4} = \mathbf{19}
+        \]
+      \item 第 8--9 行 \code{cmpl \%edi, \%ecx; jl .L2} 判断 $\reg{\%ecx} < \reg{\%edi}$ 时继续内循环，对应 \code{j < M}。
+    \end{itemize}
+    综上：\textbf{$M = 19$}；常数 \code{M} 存放在 \textbf{\reg{\%edi}} 中，循环变量 \code{j} 存放在 \textbf{\reg{\%ecx}} 中。
+
+  \item 编译器在 \code{-O2} 下通过\textbf{强度削弱（Strength Reduction）}用行指针和步进列指针消除了内循环里的二维下标乘法，等价的优化 C 语言代码如下：
+\begin{ccode}
+void trans_matrix(int a[M][M]) {
+    int i, j;
+    for (i = 0; i < M; i++) {
+        int *rowp = &a[i][0];   /* 对应 %esi */
+        int *colp = &a[0][i];   /* 对应 %ebx */
+        for (j = 0; j < M; j++) {
+            int t1 = *colp;     /* %eax = a[j][i] */
+            int t2 = rowp[j];   /* %edx = a[i][j] */
+            rowp[j] = t1;
+            *colp = t2;
+            colp += M;          /* 每次加 19 个 int（76 字节）*/
+        }
+    }
+}
+\end{ccode}
+    {\footnotesize\color{icsMuted}（附注：严格来说原题 C 代码两层循环均为 \code{0..M-1} 会把每个非对角元素交换两次从而还原原矩阵；真正原地转置应写 \code{for (j = 0; j < i; j++)}，此时 \reg{\%edi} 对应外层变量 \code{i}。本题严格按教材设问与原代码作答。）}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.19
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.19 \hfill \tbref{P.178}}
+\begin{enumerate}[label=（\arabic*）]
+  \item 结构体 \code{node} 在两种平台上的空间与偏移如下（因图 4.32 给的是 IA-32 汇编，主要回答 IA-32；第（3）问改写 x86-64 必须同步换算 64 位偏移！）：
+    \begin{itemize}
+      \item \textbf{IA-32 平台}（指针占 4\,B，\code{int} 占 4\,B，无填充）：总大小 \textbf{16 字节}；各成员偏移依次为：\code{p}：\textbf{0}，\code{s.x}：\textbf{4}，\code{s.y}：\textbf{8}，\code{next}：\textbf{12}。
+      \item \textbf{x86-64 平台}（指针占 8\,B 且按 8\,B 对齐，\code{int} 占 4\,B）：总大小 \textbf{24 字节}（8\,B 对齐）；各成员偏移依次为：\code{p}：\textbf{0}（占 0--7），\code{s.x}：\textbf{8}（占 8--11），\code{s.y}：\textbf{12}（占 12--15），\code{next}：\textbf{16}（占 16--23）。
+    \end{itemize}
+
+  \item 对照 IA-32 汇编（\reg{\%eax} 存 \code{np}）：
+    \begin{itemize}
+      \item \code{movl 8(\%eax), \%edx; movl \%edx, 4(\%eax)} $\Rightarrow$ \code{np->s.x = np->s.y;}
+      \item \code{leal 4(\%eax), \%edx; movl \%edx, (\%eax)} $\Rightarrow$ \code{np->p = \&(np->s.x);}
+      \item \code{movl \%eax, 12(\%eax)} $\Rightarrow$ \code{np->next = np;}
+    \end{itemize}
+    故缺失的表达式依次为：\textbf{\code{np->s.y}}、\textbf{\code{\&(np->s.x)}}（或 \code{\&np->s.x}）、\textbf{\code{np}}。
+
+  \item \textbf{对应的 x86-64 汇编代码}（参数 \code{np} 在 \reg{\%rdi} 中；\textbf{切记指针变为 8 字节，偏移由 4/8/12 变为 8/12/16，且存取指针必须改用 \instr{movq}/\instr{leaq}！}）：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+movl  12(%rdi), %eax     # %eax <- np->s.y (int, 偏移 12)
+movl  %eax, 8(%rdi)      # np->s.x <- np->s.y (int, 偏移 8)
+leaq  8(%rdi), %rax      # %rax <- &(np->s.x) (64 位地址)
+movq  %rax, (%rdi)       # np->p <- &(np->s.x) (8 字节指针, 偏移 0)
+movq  %rdi, 16(%rdi)     # np->next <- np (8 字节指针, 偏移 16)
+\end{asmcode}
+\end{enumerate}
+
+\begin{copytip}
+IA-32 改写 x86-64 遇到\textbf{含指针的结构体}时，绝对不能只把 \reg{\%eax} 机械换成 \reg{\%rdi}！必须先重新计算 64 位下每个成员的偏移量（指针从 4\,B 变 8\,B），再区分 \instr{movl}（读写 \code{int}）和 \instr{movq}/\instr{leaq}（读写指针）！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.20
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.20 \hwtag{第3次作业} \hfill \tbref{P.178--179}}
+在 IA-32 下先算清联合体两个结构体分支内各成员的字节偏移（均从偏移 0 起）：
+\begin{itemize}
+  \item 分支 \code{s1}（总 8\,B）：\code{x}（\code{int}）偏移 \textbf{0}，\code{y}（\code{short}）偏移 \textbf{4}，\code{z}（\code{short}）偏移 \textbf{6}；
+  \item 分支 \code{s2}（总 12\,B）：\code{a[2]}（2 个 \code{short}，占 4\,B）偏移 \textbf{0}，\code{b}（\code{int}）偏移 \textbf{4}，\code{p}（\code{char *}，4\,B）偏移 \textbf{8}。
+\end{itemize}
+严格按照每个表达式的 \code{TYPE} 宽度选用正确的操作后缀（\code{char} $\to$ \code{b}/\%al，\code{short} $\to$ \code{w}/\%ax，\code{int} 或任意指针 $\to$ \code{l}/\%eax）：
+
+\begin{center}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\rowcolor{tbGreenTint}
+\textbf{表达式 EXPR} & \textbf{TYPE 类型} & \textbf{IA-32 汇编指令序列} \\
+\midrule
+\code{uptr->s1.x} & \code{int} & \makecell[l]{\code{movl (\%eax), \%eax}\\\code{movl \%eax, (\%edx)}} \\
+\midrule
+\code{uptr->s1.y} & \code{short} & \makecell[l]{\code{movw 4(\%eax), \%ax}\\\code{movw \%ax, (\%edx)}} \\
+\midrule
+\code{\&uptr->s1.z} & \code{short *} & \makecell[l]{\code{leal 6(\%eax), \%eax}\\\code{movl \%eax, (\%edx)}} \\
+\midrule
+\code{uptr->s2.a} & \code{short *} & \code{movl \%eax, (\%edx)} \\
+\midrule
+\code{uptr->s2.a[uptr->s2.b]} & \code{short} & \makecell[l]{\code{movl 4(\%eax), \%ecx}\\\code{movw (\%eax, \%ecx, 2), \%ax}\\\code{movw \%ax, (\%edx)}} \\
+\midrule
+\code{*uptr->s2.p} & \code{char} & \makecell[l]{\code{movl 8(\%eax), \%eax}\\\code{movb (\%eax), \%al}\\\code{movb \%al, (\%edx)}} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.21
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.21 \hwtag{第3次作业} \hfill \tbref{P.179}}
+牢记两大平台核心差异：\textbf{IA-32+Linux} 中指针占 4\,B（4\,B 对齐），\code{double} 占 8\,B 但仅按 \textbf{4\,B 对齐}；\textbf{x86-64+Linux} 中指针占 8\,B（8\,B 对齐），\code{double} 占 8\,B 且按 \textbf{8\,B 对齐}！结果汇总如下表：
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l|Xcc|Xcc@{}}
+\toprule
+\rowcolor{tbGreenTint}
+ & \multicolumn{3}{c|}{\textbf{IA-32+Linux}} & \multicolumn{3}{c}{\textbf{x86-64+Linux}} \\
+\rowcolor{tbGreenTint}
+ \multirow{-2}{*}{\textbf{结构体}} & 各成员偏移量 & 总大小 & 对齐 & 各成员偏移量 & 总大小 & 对齐 \\
+\midrule
+（1）\code{S1} & \code{s}:0, \code{c}:2, \code{i}:4, \code{d}:8 & 12\,B & 4\,B & \code{s}:0, \code{c}:2, \code{i}:4, \code{d}:8 & 12\,B & 4\,B \\
+（2）\code{S2} & \code{i}:0, \code{s}:4, \code{c}:6, \code{d}:7 & 8\,B & 4\,B & \code{i}:0, \code{s}:4, \code{c}:6, \code{d}:7 & 8\,B & 4\,B \\
+（3）\code{S3} & \code{c}:0, \code{s}:2, \code{i}:4, \code{d}:8 & 12\,B & 4\,B & \code{c}:0, \code{s}:2, \code{i}:4, \code{d}:8 & 12\,B & 4\,B \\
+（4）\code{S4} & \code{s}:0, \code{c}:6 & 8\,B & 2\,B & \code{s}:0, \code{c}:6 & 8\,B & 2\,B \\
+（5）\code{S5} & \code{c}:0, \code{s}:4, \code{i}:8, \code{d}:12, \code{e}:16 & \textbf{24\,B} & \textbf{4\,B} & \code{c}:0, \code{s}:8, \code{i}:16, \code{d}:20, \code{e}:24 & \textbf{32\,B} & \textbf{8\,B} \\
+（6）\code{S6} & \code{c}:0, \code{s}:36, \code{d}:40 & \textbf{44\,B} & \textbf{4\,B} & \code{c}:0, \code{s}:40, \code{d}:48 & \textbf{56\,B} & \textbf{8\,B} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{重点逐项拆解（（5）与（6）为高频压轴题）}：
+\begin{itemize}
+  \item \code{S1}--\code{S4} 不含指针与 \code{double}，故两平台完全相同。注意 \code{S1} 与 \code{S3} 在末尾 \code{char d}（偏移 8）后都必须补 3\,B 尾部填充到 12\,B，以满足 4\,B 整体对齐；\code{S4} 中 \code{short s[3]} 占 0--5、\code{c} 在 6、补 1\,B 到 8\,B（2\,B 对齐）。
+  \item \code{S5}：在 IA-32+Linux 下，\code{c[3]}（0--2）后补 1\,B 使 \code{short *s} 落在 4（4--7），\code{i} 在 8（8--11），\code{d} 在 12 后补 3\,B 使 \code{double e} 落在 16（16--23），总 24\,B、4\,B 对齐；在 x86-64+Linux 下，\code{short *s} 须 8\,B 对齐故 \code{c[3]} 后补 5\,B 使 \code{s} 落在 8（8--15），\code{i} 在 16（16--19），\code{d} 在 20 后补 3\,B 使 \code{double e} 落在 24（24--31），总 32\,B、8\,B 对齐！
+  \item \code{S6}：\code{struct S1 c[3]} 占 $3 \times 12 = 36$\,B（偏移 0--35）。在 IA-32+Linux 下，\code{struct S2 *s}（4\,B 指针）直接紧接在 36（36--39），\code{d} 在 40 后补 3\,B 至 44\,B（4\,B 对齐）；在 x86-64+Linux 下，\code{struct S2 *s} 是 8\,B 指针须按 8\,B 对齐，36 不是 8 的倍数，故须补 4\,B 到 \textbf{40}（40--47），\code{d} 在 \textbf{48} 后补 7\,B 到 \textbf{56\,B}（8\,B 对齐）！
+\end{itemize}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.22
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.22 \hfill \tbref{P.179}}
+Windows 平台默认遵循\textbf{按自身自然大小对齐}策略（\code{double} 与 \code{long long} 均按 8\,B 对齐）。按教材主要语境先给出 \textbf{32 位 Windows（Win32，ILP32：指针与 \code{long} 均为 4\,B）} 的解答，再补充 \textbf{64 位 Windows（Win64，LLP64：\code{long} 仍为 4\,B，指针为 8\,B）} 作为完整对照：
+
+\textbf{1. Win32 平台（32 位 Windows，教材默认基准）}：
+各成员大小与对齐：\code{c}(1/1), \code{d}(8/8), \code{i}(4/4), \code{s}(2/2), \code{p}(4/4), \code{l}(4/4), \code{g}(8/8), \code{v}(4/4)，整体对齐要求为 8\,B。
+\begin{itemize}
+  \item \textbf{原声明偏移量}：\code{c}: \textbf{0}（补 7\,B），\code{d}: \textbf{8}（8--15），\code{i}: \textbf{16}（16--19），\code{s}: \textbf{20}（20--21，补 2\,B），\code{p}: \textbf{24}（24--27），\code{l}: \textbf{28}（28--31），\code{g}: \textbf{32}（32--39），\code{v}: \textbf{40}（40--43，尾部补 4\,B 至 8 的倍数）。
+  \item \textbf{原结构体总大小}：\textbf{48 字节}（实际成员总和仅 $1+8+4+2+4+4+8+4 = 35$\,B，浪费 13\,B）。
+  \item \textbf{最小空间重排方案}：将成员按对齐大小从大到小排列（先放全部 8\,B 成员，再放全部 4\,B 成员，最后放 2\,B 和 1\,B 成员）：
+\begin{ccode}[numbers=none, xleftmargin=12pt]
+struct {
+    double d;  long long g;                       /* 0, 8 */
+    int i;     char *p;     long l;   void *v;    /* 16, 20, 24, 28 */
+    short s;   char c;                            /* 32, 34 -> 35B，尾补 5B */
+} test;
+\end{ccode}
+    重排后总大小压缩至 $\lceil 35/8 \rceil \times 8 = \mathbf{40}$ \textbf{字节}（已达理论下限，节省 8 字节）！
+\end{itemize}
+
+\textbf{2. 补充：Win64 平台（64 位 Windows，LLP64 模型：\code{p}、\code{v} 为 8\,B，\code{l} 仍为 4\,B）}：
+\begin{itemize}
+  \item 原声明偏移量：\code{c}: 0, \code{d}: 8, \code{i}: 16, \code{s}: 20, \code{p}: 24（24--31）, \code{l}: 32（32--35，补 4\,B）, \code{g}: 40（40--47）, \code{v}: 48（48--55），总大小 \textbf{56 字节}；
+  \item 按降序重排（\code{d, g, p, v, i, l, s, c}，偏移 0, 8, 16, 24, 32, 36, 40, 42，有效数据 43\,B），尾部补 5\,B 后总大小压缩至 \textbf{48 字节}（节省 8 字节）。
+\end{itemize}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.23
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.23 \hfill \tbref{P.179--180}}
+\textbf{前置地址精确推导}：
+\begin{itemize}
+  \item 执行 \code{call getline} 前：$\code{R[esp]} = \hex{0xbffc07f0}$（16 字节对齐！）；
+  \item 执行 \code{call getline}：压入返回地址 \hex{0x080485c8} 于 \hex{0xbffc07ec}，$\code{R[esp]} = \hex{0xbffc07ec}$；
+  \item 第 2--3 行（\code{push \%ebp; mov \%esp, \%ebp}）：压入旧 \reg{\%ebp} = \hex{0xbffc0800} 于 \hex{0xbffc07e8}，此后 $\code{R[ebp]} = \hex{0xbffc07e8}$；
+  \item 第 4 行（\code{sub \$0x28, \%esp}）：$\code{R[esp]} = \hex{0xbffc07e8} - \hex{0x28} = \hex{0xbffc07c0}$（恰好再次 16 字节对齐！）；
+  \item 第 5--7 行：保存被调用者保存寄存器——\reg{\%ebx}（\hex{0x5}）存于 \code{-0xc(\%ebp)} = \hex{0xbffc07dc}，\reg{\%esi}（\hex{0x10}）存于 \code{-0x8(\%ebp)} = \hex{0xbffc07e0}，\reg{\%edi}（\hex{0x8}）存于 \code{-0x4(\%ebp)} = \hex{0xbffc07e4}；
+  \item 第 8--9 行：缓冲区 \code{buf[0..7]} 起始地址为 \code{-0x14(\%ebp)} = \hex{0xbffc07d4}（占用 \hex{0xbffc07d4} $\sim$ \hex{0xbffc07db} 共 8 字节），并将 \hex{0xbffc07d4} 写入 \code{(\%esp)} = \hex{0xbffc07c0} 作为 \code{gets} 的入口参数；
+  \item 第 10 行（\code{call gets}）：\code{gets} 读入 \code{"0123456789ABCDEF0123456789\textbackslash n"} 时丢弃换行符 \code{'\textbackslash n'} 并在末尾补 \code{'\textbackslash 0'}，从 \hex{0xbffc07d4} 起连续向高地址写入 \textbf{27 个字节}（ASCII 码：\code{'0'..'9'} 为 \hex{0x30..0x39}，\code{'A'..'F'} 为 \hex{0x41..0x46}，\code{'\textbackslash 0'} 为 \hex{0x00}），小端序每 4 字节拼成的 32 位字如下：
+    \begin{itemize}
+      \item \hex{0xbffc07d4}（\code{buf[0..3]}）：\code{"0123"} $\to$ \hex{30 31 32 33} $\to$ \hex{0x33323130}；
+      \item \hex{0xbffc07d8}（\code{buf[4..7]}）：\code{"4567"} $\to$ \hex{34 35 36 37} $\to$ \hex{0x37363534}；
+      \item \hex{0xbffc07dc}（原 \reg{\%ebx}）：\code{"89AB"} $\to$ \hex{38 39 41 42} $\to$ \hex{0x42413938}；
+      \item \hex{0xbffc07e0}（原 \reg{\%esi}）：\code{"CDEF"} $\to$ \hex{43 44 45 46} $\to$ \hex{0x46454443}；
+      \item \hex{0xbffc07e4}（原 \reg{\%edi}）：\code{"0123"} $\to$ \hex{30 31 32 33} $\to$ \hex{0x33323130}；
+      \item \hex{0xbffc07e8}（原 \reg{\%ebp}）：\code{"4567"} $\to$ \hex{34 35 36 37} $\to$ \hex{0x37363534}；
+      \item \hex{0xbffc07ec}（原返回地址 \hex{0x080485c8}，原字节 \hex{c8 85 04 08}）：低 3 字节被 \code{"89\textbackslash 0"}（\hex{38 39 00}）覆写，最高字节 \hex{08} 保留 $\to$ \hex{38 39 00 08} $\to$ \textbf{\hex{0x08003938}}！
+    \end{itemize}
+\end{itemize}
+
+\begin{enumerate}[label=（\arabic*）]
+  \item 与（2）\textbf{执行第 7 行指令后（左）与 \code{gets()} 返回到第 11 行前（右）的栈帧对比图}如下：
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[node distance=0pt]
+  \tikzset{s23/.style={memcell, minimum width=4.4cm, minimum height=0.56cm, font=\ttfamily\scriptsize}}
+
+  % ===== 左图：第 7 行后 =====
+  \node[font=\sffamily\bfseries\footnotesize, color=icsNavy] at (0, 0.55) {（1）执行第 7 行指令后};
+  \node[s23, fill=icsNavyLight] (l0) at (0, 0) {0x080485c8（返回地址）};
+  \node[s23, fill=icsTealLight, below=of l0] (l1) {0xbffc0800（旧 \%ebp）};
+  \node[s23, fill=icsAmberLight, below=of l1] (l2) {0x00000008（旧 \%edi）};
+  \node[s23, fill=icsAmberLight, below=of l2] (l3) {0x00000010（旧 \%esi）};
+  \node[s23, fill=icsAmberLight, below=of l3] (l4) {0x00000005（旧 \%ebx）};
+  \node[s23, fill=white, below=of l4] (l5) {buf[4..7]（未初始化）};
+  \node[s23, fill=white, below=of l5] (l6) {buf[0..3]（未初始化）};
+  \node[s23, fill=icsSlate!10, below=of l6, minimum height=0.82cm, font=\sffamily\scriptsize] (l7) {未使用/对齐区（16\,B）\\[-1pt]\ttfamily 0xbffc07d0 $\sim$ 0xbffc07c4};
+  \node[s23, fill=icsSlate!10, below=of l7] (l8) {未赋值（待放 gets 参数）};
+
+  \node[left=4pt of l0, font=\ttfamily\scriptsize] {0xbffc07ec};
+  \node[left=4pt of l1, font=\ttfamily\scriptsize\bfseries, color=icsTeal] {0xbffc07e8};
+  \node[left=4pt of l2, font=\ttfamily\scriptsize] {0xbffc07e4};
+  \node[left=4pt of l3, font=\ttfamily\scriptsize] {0xbffc07e0};
+  \node[left=4pt of l4, font=\ttfamily\scriptsize] {0xbffc07dc};
+  \node[left=4pt of l5, font=\ttfamily\scriptsize] {0xbffc07d8};
+  \node[left=4pt of l6, font=\ttfamily\scriptsize] {0xbffc07d4};
+  \node[left=4pt of l8, font=\ttfamily\scriptsize\bfseries, color=icsNavy] {0xbffc07c0};
+
+  \draw[icstealarrow] (2.75, -0.56) -- (l1.east);
+  \node[right, font=\ttfamily\scriptsize\bfseries, color=icsTeal] at (2.75, -0.56) {\%ebp};
+  \draw[icsarrow] (2.75, -4.74) -- (l8.east);
+  \node[right, font=\ttfamily\scriptsize\bfseries, color=icsNavy] at (2.75, -4.74) {\%esp};
+
+  % ===== 右图：第 10 行 gets() 返回后 =====
+  \begin{scope}[xshift=8.5cm]
+    \node[font=\sffamily\bfseries\footnotesize, color=icsCrimson] at (0, 0.55) {（2）调用 \code{gets()} 返回后（溢出覆写！）};
+    \node[s23, fill=icsCrimsonLight, draw=icsCrimson, thick] (r0) at (0, 0) {\textbf{0x08003938}（原返址遭改!）};
+    \node[s23, fill=icsCrimsonLight!75, below=of r0] (r1) {0x37363534（"4567"覆旧ebp）};
+    \node[s23, fill=icsCrimsonLight!60, below=of r1] (r2) {0x33323130（"0123"覆旧edi）};
+    \node[s23, fill=icsCrimsonLight!60, below=of r2] (r3) {0x46454443（"CDEF"覆旧esi）};
+    \node[s23, fill=icsCrimsonLight!60, below=of r3] (r4) {0x42413938（"89AB"覆旧ebx）};
+    \node[s23, fill=icsAmberLight, below=of r4] (r5) {0x37363534（buf[4..7]="4567"）};
+    \node[s23, fill=icsAmberLight, below=of r5] (r6) {0x33323130（buf[0..3]="0123"）};
+    \node[s23, fill=icsSlate!10, below=of r6, minimum height=0.82cm, font=\sffamily\scriptsize] (r7) {未使用/对齐区（16\,B）\\[-1pt]\ttfamily 0xbffc07d0 $\sim$ 0xbffc07c4};
+    \node[s23, fill=icsBlueLight, below=of r7] (r8) {0xbffc07d4（gets 参数 buf）};
+
+    \node[left=4pt of r0, font=\ttfamily\scriptsize, color=icsCrimson] {0xbffc07ec};
+    \node[left=4pt of r1, font=\ttfamily\scriptsize\bfseries, color=icsTeal] {0xbffc07e8};
+    \node[left=4pt of r2, font=\ttfamily\scriptsize] {0xbffc07e4};
+    \node[left=4pt of r3, font=\ttfamily\scriptsize] {0xbffc07e0};
+    \node[left=4pt of r4, font=\ttfamily\scriptsize] {0xbffc07dc};
+    \node[left=4pt of r5, font=\ttfamily\scriptsize] {0xbffc07d8};
+    \node[left=4pt of r6, font=\ttfamily\scriptsize] {0xbffc07d4};
+    \node[left=4pt of r8, font=\ttfamily\scriptsize\bfseries, color=icsNavy] {0xbffc07c0};
+
+    \draw[icstealarrow] (2.75, -0.56) -- (r1.east);
+    \node[right, font=\ttfamily\scriptsize\bfseries, color=icsTeal] at (2.75, -0.56) {\%ebp};
+    \draw[icsarrow] (2.75, -4.74) -- (r8.east);
+    \node[right, font=\ttfamily\scriptsize\bfseries, color=icsNavy] at (2.75, -4.74) {\%esp};
+  \end{scope}
+\end{tikzpicture}
+\end{adjustbox}%
+}
+\end{center}
+  （注：若关注刚跳出 \code{gets} 时 \hex{0xbffc07bc} 处，其上残留 \code{call gets} 压入的返回地址 \hex{0x08048426}，但 \code{gets} 的 \instr{ret} 已将其弹出，此时 \reg{\%esp} $= \hex{0xbffc07c0}$。）
+
+  \item[(3)] 假如不发生段错误，正确的返回地址是 \textbf{\hex{0x080485c8}}；实际执行 \code{getline()} 的 \instr{ret} 时从 \hex{0xbffc07ec} 弹出的被破坏返回地址是 \textbf{\hex{0x08003938}}（该地址不在合法可执行代码段内，因此引发段错误）。
+  \item[(4)] 执行完 \code{gets()} 后，栈上保存的被调用者保存寄存器备份全部被覆盖；因此当 \code{getline()} 在结束阶段从栈中恢复现场并返回调用者 $P$ 时，寄存器 \textbf{\reg{\%ebx}（变为 \hex{0x42413938}）、\reg{\%esi}（变为 \hex{0x46454443}）、\reg{\%edi}（变为 \hex{0x33323130}）和 \reg{\%ebp}（变为 \hex{0x37363534}）} 的值都已被破坏（此外 \instr{ret} 也会将 \reg{\%eip} 破坏为 \hex{0x08003938}；调用者保存寄存器 \reg{\%eax}/\reg{\%ecx}/\reg{\%edx} 原本也允许被 \code{gets()} 改写）。
+  \item[(5)] 除缓冲区溢出外，\code{getline()} 还有两个典型 C 编程错误：
+    \begin{itemize}
+      \item \textbf{\code{malloc} 少分配 1 个字节}：\code{strlen(buf)} 计算的是不含字符串结尾符 \code{'\textbackslash 0'} 的字符个数，随后的 \code{strcpy(result, buf)} 会多写入 1 个 \code{'\textbackslash 0'} 字节导致堆区越界写！应改为 \code{malloc(strlen(buf) + 1)}；
+      \item \textbf{未检查 \code{malloc()} 返回值是否为 \code{NULL}}：若动态分配失败返回 \code{NULL}，直接调用 \code{strcpy(result, buf)} 会解引用空指针触发段错误（同理未检查 \code{gets()} 遇到 EOF 返回 \code{NULL} 的情况）。
+    \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+溢出算返址四步法：① 找 \code{buf} 起始负偏移（本题 \code{-0x14(\%ebp)}）；② 算到返回地址 \code{+4(\%ebp)} 的字节距（$20 + 4 = 24$\,B）；③ 把输入串按每 4 字节切片转 ASCII（\code{'0'=0x30}, \code{'A'=0x41}），别忘末尾 \code{'\textbackslash 0'=0x00}！④ 按\textbf{小端序}拼成 32 位十六进制值！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.24
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.24 \hwtag{第3次作业} \hfill \tbref{P.180}}
+在 x86-64+Linux 中，前 3 个参数依次传入 \reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}。逐行推导：
+\begin{enumerate}
+  \item \textbf{参数顺序}：第 2--3 行计算 \code{M[rdx] = M[rdx] + R[edi]}，对应 \code{*b += c}，故\textbf{第 1 参数是 \code{c}（\reg{\%rdi}），第 3 参数是 \code{b}（\reg{\%rdx}）}；第 5 行将结果加到 \code{M[rsi]}，对应 \code{*a += *b}，故\textbf{第 2 参数是 \code{a}（\reg{\%rsi}）}。顺序必为 \code{(c, a, b)}。
+  \item \textbf{参数 \code{b} 的类型}：第 2--3 行以 32 位读写 \code{(\%rdx)}，且第 4 行 \code{movslq \%edi, \%rdi} 对 \code{*b} 执行 32 位到 64 位的\textbf{符号扩展}，因此 \code{*b} 必为 32 位带符号整型，即 \textbf{\code{int *b}}。
+  \item \textbf{参数 \code{a} 的类型}：第 5 行 \code{addq \%rdi, (\%rsi)} 对 \code{*a} 做 64 位加法，因此 \code{a} 指向 64 位整数类型（\textbf{\code{long *a}}，或 \code{unsigned long *a}）。
+  \item \textbf{参数 \code{c} 的类型}：第 2 行直接取 \reg{\%rdi} 的低 32 位 \reg{\%edi} 做 32 位加法 \instr{addl}。32 位和 64 位整数传入时低 32 位均有效，且 \instr{addl} 对有符号与无符号整数位级完全相同，因此 \code{c} 可以是 \code{int}、\code{unsigned int}、\code{long} 或 \code{unsigned long}（不可能是 \code{char}/\code{short}，否则使用前须做字节/半字扩展）。
+\end{enumerate}
+
+函数 \code{abc()} 可能的 4 种合理原型为（取 \code{long *a}）：
+\begin{ccode}[numbers=none, xleftmargin=12pt]
+void abc(int c, long *a, int *b);
+void abc(unsigned int c, long *a, int *b);
+void abc(long c, long *a, int *b);
+void abc(unsigned long c, long *a, int *b);
+\end{ccode}
+
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.25
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.25 \hfill \tbref{P.180--181}}
+\begin{enumerate}[label=（\arabic*）]
+  \item 每条汇编指令的注释如下：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+movl  8(%ebp), %edx          # R[edx] <- M[R[ebp]+8]，将参数 x 送 EDX
+movl  12(%ebp), %ecx         # R[ecx] <- M[R[ebp]+12]，将参数 k 送 ECX
+movl  $255, %esi             # R[esi] <- 255 (0xff)，初始化 val = 255
+movl  $-0x80000000, %edi     # R[edi] <- 0x80000000 (-2^31)，初始化 i
+.L3:
+movl  %edi, %eax             # R[eax] <- i
+andl  %edx, %eax             # R[eax] <- x & i
+xorl  %eax, %esi             # R[esi] <- val ^ (x & i)，更新 val
+movl  %ecx, %ebx             # R[ebx] <- k（取移位位数）
+shrl  %bl, %edi              # R[edi] <- (unsigned)i >> (k & 0x1f)，逻辑右移
+testl %edi, %edi             # 测试 i & i，若 i == 0 则置 ZF = 1
+jne   .L3                    # 若 i != 0 (ZF == 0)，继续循环
+movl  %esi, %eax             # R[eax] <- val，设置函数返回值
+\end{asmcode}
+    {\footnotesize\color{icsMuted}（温馨提示：原教材 P.180 第 9--10 行印作 \code{movl \%ecx, \%ebx; shrl \%bl, \%edi}，属于教材改编时的微小笔误——严格按 x86 指令集规范，变长移位计数寄存器只能是 \reg{\%cl} 而不能是 \reg{\%bl}；我们在第（6）问的 x86-64 代码中采用完全合法的 \code{shrl \%cl, \%edx}。）}
+
+  \item \textbf{寄存器分配}：参数 \code{x} 存放在 \reg{\%edx}，参数 \code{k} 存放在 \reg{\%ecx}（循环内复制到 \reg{\%ebx}）；局部变量 \code{val} 存放在 \reg{\%esi}，局部变量 \code{i} 存放在 \reg{\%edi}。
+
+  \item \textbf{初始值}：\code{val} 的初始值为 \textbf{255}（即 \hex{0xff}）；\code{i} 的初始值为 \textbf{\hex{-0x80000000}}（32 位补码位模式 \hex{0x80000000}，即 $-2^{31} = -2147483648$）。
+
+  \item \textbf{终止条件与修改方式}：循环继续条件为 \code{i != 0}，即\textbf{终止条件为 \code{i == 0}}；每轮循环将 \code{i} 作为无符号 32 位整数\textbf{逻辑右移 \code{k} 位}（机器级实际取 \code{k} 的低 5 位 \code{k \& 0x1f}），即 \code{i = (unsigned)i >> k}（若按带符号算术右移则高位补 1 将陷入死循环！）。
+
+  \item \textbf{补全后的 C 语言代码}：
+\begin{ccode}
+int lproc(int x, int k) {
+    int val = 255;
+    int i;
+    for (i = 0x80000000; i != 0; i = (unsigned)i >> k) {
+        val ^= x & i;
+    }
+    return val;
+}
+\end{ccode}
+    （注：第 4 行初值写成 \code{-0x80000000} 或 \code{1 << 31} 与 \code{0x80000000} 的 32 位位模式相同。）
+
+  \item \textbf{对应的 x86-64 汇编代码}（参数 \code{x} 在 \reg{\%edi}，\code{k} 在 \reg{\%esi}；把 \code{k} 移入 \reg{\%ecx} 以合法使用 \reg{\%cl} 做变长移位，\code{val} 直接放在 \reg{\%eax}，\code{i} 放在 \reg{\%edx}，全用调用者保存寄存器）：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+movl  %esi, %ecx             # 将 k 存入 %ecx，供 shrl 使用 %cl
+movl  $255, %eax             # val = 255 存入 %eax
+movl  $-0x80000000, %edx     # i = 0x80000000 存入 %edx
+.L3:
+movl  %edx, %r8d             # %r8d = i
+andl  %edi, %r8d             # %r8d = x & i
+xorl  %r8d, %eax             # val ^= (x & i)
+shrl  %cl, %edx              # i = (unsigned)i >> k
+testl %edx, %edx             # 测试 i 是否为 0
+jne   .L3                    # 若 i != 0，继续循环
+\end{asmcode}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.26
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.26 \hwtag{第3次作业} \hfill \tbref{P.181}}
+\textbf{无跳步逐行逆向推导}：
+\begin{enumerate}
+  \item \textbf{锁定入口参数}：第 5 行 \reg{\%eax} $= i$，第 6 行 \reg{\%ecx} $= \code{sptr}$。
+  \item \textbf{推出 \code{sizeof(line\_struct)} 与 \code{LEN}}：
+    \begin{itemize}
+      \item 第 7 行 \code{imul \$0x1c, \%eax, \%ebx} 计算 $\reg{\%ebx} = 28 \cdot i$（$\hex{0x1c} = 28$），对应数组 \code{x[i]} 的字节偏移，因此 \textbf{$\code{sizeof(line\_struct)} = 28$ 字节}！
+      \item 第 11--12 行计算 \code{val = M[sptr + 0xc8] + M[sptr + 0]}，对应 \code{sptr->r\_data + sptr->l\_data}。因此 \code{l\_data} 占偏移 0--3（4\,B），\code{r\_data} 在偏移 $\hex{0xc8} = 200$，中间整个数组 \code{x[LEN]} 所占总字节数为 $200 - 4 = 196$\,B！由此立得：
+        \[
+          \code{LEN} = \frac{196}{28} = \mathbf{7}
+        \]
+    \end{itemize}
+  \item \textbf{推出 \code{line\_struct} 内部成员布局（最关键的代数还原！）}：
+    \begin{itemize}
+      \item 记 \code{xptr = \&sptr->x[i] = sptr + 4 + 28*i}。
+      \item 第 8--9 行：\reg{\%edx} $= 8i - i = 7i$；
+      \item 第 10 行：\code{add 0x4(\%ecx, \%ebx, 1), \%edx} 读取的是 $\code{M[sptr + 28*i + 4]} = \code{M[xptr + 0]}$，并将其加到 $7i$ 上，说明 \textbf{\code{idx} 位于 \code{line\_struct} 偏移 0 处}（占 4 字节，\code{int} 类型），此时 $\reg{\%edx} = 7i + \code{xptr->idx}$；
+      \item 第 13 行写入 \code{val} 的目标地址为：
+        \begin{align*}
+          \code{sptr} + 8 + 4 \cdot (7i + \code{xptr->idx})
+          &= (\code{sptr} + 4 + 28i) + 4 + 4 \cdot \code{xptr->idx} \\
+          &= \code{xptr} + 4 + 4 \cdot \code{xptr->idx}
+        \end{align*}
+        这严格证明了数组 \code{a} 起始于 \code{line\_struct} 的\textbf{偏移 4} 处，且每个元素占 \textbf{4 字节}（与 \code{unsigned val} 一致，类型为 \code{unsigned} 或 \code{int}）！剩余空间 $28 - 4 = 24$ 字节可容纳 $24 / 4 = \mathbf{6}$ 个元素！
+    \end{itemize}
+\end{enumerate}
+
+综上，常量 \textbf{\code{LEN = 7}}，结构体 \code{line\_struct} 的完整声明如下：
+\begin{ccode}[numbers=none, xleftmargin=12pt]
+typedef struct {
+    int      idx;
+    unsigned a[6];
+} line_struct;
+\end{ccode}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.27
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.27 \hfill \tbref{P.182}}
+\begin{enumerate}[label=（\arabic*）]
+  \item 各成员偏移量（按 IA-32 给主答，并同步算出 x86-64 供第（4）问使用）：
+    \begin{itemize}
+      \item \textbf{IA-32 平台}（指针与 \code{int} 均为 4\,B）：\code{n1.ptr}: \textbf{0}，\code{n1.data1}: \textbf{4}，\code{n2.data2}: \textbf{0}，\code{n2.next}: \textbf{4}。
+      \item \textbf{x86-64 平台}（指针占 8\,B 按 8\,B 对齐，\code{int} 占 4\,B）：\code{n1.ptr}: \textbf{0}，\code{n1.data1}: \textbf{8}；\code{n2.data2}: \textbf{0}（其后插 4\,B 填充），\code{n2.next}: \textbf{8}。
+    \end{itemize}
+
+  \item \code{union node} 的总大小：\textbf{IA-32 下占 8 字节}（4\,B 对齐）；\textbf{x86-64 下占 16 字节}（8\,B 对齐，其中 \code{n1} 尾部补 4\,B 至 16\,B，\code{n2} 中间补 4\,B 至 16\,B）。
+
+  \item 逐行追踪 IA-32 汇编（\reg{\%edx} $= \code{uptr}$）：
+    \begin{itemize}
+      \item 第 2 行：\code{movl 4(\%edx), \%ecx}，因后续第 3、6 行对 \reg{\%ecx} 解引用，故偏移 4 取出的必是指针 \code{uptr->n2.next}；
+      \item 第 3 行：\code{movl (\%ecx), \%eax}，因第 4 行再对 \reg{\%eax} 解引用，故偏移 0 取出的必是指针 \code{uptr->n2.next->n1.ptr}；
+      \item 第 4 行：\reg{\%eax} $= \code{*(uptr->n2.next->n1.ptr)}$；
+      \item 第 5 行：\code{subl (\%edx), \%eax}，对 \code{uptr} 偏移 0 做整型减法，故减去的是 \code{uptr->n2.data2}；
+      \item 第 6 行：\code{movl \%eax, 4(\%ecx)}，将结果写入下一个结点的偏移 4 整型字段 \code{uptr->n2.next->\allowbreak n1.data1}。
+    \end{itemize}
+    故缺失的完整语句为：
+\begin{ccode}[numbers=none, xleftmargin=12pt]
+uptr->n2.next->n1.data1 = *(uptr->n2.next->n1.ptr) - uptr->n2.data2;
+\end{ccode}
+
+  \item \textbf{对应的 x86-64 汇编代码}（参数 \code{uptr} 在 \reg{\%rdi}；切记 x86-64 下 \code{next} 与 \code{data1} 偏移均变为 \textbf{8}，指针加载必须用 \instr{movq}！）：
+\begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
+movq  8(%rdi), %rcx      # %rcx = uptr->n2.next (64 位指针, 偏移 8)
+movq  (%rcx), %rax       # %rax = uptr->n2.next->n1.ptr (64 位指针, 偏移 0)
+movl  (%rax), %eax       # %eax = *(uptr->n2.next->n1.ptr) (32 位 int)
+subl  (%rdi), %eax       # %eax -= uptr->n2.data2 (32 位 int, 偏移 0)
+movl  %eax, 8(%rcx)      # uptr->n2.next->n1.data1 = %eax (32 位 int, 偏移 8)
+\end{asmcode}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.28
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.28 \hfill \tbref{P.182--183}}
+\begin{enumerate}[label=（\arabic*）]
+  \item 在 x86-64+Linux 下，第 1 个指针参数 \code{tptr} 通过 64 位寄存器 \textbf{\reg{\%rdi}}（RDI）传递。
+  \item \code{struct TREE} 在 x86-64 下各成员均为 8 字节：\code{left} 偏移 0，\code{right} 偏移 8，\code{val} 偏移 16。第 2 行 \code{movl \$0, \%eax} 将 64 位 \reg{\%rax} 零扩展清零（\code{val = 0}）；第 3--4 行若 \code{tptr == NULL} 直接返回 0；循环 \code{.L3} 不断执行 \code{val = tptr->val}（偏移 16）与 \code{tptr = tptr->left}（偏移 0）直至 \code{tptr == NULL}。完整 C 代码如下：
+\begin{ccode}
+long trace(tree_ptr tptr) {
+    long val = 0;
+    while (tptr != NULL) {
+        val = tptr->val;
+        tptr = tptr->left;
+    }
+    return val;
+}
+\end{ccode}
+  \item \textbf{函数 \code{trace()} 的功能}：从给定二叉树根结点 \code{tptr} 出发，沿着左孩子指针（\code{left}）一路向下遍历到\textbf{最左端结点}，并返回该结点的 \code{val} 字段值；如果传入的是空树（\code{tptr == NULL}），则返回 \code{0}。（特别地，若该二叉树为二叉搜索树，该函数即返回树中的最小值。）
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 4.29
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 4.29 \hfill \tbref{P.183}}
+{\footnotesize\color{icsMuted}（语法提示：原题第 6 行 \code{(double(a))} 属于 C++ 函数式强转写法，若以纯 C 模式编译需写作 \code{(double)a}。）}
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{第 5 行与第 6 行 \code{printf()} 的本质差别}：
+    \begin{itemize}
+      \item \textbf{第 5 行 \code{printf("\%f\textbackslash n", *p)}}：指针强转 \code{(double*)\&a} \textbf{不做任何数值转换}，仅将 \code{\&a} 起连续 \textbf{8 个字节}的原始 0/1 位串按 IEEE 754 双精度浮点数格式硬行解释！由于 \code{int a = 10} 仅占 4 字节（小端 \hex{0a 00 00 00}，构成 \code{double} 的低 32 位尾数），解引用 \code{*p} 会\textbf{越界读取}相邻高地址 4 字节（\code{\&a + 4} $\sim$ \code{\&a + 7}）作为 \code{double} 的高 32 位（符号位、11 位阶码与高 20 位尾数），属于 C 语言未定义行为，输出值完全取决于栈中相邻 4 字节里的内容！
+      \item \textbf{第 6 行 \code{printf("\%f\textbackslash n", (double)a)}}：执行标准的\textbf{数值类型转换}，将整数 10 转换为精确的双精度浮点数 \code{10.0}（IEEE 754 位模式 \hex{0x40240000\_00000000}），在所有平台上均稳定输出 \textbf{\code{10.000000}}。
+    \end{itemize}
+
+  \item \textbf{Linux 与 Windows 的执行结果是否完全相同？}
+    \textbf{不完全相同}。第 6 行在两平台均输出 \code{10.000000}；但第 5 行因越界读取了 \code{\&a + 4} 处的栈内容，而 Linux（GCC）与 Windows（MSVC/MinGW）在栈帧布局、局部变量的分配顺序、是否填充调试字节（如 \hex{0xCC}）及保护机制上迥然不同，故第 5 行打印结果通常不同。
+
+  \item \textbf{Linux 下多次运行同一可执行文件，结果是否相同？}
+    第 6 行始终相同（\code{10.000000}）；第 5 行\textbf{不一定相同（往往每次都不同）}。若 \code{\&a + 4} 紧邻的 4 字节恰好存放的是指针变量 \code{p}（指向栈地址）、保存的旧 \reg{\%ebp}/\reg{\%rbp} 或随机生成的栈金丝雀值，由于 Linux 默认开启\textbf{地址空间随机化（ASLR）}和\textbf{栈保护机制}，每次运行该 4 字节内容都会改变，导致第 5 行输出随运行变化（甚至出现极大数、极小数、\code{-0.000000} 或 \code{nan}）；仅当 \code{\&a + 4} 恰为固定的零填充或常量时才可能偶然不变。
+
+  \item \textbf{Windows 下 VS 与 Dev-C++ 的结果是否完全相同？}
+    \textbf{不完全相同}（第 6 行相同，第 5 行不同）。VS（MSVC 编译器）与 Dev-C++（底层 MinGW GCC 编译器）对非静态局部变量在栈上的排布顺序、对齐填充和未初始化栈区填充策略均不相同，因此 \code{\&a + 4} 处存放的数据不同，导致 \code{*p} 输出不同。
+
+  \item \textbf{VS 下 Debug 与 Release 版本是否完全相同？}
+    \textbf{不完全相同}（第 6 行相同，第 5 行不同）。具体分析如下：
+    \begin{itemize}
+      \item \textbf{Debug 版本}：关闭优化，MSVC 会在栈帧未初始化区域及变量间隔中填充调试哨兵字节 \hex{0xCC}（\code{int 3} 断点指令码）。当 \code{\&a + 4} 落入填充区时，\code{*p} 读出的 64 位位串为 \hex{0xCCCCCCCC\_0000000A}，对应 IEEE 754 双精度值约 $\mathbf{-9.255959 \times 10^{61}}$（若高 4 字节紧邻的是指针或旧 \reg{\%ebp} 则取决于其具体值）；
+      \item \textbf{Release 版本}：开启编译器优化且不再填充 \hex{0xCC}，若 \code{\&a + 4} 处为全 \hex{0x00000000}，则 64 位位串为非规格化极小数 \hex{0x00000000\_0000000A} $= 10 \times 2^{-1074} \approx 4.940656 \times 10^{-323}$，用 \code{\%f} 格式化输出为 \textbf{\code{0.000000}}；高优化级别下编译器甚至可能直接优化掉 \code{p} 或产生其他确定值。
+    \end{itemize}
+
+  \item \textbf{反汇编机器级代码解释}：
+    \begin{itemize}
+      \item 第 5 行对应机器级指令直接以 \code{\&a} 为起始地址加载 8 字节浮点数据（如 IA-32 的 \code{fldl -k(\%ebp); fstpl 4(\%esp)} 或 x86-64 的 \code{movsd -k(\%rbp), \%xmm0}），CPU 不做任何类型检查，忠实把 \code{a} 的 4 字节与紧邻其高地址的 4 字节拼成 64 位浮点数交给 \code{printf}；
+      \item 第 6 行对应机器级指令执行整数转双精度指令（如 IA-32 的 \code{fildl -k(\%ebp)} 或 x86-64 的 \code{cvtsi2sd \%eax, \%xmm0}，开启优化时甚至直接从 \code{.rodata} 加载常量 \code{10.0} 即 \hex{0x4024000000000000}），故恒稳定输出 \code{10.000000}。
+    \end{itemize}
+
+  \item \textbf{反汇编过程中观察到的防缓冲区溢出攻击措施}：
+    \begin{itemize}
+      \item \textbf{栈破坏检测（Stack Canary / Security Cookie）}：Linux GCC（\code{-fstack-protector}）在函数入口从 \code{\%gs:0x14}（IA-32）或 \code{\%fs:0x28}（x86-64）取随机金丝雀值压栈，返回前异或校验，失败则调用 \code{\_\_stack\_chk\_fail}；Windows MSVC（\code{/GS}）在入口保存 \code{\_\_security\_cookie}，返回前调用 \code{@\_\_security\_check\_cookie@4} 校验；
+      \item \textbf{地址空间随机化（ASLR）}：多次运行观察到 \code{\&a} 等栈变量地址不断随机变化（Windows 对应链接选项 \code{/DYNAMICBASE}）；
+      \item \textbf{不可执行栈（NX / DEP）}：操作系统与硬件页表禁止在栈区执行代码；此外 VS Debug 版本还会使用 \hex{0xCC} 保护间隔与运行时栈检查（\code{/RTCs}，如 \code{\_RTC\_CheckEsp}）来尽早捕获栈越界错误。
+    \end{itemize}
+\end{enumerate}
+\end{answeritem}

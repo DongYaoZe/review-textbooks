@@ -1,0 +1,568 @@
+% ============================================================================
+% 第 5 章 课后习题全录与批判性精解（教材 P.228--232，共 11 大题）
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% 习题 5.1
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.1 \hfill \tbref{P.228}}
+\begin{enumerate}[leftmargin=2.2em, itemsep=2pt]
+  \item \textbf{链接}：将多个代码和数据模块（可重定位目标文件、静态库或共享库）收集并组合成一个可加载到内存并执行的可执行目标文件的过程；核心包含符号解析与重定位两步。
+  \item \textbf{可重定位目标文件}：由单个源程序经预处理、编译、汇编生成的二进制目标文件（Linux 下后缀为 \code{.o}），其代码和数据从偏移 \hex{0} 开始编址，包含符号表和重定位信息，需与其他模块链接后方可执行。
+  \item \textbf{可执行目标文件}：经链接器合并、符号解析和重定位后生成的二进制文件，所有符号均有确定的虚拟地址，包含程序头表，可直接由加载器映射到内存并执行。
+  \item \textbf{符号解析}：链接器将每个目标模块中出现的符号引用与某个目标模块中唯一确定的符号定义建立关联（绑定）的过程。
+  \item \textbf{重定位}：合并所有关联目标模块的同类节、为每个定义符号分配运行时虚拟地址，并根据重定位信息将代码节和数据节中所有符号引用处的临时占位符修改为正确地址或相对偏移的过程。
+  \item \textbf{ELF 目标文件格式}：类 UNIX / Linux 系统的标准二进制目标文件格式（Executable and Linkable Format），统一用于可重定位文件、可执行文件与共享目标文件，具备“链接视图（按节组织）”与“执行视图（按段组织）”两种视角。
+  \item \textbf{ELF 头}：位于 ELF 文件起始处（32 位占 52 字节）的头部结构，记录 ELF 魔数、字长、字节序、文件类型、机器架构、入口地址 \code{e\_entry} 以及程序头表与节头表的偏移和大小等元信息。
+  \item \textbf{节头表}：描述 ELF 文件中每个节（section）的名称、类型、在文件中的偏移、长度、访问属性与对齐方式的结构体数组（链接视图核心表）。
+  \item \textbf{程序头表（段头表）}：仅存在于可执行文件和共享库中的结构体数组，描述可执行文件中各可装入段或特殊节如何映射到进程虚拟地址空间（含文件偏移、虚拟地址、文件大小、内存大小、权限和对齐方式）。
+  \item \textbf{只读代码段}：可执行文件中的第一可装入段（权限 \code{r-x}），由 ELF 头、程序头表、\code{.init}、\code{.fini}、\code{.text} 和 \code{.rodata} 等只读/可执行节合并而成，IA-32 下从虚拟地址 \hex{0x08048000} 开始映射。
+  \item \textbf{可读写数据段}：可执行文件中的第二可装入段（权限 \code{rw-}），由 \code{.data} 节与 \code{.bss} 节合并而成，映射到只读代码段后 4\,KB 对齐的高地址处。
+  \item \textbf{全局符号}：在当前模块 $m$ 中定义且可被其他模块引用的符号，包括非 \code{static} 的函数名和非 \code{static} 的全局变量名。
+  \item \textbf{外部符号}：由其他模块定义、在当前模块 $m$ 中被引用的全局符号（在 $m$ 的符号表中处于 \code{UND} 未定义伪节）。
+  \item \textbf{本地符号}：在当前模块 $m$ 中定义且仅在本模块内可见和引用的带 \code{static} 属性的函数名、静态全局变量名和静态局部变量名（外部模块不可见）。
+  \item \textbf{COMMON 符号}：可重定位目标文件符号表中位于 \code{COMMON} 伪节（\code{Ndx=COM}）的未初始化非 \code{static} 全局变量符号；链接前未分配具体节位置，其 \code{st\_value} 表示对齐要求、\code{st\_size} 表示最小长度。
+  \item \textbf{弱符号}：在 C 代码中通过 GCC 扩展属性 \code{\_\_attribute\_\_((weak))} 显式声明、符号表绑定属性为 \code{WEAK} 的全局符号，其解析优先级低于强符号和 COMMON 符号。
+  \item \textbf{强符号}：已确定存储位置和定义的全局符号，包括函数名、\code{.data} 节中具非零初值的全局变量名以及 \code{.bss} 节中显式初始化为 0 的全局变量名；强符号只能定义一次。
+  \item \textbf{多重定义符号}：在参与链接的多个目标模块中同时出现了两次及以上定义的同名全局符号，需按链接器的强/COMMON/弱五条解析规则裁决或报错。
+  \item \textbf{静态库}：用归档工具（如 \code{ar}）将多个相关可重定位目标文件打包形成的存档文件（Linux 下后缀为 \code{.a}，如 \code{libc.a}）；静态链接时链接器仅按需从中抽取定义了未解析符号的成员模块合并到可执行文件中。
+  \item \textbf{符号的定义}：指在某模块中为函数或变量分配了实际存储空间（代码区或静态数据区）的声明或实现，其符号值对应所占存储区的首地址。
+  \item \textbf{符号的引用}：指令或数据中使用了某个函数名或变量名（调用函数、读写变量、取地址等），需要链接器将其与对应的符号定义绑定并重定位。
+  \item \textbf{未解析符号}：在符号解析扫描过程中已被当前模块引用、但尚未在已定义符号集合 $D$ 中找到对应定义的符号（保存在集合 $U$ 中）。
+  \item \textbf{重定位信息}：汇编器写入 \code{.rel.text} 和 \code{.rel.data} 节中的重定位条目数组，记录每一处待修正引用在所在节中的偏移（\code{r\_offset}）、绑定符号索引（\code{r\_sym}）和重定位类型（\code{r\_type}）。
+  \item \textbf{运行时堆}：位于进程虚拟地址空间中可读写数据段之上、4\,KB 对齐处开始的一块动态内存区，由 \code{malloc}/\code{free} 等库函数动态管理，通过移动 \code{brk} 指针向高地址方向增长。
+  \item \textbf{用户栈}：位于进程用户虚拟地址空间顶部（IA-32 下从 \hex{0xC0000000} 附近）向低地址方向动态增长的内存区，用于保存函数调用栈帧（返回地址、实参、保存的寄存器及非静态局部变量），栈顶由 \reg{\%esp} 指示。
+  \item \textbf{动态链接}：不在静态构建可执行文件时拷贝库代码，而是将程序与共享库的链接推迟到程序\textbf{加载时}（由 \code{ld-linux.so} 自动完成）或\textbf{运行时}（由 \code{dlopen}/\code{dlsym} 等接口完成）进行的链接方式。
+  \item \textbf{共享库（目标）文件}：一种特殊的可重定位目标文件（Linux 下后缀 \code{.so}，Windows 下 \code{.dll}），采用位置无关代码编译，在磁盘和物理内存中均只保留一份代码副本供多个进程共享。
+  \item \textbf{位置无关代码（PIC）}：无需修改代码段任何字节即可加载到虚拟地址空间任意位置正确执行的机器代码（GCC 使用 \code{-fPIC} 生成），是共享库被多进程共享的基础。
+  \item \textbf{全局偏移量表（GOT）}：位于模块可读写数据段起始处的一张指针数组表，专门存放模块外全局变量或外部函数的真实运行时地址；代码段通过固定相对偏移访问 GOT 实现位置无关引用。
+  \item \textbf{延迟绑定}：动态链接中将对共享库外部函数的地址解析推迟到该外部函数\textbf{第一次被实际调用}时才进行的优化技术，由 PLT 与 GOT 协同完成，大幅缩短程序启动时间。
+  \item \textbf{过程链接表（PLT）}：位于代码段中的跳转代码表（每项 16 字节），\code{PLT[0]} 用于调用动态链接器解析符号，其余各项对应各个外部函数，配合 GOT 实现“首次调用绕道解析并回写 GOT，后续调用直接跳转”。
+  \item \textbf{库打桩}：一种截获程序对共享库函数（目标函数）的调用、转而执行程序员自定义替代函数（封装函数）的技术，分为编译时、链接时和运行时三种打桩方式。
+  \item \textbf{目标函数}：在库打桩中被截获和替换调用的原共享库函数（如 \code{malloc}、\code{abs}、\code{gets}）。
+  \item \textbf{封装函数}：在库打桩中由程序员编写、与目标函数原型完全一致的自定义替代函数，可在内部记录参数/返回值或再调用原目标函数。
+  \item \textbf{加载器}：常驻内存的操作系统程序（由 \code{execve} 系统调用唤起），根据可执行文件的程序头表将只读代码段与可读写数据段映射到进程虚拟地址空间（建立页表项，配合按需调页），并将 PC 置为入口地址 \code{\_start} 以启动执行。
+  \item \textbf{指令周期}：CPU 从存储器取出一条机器指令并执行完毕所需的全部时间。
+  \item \textbf{数据通路}：CPU 的执行部件，负责数据的保存、传送与算术逻辑运算，包含通用寄存器组、ALU、标志寄存器、PC、MAR、MDR 及内部总线等。
+  \item \textbf{控制器}：CPU 的控制部件，由指令寄存器（IR）、指令译码器和控制信号形成部件组成，负责对指令译码并按时序发出控制数据通路和存储器工作的各类控制信号。
+  \item \textbf{异常处理机制}：当 CPU 内部在执行指令过程中检测到意外或特殊事件（如除零、溢出、缺页、非法指令、系统调用等）时，中止当前指令流并自动切换至操作系统异常处理程序，处理完毕后返回断点或终止进程的软硬件协同机制。
+  \item \textbf{中断处理机制}：当 CPU 外部设备（如时钟、键盘、磁盘控制器）发出中断请求信号时，CPU 在当前指令执行结束后响应请求、保存现场并转去执行中断服务程序，完成后恢复原程序继续执行的机制。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 5.2
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.2 \hfill \tbref{P.228}}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{多模块转换与组合过程}：对每个 C 源程序文件（\code{.c}）分别依次执行\textbf{预处理}（\code{cpp}，展开宏与头文件生成 \code{.i}）$\to$ \textbf{编译}（\code{cc1}，生成汇编文本 \code{.s}）$\to$ \textbf{汇编}（\code{as}，生成二进制可重定位目标文件 \code{.o}）；最后由\textbf{链接器}（\code{ld}）将所有 \code{.o} 文件、系统启动模块及所需的库文件（\code{.a} 或 \code{.so}）执行符号解析与重定位，合并生成单个可执行目标文件。
+  \item \textbf{引入链接的两大好处}：
+  \begin{itemize}
+    \item \textbf{模块化}：大型程序可拆分为多个独立源文件并行开发，并可构建公共函数库供不同程序复用；
+    \item \textbf{效率高}：时间上支持分开编译，修改某模块只需重新编译该模块再链接，无需重编整个工程；空间上源文件无需复制库源码，最终可执行文件和内存中仅包含实际调用的函数代码（共享库甚至在多进程间仅存一份副本）。
+  \end{itemize}
+  \item \textbf{可重定位文件（\code{.o}）与可执行文件的主要差别}（4 点）：
+  \begin{itemize}
+    \item \code{e\_entry} 字段：可执行文件的 ELF 头中 \code{e\_entry} 给出程序执行第一条指令的虚拟入口地址，而 \code{.o} 文件中为 \hex{0}；
+    \item 程序头表：可执行文件多了\textbf{程序头表（段头表）}用于描述可装入段的虚存映射，而 \code{.o} 文件没有；
+    \item 初始化/终止节：可执行文件多了 \code{.init}（和 \code{.fini}）节，用于进入 \code{main} 前的初始化与退出清理；
+    \item 重定位节与地址：可执行文件\textbf{少了 \code{.rel.text} 和 \code{.rel.data}} 重定位节，且其所有代码和数据的地址已是最终虚拟地址（不再像 \code{.o} 文件那样从 \hex{0} 开始），可直接加载运行。
+  \end{itemize}
+  \item \textbf{静态链接器的两方面核心工作}：\textbf{符号解析}（将每个符号引用与唯一确定的符号定义建立关联）与\textbf{重定位}（合并各模块的同类节、为每个定义符号分配运行时虚拟地址，并依据重定位信息修改代码节和数据节中所有符号引用处的地址）。
+  \item \textbf{可重定位文件中四节的内容}：
+  \begin{itemize}
+    \item \code{.text}：当前单个源模块编译汇编后的机器代码（偏移从 0 开始，外部引用处为临时占位符）；
+    \item \code{.rodata}：本模块的只读数据（如 \code{printf} 格式串、\code{switch} 跳转表、\code{const} 常量）；
+    \item \code{.data}：本模块中已初始化且初值非 0 的全局变量和 \code{static} 静态变量；
+    \item \code{.bss}：本模块中未初始化或初值为 0 的 \code{static} 静态变量，以及显式初始化为 0 的全局变量（仅占位，不占磁盘空间；未初始化的非 \code{static} 全局变量此时暂挂在 \code{COMMON} 伪节中）。
+  \end{itemize}
+  \item \textbf{可执行文件中四节的内容}：它们是将集合 $E$ 中所有关联可重定位文件（含用户模块、启动代码与静态库模块）的对应同类节合并而成的大节：
+  \begin{itemize}
+    \item \code{.text}：合并后的全部可执行机器代码，所有指令均有最终虚拟地址，符号引用均已重定位完毕；
+    \item \code{.rodata}：合并后的全部只读数据；
+    \item \code{.data}：合并后的全部已初始化非 0 全局/静态变量，其中的地址引用（如全局指针初值）也已完成重定位；
+    \item \code{.bss}：合并后的全部未初始化（含原 \code{COMMON} 符号归并而来）或初值为 0 的全局/静态变量，依然不占磁盘空间，仅在程序头表的 \code{p\_memsz - p\_filesz} 中预留大小、运行时清零。
+  \end{itemize}
+  \item \textbf{可执行文件中的两种可装入段及组成}：
+  \begin{itemize}
+    \item \textbf{只读代码段（Read-only code segment，权限 \code{r-x}）}：由 ELF 头、程序头表、\code{.init} 节、\code{.fini} 节、\code{.text} 节和 \code{.rodata} 节组合而成；
+    \item \textbf{可读写数据段（Read/write data segment，权限 \code{rw-}）}：由 \code{.data} 节和 \code{.bss} 节组合而成。
+  \end{itemize}
+  \item \textbf{映射依据的表}：加载器根据可执行文件中的\textbf{程序头表（Program Header Table，又称段头表）}（特别是其中 \code{p\_type = PT\_LOAD} 的表项）对可装入段进行映射。
+  \item \textbf{映射到统一虚拟存储空间的好处}（2 点 \tbrefbare{P.195}）：
+  \begin{itemize}
+    \item \textbf{简化链接器设计与实现}：每个可执行文件都按 ABI 规范映射到统一的虚拟地址空间（如 IA-32 始终从 \hex{0x08048000} 起），链接器重定位时无需关心代码和数据将来在物理主存或磁盘中的实际位置；
+    \item \textbf{简化加载器设计与加载过程}：可装入段在虚拟地址空间中是连续且按 4\,KB 页对齐的区域，加载器只需建立页表项完成映射，无需启动时一次性将全部文件读入主存（可配合缺页异常按需调页）。
+  \end{itemize}
+  \item \textbf{静态链接与动态链接的主要差别}：
+  \begin{itemize}
+    \item \textbf{链接时机}：静态链接在构建可执行文件时一次性完成；动态链接推迟到程序加载时（\code{ld-linux.so}）或运行时（\code{dlopen}/\code{dlsym}）完成；
+    \item \textbf{文件大小与内存占用}：静态链接把库模块直接拷贝进每个可执行文件，磁盘和内存均有大量重复副本；动态链接的共享库在磁盘和物理内存中仅存唯一一份代码副本，极大节省空间；
+    \item \textbf{库升级与独立性}：静态链接生成的可执行文件自给自足、不依赖外部环境但库升级必须重新链接；动态链接依赖运行环境中的共享库，但库修复/升级后程序无需重新链接即可自动生效。
+  \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+核心要点：链接好处 = \textbf{模块化 + 时间/空间效率}；\code{.o} vs 可执行 = \textbf{入口 \code{e\_entry} + 程序头表 + \code{.init/.fini} $-$ \code{.rel.*}}；虚存映射好处 = \textbf{简化链接器编址 + 简化加载器分页映射}。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 5.3
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.3 \hwtag{第4次作业} \hfill \tbref{P.228--229}}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}ccccX@{}}
+\toprule
+\rowcolor{tbGreenTint}
+\sffamily\bfseries 符号 & \sffamily\bfseries 在 \code{test.o} 符号表中？ & \sffamily\bfseries 定义模块 & \sffamily\bfseries 符号类型 & \sffamily\bfseries 所在节（含辨析说明） \\
+\midrule
+\code{a}   & 在   & \code{main.o} & 外部（\code{extern}） & \code{main.o} 的 \code{.data}（在 \code{test.o} 中为 \code{UND}） \\
+\code{val} & 在   & \code{test.o} & 全局（\code{global}） & \textbf{\code{.bss}}（注：早期部分编译器置于 \code{.data}） \\
+\code{sum} & 在   & \code{test.o} & 全局（\code{global}） & \code{.text} \\
+\code{i}   & 不在 & ---           & ---                   & --- \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{逐项解析}：
+\begin{itemize}
+  \item \code{a}：在 \code{test.c} 中通过 \code{extern int a[];} 声明并在 \code{sum()} 中引用，因此在 \code{test.o} 的 \code{.symtab} 中是\textbf{外部符号}（\code{Ndx=UND}），其定义在 \code{main.o} 中（已初始化且非 0，位于 \code{main.o} 的 \code{.data} 节）。
+  \item \code{val}：在 \code{test.c} 中定义为 \code{int val=0;}，是非 \code{static} 全局变量（全局强符号）。由于显式初始化为 \code{0}，依据本教材 P.190、P.196、P.199 规定及现代 GCC 默认规则（\code{-fzero-initialized-in-bss}），它放在 \code{test.o} 的 \textbf{\code{.bss} 节}中（且是强符号，不进 \code{COMMON}）。
+  \item \code{sum}：在 \code{test.c} 中定义的非 \code{static} 全局函数，属于全局强符号，位于 \code{test.o} 的 \code{.text} 节。
+  \item \code{i}：函数 \code{sum()} 内部不带 \code{static} 的普通局部变量（\code{auto} 变量），运行时分配在栈/寄存器中，不出现在 \code{.symtab} 中。
+\end{itemize}
+
+\begin{copytip}
+符号表填表 四步判定法：（1）栈上普通局部变量（无 \code{static}）$\to$ \textbf{不在}；（2）\code{extern} 引用 $\to$ 在 / 外部 / 定义模块的节（本文件 \code{UND}）；（3）\code{static} $\to$ 在 / 本地；（4）非 \code{static} 全局/函数 $\to$ 在 / 全局，初值非 0 进 \code{.data}、初值 0 或未初始化进 \code{.bss}。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 5.4
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.4 \hwtag{第4次作业} \hfill \tbref{P.229}}
+先补出教材图 5.9a \tbref{P.197} 中 \code{main.c} 的完整源码以方便对照：\code{void swap(void); int buf[2] = \{1, 2\}; int main() \{ swap(); return 0; \}}。
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}ccccX@{}}
+\toprule
+\rowcolor{tbGreenTint}
+\sffamily\bfseries 符号 & \sffamily\bfseries 在 \code{swap.o} 符号表中？ & \sffamily\bfseries 定义模块 & \sffamily\bfseries 符号类型 & \sffamily\bfseries 所在节 \\
+\midrule
+\code{buf}   & 在   & \code{main.o} & 外部（\code{extern}） & \code{main.o} 的 \code{.data}（在 \code{swap.o} 中为 \code{UND}） \\
+\code{bufp0} & 在   & \code{swap.o} & 全局（\code{global}） & \code{.data} \\
+\code{bufp1} & 在   & \code{swap.o} & 本地（\code{local}）  & \code{.bss} \\
+\code{incr}  & 在   & \code{swap.o} & 本地（\code{local}）  & \code{.text} \\
+\code{count} & 在   & \code{swap.o} & 本地（\code{local}）  & \code{.bss} \\
+\code{swap}  & 在   & \code{swap.o} & 全局（\code{global}） & \code{.text} \\
+\code{temp}  & 不在 & ---           & ---                   & --- \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{逐项解析}：
+\begin{itemize}
+  \item \code{buf}：在 \code{main.c} 中定义并初始化为 \code{\{1, 2\}}（位于 \code{main.o} 的 \code{.data}），在 \code{swap.c} 中经 \code{extern} 声明并被 \code{\&buf[0]} 引用，故为外部符号（在 \code{swap.o} 中 \code{Ndx=UND}）。
+  \item \code{bufp0}：非 \code{static} 全局指针，初始化为非零地址 \code{\&buf[0]}，属全局强符号，位于 \code{swap.o} 的 \code{.data} 节。
+  \item \code{bufp1}：带 \code{static} 的未初始化全局指针，属本地符号（\code{LOCAL}），直接分配在 \code{swap.o} 的 \code{.bss} 节（本地变量绝不进入 \code{COMMON} 伪节）。
+  \item \code{incr}：带 \code{static} 的静态函数，属本地符号，位于 \code{.text} 节。
+  \item \code{count}：函数 \code{incr()} 内带 \code{static} 的静态局部变量，生存期为整个程序运行期，故放入符号表作为本地符号（编译器通常修饰为如 \code{count.xxxx}），因初值为 \code{0}，位于 \code{swap.o} 的 \code{.bss} 节！
+  \item \code{swap}：非 \code{static} 全局函数，属全局强符号，位于 \code{.text} 节。
+  \item \code{temp}：函数 \code{swap()} 内的非静态局部变量（\code{auto}），分配在运行时栈中，不进入符号表。
+\end{itemize}
+
+\begin{copytip}
+重点区分 \code{count}（\code{static int count=0;} $\to$ \textbf{在表、local、\code{.bss}}）与 \code{temp}（普通局部变量 $\to$ \textbf{不在表}）！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 5.5
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.5 \hwtag{第4次作业} \hfill \tbref{P.229--230}}
+（以下按教材采用的 IA-32 + Linux 小端方式及传统 \code{-fcommon} 规则推导。）
+
+\textbf{（1）强符号与 COMMON 符号判别}：
+\begin{itemize}
+  \item \code{main.c} 中：\textbf{强符号}有 \code{x}（\code{unsigned x=257}，已初始化）、\code{z}（\code{short z=2}，已初始化）、\code{main}（函数）；\textbf{COMMON 符号}有 \code{y}（未初始化全局变量 \code{short y}）。（注：\code{proc1} 与 \code{printf} 在 \code{main.c} 中属于外部引用符号 \code{UND}，不讨论强弱。）
+  \item \code{proc1.c} 中：\textbf{强符号}有 \code{proc1}（函数）；\textbf{COMMON 符号}有 \code{x}（未初始化全局变量 \code{double x}）。
+\end{itemize}
+
+\textbf{（2）内存分布、调用前后字节变化与打印结果}：
+
+\textbf{情形一（原题：\code{short y, z=2;}）}：
+\begin{enumerate}
+  \item \textbf{符号解析与内存布局}：同名符号 \code{x} 在 \code{main.o} 中为强符号（4 字节），在 \code{proc1.o} 中为 COMMON 符号（8 字节）。由规则 2（强符号优先），\code{x} 以 \code{main.o} 中的 4 字节强符号为准，分配在 \code{.data} 节（地址 \code{\&x}）；紧随其后是另一个 \code{.data} 节强符号 \code{z}（2 字节，地址 $\code{\&z} = \code{\&x} + 4$）。而 \code{y} 是 COMMON 符号，链接后分配在 \code{.data} 之后的 \code{.bss} 节中（按 4 字节对齐），故 \code{z} 后面紧跟 2 字节空闲填充（地址 $\code{\&x} + 6$ 与 $\code{\&x} + 7$）。
+  \item \textbf{调用 \code{proc1()} 前的机器数}（小端序）：
+  \begin{itemize}
+    \item \code{x = 257 = \hex{0x00000101}} $\implies$ 4 字节小端序列为 \hex{01 01 00 00}；
+    \item \code{z = 2 = \hex{0x0002}} $\implies$ 2 字节小端序列为 \hex{02 00}；后 2 字节空闲（记为 \code{---}）。
+  \end{itemize}
+  \item \textbf{调用 \code{proc1()} 后的覆写}：\code{proc1()} 按 8 字节 \code{double} 向地址 \code{\&x} 写入 $-1.5$。先算 IEEE 754 双精度编码：
+  \begin{align*}
+    -1.5 = (-1)^1 \times 1.1_2 \times 2^0 \implies\ & \text{符号 } S = 1,\quad \text{阶码 } E = 0 + 1023 = 1023 = \bin{011\,1111\,1111}_2, \\
+    & \text{尾数 } M = \bin{100\cdots 0}_2
+  \end{align*}
+  拼接 64 位二进制 $\bin{1\,011\,1111\,1111\,1000\,0\cdots 0}_2 = \hex{0xBFF8\,0000\,0000\,0000}$。按小端序写入从 \code{\&x} 开始的 8 字节：\hex{00 00 00 00 00 00 F8 BF}！
+  \begin{center}
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[cell/.style={draw=icsNavy, semithick, minimum width=0.95cm, minimum height=0.58cm, font=\ttfamily\footnotesize}]
+    % Left: Before
+    \node[font=\sffamily\footnotesize\bfseries, color=icsNavy] at (2.4, 2.0) {调用 \code{proc1()} 之前};
+    \foreach \i/\x in {0/0.95, 1/1.9, 2/2.85, 3/3.8} {
+      \node[font=\ttfamily\scriptsize, color=icsSlate] at (\x, 1.55) {+\i};
+    }
+    \node[font=\ttfamily\footnotesize\bfseries, color=icsNavy, anchor=east] at (0.38, 1.0) {\&z};
+    \node[cell, fill=icsTealLight] at (0.95, 1.0) {02};
+    \node[cell, fill=icsTealLight] at (1.90, 1.0) {00};
+    \node[cell, fill=icsCodeBg]    at (2.85, 1.0) {---};
+    \node[cell, fill=icsCodeBg]    at (3.80, 1.0) {---};
+    \node[font=\ttfamily\footnotesize\bfseries, color=icsNavy, anchor=east] at (0.38, 0.42) {\&x};
+    \node[cell, fill=icsNavyLight] at (0.95, 0.42) {01};
+    \node[cell, fill=icsNavyLight] at (1.90, 0.42) {01};
+    \node[cell, fill=icsNavyLight] at (2.85, 0.42) {00};
+    \node[cell, fill=icsNavyLight] at (3.80, 0.42) {00};
+
+    % Arrow
+    \draw[icsarrow, very thick, color=icsCrimson] (4.7, 0.72) -- (5.8, 0.72)
+      node[midway, above=2pt, font=\sffamily\scriptsize\bfseries, color=icsCrimson] {\code{x = -1.5}};
+
+    % Right: After
+    \node[font=\sffamily\footnotesize\bfseries, color=icsCrimson] at (8.8, 2.0) {调用 \code{proc1()} 之后};
+    \foreach \i/\x in {0/7.35, 1/8.3, 2/9.25, 3/10.2} {
+      \node[font=\ttfamily\scriptsize, color=icsSlate] at (\x, 1.55) {+\i};
+    }
+    \node[font=\ttfamily\footnotesize\bfseries, color=icsCrimson, anchor=east] at (6.78, 1.0) {\&z};
+    \node[cell, fill=icsCrimsonLight] at (7.35, 1.0) {00};
+    \node[cell, fill=icsCrimsonLight] at (8.30, 1.0) {00};
+    \node[cell, fill=icsAmberLight]   at (9.25, 1.0) {F8};
+    \node[cell, fill=icsAmberLight]   at (10.20, 1.0) {BF};
+    \node[font=\ttfamily\footnotesize\bfseries, color=icsCrimson, anchor=east] at (6.78, 0.42) {\&x};
+    \node[cell, fill=icsCrimsonLight] at (7.35, 0.42) {00};
+    \node[cell, fill=icsCrimsonLight] at (8.30, 0.42) {00};
+    \node[cell, fill=icsCrimsonLight] at (9.25, 0.42) {00};
+    \node[cell, fill=icsCrimsonLight] at (10.20, 0.42) {00};
+  \end{tikzpicture}
+\end{adjustbox}
+  \end{center}
+  可见 \code{\&x} 处 4 字节变为 \hex{0x00000000} $= 0$；\code{\&z} 处 2 字节变为 \hex{0x0000} $= 0$（高 2 字节 \hex{F8 BF} 落在了 \code{z} 后的 2 字节空闲填充区）。因此打印结果（按教材 P.230 格式串 \code{"x=\%u,z=\%d\textbackslash n"}）：
+  \[
+    \code{x=0,z=0}
+  \]
+\end{enumerate}
+
+\textbf{情形二（第 3 行改为 \code{short y=1, z=2;}）}：
+此时 \code{x}、\code{y}、\code{z} \textbf{全为强符号}，依次紧邻分配在 \code{.data} 节中：\code{x} 占偏移 0--3（4 字节），\code{y} 占偏移 4--5（2 字节），\code{z} 占偏移 6--7（2 字节）！调用 \code{proc1()} 前后内存分布如下：
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[cell/.style={draw=icsNavy, semithick, minimum width=0.95cm, minimum height=0.58cm, font=\ttfamily\footnotesize}]
+  % Left: Before
+  \node[font=\sffamily\footnotesize\bfseries, color=icsNavy] at (2.4, 2.0) {调用 \code{proc1()} 之前（\code{y=1, z=2}）};
+  \foreach \i/\x in {0/0.95, 1/1.9, 2/2.85, 3/3.8} {
+    \node[font=\ttfamily\scriptsize, color=icsSlate] at (\x, 1.55) {+\i};
+  }
+  \node[font=\ttfamily\footnotesize\bfseries, color=icsNavy, anchor=east] at (0.38, 1.0) {\&y, \&z};
+  \node[cell, fill=icsTealLight]  at (0.95, 1.0) {01};
+  \node[cell, fill=icsTealLight]  at (1.90, 1.0) {00};
+  \node[cell, fill=icsBlueLight]  at (2.85, 1.0) {02};
+  \node[cell, fill=icsBlueLight]  at (3.80, 1.0) {00};
+  \node[font=\ttfamily\footnotesize\bfseries, color=icsNavy, anchor=east] at (0.38, 0.42) {\&x};
+  \node[cell, fill=icsNavyLight]  at (0.95, 0.42) {01};
+  \node[cell, fill=icsNavyLight]  at (1.90, 0.42) {01};
+  \node[cell, fill=icsNavyLight]  at (2.85, 0.42) {00};
+  \node[cell, fill=icsNavyLight]  at (3.80, 0.42) {00};
+
+  % Arrow
+  \draw[icsarrow, very thick, color=icsCrimson] (4.7, 0.72) -- (5.8, 0.72)
+    node[midway, above=2pt, font=\sffamily\scriptsize\bfseries, color=icsCrimson] {\code{x = -1.5}};
+
+  % Right: After
+  \node[font=\sffamily\footnotesize\bfseries, color=icsCrimson] at (8.8, 2.0) {调用 \code{proc1()} 之后（\code{z} 被覆写！）};
+  \foreach \i/\x in {0/7.35, 1/8.3, 2/9.25, 3/10.2} {
+    \node[font=\ttfamily\scriptsize, color=icsSlate] at (\x, 1.55) {+\i};
+  }
+  \node[font=\ttfamily\footnotesize\bfseries, color=icsCrimson, anchor=east] at (6.78, 1.0) {\&y, \&z};
+  \node[cell, fill=icsCrimsonLight] at (7.35, 1.0) {00};
+  \node[cell, fill=icsCrimsonLight] at (8.30, 1.0) {00};
+  \node[cell, fill=icsAmberLight]   at (9.25, 1.0) {F8};
+  \node[cell, fill=icsAmberLight]   at (10.20, 1.0) {BF};
+  \node[font=\ttfamily\footnotesize\bfseries, color=icsCrimson, anchor=east] at (6.78, 0.42) {\&x};
+  \node[cell, fill=icsCrimsonLight] at (7.35, 0.42) {00};
+  \node[cell, fill=icsCrimsonLight] at (8.30, 0.42) {00};
+  \node[cell, fill=icsCrimsonLight] at (9.25, 0.42) {00};
+  \node[cell, fill=icsCrimsonLight] at (10.20, 0.42) {00};
+\end{tikzpicture}
+\end{adjustbox}
+\end{center}
+此时 \code{\&z} 的 2 字节（小端 \hex{F8 BF}）读出 16 位有符号整数（补码）：
+\[
+  \hex{0xBFF8} = -(2^{16} - \hex{0xBFF8}) = -\hex{0x4008} = -(4 \times 4096 + 8) = -16392
+\]
+因此打印结果为：\code{x=0,z=-16392}！
+
+\textbf{（3）修改 \code{proc1.c} 使其输出正确结果}：
+将 \code{proc1.c} 第 1 行改为 \code{static double x;}。这样 \code{proc1.c} 中的 \code{x} 成为\textbf{本地符号}，编译器在 \code{proc1.o} 的 \textbf{\code{.bss} 节}中为它独立分配 8 字节空间，彻底隔绝与 \code{main.c} 中全局变量 \code{x} 的同名合并，不再破坏 \code{main.c} 的 \code{x} 和 \code{z}。
+
+\begin{copytip}
+$-1.5$ 的 \code{double} 编码 = \hex{0xBFF8\,0000\,0000\,0000}，小端 8 字节 = \hex{00 00 00 00 00 00 F8 BF}！补码 \hex{0xBFF8} $= -16392$；隔离冲突靠加 \code{static}（未初始化进 \textbf{\code{.bss}}）！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 5.6
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.6 \hwtag{第4次作业·第(3)问} \hfill \tbref{P.230--231}}
+\textbf{（1）分析与解答}：
+\code{m1.c} 定义了全局强函数符号 \code{main}；\code{m2.c} 定义了\textbf{本地符号} \code{static int main=1}（仅限 \code{m2.o} 内部可见，不与 \code{m1.main} 冲突）和全局强函数符号 \code{p1}。
+\begin{itemize}
+  \item \textcircled{\scriptsize 1} \code{REF(m1.main)}：在 \code{m1} 中不存在对 \code{main} 的引用（\code{m1} 仅定义了 \code{main}）。
+  \item \textcircled{\scriptsize 2} \code{REF(m2.main)} $\to$ \code{DEF(m2.main)}（\code{m2} 中的 \code{static int main} 为本地符号，本模块内的引用优先与本模块本地定义关联）。
+  \item \textcircled{\scriptsize 3} \code{REF(m1.p1)}：按题干所考的链接原理区分两处——\code{return p1;} 中引用的 \code{p1} 是函数内普通局部变量（\code{auto} 变量），\textbf{不存在链接关联}；而若把 \code{p1()} 理解为调用声明的外部函数，则关联 \code{DEF(m2.p1)}。（注：按严格 ISO C 作用域规则，\code{int p1 = p1();} 在编译阶段会因标识符遮蔽报错。）
+  \item \textcircled{\scriptsize 4} \code{REF(m2.p1)}：在 \code{m2} 中不存在对 \code{p1} 的引用（\code{m2} 仅定义了 \code{p1}）。
+\end{itemize}
+
+\textbf{（2）分析与解答}：
+\code{m1.c} 定义了强符号 \code{x}（\code{int x=100}）和强符号 \code{main}（函数）；\code{m2.c} 也定义了强符号 \code{x}（\code{float x=100.0}）和强符号 \code{main}（\code{int main=1}）。根据规则 1（强符号不能多次定义），\textbf{\code{x} 和 \code{main} 均出现多重强定义，链接器直接报错终止}！
+\begin{itemize}
+  \item \textcircled{\scriptsize 1} \code{REF(m1.main)}：发生链接错误（\code{main} 在 \code{m1.o} 与 \code{m2.o} 中均为强符号，违反规则 1；且 \code{m1} 中无对 \code{main} 的引用）。
+  \item \textcircled{\scriptsize 2} \code{REF(m2.main)}：发生链接错误（\code{main} 在 \code{m1.o} 与 \code{m2.o} 中均被定义为强符号，多重强定义导致链接失败）。
+  \item \textcircled{\scriptsize 3} \code{REF(m1.x)}：发生链接错误（\code{x} 在 \code{m1.o} 与 \code{m2.o} 中均被定义为强符号，多重强定义导致链接失败）。
+\end{itemize}
+
+\textbf{（3）分析与解答}（注：需删去原题 \code{m1.c} 中多余的 \code{int p1;} 声明行）：
+删去 \code{int p1;} 后：\code{main} 在 \code{m1} 中是强符号（函数），在 \code{m2} 中是 COMMON 符号（\code{int main;}），由规则 2 选强定义 \code{m1.main}；\code{p1} 仅在 \code{m2} 定义为强符号；\code{x} 在 \code{m1} 中是局部 \code{auto} 变量，在 \code{m2} 中是全局强符号。
+\begin{itemize}
+  \item \textcircled{\scriptsize 1} \code{REF(m1.main)}：在 \code{m1} 中不存在对 \code{main} 的引用。
+  \item \textcircled{\scriptsize 2} \code{REF(m2.main)} $\to$ \code{DEF(m1.main)}（强符号压倒 COMMON 符号；运行时 \code{main=1} 试图向只读代码段写数据会触发段错误）。
+  \item \textcircled{\scriptsize 3} \code{REF(m1.p1)} $\to$ \code{DEF(m2.p1)}。
+  \item \textcircled{\scriptsize 4} \code{REF(m1.x)}：在 \code{m1} 中引用的 \code{x} 是局部变量（\code{auto} 变量），不在符号表中，不存在关联。
+  \item \textcircled{\scriptsize 5} \code{REF(m2.x)} $\to$ \code{DEF(m2.x)}。
+\end{itemize}
+
+\textbf{（4）分析与解答}（按教材传统 \code{-fcommon} 规则）：
+\code{x} 在 \code{m1} 为 COMMON 符号（4 字节），在 \code{m2} 为强符号（\code{double x=10}，8 字节），由规则 2 选强符号 \code{m2.x}；\code{y} 在 \code{m1} 和 \code{m2} 中均为 4 字节 \code{int} 型 COMMON 符号，空间相等，由规则 4 链接器可任选其一作为最终定义。
+\begin{itemize}
+  \item \textcircled{\scriptsize 1} \code{REF(m1.x)} $\to$ \code{DEF(m2.x)}（强符号 \code{m2.x} 胜出）。
+  \item \textcircled{\scriptsize 2} \code{REF(m2.x)}：在 \code{m2} 中不存在对 \code{x} 的引用（\code{m2} 仅定义了 \code{x}；若按 \code{x} 的最终定义归属则为 \code{DEF(m2.x)}）。
+  \item \textcircled{\scriptsize 3} \code{REF(m1.y)}：在 \code{m1} 中不存在对 \code{y} 的引用（\code{m1} 仅定义了 \code{y}；若按 \code{y} 最终定义归属，因两个 COMMON 符号同为 4 字节，任选其一即 \code{DEF(m1.y)} 或 \code{DEF(m2.y)}）。
+  \item \textcircled{\scriptsize 4} \code{REF(m2.y)} $\to$ \code{DEF(m1.y)} 或 \code{DEF(m2.y)}（两处均为 4 字节 COMMON 符号，按规则 4 任选其一）。
+\end{itemize}
+
+\begin{copytip}
+做 \code{REF} $\to$ \code{DEF} 必查 4 点：（1）该模块里到底有没有\textbf{引用}它（只定义不引用 = “不存在引用”）；（2）函数内无 \code{static} = 局部变量无关联；（3）\code{static} 只绑本模块；（4）双强报错、一强压 COMMON、等大双 COMMON 写“任选其一”！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 5.7
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.7 \hfill \tbref{P.231}}
+\textbf{原理解释（三步因果链）}：
+\begin{enumerate}
+  \item \textbf{强符号压倒 COMMON 符号（规则 2）}：在 \code{m1.c} 中，\code{main} 是一个\textbf{函数名}，属于\textbf{强符号}（位于 \code{.text} 节）；在 \code{m2.c} 中，\code{char main[2];} 是未初始化的全局变量，属于 \textbf{COMMON 符号}。由于链接器解析符号时\textbf{只匹配符号名、不检查符号类型}，按规则 2，链接器将 \code{m2.o} 中对数组名 \code{main} 的引用绑定到了 \code{m1.o} 中函数 \code{main()} 的入口地址（即 \code{main()} 第一条机器指令的虚拟地址）。
+  \item \textbf{数组下标越界读取了函数机器码}：当 \code{p1()} 执行 \code{printf("0x\%x\%x\textbackslash n", main[0], main[1]);} 时，\code{main[0]} 和 \code{main[1]} 实际读取的是只读代码段中 \code{main()} 函数开头的\textbf{前两个机器指令字节}（因为读代码段具有 \code{r-x} 可读权限，所以不会触发段错误！）。
+  \item \textbf{IA-32 函数序言的经典字节码}：在 IA-32 架构下，任何遵循标准栈帧约定的 C 函数（如 \code{main()}）开头的两条指令几乎总是：
+  \begin{asmcode}
+0:  55        push  %ebp          # 第 0 字节 = 0x55
+1:  89 e5     mov   %esp, %ebp    # 第 1 字节 = 0x89，第 2 字节 = 0xe5
+  \end{asmcode}
+  因此 \code{main[0]} 读出 \hex{0x55}，\code{main[1]} 读出 \hex{0x89}，拼接打印出字符串 \code{"0x5589\textbackslash n"}！
+\end{enumerate}
+
+\textbf{严谨拓展（实机验证注意）}：在默认把 \code{char} 当作\textbf{有符号}（\code{signed char}）的 x86 Linux + GCC 上（加 \code{-fcommon} 编译），\code{main[1]} 的字节 \hex{0x89}（最高位为 1，十进制 $-119$）传入可变参数函数 \code{printf} 时会发生整型符号扩展变为 \hex{0xffffff89}，实际打印 \code{0x55ffffff89}；只有在 \code{char} 为无符号（如加 \code{-funsigned-char} 或写为 \code{unsigned char main[2]}）时，才严格输出 \code{0x5589}。考试作答时紧扣“强函数符号 \code{main} 压倒 COMMON 数组 \code{main} + IA-32 序言 \hex{55}（\instr{push \%ebp}）与 \hex{89}（\instr{mov \%esp,\%ebp} 首字节）”即可稳拿满分！
+
+\begin{copytip}
+\code{m1} 函数 \code{main}（强）压倒 \code{m2} 数组 \code{char main[2]}（COMMON）$\implies$ \code{main[0..1]} 读出 IA-32 函数序言前 2 字节：\hex{55}（\instr{push \%ebp}）与 \hex{89}（\instr{mov \%esp,\%ebp} 首字节）$\implies$ \code{0x5589}！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 5.8
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.8 \hwtag{第4次作业} \hfill \tbref{P.231}}
+\textbf{原因分析}：
+\begin{enumerate}
+  \item 在可执行目标文件中，“可读写数据段”（\code{flags rw-}）由合并后的 \textbf{\code{.data} 节}与 \textbf{\code{.bss} 节}共同组成。
+  \item \code{.data} 节存放已初始化且初值非 0 的全局变量和静态变量，其初始值必须实打实地保存在磁盘可执行文件中，既占文件空间也占虚拟内存空间；而 \code{.bss} 节存放未初始化或初始化为 0 的全局变量和静态变量，为了节省磁盘空间，在可执行文件中\textbf{不占实际存储字节}（无需记录全 0 内容），但在加载映射到虚拟地址空间时，操作系统必须为其分配对应的内存空间并清零。
+  \item 由图 5.32 可知：
+  \[
+    \code{filesz} = \hex{0xe8} = 232\text{ 字节},\qquad \code{memsz} = \hex{0x104} = 260\text{ 字节}
+  \]
+  \[
+    \code{memsz} - \code{filesz} = 260 - 232 = 28\text{ 字节（即 \hex{0x1c} 字节）}
+  \]
+  因此，虚拟地址空间中从 \hex{0x08049448} 开始的 260 字节可读写数据段里，前 232（\hex{0xe8}）字节取自磁盘文件中的 \code{.data} 节，而多出来的后 \textbf{28 字节}对应的正是 \textbf{\code{.bss} 节}（在文件中不占空间，运行时被初始化为 0）。
+\end{enumerate}
+
+\begin{copytip}
+可读写数据段 = \code{.data} + \code{.bss}：\code{filesz} = \code{.data} 长度（占盘），\code{memsz - filesz} = \code{.bss} 长度（不占盘，运行时清零）！本题 $260 - 232 = 28\,\text{B}$。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 5.9
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.9 \hwtag{第4次作业} \hfill \tbref{P.232}}
+依据静态链接器从左到右单趟扫描 $E/U/D$ 的算法（详见教材第~5.3.3~节）：
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{最短命令行}：
+  \begin{termcode}
+gcc -static -o p p.o libx.a liby.a
+  \end{termcode}
+  \textbf{解析过程}：扫 \code{p.o} $\implies$ 加入 $E$，对 \code{libx.a} 的引用入 $U$；扫 \code{libx.a} $\implies$ 抽取所需模块加入 $E$，解析原引用并将对 \code{liby.a} 的引用入 $U$；扫 \code{liby.a} $\implies$ 抽取所需模块加入 $E$，清空 $U$（即使加上 \code{liby.a} $\to$ \code{p.o} 的反向引用，\code{p.o} 定义的符号早在第一步已全部进入 $D$，同样直接解析，绝不能把 \code{p.o} 写两遍！）。
+
+  \item \textbf{最短命令行}：
+  \begin{termcode}
+gcc -static -o p p.o libx.a liby.a libx.a
+  \end{termcode}
+  \textbf{解析过程}：扫 \code{p.o} 将对 \code{libx.a} 的引用入 $U$；首次扫 \code{libx.a} 抽出模块 $x_1$ 并将对 \code{liby.a} 的引用入 $U$（其余模块被丢弃）；扫 \code{liby.a} 抽出模块 $y_1$，但 $y_1$ 又引用了 \code{libx.a} 中尚未提取的模块 $x_2$，因此必须在 \code{liby.a} 之后\textbf{再次列出 \code{libx.a}}，才能把 $x_2$ 抽出并清空 $U$。
+
+  \item \textbf{最短命令行}：
+  \begin{termcode}
+gcc -static -o p p.o libx.a liby.a libx.a libz.a
+  \end{termcode}
+  \textbf{解析过程}：先按 (2) 用 \code{p.o libx.a liby.a libx.a} 解开 \code{libx.a} 与 \code{liby.a} 之间的互相依赖；此时无论 \code{libx.a}（两次提取的模块）还是 \code{liby.a} 所产生的全部对 \code{libz.a} 的未解析引用都已汇集在 $U$ 中，最后放一次 \code{libz.a} 即可一次性将它们全部解析完毕！总共仅需 5 个文件参数，为最短解。
+\end{enumerate}
+
+\begin{copytip}
+静态库排序口诀：调用者放左、被调库放右；两 \code{.a} 互调写 \code{x y x}；共同依赖的 \code{z} 放最右只需写一次；\textbf{\code{.o} 文件永不重复写}！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 5.10
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.10 \hfill \tbref{P.232}}
+\begin{asmcode}[title={\footnotesize\sffamily\color{icsNavy} 教材图 5.17（P.206）：\code{main.o} 中 \code{.text} 节和 \code{.rel.text} 节内容}]
+ 1  Disassembly of section .text:
+ 2  00000000 <main>:
+ 3     0:  55                   push   %ebp
+ 4     1:  89 e5                mov    %esp,%ebp
+ 5     3:  83 e4 f0             and    $0xfffffff0,%esp
+ 6     6:  e8 fc ff ff ff       call   7 <main+0x7>
+ 7            7: R_386_PC32   swap
+ 8     b:  b8 00 00 00 00       mov    $0x0,%eax
+ 9    10:  c9                   leave
+10    11:  c3                   ret
+\end{asmcode}
+
+\textbf{一、逐项识别结果}：
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+\rowcolor{tbGreenTint}
+\sffamily\bfseries 符号名 & \sffamily\bfseries 位移（\code{r\_offset}） & \sffamily\bfseries 指令行号 & \sffamily\bfseries 重定位类型 & \sffamily\bfseries 重定位前内容 & \sffamily\bfseries 重定位后内容 \\
+\midrule
+\code{swap} & \hex{0x7} & 第 6 行 & \code{R\_386\_PC32} & \hex{0xfffffffc}（\hex{fc ff ff ff}） & \hex{0x00000007}（\hex{07 00 00 00}） \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+（注：第 6 行整条 \instr{call} 指令的机器码在重定位前为 \hex{e8 fc ff ff ff}，重定位后变为 \hex{e8 07 00 00 00}。）
+
+\textbf{二、无跳步计算过程}：
+\begin{enumerate}
+  \item \textbf{确定 \code{main()} 长度与 \code{swap()} 起始地址}：由图 5.17 知 \code{main()} 末字节位于偏移 \hex{0x11}（\instr{ret} 占 1 字节），故总长度为 $\hex{0x12} = 18$ 字节。已知 $\text{ADDR}(\code{main}) = \hex{0x08048386}$，紧跟其后的地址为：
+  \[
+    \hex{0x08048386} + \hex{0x12} = \hex{0x08048398}
+  \]
+  检查 4 字节对齐：\hex{0x08048398} 末位 \hex{8} 能被 4 整除（已天然满足 4 字节边界对齐，无需填充 \instr{nop}！），因此：
+  \[
+    \text{ADDR}(\code{swap}) = \hex{0x08048398}
+  \]
+  \item \textbf{确定待修正位置 $P$、初始值 \code{init} 与 \code{NextPC}}：
+  \begin{itemize}
+    \item 重定位条目位于 \code{.text} 节内位移 $r\_\text{offset} = \hex{0x7}$，其运行时地址为 $P = \hex{0x08048386} + \hex{0x7} = \hex{0x0804838d}$；
+    \item 重定位前 4 字节为 \hex{fc ff ff ff}，按 IA-32 小端序读出 32 位有符号初始值 $\text{init} = \hex{0xfffffffc} = -4$；
+    \item 执行 \instr{call} 时，PC 指向下一条指令（即第 8 行偏移 \hex{0xb} 处的 \instr{mov} 指令）：
+    \[
+      \text{PC} = (\text{ADDR}(\code{main}) + r\_\text{offset}) - \text{init} = \hex{0x0804838d} - (-4) = \hex{0x08048391}
+    \]
+    （验算：$\hex{0x08048386} + \hex{0xb} = \hex{0x08048391}$，完全吻合！）
+  \end{itemize}
+  \item \textbf{计算 \code{R\_386\_PC32} 重定位值并小端回填}：
+  \[
+    \text{重定位值} = \text{ADDR}(\code{swap}) - \text{PC} = \hex{0x08048398} - \hex{0x08048391} = \hex{0x00000007}
+  \]
+  按小端序写入 4 字节为 \hex{07 00 00 00}，重定位后的 \instr{call} 指令完整机器码为 \hex{e8 07 00 00 00}。
+\end{enumerate}
+
+\begin{copytip}
+本题与教材 P.206 例题仅差起址：\hex{0x8048386 + 0x12 = 0x8048398}（已 4B 对齐！）$\implies$ $\text{NextPC} = \hex{0x8048386 + 0xb = 0x8048391}$ $\implies$ 重定位值 $= \hex{0x8048398 - 0x8048391 = 0x7}$，小端 \hex{e8 07 00 00 00}！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 5.11
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 5.11 \hwtag{第4次作业} \hfill \tbref{P.232}}
+教材 P.208 图 5.20 的反汇编及行号（1--25 行）如下：
+\begin{asmcode}[title={\footnotesize\sffamily\color{icsNavy} 教材图 5.20（P.208）：\code{swap.o} 中的 \code{.text} 节和 \code{.rel.text} 节内容}]
+ 1  Disassembly of section .text:
+ 2  00000000 <swap>:
+ 3     0: 55                       push   %ebp
+ 4     1: 89 e5                    mov    %esp,%ebp
+ 5     3: 83 ec 10                 sub    $0x10,%esp
+ 6     6: c7 05 00 00 00 00 04     movl   $0x4,0x0          # bufp1 = &buf[1]
+ 7     d: 00 00 00
+ 8           8: R_386_32   .bss
+ 9           c: R_386_32   buf
+10    10: a1 00 00 00 00           mov    0x0,%eax          # temp = *bufp0
+11          11: R_386_32   bufp0
+12    15: 8b 00                    mov    (%eax),%eax
+13    17: 89 45 fc                 mov    %eax,-0x4(%ebp)
+14    1a: a1 00 00 00 00           mov    0x0,%eax          # *bufp0 = *bufp1
+15          1b: R_386_32   bufp0
+16    1f: 8b 15 00 00 00 00        mov    0x0,%edx
+17          21: R_386_32   .bss
+18    25: 8b 12                    mov    (%edx),%edx
+19    27: 89 10                    mov    %edx,(%eax)
+20    29: a1 00 00 00 00           mov    0x0,%eax          # *bufp1 = temp
+21          2a: R_386_32   .bss
+22    2e: 8b 55 fc                 mov    -0x4(%ebp),%edx
+23    31: 89 10                    mov    %edx,(%eax)
+24    33: c9                       leave
+25    34: c3                       ret
+\end{asmcode}
+
+全部 6 处重定位均为绝对地址类型 \code{R\_386\_32}，套用公式 $\text{重定位后内容} = \text{ADDR}(r\_\text{sym}) + \text{init}$，完整表 5.3 如下（最后一列附小端序回填字节供参考）：
+
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}clcccccc@{}}
+\toprule
+\rowcolor{tbGreenTint}
+\sffamily\bfseries 序号 & \sffamily\bfseries 符号名 & \sffamily\bfseries 位移 & \sffamily\bfseries 指令行号 & \sffamily\bfseries 重定位类型 & \sffamily\bfseries 重定位前内容 & \sffamily\bfseries 重定位后内容 & \sffamily\bfseries 小端回填字节 \\
+\midrule
+1 & \code{bufp1 (.bss)}  & \hex{0x8}  & 6\textasciitilde 7 & \code{R\_386\_32} & \hex{0x00000000} & \hex{0x08049620} & \hex{20 96 04 08} \\
+2 & \code{buf (.data)}   & \hex{0xc}  & 6\textasciitilde 7 & \code{R\_386\_32} & \hex{0x00000004} & \hex{0x080495cc} & \hex{cc 95 04 08} \\
+3 & \code{bufp0 (.data)} & \hex{0x11} & 10                 & \code{R\_386\_32} & \hex{0x00000000} & \hex{0x080495d0} & \hex{d0 95 04 08} \\
+4 & \code{bufp0 (.data)} & \hex{0x1b} & 14                 & \code{R\_386\_32} & \hex{0x00000000} & \hex{0x080495d0} & \hex{d0 95 04 08} \\
+5 & \code{bufp1 (.bss)}  & \hex{0x21} & \textbf{16}        & \code{R\_386\_32} & \hex{0x00000000} & \hex{0x08049620} & \hex{20 96 04 08} \\
+6 & \code{bufp1 (.bss)}  & \hex{0x2a} & \textbf{20}        & \code{R\_386\_32} & \hex{0x00000000} & \hex{0x08049620} & \hex{20 96 04 08} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\textbf{关键点解析}：
+\begin{itemize}
+  \item \textbf{第 2 项（\hex{0xc}，最易出错！）}：指令 \code{movl \$0x4, 0x0} 对应 C 语句 \code{bufp1 = \&buf[1];}。偏移 \hex{0xc} 处的 4 字节跨第 6 行末尾（\hex{04}）和第 7 行（\hex{00 00 00}），小端序合起来正是初始值 $\text{init} = \hex{0x00000004}$（代表 \code{buf[1]} 相对 \code{buf} 的 4 字节偏移）。因此重定位后不是 \hex{0x80495c8}，而是：
+  \[
+    \text{ADDR}(\code{buf}) + \hex{0x4} = \hex{0x080495c8} + \hex{0x4} = \hex{0x080495cc}
+  \]
+  \item \textbf{第 1、5、6 项（符号 \code{.bss}）}：由于 \code{bufp1} 是本地未初始化符号且位于 \code{.bss} 节首部（偏移 0），重定位表直接以节名 \code{.bss} 表示，初始值均为 \hex{0x00000000}，重定位后均为 $\text{ADDR}(\code{.bss}) + 0 = \hex{0x08049620}$。
+  \item \textbf{第 3、4 项（符号 \code{bufp0}）}：初始值均为 \hex{0x00000000}，重定位后均为 $\text{ADDR}(\code{bufp0}) + 0 = \hex{0x080495d0}$。
+\end{itemize}
+
+\begin{copytip}
+\code{R\_386\_32} 千万盯紧 \code{init}：第 2 项 \code{\&buf[1]} 藏了 \hex{04 00 00 00}，必须加 4（\hex{0x80495c8 + 4 = 0x80495cc}）！指令行号永远看\textbf{机器码那一行}，别看下面那行 \code{R\_386\_32}！
+\end{copytip}
+\end{answeritem}

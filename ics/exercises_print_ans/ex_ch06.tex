@@ -1,0 +1,842 @@
+% ============================================================================
+% 第 6 章 课后习题全量转录、批判性核对与完全解答（教材 P.275--278，共 19 题）
+% 注：本文件同时被主教材与独立习题集引入，不含章节标题与盒内浮动体。
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% 习题 6.1
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.1 \hfill \tbref{P.275}}\label{ex:ch06-01}
+按原题顺序对全部 56 个核心概念说明如下：
+
+\begin{enumerate}[leftmargin=2.1em, itemsep=0.18em]
+  \item \textbf{随机存取存储器（RAM）}：通过地址译码直接定位任意存储单元，访问时间与单元所处物理位置无关的可读写存储器（如 SRAM、DRAM）。
+  \item \textbf{只读存储器（ROM）}：正常工作时只能读出、不能随意写入的非易失性存储器，常用来存放固件与 BIOS。
+  \item \textbf{易失性存储器}：断电后所存数据立即丢失的存储器（如寄存器、SRAM、DRAM）。
+  \item \textbf{记忆单元（cell）}：又称存储元/位元，具有两种稳态、用于保存 1 个二进制位（0 或 1）的最小物理电路元件。
+  \item \textbf{存储阵列（bank）}：又称存储矩阵/存储体，由大量记忆单元按行、列规则排布构成的矩形存储区域。
+  \item \textbf{编址单位}：具有同一个存储器地址的一组记忆单元（即一个存储单元），现代计算机通常为 1 字节（8 位）。
+  \item \textbf{编址方式}：给存储单元分配地址的粒度规则，最常见的是按字节编址（每字节一个地址）与按字编址（每字一个地址）。
+  \item \textbf{最大可寻址范围}：由地址线位数 $m$ 决定的理论寻址空间大小（$0 \sim 2^m - 1$，共 $2^m$ 个编址单位），不等同于实际安装的物理内存容量。
+  \item \textbf{主存控制器}：又称 DRAM 控制器，连接系统总线与存储器总线，负责事务调度、地址转换（行列与片选）、命令调度、驱动引脚及定时刷新。
+  \item \textbf{地址译码器}：将输入的 $n$ 位二进制地址译码为 $2^n$ 根输出线中唯一一根有效驱动信号，用于选中目标存储单元/行/列或芯片的组合逻辑电路。
+  \item \textbf{存取时间（$T_A$）}：从 CPU 发出有效存储地址开始，到数据读出至总线（或可靠写入存储器）为止所需的时间。
+  \item \textbf{程序访问局部性}：程序在较短时间内所产生的指令与数据访存地址往往高度集中在局部区域内的统计规律，包括时间局部性与空间局部性。
+  \item \textbf{时间局部性}：刚刚被访问过的存储单元在不久的将来很可能再次被访问。
+  \item \textbf{空间局部性}：刚刚被访问过的存储单元，其地址邻近的存储单元在不久的将来很可能被访问。
+  \item \textbf{静态 RAM（SRAM）}：用 6 个晶体管构成双稳态触发器存储 1 位信息，无需刷新、非破坏性读出、速度快但集成度低、成本高，常用于 Cache。
+  \item \textbf{动态 RAM（DRAM）}：用 1 个晶体管和 1 个电容存储电荷以表示 1 位信息，集成度高、便宜省电，但存在破坏性读出且需定期按行刷新，常用于主存。
+  \item \textbf{字片式芯片}：采用一维单译码结构，同一行所有记忆单元共用字线构成一个完整字并同时读写，常用于小容量 SRAM 芯片。
+  \item \textbf{位片式芯片}：采用二维（X/Y 双向）双译码与多位平面结构，每次在相同行列坐标处从各个位平面各取 1 位拼成输出数据，常用于大容量 DRAM 芯片。
+  \item \textbf{片选控制信号（$\overline{\text{CS}}$/$\overline{\text{CE}}$）}：用于选中某一片（或某一组）存储器芯片使其参与当前读写操作的控制信号，常由高位地址译码产生。
+  \item \textbf{地址引脚复用}：DRAM 芯片让行地址和列地址分时共用同一组地址引脚（先后由 $\overline{\text{RAS}}$ 和 $\overline{\text{CAS}}$ 选通），可将地址引脚数大约减半。
+  \item \textbf{同步 DRAM（SDRAM）}：所有读写命令与数据传输都在统一系统时钟控制下按确定周期节拍进行的 DRAM。
+  \item \textbf{突发传输方式（Burst）}：只需发送一次起始地址，就能在连续若干个时钟周期内自动成批传输相邻多个数据单元的高效传输模式。
+  \item \textbf{行缓冲（row buffer）}：DRAM 芯片内部用 SRAM 实现的缓存，当选中某一行时将整行数据读入其中，后续若命中同一行可直接快速读取列数据。
+  \item \textbf{总线带宽}：单位时间内总线所能传输的最大数据量（单位通常为 MB/s 或 GB/s），等于总线数据位宽（字节）与有效传输频率的乘积。
+  \item \textbf{磁盘驱动器}：包含磁头、盘片、主轴马达、寻道伺服电机与读写放大电路等机电部件的硬盘本体设备。
+  \item \textbf{磁盘控制器}：连接主机 I/O 总线与磁盘驱动器的控制电路，负责把逻辑块号翻译为三维物理地址（柱面、盘面、扇区）、执行并/串转换、差错校验与数据缓存。
+  \item \textbf{未格式化容量}：磁盘盘片磁介质表面在未划分磁道扇区、未扣除扇区间隙与标识区前的理论最大物理存储容量。
+  \item \textbf{格式化容量}：磁盘经格式化划分磁道和扇区、扣除间隙与地址标识等非数据区后，实际可供用户存储有效数据的容量（小于未格式化容量）。
+  \item \textbf{寻道时间}：磁头传动臂从当前位置移动到目标磁道（柱面）上方所需的机械定位时间。
+  \item \textbf{旋转（等待）时间}：磁头就位目标磁道后，等待目标扇区随盘片旋转至磁头正下方所需的时间，平均值等于盘片转半圈的时间。
+  \item \textbf{数据传输时间}：目标扇区旋转经过磁头下方时，完成实际数据读写传输所需的时间，等于数据量除以内部数据传输率。
+  \item \textbf{磁盘平均存取时间}：完成一次磁盘读写平均花费的机械与传输总时间，即平均寻道时间 + 平均旋转等待时间 + 数据传输时间（若算响应时间还需加上控制器开销与排队延迟）。
+  \item \textbf{闪存（Flash Memory）}：一种利用浮空栅晶体管捕获电子保存信息的非易失性电可擦写半导体存储器，支持按页读写、按块擦除。
+  \item \textbf{固态硬盘（SSD）}：以 NAND 闪存芯片替代旋转盘片、内置闪存翻译层（FTL）并提供标准磁盘接口的非易失性外部存储设备。
+  \item \textbf{磨损均衡（wear leveling）}：SSD 闪存翻译层中的硬件管理机制，用于将有限次数的物理块擦写操作均匀分散到所有闪存块上，避免局部块过早报废以延长寿命。
+  \item \textbf{高速缓存（cache）}：位于 CPU 与主存之间、由高速 SRAM 构成的小容量缓冲存储器，用于保存主存中最活跃程序与数据的副本以缩小 CPU 与主存的速度鸿沟。
+  \item \textbf{主存块（block）}：主存与 Cache 之间交换信息的固定大小基本单位（如 16\,B--64\,B）。
+  \item \textbf{cache 行（槽，line/slot）}：Cache 中用来存放一个主存块副本及其标记（Tag）、有效位（V）与控制位（脏位、LRU 位等）的基本存储条目。
+  \item \textbf{cache 冲刷（flush）}：通过将 Cache 中（全部或部分）行的有效位 $V$ 清零（若为回写脏行则先写回主存）来使缓存副本失效的操作，常用于进程切换或 DMA 同步。
+  \item \textbf{命中率}：CPU 访存请求在 Cache 中直接找到目标信息的次数占总访存次数的比例。
+  \item \textbf{命中时间}：CPU 访问 Cache 判断是否命中并将命中数据送达处理器所需的时间。
+  \item \textbf{缺失率}：CPU 访存请求未在 Cache 中找到目标信息的比例，等于 $1 - \text{命中率}$。
+  \item \textbf{缺失损失}：发生 Cache 缺失时，从下级存储器（下级 Cache 或主存）调入目标主存块并填入 Cache 所带来的额外时间开销。
+  \item \textbf{直接映射}：每个主存块只能唯一映射到 Cache 的一个固定行（$\text{行号}=\text{主存块号}\bmod \text{Cache 行数}$）的映射方式（关联度为 1）。
+  \item \textbf{全相联映射}：任意主存块都可以存放到 Cache 中任意空闲行的映射方式（组数为 1，查找时需并行比较所有行的标记）。
+  \item \textbf{组相联映射}：将 Cache 分成若干组，每组含 $E$ 行；主存块先按模映射定位到唯一固定组，组内可放入任意一行的折中映射方式。
+  \item \textbf{cache 关联度}：单个主存块在 Cache 中允许映射到的候选行数（直接映射为 1，$E$-路组相联为 $E$，全相联等于总行数）。
+  \item \textbf{替换策略}：在组相联或全相联 Cache 发生缺失且目标组已满时，决定将组内哪一个旧主存块淘汰腾出空间的算法。
+  \item \textbf{FIFO 算法}：先进先出替换算法，总是优先淘汰最早调入该组的那一个主存块（实现简单但违背时间局部性，存在 Belady 异常）。
+  \item \textbf{LRU 算法}：最近最少用替换算法，总是优先淘汰最长时间未被访问过的那一个主存块，最符合时间局部性。
+  \item \textbf{LRU 位}：在每个 Cache 行（或组）中增设的硬件计数器/状态位，用于记录各行相对访问新旧次序以硬件实现 LRU 替换。
+  \item \textbf{通写法（write through）}：又称写直达/全写，写命中时同时把新数据写入 Cache 和主存，一致性最好但写延迟高。
+  \item \textbf{写缓冲（write buffer）}：位于通写 Cache 与主存之间的硬件 FIFO 队列，暂存待写入主存的数据，使 CPU 不必等待慢速主存写完即可继续执行。
+  \item \textbf{回写法（write back）}：写命中时仅修改 Cache 中的副本并置该行脏位为 1，仅当该脏行被替换出 Cache 时才一次性写回主存，大幅降低主存写带宽需求。
+  \item \textbf{全局缺失率}：多级 Cache 体系中，某一级 Cache 的缺失次数占\textbf{处理器发出总访存次数}的比例（如二级全局缺失率 $= m_1 \times m_{2,\text{局部}}$）。
+  \item \textbf{局部缺失率}：多级 Cache 体系中，某一级 Cache 的缺失次数占\textbf{实际到达该级 Cache 的访存请求次数}的比例。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.2
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.2 \hfill \tbref{P.275}}\label{ex:ch06-02}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{原因}：不存在同时满足“速度极快、容量极大、成本极低”的单一存储介质（速度越快则单位成本越高、容量越小）。利用\textbf{程序访问的局部性原理}，把少量高速昂贵存储器放在靠近 CPU 的顶层，把海量低速廉价存储器放在底层，就能以接近底层的单位成本获得接近顶层的平均访问速度。\\
+  \textbf{构成}：自顶向下依次为 \textbf{CPU 寄存器 $\to$ 多级高速缓存（L1/L2/L3 Cache）$\to$ 主存储器（DRAM）$\to$ 本地外存（SSD / 机械硬盘）$\to$ 后备离线存储器（磁带库/光盘库/远程存储）}。相邻两层按“块”成批交换数据，上层始终保存下层最活跃内容的副本。
+  \item \textbf{SRAM}：6T 双稳态电路，速度快、无需刷新、非破坏性读出、抗干扰强，但集成度低、功耗大、价格高；用于制作 \textbf{CPU 片内高速缓存（Cache）}。\\
+  \textbf{DRAM}：1T1C 电容电荷存储，集成度高、功耗低、单位容量便宜，但速度较慢、破坏性读出、需定期按行刷新；用于构成\textbf{主存储器（内存条）}。
+  \item CPU 与主存之间有\textbf{异步定时方式}（靠请求/应答握手信号协调）和\textbf{同步定时方式}（双方在统一系统时钟控制下按确定周期节拍传输）两种。SDRAM（同步 DRAM）采用\textbf{同步定时方式}（并配合突发传输与双沿采样）与 CPU（经主存控制器）交换信息。
+  \item 因为程序具有显著的\textbf{时间局部性}和\textbf{空间局部性}，在较短时间内 CPU 反复访问的指令和数据高度集中于一小片区域。引入由高速 SRAM 实现的片内 Cache 存放当前最活跃主存块的副本后，绝大多数访存都能在几个时钟周期内直接由 Cache 命中返回，避免频繁承受长达数十至数百周期的慢速 DRAM 访存延迟，从而大幅降低平均访存时间（AMAT）。
+  \item 因为 Cache 访问发生在\textbf{每条指令的取指与数据读写环节}，命中时间只有 1--4 个时钟周期（约 1\,ns）。如果交由软件（操作系统或指令序列）去查表判断命中与否，单次软件例程的执行开销就高达数十至上百个时钟周期，反而比直接访问主存还慢，完全失去加速意义；因此 Cache 查找、映射与替换必须全部由纯硬件组合与时序逻辑自动完成。
+  \item \textbf{关联度}指一个主存块在 Cache 中可以映射到的候选行数（直接映射为 1，$E$-路组相联为 $E$，全相联为总行数）。\\
+  \textbf{与命中率的关系}：容量和块大小一定时，关联度越高，映射到同一组的多块冲突概率越低，通常\textbf{命中率越高}（但超过 8 路后收益边际递减）。\\
+  \textbf{与命中时间的关系}：关联度越高，组内需要并行比对的比较器越多、多路选择器越复杂，标记位也越长，导致电路延迟增大，\textbf{命中时间越长}（甚至拉长 CPU 时钟周期）。
+  \item 在直接映射方式下，每个主存块通过模运算只能唯一对应到 Cache 中\textbf{固定的一行}（关联度为 1）。发生缺失时没有第二候选位置可选，只能无条件覆盖该唯一对应行，因此不需要任何替换策略。
+  \item \textbf{为何考虑一致性}：Cache 中的数据只是主存块的副本，当 CPU 修改 Cache 内容（或主存被其他设备改写）时，Cache 副本与主存原件、或其他 CPU 核的私有 Cache 副本之间会出现数据不一致，导致后续读到过时的错误数据。\\
+  \textbf{读操作时是否需要考虑？需要！} 虽然单核单主存模型下纯读操作本身不修改数据，但在以下两种真实系统场景下读操作同样存在一致性问题：(a) \textbf{DMA 写主存后 CPU 读}——外设通过 DMA 更新了主存某单元，若 CPU 私有 Cache 里仍留着旧副本，CPU 读命中就会读到过期脏数据（需冲刷 Cache）；(b) \textbf{多核处理器共享主存}——核 A 修改了其回写私有 Cache 中某数据但尚未写回主存，核 B 读该单元时若不经缓存一致性协议（如 MESI）嗅探介入，就会从主存读到过期旧值。
+  \item 虽然 Cache 对应用程序员在功能语义上透明（不了解它程序也能算对），但在\textbf{执行性能上完全不透明}！内存访问与 Cache 命中的速度差距可达数十倍。程序员理解 Cache 的块大小、映射方式与局部性后，通过优化循环顺序（行优先步长为 1）、循环分块、数组填充避免冲突抖动等手段，可将同一算法的运行速度提升数倍乃至几十倍。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.3
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.3 \hwtag{第5次作业} \hfill \tbref{P.275}}\label{ex:ch06-03}
+\begin{enumerate}[label=（\arabic*）]
+  \item 每片 DRAM 芯片容量为 $64\text{M}\times 8\text{ 位} = 64\text{ MB}$（位宽 8 位），目标内存条容量为 $512\text{ MB}$、位宽 64 位。\\
+  位扩展倍数 $= 64 / 8 = 8$，容量倍数 $= 512\text{ MB} / 64\text{ MB} = 8$，故每个内存条只需做位扩展，共需 \textbf{8 个} DRAM 芯片。
+  \item 构建 2\,GB 主存，需要内存条数量为：
+  \[
+    \frac{2\text{ GB}}{512\text{ MB}} = \frac{2048\text{ MB}}{512\text{ MB}} = \mathbf{4\text{ 个内存条}}
+  \]
+  \item \textbf{物理地址总位数与逐段划分}：
+  \begin{itemize}
+    \item \textbf{主存地址总位数}：最大寻址空间 $4\text{ GB} = 2^{32}\text{ B}$，按字节编址，故主存地址共 \textbf{32 位}（$A_{31} A_{30} \cdots A_1 A_0$）。
+    \item \textbf{单个内存条内地址}：每根内存条容量 $512\text{ MB} = 2^{29}\text{ B}$，占低 \textbf{29 位}（$A_{28} \cdots A_0$）。
+    \item \textbf{条内芯片编号（低位交叉编址）}：总线宽度 64 位（8 字节），内存条内 8 片芯片按低位交叉编址并行工作，每次同时从 8 片中各读/写 1 字节拼出 64 位。因此最低 \textbf{3 位 $A_2 A_1 A_0$} 用于标识单个字节所在的芯片号（条内 8 选 1）。
+    \item \textbf{DRAM 芯片内地址}：单片容量 $64\text{M}\times 8\text{ 位} = 2^{26}\text{ B}$，片内地址共 \textbf{26 位}，对应 \textbf{$A_{28} \cdots A_3$}。
+    \item \textbf{DRAM 芯片内行地址与列地址}：$2^{26} = 2^{13}\times 2^{13}$，按 $r \le c$ 且 $|r-c|$ 最小原则，行、列地址各 13 位，高位为行地址、低位为列地址：
+      \begin{itemize}
+        \item \textbf{行地址（13 位）}：\textbf{$A_{28} \cdots A_{16}$}；
+        \item \textbf{列地址（13 位）}：\textbf{$A_{15} \cdots A_3$}。
+      \end{itemize}
+    \item \textbf{内存条选择（字扩展片选）}：4\,GB 最大空间最多插 $4\text{ GB}/512\text{ MB} = 8$ 根内存条，因此最高 \textbf{3 位 $A_{31} A_{30} A_{29}$} 用于选择内存条（当实际安装 2\,GB 共 4 根内存条时，由其中的 2 位如 $A_{30} A_{29}$ 译码选中 4 根内存条之一，条内 8 片芯片同时被片选使能；而条内单个字节所处的芯片号则由 $A_2 A_1 A_0$ 标识）。
+  \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+4\,GB $\Rightarrow$ 32 位地址：$[A_{31}\text{--}A_{29}]$ 选内存条（共 8 槽/2\,GB 用 4 条）$\mid [A_{28}\text{--}A_{16}]$ 片内行地址（13 位）$\mid [A_{15}\text{--}A_3]$ 片内列地址（13 位）$\mid [A_2\text{--}A_0]$ 低位交叉选条内 8 片芯片。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.4
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.4 \hwtag{第5次作业} \hfill \tbref{P.275}}\label{ex:ch06-04}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{16 位地址总线（总空间 $2^{16}\text{ B} = 64\text{ KB}$，范围 \hex{0000H} $\sim$ \hex{FFFFH}）}：
+  \begin{itemize}
+    \item \textbf{RAM 区地址范围}：ROM 占低 32\,KB（\hex{0000H} $\sim$ \hex{7FFFH}），剩下的高 32\,KB 即为 RAM 区：\textbf{\hex{8000H} $\sim$ \hex{FFFFH}}。
+    \item \textbf{所需 RAM 芯片数}：目标 RAM 为 $32\text{K}\times 8$ 位，单片为 $16\text{K}\times 4$ 位：
+      \[
+        \text{总芯片数} = \underbrace{\frac{8\text{ 位}}{4\text{ 位}}}_{\text{位扩展 } 2} \times \underbrace{\frac{32\text{K}}{16\text{K}}}_{\text{字扩展 } 2} = 2 \times 2 = \mathbf{4\text{ 片}}
+      \]
+    \item \textbf{区分 ROM 与 RAM 的地址位}：看最高位 \textbf{$A_{15}$}（因为 \hex{0000H--7FFFH} 的最高位全为 0，而 \hex{8000H--FFFFH} 的最高位全为 1）。当 $A_{15}=0$ 时选中 ROM 区；当 $A_{15}=1$ 时选中 RAM 区（随后再用 $A_{14}$ 译码产生两组字扩展片选信号：$A_{14}=0$ 选 \hex{8000H--BFFFH}，$A_{14}=1$ 选 \hex{C000H--FFFFH}；低 14 位 $A_{13}\sim A_0$ 并联送所有 RAM 芯片，连接拓扑详见教材第 6.2.5 节芯片扩展连接图）。
+  \end{itemize}
+  \item \textbf{24 位地址总线（总空间 $2^{24}\text{ B} = 16\text{ MB} = 16\,384\text{ KB}$）}：
+  \begin{itemize}
+    \item ROM 区 \hex{00 0000H} $\sim$ \hex{00 7FFFH} 大小为 $32\text{ KB}$。
+    \item 剩余 RAM 区容量 $= 16\,384\text{ KB} - 32\text{ KB} = 16\,352\text{ KB} = 511 \times 32\text{ KB}$。
+    \item 每片 $16\text{K}\times 4$ 位 RAM 芯片容量为 $8\text{ KB}$（需 4 片才能拼出 1 块 32\,KB 区域），故所需总芯片数为：
+      \[
+        \frac{511 \times 32\text{ KB}}{8\text{ KB}} = 511 \times 4 = \mathbf{2044\text{ 片}}
+      \]
+  \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+(1) RAM：\hex{8000H--FFFFH}，需 $(32\text{K}/16\text{K})\times(8/4)=4$ 片，$A_{15}$ 区分 ROM/RAM（$A_{14}$ 做 RAM 字扩展）。(2) $16\text{ MB} = 512\times 32\text{ KB}$，扣 ROM 剩 $511\times 32\text{ KB}$，需 $511\times 4 = 2044$ 片。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.5
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.5 \hwtag{第5次作业} \hfill \tbref{P.276}}\label{ex:ch06-05}
+将一次“读出—处理—写回”拆成三段串联耗时（因为磁盘读写与 CPU 处理不重叠，且写回到\textbf{另外一个}随机数据区，所以读和写各自都需要完整的控制器开销 + 寻道 + 旋转 + 传输！）：
+
+\begin{enumerate}
+  \item \textbf{单次磁盘 I/O（读或写 1 个 4\,KB 数据块）的平均时间 $T_{\text{I/O}}$}：
+  \begin{itemize}
+    \item \textbf{磁盘控制器开销}：$T_{\text{ctrl}} = 2\text{ ms}$。
+    \item \textbf{平均寻道时间}：$T_{\text{seek}} = 10\text{ ms}$。
+    \item \textbf{平均旋转等待时间}（转半圈时间）：
+      \[
+        T_{\text{rot}} = \frac{1}{2} \times \frac{60\text{ s}}{7200\text{ r/min}} = \frac{1}{240}\text{ s} \approx \mathbf{4.1667\text{ ms}} \quad (\approx 4.17\text{ ms})
+      \]
+    \item \textbf{数据传输时间 $T_{\text{xfer}}$}：按计算机体系结构惯例，操作系统数据块采用二进制 $4\text{ KB} = 4096\text{ B}$，磁盘内部数据传输率采用厂商十进制 $40\text{ MB/s} = 40 \times 10^6\text{ B/s}$，则：
+      \[
+        T_{\text{xfer}} = \frac{4096\text{ B}}{40 \times 10^6\text{ B/s}} = 0.0001024\text{ s} = \mathbf{0.1024\text{ ms}}
+      \]
+    \item 单次读或写耗时：
+      \[
+        T_{\text{I/O}} = 2 + 10 + 4.1667 + 0.1024 = \mathbf{16.2691\text{ ms}} \quad (\approx 16.27\text{ ms})
+      \]
+  \end{itemize}
+  \item \textbf{CPU 数据处理时间 $T_{\text{CPU}}$}：
+    \[
+      T_{\text{CPU}} = \frac{20\,000\text{ 周期}}{500 \times 10^6\text{ Hz}} = 4 \times 10^{-5}\text{ s} = \mathbf{0.04\text{ ms}}
+    \]
+  \item \textbf{一次完整“读出—处理—写回”操作总时间 $T_{\text{total}}$}：
+    \[
+      T_{\text{total}} = 2 \times T_{\text{I/O}} + T_{\text{CPU}} = 2 \times 16.2691 + 0.04 = \mathbf{32.578\text{ ms}} \quad (\approx \mathbf{32.58\text{ ms}})
+    \]
+  \item \textbf{每秒可完成的数据块操作次数}：
+    \[
+      N = \frac{1000\text{ ms}}{32.578\text{ ms}} \approx 30.70\text{ 次/秒}
+    \]
+    取完整完成的整数次，每秒可完成 \textbf{30 次}（约 30.7 次/秒）。
+\end{enumerate}
+
+\begin{copytip}
+“写回另一区域” $\Rightarrow$ 读、写各算 1 次完整 I/O！$T_{\text{I/O}} = 2 + 10 + \frac{30000}{7200} + \frac{4096}{40\times 10^6}\times 10^3 \approx 16.27\text{ ms}$；$T_{\text{CPU}} = 20000/500\text{M} = 0.04\text{ ms}$；$T_{\text{总}} = 2\times 16.27 + 0.04 = 32.58\text{ ms}$；每秒 $\lfloor 1000/32.58 \rfloor = 30$ 次。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.6
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.6 \hfill \tbref{P.276}}\label{ex:ch06-06}
+\textbf{不会！} 即使完全不考虑制造成本，在现代高性能计算机中依然不能抛弃 Cache、直接用全 SRAM 充当大容量主存，原因有四点：
+\begin{enumerate}
+  \item \textbf{芯片面积与物理传播延迟（光速与导线电容瓶颈）}：SRAM 每个存储元需 6 个晶体管，面积是 DRAM（1T1C）的数倍以上。要想造出几十 GB 的 SRAM 主存，不可能全部集成到 CPU 硅片内部，必须分布在多块片外电路板上。现代 CPU 主频已达数 GHz（单周期仅 $0.2\text{--}0.5\text{ ns}$），电信号在主板走线来回跑一趟加引脚寄生电容就需几十纳秒，哪怕片外芯片本身是 SRAM，访问延迟也远远追不上片内 L1 Cache（1--4 周期）。
+  \item \textbf{大容量阵列固有译码延迟}：无论采用什么工艺，存储器容量越大，字线/位线越长、负载电容越大、译码级数越多，访问时间天然随容量增大而变慢。因此必然需要把“极小、极快”的 L1/L2 Cache 紧贴 ALU 放在片内。
+  \item \textbf{功耗与散热不可承受}：SRAM 的晶体管数量和静态漏电流远高于 DRAM，构建 GB 级全 SRAM 主存会产生显著的功耗和发热量，受限于功耗墙和散热极限，在现代芯片上根本无法接受。
+  \item \textbf{早期 Cray 能这么做是因为时代背景不同}：20 世纪 70--80 年代 Cray 巨型机的时钟周期长达十几纳秒（主频仅几十 MHz），片外 SRAM 主存的访问速度尚能勉强与 CPU 周期匹配；而现代 CPU 速度比主存快上百倍，“剪刀差”只能靠片内多级 Cache 层次结构来弥合。
+\end{enumerate}
+
+\begin{copytip}
+答“不会”：就算不要钱，GB 级 SRAM 体积太大放不进 CPU 片内（走线传播延迟 + 大阵列译码延迟远超 GHz CPU 单周期），且功耗与散热开销过高；现代高性能 CPU 必须用片内小容量多级 Cache 贴身匹配主频。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.7
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.7 \hfill \tbref{P.276}}\label{ex:ch06-07}
+假定大数组 \code{a} 存放在主存中，步长 \code{STRIDE} 远大于主存块大小（如 \code{STRIDE = 1024}，对应 4\,KB），循环计数器与累加器在寄存器中：
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{几乎没有时间局部性和空间局部性}（大步长跳跃扫描大数组，且每个元素只访问一次；或随机下标一次性遍历大数组）：
+\begin{ccode}
+// 每个元素只读 1 次（无时间局部性），且每次跨 1024 个 int（无空间局部性）
+int sum = 0;
+for (int i = 0; i < N; i += 1024)
+    sum += a[i];
+\end{ccode}
+
+  \item \textbf{有很好的时间局部性，但几乎没有空间局部性}（反复读写相距很远的少数几个元素，或反复读写同一个孤立变量）：
+\begin{ccode}
+// 仅反复访问 a[0] 和 a[100000]：两者极高频率重复访问（时间局部性极好），
+// 但二者物理地址相隔极远，从不访问其相邻单元（几乎无空间局部性）
+int sum = 0;
+for (int k = 0; k < 1000000; k++)
+    sum += a[0] + a[100000];
+\end{ccode}
+
+  \item \textbf{有很好的空间局部性，但几乎没有时间局部性}（步长为 1 顺序扫描大数组一遍，每个元素只用一次）：
+\begin{ccode}
+// 按内存连续顺序访问（空间局部性极好），但每个 a[i] 仅读 1 次（无时间局部性）
+int sum = 0;
+for (int i = 0; i < N; i++)
+    sum += a[i];
+\end{ccode}
+
+  \item \textbf{空间局部性和时间局部性都好}（在能装入 Cache 的较小数组上，多次重复顺序遍历）：
+\begin{ccode}
+// 内层顺序连续扫描 64 个元素（空间局部性好），外层重复 10000 次（时间局部性好）
+int sum = 0;
+for (int k = 0; k < 10000; k++)
+    for (int i = 0; i < 64; i++)
+        sum += a[i];
+\end{ccode}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.8
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.8 \hwtag{第5次作业} \hfill \tbref{P.276}}\label{ex:ch06-08}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{主存地址划分}：
+  \begin{itemize}
+    \item 主存地址空间 $1\text{ GB} = 2^{30}\text{ B}$，按字节编址 $\implies$ 主存地址总长 \textbf{$m = 30$ 位}（$A_{29} \sim A_0$）。
+    \item 块大小 $B = 128\text{ B} = 2^7\text{ B} \implies$ \textbf{块内地址（块内偏移）占 $b = 7$ 位}，位于最低 7 位（$A_6 \sim A_0$），用于确定所访问字节在主存块内的偏移位置。
+    \item Cache 行数 $L = \frac{64\text{ KB}}{128\text{ B}} = \frac{2^{16}}{2^7} = 2^9 = 512$ 行（直接映射，每组 1 行）$\implies$ \textbf{Cache 行索引（行号）占 $s = 9$ 位}，位于中间 9 位（$A_{15} \sim A_7$），用于确定该主存块映射到 Cache 的哪一行。
+    \item \textbf{标记（Tag）占 $t = 30 - 9 - 7 = 14$ 位}，位于最高 14 位（$A_{29} \sim A_{16}$），用于区分映射到同一 Cache 行的不同主存块。
+  \end{itemize}
+  地址字段排布如下（高位在左）：
+  \begin{center}
+  \footnotesize
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{|c|c|c|}
+    \hline
+    \textbf{标记（Tag）：14 位（$A_{29}\sim A_{16}$）} & \textbf{行索引（Index）：9 位（$A_{15}\sim A_7$）} & \textbf{块内偏移：7 位（$A_6\sim A_0$）} \\
+    \hline
+  \end{tabular}
+\end{adjustbox}
+  \end{center}
+  \item \textbf{Cache 总容量（总位数）}：
+  \begin{itemize}
+    \item 直接映射 $\implies$ \textbf{无替换算法控制位}（LRU 位 $= 0$）；
+    \item 全写（write-through）方式 $\implies$ \textbf{无脏位/修改位}（Dirty 位 $= 0$）；
+    \item 有效位 $V = 1$ 位，标记位 $t = 14$ 位，数据区 $= 128 \times 8 = 1024$ 位，故每行共 $1 + 14 + 1024 = 1039$ 位。
+    \item Cache 总容量为：
+      \[
+        512 \times (1 + 14 + 128 \times 8) = 512 \times 1039 = \mathbf{531\,968\text{ 位}} = \mathbf{519.5\text{ K位}} \quad (\text{按 } 1\text{ K}=1024)
+      \]
+  \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+1\,GB $\Rightarrow 30$ 位：Tag(14, $A_{29}\text{--}A_{16}$) $\mid$ Index(9, $A_{15}\text{--}A_7$) $\mid$ Offset(7, $A_6\text{--}A_0$)。直接映射无 LRU、通写无脏位，总位数 $= 512\times(1+14+1024) = 531\,968\text{ 位} = 519.5\text{ K位}$。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.9
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.9 \hfill \tbref{P.276}}\label{ex:ch06-09}
+共有 16 次字访存，Cache 初始为空，直接映射共有 16 行（行号 $=$ 主存块号 $\bmod\; 16$，标记 Tag $= \lfloor \text{主存块号}/16 \rfloor$），逐次访存过程如下：
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{块大小为 1 个字}：主存块号即字地址本身（$\text{块号} = \text{字地址}$）。逐次访问如下表：
+  \begin{center}
+  \scriptsize
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{c c c c c c | c c c c c c}
+    \toprule
+\rowcolor{tbGreenTint}
+    \textbf{序号} & \textbf{字地址} & \textbf{块号} & \textbf{行号} & \textbf{Tag} & \textbf{结果} &
+    \textbf{序号} & \textbf{字地址} & \textbf{块号} & \textbf{行号} & \textbf{Tag} & \textbf{结果} \\
+    \midrule
+    1 & 2 & 2 & 2 & 0 & 缺失 & 9 & 19 & 19 & 3 & 1 & 缺失（踢走 3） \\
+    2 & 3 & 3 & 3 & 0 & 缺失 & 10 & 11 & 11 & 11 & 0 & \textbf{命中} \\
+    3 & 11 & 11 & 11 & 0 & 缺失 & 11 & 3 & 3 & 3 & 0 & 缺失（刚被 19 踢） \\
+    4 & 16 & 16 & 0 & 1 & 缺失 & 12 & 22 & 22 & 6 & 1 & 缺失 \\
+    5 & 21 & 21 & 5 & 1 & 缺失 & 13 & 4 & 4 & 4 & 0 & 缺失 \\
+    6 & 13 & 13 & 13 & 0 & 缺失 & 14 & 27 & 27 & 11 & 1 & 缺失（踢走 11） \\
+    7 & 64 & 64 & 0 & 4 & 缺失（踢走 16） & 15 & 6 & 6 & 6 & 0 & 缺失（踢走 22） \\
+    8 & 48 & 48 & 0 & 3 & 缺失（踢走 64） & 16 & 11 & 11 & 11 & 0 & 缺失（刚被 27 踢） \\
+    \bottomrule
+  \end{tabular}
+\end{adjustbox}
+  \end{center}
+  16 次访问中\textbf{仅第 10 次（地址 11）命中 1 次}，其余 15 次全缺失，故命中率为：
+  \[
+    \frac{1}{16} = \mathbf{6.25\%}
+  \]
+
+  \item \textbf{块大小改为 4 个字（行数仍为 16 行）}：每块装 4 个连续字，故 $\text{主存块号} = \lfloor \text{字地址}/4 \rfloor$，$\text{行号} = \text{主存块号} \bmod 16$，$\text{Tag} = \lfloor \text{主存块号}/16 \rfloor$。逐次访问如下表：
+  \begin{center}
+  \scriptsize
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{c c c c c c | c c c c c c}
+    \toprule
+\rowcolor{tbGreenTint}
+    \textbf{序号} & \textbf{字地址} & \textbf{块号} & \textbf{行号} & \textbf{Tag} & \textbf{结果} &
+    \textbf{序号} & \textbf{字地址} & \textbf{块号} & \textbf{行号} & \textbf{Tag} & \textbf{结果} \\
+    \midrule
+    1 & 2 & 0 & 0 & 0 & 缺失（载 0--3） & 9 & 19 & 4 & 4 & 0 & \textbf{命中}（块 4 在行 4） \\
+    2 & 3 & 0 & 0 & 0 & \textbf{命中} & 10 & 11 & 2 & 2 & 0 & \textbf{命中}（块 2 在行 2） \\
+    3 & 11 & 2 & 2 & 0 & 缺失（载 8--11） & 11 & 3 & 0 & 0 & 0 & 缺失（块 0 已被 64 踢） \\
+    4 & 16 & 4 & 4 & 0 & 缺失（载 16--19） & 12 & 22 & 5 & 5 & 0 & \textbf{命中}（块 5 在行 5） \\
+    5 & 21 & 5 & 5 & 0 & 缺失（载 20--23） & 13 & 4 & 1 & 1 & 0 & 缺失（载 4--7） \\
+    6 & 13 & 3 & 3 & 0 & 缺失（载 12--15） & 14 & 27 & 6 & 6 & 0 & 缺失（载 24--27） \\
+    7 & 64 & 16 & 0 & 1 & 缺失（踢走块 0！） & 15 & 6 & 1 & 1 & 0 & \textbf{命中}（块 1 在行 1） \\
+    8 & 48 & 12 & 12 & 0 & 缺失（载 48--51） & 16 & 11 & 2 & 2 & 0 & \textbf{命中}（块 2 在行 2） \\
+    \bottomrule
+  \end{tabular}
+\end{adjustbox}
+  \end{center}
+  16 次访问中共命中 \textbf{6 次}（第 2 次地址 3、第 9 次地址 19、第 10 次地址 11、第 12 次地址 22、第 15 次地址 6、第 16 次地址 11），命中率跃升至：
+  \[
+    \frac{6}{16} = \frac{3}{8} = \mathbf{37.5\%}
+  \]
+  \emph{洞察}：增大块大小有效利用了空间局部性（如访问 2 时顺带调入 3，访问 16 时顺带调入 19），同时注意第 7 次访问 64（块 16）踢掉了第 0 行的块 0，导致第 11 次访问 3 意外冲突缺失！
+\end{enumerate}
+
+\begin{copytip}
+(1) 1 字/块：仅第 10 次访问 11 命中，$1/16 = 6.25\%$（3 被 19 踢，末次 11 被 27 踢）。(2) 4 字/块：块号 $=\lfloor a/4\rfloor$，命中 6 次（3, 19, 11, 22, 6, 11），命中率 $6/16 = 37.5\%$（注意 64 踢走了块 0）。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.10
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.10 \hfill \tbref{P.276}}\label{ex:ch06-10}
+\textbf{修改后的函数}（把三层循环的嵌套顺序从 \code{i-j-k} 改为 \code{k-i-j}，使最内层循环变量与最右侧下标 \code{j} 对应）：
+\begin{ccode}
+int sum_array ( int a[N][N][N]) {
+    int i, j, k, sum=0;
+    for (k=0; k < N; k++)
+        for (i=0; i < N; i++)
+            for (j=0; j < N; j++) sum+=a[k][i][j];
+    return sum;
+}
+\end{ccode}
+
+\textbf{原因分析}：
+\begin{enumerate}
+  \item \textbf{内存排布规律}：C 语言多维数组按行优先（下标从左到右依次展开，最右下标变化最快）连续存放，对于 \code{a[k][i][j]}，内存中紧邻的元素是 \code{a[k][i][0], a[k][i][1], \dots, a[k][i][N-1]}。
+  \item \textbf{原程序的灾难性步长}：原程序最内层变化的是最左侧下标 \code{k}，每次迭代地址跳跃 $N^2 \times 4$ 字节！当 $N$ 较大时，$4N^2$ 远远大于主存块大小（如 64\,B），甚至超过整个 Cache 容量，导致几乎每次访问 \code{a[k][i][j]} 都发生 Cache 缺失（缺失率趋近 100\%），毫无空间局部性。
+  \item \textbf{修改后的步长-1 加速}：改为 \code{k-i-j} 后，最内层依次连续扫描 \code{j = 0, 1, \dots, N-1}，访问顺序与内存存储顺序完全一致（步长为 1 个 \code{int} = 4 字节）。每发生 1 次缺失调入 1 个主存块（如 64\,B 含 16 个 \code{int}），紧接着的 15 个元素全部 Cache 命中，缺失率大幅降低为原来的约 $1/16$（甚至更低），极大缩短了总访存等待时间，从而显著减少程序执行时间。
+\end{enumerate}
+
+\begin{copytip}
+循环头改为 \code{for(k) for(i) for(j)}（让最内层对应最右下标 \code{j}）：原步长 $4N^2$ 字节导致近乎 100\% 缺失；改后步长为 1，充分利用空间局部性，每调入 1 块连续命中多个元素，缺失率大幅降低。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.11
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.11 \hfill \tbref{P.276--277}}\label{ex:ch06-11}
+每个 \code{point} 结构体包含 6 个连续 \code{int}（\code{vel[0..2]} 紧接 \code{acc[0..2]}），共占 $6 \times 4 = 24$ 字节。数组 \code{p[0..N-1]} 在内存中按 \code{p[0].vel[0..2], p[0].acc[0..2], p[1].vel[0..2], \dots} 连续排列，总大小 $24\,000$ 字节。三个函数的空间局部性对比如下：
+
+\begin{enumerate}
+  \item \textbf{\code{clear1}（空间局部性最好）}：对每个结构体 \code{p[i]}，先连续清零 \code{vel[0], vel[1], vel[2]}，紧接着连续清零 \code{acc[0], acc[1], acc[2]}，再进入 \code{p[i+1]}。整个访问序列是严格的\textbf{步长为 1（stride-1）的纯顺序扫描}，与内存排布 100\% 一致，空间局部性最好。
+  \item \textbf{\code{clear2}（空间局部性居中/次好）}：仍按外层 \code{i = 0..n-1} 逐个处理每个 \code{p[i]}，但在单个 24 字节结构体内交替访问 \code{vel[0], acc[0], vel[1], acc[1], vel[2], acc[2]}（地址在 $+12\text{ B}$ 与 $-8\text{ B}$ 之间来回小幅跳跃）。虽然不如 \code{clear1} 严格单调顺序，但单次跳跃仅跨 3 个 \code{int}（12 字节），通常仍落在同一个（或相邻两个）Cache 块内，因此空间局部性仍比较好，略逊于 \code{clear1}。
+  \item \textbf{\code{clear3}（空间局部性最差）}：外层循环是 \code{j = 0..2}，内层循环沿 \code{i = 0..n-1} 以\textbf{步长 6 个 \code{int}（24 字节）}跨整个数组大跳跃扫描，而且前后一共把整个 24\,KB 数组来回扫了 6 遍！每次调入一个 Cache 块只能用到其中零星的 1--2 个字段，很快又会被后面的结构体挤出 Cache，空间局部性最差。
+\end{enumerate}
+
+\textbf{结论}：空间局部性排序为 \textbf{\code{clear1} $>$ \code{clear2} $>$ \code{clear3}}，即 \textbf{\code{clear1} 最好，\code{clear3} 最差}。
+
+\begin{copytip}
+\code{clear1}（严格 stride-1 最好）$>$ \code{clear2}（结构体内小跳 +12B/-8B 居中）$>$ \code{clear3}（外层 \code{j} 内层 \code{i}，步长 24B 扫 6 遍最差）。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.12
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.12 \hwtag{第5次作业} \hfill \tbref{P.276--277}}\label{ex:ch06-12}
+（注：原题代码中 \code{int i,;} 为原教材多印了一个逗号的印刷笔误，语义为 \code{int i;}；\code{sizeof(float) = 4} 字节，循环共执行 16 次数组元素读操作，顺序为 \code{x[0], y[0], x[1], y[1], \dots, x[7], y[7]}。）
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{局部性与命中率推断}：
+  \begin{itemize}
+    \item \textbf{空间局部性}：数组 \code{x} 和 \code{y} 各自按下标 $0, 1, \dots, 7$ 顺序存放并顺序访问（步长均为 1），因此\textbf{各自空间局部性都很好}。
+    \item \textbf{时间局部性}：每个 \code{x[i]} 和 \code{y[i]} 在整个函数中只被读取 1 次，因此\textbf{没有时间局部性}。
+    \item \textbf{能否直接推断命中率高低？不能！} 实际命中率不仅取决于局部性，还高度依赖 Cache 容量、块大小、映射方式以及数组 \code{x} 与 \code{y} 的起始地址对齐关系——如果 \code{x} 和 \code{y} 恰好映射到同一个 Cache 行，空间局部性再好也会因激烈冲突抖动而跌至 0\% 命中（如下一问所示）！
+  \end{itemize}
+
+  \item \textbf{直接映射，32\,B 容量，16\,B 块}：
+  Cache 共 $32/16 = 2$ 行（行号 $=$ 主存块号 $\bmod\; 2$），每块装 $16/4 = 4$ 个 \code{float}。
+  \begin{itemize}
+    \item \code{x[0..7]} 占 32\,B，地址 \hex{0x40--0x5F}：
+      \code{x[0..3]} 在主存\textbf{第 4 块}（$\text{0x40}/16 = 4 \implies$ 映射 \textbf{Cache 第 0 行}）；
+      \code{x[4..7]} 在主存\textbf{第 5 块}（$\implies$ 映射 \textbf{Cache 第 1 行}）。
+    \item \code{y[0..7]} 紧跟其后，占 32\,B，地址 \hex{0x60--0x7F}：
+      \code{y[0..3]} 在主存\textbf{第 6 块}（$6\bmod 2=0 \implies$ 也映射 \textbf{Cache 第 0 行}！）；
+      \code{y[4..7]} 在主存\textbf{第 7 块}（$7\bmod 2=1 \implies$ 也映射 \textbf{Cache 第 1 行}！）。
+  \end{itemize}
+  \textbf{全部 16 次访存逐次追踪}：
+  \begin{center}
+  \scriptsize
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{c c c c c l | c c c c c l}
+    \toprule
+\rowcolor{tbGreenTint}
+    \textbf{次序} & \textbf{元素} & \textbf{地址} & \textbf{块号} & \textbf{行号} & \textbf{结果（动作）} &
+    \textbf{次序} & \textbf{元素} & \textbf{地址} & \textbf{块号} & \textbf{行号} & \textbf{结果（动作）} \\
+    \midrule
+    1 & \code{x[0]} & \hex{0x40} & 4 & 0 & 缺失（行0$\leftarrow$块4） & 9 & \code{x[4]} & \hex{0x50} & 5 & 1 & 缺失（行1$\leftarrow$块5） \\
+    2 & \code{y[0]} & \hex{0x60} & 6 & 0 & 缺失（踢块4，载块6） & 10 & \code{y[4]} & \hex{0x70} & 7 & 1 & 缺失（踢块5，载块7） \\
+    3 & \code{x[1]} & \hex{0x44} & 4 & 0 & 缺失（踢块6，载块4） & 11 & \code{x[5]} & \hex{0x54} & 5 & 1 & 缺失（踢块7，载块5） \\
+    4 & \code{y[1]} & \hex{0x64} & 6 & 0 & 缺失（踢块4，载块6） & 12 & \code{y[5]} & \hex{0x74} & 7 & 1 & 缺失（踢块5，载块7） \\
+    5 & \code{x[2]} & \hex{0x48} & 4 & 0 & 缺失（踢块6，载块4） & 13 & \code{x[6]} & \hex{0x58} & 5 & 1 & 缺失（踢块7，载块5） \\
+    6 & \code{y[2]} & \hex{0x68} & 6 & 0 & 缺失（踢块4，载块6） & 14 & \code{y[6]} & \hex{0x78} & 7 & 1 & 缺失（踢块5，载块7） \\
+    7 & \code{x[3]} & \hex{0x4C} & 4 & 0 & 缺失（踢块6，载块4） & 15 & \code{x[7]} & \hex{0x5C} & 5 & 1 & 缺失（踢块7，载块5） \\
+    8 & \code{y[3]} & \hex{0x6C} & 6 & 0 & 缺失（踢块4，载块6） & 16 & \code{y[7]} & \hex{0x7C} & 7 & 1 & 缺失（踢块5，载块7） \\
+    \bottomrule
+  \end{tabular}
+\end{adjustbox}
+  \end{center}
+  \code{x[i]} 与 \code{y[i]} 每次都抢同一行并互相把对方刚调入的块踢出（严重抖动），16 次访存全缺失，故\textbf{命中率 $= \mathbf{0\%}$}！
+
+  \item \textbf{改为 2 路组相联，块大小 8\,B（容量仍 32\,B）}：
+  Cache 共 $32/8 = 4$ 行，每组 2 行，共 $S = 2$ 组（组号 $=$ 主存块号 $\bmod\; 2$），每块装 $8/4 = 2$ 个 \code{float}。
+  \begin{itemize}
+    \item \code{x[0..1]}, \code{x[2..3]}, \code{x[4..5]}, \code{x[6..7]} 分别在第 $8, 9, 10, 11$ 块（$\text{0x40}/8=8$）；
+    \item \code{y[0..1]}, \code{y[2..3]}, \code{y[4..5]}, \code{y[6..7]} 分别在第 $12, 13, 14, 15$ 块（$\text{0x60}/8=12$）。
+  \end{itemize}
+  \code{i=0,1} 时块 8（\code{x[0..1]}）与块 12（\code{y[0..1]}）虽同映射到第 0 组，但该组有 \textbf{2 路}，二者和平共处互不覆盖！于是 \code{x[0], y[0]} 缺失载入，紧接着 \code{x[1], y[1]} 全部命中！后三对（\code{i=2..3} 用第 1 组、\code{i=4..5} 用第 0 组、\code{i=6..7} 用第 1 组）完全同理。16 次访问中 8 次缺失、8 次命中，\textbf{命中率 $= \frac{8}{16} = \mathbf{50\%}$}。
+
+  \item \textbf{保持（2）直接映射 32\,B/16\,B 不变，改用数组填充 \code{float x[12]}}：
+  数组 \code{x} 现占 $12\times 4 = 48\text{ B}$（地址 \hex{0x40--0x6F}，横跨第 $4, 5, 6$ 共 3 块），使得紧跟其后的 \code{y} 从地址 \hex{0x70}（第 7 块）开始：
+  \begin{itemize}
+    \item \code{i=0..3}：\code{x[0..3]} 在\textbf{第 4 块 $\to$ 第 0 行}，\code{y[0..3]} 在\textbf{第 7 块 $\to$ 第 1 行}！错开成不同行，冲突彻底消失！
+    \item \code{i=4..7}：\code{x[4..7]} 在\textbf{第 5 块 $\to$ 第 1 行}，\code{y[4..7]} 在\textbf{第 8 块 $\to$ 第 0 行}！再次完美错开！
+  \end{itemize}
+  每调入一个 16\,B 块（4 个 \code{float}），第 1 个元素冷缺失，后 3 个元素全部命中！16 次访问中 4 次缺失（\code{x[0], y[0], x[4], y[4]}）、12 次命中，\textbf{命中率 $= \frac{12}{16} = \mathbf{75\%}$}！
+\end{enumerate}
+
+\begin{copytip}
+经典冲突抖动与两大解法！(2) 32B/16B 直接映射：\code{x, y} 同行互踢 $\Rightarrow 0\%$；(3) 2 路组相联 8B 块：同组两路共存，每块 2 元素中 1 错 1 对 $\Rightarrow 50\%$；(4) 数组填充 \code{x[12]}（加 1 块垫片错开行号）：每块 4 元素中 1 错 3 对 $\Rightarrow 75\%$！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.13
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.13 \hwtag{第5次作业} \hfill \tbref{P.277}}\label{ex:ch06-13}
+\textbf{核心前提与地址分布}：
+\begin{itemize}
+  \item 回写（write-back）策略默认搭配\textbf{写分配（write-allocate）}：当写 \code{dst[j][i]} 发生写缺失时，硬件会先把 \code{dst[j]} 所在的主存块调入 Cache（会替换该行原有块！），再在 Cache 中修改对应元素。
+  \item 每块 16\,B 正好容纳 $16 / 4 = 4$ 个 \code{int}，即\textbf{矩阵的每一行刚好独占 1 个完整的 16\,B 主存块}！
+  \item 各行首址与主存块号（字节地址 $\div 16$）：
+    \begin{itemize}
+      \item \code{dst[0..3]}：首址 \hex{0000 C000H, C010H, C020H, C030H} $\implies$ 主存块号为 \hex{C00H, C01H, C02H, C03H}（模 8 分别为 0, 1, 2, 3；模 2 分别为 0, 1, 0, 1）；
+      \item \code{src[0..3]}：首址 \hex{0000 C040H, C050H, C060H, C070H} $\implies$ 主存块号为 \hex{C04H, C05H, C06H, C07H}（模 8 分别为 4, 5, 6, 7；模 2 分别为 0, 1, 0, 1）。
+    \end{itemize}
+  \item \textbf{实际执行时的访存次序}（先读等号右边的 \code{src[i][j]}，再写等号左边的 \code{dst[j][i]}）：
+    \begin{itemize}
+      \item $i=0$：\code{src[0][0], dst[0][0], src[0][1], dst[1][0], src[0][2], dst[2][0], src[0][3], dst[3][0]}；
+      \item $i=1$：\code{src[1][0], dst[0][1], src[1][1], dst[1][1], src[1][2], dst[2][1], src[1][3], dst[3][1]}；
+      \item $i=2$ 与 $i=0$ 模 2 轨迹同构；$i=3$ 与 $i=1$ 模 2 轨迹同构！
+    \end{itemize}
+\end{itemize}
+
+\textbf{情况一：L1 Data Cache = 32\,B（共 2 行，行号 0 和 1）}：
+\begin{itemize}
+  \item 以 $i=0$ 为例（\code{src[0]} 映第 0 行）：
+    \textcircled{\scriptsize 1} 读 \code{src[0][0]}（行 0 缺失 $\to$ 载 \code{src[0]}），写 \code{dst[0][0]}（行 0 缺失 $\to$ 踢走 \code{src[0]}！）；
+    \textcircled{\scriptsize 2} 读 \code{src[0][1]}（行 0 缺失 $\to$ 重载 \code{src[0]}），写 \code{dst[1][0]}（\textbf{行 1} 缺失 $\to$ 不影响行 0！）；
+    \textcircled{\scriptsize 3} 读 \code{src[0][2]}（行 0 仍存 \code{src[0]} $\implies$ \textbf{0/hit}！），写 \code{dst[2][0]}（行 0 缺失 $\to$ 踢走 \code{src[0]}）；
+    \textcircled{\scriptsize 4} 读 \code{src[0][3]}（行 0 缺失 $\to$ 重载 \code{src[0]}），写 \code{dst[3][0]}（行 1 缺失 $\to$ 载 \code{dst[3]}）。
+  \item 以 $i=1$ 为例（\code{src[1]} 映第 1 行）：
+    \textcircled{\scriptsize 1} 读 \code{src[1][0]}（行 1 缺失 $\to$ 载 \code{src[1]}），写 \code{dst[0][1]}（\textbf{行 0} 缺失 $\to$ 不影响行 1！）；
+    \textcircled{\scriptsize 2} 读 \code{src[1][1]}（\textbf{1/hit}！），写 \code{dst[1][1]}（行 1 缺失 $\to$ 踢走 \code{src[1]}）；
+    \textcircled{\scriptsize 3} 读 \code{src[1][2]}（行 1 缺失 $\to$ 重载 \code{src[1]}），写 \code{dst[2][1]}（\textbf{行 0} 缺失 $\to$ 不影响行 1！）；
+    \textcircled{\scriptsize 4} 读 \code{src[1][3]}（\textbf{1/hit}！），写 \code{dst[3][1]}（行 1 缺失）。
+  \item 32 次访问共 6 次命中（命中率 $18.75\%$），结果如下表：
+\end{itemize}
+
+\begin{center}
+\scriptsize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{c|cccc|cccc}
+\toprule
+\rowcolor{tbGreenTint}
+\textbf{32\,B（2 行）} & \multicolumn{4}{c|}{\code{src} 数组} & \multicolumn{4}{c}{\code{dst} 数组} \\
+\cline{2-5}\cline{6-9}
+\rowcolor{tbGreenTint}
+ & col=0 & col=1 & col=2 & col=3 & col=0 & col=1 & col=2 & col=3 \\
+\midrule
+row=0 & 0/miss & 0/miss & \textbf{0/hit} & 0/miss & 0/miss & 0/miss & 0/miss & 0/miss \\
+row=1 & 1/miss & \textbf{1/hit} & 1/miss & \textbf{1/hit} & 1/miss & 1/miss & 1/miss & 1/miss \\
+row=2 & 0/miss & 0/miss & \textbf{0/hit} & 0/miss & 0/miss & 0/miss & 0/miss & 0/miss \\
+row=3 & 1/miss & \textbf{1/hit} & 1/miss & \textbf{1/hit} & 1/miss & 1/miss & 1/miss & 1/miss \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\textbf{情况二：L1 Data Cache = 128\,B（共 8 行，行号 0--7）}：
+\code{dst[0..3]} 独占行 $0, 1, 2, 3$，\code{src[0..3]} 独占行 $4, 5, 6, 7$，8 个主存块与 8 个 Cache 行\textbf{一一对应、零冲突}！每行仅 \code{col=0} 首次访问时冷缺失，随后 \code{col=1,2,3} 全部命中（32 次访问命中 24 次，命中率 $75\%$）：
+
+\begin{center}
+\scriptsize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{c|cccc|cccc}
+\toprule
+\rowcolor{tbGreenTint}
+\textbf{128\,B（8 行）} & \multicolumn{4}{c|}{\code{src} 数组} & \multicolumn{4}{c}{\code{dst} 数组} \\
+\cline{2-5}\cline{6-9}
+\rowcolor{tbGreenTint}
+ & col=0 & col=1 & col=2 & col=3 & col=0 & col=1 & col=2 & col=3 \\
+\midrule
+row=0 & 4/miss & \textbf{4/hit} & \textbf{4/hit} & \textbf{4/hit} & 0/miss & \textbf{0/hit} & \textbf{0/hit} & \textbf{0/hit} \\
+row=1 & 5/miss & \textbf{5/hit} & \textbf{5/hit} & \textbf{5/hit} & 1/miss & \textbf{1/hit} & \textbf{1/hit} & \textbf{1/hit} \\
+row=2 & 6/miss & \textbf{6/hit} & \textbf{6/hit} & \textbf{6/hit} & 2/miss & \textbf{2/hit} & \textbf{2/hit} & \textbf{2/hit} \\
+row=3 & 7/miss & \textbf{7/hit} & \textbf{7/hit} & \textbf{7/hit} & 3/miss & \textbf{3/hit} & \textbf{3/hit} & \textbf{3/hit} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\begin{copytip}
+每行 16\,B = 1 块，先读 \code{src[i][j]} 再写 \code{dst[j][i]}（回写+写分配）。32\,B（2 行）：\code{dst} 全 miss；\code{src} 偶数行仅 \code{col=2} 命中，奇数行 \code{col=1,3} 命中！128\,B（8 行）：\code{dst} 占 0--3 行、\code{src} 占 4--7 行无冲突，所有行均 \code{col=0} miss、\code{col=1,2,3} hit！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.14
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.14 \hfill \tbref{P.278}}\label{ex:ch06-14}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{主存地址划分}：
+  \begin{itemize}
+    \item 主存空间 $64\text{ MB} = 2^{26}\text{ B}$，按字节编址 $\implies$ 主存地址总长 \textbf{$m = 26$ 位}（$A_{25} \sim A_0$）。
+    \item 块大小 $B = 64\text{ B} = 2^6\text{ B} \implies$ \textbf{块内地址（块内偏移）占 $b = 6$ 位}，位于最低 6 位（$A_5 \sim A_0$），用于定位块内具体字节。
+    \item Cache 总行数 $= \frac{4\text{ KB}}{64\text{ B}} = 64$ 行；4 路组相联 $\implies$ 组数 $S = \frac{64}{4} = 16 = 2^4$ 组 $\implies$ \textbf{组索引（组号）占 $s = 4$ 位}，位于中间 4 位（$A_9 \sim A_6$），用于定位主存块映射的 Cache 组。
+    \item \textbf{标记（Tag）占 $t = 26 - 4 - 6 = 16$ 位}，位于最高 16 位（$A_{25} \sim A_{10}$），用于在组内 4 行中并行比对识别目标主存块。
+  \end{itemize}
+  \begin{center}
+  \footnotesize
+  \begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{|c|c|c|}
+    \hline
+    \textbf{标记（Tag）：16 位（$A_{25}\sim A_{10}$）} & \textbf{组索引（Index）：4 位（$A_9\sim A_6$）} & \textbf{块内偏移：6 位（$A_5\sim A_0$）} \\
+    \hline
+  \end{tabular}
+\end{adjustbox}
+  \end{center}
+
+  \item \textbf{Cache 总容量（总位数）}：
+  \begin{itemize}
+    \item 有效位 $V = 1$ 位/行；
+    \item 回写策略 $\implies$ 脏位（修改位）$D = 1$ 位/行；
+    \item 4 路组相联 LRU 替换策略 $\implies$ 按南大教材与 408 硬件计数器标准（\tbrefbare{P.263}），每行配一个 $\log_2 4 = 2$ 位 LRU 计数器（共 $4\times 2 = 8$ 位/组）；
+    \item 标记位 $t = 16$ 位/行；数据位 $= 64 \times 8 = 512$ 位/行。
+    \item 每行总位数 $= 1 + 1 + 2 + 16 + 512 = 532$ 位，64 行总容量为：
+      \[
+        64 \times 532 = \mathbf{34\,048\text{ 位}} = \mathbf{33.25\text{ K位}} \quad (\text{即 } 4256\text{ B})
+      \]
+    （注：若按理论最小状态数 $\lceil \log_2(4!) \rceil = 5$ 位/组计算 LRU 位，总容量为 $64\times 530 + 16\times 5 = 34\,000$ 位；若按 3 位树形伪 LRU/组计为 $33\,968$ 位。南大期末与 408 均以每行 $\log_2 E = 2$ 位计数器即 \textbf{34\,048 位} 为标准答案！）
+  \end{itemize}
+
+  \item \textbf{顺序访问 $0 \sim 4344$ 重复 16 次的平均访存时间（AMAT）}：
+  \begin{itemize}
+    \item \textbf{单轮访问字节数与涉及主存块数}：从 0 号到 4344 号（含两端）每轮共访问 $4344 - 0 + 1 = \mathbf{4345}$ 个字节，16 轮总访存次数 $= 4345 \times 16 = \mathbf{69\,520}$ 次。\\
+    因为 $67 \times 64 = 4288 \le 4344 < 4352 = 68 \times 64$，每轮依次覆盖主存\textbf{第 0 块到第 67 块，共 68 个主存块}（第 67 块仅访问了前 $4344 - 4288 + 1 = 57$ 个字节，但这 57 个字节都在同一块内，照样占 1 个块）。
+    \item \textbf{按 Cache 组（16 组，每组 4 路）分析冲突与 LRU 抖动}：
+      \begin{itemize}
+        \item \textbf{第 4--15 组}（共 12 组）：每组只映射到 \textbf{4 个块}（如第 4 组仅映块 4, 20, 36, 52），正好全部装进 4 路组中！因此仅在第 1 轮首次载入时各冷缺失 1 次，\textbf{第 2--16 轮零缺失（全命中）}！
+        \item \textbf{第 0--3 组}（共 4 组）：每组映射到 \textbf{5 个块}！例如第 0 组按序访问块 $0 \to 16 \to 32 \to 48 \to 64$，随后下一轮又回到 $0 \to 16 \to \dots$。5 个块循环挤 4 路 LRU 组，发生典型 \textbf{LRU 循环抖动}：刚把块 64 调进来，踢掉的偏偏是最老且马上要在下一轮开头的块 0；调入块 0 又踢掉块 16……结果\textbf{这 $4\times 5 = 20$ 个块在每一轮首字节访问时都必然缺失}（同块剩余 63 字节全部命中）！
+      \end{itemize}
+    \item \textbf{总缺失次数与缺失率}：
+      \begin{itemize}
+        \item 第 1 轮：全部 68 块各冷缺失 1 次 $\implies 68$ 次缺失；
+        \item 第 2--16 轮（共 15 轮）：每轮仅第 0--3 组的 $4 \times 5 = 20$ 个块各缺失 1 次 $\implies 15 \times 20 = 300$ 次缺失；
+        \item 总缺失次数 $= 68 + 300 = \mathbf{368}$ 次；
+        \item 缺失率 $m = \frac{368}{69\,520} \approx \mathbf{0.5293\%}$（命中率 $h = 99.4707\%$）。
+      \end{itemize}
+    \item \textbf{CPU 平均访存时间（AMAT）}：
+      \[
+        \text{AMAT} = t_{\text{hit}} + m \times t_{\text{penalty}} = 1 + \frac{368}{69\,520} \times 10 \approx \mathbf{1.0529\text{ 个时钟周期}}
+      \]
+  \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+(1) 26 位：Tag(16) $\mid$ Set(4) $\mid$ Offset(6)。(2) 每行 $1(V)+1(D)+2(\text{LRU})+16(\text{Tag})+512=532$ 位，总 $64\times 532 = 34\,048$ 位。(3) $0\text{--}4344$ 共 4345 次、68 块（比 64 块多 4 块 $\Rightarrow$ 0--3 组各 5 块发生 LRU 抖动！），缺失 $= 68 + 15\times 20 = 368$，总访存 $= 4345\times 16 = 69\,520$，$\text{AMAT} = 1 + \frac{368}{69520}\times 10 \approx 1.053$ 周期！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.15
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.15 \hfill \tbref{P.278}}\label{ex:ch06-15}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{应设置为：回写（Write-Back）+ 写分配（Write-Allocate）}。\\
+  \textbf{原因}：面对大量写操作的数据密集型应用，若用通写法，每次写都要穿透到慢速主存，极易把写缓冲打满并导致 CPU 频繁阻塞、总线带宽耗尽；而采用\textbf{回写}策略时，对同一主存块的反复修改全在高速 Cache 内部完成并只需置脏位 $D=1$，把成百上千次写操作合并成淘汰时的 1 次主存写回，极大减少主存写次数与写延迟；搭配\textbf{写分配}还能在写缺失后把后续相邻写入留在 Cache 内利用空间局部性。
+  \item \textbf{应设置为：通写/写直达（Write-Through）（通常搭配非写分配或带一致性保证的写分配）}。\\
+  \textbf{原因}：安全性要求极高、绝不允许 Cache 与主存（或外部共享设备视角）之间存在任何数据不一致窗口。采用回写法时，最新数据长时间滞留在易失性片内 Cache 中，一旦突发掉电、系统崩溃或外设通过 DMA 直接读取主存，就会读到过时的旧数据甚至丢失更新；而\textbf{通写法}确保每次写入都同步更新主存，随时保持 Cache 与主存内容的严格一致性（注意若追求零窗口强一致，甚至需关闭或及时冲刷异步写缓冲）。
+\end{enumerate}
+
+\begin{copytip}
+(1) 写密集追性能 $\Rightarrow$ \textbf{回写 + 写分配}（合并多次写，省带宽降延迟）；(2) 强安全零不一致 $\Rightarrow$ \textbf{通写/写直达}（同步更新主存，防止断电/DMA 读旧值）。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.16
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.16 \hfill \tbref{P.278}}\label{ex:ch06-16}
+\textbf{构造思路}：设序列长度为 $N$，Cache 1 缺失 $M_1$ 次，Cache 2 缺失 $M_2$ 次。要求满足：
+\[
+  M_2 < M_1 \quad \text{且} \quad 11 M_2 > 8 M_1 \iff \frac{8}{11} M_1 < M_2 < M_1
+\]
+取最简整数解 $M_1 = 4, M_2 = 3$ 即可！只需构造 4 个不同字地址，其中有 2 个落在同一个 4 字块内（让 Cache 2 占一次空间局部性便宜，少缺失 1 次），另外 2 个落在不同的 4 字块内！
+
+\textbf{极简构造序列（仅 4 次访问）}：\textbf{\code{0, 1, 4, 8}}：
+\begin{itemize}
+  \item \textbf{Cache 1}（16 行，1 字/块，缺失损失 8 周期）：
+    4 个字地址互不相同，分别映射到行 0, 1, 4, 8，全部冷缺失！
+    \begin{itemize}
+      \item 缺失次数 $M_1 = 4$，缺失率 $= 4/4 = \mathbf{100\%}$；
+      \item 总缺失损失 $= 4 \times 8 = \mathbf{32\text{ 个时钟周期}}$。
+    \end{itemize}
+  \item \textbf{Cache 2}（4 行，4 字/块，缺失损失 11 周期）：
+    \code{0}（块 0，行 0，缺失，同时装入字 0--3）$\to$ \code{1}（块 0，\textbf{命中}！）$\to$ \code{4}（块 1，行 1，缺失）$\to$ \code{8}（块 2，行 2，缺失）。
+    \begin{itemize}
+      \item 缺失次数 $M_2 = 3$，缺失率 $= 3/4 = \mathbf{75\%} < 100\%$（缺失率更低！）；
+      \item 总缺失损失 $= 3 \times 11 = \mathbf{33\text{ 个时钟周期}} > 32\text{ 个时钟周期}$（总缺失损失反而更大！）。
+    \end{itemize}
+\end{itemize}
+\emph{注}：答案不唯一，例如 \code{0, 1, 4, 8, 12}（$M_1=5, \text{损失 }40$ vs $M_2=4, \text{损失 }44$）同样满足要求。
+
+\begin{copytip}
+条件 $\frac{8}{11} M_1 < M_2 < M_1$，直接写极简序列 \textbf{\code{0, 1, 4, 8}}：Cache 1 缺失率 100\%、总损失 $4\times 8 = 32$；Cache 2 缺失率 75\%、总损失 $3\times 11 = 33 > 32$！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.17
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.17 \hfill \tbref{P.278}}\label{ex:ch06-17}
+\textbf{核心反直觉原理}：容量相同（设共 $2S$ 块）时，直接映射有 \textbf{$2S$ 行}（按模 $2S$ 映射），而 2 路组相联只有 \textbf{$S$ 组}（按模 $S$ 映射，每组 2 路）。如果我们挑选 \textbf{3 个模 $S$ 同余、但模 $2S$ 不全同余} 的主存块号（即 \textbf{$0, S, 2S$}）并循环访问：
+\begin{itemize}
+  \item 在 2 路组相联中，三者全部模 $S$ 余 0，全挤进第 0 组抢 2 个槽位，触发 \textbf{LRU 100\% 抖动缺失}；
+  \item 在直接映射中，块 $S$ 独自落到第 $S$ 行永不被踢，只有块 $0$ 和块 $2S$ 在第 0 行冲突，于是每次访问块 $S$ 都能稳稳命中！
+\end{itemize}
+
+\textbf{具体可验证示例}：设两种 Cache 总大小均为 4 块（块大小 1 字，按字编址，初始为空）：
+\begin{itemize}
+  \item 直接映射 Cache：4 行（行号 $=$ 地址 $\bmod\; 4$）；
+  \item 2 路组相联 Cache（LRU）：2 组 $\times$ 2 路（组号 $=$ 地址 $\bmod\; 2$）。
+\end{itemize}
+构造访问序列：\textbf{\code{0, 2, 4, 0, 2, 4}}（可任意重复循环 \code{0, 2, 4, \dots}），分析如下：
+\begin{center}
+\scriptsize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{c c | c c | c c}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{次序} & \textbf{字地址} & \textbf{直接映射（4 行）} & \textbf{行状态 \{0, 2\}} & \textbf{2 路 LRU（2 组，全落第 0 组）} & \textbf{第 0 组 [MRU, LRU]} \\
+  \midrule
+  1 & 0 & 缺失（行 0） & \{0, --\} & 缺失 & [0, --] \\
+  2 & 2 & 缺失（行 2） & \{0, 2\} & 缺失 & [2, 0] \\
+  3 & 4 & 缺失（行 0，踢 0） & \{4, 2\} & 缺失（踢 0） & [4, 2] \\
+  4 & 0 & 缺失（行 0，踢 4） & \{0, 2\} & 缺失（踢 2） & [0, 4] \\
+  5 & 2 & \textbf{命中}（行 2 仍在！） & \{0, 2\} & 缺失（踢 4） & [2, 0] \\
+  6 & 4 & 缺失（行 0，踢 0） & \{4, 2\} & 缺失（踢 0） & [4, 2] \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+\begin{itemize}
+  \item 2 路组相联（LRU）缺失率 $= 6/6 = \mathbf{100\%}$；
+  \item 直接映射缺失率 $= 5/6 \approx \mathbf{83.33\%}$（若循环重复多次，直接映射缺失率趋近 $2/3 \approx 66.7\%$，而 2 路 LRU 永远停在 100\%！）。
+\end{itemize}
+
+\begin{copytip}
+万能通解（总容量 $2S$ 块）：循环访问 \textbf{$0, S, 2S, 0, S, 2S, \dots$}（取 $S=2$ 即 \textbf{\code{0, 2, 4, 0, 2, 4}}）！三块在 2 路组相联全挤第 0 组导致 LRU 100\% 抖动；在直接映射中块 $S$ 独享第 $S$ 行永不冲突，缺失率更低（$5/6 \to 2/3$）！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.18
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.18 \hfill \tbref{P.278}}\label{ex:ch06-18}
+（说明：题中“在三个处理器上测得该程序的 CPI 都为 2.0”指不计 Cache 缺失阻塞时的\textbf{基本/理想 CPI} $\text{CPI}_0 = 2.0$；执行每条指令必然发生 1 次指令访问，且有一半指令即 $f_{\text{mem}} = 0.5$ 会发生数据访问。）
+
+首先计算三台处理器的缺失损失（块大小按“字”计）：
+\begin{itemize}
+  \item 处理器 1（块大小 1 字）：$P_1 = 1 + 6 = \mathbf{7}$ 个时钟周期；
+  \item 处理器 2（块大小 4 字）：$P_2 = 4 + 6 = \mathbf{10}$ 个时钟周期；
+  \item 处理器 3（块大小 4 字）：$P_3 = 4 + 6 = \mathbf{10}$ 个时钟周期。
+\end{itemize}
+
+由公式 $\text{CPI}_{\text{stall}} = 1 \times m_{\text{I}} \times P + 0.5 \times m_{\text{D}} \times P$、$\text{CPI}_{\text{total}} = 2.0 + \text{CPI}_{\text{stall}}$ 及单条指令平均执行时间 $T = \text{CPI}_{\text{total}} \times T_{\text{clk}}$，逐一计算：
+
+\begin{enumerate}
+  \item \textbf{处理器 1（$T_{\text{clk}} = 420\text{ ps}$）}：
+    \begin{align*}
+      \text{CPI}_{\text{stall},1} &= 1 \times 4\% \times 7 + 0.5 \times 6\% \times 7 = 0.28 + 0.21 = \mathbf{0.49\text{ 周期/指令}} \\
+      \text{缺失时间开销}_1 &= 0.49 \times 420\text{ ps} = \mathbf{205.8\text{ ps/指令}} \\
+      \text{总 }\text{CPI}_1 &= 2.0 + 0.49 = 2.49,\qquad T_1 = 2.49 \times 420\text{ ps} = \mathbf{1045.8\text{ ps/指令}}
+    \end{align*}
+  \item \textbf{处理器 2（$T_{\text{clk}} = 420\text{ ps}$）}：
+    \begin{align*}
+      \text{CPI}_{\text{stall},2} &= 1 \times 2\% \times 10 + 0.5 \times 4\% \times 10 = 0.20 + 0.20 = \mathbf{0.40\text{ 周期/指令}} \\
+      \text{缺失时间开销}_2 &= 0.40 \times 420\text{ ps} = \mathbf{168.0\text{ ps/指令}} \\
+      \text{总 }\text{CPI}_2 &= 2.0 + 0.40 = 2.40,\qquad T_2 = 2.40 \times 420\text{ ps} = \mathbf{1008.0\text{ ps/指令}}
+    \end{align*}
+  \item \textbf{处理器 3（$T_{\text{clk}} = 450\text{ ps}$）}：
+    \begin{align*}
+      \text{CPI}_{\text{stall},3} &= 1 \times 2\% \times 10 + 0.5 \times 3\% \times 10 = 0.20 + 0.15 = \mathbf{0.35\text{ 周期/指令}} \\
+      \text{缺失时间开销}_3 &= 0.35 \times 450\text{ ps} = \mathbf{157.5\text{ ps/指令}} \\
+      \text{总 }\text{CPI}_3 &= 2.0 + 0.35 = 2.35,\qquad T_3 = 2.35 \times 450\text{ ps} = \mathbf{1057.5\text{ ps/指令}}
+    \end{align*}
+\end{enumerate}
+
+\textbf{汇总对比与结论}：
+\begin{center}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l c c c c c}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{处理器} & \textbf{缺失损失} & \textbf{缺失阻塞 CPI} & \textbf{缺失时间开销} & \textbf{总 CPI} & \textbf{平均指令执行时间} \\
+  \midrule
+  处理器 1（DM, 1 字） & 7 周期 & \textbf{0.49} & \textbf{205.8\,ps} & 2.49 & 1045.8\,ps \\
+  处理器 2（DM, 4 字） & 10 周期 & 0.40 & 168.0\,ps & 2.40 & \textbf{1008.0\,ps（最快）} \\
+  处理器 3（2 路, 4 字） & 10 周期 & 0.35 & 157.5\,ps & 2.35 & 1057.5\,ps（最慢） \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+\begin{itemize}
+  \item \textbf{因 Cache 缺失引起的额外开销最大的是：处理器 1}（无论是阻塞周期数 0.49 还是阻塞时间 205.8\,ps 均为最大）。
+  \item \textbf{执行速度最快的是：处理器 2}（每条指令仅需 1008.0\,ps）。注意一个极具启发性的架构教训：处理器 3 用 2 路组相联把总 CPI 压到最低（2.35），但复杂的比较与选路逻辑把时钟周期拉长到了 450\,ps，导致总执行时间反而变成三者最慢！
+\end{itemize}
+
+\begin{copytip}
+$\text{CPI}_{\text{stall}} = 1\cdot m_{\text{I}} P + 0.5\cdot m_{\text{D}} P$，$T = (2.0 + \text{CPI}_{\text{stall}})\times T_{\text{clk}}$。P1 缺失开销最大（$0.49$ 周期 / $205.8\text{ ps}$），\textbf{P2 最快}（$1008\text{ ps} < 1045.8\text{ ps} < 1057.5\text{ ps}$），切忌只看 CPI 不乘时钟周期！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 6.19
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 6.19 \hwtag{第5次作业} \hfill \tbref{P.278}}\label{ex:ch06-19}
+\textbf{基础参数拆解}：
+\begin{itemize}
+  \item 主存块大小 $32\text{ B}$，每个 \code{int} 占 4\,B $\implies$ \textbf{每个主存块容纳 $32/4 = 8$ 个数组元素}。由于数组 \code{a} 从主存块边界起始，设 \code{a[0]} 位于相对块号 0，则任意 \code{a[j]} 所在的相对块号为 \textbf{$\lfloor j / 8 \rfloor$}（共覆盖 0--15 号计 16 块）。
+  \item Cache 数据区 $256\text{ B}$ $\implies$ 总行数 $= 256/32 = \mathbf{8}$ 行。
+    \begin{itemize}
+      \item \textbf{直接映射}：8 行，行号 $=$ 相对块号 $\bmod\; 8$；
+      \item \textbf{2 路组相联}：$8/2 = 4$ 组，每组 2 行，组号 $=$ 相对块号 $\bmod\; 4$。
+    \end{itemize}
+\end{itemize}
+
+下面分四种情况严格计算：
+\begin{enumerate}
+  \item \textbf{直接映射，\code{s = 64}}：
+    内层循环每次访问 2 个元素：\code{a[0]}（块号 $0 \implies$ 行 $0 \bmod 8 = 0$）和 \code{a[64]}（块号 $64/8 = 8 \implies$ 行 $8 \bmod 8 = 0$）。外层重复 10\,000 次，总访存 $20\,000$ 次。两块永远争夺第 0 行并次次互相踢出，\textbf{20\,000 次全缺失}：
+    \[
+      \text{缺失率} = \frac{20\,000}{20\,000} = \mathbf{100\%}
+    \]
+  \item \textbf{直接映射，\code{s = 63}}：
+    内层循环每次访问 3 个元素（总访存 $30\,000$ 次）：
+    \begin{itemize}
+      \item \code{a[0]}：块号 $\lfloor 0/8 \rfloor = 0 \implies$ 映第 \textbf{0 行}（独享无冲突，仅首次冷缺失 1 次，其余 9\,999 次全命中！）；
+      \item \code{a[63]}：块号 $\lfloor 63/8 \rfloor = 7 \implies$ 映第 \textbf{7 行}；
+      \item \code{a[126]}：块号 $\lfloor 126/8 \rfloor = 15 \implies$ 映第 \textbf{7 行}（与块 7 模 8 同余，次次互踢，各缺失 10\,000 次！）。
+    \end{itemize}
+    总缺失次数 $= 1 + 10\,000 + 10\,000 = 20\,001$ 次，故精确缺失率为：
+    \[
+      \text{缺失率} = \frac{20\,001}{30\,000} = \mathbf{66.67\%} \quad (\approx 2/3)
+    \]
+  \item \textbf{2 路组相联，\code{s = 64}}：
+    访问序列仍为 \code{a[0]}（块 0，组 $0\bmod 4=0$）、\code{a[64]}（块 8，组 $8\bmod 4=0$），总访存 $20\,000$ 次。虽然二者仍落入同一组（第 0 组），但每组有 \textbf{2 路}，刚好同时容纳块 0 与块 8，零冲突！仅第 1 轮冷缺失 2 次：
+    \[
+      \text{缺失率} = \frac{2}{20\,000} = \mathbf{0.01\%} \quad (\approx 0)
+    \]
+  \item \textbf{2 路组相联，\code{s = 63}}：
+    访问序列仍为 \code{a[0]}（块 0，组 0）、\code{a[63]}（块 7，组 $7\bmod 4=3$）、\code{a[126]}（块 15，组 $15\bmod 4=3$），总访存 $30\,000$ 次。块 7 与块 15 虽同落第 3 组，但 2 路刚好各占 1 路和平共处！仅第 1 轮冷缺失 3 次：
+    \[
+      \text{缺失率} = \frac{3}{30\,000} = \mathbf{0.01\%} \quad (\approx 0)
+    \]
+\end{enumerate}
+
+\textbf{拓展讨论：若步长改为 \code{s = 32} 和 \code{s = 31}}：
+\begin{itemize}
+  \item \textbf{直接映射，\code{s = 32}}：访问 \code{a[0]}(块 0$\to$行 0)、\code{a[32]}(块 4$\to$行 4)、\code{a[64]}(块 8$\to$行 0)、\code{a[96]}(块 12$\to$行 4)。两对各自同行互踢，缺失率 $= 40\,000/40\,000 = \mathbf{100\%}$。
+  \item \textbf{直接映射，\code{s = 31}}：访问 \code{a[0]}(块 0$\to$行 0)、\code{a[31]}(块 3$\to$行 3)、\code{a[62]}(块 7$\to$行 7)、\code{a[93]}(块 11$\to$行 3)、\code{a[124]}(块 15$\to$行 7)。仅 \code{a[0]} 不冲突（1 次冷缺失），其余 4 个两两冲突，缺失率 $= 40\,001/50\,000 = \mathbf{80.002\%} \approx \mathbf{80\%}$。
+  \item \textbf{2 路组相联，\code{s = 32}}：块 $0, 4, 8, 12$ 模 4 全为 0，\textbf{4 块挤进第 0 组（仅 2 路）}，LRU 彻底抖动！缺失率 $= 40\,000/40\,000 = \mathbf{100\%}$。
+  \item \textbf{2 路组相联，\code{s = 31}}：块 0 独享第 0 组（1 次冷缺失）；块 $3, 7, 11, 15$ 模 4 全为 3，\textbf{4 块挤进第 3 组（仅 2 路）}次次抖动！缺失率 $= 40\,001/50\,000 = \mathbf{80.002\%} \approx \mathbf{80\%}$。
+\end{itemize}
+
+\begin{copytip}
+每块 8 个 \code{int}，块号 $=\lfloor j/8\rfloor$；DM 模 8，2 路模 4。\\
+\textbf{原题}：DM ($s=64 \Rightarrow 100\%$，$s=63 \Rightarrow 20001/30000 = 66.67\%$)；2 路 ($s=64 \Rightarrow 2/20000 = 0.01\%$，$s=63 \Rightarrow 3/30000 = 0.01\%$)。\\
+\textbf{变式}：$s=32$（DM 与 2 路皆 $100\%$），$s=31$（DM 与 2 路皆 $40001/50000 \approx 80\%$）。
+\end{copytip}
+\end{answeritem}

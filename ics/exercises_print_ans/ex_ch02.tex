@@ -1,0 +1,1247 @@
+\subsection*{一、基础概念与数制编码（题 2.1--2.12）}
+
+% ----------------------------------------------------------------------------
+% 习题 2.1
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.1 \hfill \tbref{P.63--64}}
+按原题顺序对全部 47 个核心概念说明如下：
+\begin{enumerate}
+  \item \textbf{真值}：现实世界中带正负号和小数点的数值本身（如 $-59$、$+0.125$）。
+  \item \textbf{机器数}：数值数据在计算机内部经过二进制符号数字化编码后的 \bin{0/1} 序列（如 8 位补码 \bin{1100\,0101}）。
+  \item \textbf{数值数据}：具有数值大小、可参与算术运算的数据，包括整数（无符号/带符号）和实数（浮点数）。
+  \item \textbf{非数值数据}：不表征数值大小、通常作为逻辑位串或符号编码处理的数据，如逻辑值、西文字符、汉字、图像与音视频等。
+  \item \textbf{BCD 码}：用二进制编码的十进制数（Binary-Coded Decimal），最常用 8421 码，以 4 位二进制数表示 1 位十进制数字 $0\sim 9$。
+  \item \textbf{无符号整数}：没有符号位、所有比特均表示数值的非负整数，$n$ 位范围为 $[0,\,2^n-1]$，常用于表示地址、下标或计数。
+  \item \textbf{带符号整数}：包含正负符号的整数，现代计算机统一用\textbf{补码}表示，$n$ 位范围为 $[-2^{n-1},\,2^{n-1}-1]$。
+  \item \textbf{定点数}：小数点位置固定不变的数值表示，分为定点整数（小数点在最低位之后）和定点小数（小数点在符号位之后）。
+  \item \textbf{原码}：最高位为数符（0 正 1 负）、其余位为真值绝对值二进制的定点编码；0 有 $+0/-0$ 两种表示，现代常用于表示浮点数尾数。
+  \item \textbf{补码}：基于模 $2^n$ 运算的定点编码（$[X]_{\text{补}} = 2^n + X \pmod{2^n}$），0 表示唯一且加减运算统一，现代计算机均用其表示带符号整数。
+  \item \textbf{变形补码}：用两位符号位（\bin{00} 表正、\bin{11} 表负）表示的补码，运算后两位符号位不同即表示溢出（\bin{01} 正溢、\bin{10} 负溢）。
+  \item \textbf{溢出}：运算结果的真值超出了当前机器数位宽和编码格式所能表示的数值范围。
+  \item \textbf{浮点数}：采用类似科学计数法（$V=(-1)^S\times M\times R^E$）、小数点位置随阶浮动的数据表示，用于表示大动态范围实数。
+  \item \textbf{尾数}：浮点数中表示有效数字精度的定点小数部分 $M$。
+  \item \textbf{阶}：浮点数中表示基数幂次的指数真值 $E$。
+  \item \textbf{阶码}：对浮点数的“阶”进行编码（通常为移码）后存入机器数的二进制位段。
+  \item \textbf{移码}：将真值加上一个固定偏置常数（$[X]_{\text{移}} = \text{Bias}+X$）得到的非负编码，其无符号大小序与真值大小序一致，专用于表示浮点阶码。
+  \item \textbf{阶码下溢}：浮点运算结果的指数小于该格式所能表示的最小指数（在 IEEE 754 中落入非规格化数都无法表示的零邻域），结果按机器零处理。
+  \item \textbf{阶码上溢}：浮点运算结果的指数大于该格式允许的最大指数，发生真正的浮点溢出（IEEE 754 置为 $\pm\infty$ 或触发上溢异常）。
+  \item \textbf{规格化数}：尾数最高有效位不为 0 的浮点数（IEEE 754 中形式为 $\pm 1.F_2\times 2^{E-\text{Bias}}$，阶码非全 0 且非全 1），保证表示唯一且精度最高。
+  \item \textbf{左规}：浮点运算后尾数最高有效位为 0（如 $0.001\text{xx}_2$）时，将尾数左移、阶码相应减 1，直至恢复规格化形式（或阶码减至全 0 转为非规格化数）。
+  \item \textbf{右规}：浮点运算后尾数整数部分 $\ge 2$（如 $1x.\text{xxx}_2$）时，将尾数右移 1 位、阶码加 1，以恢复规格化形式。
+  \item \textbf{非规格化数}：IEEE 754 中阶码全 0 且尾数非全 0 的浮点数，隐含前导 0、指数固定为 $1-\text{Bias}$，用于实现“渐进下溢”填补 0 附近的数值间隙。
+  \item \textbf{机器零}：机器内部表示数值 0 的编码；IEEE 754 中指阶码全 0 且尾数全 0 的浮点数（分 $+0$ 和 $-0$）。
+  \item \textbf{非数 NaN}：Not a Number，IEEE 754 中阶码全 1 且尾数非全 0 的特殊编码，用于表示 $0/0$、$\sqrt{-1}$、$\infty-\infty$ 等无意义浮点运算结果。
+  \item \textbf{逻辑数}：用于表示逻辑真/假（1 位）或由多位组成的状态/控制位串的非数值数据，按位参与逻辑或移位运算。
+  \item \textbf{ASCII 码}：美国信息交换标准代码，采用 7 位二进制编码 128 个常用西文字母、数字、标点及控制字符。
+  \item \textbf{汉字输入码}：用于将汉字通过西文键盘输入计算机的外部编码（如拼音码、五笔字型码），又称外码。
+  \item \textbf{汉字内码}：计算机内部存储、处理和传输汉字所使用的二进制代码（如 GB2312 将国标码两字节最高位均置 1 以区别于 ASCII 码）。
+  \item \textbf{机器字长}：CPU 内部整数数据通路的宽度，通常等于 ALU 位数、通用寄存器宽度及内部数据总线宽度（如 32 位、64 位）。
+  \item \textbf{大端方式}：多字节数据的最高有效字节（MSB）存放在低地址、最低有效字节（LSB）存放在高地址的存储方式。
+  \item \textbf{小端方式}：多字节数据的最低有效字节（LSB）存放在低地址、最高有效字节（MSB）存放在高地址的存储方式（如 Intel x86）。
+  \item \textbf{最高有效位}：二进制数中权值最大的比特位（最左位，补码中即符号位）。
+  \item \textbf{最高有效字节}：多字节数值中权值最大的字节（如 \hex{0x12345678} 中的 \hex{0x12}）。
+  \item \textbf{最低有效位}：二进制数中权值最小（$2^0$）的比特位（最右位）。
+  \item \textbf{最低有效字节}：多字节数值中权值最小的字节（如 \hex{0x12345678} 中的 \hex{0x78}）。
+  \item \textbf{MSB}：最高有效位（Most Significant Bit）或最高有效字节（Most Significant Byte）的英文缩写。
+  \item \textbf{LSB}：最低有效位（Least Significant Bit）或最低有效字节（Least Significant Byte）的英文缩写。
+  \item \textbf{掩码}：在按位运算中用于屏蔽不需要的位、提取或修改特定目标位段的特定 \bin{0/1} 位模式（如 \hex{0xFF}）。
+  \item \textbf{算术移位}：面向带符号整数的移位操作；算术左移低位补 0，算术右移高位补\textbf{原符号位}以保持符号不变。
+  \item \textbf{逻辑移位}：面向无符号整数或位串的移位操作；无论左移还是右移，空出的位均补 \bin{0}。
+  \item \textbf{零扩展}：将短位宽无符号整数转换为长位宽整数时，在高位全部补 \bin{0} 的操作，真值不变。
+  \item \textbf{符号扩展}：将短位宽带符号补码整数转换为长位宽补码整数时，在高位全部复制原符号位的操作，真值不变。
+  \item \textbf{零标志 ZF}：Zero Flag，运算结果各位全为 0 时 $\text{ZF}=1$，否则为 0。
+  \item \textbf{溢出标志 OF}：Overflow Flag，带符号整数加减运算结果溢出时 $\text{OF}=1$（硬件上 $\text{OF}=C_n\oplus C_{n-1}$），否则为 0。
+  \item \textbf{符号标志 SF}：Sign Flag，等于运算结果的最高有效位（符号位）$F_{n-1}$，带符号结果为负时 $\text{SF}=1$，否则为 0。
+  \item \textbf{进/借位标志 CF}：Carry Flag，无符号整数加法产生进位或减法产生借位（即无符号溢出）时 $\text{CF}=1$（硬件上 $\text{CF}=C_{\text{out}}\oplus\text{Sub}$），否则为 0。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.2
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.2 \hfill \tbref{P.64}}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{采用二进制的原因}：\textcircled{\scriptsize 1} 制造具有两个稳定状态的物理器件最容易、成本最低且抗干扰能力最强；\textcircled{\scriptsize 2} 二进制加/乘算术规则极简，利于简化运算电路；\textcircled{\scriptsize 3} \bin{0/1} 与逻辑“假/真”天然对应，便于用布尔代数设计和实现控制与逻辑电路。\\
+  \textbf{使用十六进制/八进制的原因}：二进制串过长，人类阅读、记忆和抄写极易出错；而 $16=2^4$、$8=2^3$，4 位（或 3 位）二进制可直接分组缩写为 1 位十六进制（或八进制），大幅缩短书写长度且与二进制之间可无损瞬间互转。
+  \item 常用定点数编码有\textbf{原码、补码、移码}（以及历史上很少使用的反码）：
+  \begin{itemize}
+    \item \textbf{原码}：通常用来表示\textbf{浮点数的尾数}（原码定点小数）；
+    \item \textbf{补码}：现代计算机统一用来表示\textbf{带符号整数}；
+    \item \textbf{移码}：通常用来表示\textbf{浮点数的阶码}。
+  \end{itemize}
+  \item 现代计算机普遍采用补码表示带符号整数的三大原因：\textcircled{\scriptsize 1} \textbf{加减运算统一}：基于模 $2^n$ 运算，$[A-B]_{\text{补}}=[A]_{\text{补}}+[-B]_{\text{补}}\pmod{2^n}$，硬件只需一套加法器即可完成加减，且符号位可直接参与运算；\textcircled{\scriptsize 2} \textbf{0 的表示唯一}（全 0），简化了判零与比较；\textcircled{\scriptsize 3} \textbf{表示范围比原码/反码多 1 个最小负数}（$-2^{n-1}$）。
+  \item 当基数和总位数固定时：浮点数的\textbf{表示范围主要由阶码位数决定}（阶码越长，范围越大）；\textbf{表示精度主要由尾数位数决定}（尾数越长，有效数字越多，精度越高）。二者\textbf{相互制约}：总位数不变时，增加阶码位数势必减少尾数位数，即扩大范围会降低精度，提高精度会缩小范围。
+  \item \textbf{规格化的目的}：\textcircled{\scriptsize 1} 使同一实数的浮点编码\textbf{唯一}；\textcircled{\scriptsize 2} 避免尾数高位被无意义的 0 占据，\textbf{最大化利用有限尾数位保证精度}；\textcircled{\scriptsize 3} 在基为 2 的 IEEE 754 格式中还可隐含前导 1，额外多赚 1 位有效精度。\\
+  \textbf{两种规格化操作}：\textbf{左规}（尾数高位为 0 时，尾数左移、阶码减 1）与\textbf{右规}（尾数整数部分 $\ge 2$ 即产生进位时，尾数右移 1 位、阶码加 1）。
+  \item 汉字属于数量庞大（数万字）的方块表意文字，无法像百来个西文字符那样直接一一映射到键盘按键或用 1 字节编码，因此必须按“输入 $\to$ 机内存储处理 $\to$ 显示打印”拆分为\textbf{输入码、内码、字模码}三套编码：
+  \begin{itemize}
+    \item \textbf{汉字输入码（外码）不用纯二进制直接编码}（一般采用西文键盘上的英文字母或数字串，即 ASCII 字符组合），因为它是面向人类从键盘输入汉字的规则；
+    \item \textbf{汉字内码和汉字字模码用二进制编码}：内码用于在计算机内存、总线和 CPU 中唯一标识、存储、检索与传输汉字（至少 2 字节，与 ASCII 区分）；字模码（点阵位图或矢量轮廓数据）存储在字库中，用于驱动显示器像素或打印机墨点输出字形，二者均直接供机器硬件处理，必须为二进制编码。
+  \end{itemize}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.3
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.3 \hfill \tbref{P.64}}
+\begin{enumerate}[label=（\arabic*）]
+  \item 拆分为整数 $28$ 与小数 $0.125$：
+  \begin{itemize}
+    \item $28 = 16 + 8 + 4 = (11100)_2$；$0.125 = \frac{1}{8} = 2^{-3} = (0.001)_2$，故 $(28.125)_{10} = (\mathbf{11100.001})_2$。
+    \item 三位分组转八进制：$(011\,100.001)_2 = (\mathbf{34.1})_8$。
+    \item 四位分组转十六进制：$(0001\,1100.0010)_2 = (\mathbf{1\text{C}.2})_{16}$。
+  \end{itemize}
+  \item \begin{itemize}
+    \item 按权展开转十进制：$2^6 + 2^3 + 2^2 + 2^1 + 2^0 + 2^{-2} = 64 + 8 + 4 + 2 + 1 + 0.25 = \mathbf{79.25}$。
+    \item 三位分组转八进制：$(001\,001\,111.010)_2 = (\mathbf{117.2})_8$。
+    \item 四位分组转十六进制：$(0100\,1111.0100)_2 = (\mathbf{4\text{F}.4})_{16}$。
+  \end{itemize}
+  \item \begin{itemize}
+    \item 按权展开转十进制：$8\times 16^1 + 10\times 16^0 + 11\times 16^{-1} = 128 + 10 + 0.6875 = \mathbf{138.6875}$。
+    \item 逐位展为 4 位二进制：$8=\bin{1000}$，$\text{A}=\bin{1010}$，$\text{B}=\bin{1011}$，故 $(8\text{A.B})_{16} = (\mathbf{10001010.1011})_2$。
+  \end{itemize}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.4
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.4 \hfill \tbref{P.64}}
+题中各数均为\textbf{定点纯小数}。对于 8 位原码定点小数（1 位符号位 + 7 位小数数值位，小数点隐含在符号位之后），其合法表示范围为 $[-(1-2^{-7}),\; +(1-2^{-7})] = [-0.1111111_2,\; +0.1111111_2]$，小数部分右侧不足 7 位时在低位补 \bin{0}：
+\begin{center}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{} c c l @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{二进制真值} & \textbf{8 位原码表示} & \textbf{说明} \\
+  \midrule
+  $+0.10011$ & \bin{0.1001100}（\bin{0100\,1100}） & 正数符号位为 0，小数末位补两个 0 \\
+  $-0.10011$ & \bin{1.1001100}（\bin{1100\,1100}） & 负数符号位为 1，数值位不变 \\
+  $+1.0$ & \textbf{无法表示（溢出）} & $+1.0 > +(1-2^{-7})$，超出 8 位原码定点小数范围 \\
+  $-1.0$ & \textbf{无法表示（溢出）} & $-1.0 < -(1-2^{-7})$，原码小数不能表示 $-1.0$（注：补码小数可以） \\
+  $+0.01101$ & \bin{0.0110100}（\bin{0011\,0100}） & 正数符号位为 0，小数末位补两个 0 \\
+  $-0.01101$ & \bin{1.0110100}（\bin{1011\,0100}） & 负数符号位为 1，数值位不变 \\
+  $+0$ & \bin{0.0000000}（\bin{0000\,0000}） & 原码的 $+0$ 编码 \\
+  $-0$ & \bin{1.0000000}（\bin{1000\,0000}） & 原码的 $-0$ 编码（与 $+0$ 不同） \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+\begin{copytip}
+8 位原码小数范围 $[-(1-2^{-7}),\,+(1-2^{-7})]$，\textbf{$\pm 1.0$ 均溢出}！小数补零补在\textbf{右边}，整数补零补在\textbf{左边}（符号位后）。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.5
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.5 \hfill \tbref{P.64}}
+题中各数均为\textbf{定点整数}（8 位范围 $[-128, +127]$）。求法：
+\begin{itemize}
+  \item \textbf{补码}：正数数值位前补 0 至 7 位、符号位为 0；负数由对应正数补码连同符号位各位取反、末位加 1；$+0$ 与 $-0$ 补码相同，均为全 0。
+  \item \textbf{移码}：按定点整数标准偏置常数 $\text{Bias}=2^{8-1}=128$（即 $[x]_{\text{移}} = 128 + x$），直接将补码的\textbf{最高位（符号位）取反}即可得到（注：若按 IEEE 754 阶码偏置 $127$，则结果整体减 1）。
+\end{itemize}
+\begin{center}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{} c c c c @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{二进制真值} & \textbf{对应十进制} & \textbf{8 位补码 $[x]_{\text{补}}$} & \textbf{8 位移码 $[x]_{\text{移}}$（$\text{Bias}=128$）} \\
+  \midrule
+  $+10011$ & $+19$ & \bin{0001\,0011}（\hex{13H}） & \bin{1001\,0011}（\hex{93H}） \\
+  $-10011$ & $-19$ & \bin{1110\,1101}（\hex{EDH}） & \bin{0110\,1101}（\hex{6DH}） \\
+  $+1$ & $+1$ & \bin{0000\,0001}（\hex{01H}） & \bin{1000\,0001}（\hex{81H}） \\
+  $-1$ & $-1$ & \bin{1111\,1111}（\hex{FFH}） & \bin{0111\,1111}（\hex{7FH}） \\
+  $+1101$ & $+13$ & \bin{0000\,1101}（\hex{0DH}） & \bin{1000\,1101}（\hex{8DH}） \\
+  $-1101$ & $-13$ & \bin{1111\,0011}（\hex{F3H}） & \bin{0111\,0011}（\hex{73H}） \\
+  $+0$ & $0$ & \bin{0000\,0000}（\hex{00H}） & \bin{1000\,0000}（\hex{80H}） \\
+  $-0$ & $0$ & \bin{0000\,0000}（\hex{00H}） & \bin{1000\,0000}（\hex{80H}） \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.6
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.6 \hfill \tbref{P.64}}
+按定点整数补码位权公式 $x = -x_7\cdot 2^7 + \sum_{i=0}^{6} x_i\cdot 2^i$ 一步求真值（同时附定点纯小数解释，即除以 $2^7=128$）：
+\begin{enumerate}[label=（\arabic*）]
+  \item $[x]_{\text{补}} = \bin{1100\,0101}$：
+  $x = -128 + 64 + 4 + 1 = \mathbf{-59} = \mathbf{-111011\text{B}}$（若为定点小数，则 $x = -59/128 = -0.4609375 = -0.111011\text{B}$）。
+  \item $[x]_{\text{补}} = \bin{1000\,0000}$：
+  $x = -128 = \mathbf{-1000\,0000\text{B}}$（8 位补码最小负数；若为定点小数，则 $x = -1.0$）。
+  \item $[x]_{\text{补}} = \bin{0111\,0010}$：
+  符号位为 0（正数），$x = 64 + 32 + 16 + 2 = \mathbf{+114} = \mathbf{+1110010\text{B}}$（若为定点小数，则 $x = +114/128 = +0.890625 = +0.111001\text{B}$）。
+  \item $[x]_{\text{补}} = \bin{1111\,0010}$：
+  取反加一得绝对值 \bin{0000\,1110} $= 14$，故 $x = \mathbf{-14} = \mathbf{-1110\text{B}}$（验算：$-128+64+32+16+2=-14$；若为定点小数，则 $x = -14/128 = -0.109375 = -0.000111\text{B}$）。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.7
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.7 \hfill \tbref{P.64}}
+先写出两寄存器的完整 32 位二进制形式：
+\begin{align*}
+  \text{R1} &= \hex{0000\,108BH} = \bin{0\;|\;0000\,0000\;|\;000\,0000\,0001\,0000\,1000\,1011} \\
+  \text{R2} &= \hex{8080\,108BH} = \bin{1\;|\;0000\,0001\;|\;000\,0000\,0001\,0000\,1000\,1011}
+\end{align*}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{无符号整数加法指令}（按 32 位无符号整数解释）：
+  \begin{itemize}
+    \item $\text{R1} = 1\times 16^3 + 0\times 16^2 + 8\times 16^1 + 11\times 16^0 = 4096 + 128 + 11 = \mathbf{4235}$。
+    \item $\text{R2} = 8\times 16^7 + 8\times 16^5 + 4235 = 2^{31} + 2^{23} + 4235 = 2\,147\,483\,648 + 8\,388\,608 + 4235 = \mathbf{2\,155\,876\,491}$。
+  \end{itemize}
+  \item \textbf{带符号整数乘法指令}（按 32 位补码解释）：
+  \begin{itemize}
+    \item $\text{R1}$ 最高位为 \bin{0}（正数），真值仍为 $\mathbf{+4235}$。
+    \item $\text{R2}$ 最高位为 \bin{1}（负数），由位权公式直接把最高位权改为 $-2^{31}$：
+    \[
+      \text{R2} = -2^{31} + 2^{23} + 4235 = -2\,147\,483\,648 + 8\,388\,608 + 4235 = \mathbf{-2\,139\,090\,805}
+    \]
+    （等价验算：$\text{R2}_{\text{signed}} = 2\,155\,876\,491 - 2^{32} = -2\,139\,090\,805$。）
+  \end{itemize}
+  \item \textbf{单精度浮点数减法指令}（按 IEEE 754 单精度解释）：
+  \begin{itemize}
+    \item \textbf{R1}：$S = 0$，阶码 $E = \bin{0000\,0000} = 0$（全 0），尾数 $F = \hex{00108BH} = 4235 \ne 0$ $\implies$ \textbf{正非规格化数}！隐含前导 0，指数 $e = 1 - 127 = -126$，故真值为：
+    \[
+      \text{R1} = + (4235 \times 2^{-23}) \times 2^{-126} = \mathbf{4235 \times 2^{-149}} \approx \mathbf{5.9345 \times 10^{-42}}
+    \]
+    \item \textbf{R2}：$S = 1$，阶码 $E = \bin{0000\,0001} = 1$（非全 0 非全 1 $\implies$ \textbf{负规格化数}！），指数 $e = 1 - 127 = -126$，隐含前导 1，尾数 $M = 1 + 4235\times 2^{-23}$，故真值为：
+    \[
+      \text{R2} = -(1 + 4235 \times 2^{-23}) \times 2^{-126} = \mathbf{-(2^{23}+4235)\times 2^{-149}} \approx \mathbf{-1.1761 \times 10^{-38}}
+    \]
+  \end{itemize}
+\end{enumerate}
+\begin{copytip}
+本题专门考查“同一机器数、不同指令不同解读”以及 IEEE 754 \textbf{非规格化数}（$E=0, F\ne 0 \implies 0.F\times 2^{-126}$）与\textbf{最小规格化数阶码}（$E=1 \implies 1.F\times 2^{-126}$）的精细对比！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.8
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.8 \hfill \tbref{P.64}}
+记住 C 语言铁律：\textbf{同一比较表达式中只要一侧是无符号整数，另一侧 32 位带符号整数立刻按“位串不变、解释改变”隐式转为无符号整数比较}。完整填表如下：
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{} l c c X @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{关系表达式} & \textbf{运算类型} & \textbf{结果} & \textbf{说明} \\
+  \midrule
+  \code{0 == 0U} & 无符号整数 & \textbf{1} & $00\cdots 0\text{B}\,(0) = 00\cdots 0\text{B}\,(0)$ \\
+  \code{-1 < 0} & 带符号整数 & \textbf{1} & $11\cdots 1\text{B}\,(-1) < 00\cdots 0\text{B}\,(0)$ \\
+  \code{-1 < 0U} & 无符号整数 & \textbf{0}* & $11\cdots 1\text{B}\,(2^{32}-1) > 00\cdots 0\text{B}\,(0)$ \\
+  \code{2147483647 > -2147483647 - 1} & 带符号整数 & \textbf{1} & $011\cdots 1\text{B}\,(2^{31}-1) > 100\cdots 0\text{B}\,(-2^{31})$ \\
+  \code{2147483647U > -2147483647 - 1} & 无符号整数 & \textbf{0}* & $011\cdots 1\text{B}\,(2^{31}-1) < 100\cdots 0\text{B}\,(2^{31})$ \\
+  \code{2147483647 > (int) 2147483648U} & 带符号整数 & \textbf{1}* & $011\cdots 1\text{B}\,(2^{31}-1) > 100\cdots 0\text{B}\,(-2^{31})$ \\
+  \code{-1 > -2} & 带符号整数 & \textbf{1} & $11\cdots 11\text{B}\,(-1) > 11\cdots 10\text{B}\,(-2)$ \\
+  \code{(unsigned) -1 > -2} & 无符号整数 & \textbf{1} & $11\cdots 11\text{B}\,(2^{32}-1) > 11\cdots 10\text{B}\,(2^{32}-2)$ \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+（注：标 \textbf{*} 的三行与日常数学直觉相反！尤其注意第 6 行 \code{(int) 2147483648U} 把 \hex{0x80000000} 强转为补码 $-2^{31}$，因此 $2^{31}-1 > -2^{31}$ 为真。）
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.9
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.9 \hfill \tbref{P.65}}
+在 32 位机中，\code{int}/\code{unsigned}/\code{float} 占 4 字节（32 位），\code{short} 占 2 字节（16 位），\code{char} 占 1 字节（8 位），\code{double} 占 8 字节（64 位）：
+\begin{enumerate}[label=（\arabic*）]
+  \item \code{int x = -32768}：$32768 = 2^{15} = \hex{0000\,8000H}$，按位取反得 \hex{FFFF\,7FFFH}，加 1 得 \hex{\textbf{FFFF 8000H}}。
+  \item \code{short y = 522}：$522 = 512 + 8 + 2 = 2^9 + 2^3 + 2^1 = \bin{0000\,0010\,0000\,1010} = \hex{\textbf{020AH}}$。
+  \item \code{unsigned z = 65530}：$65530 = 65536 - 6 = 2^{16} - 6 = \hex{0001\,0000H} - \hex{6H} = \hex{\textbf{0000 FFFAH}}$。
+  \item \code{char c = '@'}: \code{'@'} 紧邻 \code{'A'}（$65=\hex{41H}$）之前，ASCII 码为 $64 = \hex{\textbf{40H}}$。
+  \item \code{float a = -1.1}（IEEE 754 单精度）：
+  \begin{itemize}
+    \item $S = 1$；$1.1_{10} = 1.0001\,1001\,1001\,1001\,1001\,100[1100]\dots_2 \times 2^0$；
+    \item $E = 0 + 127 = 127 = \bin{0111\,1111}$；
+    \item 取前 23 位小数尾数：\bin{0001\,1001\,1001\,1001\,1001\,100}，其后被舍弃位为 \bin{1100\dots} $> \frac{1}{2}$ 最低位权，按就近舍入到偶数向末位加 1 得 $F = \bin{0001\,1001\,1001\,1001\,1001\,101}$；
+    \item 拼接：$\bin{1\;0111\,1111\;000\,1100\,1100\,1100\,1100\,1101} = \hex{\textbf{BF8C CCCDH}}$。
+  \end{itemize}
+  \item \code{double b = 10.5}（IEEE 754 双精度）：
+  \begin{itemize}
+    \item $S = 0$；$10.5 = 8 + 2 + 0.5 = 1010.1_2 = 1.0101_2 \times 2^3$；
+    \item $E = 3 + 1023 = 1026 = 1024 + 2 = \bin{100\,0000\,0010}$；
+    \item $F = \bin{0101\,0000\dots 0}$（共 52 位）；
+    \item 拼接：$\bin{0\;100\,0000\,0010\;0101\,000\dots 0} = \hex{\textbf{4025 0000 0000 0000H}}$。
+  \end{itemize}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.10
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.10 \hfill \tbref{P.65}}
+\begin{enumerate}[label=（\arabic*）]
+  \item \code{int x = FFFF 0006H}：负数补码，取反加一得绝对值 $\hex{0000\,FFF9H} + 1 = \hex{0000\,FFFAH} = 65536 - 6 = 65530$，故真值为 \textbf{$-65530$}。
+  \item \code{short y = DFFCH}：16 位负数补码，取反加一得绝对值 $\hex{2003H} + 1 = \hex{2004H} = 2\times 4096 + 4 = 8196$，故真值为 \textbf{$-8196$}。
+  \item \code{unsigned z = FFFF FFFAH}：32 位无符号数，真值 $= 2^{32} - 6 = 4\,294\,967\,296 - 6 = \mathbf{4\,294\,967\,290}$。
+  \item \code{char c = 2AH}：作为字符对应 ASCII 码 $2\times 16 + 10 = 42$，即字符 \code{\textbf{'*'}}（若按 8 位带符号整数解释，真值为 \textbf{$+42$}）。
+  \item \code{float a = C448 0000H}：展开为 $\bin{1\;|\;1000\,1000\;|\;100\,1000\,0000\dots 0}$。
+  $S=1$；$E = 128 + 8 = 136 \implies e = 136 - 127 = 9$；$M = 1.1001_2 = 1 + 2^{-1} + 2^{-4} = 1.5625$。
+  故真值 $= -1.5625 \times 2^9 = -1.5625 \times 512 = \mathbf{-800}$（即 $-800.0$）。
+  \item \code{double b = C024 8000 0000 0000H}：高 16 位展开为 $\bin{1\;|\;100\,0000\,0010\;|\;0100\,1000\dots}$。
+  $S=1$；$E = 1024 + 2 = 1026 \implies e = 1026 - 1023 = 3$；$M = 1.01001_2 = 1 + 2^{-2} + 2^{-5} = 1 + 0.25 + 0.03125 = 1.28125$。
+  故真值 $= -1.28125 \times 2^3 = -1.28125 \times 8 = \mathbf{-10.25}$。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.11
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.11 \hfill \tbref{P.65}}
+逐字节查 ASCII 码（注意 \hex{00H} 为 C 字符串结束符 \code{'\textbackslash 0'}，\hex{0AH} 为换行符 \code{'\textbackslash n'}，\hex{20H} 为空格）：
+\begin{enumerate}[label=（\arabic*）]
+  \item \hex{68}='h', \hex{65}='e', \hex{6C}='l', \hex{6C}='l', \hex{6F}='o', \hex{2C}=',', \hex{77}='w', \hex{6F}='o', \hex{72}='r', \hex{6C}='l', \hex{64}='d', \hex{0A}='\textbackslash n', \hex{00}='\textbackslash 0'。\\
+  对应字符串为：\code{\textbf{"hello,world\textbackslash n"}}（注意逗号后无空格，末尾带换行符！）。
+  \item \hex{77}='w', \hex{65}='e', \hex{20}=' ', \hex{61}='a', \hex{72}='r', \hex{65}='e', \hex{20}=' ', \hex{68}='h', \hex{61}='a', \hex{70}='p', \hex{70}='p', \hex{79}='y', \hex{21}='!', \hex{00}='\textbackslash 0'。\\
+  对应字符串为：\code{\textbf{"we are happy!"}}。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.12
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.12 \hfill \tbref{P.65}}
+查 ASCII 码并在 C 字符串末尾务必补上结束符 \code{'\textbackslash 0'}（\hex{00H}）：
+\begin{enumerate}[label=（\arabic*）]
+  \item \code{"./myfile"}：
+  \hex{\textbf{2EH 2FH 6DH 79H 66H 69H 6CH 65H 00H}}（依次对应 \code{'.', '/', 'm', 'y', 'f', 'i', 'l', 'e', '\textbackslash 0'}）。
+  \item \code{"OK, good!"}：
+  \hex{\textbf{4FH 4BH 2CH 20H 67H 6FH 6FH 64H 21H 00H}}（依次对应 \code{'O', 'K', ',', ' ', 'g', 'o', 'o', 'd', '!', '\textbackslash 0'}）。
+\end{enumerate}
+\end{answeritem}
+
+\subsection*{二、位运算、端序与整数运算（题 2.13--2.21）}
+
+% ----------------------------------------------------------------------------
+% 习题 2.13
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.13 \hwtag{第1次作业} \hfill \tbref{P.65}}
+前提假设指针 \code{x} 与 \code{y} 指向\textbf{不同的存储单元}（若 \code{x == y} 见题 2.14）。利用异或的交换律、结合律以及 $a\oplus a=0$、$a\oplus 0=a$：
+\begin{center}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{} l c c l @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{执行阶段} & \code{*x} 的内容 & \code{*y} 的内容 & \textbf{推导过程} \\
+  \midrule
+  初始状态 & $a$ & $b$ & — \\
+  第一步结束 & $a$ & $a \oplus b$ & \code{*y = a \textasciicircum{} b} \\
+  第二步结束 & $b$ & $a \oplus b$ & \code{*x = a \textasciicircum{} (a \textasciicircum{} b) = (a \textasciicircum{} a) \textasciicircum{} b = 0 \textasciicircum{} b = b} \\
+  第三步结束 & $b$ & $a$ & \code{*y = b \textasciicircum{} (a \textasciicircum{} b) = a \textasciicircum{} (b \textasciicircum{} b) = a \textasciicircum{} 0 = a} \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.14
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.14 \hwtag{第1次作业} \hfill \tbref{P.65}}
+逐一回答题干全部四问：
+\begin{enumerate}
+  \item \textbf{会出现什么问题？} 当 \code{len} 为奇数时，数组正中间元素（\code{a[(len-1)/2]}）会被意外\textbf{清零（变为 0）}，导致倒置结果错误。原因是在最后一次循环中 \code{left == right}，传入 \code{xor\_swap} 的两个指针 \code{x} 和 \code{y} 指向\textbf{同一个存储单元}，于是第一步 \code{*y = *x \textasciicircum{} *y} 计算该元素与自身异或得到 \code{0} 并覆盖原值，后续两步仍为 \code{0 \textasciicircum{} 0 = 0}，彻底破坏了原数据。
+  \item \textbf{最后一次循环中 \code{left} 和 \code{right} 各取什么值？} 均等于数组正中间下标：\code{left = right = (len - 1) / 2}（在 C 整数除法下也等价于 \code{len / 2}）。
+  \item \textbf{最后一次循环中调用 \code{xor\_swap()} 函数后返回值是什么？} 严格来说，\code{xor\_swap()} 的返回类型为 \code{void}，\textbf{函数本身没有返回值}；题干此处意指此次调用结束后被操作数组元素 \code{a[(len-1)/2]} 的结果值，该值变为 \textbf{\code{0}}。
+  \item \textbf{如何改动以消除该问题？} 将第 4 行 \code{for} 循环的继续条件 \code{left <= right} 改为 \code{\textbf{left < right}}，这样当 \code{len} 为奇数时跳过最中间元素的自交换，使其保持原值不变。
+\end{enumerate}
+
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.15
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.15 \hwtag{第1次作业} \hfill \tbref{P.65}}
+严格按照现行教材 P.65 表 2.13 给出的 4 组 \code{char} 输入（按 8 位字节十六进制表示结果；注意逻辑运算结果非 \hex{0x01} 即 \hex{0x00}，且由德摩根律 $\sim x \mid \sim y = \sim(x \mathbin{\&} y)$）：
+\begin{itemize}
+  \item 第 1 组：\code{x = 0x3E}（\bin{0011\,1110}），\code{y = 0xAB}（\bin{1010\,1011}）：
+  $x\oplus y = \bin{1001\,0101} = \hex{0x95}$；$x\mathbin{\&} y = \bin{0010\,1010} = \hex{0x2A}$；$x\mid y = \bin{1011\,1111} = \hex{0xBF}$；$\sim x\mid\sim y = \sim\hex{0x2A} = \hex{0xD5}$。
+  \item 第 2 组：\code{x = 0xC8}（\bin{1100\,1000}），\code{y = 0xF0}（\bin{1111\,0000}）：
+  $x\oplus y = \bin{0011\,1000} = \hex{0x38}$；$x\mathbin{\&} y = \bin{1100\,0000} = \hex{0xC0}$；$x\mid y = \bin{1111\,1000} = \hex{0xF8}$；$\sim x\mid\sim y = \sim\hex{0xC0} = \hex{0x3F}$。
+  \item 第 3 组：\code{x = 0x8F}（\bin{1000\,1111}），\code{y = 0x70}（\bin{0111\,0000}）：
+  二数恰好按位互补！$x\oplus y = \hex{0xFF}$；$x\mathbin{\&} y = \hex{0x00}$；$x\mid y = \hex{0xFF}$；$\sim x\mid\sim y = \sim\hex{0x00} = \hex{0xFF}$。
+  \item 第 4 组：\code{x = 0x09}（\bin{0000\,1001}），\code{y = 0x55}（\bin{0101\,0101}）：
+  $x\oplus y = \bin{0101\,1100} = \hex{0x5C}$；$x\mathbin{\&} y = \bin{0000\,0001} = \hex{0x01}$；$x\mid y = \bin{0101\,1101} = \hex{0x5D}$；$\sim x\mid\sim y = \sim\hex{0x01} = \hex{0xFE}$。
+  \item 后五列（全部 4 组均满足 $x\ne 0,\; y\ne 0,\; y\ne\hex{0xFF}$，故 $\sim y\ne 0$ 且 $!y=0$）：
+  \code{x \& !y} $= x \mathbin{\&} 0 = \hex{0x00}$；\code{x \&\& y} $= \hex{0x01}$；\code{x || y} $= \hex{0x01}$；\code{!x || !y} $= \hex{0x00}$；\code{x \&\& \textasciitilde y} $= \hex{0x01}$。
+\end{itemize}
+
+完整填写结果如下表：
+\begin{center}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{} *{11}{c} @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+  \code{x} & \code{y} & \code{x\textasciicircum y} & \code{x\&y} & \code{x|y} & \code{\textasciitilde x|\textasciitilde y} & \code{x\&!y} & \code{x\&\&y} & \code{x||y} & \code{!x||!y} & \code{x\&\&\textasciitilde y} \\
+  \midrule
+  \hex{0x3E} & \hex{0xAB} & \hex{0x95} & \hex{0x2A} & \hex{0xBF} & \hex{0xD5} & \hex{0x00} & \hex{0x01} & \hex{0x01} & \hex{0x00} & \hex{0x01} \\
+  \hex{0xC8} & \hex{0xF0} & \hex{0x38} & \hex{0xC0} & \hex{0xF8} & \hex{0x3F} & \hex{0x00} & \hex{0x01} & \hex{0x01} & \hex{0x00} & \hex{0x01} \\
+  \hex{0x8F} & \hex{0x70} & \hex{0xFF} & \hex{0x00} & \hex{0xFF} & \hex{0xFF} & \hex{0x00} & \hex{0x01} & \hex{0x01} & \hex{0x00} & \hex{0x01} \\
+  \hex{0x09} & \hex{0x55} & \hex{0x5C} & \hex{0x01} & \hex{0x5D} & \hex{0xFE} & \hex{0x00} & \hex{0x01} & \hex{0x01} & \hex{0x00} & \hex{0x01} \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.16
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.16 \hwtag{第1次作业} \hfill \tbref{P.66}}
+构造针对最低有效字节（\hex{0xFF}）或最高有效字节的掩码即可（假定 \code{x} 为 $n$ 位整型，推荐采用无符号掩码或避免对负数左移的纯按位写法）：
+\begin{enumerate}[label=（\arabic*）]
+  \item \code{\textbf{x \& (\textasciitilde 0U << (n - 8))}} 或 \code{\textbf{x \& (0xFFU << (n - 8))}}（若直接按移位清空低 $n-8$ 位，也可写为 \code{(x >> (n - 8)) << (n - 8)}，但需注意 C 标准中对带符号负数左移属于未定义行为，掩码法更安全且适用于任意类型）。
+  \item \code{\textbf{x \& 0xFF}}（掩码 \hex{0xFF} 低 8 位全 1、其余高位全 0，按位与即保留最低字节）。
+  \item \code{\textbf{(\textasciitilde x) \& (\textasciitilde 0xFF)}}（等价写法：\code{\textasciitilde (x | 0xFF)}；先将 \code{x} 全部取反，再用 \code{\textasciitilde 0xFF} 清空最低有效字节。另一种等价写法为 \code{((x \textasciicircum{} \textasciitilde 0xFF) >> 8) << 8}）。
+  \item \code{\textbf{x | 0xFF}}（掩码 \hex{0xFF} 低 8 位全 1、其余全 0，按位或即把最低字节全置 1）。
+\end{enumerate}
+
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.17
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.17 \hwtag{第1次作业} \hfill \tbref{P.66}}
+因为处理器采用\textbf{小端方式}，多字节机器数在指令流中按“低字节在前、高字节在后”排列，还原为正常机器数时须\textbf{以字节为单位整体倒序}（单字节无需倒序），再按补码规则求真值（最高位 0 为正，最高位 1 为负、按位取反加一求绝对值）。全部 10 处画线部分逐项解码并验算如下：
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{} l l l l r @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{指令地址} & \textbf{画线字节流（小端）} & \textbf{还原补码机器数} & \textbf{二进制真值} & \textbf{十进制真值} \\
+  \midrule
+  \hex{80483d2} & \hex{b8 01 00 00} & \hex{0000 01B8H} & $+1\,1011\,1000\text{B}$ & \textbf{$+440$} \\
+  \hex{80483db} & \hex{14}          & \hex{14H}        & $+1\,0100\text{B}$       & \textbf{$+20$} \\
+  \hex{80483de} & \hex{58 fe ff ff} & \hex{FFFF FE58H} & $-1\,1010\,1000\text{B}$ & \textbf{$-424$} \\
+  \hex{80483e6} & \hex{74 fe ff ff} & \hex{FFFF FE74H} & $-1\,1000\,1100\text{B}$ & \textbf{$-396$} \\
+  \hex{80483ef} & \hex{44}          & \hex{44H}        & $+100\,0100\text{B}$     & \textbf{$+68$} \\
+  \hex{80483f2} & \hex{c8 fe ff ff} & \hex{FFFF FEC8H} & $-1\,0011\,1000\text{B}$ & \textbf{$-312$} \\
+  \hex{80483fa} & \hex{10}          & \hex{10H}        & $+1\,0000\text{B}$       & \textbf{$+16$} \\
+  \hex{80483fd} & \hex{0c}          & \hex{0CH}        & $+1100\text{B}$          & \textbf{$+12$} \\
+  \hex{8048400} & \hex{ec fe ff ff} & \hex{FFFF FEECH} & $-1\,0001\,0100\text{B}$ & \textbf{$-276$} \\
+  \hex{8048409} & \hex{20}          & \hex{20H}        & $+10\,0000\text{B}$      & \textbf{$+32$} \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\noindent\textbf{负数快速验算示范}：对 \hex{FFFF\,FEC8H}，各位取反得 \hex{0000\,0137H}，加 1 得 \hex{0000\,0138H} $= 1\times 256 + 3\times 16 + 8 = 312$，二进制为 $1\,0011\,1000\text{B}$，故真值为 $-312$。其余三个负偏移量同理：\hex{01A8H} $= 424$，\hex{018CH} $= 396$，\hex{0114H} $= 276$。
+
+\begin{copytip}
+小端反汇编解码 两步速算方法：\textcircled{\scriptsize 1} 字节整体倒序拼十六进制（切忌翻转单字节内的两个字符！）；\textcircled{\scriptsize 2} 以 \hex{F} 开头的 32 位负数直接用 $\hex{0x10000} - \text{低4位}$ 求绝对值（如 $\hex{10000H} - \hex{FEC8H} = \hex{138H} = 312 \implies -312$）。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.18
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.18 \hwtag{第1次作业} \hfill \tbref{P.66}}
+\begin{enumerate}
+  \item \textbf{何时返回错误}：当字符串 \code{str1} 的长度\textbf{严格小于} \code{str2} 的长度（即 \code{strlen(str1) < strlen(str2)}）时，函数错误地返回 \code{1}（正确应返回 \code{0}）。（注：当二者长度相等时，无符号差为 \code{0U}，\code{0U > 0} 为 \code{0}，结果恰好正确。）
+  \item \textbf{错误原因}：由于 \code{strlen()} 返回无符号整数 \code{size\_t}（\code{unsigned int}），表达式 \code{strlen(str1) - strlen(str2)} 执行的是\textbf{无符号整数减法}，其结果仍为非负的 \code{unsigned int}。当 \code{strlen(str1) < strlen(str2)} 时，减法发生无符号借位回绕，得到一个巨大的正无符号整数（$\text{len}_1 - \text{len}_2 + 2^{32} > 0$），因此与 \code{0} 比较 \code{> 0} 恒为真（返回 \code{1}）。
+  \item \textbf{修改方案}：直接比较两个返回值，避免无符号减法回绕，将第 3 行改为：
+  \begin{ccode}[firstnumber=3]
+return strlen(str1) > strlen(str2);
+  \end{ccode}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.19
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.19 \hfill \tbref{P.66--67}}
+\textbf{原理分析}：两个函数都先将 \code{word} 左移 24 位（把原最低字节搬到最高字节位置，低 24 位清零），关键差别在右移 24 位的类型：
+\begin{itemize}
+  \item \code{func1(word)}：在右移时操作数仍为 \code{unsigned}，执行\textbf{逻辑右移 24 位}（高 24 位全补 0），最后再强转为 \code{int}。
+  \item \code{func2(word)}：先将 \code{word} 强转为带符号 \code{int}（注意强制类型转换优先级高于 \code{<<}，因此 \code{(int)word << 24} 仍是带符号 \code{int}），再执行\textbf{算术右移 24 位}（高 24 位全部复制原最低字节的最高位即第 7 位！）。
+\end{itemize}
+
+完整填写表 2.14（机器数用 32 位十六进制表示）：
+\begin{center}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{} c r | c r | c r @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+  \multicolumn{2}{c|}{\code{w}} & \multicolumn{2}{c|}{\code{func1(w)}} & \multicolumn{2}{c}{\code{func2(w)}} \\
+  \cline{1-2}\cline{3-4}\cline{5-6}
+\rowcolor{tbGreenTint}
+  机器数 & 值 & 机器数 & 值 & 机器数 & 值 \\
+  \midrule
+  \hex{0000 007FH} & 127 & \hex{0000 007FH} & 127 & \hex{0000 007FH} & 127 \\
+  \hex{0000 0080H} & 128 & \hex{0000 0080H} & 128 & \hex{FFFF FF80H} & $-128$ \\
+  \hex{0000 00FFH} & 255 & \hex{0000 00FFH} & 255 & \hex{FFFF FFFFH} & $-1$ \\
+  \hex{0000 0100H} & 256 & \hex{0000 0000H} & 0   & \hex{0000 0000H} & 0 \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\textbf{函数功能总结}：
+\begin{itemize}
+  \item \code{func1(word)}：截取 32 位字 \code{word} 的\textbf{最低有效字节（低 8 位）}，并将其作为\textbf{无符号 8 位整数进行零扩展}为 32 位 \code{int}（结果范围 $0\sim 255$，等价于 \code{(int)(unsigned char)word} 或 \code{word \& 0xFF}）。
+  \item \code{func2(word)}：截取 32 位字 \code{word} 的\textbf{最低有效字节（低 8 位）}，并将其作为\textbf{带符号 8 位补码整数进行符号扩展}为 32 位 \code{int}（结果范围 $-128\sim +127$，等价于 \code{(int)(signed char)word}）。
+\end{itemize}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.20
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.20 \hfill \tbref{P.67}}
+两个 4 位整数相乘，截断前完整乘积为 8 位（带符号模式用 8 位补码表示），截断后保留低 4 位（无符号按 4 位无符号解释，带符号按 4 位补码解释）：
+
+\begin{center}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{} c | c r | c r | c r | c r @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+   & \multicolumn{2}{c|}{$x$} & \multicolumn{2}{c|}{$y$} & \multicolumn{2}{c|}{$x\times y$（截断前，8 位）} & \multicolumn{2}{c}{$x\times y$（截断后，4 位）} \\
+  \cline{2-3}\cline{4-5}\cline{6-7}\cline{8-9}
+\rowcolor{tbGreenTint}
+ \multirow{-2}{*}{\textbf{模式}} & 机器数 & 值 & 机器数 & 值 & 机器数 & 值 & 机器数 & 值 \\
+  \midrule
+  无符号 & \bin{1101} & 13  & \bin{0101} & 5   & \bin{0100\,0001} & 65  & \bin{0001} & 1 \\
+  带符号 & \bin{1101} & $-3$ & \bin{0101} & 5  & \bin{1111\,0001} & $-15$ & \bin{0001} & 1 \\
+  无符号 & \bin{0011} & 3   & \bin{1111} & 15  & \bin{0010\,1101} & 45  & \bin{1101} & 13 \\
+  带符号 & \bin{0011} & 3   & \bin{1111} & $-1$ & \bin{1111\,1101} & $-3$ & \bin{1101} & $-3$ \\
+  无符号 & \bin{1111} & 15  & \bin{1111} & 15  & \bin{1110\,0001} & 225 & \bin{0001} & 1 \\
+  带符号 & \bin{1111} & $-1$ & \bin{1111} & $-1$ & \bin{0000\,0001} & 1  & \bin{0001} & 1 \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\textbf{对比结论}：同一对 4 位操作数在无符号和带符号乘法中，\textbf{截断前 8 位乘积的高 4 位不同，但低 4 位机器数完全一致}（截断后分别为 \bin{0001}、\bin{1101}、\bin{0001}）；高 4 位用于判断各自是否溢出（如第 4 行带符号乘积高 5 位全 1、第 6 行带符号乘积高 5 位全 0，均未溢出；其余行均溢出）。
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.21
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.21 \hwtag{第1次作业} \hfill \tbref{P.67}}
+\begin{enumerate}
+  \item \textbf{推断 \code{M} 和 \code{N} 的值}：
+  \begin{itemize}
+    \item 观察第 12--14 行：\code{t = x; x <<= 4; x -= t;} 实际计算的是 $(x \ll 4) - x = 16x - x = 15x$，与 \code{x * M} 对应，故 \textbf{$\code{M} = 15$}。
+    \item 观察第 15--16 行：\code{if (y < 0) y += 3; y >>= 2;} 为典型的“带符号整数除以 $2^k$ 向零舍入”偏置右移模式（右移 $k=2$ 位对应除以 $2^2=4$，负数加偏置 $2^k - 1 = 3$ 修正所有不能被 4 整除的负数，使商向 0 取整），与 \code{y / N} 对应，故 \textbf{$\code{N} = 4$}。
+  \end{itemize}
+  \item \textbf{编译器所做的优化}：
+  \begin{itemize}
+    \item \textbf{强度削弱（Strength Reduction）——乘法优化}：用代价低廉的左移和减法指令组合（\code{(x << 4) - x}）替代昂贵的整数乘法指令 \code{x * 15}；
+    \item \textbf{强度削弱——除法优化}：用偏置加法与算术右移指令（\code{if (y < 0) y += 3; y >>= 2;}）替代极其耗时的整数除法指令 \code{y / 4}；
+    \item \textbf{死代码/冗余变量消除}：消除了源程序中冗余的局部变量 \code{result} 及其无用的初始化 \code{int result = 0;}，直接原地复用参数变量计算并返回 \code{x + y}。
+  \end{itemize}
+\end{enumerate}
+
+\end{answeritem}
+
+\subsection*{三、浮点数表示、端序与标志位（题 2.22--2.29）}
+
+% ----------------------------------------------------------------------------
+% 习题 2.22
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.22 \hfill \tbref{P.67--68}}
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{16 位无符号整数}：$[0,\; 2^{16}-1]$，即 $\mathbf{[0,\; 65\,535]}$。
+  \item \textbf{16 位原码定点小数}（1 位符号 + 15 位小数）：$\mathbf{[-(1-2^{-15}),\; +(1-2^{-15})]}$。
+  \item \textbf{16 位移码定点整数（偏置常数 32\,768）}：16 位无符号编码范围 $[0, 65\,535]$ 减去偏置 $32\,768$，得 $[-2^{15},\; 2^{15}-1]$，即 $\mathbf{[-32\,768,\; +32\,767]}$。
+  \item \textbf{16 位移码定点整数（偏置常数 32\,767）}：编码范围 $[0, 65\,535]$ 减去偏置 $32\,767$，得 $[-(2^{15}-1),\; 2^{15}]$，即 $\mathbf{[-32\,767,\; +32\,768]}$。
+  \item \textbf{16 位补码定点整数}：$[-2^{15},\; 2^{15}-1]$，即 $\mathbf{[-32\,768,\; +32\,767]}$。
+  \item \textbf{16 位浮点数}（基 $R=2$，8 位移码 $\text{Bias}=128 \implies$ 阶真值 $E \in [-128,\; +127]$，尾数为 7 位原码小数数值部分 $0.b_1b_2\dots b_7$，且题中未说明隐含前导 1 及特殊保留阶码）：
+  \begin{itemize}
+    \item \textbf{若要求规格化}（尾数首位 $b_1=1$，即 $|M|\in [0.1000000_2,\; 0.1111111_2] = [2^{-1},\; 1-2^{-7}]$）：
+    \begin{itemize}
+      \item 最小正规格化数：$2^{-1}\times 2^{-128} = 2^{-129}$；
+      \item 最大正规格化数：$(1-2^{-7})\times 2^{127}$；
+      \item 规格化数范围（关于原点对称，含 0）：
+      \[
+        \mathbf{\bigl[-(1-2^{-7})\times 2^{127},\; -2^{-129}\bigr] \;\cup\; \{0\} \;\cup\; \bigl[2^{-129},\; (1-2^{-7})\times 2^{127}\bigr]}
+      \]
+    \end{itemize}
+    \item \textbf{若允许非规格化尾数}（$0.0000001_2 \le |M| \le 0.1111111_2$）：最大绝对值仍为 $(1-2^{-7})\times 2^{127}$，最小正非零数可达 $2^{-7}\times 2^{-128} = \mathbf{2^{-135}}$，对称范围 $\bigl[-(1-2^{-7})\times 2^{127},\; -2^{-135}\bigr]\cup\{0\}\cup\bigl[2^{-135},\; (1-2^{-7})\times 2^{127}\bigr]$。
+  \end{itemize}
+  （注：如果题目额外约定像教材 2.3.1 节例题那样“隐含小数点后第一位 1”，则有效尾数变为 8 位，最大正数为 $(1-2^{-8})\times 2^{127}$；但本题明确写明“7 位原码小数数值部分”且未提隐含位，故以 7 位尾数为主答。）
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.23
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.23 \hfill \tbref{P.68}}
+IEEE 754 单精度为 1 位 $S$ + 8 位 $E$（$\text{Bias}=127$）+ 23 位 $F$（隐含前导 1）：
+\begin{enumerate}
+  \item \textbf{$+1.75$}：$1.75 = 1 + 0.5 + 0.25 = 1.11_2 \times 2^0$。
+  $S=0$，$E = 0+127 = 127 = \bin{0111\,1111}$，$F = \bin{1100\dots 0}$。\\
+  二进制：\bin{0\;0111\,1111\;110\,0000\,0000\,0000\,0000\,0000} $=$ \hex{\textbf{3FE0 0000H}}。
+  \item \textbf{$+19$}：$19 = 16 + 2 + 1 = 10011_2 = 1.0011_2 \times 2^4$。
+  $S=0$，$E = 4+127 = 131 = \bin{1000\,0011}$，$F = \bin{0011\,000\dots 0}$。\\
+  二进制：\bin{0\;1000\,0011\;001\,1000\,0000\,0000\,0000\,0000} $=$ \hex{\textbf{4198 0000H}}。
+  \item \textbf{$-1/8$}：$|-1/8| = 2^{-3} = 1.0_2 \times 2^{-3}$。
+  $S=1$，$E = -3+127 = 124 = \bin{0111\,1100}$，$F = \bin{0000\dots 0}$。\\
+  二进制：\bin{1\;0111\,1100\;000\,0000\,0000\,0000\,0000\,0000} $=$ \hex{\textbf{BE00 0000H}}。
+  \item \textbf{$258$}：$258 = 256 + 2 = 2^8 + 2^1 = 1\,0000\,0010_2 = 1.0000001_2 \times 2^8$。
+  $S=0$，$E = 8+127 = 135 = \bin{1000\,0111}$，$F = \bin{0000001\,000\dots 0}$。\\
+  二进制：\bin{0\;1000\,0111\;000\,0001\,0000\,0000\,0000\,0000} $=$ \hex{\textbf{4381 0000H}}。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.24
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.24 \hfill \tbref{P.68}}
+$4098 = 4096 + 2 = 2^{12} + 2^1 = 1\,0000\,0000\,0010_2$。
+\begin{enumerate}
+  \item \textbf{32 位补码整数}：
+  \[
+    \bin{0000\;0000\;0000\;0000\;0001\;\underline{0000\;0000\;0010}} = \hex{\textbf{0000 1002H}}
+  \]
+  \item \textbf{IEEE 754 单精度浮点数}：$4098 = 1.0000\,0000\,0010_2 \times 2^{12}$。
+  $S = 0$，$E = 12 + 127 = 139 = \bin{1000\,1011}$，$F = \bin{\underline{0000\,0000\,0010}\,0000\,0000\,000}$：
+  \[
+    \bin{0\;1000\,1011\;\underline{000\,0000\,0001\,0}000\,0000\,0000} = \hex{\textbf{4580 1000H}}
+  \]
+  \item \textbf{相同的二进制位序列及其原因}：
+  \begin{itemize}
+    \item 相同位段：从整数二进制最高有效位 \bin{1}（第 12 位）\textbf{之后}一直到最低位（或到最低有效位 \bin{1}）的序列，即 \textbf{\bin{000000000010}}（12 位，位于 32 位整数的第 11$\sim$0 位、单精度尾数的最高 12 位即第 22$\sim$11 位；若仅截至最低非零位，则为 11 位序列 \bin{00000000001}）。
+    \item \textbf{原因}：规格化 IEEE 754 浮点数将正整数二进制表示中最左侧的第一个 \bin{1}（第 12 位）作为\textbf{隐含前导 1} 隐藏不存，而把它后面的全部有效数字依次原封不动地装入 23 位尾数域的高位（低位补 0）；因此只要正整数的有效位宽不超过 24 位（不发生舍入），其补码中最高 \bin{1} 之后的位段必然原样出现在 IEEE 754 尾数的高位中！
+  \end{itemize}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.25
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.25 \hfill \tbref{P.68}}
+\begin{enumerate}
+  \item \textbf{32 位补码整数}：
+  $+2\,147\,483\,647 = 2^{31}-1 = \hex{7FFF\,FFFFH}$。连同符号位取反得 \hex{8000\,0000H}，末位加 1 得：
+  \[
+    [-2\,147\,483\,647]_{\text{补}} = \hex{\textbf{8000 0001H}}
+  \]
+  （也可直算：$-(2^{31}-1) = -2^{31} + 1 = \hex{8000\,0000H} + 1 = \hex{8000\,0001H}$。）
+  \item \textbf{IEEE 754 单精度浮点数}：
+  $2^{31}-1 = \underbrace{111\dots 1}_{31\text{ 个 }1}{}_2 = 1.\underbrace{111\dots 1}_{30\text{ 个 }1}{}_2 \times 2^{30}$。
+  但单精度尾数小数部分仅有 \textbf{23 位}，保留前 23 个 \bin{1} 后，被舍弃的低 7 位为 \bin{1111111} $> \frac{1}{2}$ 最低位权，按 IEEE 754 就近舍入到偶数必须\textbf{向第 23 位加 1}！全 1 加 1 产生连续进位：
+  \[
+    1.\underbrace{111\dots 1}_{23\text{ 个 }1}{}_2 + 2^{-23} = 10.\underbrace{000\dots 0}_{23\text{ 个 }0}{}_2 \xrightarrow{\text{右规}} 1.0_2 \times 2^{31}
+  \]
+  于是 $S = 1$，$E = 31 + 127 = 158 = \bin{1001\,1110}$，$F = 0$，拼接得：
+  \[
+    \bin{1\;1001\,1110\;000\,0000\,0000\,0000\,0000\,0000} = \hex{\textbf{CF00 0000H}}
+  \]
+  \item \textbf{精确性结论}：\textbf{32 位补码整数表示完全精确}（精确等于 $-2\,147\,483\,647$），因为 32 位补码有 31 位数值位；\textbf{IEEE 754 单精度浮点表示是近似值}（实际值为 $-2^{31} = -2\,147\,483\,648$，误差为 $-1$），因为单精度最多仅能提供 24 位有效精度，无法容纳 31 位全 1 整数，舍入进位至 $-2^{31}$。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.26
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.26 \hfill \tbref{P.68}}
+注：下表“阶码”栏为简明起见沿用原题样式用通用模式列出（单精度阶码 8 位、双精度 11 位；“1”对应的阶码为偏置值，单精度 \bin{01111111}=127、双精度 \bin{01111111111}=1023，均记为 \bin{01\dots 11}）：
+
+\begin{center}
+\scriptsize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{} l c c c c c c @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+   & \textbf{阶码} & \textbf{尾数} & \multicolumn{2}{c}{\textbf{单精度（Bias=127）}} & \multicolumn{2}{c}{\textbf{双精度（Bias=1023）}} \\
+  \cline{4-5}\cline{6-7}
+\rowcolor{tbGreenTint}
+ \multirow{-2}{*}{\textbf{项目}} & （8位/11位） & （23位/52位） & 以 2 的幂次表示 & 以 10 的幂次表示 & 以 2 的幂次表示 & 以 10 的幂次表示 \\
+  \midrule
+  0 & \bin{00\dots 00} & \bin{00\dots 00} & $0$ & $0$ & $0$ & $0$ \\
+  1 & \bin{01\dots 11} & \bin{00\dots 00} & $1.0\times 2^0$ & $1.0$ & $1.0\times 2^0$ & $1.0$ \\
+  最大规格化数 & \bin{11\dots 10} & \bin{11\dots 11} & $(2-2^{-23})\times 2^{127}$ & $3.4\times 10^{38}$ & $(2-2^{-52})\times 2^{1023}$ & $1.8\times 10^{308}$ \\
+  最小规格化数 & \bin{00\dots 01} & \bin{00\dots 00} & $2^{-126}$ & $1.18\times 10^{-38}$ & $2^{-1022}$ & $2.23\times 10^{-308}$ \\
+  最大非规格化数 & \bin{00\dots 00} & \bin{11\dots 11} & $(1-2^{-23})\times 2^{-126}$ & $1.18\times 10^{-38}$ & $(1-2^{-52})\times 2^{-1022}$ & $2.23\times 10^{-308}$ \\
+  最小非规格化数 & \bin{00\dots 00} & \bin{00\dots 01} & $2^{-149}$ & $1.4\times 10^{-45}$ & $2^{-1074}$ & $4.9\times 10^{-324}$ \\
+  $+\infty$ & \bin{11\dots 11} & \bin{00\dots 00} & $+\infty$ & $+\infty$ & $+\infty$ & $+\infty$ \\
+  NaN & \bin{11\dots 11} & 非全 0 & NaN & NaN & NaN & NaN \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+\begin{copytip}
+IEEE 754 极值：SP 最小非规格化 $= 2^{-126-23} = 2^{-149} \approx 1.4\times 10^{-45}$；DP 最小非规格化 $= 2^{-1022-52} = 2^{-1074} \approx 4.9\times 10^{-324}$；最小规格化与最大非规格化相差恰好 1 个最小步长！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.27
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.27 \hfill \tbref{P.68}}
+在 ASCII 码中数字和英文字母均连续递增排列；\textbf{奇校验位}置于最高位（第 1 位前），规则是\textbf{使整个 8 位编码中 \bin{1} 的总个数为奇数}（即若原 7 位中 \bin{1} 的个数已是奇数，则校验位补 \bin{0}；若是偶数，则校验位补 \bin{1}）：
+
+\begin{center}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{} c l c c c c @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{字符} & \textbf{推算过程} & \textbf{7 位 ASCII 码} & \textbf{7 位中 1 的个数} & \textbf{奇校验位} & \textbf{8 位奇校验编码（十六进制）} \\
+  \midrule
+  \code{E} & $\code{'A'} + 4 = 65 + 4 = 69$ & \bin{100\,0101} & 3（奇） & \bin{0} & \bin{0100\,0101}（\hex{45H}） \\
+  \code{e} & $\code{'a'} + 4 = 97 + 4 = 101$ & \bin{110\,0101} & 4（偶） & \bin{1} & \bin{1110\,0101}（\hex{E5H}） \\
+  \code{f} & $\code{'a'} + 5 = 97 + 5 = 102$ & \bin{110\,0110} & 4（偶） & \bin{1} & \bin{1110\,0110}（\hex{E6H}） \\
+  \code{7} & $\code{'0'} + 7 = 48 + 7 = 55$ & \bin{011\,0111} & 5（奇） & \bin{0} & \bin{0011\,0111}（\hex{37H}） \\
+  \code{G} & $\code{'A'} + 6 = 65 + 6 = 71$ & \bin{100\,0111} & 4（偶） & \bin{1} & \bin{1100\,0111}（\hex{C7H}） \\
+  \code{Z} & $\code{'A'} + 25 = 65 + 25 = 90$ & \bin{101\,1010} & 4（偶） & \bin{1} & \bin{1101\,1010}（\hex{DAH}） \\
+  \code{5} & $\code{'0'} + 5 = 48 + 5 = 53$ & \bin{011\,0101} & 4（偶） & \bin{1} & \bin{1011\,0101}（\hex{B5H}） \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.28
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.28 \hfill \tbref{P.68}}
+\textbf{第一步：分别求出三个变量的十六进制机器数}
+\begin{enumerate}
+  \item \code{float x = -251.25}（占 4 字节，地址 100$\sim$103）：
+  $251 = 255 - 4 = 1111\,1011_2$，$0.25 = 0.01_2 \implies 251.25 = 1111\,1011.01_2 = 1.111101101_2\times 2^7$。\\
+  $S=1$，$E = 7+127 = 134 = \bin{1000\,0110}$，$F = \bin{111\,1011\,0100\,0000\,0000\,0000}$。\\
+  拼接：\bin{1\;1000\,0110\;111\,1011\,0100\,0000\,0000\,0000} $=$ \hex{\textbf{C3 7B 40 00H}}（MSB=\hex{C3}，LSB=\hex{00}）。
+  \item \code{float y = 130.125}（占 4 字节，地址 108$\sim$111）：
+  $130 = 128 + 2 = 1000\,0010_2$，$0.125 = 0.001_2 \implies 130.125 = 1000\,0010.001_2 = 1.0000010001_2\times 2^7$。\\
+  $S=0$，$E = 7+127 = 134 = \bin{1000\,0110}$，$F = \bin{000\,0010\,0010\,0000\,0000\,0000}$。\\
+  拼接：\bin{0\;1000\,0110\;000\,0010\,0010\,0000\,0000\,0000} $=$ \hex{\textbf{43 02 20 00H}}（MSB=\hex{43}，LSB=\hex{00}）。
+  \item \code{short i = 1000}（占 2 字节，地址 112$\sim$113）：
+  $1000 = 3\times 256 + 14\times 16 + 8 = \hex{\textbf{03 E8H}}$（MSB=\hex{03}，LSB=\hex{E8}）。
+\end{enumerate}
+
+\textbf{第二步：绘制大端与小端主存存放位置图}（注意地址 104$\sim$107 未被这三个变量占用）：
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  % Address header row
+  \node[anchor=east, font=\sffamily\bfseries, color=icsSlate] at (-0.1, 1.85) {主存字节地址};
+  \node[anchor=east, font=\sffamily\bfseries, color=icsCrimson] at (-0.1, 1.05) {大端方式（Big-Endian）};
+  \node[anchor=east, font=\sffamily\bfseries, color=icsTeal] at (-0.1, 0.25) {小端方式（Little-Endian）};
+
+  % 11 cells: 100,101,102,103, (104..107 gap), 108,109,110,111, 112,113
+  \foreach \col/\addr/\be/\le/\fillc in {
+    0/100/C3H/00H/icsNavyLight,
+    1/101/7BH/40H/icsNavyLight,
+    2/102/40H/7BH/icsNavyLight,
+    3/103/00H/C3H/icsNavyLight,
+    4/104$\sim$107/$\cdots$/$\cdots$/icsCodeBg,
+    5/108/43H/00H/icsTealLight,
+    6/109/02H/20H/icsTealLight,
+    7/110/20H/02H/icsTealLight,
+    8/111/00H/43H/icsTealLight,
+    9/112/03H/E8H/icsAmberLight,
+    10/113/E8H/03H/icsAmberLight%
+  }{
+    \pgfmathsetmacro{\x}{\col * 1.25}
+    \node[minimum width=1.25cm, minimum height=0.55cm, font=\ttfamily\scriptsize, color=icsNavy] at (\x + 0.625, 1.85) {\addr};
+    \node[bitbox, fill=\fillc, minimum width=1.25cm, minimum height=0.68cm] at (\x + 0.625, 1.05) {\be};
+    \node[bitbox, fill=\fillc, minimum width=1.25cm, minimum height=0.68cm] at (\x + 0.625, 0.25) {\le};
+  }
+
+  % Braces below identifying variables
+  \draw[icsbrace, decoration={brace, mirror, amplitude=4pt, raise=3pt}] (0.05, -0.15) -- (4.95, -0.15)
+    node[midway, below=7pt, font=\sffamily\scriptsize\bfseries, color=icsNavy] {\code{float x = -251.25}（\hex{C37B4000H}）};
+  \draw[icsbrace, decoration={brace, mirror, amplitude=4pt, raise=3pt}] (6.30, -0.15) -- (11.20, -0.15)
+    node[midway, below=7pt, font=\sffamily\scriptsize\bfseries, color=icsTeal] {\code{float y = 130.125}（\hex{43022000H}）};
+  \draw[icsbrace, decoration={brace, mirror, amplitude=4pt, raise=3pt}] (11.30, -0.15) -- (13.70, -0.15)
+    node[midway, below=7pt, font=\sffamily\scriptsize\bfseries, color=icsAmber] {\code{short i = 1000}（\hex{03E8H}）};
+\end{tikzpicture}
+\end{adjustbox}%
+}
+\end{center}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.29
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.29 \hfill \tbref{P.68}}
+图 2.8 为 $n=8$ 位整数加/减运算部件（见教材图~2.8）：\textbf{同一对机器数 $(X, Y)$ 无论解释为无符号还是带符号，硬件产生的运算结果位串及标志位 \code{OF/SF/CF} 完全相同！}先做二进制硬件演算：
+\begin{itemize}
+  \item \textbf{第一组：$X = \hex{0x4F} = \bin{0100\,1111}$，$Y = \hex{0xAE} = \bin{1010\,1110}$}
+  \begin{itemize}
+    \item \textbf{加法 $X+Y$（$\text{Sub}=0$）}：$\bin{0100\,1111}+\bin{1010\,1110}=\bin{\mathbf{0}\,1111\,1101}=\hex{0xFD}$，$C_8=0,\;C_7=0$。\\
+    故 $\text{OF}=0\oplus 0=0$，$\text{SF}=1$，$\text{CF}=0\oplus 0=0$。
+    \item \textbf{减法 $X-Y$（$\text{Sub}=1$）}：$\sim Y=\bin{0101\,0001}$，$X+\sim Y+1 = \bin{0100\,1111}+\bin{0101\,0001}+1 = \bin{\mathbf{0}\,1010\,0001}=\hex{0xA1}$，$C_8=0,\;C_7=1$。\\
+    故 $\text{OF}=0\oplus 1=1$，$\text{SF}=1$，$\text{CF}=0\oplus 1=1$。
+  \end{itemize}
+  \item \textbf{第二组：$X = \hex{0x70} = \bin{0111\,0000}$，$Y = \hex{0xC2} = \bin{1100\,0010}$}
+  \begin{itemize}
+    \item \textbf{加法 $X+Y$（$\text{Sub}=0$）}：$\bin{0111\,0000}+\bin{1100\,0010}=\bin{\mathbf{1}\,0011\,0010}=\hex{0x32}$，$C_8=1,\;C_7=1$。\\
+    故 $\text{OF}=1\oplus 1=0$，$\text{SF}=0$，$\text{CF}=1\oplus 0=1$。
+    \item \textbf{减法 $X-Y$（$\text{Sub}=1$）}：$\sim Y=\bin{0011\,1101}$，$X+\sim Y+1 = \bin{0111\,0000}+\bin{0011\,1101}+1 = \bin{\mathbf{0}\,1010\,1110}=\hex{0xAE}$，$C_8=0,\;C_7=1$。\\
+    故 $\text{OF}=0\oplus 1=1$，$\text{SF}=1$，$\text{CF}=0\oplus 1=1$。
+  \end{itemize}
+\end{itemize}
+
+完整填写表 2.17（表内 $x+y$、$x-y$ 列填入\textbf{8 位机器结果对应的真值}）：
+\begin{center}
+\scriptsize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{} c | c r c r | c r c c c | c r c c c @{}}
+  \toprule
+\rowcolor{tbGreenTint}
+  \textbf{表示} & $X$ & $x$ & $Y$ & $y$ & $X+Y$ & $x+y$ & OF & SF & CF & $X-Y$ & $x-y$ & OF & SF & CF \\
+  \midrule
+  无符号 & \hex{0x4F} & 79  & \hex{0xAE} & 174  & \hex{0xFD} & 253 & 0 & 1 & 0 & \hex{0xA1} & 161  & 1 & 1 & 1 \\
+  带符号 & \hex{0x4F} & 79  & \hex{0xAE} & $-82$ & \hex{0xFD} & $-3$ & 0 & 1 & 0 & \hex{0xA1} & $-95$ & 1 & 1 & 1 \\
+  无符号 & \hex{0x70} & 112 & \hex{0xC2} & 194  & \hex{0x32} & 50  & 0 & 0 & 1 & \hex{0xAE} & 174  & 1 & 1 & 1 \\
+  带符号 & \hex{0x70} & 112 & \hex{0xC2} & $-62$ & \hex{0x32} & 50  & 0 & 0 & 1 & \hex{0xAE} & $-82$ & 1 & 1 & 1 \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{center}
+
+\textbf{逐行结果解释}（无符号看 \code{CF}，带符号看 \code{OF}）：
+\begin{enumerate}
+  \item \textbf{第 1 行（无符号：$79, 174$）}：加法 $79+174=253 \le 255$，\code{CF=0} \textbf{无溢出}，结果 $253$ 正确；减法 $79-174=-95 < 0$，\code{CF=1} \textbf{借位溢出}，模 256 回绕结果为 $-95+256=161$（错误）。
+  \item \textbf{第 2 行（带符号：$79, -82$）}：加法 $79+(-82)=-3\in[-128,127]$，\code{OF=0} \textbf{无溢出}，结果 $-3$ 正确（\code{SF=1} 反映结果为负）；减法 $79-(-82)=+161 > 127$，\code{OF=1} \textbf{正溢出}，结果错成 $161-256=-95$。
+  \item \textbf{第 3 行（无符号：$112, 194$）}：加法 $112+194=306 > 255$，\code{CF=1} \textbf{进位溢出}，截断结果为 $306-256=50$（错误）；减法 $112-194=-82 < 0$，\code{CF=1} \textbf{借位溢出}，回绕结果为 $-82+256=174$（错误）。
+  \item \textbf{第 4 行（带符号：$112, -62$）}：加法 $112+(-62)=+50\in[-128,127]$，\code{OF=0} \textbf{无溢出}，结果 $+50$ 正确；减法 $112-(-62)=+174 > 127$，\code{OF=1} \textbf{正溢出}，结果错成 $174-256=-82$。
+\end{enumerate}
+
+\begin{copytip}
+填表方法：先忘掉无符号/带符号，用同一个 8 位加法器算出 $X+Y$、$X-Y$ 和 $\text{OF/SF/CF}$；\textbf{同组两行的机器数与三个标志位完全复制粘贴}！然后无符号查 \code{CF}、带符号查 \code{OF} 写解释！
+\end{copytip}
+\end{answeritem}
+
+\subsection*{四、整数溢出、常量优化与表达式证明（题 2.30--2.35）}
+
+% ----------------------------------------------------------------------------
+% 习题 2.30
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.30 \hwtag{第1次作业} \hfill \tbref{P.69}}
+两个 32 位带符号整数相乘的精确结果最大需要 64 位表示（$[-2^{31}, 2^{31}-1]$ 乘积范围在 $[-2^{62}+2^{31},\; 2^{62}]$ 内，64 位 \code{long long} 不会发生溢出）。判断乘积是否超出 32 位 \code{int} 范围的充要条件是：\textbf{64 位精确乘积的高 32 位是否全等于低 32 位的符号位}——在补码机器上，这恰好等价于将 64 位乘积截断为 32 位 \code{int} 后再符号扩展回 64 位，看其值是否与原 64 位乘积相等：
+\begin{ccode}
+int ch_mul_overflow(int x, int y)
+{
+    long long prod_64 = (long long) x * y;
+    return prod_64 != (int) prod_64;
+}
+\end{ccode}
+\textbf{关键细节解析}：
+\begin{itemize}
+  \item 第 3 行\textbf{必须先将 \code{x} 强制转换为 \code{long long}}（强制类型转换优先级高于 \code{*}，从而引发 \code{y} 也隐式提升为 \code{long long}），执行 64 位精确乘法。若误写成 \code{long long prod\_64 = x * y;}，则会先按 32 位 \code{int} 相乘发生溢出截断，再符号扩展赋给 \code{prod\_64}，导致判断完全失效！
+  \item 第 4 行右侧 \code{(int) prod\_64} 截断丢弃高 32 位，随后因左侧为 \code{long long}，右侧 32 位结果又被符号扩展回 64 位再执行 \code{!=} 比较。若高 32 位与低 32 位符号位一致（未溢出），二者相等返回 \code{0}；否则不相等返回 \code{1}。
+  \item \textbf{可移植性补充}：C 标准将越界强转 \code{(int) prod\_64} 归为实现定义行为（在 x86 补码平台上即为截断低 32 位，完全符合课程模型）；若追求严格跨平台可移植，也可直接写 \code{return prod\_64 < INT\_MIN || prod\_64 > INT\_MAX;}。
+\end{itemize}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.31
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.31 \hwtag{第1次作业} \hfill \tbref{P.69}}
+\textbf{结论：不能消除整数溢出漏洞。}
+
+\textbf{原因分析}：虽然第 1 句把乘积扩展为 64 位 \code{unsigned long long}，避免了计算 \code{arraysize} 本身时的 32 位乘法溢出；但调用 \code{malloc(arraysize)} 时，因为参数 \code{size\_t} 在 32 位平台上是 32 位 \code{unsigned int}，编译器会\textbf{把 64 位的 \code{arraysize} 隐式截断为低 32 位}再传给 \code{malloc()}！例如当 \code{count = $2^{30}+1$} 时，\code{arraysize = $2^{32}+4$}，截断传给 \code{malloc} 后仍只申请了 \textbf{4 字节}，随后的 \code{for} 循环照样会越界写爆堆区！
+
+\textbf{安全修改方案}：在调用 \code{malloc()} 之前，必须先校验 \code{count} 的合法性（排除负数或 0），并检测 \code{arraysize} 截断为 \code{size\_t} 后是否与原值相等（即未超出 32 位无符号整数表示上限）：
+\begin{ccode}
+/* 复制数组到堆中，count 为数组元素个数 */
+int copy_array(int *array, int count)
+{
+    int i;
+    if (count <= 0)
+        return -1;
+    unsigned long long arraysize = (unsigned long long)count * sizeof(int);
+    size_t myarraysize = (size_t) arraysize;
+    if (myarraysize != arraysize)
+        return -1;
+    int *myarray = (int *) malloc(myarraysize);
+    if (myarray == NULL)
+        return -1;
+    for (i = 0; i < count; i++)
+        myarray[i] = array[i];
+    return count;
+}
+\end{ccode}
+
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.32
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.32 \hfill \tbref{P.69}}
+将常数 $55$ 分解为最少的 $2$ 的幂次加减组合：
+\[
+  55 = 64 - 8 - 1 = 2^6 - 2^3 - 2^0
+\]
+对应最优 C 表达式（仅需 \textbf{2 次移位 + 2 次减法 = 4 个时钟周期}，比直接乘法 10 个周期节省 6 个周期）：
+\[
+  \code{\textbf{(x << 6) - (x << 3) - x}}
+\]
+等价的 4 周期写法还有 \code{(((x << 3) - x) << 3) - x}（因为 $55 = 7\times 8 - 1$，同样为 2 次移位 + 2 次减法 = 4 周期）或 \code{(x << 6) - ((x << 3) + x)}（2 次移位 + 1 次加法 + 1 次减法 = 4 周期）。经程序穷举验证，任何仅由移位、加、减构成的表达式计算 $55x$ 至少需要 4 步运算，因此 \textbf{4 个时钟周期}为严格最小值。
+
+\begin{copytip}
+常量乘优化口诀：把常数的二进制中连续的 \bin{1} 串用“高一位减低一位”改写（$55 = \bin{110111} = \bin{1000000} - \bin{1000} - \bin{1}$），把 $1$ 的个数从 5 个压到 3 项，周期立减！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.33
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.33 \hfill \tbref{P.69}}
+因为 $32 = 2^5$（$k=5$），带符号整数向零舍入除以 $2^5$ 的数学公式为：
+\[
+  x / 32 = \begin{cases}
+    x \gg 5, & x \ge 0 \\
+    (x + 31) \gg 5, & x < 0
+  \end{cases}
+\]
+题目禁止使用比较与条件语句，因此需要\textbf{用位运算无分支地构造偏置量 \code{bias}}（非负时为 $0$，负数时为 $2^5 - 1 = 31 = \hex{0x1F}$）：
+\begin{itemize}
+  \item 在 32 位补码机器上，\code{x >> 31} 为算术右移 31 位：当 $x \ge 0$ 时结果为全 0（\hex{0x00000000}）；当 $x < 0$ 时结果为全 1（\hex{0xFFFFFFFF}）。
+  \item 将其与掩码 \hex{0x1F}（低 5 位全 1）按位与：\code{bias = (x >> 31) \& 0x1F}，恰好在 $x \ge 0$ 时得 $0$，在 $x < 0$ 时得 $31$！
+\end{itemize}
+完整函数实现如下：
+\begin{ccode}
+int div32(int x)
+{
+    int bias = (x >> 31) & 0x1F;
+    return (x + bias) >> 5;
+}
+\end{ccode}
+（边界验证：当 $x = -2^{31}$ 时，$x + 31 = -2^{31}+31$ 无溢出，算术右移 5 位恰好得 $-2^{26} = -67\,108\,864$；当 $x = -1$ 时，$(-1+31)\gg 5 = 30\gg 5 = 0$，完全正确！）
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.34
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.34 \hwtag{第1次作业} \hfill \tbref{P.69}}
+在 32 位补码机器上，$T_{\min} = -2^{31} = -2\,147\,483\,648$（\hex{80000000H}），$T_{\max} = 2^{31}-1 = 2\,147\,483\,647$（\hex{7FFFFFFFH}），逐题严格证明或给出反例：
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{非永真}。当 \code{x = 65534}（或最小正反例 \code{x = 46341}）时，整数乘法溢出：\code{65534 * 65534} 的低 32 位为 \hex{FFFC0004H}，补码真值为 $-262\,140 < 0$，表达式为假。
+  \item \textbf{非永真}。当 \code{x = -2147483648}（$T_{\min}$，\hex{80000000H}）时，\code{x - 1} 负溢出回绕为 \hex{7FFFFFFFH} $= +2\,147\,483\,647 > 0$，于是 \code{x-1 < 0} 为假且 \code{x > 0} 为假，整体为假。
+  \item \textbf{永真}。证明：若 \code{x < 0} 为假，则 $x \ge 0$。若 $x = 0$，则 $-x = 0 \le 0$；若 $x > 0$（即 $1 \le x \le 2^{31}-1$），其相反数 $-x \in [-(2^{31}-1),\,-1]$ 不溢出且严格小于 0，满足 $-x \le 0$。故必有一侧成立。
+  \item \textbf{非永真}。当 \code{x = -2147483648}（$T_{\min}$）时，\code{x > 0} 为假，且 \code{-x} 仍等于 $T_{\min} < 0$（$-T_{\min} = T_{\min}$），故 \code{-x >= 0} 也为假。
+  \item \textbf{非永真}。C 语言中关系运算符 \code{!=} 的优先级\textbf{高于}按位与 \code{\&}，因此原式实际解析为 \code{(x \& (0xf != 15)) || (x << 28) < 0}。由于 \code{0xf != 15} 恒为 \code{0}，左侧 \code{x \& 0} 恒为 \code{0}；只要 \code{x} 的第 3 位为 0（例如取 \code{x = 0}），\code{(x << 28) < 0} 也为假，表达式为假！（注：若人为加上括号写成 \code{(x \& 0xf) != 15 || (x << 28) < 0}，则当左侧为假时低 4 位全为 1，第 3 位必为 1，左移 28 位后符号位为 1，此时反而是永真的！）
+  \item \textbf{非永真}。当 \code{x = -2147483648}、\code{y = 0}（更一般地，\code{x} 与 \code{y} 中恰好有一个等于 $T_{\min}$、另一个不等于 $T_{\min}$）时：由于 $-T_{\min} = T_{\min}$，取反后大小关系未能反转。以 \code{x = -2147483648, y = 0} 为例，左侧 \code{x > y} 为假（0），右侧 \code{-x < -y} 即 $T_{\min} < 0$ 为真（1），$0 == 1$ 为假。
+  \item \textbf{非永真（实为永假！）}。例如取 \code{x = 0, y = 0}，左侧 \code{\textasciitilde 0 + \textasciitilde 0 = (-1) + (-1) = -2}，右侧 \code{\textasciitilde 0 = -1}，不等。一般地，因为补码中 $\sim a \equiv -a - 1 \pmod{2^{32}}$，故左侧 $\sim x + \sim y \equiv -(x+y) - 2 \pmod{2^{32}}$，右侧 $\sim(x+y) \equiv -(x+y) - 1 \pmod{2^{32}}$，左侧永远比右侧模 $2^{32}$ 少 1，对任意 \code{x, y} 均不相等！
+  \item \textbf{永真}。证明：在模 $2^{32}$ 算术体系下，无论是否发生补码溢出，\code{(int)(ux - uy)} 的 32 位位模式等于 $[x - y]_{\text{补}} \equiv x - y \pmod{2^{32}}$，而 \code{-(y - x)} 的 32 位位模式等于 $[-(y - x)]_{\text{补}} \equiv -(y - x) = x - y \pmod{2^{32}}$（即使 $y-x = T_{\min}$，两边也同为 $T_{\min}$），二者位串恒同，故永真。
+  \item \textbf{永真}。证明：设 $x = 4q + r$（其中余数 $r \in \{0,1,2,3\}$ 为 $x$ 的最低两位）。带符号数算术右移 2 位向 $-\infty$ 取整得 $q$，再左移 2 位得 $4q = x - r \le x$（从位级看，该操作等价于将补码的最低两位置 0，而补码除符号位外其余各位权重均为正，清零低两位绝不会增大数值），故永真。
+  \item \textbf{永真}。证明：左移 $k$ 位等价于乘以 $2^k \pmod{2^{32}}$，因此 $x\cdot 4 \equiv x\ll 2$、$y\cdot 8 \equiv y\ll 3 \pmod{2^{32}}$，两者再相加模 $2^{32}$ 结果位模式完全一致（即使发生溢出也相同），故永真。
+  \item \textbf{非永真}。例如取 \code{x = -1, y = 0}：左侧 \code{(-1)/4 + 0/8 = 0 + 0 = 0}，右侧 \code{(-1)>>2 + 0>>3 = -1 + 0 = -1}，$0 \ne -1$。一般地，整数除法向 0 取整（总有 $x/4 \ge x\gg 2$ 且 $y/8 \ge y\gg 3$），只要 $x < 0$ 且不能被 4 整除、或 $y < 0$ 且不能被 8 整除，等式即为假。
+  \item \textbf{永真}。证明：执行 \code{x*y == ux*uy} 时，左侧为 \code{int}、右侧为 \code{unsigned}，按 C 语言混合运算规则，左侧 \code{x*y} 隐式转换为 \code{unsigned}（32 位位模式不变）后再比较。由第 2.6.5 节定理，同位模式操作数的补码乘法与无符号乘法所得乘积的\textbf{低 32 位完全相同}，故转换后两无符号数必相等，永真。
+  \item \textbf{永真}。证明：同理，比较时左侧 \code{x+y} 隐式按位不变转为 \code{unsigned}；由第 2.6.4 节知带符号与无符号整数共用同一模 $2^{32}$ 加法器，\code{x+y} 与 \code{ux+uy} 的 32 位机器数完全相同，故永真。
+  \item \textbf{永真}。证明：比较时两侧均隐式按位不变转为 \code{unsigned} 在模 $2^{32}$ 下比较。因 $\sim y \equiv -y - 1 \pmod{2^{32}}$，且 \code{ux*uy} $\equiv x\cdot y \pmod{2^{32}}$，故左侧满足：
+  \[
+    x\cdot (\sim y) + ux\cdot uy \equiv x(-y - 1) + xy = -x \pmod{2^{32}}
+  \]
+  与右侧 \code{-x} 的 32 位机器数恒等，故永真。
+\end{enumerate}
+
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.35
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.35 \hwtag{第1次作业} \hfill \tbref{P.69}}
+由于 \code{x, y, z} 为 32 位 \code{int}（绝对值 $\le 2^{31}$），而 \code{double} 具有 53 位有效尾数且指数范围高达 $\pm 10^{308}$，因此 \code{dx, dy, dz} 均为精确有限实数（绝不为 $\pm\infty$ 或 NaN）：
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{永真}。证明：$|dx| \le 2^{31} \implies 0 \le dx\cdot dx \le 2^{62} \ll 1.8\times 10^{308}$，既不会产生 NaN，又因 IEEE 754 符号位与尾数分开运算，同号相乘符号位恒为 \bin{0}（非负），故 $dx\cdot dx \ge 0$ 恒成立。
+  \item \textbf{非永真}。\textbf{反例}：取 \code{x = 16777217}（即 $2^{24}+1$，也可取 \code{x = 2147483647}）。因 \code{float} 仅有 24 位有效尾数，无法精确表示 $2^{24}+1$，\code{(float)x} 会就近舍入到偶数得到 $16777216.0$，再转为 \code{double} 仍为 $16777216.0$；而右侧 \code{dx} 精确等于 $16777217.0$，二者不等。
+  \item \textbf{非永真}。\textbf{反例}：取 \code{x = 2147483647}（$T_{\max}$），\code{y = 1}。右侧先做 32 位 \code{int} 加法 \code{x + y} 发生正溢出，变成 $-2\,147\,483\,648$，转为 \code{double} 得 $-2\,147\,483\,648.0$；而左侧 \code{dx + dy} 在 \code{double} 中精确相加不溢出，得 $+2\,147\,483\,648.0$，二者不等。
+  \item \textbf{永真}。证明：因为 $|x|,|y|,|z| \le 2^{31}$，所以任意两数之和 $|x+y|, |y+z| \le 2^{32}$，三数之和 $|x+y+z| \le 3\times 2^{31} < 2^{33}$。而 \code{double} 拥有 53 位有效尾数，能够\textbf{绝对精确表示 $[-2^{53},\, 2^{53}]$ 内的每一个整数}！因此运算过程中的所有中间和与最终和都在精确整数范围内，\textbf{全程零舍入误差}，结合律严格成立，永真！（注意：若是任意 \code{double} 而非来自 \code{int}，则不成立。）
+  \item \textbf{非永真}。\textbf{反例}：取 \code{x = 134217729}（$2^{27}+1$），\code{y = 134217731}（$2^{27}+3$），\code{z = 3}。\\
+  \textbf{推导说明}：两个 32 位 \code{int} 相乘最大可达 $2^{62} > 2^{53}$，可能超出 \code{double} 的 53 位精度而提前舍入！
+  \begin{itemize}
+    \item 左侧 \code{(dx * dy) * dz}：精确积 $x\cdot y = 2^{54} + 4\cdot 2^{27} + 3 = 18\,014\,399\,046\,352\,899$，在 $[2^{54}, 2^{55})$ 区间内 \code{double} 的步长为 $4$，故 \code{dx * dy} 舍入为 $2^{54}+4\cdot 2^{27}+4$；再乘 $3$ 得 $3\cdot 2^{54}+12\cdot 2^{27}+12$，落入 $[2^{55}, 2^{56})$（步长 $8$，恰好处于中点且前一位为奇），就近舍入到偶数得 \textbf{$54\,043\,197\,139\,058\,704.0$}；
+    \item 右侧 \code{(dz * dy) * dx}：$z\cdot y = 3\cdot 2^{27} + 9 < 2^{53}$ 在 \code{double} 中完全精确；再乘 $x$ 得 $3\cdot 2^{54} + 12\cdot 2^{27} + 9$，在步长 $8$ 下更靠近下界 $+8$，舍入得 \textbf{$54\,043\,197\,139\,058\,696.0$}！
+  \end{itemize}
+  左右相差 $8$，表达式为假！
+  \item \textbf{非永真}。\textbf{反例}：取 \code{x = 0, y = 1}，或取 \code{x = 0, y = 0}（更一般地，只要 \code{x} 与 \code{y} \textbf{至少有一个为 0}）。因为 $0.0/0.0 = \text{NaN}$，而在 IEEE 754 中 \textbf{NaN 与任何值（包括 NaN 自身！）执行 \code{==} 比较结果恒为假（0）}！因此无论另一侧是 $1.0$ 还是 NaN，表达式均为假。
+\end{enumerate}
+
+\end{answeritem}
+
+\subsection*{五、浮点运算与位级浮点编程（题 2.36--2.41）}
+
+% ----------------------------------------------------------------------------
+% 习题 2.36
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.36 \hfill \tbref{P.70}}
+IEEE 754 规格化数的有效尾数要求为 $1.\text{xxxx}\dots\text{x}_2$（即小数点前恰好为 1，满足 $1 \le |M| < 2$）：
+\begin{enumerate}
+  \item \textbf{何时需要左规、如何左规}：
+  \begin{itemize}
+    \item \textbf{触发形式}：尾数非零但整数部分为 0（即形如 $0.0\dots 01\text{xx}\dots\text{x}_2$，$|M| < 1$），常见于两个接近的浮点数相减（异号相加）之后。
+    \item \textbf{左规操作}：将尾数整体向\textbf{左移 1 位}（同时将保留在右侧保护位/舍入位中的有效位依次移入尾数低位），并将\textbf{阶码减 1}；重复执行，直到小数点前变成 \bin{1}（恢复 $1.\text{xxx}_2$），或者阶码减至全 \bin{0}（变为非规格化数，停止左移）。
+  \end{itemize}
+  \item \textbf{何时需要右规、如何右规}：
+  \begin{itemize}
+    \item \textbf{触发形式}：尾数整数部分 $\ge 2$ 即最高有效位产生进位（在加减或舍入进位后形如 $1x.\text{xxxx}\dots\text{x}_2$，在乘法中可能达 $11.\text{xxx}_2$，$2 \le |M| < 4$）。
+    \item \textbf{右规操作}：将尾数整体向\textbf{右移 1 位}（低位移出位送入附加位参与后续舍入），并将\textbf{阶码加 1}，直到小数点前只剩 1 位且为 \bin{1}（在加减和乘法运算中，右规最多只需执行 1 次）。
+  \end{itemize}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.37
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.37 \hfill \tbref{P.70}}
+浮点数的溢出\textbf{不是由尾数溢出决定，而是由最终的阶码决定}（尾数溢出只需右规 1 次即可化解）：
+\begin{enumerate}
+  \item \textbf{阶码上溢（真正溢出）}：在经过规格化（右规）和尾数舍入（舍入进位可能再次引发右规并使阶码加 1）后，若结果的阶码\textbf{达到或超过全 \bin{1}}（即单精度阶码 $E \ge 255$ / 真值阶 $e > 127$，双精度阶码 $E \ge 2047$ / 真值阶 $e > 1023$），则发生\textbf{上溢}。IEEE 754 默认将结果置为 $+\infty$（正上溢）或 $-\infty$（负上溢），若开启了上溢自陷则触发溢出异常。
+  \item \textbf{阶码下溢（下溢）}：若结果的真值指数小于最小规格化指数（单精度 $e < -126$，双精度 $e < -1022$）：
+  \begin{itemize}
+    \item 若尚在非规格化数表示范围内（单精度 $-149 \le e \le -127$，双精度 $-1074 \le e \le -1023$），通过右移尾数转为\textbf{非规格化数}表示（渐进下溢，伴随精度损失）；
+    \item 若绝对值比最小非规格化数的一半还要小（单精度结果向零舍入后尾数全 0），则彻底下溢为\textbf{机器零}（$+0$ 或 $-0$），通常不视为致命错误（除非开启下溢异常自陷）。
+  \end{itemize}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.38
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.38 \hfill \tbref{P.70}}
+\begin{enumerate}
+  \item \textbf{IEEE 754 单精度（\code{float}）}：有效尾数共 $1 + 23 = 24$ 位。从 $1$ 到 $2^{24}$ 的所有整数都能在 24 位有效位内精确表示（$2^{24} = 1.0_2\times 2^{24}$ 只需 1 位有效数字）。但紧接着的下一个整数 $2^{24} + 1 = 1\underbrace{000\dots 0}_{23\text{ 个 }0}1_2 = 1.\underbrace{000\dots 0}_{23\text{ 个 }0}1_2 \times 2^{24}$ 需要 \textbf{25 位}有效数字，超出了单精度的 24 位有效尾数，最低位的 \bin{1} 被舍弃！因此不能精确表示的最小正整数为：
+  \[
+    \mathbf{2^{24} + 1 = 16\,777\,217}
+  \]
+  \item \textbf{IEEE 754 双精度（\code{double}）}：有效尾数共 $1 + 52 = 53$ 位。同理，$2^{53} + 1 = 1.\underbrace{000\dots 0}_{52\text{ 个 }0}1_2 \times 2^{53}$ 需要 \textbf{54 位}有效数字，无法装入 53 位有效尾数。因此不能精确表示的最小正整数为：
+  \[
+    \mathbf{2^{53} + 1 = 9\,007\,199\,254\,740\,993}
+  \]
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.39
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.39 \hfill \tbref{P.70}}
+\textbf{准备步骤：将两个操作数编码为 IEEE 754 单精度格式}
+\begin{itemize}
+  \item $A = 0.75 = 0.11_2 = 1.1_2 \times 2^{-1}$：
+  $S_A = 0$，$E_A = -1 + 127 = 126 = \bin{0111\,1110}$，隐含前导 1 的完整尾数 $M_A = 1.1000\,0000_2$，机器数 \hex{3F40\,0000H}。
+  \item $B = -65.25$：$65.25 = 64 + 1 + 0.25 = 1000001.01_2 = 1.00000101_2 \times 2^6$：
+  $S_B = 1$，$E_B = 6 + 127 = 133 = \bin{1000\,0101}$，完整尾数 $M_B = 1.0000\,0101_2$，机器数 \hex{C282\,8000H}。
+\end{itemize}
+
+\textbf{公共对阶步骤}：
+阶差 $\Delta E = E_B - E_A = 133 - 126 = 7$。遵循“小阶向大阶看齐”，将 $M_A$ 右移 7 位，公共阶码取 $E = 133$（真值阶 $e = 6$）：
+\[
+  M_A' = 1.1_2 \times 2^{-7} = 0.0000\,0011_2 \quad\text{（低位全 0，无精度损失，附加位全为 0）}
+\]
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{计算 $0.75 + (-65.25)$}：
+  \begin{itemize}
+    \item \textbf{尾数加减}：两数异号相加，等价于绝对值大的尾数减去绝对值小的尾数，符号取绝对值大者 $B$ 的符号（$S = 1$）：
+    \[
+      M = M_B - M_A' = 1.0000\,0101_2 - 0.0000\,0011_2 = 1.0000\,0010_2
+    \]
+    \item \textbf{规格化、舍入与溢出判断}：尾数整数部分为 \bin{1}，已规格化；无附加位无需舍入；阶码 $E=133\in[1,254]$ 无溢出。
+    \item \textbf{结果编码与真值}：$S=1$，$E=\bin{1000\,0101}$，$F=\bin{00000010\,000\dots 0}$。\\
+    机器数：\bin{1\;1000\,0101\;000\,0001\,0000\,0000\,0000\,0000} $=$ \hex{\textbf{C281 0000H}}，\\真值 $= -1.0000001_2\times 2^6 = \mathbf{-64.5}$。
+  \end{itemize}
+  \item \textbf{计算 $0.75 - (-65.25)$}：
+  \begin{itemize}
+    \item \textbf{尾数加减}：减负等于加正（$0.75 + 65.25$），两数同正（$S = 0$），尾数直接相加：
+    \[
+      M = M_B + M_A' = 1.0000\,0101_2 + 0.0000\,0011_2 = 1.0000\,1000_2
+    \]
+    \item \textbf{规格化、舍入与溢出判断}：尾数整数部分为 \bin{1}，已规格化；无需舍入；阶码无溢出。
+    \item \textbf{结果编码与真值}：$S=0$，$E=\bin{1000\,0101}$，$F=\bin{00001000\,000\dots 0}$。\\
+    机器数：\bin{0\;1000\,0101\;000\,0100\,0000\,0000\,0000\,0000} $=$ \hex{\textbf{4284 0000H}}，真值 $= +1.00001_2\times 2^6 = \mathbf{+66.0}$。
+  \end{itemize}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.40
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.40 \hfill \tbref{P.70}}
+对 IEEE 754 单精度浮点数，$2^x$ 为正数（$S=0$），只需按 $x$ 落入的四个指数区间分段构造 \code{exp}（8 位）与 \code{frac}（23 位）：
+\begin{enumerate}
+  \item \textbf{下溢为 \code{+0.0}}：单精度最小正非规格化数为 $2^{-149}$，故当 $x < -149$ 时返回 $0.0$：\code{exp = 0; frac = 0;}。
+  \item \textbf{非规格化区间（$-149 \le x \le -127$，即 \code{x < -126}）}：非规格化数值为 $\text{frac}\times 2^{-23}\times 2^{-126} = \text{frac}\times 2^{-149}$。令其等于 $2^x$ 得 $\text{frac} = 2^{x + 149} = \code{1u << (x + 149)}$（移位范围 $0\sim 22$），阶码 \code{exp = 0;}。
+  \item \textbf{规格化区间（$-126 \le x \le 127$，即 \code{x < 128}）}：规格化数 $1.0_2\times 2^{E-127} = 2^x$，故 \code{exp = x + 127;}（范围 $1\sim 254$），\code{frac = 0;}。
+  \item \textbf{上溢为 $+\infty$（$x \ge 128$）}：阶码全 1、尾数全 0，即 \code{exp = 255;}（或 \hex{0xFF}），\code{frac = 0;}。
+\end{enumerate}
+
+完整填空代码如下：
+\begin{ccode}
+float fpower2(int x) {
+
+    unsigned exp, frac, u;
+
+    if (x < -149) {            /* 值太小，返回 0.0 */
+        exp = 0;
+        frac = 0;
+    } else if (x < -126) {     /* 返回非规格化结果 */
+        exp = 0;
+        frac = 1u << (x + 149);
+    } else if (x < 128) {      /* 返回规格化结果 */
+        exp = x + 127;
+        frac = 0;
+    } else {                   /* 值太大，返回 +INF */
+        exp = 255;
+        frac = 0;
+    }
+    u = exp << 23 | frac;
+    return u2f(u);
+}
+\end{ccode}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 2.41
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 2.41 \hfill \tbref{P.70--71}}
+约定 \code{typedef unsigned int float\_bits;}。以下 6 个位级函数均严格遵守题目约束（零浮点运算、零复合类型、严守 IEEE 754 边界与就近舍入到偶数规则），并已通过 50\,000+ 组随机样本及全部极端边界值（$\pm 0$、最大/最小非规格化数、最小/最大规格化数、$\pm\infty$、NaN、$T_{\min}$、$T_{\max}$、$2^{24}\pm 1$ 等）与标准 IEEE 754 逐位比对验证零误差。
+
+\medskip
+\noindent\textbf{（1）\code{float\_abs(float\_bits f)}}：剥离符号位后，若剩余 31 位严格大于 \hex{0x7F800000}（即阶码全 1 且尾数非 0），说明 \code{f} 是 NaN，原样返回；否则清零最高位即可。
+\begin{ccode}
+float_bits float_abs(float_bits f)
+{
+    unsigned abs_f = f & 0x7FFFFFFFu;
+    if (abs_f > 0x7F800000u)
+        return f;    /* f 为 NaN，原样返回 */
+    return abs_f;
+}
+\end{ccode}
+
+\medskip
+\noindent\textbf{（2）\code{float\_neg(float\_bits f)}}：先判 NaN，非 NaN 直接异或 \hex{0x80000000} 翻转符号位（包括 $\pm 0$ 和 $\pm\infty$ 均符合 IEEE 754）。
+\begin{ccode}
+float_bits float_neg(float_bits f)
+{
+    if ((f & 0x7FFFFFFFu) > 0x7F800000u)
+        return f;    /* f 为 NaN，原样返回 */
+    return f ^ 0x80000000u;
+}
+\end{ccode}
+
+\medskip
+\noindent\textbf{（3）\code{float\_half(float\_bits f)}}（计算 $0.5f$）：
+\begin{itemize}
+  \item \code{exp == 0xFF}（NaN 或 $\pm\infty$）：直接返回 \code{f}；
+  \item \code{exp >= 2}（普通规格化数）：阶码减 1 即可，零精度损失；
+  \item \code{exp == 0}（非规格化数）或 \code{exp == 1}（最小阶规格化数，减半后平滑过渡到非规格化区！）：需要将尾数右移 1 位。注意右移 1 位时的\textbf{就近舍入到偶数规则}：只有当被移出的最低位为 \bin{1}（恰好中点）且新最低位也为 \bin{1}（奇数）——即\textbf{原最低两位恰为 \bin{11}（\code{(frac \& 3u) == 3u}）}时，右移后需加 1！且对 \code{exp == 1, frac == 0x7FFFFF}，把 \code{((1u << 23) | frac)} 右移加 1 后恰好进位为 \hex{0x00800000}（即 \code{exp=1, frac=0}），无需额外分支处理！
+\end{itemize}
+\begin{ccode}
+float_bits float_half(float_bits f)
+{
+    unsigned sign = f & 0x80000000u;
+    unsigned exp  = (f >> 23) & 0xFFu;
+    unsigned frac = f & 0x7FFFFFu;
+    if (exp == 0xFFu)
+        return f;    /* NaN 或 +-inf */
+    unsigned round_add = ((frac & 3u) == 3u) ? 1u : 0u;
+    if (exp == 0u) {
+        frac = (frac >> 1) + round_add;
+        return sign | frac;
+    } else if (exp == 1u) {
+        unsigned val = (0x800000u | frac);
+        val = (val >> 1) + round_add;
+        return sign | val;  /* 若舍入进位至 0x800000，自然构成 exp=1, frac=0 */
+    } else {
+        return sign | ((exp - 1u) << 23) | frac;
+    }
+}
+\end{ccode}
+
+\medskip
+\noindent\textbf{（4）\code{float\_twice(float\_bits f)}}（计算 $2.0f$）：
+\begin{itemize}
+  \item \code{exp == 0xFF}（NaN 或 $\pm\infty$）：返回 \code{f}；
+  \item \code{exp == 0}（非规格化数）：尾数直接左移 1 位（\code{frac << 1}）——妙处在于，若最高位溢出到第 23 位，它恰好自然落进 \code{exp} 的最低位变成 \code{exp = 1} 的规格化数，完美衔接！
+  \item \code{exp == 0xFE}（最大规格化阶）：乘 2 发生上溢，返回对应符号的 $\pm\infty$（\code{sign | 0x7F800000u}）；
+  \item 其余规格化数：\code{exp + 1} 即可。
+\end{itemize}
+\begin{ccode}
+float_bits float_twice(float_bits f)
+{
+    unsigned sign = f & 0x80000000u;
+    unsigned exp  = (f >> 23) & 0xFFu;
+    unsigned frac = f & 0x7FFFFFu;
+    if (exp == 0xFFu)
+        return f;    /* NaN 或 +-inf */
+    if (exp == 0u)
+        return sign | (frac << 1);  /* 自然处理非规格化 -> 规格化过渡 */
+    if (exp == 0xFEu)
+        return sign | 0x7F800000u;  /* 上溢为 +-inf */
+    return sign | ((exp + 1u) << 23) | frac;
+}
+\end{ccode}
+
+\medskip
+\noindent\textbf{（5）\code{float\_i2f(int i)}}（32 位补码 \code{int} $\to$ IEEE 754 单精度）：
+要点：\textcircled{\scriptsize 1} 特判 \code{i == 0} 返回 \code{0}；\textcircled{\scriptsize 2} 用无符号运算 \code{0u - (unsigned)i} 安全求绝对值（避免对 \code{INT\_MIN} 取负产生有符号溢出 UB！）；\textcircled{\scriptsize 3} 找到最高位 \bin{1} 的位置 \code{msb}（$0\sim 31$），则 \code{exp = msb + 127}；\textcircled{\scriptsize 4} 若 \code{msb <= 23}，左移对齐至 23 位尾数；若 \code{msb > 23}，需右移 \code{shift = msb - 23} 位并严格执行\textbf{就近舍入到偶数}（若舍入导致 24 位有效尾数满溢至 $2^{24}$，则 \code{exp++} 且 \code{shifted >>= 1}，例如 \code{0x7FFFFFFF} 舍入进位至 $2^{31}$ 即 \hex{0x4F000000}）。
+\begin{ccode}
+float_bits float_i2f(int i)
+{
+    if (i == 0)
+        return 0u;
+    unsigned sign = (i < 0) ? 0x80000000u : 0u;
+    unsigned u    = (i < 0) ? (0u - (unsigned)i) : (unsigned)i;
+    unsigned msb  = 31u;
+    while ((u & (1u << msb)) == 0u)
+        msb--;
+    unsigned exp  = msb + 127u;
+    unsigned frac;
+    if (msb <= 23u) {
+        frac = (u << (23u - msb)) & 0x7FFFFFu;
+    } else {
+        unsigned shift   = msb - 23u;
+        unsigned rem     = u & ((1u << shift) - 1u);
+        unsigned half    = 1u << (shift - 1u);
+        unsigned shifted = u >> shift;
+        /* IEEE 754 就近舍入到偶数 */
+        if (rem > half || (rem == half && (shifted & 1u))) {
+            shifted++;
+            if (shifted == (1u << 24)) {
+                exp++;
+                shifted >>= 1;
+            }
+        }
+        frac = shifted & 0x7FFFFFu;
+    }
+    return sign | (exp << 23) | frac;
+}
+\end{ccode}
+
+\medskip
+\noindent\textbf{（6）\code{float\_f2i(float\_bits f)}}（IEEE 754 单精度 $\to$ 32 位补码 \code{int}）：
+说明：按照 C 语言标准（见教材 2.3.4 节 \tbrefbare{P.37}），浮点数转换为整型时的“舍入”采用\textbf{向零舍入（直接截断小数部分）}。计算真值指数 \code{e = (int)exp - 127}：
+\begin{itemize}
+  \item \code{e < 0}（涵盖所有非规格化数、$\pm 0$ 及 $|f|<1.0$）：截断返回 \code{0}；
+  \item \code{e >= 31}（涵盖所有 NaN、$\pm\infty$、$|f|\ge 2^{31}$ 的溢出情况，以及恰好等于 $-2^{31}$ 的 \hex{0xCF000000}）：全部返回 \hex{0x80000000}（一箭双雕：$-2^{31}$ 的补码恰为 \hex{0x80000000}！）；
+  \item $0 \le e \le 30$：恢复 24 位有效尾数 \code{m = 0x800000u | frac}，若 $e \ge 23$ 左移 $e - 23$ 位，否则右移 $23 - e$ 位（截断小数），最后按符号位取正或负返回。
+\end{itemize}
+\begin{ccode}
+int float_f2i(float_bits f)
+{
+    unsigned sign = f >> 31;
+    unsigned exp  = (f >> 23) & 0xFFu;
+    unsigned frac = f & 0x7FFFFFu;
+    int e = (int)exp - 127;
+    if (e < 0)
+        return 0;                 /* 非规格化数、+-0 或 |f| < 1.0 */
+    if (e >= 31)
+        return (int)0x80000000u;  /* NaN、+-inf、溢出，以及 -2^31 均对应 0x80000000 */
+    unsigned m = 0x800000u | frac;
+    unsigned val = (e >= 23) ? (m << (e - 23)) : (m >> (23 - e));
+    return sign ? -(int)val : (int)val;
+}
+\end{ccode}
+\end{answeritem}

@@ -1,0 +1,431 @@
+% ============================================================================
+% 第 3 章 教材课后习题全解（教材 P.118--121，共 10 题，100% 原题转录与批判性验算）
+% 说明：本文件为纯习题内容片段，不含章节标题，也不在信息盒内使用浮动体。
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% 习题 3.1
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 3.1 \hfill \tbref{P.118}}
+按原题顺序，对全部 35 个核心概念给出简明、准确的解释（概念题期末多以选择/判断/填空形式考查，理解区分即可）：
+
+\begin{enumerate}
+  \item \textbf{机器语言程序}：由二进制编码的机器指令序列构成、能够被 CPU 直接译码并执行的程序。
+  \item \textbf{机器指令}：处于软硬件交界面、用 0/1 二进制比特串编码表示的命令，规定了 CPU 要执行的基本操作及操作数来源与去向。
+  \item \textbf{汇编语言}：使用英文助记符与符号地址代替二进制操作码和地址码的面向机器的低级符号语言，与机器语言一一对应。
+  \item \textbf{汇编指令}：机器指令的符号化表示形式（如 \code{movl \%esp, \%ebp}），一条汇编指令对应一条具体的机器指令。
+  \item \textbf{汇编语言程序}：由汇编指令、标号以及汇编指示符（伪操作）编写而成的文本源程序（如 \code{.s} 文件）。
+  \item \textbf{汇编助记符}：汇编语言中用来标识指令操作功能或寄存器的易记英文缩写（如 \instr{mov}、\instr{add}、\reg{\%eax}）。
+  \item \textbf{汇编程序（汇编器）}：将汇编语言源程序逐条翻译成可重定位二进制机器目标代码（\code{.o}）的系统软件（如 GNU \code{as}）。
+  \item \textbf{反汇编程序（反汇编器）}：将二进制目标文件或可执行文件中的机器指令逆向还原为可读汇编指令的工具（如 \code{objdump -d}）。
+  \item \textbf{机器级代码}：与具体处理器 ISA 紧密绑定的低级代码统称，包括二进制机器代码与其一一对应的汇编代码。
+  \item \textbf{通用寄存器}：CPU 内部既可存放运算数据也可存放地址的高速寄存器组（IA-32 有 8 个 32 位通用寄存器，x86-64 扩展为 16 个 64 位通用寄存器）。
+  \item \textbf{变址寄存器}：在变址寻址中用于存放数组元素下标或动态变化偏移量的寄存器（如 \reg{\%esi}、\reg{\%edi} 等，x86 中除 \reg{\%esp}/\reg{\%rsp} 外通用寄存器皆可作变址寄存器）。
+  \item \textbf{基址寄存器}：在基址寻址中用于存放数据区或栈帧起始基地址的寄存器（如 \reg{\%ebx}、\reg{\%ebp}/\reg{\%rbp} 等）。
+  \item \textbf{栈指针寄存器}：专门指向当前程序运行栈栈顶存储单元地址的寄存器（IA-32 为 \reg{\%esp}，x86-64 为 \reg{\%rsp}），执行 \instr{push}/\instr{pop}/\instr{call}/\instr{ret} 时由硬件隐式更新。
+  \item \textbf{指令指针寄存器}：即程序计数器（PC），存放\textbf{下一条将要执行的指令}所在存储单元的地址（IA-32 为 \reg{EIP}，x86-64 为 \reg{RIP}）。
+  \item \textbf{标志寄存器}：记录指令执行后的状态信息及 CPU 控制信息的专用寄存器（IA-32 为 32 位 \reg{EFLAGS}，x86-64 为 64 位 \reg{RFLAGS}）。
+  \item \textbf{标志位（条件码）}：标志寄存器中反映最近一次算术/逻辑指令执行结果特征的单个二进制位，最核心的四个为进位/借位标志 \code{CF}、零标志 \code{ZF}、符号标志 \code{SF} 和溢出标志 \code{OF}。
+  \item \textbf{寻址方式}：指令中用来指明操作数本身或计算操作数所在有效地址的规则与方法。
+  \item \textbf{立即寻址}：操作数作为常数直接编码在指令字中，无须访问寄存器或主存（AT\&T 格式以 \code{\$} 开头，如 \code{\$0x10}）。
+  \item \textbf{寄存器寻址}：操作数直接存放在指令所指定的 CPU 寄存器中（如 \code{movl \%eax, \%edx} 中的两个操作数）。
+  \item \textbf{存储器操作数}：存放在主存（虚拟存储空间）单元中、需要通过计算有效地址再访存获取的操作数。
+  \item \textbf{相对寻址}：以当前指令指针（PC，即下一条指令地址）为基准加上指令中的带符号偏移量得到目标地址（$\mathrm{EA} = \mathrm{PC} + \mathrm{rel}$），广泛用于条件跳转与函数调用。
+  \item \textbf{基址寻址}：以基址寄存器内容为基准加上指令给出的形式位移量得到有效地址（$\mathrm{EA} = R[E_b] + \mathrm{Imm}$），常用于栈帧局部变量及结构体成员访问。
+  \item \textbf{变址寻址}：以指令给出的形式基地址加上变址寄存器内容得到有效地址（$\mathrm{EA} = \mathrm{Imm} + R[E_i]$），常用于一维数组元素的顺序遍历。
+  \item \textbf{实地址模式}：x86 处理器上电或复位时的初始兼容工作模式（兼容 8086），仅使用 16 位寄存器与 20 位物理地址（寻址空间 1 MB，物理地址 $= \text{段地址}\ll 4 + \text{偏移}$），无存储保护。
+  \item \textbf{保护模式}：80286 及以后现代操作系统运行的工作模式，支持 32 位/64 位寻址空间与段页式虚拟存储管理，为多任务提供地址空间隔离与访问权限保护。
+  \item \textbf{有效地址（EA）}：通过寻址方式和指令地址码计算得到的操作数所在存储单元的段内偏移地址（逻辑/线性偏移地址）。
+  \item \textbf{比例变址}：在变址寻址中将变址寄存器的值先乘以比例因子 $s\in\{1,2,4,8\}$ 再参与有效地址计算的方式（如 \code{(, \%ebx, 4)}、\code{Imm(Eb, Ei, s)}），方便按元素大小直接索引数组。
+  \item \textbf{非比例变址}：比例因子默认为 1（不进行缩放）的变址寻址方式（如 \code{8(\%ebx, \%esi)}，有效地址为 $R[\text{ebx}] + R[\text{esi}] + 8$）。
+  \item \textbf{比例系数（比例因子）}：比例变址寻址中用于与变址寄存器相乘的常数 $s$，x86 架构中仅允许取值 1、2、4 或 8，分别对应 1/2/4/8 字节的基本数据类型宽度。
+  \item \textbf{MMX 指令}：Intel 推出的多媒体扩展指令集，借用 8 个 x87 寄存器的低 64 位（\reg{MM0}\textasciitilde\reg{MM7}）并行处理多个定点数据，主要用于音视频和图像加速。
+  \item \textbf{SSE 指令集}：流式 SIMD 扩展（Streaming SIMD Extensions）指令集，独立新增 128 位 \reg{XMM} 寄存器（IA-32 有 8 个，x86-64 有 16 个），支持单/双精度浮点与整数的数据级并行，并成为 x86-64 默认标量浮点指令集。
+  \item \textbf{SIMD}：单指令多数据（Single Instruction Multiple Data）并行计算技术，即一条机器指令同时对打包在宽寄存器中的多个同类型数据元素执行相同运算。
+  \item \textbf{AVX 指令集}：高级向量扩展（Advanced Vector Extensions）指令集，将向量寄存器进一步扩宽至 256 位 \reg{YMM0}\textasciitilde\reg{YMM15} 并引入三操作数非破坏性格式（指令以 \code{v} 开头），进一步提升数据级并行吞吐量。
+  \item \textbf{多媒体扩展寄存器}：专用于 SIMD 向量运算及 x86-64 浮点运算的宽寄存器组，包括 64 位 \reg{MM}、128 位 \reg{XMM} 及 256 位 \reg{YMM} 寄存器。
+  \item \textbf{数据级并行处理指令}：采用 SIMD 思想、一条指令同时对多个独立数据元素并行实施相同算术或逻辑操作的指令（如 MMX、SSE、AVX 向量指令）。
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 3.2
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 3.2 \hfill \tbref{P.118}}
+\begin{enumerate}[label={（\arabic*）}]
+  \item \textbf{机器指令的组成字段}：
+    从抽象逻辑上，一条机器指令包含\textbf{操作码字段（Opcode）}和\textbf{地址码字段（操作数或其地址说明）}两大部分（分别显式或隐式指定操作类型、源操作数、目的操作数及下条指令地址）。具体到 IA-32/x86-64 变长指令格式，一条指令由如下 6（或 7）个字节段按序组成：可选指令前缀（0--4 B）、可选 REX 前缀（仅 x86-64，0--1 B）、操作码（1--3 B）、可选寻址方式字节 \code{ModR/M}（0--1 B）、可选比例变址字节 \code{SIB}（0--1 B）、可选位移量 \code{Disp}（0/1/2/4 B）以及可选立即数 \code{Imm}（0/1/2/4 B）。
+
+  \item \textbf{高级语言转换为可执行机器代码的四个步骤}：
+    \textcircled{\scriptsize 1} \textbf{预处理}（\code{gcc -E}）：展开 \code{\#include} 头文件、替换 \code{\#define} 宏并删除注释，生成 \code{.i} 文件；
+    \textcircled{\scriptsize 2} \textbf{编译}（\code{gcc -S}）：经词法/语法/语义分析及优化，翻译为目标机器的汇编语言源程序 \code{.s}；
+    \textcircled{\scriptsize 3} \textbf{汇编}（\code{gcc -c}）：由汇编器将汇编指令翻译为二进制机器码，生成可重定位目标文件 \code{.o}；
+    \textcircled{\scriptsize 4} \textbf{链接}（\code{ld} / \code{gcc}）：将多个 \code{.o} 文件与所需库函数合并，完成符号解析与地址重定位，生成最终的可执行目标文件。
+
+  \item \textbf{逻辑运算与移位指令对标志位的影响}：
+    \begin{itemize}
+      \item \textbf{逻辑运算指令}：\instr{not} 指令\textbf{不影响任何标志位}；其余按位逻辑指令（\instr{and}、\instr{or}、\instr{xor}、\instr{test}）一律将 \textbf{$\code{OF}=0, \code{CF}=0$}，并根据按位运算结果更新 \code{ZF}（结果全 0 则置 1，否则置 0）、\code{SF}（结果最高位为 1 则置 1，否则置 0）以及 \code{PF}（低字节 1 的个数为偶数则置 1）。
+      \item \textbf{移位指令}：
+        \begin{itemize}
+          \item 算术/逻辑移位（\instr{sal}/\instr{shl}、\instr{sar}、\instr{shr}）：移动位数大于 0 时，最后移出的一位送入 \code{CF}，并根据移位结果更新 \code{SF}、\code{ZF}（及 \code{PF}）；当移位位数恰好为 1 时，还会按规则更新 \code{OF}（\instr{sal}/\instr{shl} 若符号位改变则 $\code{OF}=1$；\instr{sar} 恒置 $\code{OF}=0$；\instr{shr} 置为原最高位），移动位数大于 1 时 \code{OF} 未定义。
+          \item 循环移位（\instr{rol}/\instr{ror}、\instr{rcl}/\instr{rcr}）：只可能影响 \code{CF}（及移位 1 位时的 \code{OF}），不影响 \code{SF}、\code{ZF}。
+        \end{itemize}
+    \end{itemize}
+
+  \item \textbf{条件跳转指令所用标志位的来源与示例}：
+    条件跳转指令 \instr{jcc} 本身\textbf{不计算}标志位，它直接读取标志寄存器（\reg{EFLAGS}/\reg{RFLAGS}）中由\textbf{前面最近一条修改条件标志的指令}所生成的 \code{CF}、\code{ZF}、\code{SF}、\code{OF}。这些标志既可来自显式比较/测试指令（\instr{cmp}、\instr{test}），也可来自普通算术/逻辑/移位指令（如 \instr{add}、\instr{sub}、\instr{dec}、\instr{and} 等）。
+    \emph{举例}：
+\begin{asmcode}
+cmpl  %edx, %eax      # 计算 R[eax] - R[edx]，丢弃差值，更新 CF/ZF/SF/OF
+jl    .L2             # 检查标志位：若 SF != OF（即带符号 R[eax] < R[edx]），则跳转到 .L2
+\end{asmcode}
+    又如 \code{decl \%ecx; jnz .Loop} 中，\instr{decl} 直接根据自减结果设置 \code{ZF}，紧随其后的 \instr{jnz} 据此判断循环是否继续。
+
+  \item \textbf{无条件跳转指令（\instr{jmp}）与调用指令（\instr{call}）的异同}：
+    \begin{itemize}
+      \item \textbf{相同点}：两者都不检查条件标志位，均会无条件修改指令指针 \reg{EIP}/\reg{RIP}，使程序执行流强制转移到目标指令地址处继续执行。
+      \item \textbf{不同点}：\instr{jmp} 只单纯修改 \reg{EIP}/\reg{RIP}，\textbf{不保存返回地址、也不修改栈指针}，跳转后通常不再按原路返回；而 \instr{call} 用于过程（函数）调用，它在把目标函数首地址装入 \reg{EIP}/\reg{RIP} \textbf{之前}，会先自动将\textbf{返回地址}（即 \instr{call} 下一条指令的地址）压入当前运行栈（使 \reg{\%esp}/\reg{\%rsp} 减 4 或减 8），以便被调用函数执行 \instr{ret} 时能够从栈顶弹出返回地址、准确回到调用点继续执行。
+    \end{itemize}
+\end{enumerate}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 3.3
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 3.3 \hwtag{第2次作业} \hfill \tbref{P.118--119}}
+记住两条判断铁律：\textcircled{\scriptsize 1} 在 AT\&T 格式中，长度后缀由明确给出宽度的寄存器决定（8 位 $\to$ \code{b}，16 位 $\to$ \code{w}，32 位 $\to$ \code{l}，64 位 $\to$ \code{q}）；\textcircled{\scriptsize 2} 源操作数在前，目的操作数在后。
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{c c l l X}
+\toprule
+\rowcolor{tbGreenTint}
+题号 & 完整指令 & 长度后缀 & 源操作数寻址方式 & 目的操作数寻址方式 \\
+\midrule
+（1） & \code{movw} & \code{w}（16位，由 \reg{\%ax} 定） & 基址 + 比例变址 + 偏移（存储器） & 寄存器寻址（\reg{\%ax}） \\
+（2） & \code{movb} & \code{b}（8位，由 \reg{\%al} 定） & 寄存器寻址（\reg{\%al}） & 基址 + 偏移（存储器） \\
+（3） & \code{addl} & \code{l}（32位，由 \reg{\%eax} 定） & 比例变址（存储器） & 寄存器寻址（\reg{\%eax}） \\
+（4） & \code{orb} & \code{b}（8位，由 \reg{\%dh} 定） & 基址 / 寄存器间接（存储器） & 寄存器寻址（\reg{\%dh}） \\
+（5） & \code{pushq} & \code{q}（64位，由 \reg{\%rcx} 定） & \textbf{寄存器寻址}（\reg{\%rcx}） & 栈寻址（隐含栈顶 $M[R[\text{rsp}]-8]$） \\
+（6） & \code{movl} & \code{l}（32位，由 \reg{\%eax} 定） & 立即寻址（\code{\$0xFFF0}） & 寄存器寻址（\reg{\%eax}） \\
+（7） & \code{testq} & \code{q}（64位，由 \reg{\%rax} 定） & 寄存器寻址（\reg{\%rax}） & 寄存器寻址（\reg{\%rax}；仅设标志不写回） \\
+（8） & \code{leal} & \code{l}（32位，由 \reg{\%eax} 定） & 基址 + 变址 + 偏移（非比例变址）\textsuperscript{*} & 寄存器寻址（\reg{\%eax}） \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\footnotesize{\textsuperscript{*}注：第（8）题 \code{leal 8(\%ebx, \%esi), \%eax} 中源操作数采用了“基址 + 非比例变址 + 偏移”的地址计算形式，但 \instr{leal} 只把算出的有效地址 $R[\text{ebx}]+R[\text{esi}]+8$ 送入 \reg{\%eax}，\textbf{并不访问主存}。}
+
+\begin{copytip}
+查后缀只看“被传送数据”的寄存器位宽，别看圆括号里的地址寄存器！如 \code{mov 8(\%ebp, \%ebx, 4), \%ax} 里地址寄存器是 32 位，但传送的目标是 16 位 \reg{\%ax}，故后缀是 \code{w} 而非 \code{l}！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 3.4
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 3.4 \hwtag{第2次作业} \hfill \tbref{P.119}}
+逐行诊断汇编器报错的根本原因，并给出对应的修正思路：
+\begin{enumerate}[label={（\arabic*）}]
+  \item \code{movl 0xFF, (\%eax)}：
+    \textbf{两层原因本质一致}——若意图把常数 \hex{0xFF} 当作立即数传送，则漏掉了立即数前缀 \code{\$}（应写 \code{movl \$0xFF, (\%eax)}）；从汇编器解析规则来看，不带 \code{\$} 的 \code{0xFF} 会被识别为\textbf{存储器直接寻址} $M[\hex{0xFF}]$，而目的操作数 \code{(\%eax)} 也是存储器操作数，违反了 x86 “\textbf{一条指令的两个操作数不能同时为存储器操作数}”的禁令，故直接报错。
+  \item \code{movb \%ax, 12(\%ebp)}：
+    \textbf{操作数长度与指令后缀不匹配}。源操作数 \reg{\%ax} 是 16 位（字），但指令后缀 \code{b} 表示 8 位（字节）。应改为 \code{movw \%ax, 12(\%ebp)} 或 \code{movb \%al, 12(\%ebp)}。
+  \item \code{addl \%ecx, \$0xF0}：
+    \textbf{目的操作数不能是立即数}。立即数 \code{\$0xF0} 是只读常数，无法存放运算结果（常见于把 AT\&T 的“源在前、目的在后”误写成 Intel 顺序，应为 \code{addl \$0xF0, \%ecx}）。
+  \item \code{orw \$0xFFFF0, (\%ebx)}：
+    \textbf{立即数超出 16 位操作数范围}。指令后缀 \code{w} 指定操作数宽度为 16 位（最大无符号值为 \hex{0xFFFF}），而 \hex{0xFFFF0} 占 20 位，超出 16 位截断边界。
+  \item \code{addb \$0xF8, (\%dl)}：
+    \textbf{不能使用 8 位寄存器作为存储器间接寻址的地址寄存器}。x86 保护模式下内存有效地址寄存器必须是 32 位（IA-32，如 \code{(\%edx)}）或 64 位（x86-64，如 \code{(\%rdx)}），不能用 8 位 \reg{\%dl}。
+  \item \code{movl \%bx, \%eax}：
+    \textbf{源操作数与目的操作数长度不一致（且与后缀 \code{l} 冲突）}。\reg{\%bx} 为 16 位而 \reg{\%eax} 为 32 位。若要等宽传送应写 \code{movl \%ebx, \%eax}；若要 16$\to$32 扩宽传送，应改用 \code{movzwl \%bx, \%eax} 或 \code{movswl \%bx, \%eax}。
+  \item \code{andl \%esi, \%esx}：
+    \textbf{使用了不存在的寄存器名 \code{\%esx}}。IA-32/x86-64 中没有名为 \code{ESX} 的寄存器（合法名称如 \reg{\%eax}、\reg{\%ebx}、\reg{\%ecx}、\reg{\%edx}、\reg{\%esi}、\reg{\%edi} 等）。
+  \item \code{movq 8(\%ebp, , 4), \%rax}：
+    \textbf{核心语法错误}：指定了比例因子 \code{4}，却在两个逗号之间\textbf{缺少变址寄存器}（比例因子只能作用于变址寄存器，不能悬空单独出现）。
+    \textbf{此外（按教材与考试约定）}：由后缀 \code{q} 与目的寄存器 \reg{\%rax} 可知这是 x86-64 指令，在 64 位地址空间中栈帧基址寄存器通常应使用 64 位 \reg{\%rbp} 而非 32 位 \reg{\%ebp}（例如改为 \code{movq 8(\%rbp, \%rsi, 4), \%rax}）。
+  \item \code{leaq 20(\%rdi, \%rsi), \%eax}：
+    \textbf{目的寄存器宽度与指令后缀不匹配}。后缀 \code{q} 要求 64 位目的寄存器（应改为 \reg{\%rax}），而 \reg{\%eax} 只有 32 位。
+\end{enumerate}
+
+\begin{copytip}
+AT\&T 汇编查错“六把手术刀”：\textcircled{\scriptsize 1} 立即数漏 \code{\$} 或作目的操作数；\textcircled{\scriptsize 2} 两侧同时访存；\textcircled{\scriptsize 3} 后缀与寄存器位宽打架；\textcircled{\scriptsize 4} 立即数超位宽；\textcircled{\scriptsize 5} 8 位寄存器放进括号寻址；\textcircled{\scriptsize 6} 比例因子缺变址寄存器或拼错寄存器名。
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 3.5
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 3.5 \hwtag{第2次作业} \hfill \tbref{P.119}}
+在 IA-32（ILP32）中：\code{char} 占 1 B（Linux 默认带符号），\code{short} 占 2 B，\code{int}/\code{unsigned}/指针均占 4 B。牢记 C 语言强制类型转换核心规则：
+\begin{itemize}
+  \item \textbf{窄转宽}：必须先按\textbf{源类型}是否带符号做扩展（带符号用 \instr{movs}，无符号用 \instr{movz}），扩展到目标宽度后再写入 \code{(\%edx)}；
+  \item \textbf{宽转窄}：直接截断，只取低位子寄存器（如 \reg{\%al}）写入 \code{(\%edx)}；
+  \item \textbf{等宽转换}（如 \code{int} $\to$ \code{unsigned}）：底层比特串完全不变，直接用同宽度 \instr{movl} 存入内存即可。
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{l l l X}
+\toprule
+\rowcolor{tbGreenTint}
+\code{src\_type} & \code{dst\_type} & IA-32 机器级表示（AT\&T 格式） & 转换原理说明 \\
+\midrule
+\code{char} & \code{int} & \makecell[l]{\code{movsbl \%al, \%eax}\\\code{movl\ \ \ \%eax, (\%edx)}} & 1 B 带符号 $\to$ 4 B 带符号：先符号扩展至 32 位，再存 4 B \\
+\midrule
+\code{int} & \code{char} & \code{movb\ \ \ \%al, (\%edx)} & 4 B $\to$ 1 B：直接截断取低 8 位 \reg{\%al} 存入 1 B \\
+\midrule
+\code{int} & \code{unsigned} & \code{movl\ \ \ \%eax, (\%edx)} & 4 B $\to$ 4 B：等宽转换，位模式不变，直接存 4 B \\
+\midrule
+\code{short} & \code{int} & \makecell[l]{\code{movswl \%ax, \%eax}\\\code{movl\ \ \ \%eax, (\%edx)}} & 2 B 带符号 $\to$ 4 B 带符号：先符号扩展至 32 位，再存 4 B \\
+\midrule
+\code{unsigned char} & \code{unsigned} & \makecell[l]{\code{movzbl \%al, \%eax}\\\code{movl\ \ \ \%eax, (\%edx)}} & 1 B 无符号 $\to$ 4 B 无符号：先零扩展至 32 位，再存 4 B \\
+\midrule
+\code{char} & \code{unsigned} & \makecell[l]{\code{movsbl \%al, \%eax}\\\code{movl\ \ \ \%eax, (\%edx)}} & \textbf{易错点！}先按源类型 \code{char}（带符号）符号扩展为 32 位，再按无符号存 4 B \\
+\midrule
+\code{int} & \code{int} & \code{movl\ \ \ \%eax, (\%edx)} & 同类型直接存 4 B \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{copytip}
+类型转换规则：\textbf{“窄扩宽看源符号，跨符号先扩宽再变号”}！因此 \code{char} $\to$ \code{unsigned} 必用 \code{movsbl} 而绝非 \code{movzbl}；\code{unsigned char} $\to$ \code{int}（如果考到）同理必用 \code{movzbl}！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 3.6
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 3.6 \hfill \tbref{P.119}}
+\instr{leaq}（加载有效地址）直接套用有效地址计算公式 $\mathrm{EA} = \mathrm{Imm} + R[E_b] + R[E_i] \times s$ 并写入目的寄存器 \reg{\%rdx}，\textbf{不访存也不改变标志位}。已知 $R[\text{rax}] = x$，$R[\text{rcx}] = y$，逐条代入得：
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{c l l X}
+\toprule
+\rowcolor{tbGreenTint}
+题号 & 指令 & 公式代入（$\mathrm{Imm} + E_b + E_i \times s$） & 执行后 \reg{\%rdx} 中的结果 \\
+\midrule
+（1） & \code{leaq (\%rax), \%rdx} & $0 + x + 0$ & $x$ \\
+（2） & \code{leaq 4(\%rax, \%rcx), \%rdx} & $4 + x + y \times 1$ & $x + y + 4$ \\
+（3） & \code{leaq (\%rax, \%rcx, 8), \%rdx} & $0 + x + y \times 8$ & $x + 8y$ \\
+（4） & \code{leaq 16(\%rcx, \%rax, 2), \%rdx} & $16 + y + x \times 2$（注意基址/变址互换！） & $2x + y + 16$ \\
+（5） & \code{leaq ( , \%rax, 4), \%rdx} & $0 + 0 + x \times 4$ & $4x$ \\
+（6） & \code{leaq (\%rax, \%rcx), \%rdx} & $0 + x + y \times 1$ & $x + y$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{copytip}
+算 \instr{lea} 务必看清括号里谁是第一个（基址 $E_b$）、谁是第二个（变址 $E_i$，乘以比例因子 $s$）！第（4）题特意把 \reg{\%rcx} 放前面、\reg{\%rax} 放后面，粗心看反就会把 $2x+y+16$ 算成 $x+2y+16$！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 3.7
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 3.7 \hwtag{第2次作业} \hfill \tbref{P.119--120}}
+注意各小题均\textbf{彼此独立}，从表 3.12 的初始状态出发执行。IA-32 采用\textbf{小端字节序}。下面对全部 7 条指令逐一完成二进制验算：
+
+\begin{enumerate}[label={（\arabic*）}]
+  \item \code{addl (\%eax), \%edx}：
+    \begin{itemize}
+      \item \textbf{语义与寻址}：$R[\text{edx}] \leftarrow R[\text{edx}] + M[R[\text{eax}]]$。有效地址 $\mathrm{EA} = \hex{0x08049300}$，查表得 $M[\hex{0x08049300}] = \hex{0xfffffff0}$（带符号真值 $-16$），$R[\text{edx}] = \hex{0x00000080}$（真值 $+128$）。
+      \item \textbf{计算}：$\hex{0x00000080} + \hex{0xfffffff0} = \hex{0x1\,00000070}$，截断为 32 位得 \hex{0x00000070}（真值 $+112 = 128 + (-16)$），最高位进位 $C_{\text{out}} = 1$。
+      \item \textbf{变化与标志位}：仅寄存器 \textbf{EDX 改变为 \hex{0x00000070}}，主存不变。
+        \textbf{$\code{OF}=0$}（正加负永不溢出）、\textbf{$\code{SF}=0$}（最高位为 0）、\textbf{$\code{ZF}=0$}（非零）、\textbf{$\code{CF}=1$}（产生最高位进位，无符号溢出）。
+    \end{itemize}
+
+  \item \code{subl (\%eax, \%ebx), \%ecx}：
+    \begin{itemize}
+      \item \textbf{语义与寻址}：$R[\text{ecx}] \leftarrow R[\text{ecx}] - M[R[\text{eax}] + R[\text{ebx}]]$。
+        $\mathrm{EA} = \hex{0x08049300} + \hex{0x00000100} = \hex{0x08049400}$，故源操作数 $S = M[\hex{0x08049400}] = \hex{0x80000008}$（带符号真值 $-2^{31}+8 = -2\,147\,483\,640$）；目的操作数 $D = R[\text{ecx}] = \hex{0x00000010}$（$+16$）。
+      \item \textbf{计算}：减法转为补码加法 $D + (-S) = \hex{0x00000010} + \hex{0x7ffffff8} = \hex{0x0\,80000008}$，得结果 \hex{0x80000008}，加法器最高位进位 $C_{\text{out}} = 0$。
+      \item \textbf{变化与标志位}：仅寄存器 \textbf{ECX 改变为 \hex{0x80000008}}，主存不变。
+        正数 $16$ 减去极大负数 $-2\,147\,483\,640$ 真实差值超过 $2^{31}-1$，结果竟变为负数 $\implies$ \textbf{$\code{OF}=1$}；最高位为 1 $\implies$ \textbf{$\code{SF}=1$}；非零 $\implies$ \textbf{$\code{ZF}=0$}；无符号比较 $\hex{0x10} < \hex{0x80000008}$ 发生借位（亦由 $\code{CF} = C_{\text{out}}\oplus 1 = 0\oplus 1 = 1$ 验证）$\implies$ \textbf{$\code{CF}=1$}。
+    \end{itemize}
+
+  \item \code{orw 4(\%eax, \%ecx, 8), \%bx}：
+    \begin{itemize}
+      \item \textbf{语义与寻址}：$R[\text{bx}] \leftarrow R[\text{bx}] \mid M_{16}[R[\text{eax}] + R[\text{ecx}]\times 8 + 4]$。
+        $\mathrm{EA} = \hex{0x08049300} + \hex{0x00000010}\times 8 + 4 = \hex{0x08049300} + \hex{0x80} + 4 = \hex{0x08049384}$。
+        表 3.12 中该地址 32 位机器数为 \hex{0x80f7 ff00}；因 IA-32 是\textbf{小端方式}，起始于 \hex{0x08049384} 的低 2 字节（16 位字）为其\textbf{低 16 位 \hex{0xff00}}！而 $R[\text{bx}] = \hex{0x0100}$。
+      \item \textbf{计算}：$\hex{0x0100} \mid \hex{0xff00} = \hex{0xff00}$（即 $\bin{0000\,0001\,0000\,0000}_2 \mid \bin{1111\,1111\,0000\,0000}_2 = \bin{1111\,1111\,0000\,0000}_2$）。
+      \item \textbf{变化与标志位}：仅寄存器 \textbf{BX 改变为 \hex{0xff00}}（完整 \reg{EBX} 由 \hex{0x00000100} 变为 \hex{0x0000ff00}，高 16 位不变），主存不变。
+        按位逻辑指令恒置 \textbf{$\code{OF}=0, \code{CF}=0$}；结果非零 $\implies$ \textbf{$\code{ZF}=0$}；结果 16 位最高位（bit 15）为 1 $\implies$ \textbf{$\code{SF}=1$}。
+    \end{itemize}
+
+  \item \code{testb \$0x80, \%dl}：
+    \begin{itemize}
+      \item \textbf{语义与计算}：计算 $R[\text{dl}] \mathbin{\&} \hex{0x80}$ 并丢弃结果，只改标志位。$R[\text{dl}]$ 为 \reg{EDX}（\hex{0x00000080}）的低 8 位，即 \hex{0x80}。$\hex{0x80} \mathbin{\&} \hex{0x80} = \hex{0x80} = \bin{1000\,0000}_2$。
+      \item \textbf{变化与标志位}：\textbf{任何存储单元和通用寄存器的内容均不改变}。
+        \textbf{$\code{OF}=0, \code{CF}=0$}；结果非零 $\implies$ \textbf{$\code{ZF}=0$}；最高位（bit 7）为 1 $\implies$ \textbf{$\code{SF}=1$}。
+    \end{itemize}
+
+  \item \code{imull \$32, (\%eax, \%edx), \%ecx}：
+    \begin{itemize}
+      \item \textbf{语义与寻址}：$R[\text{ecx}] \leftarrow M[R[\text{eax}] + R[\text{edx}]] \times_s 32$（三操作数带符号 32 位截断乘）。
+        $\mathrm{EA} = \hex{0x08049300} + \hex{0x00000080} = \hex{0x08049380}$，故 $S = M[\hex{0x08049380}] = \hex{0x908f12a8}$（带符号真值 $-1\,869\,671\,768$）。
+      \item \textbf{计算}：乘以 $32 = 2^5$ 即向左移 5 位并截断高 5 位：
+        \begin{align*}
+          &\bin{1001\,0000\,1000\,1111\,0001\,0010\,1010\,1000}_2 \ll 5 \\
+          &= \bin{0001\,0001\,1110\,0010\,0101\,0101\,0000\,0000}_2 = \hex{0x11e25500}
+        \end{align*}
+        真实乘积为 $-59\,829\,496\,576$，远超 32 位补码表示范围 $[-2^{31}, 2^{31}-1]$，且截断结果变为正数 $+300\,045\,568$，显然溢出！
+      \item \textbf{变化与标志位}：仅寄存器 \textbf{ECX 改变为 \hex{0x11e25500}}，主存不变。
+        乘法发生截断溢出 $\implies$ \textbf{$\code{OF}=1, \code{CF}=1$}；按 IA-32 规范，\textbf{\code{SF} 与 \code{ZF} 未定义}。
+    \end{itemize}
+
+  \item \code{mulw \%bx}：
+    \begin{itemize}
+      \item \textbf{语义与计算}：单操作数 16 位无符号全乘，$R[\text{dx}]:R[\text{ax}] \leftarrow R[\text{ax}] \times_u R[\text{bx}]$。
+        取低 16 位：$R[\text{ax}] = \hex{0x9300}$，$R[\text{bx}] = \hex{0x0100}$。乘以 \hex{0x0100}（即 $2^8$）等价于无符号左移 8 位，得 32 位完整乘积：
+        \[
+        \hex{0x9300} \times \hex{0x0100} = \hex{0x0093\,0000}
+        \]
+        因此高 16 位 $R[\text{dx}] = \hex{0x0093}$，低 16 位 $R[\text{ax}] = \hex{0x0000}$。
+      \item \textbf{变化与标志位}：寄存器 \textbf{DX 变为 \hex{0x0093}}（完整 \reg{EDX} 变为 \hex{0x00000093}），\textbf{AX 变为 \hex{0x0000}}（注意 \reg{EAX} 高 16 位 \hex{0x0804} 保持不变，故完整 \reg{EAX} 变为 \hex{0x08040000}！），主存不变。
+        由于 32 位乘积的高 16 位（即 \reg{DX} 的值 \hex{0x0093}）不为 0，说明乘积放不下 16 位 $\implies$ \textbf{$\code{OF}=1, \code{CF}=1$}；\textbf{\code{SF} 与 \code{ZF} 未定义}。
+    \end{itemize}
+
+  \item \code{decw \%cx}：
+    \begin{itemize}
+      \item \textbf{语义与计算}：$R[\text{cx}] \leftarrow R[\text{cx}] - 1 = \hex{0x0010} - 1 = \hex{0x000f}$。
+      \item \textbf{变化与标志位}：仅寄存器 \textbf{CX 改变为 \hex{0x000f}}（完整 \reg{ECX} 变为 \hex{0x0000000f}），主存不变。
+        \textbf{$\code{OF}=0, \code{SF}=0, \code{ZF}=0$}；关键提醒：\textbf{\code{CF} 保持原值不变}（\instr{inc}/\instr{dec} 指令设计上不修改进位标志 \code{CF}！）。
+    \end{itemize}
+\end{enumerate}
+
+\begin{copytip}
+表 3.12 类状态追踪三大防丢分口诀：\textcircled{\scriptsize 1} 16 位读内存（如 \instr{orw}）按\textbf{小端取低 16 位}，写 16 位寄存器\textbf{不改高 16 位}；\textcircled{\scriptsize 2} \instr{mul}/\instr{imul} 只定 \code{OF=CF}，\code{SF/ZF} 未定义；\textcircled{\scriptsize 3} \instr{inc}/\instr{dec} \textbf{绝对不改 \code{CF}}！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 3.8
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 3.8 \hwtag{第2次作业} \hfill \tbref{P.120}}
+所有相对转移指令均严格遵守公式：
+\[
+\mathrm{Target} = \mathrm{NextPC} + \mathrm{sign\_ext}(\mathrm{rel}) = (\mathrm{CurrentPC} + \mathrm{InstLen}) + \mathrm{sign\_ext}(\mathrm{rel})
+\]
+下面逐题计算如下：
+
+\begin{enumerate}[label={（\arabic*）}]
+  \item \textbf{\code{je} 与 \code{call}}：
+    \begin{itemize}
+      \item \code{je} 机器码 \hex{74 08} 共占 2 字节，其中 \hex{74}（\bin{0111\,0100}）为操作码，\hex{08} 为 8 位带符号偏移量（$+8$）。下一条指令地址 $\mathrm{NextPC} = \hex{0x0804838c} + 2 = \hex{0x0804838e}$，故 \code{je} 跳转目标地址为：
+        \[
+        \hex{0x0804838e} + \hex{0x08} = \hex{0x08048396} \quad (\text{即 } \hex{0x8048396})\text{。}
+        \]
+      \item \code{call} 机器码 \hex{e8 1e 00 00 00} 共占 5 字节，首字节 \hex{e8} 为操作码，后 4 字节 \hex{1e 00 00 00} 为小端存放的 32 位带符号偏移量，倒序还原得 $\mathrm{rel} = \hex{0x0000001e}$。下条指令地址 $\mathrm{NextPC} = \hex{0x0804838e} + 5 = \hex{0x08048393}$，故反汇编目标地址计算如下：
+        \[
+        \hex{0x08048393} + \hex{0x0000001e} = \hex{0x080483b1} \quad (\text{即 } \hex{0x80483b1})\text{。}
+        \]
+    \end{itemize}
+
+  \item \textbf{\code{jb} 与 \code{movl}}：
+    \begin{itemize}
+      \item \code{jb} 机器码 \hex{72 f6} 共占 2 字节，\hex{72}（\bin{0111\,0010}）为操作码，\hex{f6} 为 8 位补码带符号偏移量：
+        \[
+        \hex{f6} = \bin{1111\,0110}_2 = -10 = -\hex{0x0a}\quad (\text{32 位符号扩展为 }\hex{0xfffffff6})\text{。}
+        \]
+        下一条指令地址 $\mathrm{NextPC} = \hex{0x08048390} + 2 = \hex{0x08048392}$，故 \code{jb} 跳转目标地址为：
+        \[
+        \hex{0x08048392} + (-10) = \hex{0x08048392} - \hex{0x0a} = \hex{0x08048388} \quad (\text{即 } \hex{0x8048388})\text{。}
+        \]
+      \item \code{movl} 机器码共 10 字节（\hex{8048392} 处 7 字节接续 \hex{8048399} 处 3 字节）：前 2 字节为操作码与 \code{ModR/M}（\hex{05} 表示无基址/变址、直接跟 32 位绝对内存位移量 \code{disp32}），中间 4 字节 \hex{00 a8 04 08} 按\textbf{小端方式}倒序拼出 32 位目的存储器地址 \hex{0x0804a800}（即反汇编中的 \hex{0x804a800}），最后 4 字节 \hex{01 00 00 00} 按小端拼出 32 位立即数 \hex{0x00000001}（即 \code{\$0x1}）。
+    \end{itemize}
+
+  \item \textbf{反推 \code{jle} 与 \code{mov} 的指令地址}：
+    \code{jle} 机器码 \hex{7e 16} 占 2 字节，\hex{7e} 为操作码，\hex{16} 为正偏移量 $+22$（\hex{+0x16}），其下一条指令正是 \code{mov}。设 \code{mov} 的地址为 $x$，由 $\mathrm{Target} = x + \hex{0x16} = \hex{0x080492e0}$，解得：
+    \begin{itemize}
+      \item \code{mov} 指令地址：$x = \hex{0x080492e0} - \hex{0x16} = \hex{0x080492ca}$（即 \hex{0x80492ca}）；
+      \item \code{jle} 指令地址：$x - 2 = \hex{0x080492ca} - 2 = \hex{0x080492c8}$（即 \hex{0x80492c8}）。
+    \end{itemize}
+
+  \item \textbf{\code{jmp} 相对跳转目标地址}：
+    \code{jmp} 机器码 \hex{e9 00 ff ff ff} 共 5 字节，\hex{e9}（\bin{1110\,1001}）为操作码，后 4 字节 \hex{00 ff ff ff} 按小端拼出 32 位补码偏移量：
+    \[
+    \mathrm{rel} = \hex{0xffffff00} = -\hex{0x100} = -256\text{。}
+    \]
+    下一条指令 \code{sub} 的地址为 $\mathrm{NextPC} = \hex{0x0804829b}$，故 \code{jmp} 跳转目标地址为：
+    \[
+    (\hex{0x0804829b} + \hex{0xffffff00}) \bmod 2^{32} = \hex{0x0804829b} - \hex{0x100} = \hex{0x0804819b} \quad (\text{即 } \hex{0x804819b})\text{。}
+    \]
+\end{enumerate}
+
+\begin{copytip}
+反汇编算跳转目标 3 秒口诀：\textbf{“下条地址 + 小端补码偏移”}！看到偏移首字节 $\ge \hex{80}$（如 \hex{f6}）或 4 字节偏移最高字节 $\ge \hex{80}$（如 \hex{00 ff ff ff} $\to$ \hex{ffffff00}），立刻反应它是\textbf{负数（往回跳）}！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 3.9
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 3.9 \hfill \tbref{P.120}}
+本题专门检验 x86-64 新增的寄存器命名规则：\reg{\%dil}/\reg{\%bpl} 为 8 位（后缀 \code{b}），\reg{\%r9w} 为 16 位（后缀 \code{w}），\reg{\%r8d} 为 32 位（后缀 \code{l}），\reg{\%rax} 为 64 位（后缀 \code{q}）。切记后缀永远取决于\textbf{数据操作数宽度}，而非地址括号内 64 位寄存器的宽度！
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{c c l l X}
+\toprule
+\rowcolor{tbGreenTint}
+题号 & 完整指令 & 长度后缀 & 源操作数寻址方式 & 目的操作数寻址方式 \\
+\midrule
+（1） & \code{movw} & \code{w}（16位，由 \reg{\%ax} 定） & 基址 + 比例变址 + 偏移（存储器） & 寄存器寻址（\reg{\%ax}） \\
+（2） & \code{movb} & \code{b}（8位，由 \reg{\%al} 定） & 寄存器寻址（\reg{\%al}） & 基址 + 偏移（存储器） \\
+（3） & \code{addw} & \code{w}（16位，由 \reg{\%r9w} 定） & 基址 + 比例变址（存储器） & 寄存器寻址（\reg{\%r9w}） \\
+（4） & \code{orb} & \code{b}（8位，由 \reg{\%dil} 定） & 基址 / 寄存器间接（存储器） & 寄存器寻址（\reg{\%dil}） \\
+（5） & \code{subb} & \code{b}（8位，由 \reg{\%bpl} 定） & 寄存器寻址（\reg{\%bpl}） & 基址 + 比例变址 + 偏移（存储器） \\
+（6） & \code{movl} & \code{l}（32位，由 \reg{\%eax} 定） & 立即寻址（\code{\$0xFFF0}） & 寄存器寻址（\reg{\%eax}，写时清零高 32 位） \\
+（7） & \code{testl} & \code{l}（32位，由 \reg{\%r8d} 定） & 寄存器寻址（\reg{\%r8d}） & 寄存器寻址（\reg{\%r8d}；仅设标志不写回） \\
+（8） & \code{leaq} & \code{q}（64位，由 \reg{\%rax} 定） & 基址 + 变址 + 偏移（非比例变址）\textsuperscript{*} & 寄存器寻址（\reg{\%rax}） \\
+（9） & \code{xorq} & \code{q}（64位，由 \reg{\%rax} 定） & 立即寻址（\code{\$0xF0}，符号扩展至 64 位） & 寄存器寻址（\reg{\%rax}） \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\footnotesize{\textsuperscript{*}注：第（8）题 \code{leaq 8(\%rbx, \%rsi), \%rax} 仅将有效地址 $R[\text{rbx}] + R[\text{rsi}] + 8$ 存入 \reg{\%rax}，并不访问主存。}
+
+\begin{copytip}
+x86-64 新寄存器后缀秒译：\code{r8}\textasciitilde\code{r15} 末尾无字母 = 64 位（\code{q}），带 \code{d} = 32 位（\code{l}），带 \code{w} = 16 位（\code{w}），带 \code{b} = 8 位（\code{b}）；而 \code{sil/dil/bpl/spl} 一律是 8 位（\code{b}）！
+\end{copytip}
+\end{answeritem}
+
+% ----------------------------------------------------------------------------
+% 习题 3.10
+% ----------------------------------------------------------------------------
+\begin{answeritem}{习题 3.10 \hwtag{第2次作业} \hfill \tbref{P.121}}
+在 x86-64 Linux（LP64 数据模型）下：\code{char} 占 1 B（带符号）、\code{short} 占 2 B、\code{int}/\code{unsigned} 占 4 B、\code{long}/\code{unsigned long} 与指针 \code{ptr}（存放在 64 位 \reg{\%rdx} 中）均占 \textbf{8 B}！同样紧守“扩宽看源类型符号、截断直接存低位”的铁律：
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{l l l X}
+\toprule
+\rowcolor{tbGreenTint}
+\code{src\_type} & \code{dst\_type} & x86-64 汇编指令（AT\&T 格式） & 转换原理说明 \\
+\midrule
+\code{char} & \code{long} & \makecell[l]{\code{movsbq \%al, \%rax}\\\code{movq\ \ \ \%rax, (\%rdx)}} & 1 B 带符号 $\to$ 8 B 带符号：符号扩展至 64 位，再存 8 B \\
+\midrule
+\code{int} & \code{char} & \code{movb\ \ \ \%al, (\%rdx)} & 4 B $\to$ 1 B：直接截断取低 8 位 \reg{\%al} 存 1 B \\
+\midrule
+\code{int} & \code{unsigned long} & \makecell[l]{\code{movslq \%eax, \%rax}\\\code{movq\ \ \ \%rax, (\%rdx)}} & \textbf{常考易错点！}源是带符号 4 B \code{int}，必须先\textbf{符号扩展}到 64 位（也可写 \code{cltq}），再按 8 B 无符号存入 \\
+\midrule
+\code{short} & \code{int} & \makecell[l]{\code{movswl \%ax, \%eax}\\\code{movl\ \ \ \%eax, (\%rdx)}} & 2 B 带符号 $\to$ 4 B 带符号：符号扩展至 32 位，再存 4 B \\
+\midrule
+\code{unsigned char} & \code{unsigned} & \makecell[l]{\code{movzbl \%al, \%eax}\\\code{movl\ \ \ \%eax, (\%rdx)}} & 1 B 无符号 $\to$ 4 B 无符号：零扩展至 32 位（顺带清零 \reg{\%rax} 高 32 位），再存 4 B \\
+\midrule
+\code{char} & \code{unsigned long} & \makecell[l]{\code{movsbq \%al, \%rax}\\\code{movq\ \ \ \%rax, (\%rdx)}} & \textbf{常考易错点！}源是带符号 1 B \code{char}，先符号扩展到 64 位，再存 8 B \\
+\midrule
+\code{unsigned long} & \code{int} & \code{movl\ \ \ \%eax, (\%rdx)} & 8 B $\to$ 4 B：直接截断取低 32 位 \reg{\%eax} 存 4 B \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\noindent\textbf{补充说明}：若遇到 \code{unsigned int} $\to$ \code{unsigned long}（32 位到 64 位零扩展），x86-64 无 \code{movzlq} 指令，应先执行 \code{movl \%eax, \%eax}（自动清零高 32 位）再执行 \code{movq \%rax, (\%rdx)}。
+
+\begin{copytip}
+x86-64 记住 \code{long} 是 8 字节！\code{int} $\to$ \code{unsigned long} 用 \code{movslq}（先按 \code{int} 符号扩展再变无符号，故 \code{(unsigned long)(-1) == 0xffffffffffffffff}），\code{unsigned} $\to$ \code{unsigned long} 则直接 \code{movl \%eax, \%eax} 清零高 32 位！
+\end{copytip}
+\end{answeritem}
