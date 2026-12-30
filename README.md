@@ -19,7 +19,7 @@
 | 11 | [人工智能导论 · 复习课本](intro-ai/) | 15 章课程复习、例题与章末习题提示 | [复习课本 · 78 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/11-intro-ai.pdf) |
 | 12 | [人工智能导论 · 原理、方法与实践](ai-handbook/) | Zhu 编著，含基础理论、扩展专题、编程实践和附录 | [完整讲义 · 623 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/12-ai-handbook.pdf) |
 | 13 | [离散数学 · 历年试题与解答](discrete-math-exams/) | 计科 17 套、人工智能学院 3 套，按院系和时间编排 | [试题与解答 · 168 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/13-discrete-math-exams.pdf) |
-| 14 | [计算机系统基础（ICS）](ics/) | x86 与 Linux，含 7 次作业索引、6 套历年卷和 1 套样卷 | [复习教材 · 437 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-textbook.pdf)<br>[习题与真题解答 · 289 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-solutions.pdf) |
+| 14 | [计算机系统基础（ICS）](ics/) | x86 与 Linux，含 7 次作业索引、6 套历年卷和 1 套样卷 | [复习教材 · 437 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-textbook.pdf)<br>[习题与真题解答 · 292 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-solutions.pdf) |
 
 ## 阅读建议
 
