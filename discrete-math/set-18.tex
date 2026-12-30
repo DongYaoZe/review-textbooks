@@ -1,0 +1,470 @@
+\documentclass[UTF8,12pt,fontset=none]{ctexart}
+\usepackage[a4paper,left=2.15cm,right=2.15cm,top=2.35cm,bottom=1.80cm]{geometry}
+\usepackage{fontspec,xeCJK,amsmath,amssymb,array,booktabs,enumitem,tikz,xcolor,needspace}
+\usetikzlibrary{arrows.meta,positioning,shapes.multipart}
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[AutoFakeBold=2.2]
+  \setCJKsansfont{Microsoft YaHei}[AutoFakeBold=2.0]
+  \setCJKmonofont{FangSong}
+  \newCJKfontfamily\titlezh{SimHei}[AutoFakeBold=2.2]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[AutoFakeBold=2.2]
+  \setCJKsansfont{FandolHei-Regular.otf}[AutoFakeBold=2.0]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \newCJKfontfamily\titlezh{FandolHei-Regular.otf}[AutoFakeBold=2.2]
+}
+\setlength{\parindent}{2em}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\linespread{1.10}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=.3em,topsep=.35em}
+\setlist[itemize]{leftmargin=2.2em,itemsep=.25em,topsep=.3em}
+\newcommand{\problem}[1]{\Needspace{5\baselineskip}\par\vspace{1.15em}\noindent{\fontsize{16}{19}\selectfont\bfseries Problem #1}\par\vspace{.6em}}
+\newcommand{\answer}{\par\smallskip\noindent\textbf{答案：}\ }
+\tikzset{
+  vertex/.style={circle,fill=black,inner sep=1.9pt},
+  graphline/.style={line width=.75pt},
+  treearrow/.style={line width=.8pt,->,>={Stealth[length=2.2mm,width=1.6mm]}},
+  decnode/.style={rectangle,rounded corners=2pt,draw=blue!55!black,fill=blue!6,inner xsep=5pt,inner ysep=3pt,font=\small},
+  leafnode/.style={rectangle,rounded corners=2pt,draw=green!45!black,fill=green!8,inner xsep=5pt,inner ysep=3pt,font=\small},
+  bstnode/.style={rectangle,rounded corners=2pt,draw=blue!45!black,fill=blue!5,inner xsep=4.5pt,inner ysep=2.8pt,font=\small},
+  huffint/.style={circle,draw=blue!55!black,fill=blue!5,inner sep=1.5pt,minimum size=7.2mm,font=\scriptsize},
+  huffleaf/.style={rectangle split,rectangle split parts=2,rectangle split part align=center,draw=green!45!black,fill=green!7,inner sep=2.2pt,font=\scriptsize}
+}
+\raggedbottom
+\begin{document}
+\vspace*{0.8cm}
+\begin{center}
+{\fontsize{27}{33}\selectfont\bfseries Problem Set 18：{\titlezh 根树与二叉树}\par}
+\vspace{.55em}
+{\fontsize{17}{22}\selectfont\bfseries （本次习题不提交，请自行参阅解答）\par}
+\end{center}
+\vspace{0.8cm}
+
+\noindent{\fontsize{13}{16}\selectfont\bfseries\color{magenta!80!black}注：本讲内容不列入期末考试的范围。}
+
+\problem{1}
+二叉搜索树（binary search tree, BST）是带有互异关键字的有序二叉根树。每个顶点的关键字严格大于其左子树中所有顶点的关键字，且严格小于其右子树中所有顶点的关键字。规定左、右子树有区别，且均允许为空。记 $C_n$ 为以 $1,2,\ldots,n$ 为关键字（每个关键字恰好使用一次）的不同 BST 的个数，规定空树的个数 $C_0=1$。试利用基本计数原理给出 $C_n$（$n\ge 1$）的递推公式，并说明理由。
+
+\answer
+按根顶点的关键字 $i$ 分类（$1\le i\le n$）。根确定之后，由 BST 的定义，左子树恰好包含关键字 $1,2,\ldots,i-1$，右子树恰好包含关键字 $i+1,i+2,\ldots,n$。左子树的可能结构有 $C_{i-1}$ 种；右子树的关键字按大小顺序分别替换为 $1,2,\ldots,n-i$ 后，与以这 $n-i$ 个数为关键字的 BST 一一对应，故右子树有 $C_{n-i}$ 种。
+
+左右子树的选择相互独立，且任一对合法的左右子树与根 $i$ 组合后恰好得到一棵 BST。由乘法原理，以 $i$ 为根的 BST 恰有 $C_{i-1}C_{n-i}$ 棵。不同根对应的 BST 集合两两不交且其并为全部 BST，故由加法原理得到
+\[
+C_0=1,\qquad C_n=\sum_{i=1}^{n} C_{i-1}C_{n-i}\quad (n\ge 1).
+\]
+例如 $C_1=1$，$C_2=2$，$C_3=5$，$C_4=14$。这一递推式也称为 Catalan 数的递推式。
+
+\newpage
+\problem{2}
+下图为无向连通图。以 $a$ 为起始顶点，分别用深度优先搜索（DFS）和广度优先搜索（BFS）构造以 $a$ 为根的生成树。在搜索过程中，当需要考查一个顶点的多个邻点时，按邻点标号的字母升序考查；DFS 采用递归方式，BFS 采用先进先出队列（邻点首次被发现时即标记并入队）。分别给出顶点的首次发现顺序以及生成树的树边。
+
+\begin{center}
+\begin{tikzpicture}[x=1.45cm,y=1.18cm,graphline]
+\node[vertex,label=above left:$a$](a) at (0.12,1.5){};
+\node[vertex,label=above:$b$](b) at (1,2){};
+\node[vertex,label=above:$c$](c) at (2,2){};
+\node[vertex,label=above:$d$](d) at (3,2){};
+\node[vertex,label=above:$e$](e) at (4,2){};
+\node[vertex,label=above:$f$](f) at (5,2){};
+\node[vertex,label=below left:$g$](g) at (1,1){};
+\node[vertex,label=above left:$h$](h) at (2,1){};
+\node[vertex,label=above left:$i$](i) at (3,1){};
+\node[vertex,label=above right:$j$](j) at (4,1){};
+\node[vertex,label=below:$k$](k) at (5,1){};
+\node[vertex,label=below:$l$](l) at (1,0){};
+\node[vertex,label=below:$m$](m) at (2,0){};
+\node[vertex,label=below:$n$](n) at (4,0){};
+\draw (a)--(b)--(c)--(h)--(g)--(a) (b)--(g)--(l)
+      (h)--(i)--(m)--(h) (i)--(e)--(d) (e)--(f)--(k)--(j)--(e)
+      (i)--(j)--(n)--(i);
+\end{tikzpicture}
+\end{center}
+
+\answer
+\textbf{DFS：}从当前顶点出发，依字母升序选择尚未发现的邻点并递归搜索；如无未发现的邻点，则回溯至上一个顶点。首次发现顺序为
+\[
+a,b,c,h,g,l,i,e,d,f,k,j,n,m.
+\]
+按发现顺序加入的树边（箭头仅表示父亲到孩子的方向）为
+\[
+\begin{aligned}
+&a\to b,\ b\to c,\ c\to h,\ h\to g,\ g\to l,\ h\to i,\ i\to e,\\
+&e\to d,\ e\to f,\ f\to k,\ k\to j,\ j\to n,\ i\to m.
+\end{aligned}
+\]
+
+\noindent\textbf{BFS：}每次取出队首顶点，按字母升序把其尚未发现的邻点依次标记、入队。首次发现顺序为
+\[
+a,b,g,c,h,l,i,m,e,j,n,d,f,k.
+\]
+按发现顺序加入的树边为
+\[
+\begin{aligned}
+&a\to b,\ a\to g,\ b\to c,\ g\to h,\ g\to l,\ h\to i,\ h\to m,\\
+&i\to e,\ i\to j,\ i\to n,\ e\to d,\ e\to f,\ j\to k.
+\end{aligned}
+\]
+
+两种搜索均发现全部 $14$ 个顶点；每发现一个非根顶点恰好加入一条连接该顶点与其父亲的树边，因而均得到连通且无回路的、包含 $13$ 条边的生成树。
+
+\begin{center}
+\begin{tikzpicture}[x=1.22cm,y=1.05cm]
+\begin{scope}
+\node[vertex,label=above left:$a$](a) at (0.12,1.5){};
+\node[vertex,label=above:$b$](b) at (1,2){};
+\node[vertex,label=above:$c$](c) at (2,2){};
+\node[vertex,label=above:$d$](d) at (3,2){};
+\node[vertex,label=above:$e$](e) at (4,2){};
+\node[vertex,label=above:$f$](f) at (5,2){};
+\node[vertex,label=below left:$g$](g) at (1,1){};
+\node[vertex,label=above left:$h$](h) at (2,1){};
+\node[vertex,label=above left:$i$](i) at (3,1){};
+\node[vertex,label=above right:$j$](j) at (4,1){};
+\node[vertex,label=below:$k$](k) at (5,1){};
+\node[vertex,label=below:$l$](l) at (1,0){};
+\node[vertex,label=below:$m$](m) at (2,0){};
+\node[vertex,label=below:$n$](n) at (4,0){};
+\foreach \u/\v in {a/b,b/c,c/h,h/g,g/l,h/i,i/e,e/d,e/f,f/k,k/j,j/n,i/m}
+  {\draw[treearrow] (\u)--(\v);}
+\node at (2.55,-0.78){\small DFS 生成树};
+\end{scope}
+\begin{scope}[xshift=7.0cm]
+\node[vertex,label=above left:$a$](a) at (0.12,1.5){};
+\node[vertex,label=above:$b$](b) at (1,2){};
+\node[vertex,label=above:$c$](c) at (2,2){};
+\node[vertex,label=above:$d$](d) at (3,2){};
+\node[vertex,label=above:$e$](e) at (4,2){};
+\node[vertex,label=above:$f$](f) at (5,2){};
+\node[vertex,label=below left:$g$](g) at (1,1){};
+\node[vertex,label=above left:$h$](h) at (2,1){};
+\node[vertex,label=above left:$i$](i) at (3,1){};
+\node[vertex,label=above right:$j$](j) at (4,1){};
+\node[vertex,label=below:$k$](k) at (5,1){};
+\node[vertex,label=below:$l$](l) at (1,0){};
+\node[vertex,label=below:$m$](m) at (2,0){};
+\node[vertex,label=below:$n$](n) at (4,0){};
+\foreach \u/\v in {a/b,a/g,b/c,g/h,g/l,h/i,h/m,i/e,i/j,i/n,e/d,e/f,j/k}
+  {\draw[treearrow] (\u)--(\v);}
+\node at (2.55,-0.78){\small BFS 生成树};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+
+\newpage
+\problem{3}
+确定对下列有序三叉根树的前序遍历、中序遍历和后序遍历所输出的顶点顺序。图中 $a$ 为根，每个顶点的各子树按图示从左到右排列。对这类有序根树，本题约定中序遍历为：若当前顶点为树叶，则直接访问它；否则先中序遍历最左子树，再访问当前顶点，最后从左到右依次中序遍历其余子树。
+
+\begin{center}
+\begin{tikzpicture}[x=1.08cm,y=0.92cm,graphline]
+\node[vertex,label=above:$a$](a) at (0,4){};
+\node[vertex,label=left:$b$](b) at (-3,3){};
+\node[vertex,label=right:$c$](c) at (0,3){};
+\node[vertex,label=right:$d$](d) at (3,3){};
+\node[vertex,label=left:$e$](e) at (-4.8,2){};
+\node[vertex,label=below:$f$](f) at (-3,2){};
+\node[vertex,label=right:$g$](g) at (-1.2,2){};
+\node[vertex,label=left:$h$](h) at (1.8,2){};
+\node[vertex,label=right:$i$](i) at (4.2,2){};
+\node[vertex,label=below:$j$](j) at (-6.0,1){};
+\node[vertex,label=below:$k$](k) at (-3.6,1){};
+\node[vertex,label=below:$l$](l) at (-2.4,1){};
+\node[vertex,label=below:$m$](m) at (0,1){};
+\node[vertex,label=below:$n$](n) at (1.8,1){};
+\node[vertex,label=right:$o$](o) at (3.0,1){};
+\node[vertex,label=right:$p$](p) at (5.4,1){};
+\node[vertex,label=below:$q$](q) at (1.8,0){};
+\node[vertex,label=below:$r$](r) at (3.0,0){};
+\node[vertex,label=below:$s$](s) at (4.2,0){};
+\draw (a)--(b) (a)--(c) (a)--(d)
+      (b)--(e) (b)--(f) (b)--(g)
+      (e)--(j) (e)--(k) (g)--(l) (g)--(m)
+      (d)--(h) (d)--(i) (h)--(n)
+      (i)--(o) (i)--(p) (o)--(q) (o)--(r) (o)--(s);
+\end{tikzpicture}
+\end{center}
+
+\answer
+前序遍历先访问根，再从左到右递归遍历各子树；后序遍历先从左到右递归遍历各子树，最后访问根；中序遍历按题中约定进行。
+
+\medskip
+\noindent 前序：$a,b,e,j,k,f,g,l,m,c,d,h,n,i,o,q,r,s,p$.\\
+\noindent 中序：$j,e,k,b,f,l,g,m,a,c,n,h,d,q,o,r,s,i,p$.\\
+\noindent 后序：$j,k,e,f,l,m,g,b,c,n,h,q,r,s,o,p,i,d,a$.
+
+\problem{4}
+试求下列前缀（prefix）或后缀（postfix）表达式的值，其中 (a)、(b)、(e)、(f) 为前缀表达式，(c)、(d) 为后缀表达式。所有运算符均为二元运算符，且 $a\uparrow b=a^b$（除法按普通数值除法计算）。
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l@{\qquad\qquad}l@{}}
+a) $-\ \times\ 6\ /\ 4\ 2\ 3$ & d) $4\ 2\ \times\ 2\ \uparrow\ 6\ 2\ -\ 6\ 3\ /\ \times\ -$ \\
+b) $\times\ +\ 3\ +\ 3\ \uparrow\ 3\ -\ 3\ 3\ 3$ & e) $\uparrow\ -\ \times\ 4\ 4\ \times\ 7\ 2\ +\ 3\ 8$ \\
+c) $5\ 2\ 0\ -\ -\ 1\ 3\ 4\ +\ +\ \times$ & f) $\times\ /\ 9\ 3\ +\ \times\ 2\ 3\ -\ 9\ 4$
+\end{tabular}
+\end{center}
+
+\answer
+将每个表达式按其前缀或后缀记法还原为带括号的中缀表达式，再计算其值：
+\begin{enumerate}[label=\alph*)]
+\item $6\times(4/2)-3=12-3=\mathbf{9}$.
+\item $\big(3+(3+3^{3-3})\big)\times 3=(3+(3+1))\times 3=\mathbf{21}$.
+\item $\big(5-(2-0)\big)\times\big(1+(3+4)\big)=3\times 8=\mathbf{24}$.
+\item $(4\times 2)^2-(6-2)\times(6/3)=64-8=\mathbf{56}$.
+\item $(4\times 4-7\times 2)^{3+8}=2^{11}=\mathbf{2048}$.
+\item $(9/3)\times\big(2\times 3+(9-4)\big)=3\times 11=\mathbf{33}$.
+\end{enumerate}
+
+\newpage
+\problem{5}
+设 $7$ 枚外观相同的硬币中恰有一枚伪币，其他 $6$ 枚真币质量相同。伪币的质量与真币不同，但事先不知道它较重还是较轻。现仅有一架等臂天平（每次在两侧放入相同枚数的硬币，不使用砝码），它可以显示左盘较重、平衡或右盘较重三种结果。允许根据此前的称量结果决定下一次称量。若只要求确定哪枚硬币是伪币（无须判断其较重还是较轻），在最坏情况下至少需要称量多少次？给出达到该最少次数的方案，并画出决策树。
+
+\answer
+答案为 $3$ 次。以下分别证明下界和给出可行方案。
+
+\noindent\textbf{必要性：}若试图在最坏情况下只称量两次，设第一次称量两盘各放入 $k$ 枚硬币，其中 $1\le k\le 3$。
+\begin{itemize}
+\item 若 $k=1$，第一次称量平衡时，未上秤的 $5$ 枚硬币都可能是伪币。剩下一次称量最多只有 $3$ 种不同结果，不可能将 $5$ 个候选者逐一区分。
+\item 若 $k=2$ 或 $k=3$，考虑第一次称量出现不平衡的情形。上秤的 $2k\ge 4$ 枚硬币都是可能的伪币：重盘中的任一枚可能偏重，轻盘中的任一枚可能偏轻。即使已经获知天平倾斜的具体方向，仍至少有 $4$ 个候选者；一次称量的 $3$ 种结果不足以将其逐一区分。
+\end{itemize}
+因此，无论第一次采用哪种称法，总有一个分支无法保证在第二次称量后确定伪币。最坏情况下至少需要 $3$ 次称量。
+
+\noindent\textbf{充分性：}将硬币标记为 $a,b,c,d,e,f,g$。下面的方案主动合并天平的两种不平衡结果，只区分“平衡”或“不平衡”，故可用二元决策树表示。用 $ab:cd$ 表示左盘放 $a,b$，右盘放 $c,d$（其余类似）。
+\begin{itemize}
+\item 第一次称 $ab:cd$。若平衡，则 $a,b,c,d$ 都是真币，伪币在 $e,f,g$ 中。第二次称 $ab:ef$：若平衡，伪币为 $g$；否则伪币为 $e$ 或 $f$，第三次称 $a:e$ 即可区分。
+\item 若第一次不平衡，则 $e,f,g$ 都是真币，伪币在 $a,b,c,d$ 中。第二次称 $ab:ef$：若平衡，则伪币在 $c,d$ 中，第三次称 $c:e$ 即可区分；若不平衡，则伪币在 $a,b$ 中，第三次称 $a:e$ 即可区分。
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,font=\small]
+\node[decnode] (r) at (0,3.85) {$ab:cd$};
+\node[decnode] (l1) at (-3.5,2.55) {$ab:ef$};
+\node[decnode] (r1) at (3.5,2.55) {$ab:ef$};
+\node[leafnode] (lg) at (-5.3,1.25) {伪币 $g$};
+\node[decnode] (l2) at (-2.0,1.25) {$a:e$};
+\node[decnode] (r2) at (1.6,1.25) {$c:e$};
+\node[decnode] (r3) at (5.2,1.25) {$a:e$};
+\node[leafnode] (lf) at (-3.05,-0.15) {伪币 $f$};
+\node[leafnode] (le) at (-1.05,-0.15) {伪币 $e$};
+\node[leafnode] (ld) at (0.6,-0.15) {伪币 $d$};
+\node[leafnode] (lc) at (2.55,-0.15) {伪币 $c$};
+\node[leafnode] (lb) at (4.25,-0.15) {伪币 $b$};
+\node[leafnode] (la) at (6.15,-0.15) {伪币 $a$};
+\draw[->] (r)--node[above left,font=\footnotesize]{平衡}(l1);
+\draw[->] (r)--node[above right,font=\footnotesize]{不平衡}(r1);
+\draw[->] (l1)--node[above left,font=\footnotesize]{平衡}(lg);
+\draw[->] (l1)--node[above right,font=\footnotesize]{不平衡}(l2);
+\draw[->] (r1)--node[above left,font=\footnotesize]{平衡}(r2);
+\draw[->] (r1)--node[above right,font=\footnotesize]{不平衡}(r3);
+\draw[->] (l2)--node[left=1pt,font=\footnotesize]{平衡}(lf);
+\draw[->] (l2)--node[right=1pt,font=\footnotesize]{不平衡}(le);
+\draw[->] (r2)--node[left=1pt,font=\footnotesize]{平衡}(ld);
+\draw[->] (r2)--node[right=1pt,font=\footnotesize]{不平衡}(lc);
+\draw[->] (r3)--node[left=1pt,font=\footnotesize]{平衡}(lb);
+\draw[->] (r3)--node[right=1pt,font=\footnotesize]{不平衡}(la);
+\end{tikzpicture}
+\end{center}
+
+该决策树有七个互异的叶顶点，按边数计算的高度为 $3$，故最坏情况下称量 $3$ 次即可。结合必要性证明，最少次数确为 $3$。
+
+\newpage
+\problem{6}
+按以下拼音序列给出的次序，将拼音字符串逐个插入一棵初始为空的二叉搜索树。比较关键字时采用英文字母的字典序（不考虑声调）；若待插入的关键字已存在，则略过它。画出最终所得的二叉搜索树（区分左孩子和右孩子）。
+
+\smallskip
+\noindent\texttt{na zhi min jie de zong mao hu li yue guo na zhi lan gou}
+
+\smallskip
+\noindent（那只敏捷的棕毛狐狸跃过那只懒狗。）
+
+\answer
+首先以 \texttt{na} 为根。此后每次从根开始比较：若待插入的关键字较小，则向左子树查找；若较大，则向右子树查找；到达空子树时插入新顶点。后面再次出现的 \texttt{na} 和 \texttt{zhi} 均略过，故最终的 BST 共有 $13$ 个顶点。
+
+\begin{center}
+\begin{tikzpicture}[graphline,font=\small]
+\node[bstnode] (na) at (0,6.2) {那/\texttt{na}};
+\node[bstnode] (min) at (-3.0,5.0) {敏/\texttt{min}};
+\node[bstnode] (zhi) at (2.8,5.0) {只/\texttt{zhi}};
+\node[bstnode] (jie) at (-3.8,3.8) {捷/\texttt{jie}};
+\node[bstnode] (yue) at (1.5,3.8) {跃/\texttt{yue}};
+\node[bstnode] (zong) at (4.1,3.8) {棕/\texttt{zong}};
+\node[bstnode] (de) at (-5.3,2.6) {的/\texttt{de}};
+\node[bstnode] (mao) at (-2.1,2.6) {毛/\texttt{mao}};
+\node[bstnode] (hu) at (-4.7,1.4) {狐/\texttt{hu}};
+\node[bstnode] (li) at (-2.8,1.4) {狸/\texttt{li}};
+\node[bstnode] (guo) at (-5.4,0.2) {过/\texttt{guo}};
+\node[bstnode] (lan) at (-3.5,0.2) {懒/\texttt{lan}};
+\node[bstnode] (gou) at (-6.1,-1.0) {狗/\texttt{gou}};
+
+\draw (na)--node[above left,font=\footnotesize\itshape]{L}(min);
+\draw (na)--node[above right,font=\footnotesize\itshape]{R}(zhi);
+\draw (min)--node[left=2pt,font=\footnotesize\itshape]{L}(jie);
+\draw (zhi)--node[above left,font=\footnotesize\itshape]{L}(yue);
+\draw (zhi)--node[above right,font=\footnotesize\itshape]{R}(zong);
+\draw (jie)--node[above left,font=\footnotesize\itshape]{L}(de);
+\draw (jie)--node[above right,font=\footnotesize\itshape]{R}(mao);
+\draw (de)--node[right=1pt,font=\footnotesize\itshape]{R}(hu);
+\draw (mao)--node[left=1pt,font=\footnotesize\itshape]{L}(li);
+\draw (hu)--node[left=1pt,font=\footnotesize\itshape]{L}(guo);
+\draw (li)--node[left=1pt,font=\footnotesize\itshape]{L}(lan);
+\draw (guo)--node[left=1pt,font=\footnotesize\itshape]{L}(gou);
+\end{tikzpicture}
+
+\smallskip
+{\small $L,R$ 分别表示左孩子、右孩子。}
+\end{center}
+
+可用中序遍历进行核验，其输出序列为
+\begin{center}
+\texttt{de, gou, guo, hu, jie, lan, li, mao, min, na, yue, zhi, zong,}
+\end{center}
+恰为原序列去重后按字典序递增的排列。
+
+\newpage
+\problem{7}
+\begin{enumerate}[label=\alph*)]
+\item 用赫夫曼（Huffman）算法对具有以下出现概率的符号进行二进制编码：
+\[
+a:0.36,\quad b:0.18,\quad c:0.18,\quad d:0.10,\quad e:0.08,\quad f:0.06,\quad g:0.04.
+\]
+在算法的每一步先选取权值最小的两棵树合并（树权为其所有叶顶点的概率之和）；若候选树的权值相同，则分别采用以下两种规则决定优先次序：
+\begin{enumerate}[label=\Roman*.]
+\item 顶点总数（含内部顶点和叶顶点）较多者优先；
+\item 顶点总数较少者优先。
+\end{enumerate}
+若按上述规则仍无法区分候选树，其先后次序可自行确定。分别画出一棵符合规则的赫夫曼树，并写出各符号的一组编码。
+
+\item 设随机抽取一个符号所需的编码长度（位数）为随机变量 $L$，按上述各符号的出现概率求两种编码的平均位数 $\mathrm{E}[L]$ 及位数的方差 $\mathrm{Var}(L)$，比较哪种打破平局的规则在本例中产生的方差更小。
+\end{enumerate}
+
+\answer
+\begin{enumerate}[label=\alph*)]
+\item 以下给出一种合法的合并顺序。表中 $fg$ 等表示已合并而成的树，其权值为其中各符号的概率之和。
+
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{c|ccc|ccc}
+\toprule
+步骤 & \multicolumn{3}{c|}{规则 I（顶点数较多者优先）} & \multicolumn{3}{c}{规则 II（顶点数较少者优先）}\\
+\midrule
+ & \multicolumn{2}{c}{合并树} & 新权值 & \multicolumn{2}{c}{合并树} & 新权值\\
+1 & $f$ & $g$ & $0.10$ & $f$ & $g$ & $0.10$\\
+2 & $e$ & $fg$ & $0.18$ & $e$ & $d$ & $0.18$\\
+3 & $d$ & $efg$ & $0.28$ & $fg$ & $b$ & $0.28$\\
+4 & $b$ & $c$ & $0.36$ & $c$ & $de$ & $0.36$\\
+5 & $defg$ & $bc$ & $0.64$ & $a$ & $bfg$ & $0.64$\\
+6 & $a$ & $bcdefg$ & $1.00$ & $cde$ & $abfg$ & $1.00$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+注意，两种规则都始终先选择权值最小的两棵树；例如第 $2$ 步出现两棵权值均为 $0.10$ 的候选树 $d$ 与 $fg$（它们的顶点数分别为 $1$ 和 $3$），规则 I 优先选 $fg$，规则 II 优先选 $d$。
+
+将各非叶顶点通往左、右孩子的边分别标记为 $0,1$，得到两棵赫夫曼树如下。从根到每个符号对应叶顶点的边标记依次连接，即为该符号的编码。
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,scale=0.90,transform shape]
+\begin{scope}
+\node[huffint] (r) at (0,5.2) {$1.00$};
+\node[huffleaf] (a) at (-1.85,4.05) {$a$\nodepart{two}$0.36$};
+\node[huffint] (n64) at (1.85,4.05) {$0.64$};
+\node[huffint] (n28) at (-0.05,2.9) {$0.28$};
+\node[huffint] (n36) at (3.65,2.9) {$0.36$};
+\node[huffleaf] (d) at (-1.0,1.75) {$d$\nodepart{two}$0.10$};
+\node[huffint] (n18) at (0.95,1.75) {$0.18$};
+\node[huffleaf] (b) at (2.95,1.75) {$b$\nodepart{two}$0.18$};
+\node[huffleaf] (c) at (4.35,1.75) {$c$\nodepart{two}$0.18$};
+\node[huffleaf] (e) at (0.1,0.6) {$e$\nodepart{two}$0.08$};
+\node[huffint] (n10) at (1.8,0.6) {$0.10$};
+\node[huffleaf] (g) at (1.1,-0.55) {$g$\nodepart{two}$0.04$};
+\node[huffleaf] (f) at (2.5,-0.55) {$f$\nodepart{two}$0.06$};
+
+\draw[->] (r)--node[above left,inner sep=1.5pt,font=\scriptsize]{$0$}(a);
+\draw[->] (r)--node[above right,inner sep=1.5pt,font=\scriptsize]{$1$}(n64);
+\draw[->] (n64)--node[above left,inner sep=1.5pt,font=\scriptsize]{$0$}(n28);
+\draw[->] (n64)--node[above right,inner sep=1.5pt,font=\scriptsize]{$1$}(n36);
+\draw[->] (n28)--node[above left,inner sep=1.5pt,font=\scriptsize]{$0$}(d);
+\draw[->] (n28)--node[above right,inner sep=1.5pt,font=\scriptsize]{$1$}(n18);
+\draw[->] (n36)--node[left=2pt,font=\scriptsize]{$0$}(b);
+\draw[->] (n36)--node[right=2pt,font=\scriptsize]{$1$}(c);
+\draw[->] (n18)--node[above left,inner sep=1.5pt,font=\scriptsize]{$0$}(e);
+\draw[->] (n18)--node[above right,inner sep=1.5pt,font=\scriptsize]{$1$}(n10);
+\draw[->] (n10)--node[left=2pt,font=\scriptsize]{$0$}(g);
+\draw[->] (n10)--node[right=2pt,font=\scriptsize]{$1$}(f);
+\node at (1.15,-1.4){\small 规则 I};
+\end{scope}
+
+\begin{scope}[xshift=9.6cm]
+\node[huffint] (r) at (0,5.2) {$1.00$};
+\node[huffint] (n36) at (-2.2,4.05) {$0.36$};
+\node[huffint] (n64) at (2.2,4.05) {$0.64$};
+\node[huffleaf] (c) at (-3.1,2.9) {$c$\nodepart{two}$0.18$};
+\node[huffint] (n18) at (-1.3,2.9) {$0.18$};
+\node[huffint] (n28) at (1.3,2.9) {$0.28$};
+\node[huffleaf] (a) at (3.1,2.9) {$a$\nodepart{two}$0.36$};
+\node[huffleaf] (e) at (-2.0,1.75) {$e$\nodepart{two}$0.08$};
+\node[huffleaf] (d) at (-0.6,1.75) {$d$\nodepart{two}$0.10$};
+\node[huffint] (n10) at (0.55,1.75) {$0.10$};
+\node[huffleaf] (b) at (2.15,1.75) {$b$\nodepart{two}$0.18$};
+\node[huffleaf] (g) at (-0.15,0.6) {$g$\nodepart{two}$0.04$};
+\node[huffleaf] (f) at (1.25,0.6) {$f$\nodepart{two}$0.06$};
+
+\draw[->] (r)--node[above left,inner sep=1.5pt,font=\scriptsize]{$0$}(n36);
+\draw[->] (r)--node[above right,inner sep=1.5pt,font=\scriptsize]{$1$}(n64);
+\draw[->] (n36)--node[left=2pt,font=\scriptsize]{$0$}(c);
+\draw[->] (n36)--node[right=2pt,font=\scriptsize]{$1$}(n18);
+\draw[->] (n64)--node[above left,inner sep=1.5pt,font=\scriptsize]{$0$}(n28);
+\draw[->] (n64)--node[above right,inner sep=1.5pt,font=\scriptsize]{$1$}(a);
+\draw[->] (n18)--node[left=2pt,font=\scriptsize]{$0$}(e);
+\draw[->] (n18)--node[right=2pt,font=\scriptsize]{$1$}(d);
+\draw[->] (n28)--node[above left,inner sep=1.5pt,font=\scriptsize]{$0$}(n10);
+\draw[->] (n28)--node[above right,inner sep=1.5pt,font=\scriptsize]{$1$}(b);
+\draw[->] (n10)--node[left=2pt,font=\scriptsize]{$0$}(g);
+\draw[->] (n10)--node[right=2pt,font=\scriptsize]{$1$}(f);
+\node at (0.0,-1.4){\small 规则 II};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+
+相应的编码及码长为（同权同顶点数时交换相应子树，或交换某个内部顶点的左、右孩子，可能得到其他等价编码）：
+
+\begin{center}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{c|cc|cc}
+\toprule
+符号 & \multicolumn{2}{c|}{规则 I} & \multicolumn{2}{c}{规则 II}\\
+\midrule
+ & 编码 & 码长 & 编码 & 码长\\
+$a$ & \texttt{0} & 1 & \texttt{11} & 2\\
+$b$ & \texttt{110} & 3 & \texttt{101} & 3\\
+$c$ & \texttt{111} & 3 & \texttt{00} & 2\\
+$d$ & \texttt{100} & 3 & \texttt{011} & 3\\
+$e$ & \texttt{1010} & 4 & \texttt{010} & 3\\
+$f$ & \texttt{10111} & 5 & \texttt{1001} & 4\\
+$g$ & \texttt{10110} & 5 & \texttt{1000} & 4\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\item 若 $p_x$ 表示符号 $x$ 的出现概率，$\ell_x$ 表示其编码长度，则
+\[
+\mathrm{E}[L]=\sum_{x}p_x\ell_x,\qquad \mathrm{Var}(L)=\sum_{x}p_x\ell_x^2-\bigl(\mathrm{E}[L]\bigr)^2.
+\]
+根据上表分别计算（对具有相同码长的符号合并其概率）：
+\[
+\begin{aligned}
+\mathrm{E}[L_{\mathrm{I}}] &= 0.36\times 1+0.46\times 3+0.08\times 4+0.10\times 5 = 2.56,\\
+\mathrm{E}[L_{\mathrm{II}}] &= 0.54\times 2+0.36\times 3+0.10\times 4 = 2.56.
+\end{aligned}
+\]
+\[
+\begin{aligned}
+\mathrm{Var}(L_{\mathrm{I}}) &= 0.36\times 1^2+0.46\times 3^2+0.08\times 4^2+0.10\times 5^2-2.56^2 = 1.7264,\\
+\mathrm{Var}(L_{\mathrm{II}}) &= 0.54\times 2^2+0.36\times 3^2+0.10\times 4^2-2.56^2 = 0.4464.
+\end{aligned}
+\]
+两种规则的平均码长相同，均为 $2.56$ 位；但规则 II（同权时顶点数较少者优先）在本例中产生的码长方差更小。这说明相同的最优平均码长不意味着具有相同的码长分布。
+\end{enumerate}
+
+\end{document}
