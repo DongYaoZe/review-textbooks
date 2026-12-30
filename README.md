@@ -2,7 +2,7 @@
 
 南京大学 · 2026 秋季学期
 
-这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 20 份 PDF。
+这里收录了我在期末复习时用 AI 辅助整理的教材、习题解答和历年试卷。点书名查看 LaTeX 源码，点右栏下载 PDF。也可以在 [Releases](https://github.com/DongYaoZe/review-textbooks/releases) 找到同一版的全部 21 份 PDF。
 
 | 编号 | 教材与源码 | 内容 | PDF 下载 |
 | --- | --- | --- | --- |
@@ -20,6 +20,7 @@
 | 12 | [人工智能导论 · 原理、方法与实践](ai-handbook/) | Zhu 编著，含基础理论、扩展专题、编程实践和附录 | [完整讲义 · 623 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/12-ai-handbook.pdf) |
 | 13 | [离散数学 · 历年试题与解答](discrete-math-exams/) | 计科 17 套、人工智能学院 3 套，按院系和时间编排 | [试题与解答 · 168 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/13-discrete-math-exams.pdf) |
 | 14 | [计算机系统基础（ICS）](ics/) | x86 与 Linux，含 7 次作业索引、6 套历年卷和 1 套样卷 | [复习教材 · 437 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-textbook.pdf)<br>[习题与真题解答 · 292 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-solutions.pdf) |
+| 14 | [ICS · B5 打印版](ics/) | 教材第 1–9 章课后习题，每章从奇数页开始 | [B5 习题与解答 · 209 页](https://github.com/DongYaoZe/review-textbooks/releases/download/2026-fall-v1.2/14-ics-exercises-b5.pdf) |
 
 ## 阅读建议
 
