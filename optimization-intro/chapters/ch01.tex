@@ -1,0 +1,783 @@
+% ============================================================================
+% 第 1 章：绪论：什么是凸优化？
+% ============================================================================
+
+\chapterbanner{绪论：什么是凸优化？}
+  {Introduction to Mathematical Optimization}
+  {用一句大白话讲：优化就是在各种硬性规矩下挑出最划算的方案，而“凸优化”就像在一个规规矩矩的大碗里找碗底——只要一直往下滑到滑不动，你踩着的地方就一定是全世界最低的点！}
+  {无独立作业（导览热身章）}
+  {基础概览（\fstar\estar\estar：理解最小二乘、LP 转化与局部=全局直觉即可）}
+\label{ch:01}
+
+欢迎正式踏入最优化的世界！先别急着背定义，咱们先聊一件你每天都在干的事：早上出门选哪条路去教室最省时间？手头有 500 块钱怎么点外卖和买零食最开心？给一堆实验散点画哪条拟合曲线最靠谱？
+
+这些看似风马牛不相及的日常决策，背后其实都长着同一张数学面孔——\term{数学优化}{mathematical optimization}。它不仅是应用数学与运筹学的核心分支，也是现代机器学习、信号处理、控制理论、金融工程与芯片设计的通用语言。本章就像一张全书的“景区导览图”：咱们不急着陷入繁琐证明，而是用最接地气的例子带你认识优化大家庭里的四位主角——最小二乘、线性规划、凸优化与一般非线性优化，让你一眼看透“为什么凸性才是决定一个问题好不好解的真正分水岭”，并亲手体会一次把“看起来吓死人的工程难题”神奇变成凸优化的建模魔法！
+
+% =====================================================================
+\section{数学优化：在规矩下挑出最划算的方案}
+\label{sec:01-opt}
+% =====================================================================
+
+\subsection{优化问题的标准形式与三要素}
+
+很多人第一次在书上看到 $\min f_0(x)\;\st\;f_i(x)\le b_i$ 时，脑子里瞬间冒出一堆问号：这 $f_0$ 和 $f_i$ 到底是谁？$x$ 为什么是个向量？别慌，咱们先拿生活里最简单的买菜问题翻译一下！
+
+\begin{analogybox}[大白话理解：周末采购与“变量、约束、目标”三件套]
+假设你周末去超市采购，只买两种水果：苹果（买 $x_1$ 斤，单价 $5$ 元）和香蕉（买 $x_2$ 斤，单价 $3$ 元）。把购买量打包成一个二维向量 $x = (x_1, x_2)\T$。
+\begin{itemize}
+  \item \textbf{你能自己拍板决定的量}：买几斤苹果、几斤香蕉——这就是\textbf{优化变量} $x = (x_1, x_2)\T$。
+  \item \textbf{必须遵守的硬性规矩}：不能买负数斤（$-x_1 \le 0,\, -x_2 \le 0$），总重量别超过书包承重 $6$ 斤（$x_1 + x_2 \le 6$），并且维生素总量要够（比如 $-2x_1 - x_2 \le -5$）——这些画好红线的规矩，就是\textbf{约束条件} $f_i(x) \le b_i$。
+  \item \textbf{你最想压低的代价}：总花销 $f_0(x) = 5x_1 + 3x_2$ 元——这就是\textbf{目标函数} $f_0(x)$。
+\end{itemize}
+把这套逻辑从 2 种水果推广到 $n$ 个决策量、$m$ 条硬性规矩，就是全书最核心的标准优化模型！
+\end{analogybox}
+
+带着上面这个买菜画面，咱们再来看严谨的数学定义，是不是一秒就顺眼多了？
+
+\begin{lawbox}[核心定义：数学优化问题的标准形式与最优解]
+\label{def:opt-problem}
+一个一般的\term{数学优化问题}{optimization problem}写成如下标准形式：
+\begin{equation}
+\label{eq:general-opt}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & f_0(x) \\
+  \st \quad & f_i(x) \le b_i, \qquad i = 1, \dots, m.
+\end{aligned}
+\end{equation}
+
+\textbf{【符号全解读】}
+\begin{itemize}
+  \item $x = (x_1, \dots, x_n)\T \in \Rn$：\term{优化变量}{optimization variable}（也叫决策变量），代表你手头可以调节的 $n$ 个旋钮；
+  \item $f_0 : \Rn \to \R$：\term{目标函数}{objective function}（也叫代价函数），用来给每个方案 $x$ 打出一个“花销分数”，越低越好；
+  \item $f_i : \Rn \to \R$（$i = 1, \dots, m$）：\term{约束函数}{constraint functions}，而常数 $b_1, \dots, b_m \in \R$ 是对应的硬性上限；缩写 $\st$ 读作 \textit{subject to}（意思是“受限于 / 满足条件”）；
+  \item \term{最优解}{optimal solution} $x\opt \in \Rn$：它自己必须守规矩（满足所有 $f_i(x\opt) \le b_i$），而且在\textbf{所有守规矩的可行方案 $z$} 中，它的代价最低，即恒有 $f_0(z) \ge f_0(x\opt)$。对应的最低代价 $f_0(x\opt)$ 称为\textbf{最优值}。
+\end{itemize}
+
+\textbf{【什么时候用 / 怎么考】}
+这是全书所有建模题的“通用模板”。遇到非标准写法时，三秒钟就能统一改写成形式~\eqref{eq:general-opt}：
+\begin{itemize}
+  \item 要\textbf{最大化}效用 $u(x)$ $\iff$ \textbf{最小化} $-u(x)$；
+  \item 遇到\textbf{下界约束} $g(x) \ge c$ $\iff$ 两边同乘 $-1$，改写成 $-g(x) \le -c$；
+  \item 遇到\textbf{等式约束} $h(x) = d$ $\iff$ 拆成两条不等式 $h(x) \le d$ 和 $-h(x) \le -d$（到第~6~章我们会把等式约束单独请出来写，更清爽）。
+\end{itemize}
+\end{lawbox}
+
+\subsection{优化大家庭怎么分类？线性、非线性还是凸？}
+
+拿到一个优化问题，数学家最先问的是：“它的目标函数 $f_0$ 和约束函数 $f_1, \dots, f_m$ 长得规不规矩？”按函数长相，主要分成三大类：
+
+\begin{enumerate}[label=\arabic*.]
+  \item \term{线性规划}{linear program, LP}：如果目标函数和所有约束函数 $f_0, f_1, \dots, f_m$ 统统都是\textbf{线性函数}——也就是对任意向量 $x, y \in \Rn$ 和任意实数 $\alpha, \beta \in \R$，都严格满足“按比例缩放和叠加完全不变形”：
+  \[
+    f_i(\alpha x + \beta y) = \alpha f_i(x) + \beta f_i(y), \qquad i = 0, 1, \dots, m,
+  \]
+  那么它就是线性规划。（注：如果函数带了个常数尾巴，即仿射函数 $a_i\T x + c_i$，直接把常数 $c_i$ 挪到右边的 $b_i$ 或目标常数偏移里就行，本质上还是线性规划！）
+
+  \item \term{非线性规划}{nonlinear program, NLP}：只要 $f_0, f_1, \dots, f_m$ 里\textbf{哪怕只有一个}不是线性函数，就叫非线性规划。
+
+  \item \term{凸优化问题}{convex optimization problem}：如果目标函数和所有约束函数 $f_0, f_1, \dots, f_m$ 都是\textbf{凸函数}——也就是说，对任意 $x, y \in \Rn$ 以及任意满足 $\alpha + \beta = 1,\, \alpha \ge 0,\, \beta \ge 0$ 的“加权平均系数” $\alpha, \beta$，都满足
+  \begin{equation}
+  \label{eq:convex-ineq-ch1}
+    f_i(\alpha x + \beta y) \le \alpha f_i(x) + \beta f_i(y), \qquad i = 0, 1, \dots, m,
+  \end{equation}
+  那么它就是凸优化问题！
+\end{enumerate}
+
+刚看到式~\eqref{eq:convex-ineq-ch1} 别紧张，咱们先用一维画面把它秒懂：
+
+\begin{analogybox}[大白话理解：凸优化为什么比线性规划更“宽容”？]
+把式~\eqref{eq:convex-ineq-ch1} 翻译成几何画面：在函数曲线上随便找两点 $x$ 和 $y$，拉一条直绷绷的橡皮筋（弦）把两点的高度连起来。点 $\alpha x + \beta y$（$\alpha,\beta \ge 0, \alpha+\beta=1$）正好在 $x$ 和 $y$ 之间的线段上，右边 $\alpha f_i(x) + \beta f_i(y)$ 是橡皮筋在这一点的高度，左边 $f_i(\alpha x + \beta y)$ 是函数曲线本身的高度。
+\begin{itemize}
+  \item \textbf{线性函数}（比如 $f(x) = 2x$）：曲线本身就是一根直尺，橡皮筋和曲线\textbf{严丝合缝贴在一起}（等号 $=$ 成立，且哪怕把点拉到线段外面也成立）。
+  \item \textbf{凸函数}（比如 $f(x) = x^2$）：曲线像一只开口朝上的碗，\textbf{向下兜着底}，永远落在橡皮筋的下方或刚好贴住（不等号 $\le$ 成立）。
+\end{itemize}
+你看！线性规划要求“必须取等号”，而且对任意 $\alpha, \beta \in \R$ 都成立；凸优化不仅把“$=$”放宽成“$\le$”，还只要求在两点之间的加权平均上成立。所以\textbf{所有线性函数天然都是凸函数}，所有线性规划问题都是凸优化问题的特例！同样地，马上要登场的最小二乘问题（目标是凸二次函数、没有约束）也是凸优化的特例。
+\end{analogybox}
+
+图~\ref{fig:opt-hierarchy} 画出了这几类问题的“俄罗斯套娃”包含关系，建议在脑子里存一张快照！
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small\sffamily]
+  % 最外层：一般非线性优化
+  \filldraw[fill=SlateLight, draw=Slate!70, thick, rounded corners=12pt]
+    (-5.5,-2.45) rectangle (5.5,2.55);
+  \node[anchor=north west, text=Slate, font=\sffamily\bfseries] at (-5.2, 2.38)
+    {一般数学优化 / 非线性规划（General / Nonlinear Optimization）};
+  \node[anchor=south east, text=Slate!80, font=\footnotesize] at (5.2, -2.30)
+    {一般情形可能为 NP-hard，无通用高效全局算法};
+
+  % 中层：凸优化
+  \filldraw[fill=NavyLight, draw=Navy, very thick, rounded corners=10pt]
+    (-4.8,-1.68) rectangle (4.8,1.58);
+  \node[anchor=north west, text=Navy, font=\sffamily\bfseries] at (-4.5, 1.42)
+    {凸优化问题（Convex Optimization）};
+  \node[anchor=south, text=Navy!85, font=\footnotesize] at (0, -1.55)
+    {局部最优即全局最优；内点法等高效多项式时间算法（含 SOCP, SDP, GP 等）};
+
+  % 内部左：最小二乘
+  \filldraw[fill=TealLight, draw=Teal, thick, rounded corners=8pt]
+    (-4.2,-0.98) rectangle (-0.35,0.68);
+  \node[align=center, text=Teal!90!black, font=\sffamily\bfseries] at (-2.28, 0.22)
+    {最小二乘问题（LS）};
+  \node[align=center, text=Slate, font=\footnotesize] at (-2.28, -0.42)
+    {解析闭式解 $A\T A x = A\T b$\\复杂度 $O(n^2 k)$};
+
+  % 内部右：线性规划
+  \filldraw[fill=AmberLight, draw=Amber, thick, rounded corners=8pt]
+    (0.35,-0.98) rectangle (4.2,0.68);
+  \node[align=center, text=Amber!90!black, font=\sffamily\bfseries] at (2.28, 0.22)
+    {线性规划（LP）};
+  \node[align=center, text=Slate, font=\footnotesize] at (2.28, -0.42)
+    {无解析解，但技术极为成熟\\复杂度约 $O(n^2 m)$（$m \ge n$）};
+\end{tikzpicture}
+\caption{数学优化问题的层次结构：最小二乘问题与线性规划均为凸优化问题的重要成熟子类，而凸优化则是可高效求得全局最优解的核心问题类。}
+\label{fig:opt-hierarchy}
+\end{figure}
+
+\subsection{现实世界里，优化都在帮谁干活？}
+
+把优化模型~\eqref{eq:general-opt} 抽象出来，其实永远只有四句话：$x$ 是\textbf{决策选择（choice）}，$f_i(x) \le b_i$ 是\textbf{硬性要求（firm requirements）}，$f_0(x)$ 是\textbf{代价（cost）}，而 $x\opt$ 是在满足所有硬性要求的前提下代价最小的那个冠军方案。咱们来看三个在工业界和科研界天天都在跑的真实例子：
+
+\begin{examplebox}[三个经典现实案例：怎么把实际问题翻译成“变量—约束—目标”]
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{投资组合优化（Portfolio Optimization）}\label{ex:portfolio}：手头有一笔钱，要分给 $n$ 只股票或基金，怎么买才能又稳又赚钱？
+  \begin{itemize}
+    \item \textbf{变量 $x$}：$x_i$ 是投进第 $i$ 项资产的资金量（或比例）。
+    \item \textbf{约束}：总花费不能超预算（$\sum_{i=1}^n x_i \le B$）；通常不允许卖空，即投资额非负（$x_i \ge 0$）；整个组合的期望收益率不能低于你的心理底线（$\mu\T x \ge r_{\min}$）。
+    \item \textbf{目标}：把收益波动风险压到最低——在金融学的均值-方差模型里，风险就是收益率方差，写成二次型 $f_0(x) = x\T \Sigma x$（$\Sigma$ 是各资产收益率的协方差矩阵）。
+  \end{itemize}
+
+  \item \textbf{芯片电路器件尺寸优化（Device Sizing）}\label{ex:device-sizing}：设计一块手机芯片，上面有成千上万个晶体管，每个管子做宽一点跑得快但更费电、占面积。
+  \begin{itemize}
+    \item \textbf{变量 $x$}：芯片上各个晶体管和逻辑门的宽度与长度。
+    \item \textbf{约束}：光刻工艺允许的尺寸上下限；信号传输延迟必须达标（时序要求，不能卡顿）；所有器件加起来的总面积不能超过芯片大小。
+    \item \textbf{目标}：最小化整块电路消耗的总功率（让手机更省电、不发烫）。
+  \end{itemize}
+
+  \item \textbf{数据拟合（Data Fitting）}\label{ex:data-fitting}：在统计学和机器学习里，手里有一堆观测样本，想训练一个预测模型。
+  \begin{itemize}
+    \item \textbf{变量 $x$}：模型里待确定的未知参数（比如回归系数、神经网络权重）。
+    \item \textbf{约束}：领域先验知识与物理限制（比如概率权重必须非负且加起来等于 $1$）。
+    \item \textbf{目标}：让模型预测值和真实观测值之间的误差最小（可以是平方误差、绝对误差或最大误差）。
+  \end{itemize}
+\end{enumerate}
+\end{examplebox}
+
+\subsection{为什么有些优化好解，有些却难如登天？}
+
+所谓某一类优化问题的\term{求解方法}{solution method}，就是一个“打包好的黑盒算法”：你只要把这类问题里的任何一个具体实例塞进去，它就能在规定精度下给你算出解。一个算法在实际里跑得快不快、靠不靠谱，主要取决于三件事：
+\begin{enumerate}[label=(\arabic*)]
+  \item 目标函数和约束函数具体长什么样；
+  \item 变量有多少个（维数 $n$）、规矩有多少条（约束数 $m$）；
+  \item 问题有没有\textbf{特殊结构}，比如矩阵里绝大多数元素都是 $0$（\term{稀疏性}{sparsity}）、带状结构或可分结构。
+\end{enumerate}
+
+说句大实话：对于\textbf{一般优化问题}，想精确求出全局最优解是极其困难的——可行域可能支离破碎，变量可能有成千上万个。遇到一般问题，人们往往不得不在“算得快”和“解得好”之间二选一。
+
+但是！数学世界里存在三个闪闪发光的\textbf{例外（exceptions）}，它们全都有\textbf{既可靠又高效的全局求解算法}：
+\begin{itemize}
+  \item \textbf{最小二乘问题}（least-squares problems）；
+  \item \textbf{线性规划问题}（linear programming problems）；
+  \item \textbf{凸优化问题}（convex optimization problems）。
+\end{itemize}
+接下来咱们就挨个把这三位“优等生”请上台，看看它们各自的看家本领！
+
+% =====================================================================
+\section{最小二乘问题：求导令其为零就能秒杀的“老熟人”}
+\label{sec:01-ls}
+% =====================================================================
+
+\subsection{标准形式与为什么有闭式公式}
+
+其实你在大学物理实验里就已经用过最小二乘了——在坐标纸上点了一堆实验数据，想画一条直线穿过它们，让所有点到直线的竖直误差平方和最小。
+
+\begin{analogybox}[大白话理解：一维最小二乘就是求“平均数”！]
+拿最简单的 1 维例子试试水：假设有两个观测值 $b_1 = 1$ 和 $b_2 = 3$，你想找一个数 $x \in \R$ 来代表它们，使平方误差总和最小：
+\[
+  f_0(x) = (x - 1)^2 + (x - 3)^2 = 2x^2 - 8x + 10.
+\]
+这是一个开口朝上的抛物线！高中数学告诉我们，求最低点只需\textbf{求导并令导数为 $0$}：
+\[
+  f_0'(x) = 4x - 8 = 0 \implies x\opt = 2.
+\]
+看到了吗？没有约束、目标又是一只光滑的二次大碗，最低点就是碗底“切线完全水平”的地方！把这个一维抛物线搬到 $n$ 维空间，就是标准的最小二乘问题！
+\end{analogybox}
+
+\begin{lawbox}[核心模型：最小二乘问题与正规方程]
+\term{最小二乘问题}{least-squares problem}是一类\textbf{无约束的凸二次优化问题}，标准形式为
+\begin{equation}
+\label{eq:ls-problem}
+  \min_{x \in \Rn} \quad \norm{Ax - b}_2^2 = \sum_{i=1}^k (a_i\T x - b_i)^2.
+\end{equation}
+
+\textbf{【符号全解读】}
+\begin{itemize}
+  \item $A \in \R^{k \times n}$：已知数据矩阵，它有 $k$ 行、$n$ 列，$a_i\T \in \R^{1 \times n}$ 表示 $A$ 的第 $i$ 行（第 $i$ 条观测的系数）；
+  \item $b = (b_1, \dots, b_k)\T \in \R^k$：已知的 $k$ 个观测结果；
+  \item $x \in \Rn$：待求的 $n$ 个未知参数；
+  \item $Ax - b$ 叫做\textbf{残差向量}，$\norm{Ax - b}_2^2$ 就是把 $k$ 条方程的误差先平方、再全部加起来。
+\end{itemize}
+
+\textbf{【核心结论（正规方程与闭式解）】}
+最优解 $x\opt$ 满足\term{正规方程}{normal equations}：
+\[
+  A\T A x = A\T b.
+\]
+当 $A$ 列满秩（$\rank(A) = n$，此时 $A\T A$ 对称正定因而可逆）时，存在唯一的\term{解析闭式解}{closed-form solution}：
+\begin{equation}
+\label{eq:ls-closed-form}
+  x\opt = (A\T A)^{-1} A\T b.
+\end{equation}
+
+\textbf{【什么时候用 / 怎么考】}
+只要你看到一个\textbf{无约束}问题，目标是若干个线性/仿射表达式的\textbf{平方和}，立刻认出它是最小二乘——它有现成公式，解它只需要解一个线性方程组！
+\end{lawbox}
+
+上面这个正规方程 $A\T A x = A\T b$ 是怎么来的？咱们绝不跳步，一步步展开给你看！顺手贴一个小补丁，把用到的矩阵求导公式摆在手边。
+
+\begin{bridgebox}[随用随查小补丁：二次型的梯度公式]
+对于实对称矩阵 $P \in \Sn$（即 $P\T = P$）和列向量 $c \in \Rn$，有两条全书高频用到的求导法则（第~2~章还会从头推导）：
+\[
+  \nabla_x (c\T x) = c, \qquad \nabla_x (x\T P x) = 2 P x.
+\]
+一维类比超级好记：$(cx)' = c$，$(px^2)' = 2px$！注意 $A\T A$ 一定是实对称矩阵，因为 $(A\T A)\T = A\T (A\T)\T = A\T A$。
+\end{bridgebox}
+
+\begin{stepbox}[一步步带你推导：正规方程 $A\T A x = A\T b$（绝不跳步）]
+\begin{enumerate}[label=\textbf{第 \arabic* 步：}]
+  \item \textbf{把范数平方展开成二次型}。利用欧氏范数定义 $\norm{v}_2^2 = v\T v$，令 $v = Ax - b$：
+  \begin{align*}
+    f_0(x) &= \norm{Ax - b}_2^2 = (Ax - b)\T (Ax - b) \\
+           &= (x\T A\T - b\T)(Ax - b) \\
+           &= x\T A\T A x - x\T A\T b - b\T A x + b\T b.
+  \end{align*}
+  注意 $x\T A\T b$ 是一个 $1 \times 1$ 的实数（标量），标量的转置等于它自己，即 $x\T A\T b = (x\T A\T b)\T = b\T A x$。所以中间两项完全一样，合并得：
+  \[
+    f_0(x) = x\T (A\T A) x - 2 (A\T b)\T x + b\T b.
+  \]
+  \item \textbf{对 $x$ 求梯度并令它等于零向量}。套用上面的小补丁（这里 $P = A\T A$ 是对称矩阵，$c = A\T b$，常数项 $b\T b$ 求导为 $0$）：
+  \[
+    \nabla f_0(x) = 2 A\T A x - 2 A\T b = 2 A\T(Ax - b) = 0.
+  \]
+  \item \textbf{约去常数 $2$ 并移项}，立刻得到正规方程：
+  \[
+    A\T A x = A\T b.
+  \]
+  因为 $f_0(x)$ 是光滑凸函数（一个开口朝上的多维大碗），梯度为零的点就是全局最低点！当 $A$ 列满秩时，$A\T A$ 可逆，两边左乘 $(A\T A)^{-1}$ 就得到了闭式解 $x\opt = (A\T A)^{-1} A\T b$。
+\end{enumerate}
+\end{stepbox}
+
+在计算机实际求解时，最小二乘的本质就是解线性方程组。不过工程师通常不会傻乎乎地直接把 $A\T A$ 算出来再求逆（那样会把矩阵的数值误差平方放大，容易“病态”），而是用更稳健的 QR 分解或 SVD 分解来算。对一般稠密矩阵 $A \in \R^{k \times n}$（通常观测数 $k \ge n$），计算时间大致和 $n^2 k$ 成正比；如果矩阵 $A$ 稀疏或者有托普利茨（Toeplitz）等特殊结构，速度还能快出好几个数量级。总之，求解最小二乘早就是一项\textbf{成熟技术（mature technology）}了，只有在变量和样本达到亿万级的超大规模问题上才需要费心。
+
+\subsection{最小二乘的两个常用“变身术”}
+
+最小二乘不仅好解，而且超级\textbf{好认（easy to recognize）}：只要目标是无约束的仿射平方和，就是它！实际做工程时，人们还常用两种加料版本，而且它们都能一秒变回标准最小二乘：
+
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{加权最小二乘（weighted least-squares）}：如果第 $i$ 条实验数据是用高精度仪器测的，你想更相信它，就给它配一个更大的正权重 $w_i > 0$：
+  \[
+    \sum_{i=1}^k w_i (a_i\T x - b_i)^2 = \sum_{i=1}^k \bigl(\sqrt{w_i}\, a_i\T x - \sqrt{w_i}\, b_i\bigr)^2.
+  \]
+  只需把 $\sqrt{w_i}$ 塞进括号里，记 $\tilde{a}_i = \sqrt{w_i}\, a_i$、$\tilde{b}_i = \sqrt{w_i}\, b_i$（用矩阵写就是 $\tilde{A} = W^{1/2} A$、$\tilde{b} = W^{1/2} b$，其中 $W = \diag(w_1, \dots, w_k)$），瞬间就还原成了标准最小二乘 $\min \norm{\tilde{A}x - \tilde{b}}_2^2$！
+
+  \item \textbf{正则化最小二乘（regularized least-squares）}：有时候观测数据不够多（$k < n$），或者矩阵 $A$ 的几列长得太像（接近列秩亏），直接解最小二乘会让解随着一点点测量噪声剧烈乱跳（过拟合），甚至解不唯一。解决办法是给参数加一道“紧箍咒”——引入正则化系数 $\rho > 0$，惩罚太大的参数（这就是大名鼎鼎的 Tikhonov 正则化，机器学习里叫\textbf{岭回归 ridge regression}）：
+  \[
+    \sum_{i=1}^k (a_i\T x - b_i)^2 + \rho \sum_{i=1}^n x_i^2
+    = \norm{Ax - b}_2^2 + \rho \norm{x}_2^2
+    = \norm{\begin{bmatrix} A \\ \sqrt{\rho}\, I \end{bmatrix} x - \begin{bmatrix} b \\ 0 \end{bmatrix}}_2^2.
+  \]
+  你看！把 $\sqrt{\rho}\, I$ 拼到 $A$ 下面、把零向量 $0$ 拼到 $b$ 下面，它\textbf{还是一个标准最小二乘}！它的正规方程是
+  \[
+    (A\T A + \rho I) x = A\T b.
+  \]
+  因为 $A\T A \succeq 0$ 而 $\rho I \succ 0$，两者相加必然严格正定（$A\T A + \rho I \succeq \rho I \succ 0$），所以\textbf{不管 $A$ 满不满秩，解都唯一存在，而且数值上稳定得多！}
+\end{enumerate}
+
+% =====================================================================
+\section{线性规划：没闭式公式，但技术早已炉火纯青}
+\label{sec:01-lp}
+% =====================================================================
+
+\subsection{标准形式与求解特点}
+
+刚才的最小二乘虽然爽，但它有个硬伤：\textbf{不能带不等式约束}（比如“投资额必须 $\ge 0$”、“总重量 $\le 6$ 斤”）。一旦加上一堆线性不等式规矩，我们就来到了第二位优等生——\term{线性规划}{linear programming, LP}的地盘。
+
+\begin{analogybox}[大白话理解：在多边形围墙里找最低的那个角]
+想象你在平面上用几条直线篱笆围出一块凸多边形草地（这就是线性不等式约束 $a_i\T x \le b_i$ 围出的可行域）。现在把草地倾斜成一个平坦的大斜坡（目标函数 $c\T x$ 是一张平平的斜面），放一颗玻璃珠下去——珠子一定会顺着斜坡一直滚，直到撞在某根篱笆墙上，最后\textbf{牢牢卡死在多边形最低的那个尖角（顶点）上}！
+
+所以线性规划虽然写不出像 $(A\T A)^{-1} A\T b$ 那样的一行闭式公式（因为你事先不知道珠子会撞上哪几面墙），但只要顺着多边形的墙角走（单纯形法），或者从草地肚子里沿着捷径直接冲向最低点（内点法），就能极其迅速地锁定冠军！
+\end{analogybox}
+
+\begin{lawbox}[核心模型：线性规划的标准不等式形式]
+\begin{equation}
+\label{eq:lp-standard}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & c\T x \\
+  \st \quad & a_i\T x \le b_i, \qquad i = 1, \dots, m.
+\end{aligned}
+\end{equation}
+
+\textbf{【符号全解读】}
+\begin{itemize}
+  \item $c \in \Rn$：目标代价系数向量（斜坡的方向）；
+  \item $a_1, \dots, a_m \in \Rn$ 与 $b_1, \dots, b_m \in \R$：定义 $m$ 面线性“围墙”的已知参数。
+\end{itemize}
+
+\textbf{【求解现状与复杂度】}
+\begin{itemize}
+  \item 一般\textbf{没有解析闭式公式}；
+  \item 经过从 20 世纪 40 年代（单纯形法）到 80 年代（内点法）的大半个世纪打磨，LP 求解器已经极其成熟可靠；
+  \item 当约束数不少于变量数（$m \ge n$）时，计算时间大致与 $n^2 m$ 成正比；若矩阵稀疏或具有网络流结构，速度还会大幅跃升。总体而言，求解 LP 同样是一项\textbf{成熟技术}。
+\end{itemize}
+\end{lawbox}
+
+\subsection{建模第一招：怎么把“绝对值 + 最大值”变成线性规划？}
+
+线性规划和最小二乘有一个很大的区别：最小二乘一眼就能认出来，而很多本质上属于线性规划的问题，\textbf{刚出炉时穿着“非光滑”的伪装衣，根本看不出它是线性的（not as easy to recognize）}！
+
+怎么撕掉它的伪装衣？下面这个经典的\textbf{切比雪夫逼近问题}，将教给你全书最常用、最百搭的建模第一招——\textbf{引入辅助变量 $t$（上境图转化技巧）}！
+
+\begin{examplebox}[课堂例题手把手讲：切比雪夫逼近问题（Chebyshev Approximation）]
+\label{ex:chebyshev}
+\textbf{问题}：给定矩阵 $A \in \R^{k \times n}$（第 $i$ 行为 $a_i\T$）和观测向量 $b \in \R^k$，我们要最小化\textbf{最大绝对残差}：
+\begin{equation}
+\label{eq:chebyshev-orig}
+  \min_{x \in \Rn} \quad \max_{i=1, \dots, k} \abs{a_i\T x - b_i}.
+\end{equation}
+
+\textbf{先用大白话感受一下}：最小二乘在乎的是“所有误差的平方和”，而切比雪夫逼近在乎的是\textbf{“最委屈的那一条方程别太委屈”}——好比三个人对盒饭的心理价位分别是 10 元、14 元、20 元，你想定一个统一价 $x$，让“最不满意的那个人”的差价 $\max\{\abs{x-10}, \abs{x-14}, \abs{x-20}\}$ 越小越好（心算一下，$x=15$ 时最大委屈是 $5$ 元！）。
+
+\textbf{难点在哪？} 目标函数里又是取最大 $\max$、又是绝对值 $\abs{\cdot}$，带尖角不可导，表面上看根本不是线性规划！
+
+\textbf{神奇拆装步骤（四步撕掉伪装）}：咱们请来一位新的“身高标尺”辅助变量 $t \in \R$，让 $t$ 当所有误差的“天花板”：
+\begin{align*}
+  \min_{x} \max_{i} \abs{a_i\T x - b_i}
+  &\Longleftrightarrow
+  \begin{aligned}
+    \min_{x, t} \quad & t \\
+    \st \quad & t = \max_{i} \abs{a_i\T x - b_i}
+  \end{aligned}
+  && \text{（第 1 步：给目标起外号 $t$）} \\[4pt]
+  &\Longleftrightarrow
+  \begin{aligned}
+    \min_{x, t} \quad & t \\
+    \st \quad & t \ge \max_{i} \abs{a_i\T x - b_i}
+  \end{aligned}
+  && \text{（第 2 步：把“$=$”放宽为“$\ge$”）} \\[4pt]
+  &\Longleftrightarrow
+  \begin{aligned}
+    \min_{x, t} \quad & t \\
+    \st \quad & t \ge \abs{a_i\T x - b_i},\; i=1,\dots,k
+  \end{aligned}
+  && \text{（第 3 步：高于最大 $\Leftrightarrow$ 高于每个）} \\[4pt]
+  &\Longleftrightarrow
+  \begin{aligned}
+    \min_{x, t} \quad & t \\
+    \st \quad & -t \le a_i\T x - b_i \le t,\; i=1,\dots,k.
+  \end{aligned}
+  && \text{（第 4 步：拆掉绝对值）}
+\end{align*}
+
+把第 4 步的两边不等式整理成“变量在左、常数在右”：
+\[
+  a_i\T x - t \le b_i, \qquad -a_i\T x - t \le -b_i, \qquad i = 1, \dots, k.
+\]
+大功告成！现在优化变量变成 $(x, t) \in \R^{n+1}$，目标函数 $t$ 纯线性，全部 $2k$ 条约束也统统是线性不等式！我们成功把一个满是尖角的非光滑问题，等价变成了一个含 $n+1$ 个变量、$2k$ 条约束的标准线性规划！
+\end{examplebox}
+
+上面第 2 步里，“把等号 $t = \max$ 放松成不等号 $t \ge \max$”这一步非常精妙，咱们停下来用 10 秒钟把它彻底看透，免得以后做题踩坑！
+
+\begin{pitfallbox}[新手最容易踩的坑：为什么把“$=$”放宽成“$\ge$”不会引入假解？]
+你可能会嘀咕：“放宽成 $t \ge \max_i \abs{a_i\T x - b_i}$ 后，允许 $t$ 悬在半空中比真正最大值还高，难道不会改变最优解吗？”
+
+\textbf{答案：绝对不会！} 因为我们的目标是\textbf{极小化（向下压低）$t$}！想象你把天花板 $t$ 拼命往下压，不管 $x$ 固定在哪里，天花板往下压到最后，一定会被最高的那个柱子 $\max_i \abs{a_i\T x - b_i}$ 死死顶住，刚好取到等号！
+
+\textbf{反面陷阱（千万别乱套！）}：如果原题是\textbf{最大化} $\max_i \abs{a_i\T x - b_i}$，你绝对\textbf{不能}把它变成 $\max_{x,t} t\;\st\; t \ge \abs{a_i\T x - b_i}$——因为那样你可以把天花板 $t$ 无限往天上推，最优值直接飞到 $+\infty$，和原题完全不等价！记住口诀：\textbf{“极小化天花板（$\min \max$）才能用 $t \ge$ 压住；极大化地板（$\max \min$）才能用 $t \le$ 托住！”}
+\end{pitfallbox}
+
+% =====================================================================
+\section{凸优化：为什么“凸性”才是真正的分水岭？}
+\label{sec:01-cvx}
+% =====================================================================
+
+\subsection{浓雾里的群山 vs 规规矩矩的大碗}
+
+在很长一段时间里，数学界和工程界都流传着一种老观念：“线性的东西简单，非线性的东西就一定难。”直到现代优化理论崛起，凸分析奠基人之一 R.~T.~Rockafellar 在 1993 年发表于 \textit{SIAM Review} 的名篇里，掷地有声地写下了一句振聋发聩的话：
+
+\begin{quote}
+\itshape
+``The great watershed in optimization isn't between linearity and nonlinearity, but convexity and nonconvexity.''\\
+（优化领域的真正分水岭不在于线性与非线性，而在于凸性与非凸性。）
+\end{quote}
+
+为什么一位泰斗会给出如此高的评价？咱们不用任何公式，先打个比方，保证你一辈子忘不掉！
+
+\begin{analogybox}[大白话理解：在浓雾里找最低点——群山 vs 大碗]
+假设你被空投到一片伸手不见五指的大雾里，只能感受到脚下这一小块地面往哪边下坡，任务是找到整片区域的\textbf{全球最低点}。
+\begin{itemize}
+  \item \textbf{非凸优化 = 连绵起伏的群山}：你闭着眼睛一路往下走，终于走到一个四周都是上坡的小山谷，心满意足地以为自己到谷底了。其实呢？翻过旁边那座高高的山脊，后面还有一座深得多的东非大裂谷！你在浓雾里根本不知道自己掉进的只是个“小坑”（局部极小点），还是真正的“谷底”（全局极小点）。
+  \item \textbf{凸优化 = 一只规规矩矩的大碗}：整片地形就是一个开口朝上的大碗，没有任何讨厌的凸起山脊。不管你被空投在碗壁的哪个角落，只要一步步顺着下坡走，\textbf{一旦走到了四周都不再下坡的地方，你就百分之百站在了全世界最低的碗底！}
+\end{itemize}
+\end{analogybox}
+
+这句大白话翻译成数学定理，就是整个凸优化大厦最核心的基石（严格证明咱们第~6~章再补齐，现在先记牢它的强大威力！）：
+
+\begin{lawbox}[核心定理（直观预告）：凸优化的“局部极小即全局极小”]
+\label{thm:ch1-local-global}
+考虑标准形式的\term{凸优化问题}{convex optimization problem}：
+\begin{equation}
+\label{eq:convex-opt-ch1}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & f_0(x) \\
+  \st \quad & f_i(x) \le b_i, \qquad i = 1, \dots, m,
+\end{aligned}
+\end{equation}
+其中目标函数和所有约束函数 $f_0, f_1, \dots, f_m : \Rn \to \R$ 都是凸函数（满足式~\eqref{eq:convex-ineq-ch1}）。则：
+\begin{center}
+  \textbf{\color{ink}凸优化问题的任意一个局部极小点，必定同时也是它的全局极小点！}
+\end{center}
+
+\textbf{【求解现状与复杂度】}
+\begin{itemize}
+  \item 和线性规划一样，一般凸优化\textbf{没有解析闭式解}；
+  \item 但它拥有非常可靠高效的多项式时间算法——比如\textbf{内点法（interior-point methods）}；
+  \item 通用内点法的计算时间大致正比于 $\max\{n^3,\, n^2 m,\, F\}$，其中 $F$ 是计算所有函数 $f_0, \dots, f_m$ 的一阶导数（梯度）和二阶导数（Hessian 矩阵）所需的开销；
+  \item 总体来说，求解凸优化问题已经\textbf{几乎成为一项成熟技术（almost a technology）}（特别是二阶锥规划 SOCP、几何规划 GP 等常见子类，配上 CVX 这样的现成建模工具，几乎一键就能出精确全局解）。
+\end{itemize}
+\end{lawbox}
+
+看看图~\ref{fig:convex-vs-nonconvex} 里左右两幅地形图的对比，非凸和凸的区别简直一目了然！
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % 左图：非凸优化地形
+  \begin{axis}[
+    name=leftplot,
+    width=6.3cm, height=4.7cm,
+    axis lines=left,
+    xmin=-2.2, xmax=2.55,
+    ymin=0.5, ymax=4.7,
+    xtick=\empty, ytick=\empty,
+    xlabel={$x$}, ylabel={$f_0(x)$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west, font=\small},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south, font=\small},
+    title={\sffamily\bfseries 非凸优化（Nonconvex）},
+    title style={color=Crimson, font=\small},
+    clip=false
+  ]
+    \addplot[curve accent, domain=-2.02:2.35, samples=120]
+      {1.2*(0.25*x^4 - 0.1*x^3 - 0.9*x^2) + 2.7};
+
+    % 局部极小点 (-1.2, 1.974)
+    \node[circle, fill=Amber, inner sep=2.2pt] (locmin) at (axis cs:-1.2, 1.974) {};
+    \draw[dashed, color=Amber!80] (axis cs:-1.2, 0.5) -- (locmin);
+    \node[below, font=\scriptsize\sffamily, color=Amber!90!black] at (axis cs:-1.2, 1.38) {局部极小};
+    \draw[->, color=Amber!90!black, thin] (axis cs:-1.2, 1.44) -- (axis cs:-1.2, 1.88);
+
+    % 局部极大点 (0, 2.7)
+    \node[circle, fill=Slate, inner sep=1.8pt] (locmax) at (axis cs:0, 2.7) {};
+    \node[above, font=\scriptsize\sffamily, color=Slate] at (axis cs:0.05, 3.35) {局部极大};
+    \draw[->, color=Slate, thin] (axis cs:0.03, 3.30) -- (axis cs:0, 2.80);
+
+    % 全局极小点 (1.5, 1.384)
+    \node[point accent] (globmin) at (axis cs:1.5, 1.384) {};
+    \draw[dashed, color=Crimson!75] (axis cs:1.5, 0.5) -- (globmin);
+    \node[below, font=\scriptsize\sffamily\bfseries, color=Crimson] at (axis cs:1.5, 0.92) {全局极小};
+    \draw[->, color=Crimson, thin] (axis cs:1.5, 0.98) -- (axis cs:1.5, 1.29);
+  \end{axis}
+
+  % 右图：凸优化地形
+  \begin{axis}[
+    at={($(leftplot.east)+(1.4cm,0)$)},
+    anchor=west,
+    width=6.3cm, height=4.7cm,
+    axis lines=left,
+    xmin=-2.2, xmax=2.55,
+    ymin=0.5, ymax=4.7,
+    xtick=\empty, ytick=\empty,
+    xlabel={$x$}, ylabel={$f_0(x)$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west, font=\small},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south, font=\small},
+    title={\sffamily\bfseries 凸优化（Convex）},
+    title style={color=Navy, font=\small},
+    clip=false
+  ]
+    \addplot[curve primary, domain=-2.0:2.35, samples=100]
+      {0.65*(x - 0.2)^2 + 1.15};
+
+    % 唯一全局极小点 (0.2, 1.15)
+    \node[point style] (cmin) at (axis cs:0.2, 1.15) {};
+    \draw[dashed, color=Navy!70] (axis cs:0.2, 0.5) -- (cmin);
+    \node[above, align=center, font=\scriptsize\sffamily\bfseries, color=Navy]
+      at (axis cs:0.2, 2.55) {局部极小即全局极小\\$x\opt$};
+    \draw[->, color=Navy, thick] (axis cs:0.2, 2.48) -- (axis cs:0.2, 1.27);
+
+    % 示意下降方向箭头
+    \draw[->, color=Teal, thick, bend right=12] (axis cs:-1.55, 3.35) to (axis cs:-0.75, 1.98);
+    \draw[->, color=Teal, thick, bend left=12] (axis cs:1.95, 3.35) to (axis cs:1.15, 1.98);
+  \end{axis}
+\end{tikzpicture}
+\caption{非凸优化与凸优化的目标地形对比：非凸函数可能存在多个局部极小点与局部极大障碍，局部搜索易陷入次优；凸函数的任意局部极小点都是全局极小点。}
+\label{fig:convex-vs-nonconvex}
+\end{figure}
+
+\subsection{压轴好戏：多灯照明问题——把吓人的难题“变魔术”成凸优化！}
+
+既然凸优化这么好解，那学习这门课真正的挑战在哪里呢？答案很意外：\textbf{不在于怎么按按钮求解，而在于“认出它其实是凸的”以及“把它巧妙变成凸的”！}
+
+很多真实工程问题刚写出来时，满屏都是绝对值、对数、分式、最大值，看着根本不像凸优化（often difficult to recognize）。下面这个经典的\textbf{多灯照明问题}，能让你亲眼见证一次惊艳的“建模魔术”！
+
+先看物理场景（配合图~\ref{fig:illumination-geom}）：想象一条起伏不平的艺术画廊地面，被划分成了 $n$ 块小平面（patches），天花板上固定挂着 $m$ 盏亮度可调的射灯。咱们想调节每盏灯的功率 $p_1, \dots, p_m$（每盏灯功率不能是负数，也不能超过额定上限，即 $0 \le p_j \le p_{\max}$），让地上每一块小平面的亮度都尽可能均匀地接近设计师想要的理想照度 $I_{\mathrm{des}} > 0$。
+
+根据大学物理的光学平方反比定律和朗伯余弦定律，第 $k$ 块小平面接收到的总光照强度 $I_k$ 其实是所有灯功率的线性加权和：
+\begin{equation}
+\label{eq:lamp-intensity}
+  I_k = \sum_{j=1}^m a_{kj} p_j, \qquad
+  a_{kj} = r_{kj}^{-2} \max\{\cos \theta_{kj},\, 0\}, \qquad k = 1, \dots, n,
+\end{equation}
+其中 $r_{kj}$ 是第 $j$ 盏灯到第 $k$ 块小平面中点的距离，$\theta_{kj}$ 是光线方向和小平面法线的夹角（如果 $\cos\theta_{kj} < 0$，说明灯照在背面，贡献为 $0$）。注意 $a_{kj}$ 只和灯与地面的固定位置有关，都是提前算好的已知常数！
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.05, font=\small\sffamily]
+  % 地面折线表示 n 块小平面（patches）
+  \draw[very thick, color=Navy]
+    (0.0, 0.55) -- (1.4, 0.20) -- (3.0, 0.50) -- (4.8, -0.05) -- (6.9, 0.30) -- (8.5, 0.02);
+
+  % 突出第 k 块小平面 (1.4, 0.20) -- (3.0, 0.50)
+  \draw[line width=2.2pt, color=Teal] (1.4, 0.20) -- (3.0, 0.50);
+
+  % 第 k 块小平面中点 M = (2.2, 0.35), 法向量方向 (-0.3, 1.6)
+  \coordinate (M) at (2.2, 0.35);
+  % 第 j 盏灯位置 L_j = (3.1, 2.35)
+  \coordinate (Lj) at (3.1, 2.35);
+
+  % 绘制法线虚线
+  \coordinate (Nend) at ($(M) + (-0.35, 1.85)$);
+  \draw[dashed, thick, color=Slate] (M) -- (Nend);
+  \node[left, font=\scriptsize, color=Slate] at ($(M)+(-0.32,1.65)$) {法线};
+
+  % 绘制灯到小平面的光线 r_{kj}
+  \draw[thick, color=Amber!90!black] (M) -- (Lj);
+  \node[right, color=Amber!90!black] at ($(M)!0.52!(Lj)$) {$r_{kj}$};
+
+  % 标注夹角 \theta_{kj}
+  \draw[thick, color=Crimson] ($(M)+(65.8:0.75)$) arc[start angle=65.8, end angle=100.7, radius=0.75];
+  \node[color=Crimson] at ($(M)+(83:1.05)$) {$\theta_{kj}$};
+
+  % 标注灯的位置（m 盏灯）
+  \foreach \x/\y in {0.85/2.85, 4.45/2.55, 6.45/2.90, 7.65/2.15} {
+    \fill[Navy] (\x,\y) circle (2.2pt);
+    \draw[Navy!40] (\x,\y) circle (4.5pt);
+  }
+  \fill[Crimson] (Lj) circle (2.6pt);
+  \draw[Crimson!50, thick] (Lj) circle (5.2pt);
+  \node[above left, color=Crimson] at ($(Lj)+(-0.08,0.08)$) {第 $j$ 盏灯，功率 $p_j$};
+
+  % 标注小平面照度
+  \node[below, color=Teal!90!black] at (2.25, 0.12) {第 $k$ 块小平面，光照强度 $I_k$};
+\end{tikzpicture}
+\caption{多灯照明问题几何示意图：$m$ 盏灯照亮 $n$ 块小平面，第 $j$ 盏灯对第 $k$ 块小平面的照度贡献由距离 $r_{kj}$ 与入射角 $\theta_{kj}$ 决定。}
+\label{fig:illumination-geom}
+\end{figure}
+
+因为人眼对亮度的感知是对数型的（亮 $2$ 倍和暗一半，人眼觉得偏差一样大），所以我们用对数差 $\abs{\log I_k - \log I_{\mathrm{des}}}$ 来衡量第 $k$ 块地面的亮度偏差，于是写出了原始优化问题：
+\begin{equation}
+\label{eq:lamp-orig}
+\begin{aligned}
+  \min_{p \in \R^m} \quad & \max_{k=1, \dots, n} \abs{\log I_k - \log I_{\mathrm{des}}}
+  = \max_{k=1, \dots, n} \abs{\log\!\left(\sum_{j=1}^m a_{kj} p_j\right) - \log I_{\mathrm{des}}} \\
+  \st \quad & 0 \le p_j \le p_{\max}, \qquad j = 1, \dots, m.
+\end{aligned}
+\end{equation}
+
+看到式~\eqref{eq:lamp-orig}，先别被外面的 $\max$、中间的 $\abs{\cdot}$ 和里面的 $\log$ 吓住！咱们来看看从“新手菜鸟”到“凸优化大师”，大家一步步都会想出哪五种办法：
+
+\begin{examplebox}[课堂例题手把手讲：多灯照明问题的五重境界]
+\label{ex:illumination}
+\begin{enumerate}[label=\textbf{第 \arabic* 重：}]
+  \item \textbf{均匀功率法（最偷懒）}：不管三七二十一，把所有灯拧到同一个功率 $p_j = p$，变成一维搜索 $p \in [0, p_{\max}]$。虽然简单，但完全浪费了各盏灯位置不同的优势，有的地方亮瞎眼、有的地方还是黑乎乎。
+
+  \item \textbf{最小二乘法 + 强行截断（有点粗糙）}：嫌对数和上下界约束太烦，干脆都扔掉，解一个无约束最小二乘：
+  \[
+    \min_{p} \sum_{k=1}^n (I_k - I_{\mathrm{des}})^2 = \sum_{k=1}^n \left(\sum_{j=1}^m a_{kj} p_j - I_{\mathrm{des}}\right)^2.
+  \]
+  算出闭式解后，发现有的功率算成了负数或超过了 $p_{\max}$，只好硬生生截断（小于 $0$ 改 $0$，大于 $p_{\max}$ 改 $p_{\max}$）。这种“一刀切”不仅破坏了最优性，而且平方误差控不住最暗的那块死角。
+
+  \item \textbf{加权最小二乘法（手动调参侠）}：为了不让功率越界，在目标里加一个把 $p_j$ 往区间中点 $p_{\max}/2$ 拉的橡皮筋惩罚项：
+  \[
+    \min_{p} \sum_{k=1}^n (I_k - I_{\mathrm{des}})^2 + \sum_{j=1}^m w_j \left(p_j - \frac{p_{\max}}{2}\right)^2.
+  \]
+  然后苦哈哈地一遍遍手调权重 $w_j \ge 0$，直到解刚好落回 $[0, p_{\max}]$ 里。既费劲，又只是近似凑合。
+
+  \item \textbf{线性规划法（用上切比雪夫技巧）}：保留功率约束和“控制最差小平面”的思路，但把讨厌的对数去掉：
+  \[
+    \min_{p} \; \max_{k=1, \dots, n} \abs{I_k - I_{\mathrm{des}}}
+    \qquad \st \qquad 0 \le p_j \le p_{\max}, \quad j = 1, \dots, m.
+  \]
+  刚才例~\ref{ex:chebyshev} 已经教过我们，这直接是个标准线性规划！但它优化的是绝对差而不是人眼关心的相对（对数）误差——比如期望亮度是 $1$，实际亮度 $0.1$ 已经暗了 10 倍，绝对差才 $0.9$，惩罚远远不够。
+
+  \item \textbf{精确凸优化转化（大师级魔术！）}：其实，原始问题~\eqref{eq:lamp-orig} 根本\textbf{不需要做任何近似}，三行代数变形就能严丝合缝地变成一个标准凸优化问题！咱们在下面的推导框里一步不跳地演给你看！
+\end{enumerate}
+\end{examplebox}
+
+在演魔术前，先装一个小补丁：
+
+\begin{bridgebox}[随用随查小补丁：对目标函数套一个严格递增函数，最优解不变！]
+假如你要找全班身高 $h(x)$ 最矮的同学，那么“找 $h(x)$ 最小的同学”和“找 $\ee^{h(x)}$ 最小的同学”挑出来的是\textbf{同一个人}！因为指数函数 $\exp(u) = \ee^u$ 是严格单调递增的：$u_1 \le u_2 \iff \exp(u_1) \le \exp(u_2)$。同样地，只要 $I_k > 0$，有对数运算律 $\log a - \log b = \log(a/b)$ 以及 $-\log(a/b) = \log(b/a)$。
+\end{bridgebox}
+
+\begin{stepbox}[一步步带你变魔术：把多灯照明问题严丝合缝变成凸优化（绝不跳步）]
+假设所有小平面照度 $I_k > 0$，紧盯原目标函数~\eqref{eq:lamp-orig}，咱们一步一步拆：
+\begin{enumerate}[label=\textbf{第 \arabic* 步：}]
+  \item \textbf{把对数之差合并成比值的对数}：
+  \[
+    \max_{k=1, \dots, n} \abs{\log I_k - \log I_{\mathrm{des}}}
+    = \max_{k=1, \dots, n} \abs{\log \frac{I_k}{I_{\mathrm{des}}}}.
+  \]
+  \item \textbf{拆掉绝对值}（利用任何实数都满足 $\abs{y} = \max(y, -y)$）：
+  \[
+    \max_{k=1, \dots, n} \abs{\log \frac{I_k}{I_{\mathrm{des}}}}
+    = \max_{k=1, \dots, n} \max\left(\log \frac{I_k}{I_{\mathrm{des}}},\; -\log \frac{I_k}{I_{\mathrm{des}}}\right).
+  \]
+  \item \textbf{把负号塞进对数里面，变成倒数}（利用 $-\log(u) = \log(1/u)$）：
+  \[
+    = \max_{k=1, \dots, n} \max\left(\log \frac{I_k}{I_{\mathrm{des}}},\; \log \frac{I_{\mathrm{des}}}{I_k}\right).
+  \]
+  \item \textbf{因为 $\log(\cdot)$ 在 $(0, +\infty)$ 上严格递增，可以把 $\log$ 提到最外面，再套一个 $\exp(\cdot)$ 把 $\log$ 彻底消掉！} 于是最小化原目标\textbf{完全等价}于最小化：
+  \begin{equation}
+  \label{eq:lamp-convex}
+  \begin{aligned}
+    \min_{p \in \R^m} \quad & \max_{k=1, \dots, n} \max\left(\frac{I_k}{I_{\mathrm{des}}},\; \frac{I_{\mathrm{des}}}{I_k}\right)
+    = \max_{k=1, \dots, n} h\!\left(\frac{I_k}{I_{\mathrm{des}}}\right) \\
+    \st \quad & 0 \le p_j \le p_{\max}, \qquad j = 1, \dots, m,
+  \end{aligned}
+  \end{equation}
+  其中我们给那个清爽的新函数起了个名字：$h(u) = \max\bigl(u,\, 1/u\bigr)$（$u > 0$）。
+\end{enumerate}
+
+\textbf{最后验明正身——为什么问题~\eqref{eq:lamp-convex} 一定是凸优化？}（第~4~章会严格证明这里用到的保凸法则，现在看图就能直觉秒懂！）
+\begin{itemize}
+  \item 先看单变量函数 $h(u) = \max(u, 1/u)$（画在图~\ref{fig:h-function} 里）：在 $u > 0$ 上，$y = u$ 是直线（凸函数），$y = 1/u$ 二阶导数是 $2/u^3 > 0$（开口朝上的凸函数），把两条凸曲线“谁高取谁”拼在一起，得到的 $h(u)$ 依然是一只规规矩矩的“V 字大碗”（凸函数）！
+  \item 再把每块地面的相对照度 $u_k(p) = I_k / I_{\mathrm{des}} = \frac{1}{I_{\mathrm{des}}}\sum_{j=1}^m a_{kj} p_j$ 代进去：它是功率 $p$ 的线性函数，凸函数套线性函数还是凸函数；
+  \item 对 $n$ 块小平面再取一次最大值 $\max_{k=1,\dots,n}$：一堆大碗取上包络，依然是大碗（凸函数）；
+  \item 约束 $0 \le p_j \le p_{\max}$ 全是线性不等式，天然是凸约束！
+\end{itemize}
+就这样，一个看起来非光滑、带对数的棘手工程题，毫发无损地变成了标准凸优化，交给内点法直接算出\textbf{精确全局最优解}！
+\end{stepbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[
+    width=7.4cm, height=4.8cm,
+    axis lines=left,
+    xmin=0, xmax=4.2,
+    ymin=0, ymax=5.2,
+    xtick={0,1,2,3,4},
+    ytick={0,1,2,3,4,5},
+    xlabel={$u$},
+    ylabel={$h(u) = \max(u,\, 1/u)$},
+    xlabel style={font=\small},
+    ylabel style={font=\small},
+    grid=both,
+    grid style={dashed, color=RuleGray!70},
+    clip=true
+  ]
+    % 辅助虚线：y=u (u<1) 和 y=1/u (u>1)
+    \addplot[dashed, color=Slate!55, domain=0:1, samples=30] {x};
+    \addplot[dashed, color=Slate!55, domain=1:4.2, samples=60] {1/x};
+
+    % 主曲线 h(u) = max(u, 1/u)
+    \addplot[curve primary, domain=0.20:1, samples=80] {1/x};
+    \addplot[curve primary, domain=1:4.1, samples=60] {x};
+
+    % 最低点 (1, 1)
+    \node[point accent] at (axis cs:1, 1) {};
+    \node[below right, font=\scriptsize\sffamily, color=Crimson] at (axis cs:1.05, 1.02) {最小值点 $(1, 1)$};
+
+    % 分支标注
+    \node[right, font=\scriptsize\sffamily, color=Navy] at (axis cs:0.32, 3.6) {$y = 1/u$（严格凸）};
+    \node[above left, font=\scriptsize\sffamily, color=Navy] at (axis cs:3.65, 3.7) {$y = u$（线性）};
+  \end{axis}
+\end{tikzpicture}
+\caption{函数 $h(u) = \max(u, 1/u)$（$u > 0$）的图像：它是凸函数 $1/u$ 与线性函数 $u$ 的逐点极大，故为凸函数，且在 $u = 1$ 处取得唯一最小值 $h(1) = 1$。}
+\label{fig:h-function}
+\end{figure}
+
+% =====================================================================
+\section{一般非线性优化：没有捷径时的两难妥协，以及凸优化的救援}
+\label{sec:01-nlp}
+% =====================================================================
+
+如果一个优化问题的目标或约束是非线性的，而且咱们\textbf{不知道它是不是凸的}，它就属于一般\term{非线性优化}{nonlinear optimization}。很遗憾，对于一般非线性优化，世界上不存在既快又能保证找到全局最优解的万能算法——一般非线性规划甚至可能是 \textbf{NP-hard} 的。
+
+\begin{analogybox}[大白话理解：面对没有地图的大迷宫，只能在“快”和“一定最好”之间妥协]
+假设你掉进了一片连绵起伏的大山（非凸地形），必须做出二选一的\textbf{妥协（compromise）}：
+\begin{itemize}
+  \item \textbf{局部优化路线（牺牲全局最优，换取速度）}：管他呢，挑个出发点一路往下跑，跑到第一个山谷底就收工！跑得飞快，也能处理百万级变量，但你心里没底——谁知道翻过山头有没有更深的谷底？
+  \item \textbf{全局优化路线（牺牲速度，死磕全局最优）}：把整片山脉划分成无数小格子地毯式排查，绝对不会漏掉全球最低点，代价是格子数量随着维度呈\textbf{指数级爆炸}，算到天荒地老！
+\end{itemize}
+\end{analogybox}
+
+\subsection{局部优化方法 vs 凸优化：难度的“乾坤大挪移”}
+
+\term{局部优化方法}{local optimization methods}放弃寻找全局最优解 $x\opt$，只满足于在出发点附近找一个局部极小点：
+\begin{itemize}
+  \item \textbf{优点}：速度快，可以处理超大规模问题（通常要求函数可微）；
+  \item \textbf{短板}：极度依赖你给的\textbf{初始猜测点（initial guess）}；算完后无法告诉你离真正的全局最优差了多远；对步长、罚因子等算法超参数非常敏感；
+  \item \textbf{江湖评价}：局部优化方法\textbf{“更像是艺术而非技术（more art than technology）”}。
+\end{itemize}
+
+把局部非线性优化和凸优化放在一起对比（见表~\ref{tab:nlp-vs-cvx}），你会发现一个特别有趣的现象：两者的“艺术含量”正好反过来！做局部非线性优化时，写模型直接照抄题目就行，但调参调初值求解全凭经验（艺术）；而做凸优化时，花心思洞察本质、把问题转化成凸模型是一门艺术，一旦转化成功，后面求解全交给标准算法一键搞定（技术）！
+
+\begin{table}[htbp]
+\centering
+\caption{非线性规划局部优化方法与凸优化在「建模」与「求解」两阶段的对比}
+\label{tab:nlp-vs-cvx}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{>{\sffamily\bfseries}lcc}
+\toprule
+优化范式 & 问题建模（Problem Formulation） & 问题求解（Solving the Problem） \\
+\midrule
+非线性规划的局部优化方法 & 直接明了（Straightforward） & \textcolor{Crimson}{\bfseries 艺术（Art）} \\
+凸优化 & \textcolor{Crimson}{\bfseries 艺术（Art）} & 标准技术（Standard） \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{全局优化方法：什么时候非它不可？}
+
+\term{全局优化方法}{global optimization methods}反过来牺牲了计算效率（最坏复杂度随规模指数级增长），只为确保抓到真正的全局最优解。它在两类场景里不可替代：
+\begin{itemize}
+  \item 变量不多、不差计算时间的问题；
+  \item 哪怕多算几天，找到真正全局最优解也值回票价的高价值问题。
+\end{itemize}
+
+最典型的例子是\textbf{安全关键系统（safety-critical system，比如飞机飞控、核电站保护）的最坏情况分析（worst-case analysis）}：优化变量 $x$ 是系统里各种不确定的制造误差或外界扰动，约束是扰动的可能范围，目标函数 $f_0(x)$ 是系统的安全裕度。我们要找\textbf{最坏情况下}的安全裕度 $\min_x f_0(x)$：
+\begin{itemize}
+  \item 如果用\textbf{全局优化}算出最坏情况仍然满足安全标准，咱们就能拍着胸脯从数学上\textbf{严格认证（certify）}这套系统绝对安全；
+  \item 如果偷懒用\textbf{局部优化}呢？万一局部优化抓到了一组让系统崩溃的扰动参数，那确实能立刻\textbf{证伪}（证明系统不安全）；但如果局部优化算出来的结果看起来挺安全，你\textbf{绝对不敢给系统签安全合格证}——因为山头后面可能藏着一组更恶劣的扰动，只是你的局部搜索没翻过去而已！
+\end{itemize}
+
+\subsection{就算真遇到非凸难题，凸优化依然是头号救兵！}
+
+千万别以为“既然现实里很多问题（比如深度学习）是非凸的，学凸优化就没用了”。恰恰相反，哪怕面对彻头彻尾的非凸难题，凸优化依然在幕后扮演着三大不可替代的桥梁角色：
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{帮局部优化找个好起点（Initialization for local optimization）}：先给非凸难题捏一个近似的凸版本并快速解出全局最优解，再拿它当局部求解器的初始点——起点选在真谷底旁边，局部搜索又快又准！
+  \item \textbf{当非凸难题的凸替身（Convex heuristics for nonconvex optimization）}：用好解的凸函数替代难解的非凸项。最著名的例子是信号处理和压缩感知里，用凸的 $\ell_1$ 范数替代非凸的“非零元素个数”（$\ell_0$ 伪范数），高效恢复稀疏信号！
+  \item \textbf{帮全局优化算严格下界（Lower bounds for global optimization）}：利用\textbf{凸松弛（relaxation）}和\textbf{拉格朗日松弛（Lagrangian relaxation）}，可以在多项式时间内算出原非凸难题最优值的严格下界。这不仅能让分支定界等全局算法大刀阔斧地剪枝提速，还能用来评估手里任何一个次优解到底离真最优还差多远！
+\end{enumerate}
+
+% =====================================================================
+\begin{summarybox}[本章一分钟复习清单]
+\begin{itemize}
+  \item \textbf{数学优化三要素}：$\min f_0(x)\;\st\; f_i(x) \le b_i\,(i=1,\dots,m)$，分别是优化变量（决策）、目标函数（代价）和约束条件（硬规矩）。投资组合、芯片尺寸设计、数据拟合都装得进这套框架。
+  \item \textbf{最小二乘（LS）}：$\min \norm{Ax-b}_2^2$，求导令其为零得正规方程 $A\T A x = A\T b$；$A$ 列满秩时有闭式解 $x\opt = (A\T A)^{-1}A\T b$；一眼好认，加权和正则化版本都能直接变回标准最小二乘，复杂度约 $O(n^2 k)$，成熟技术。
+  \item \textbf{线性规划（LP）}：$\min c\T x\;\st\; a_i\T x \le b_i$，无闭式解但算法极成熟（$m \ge n$ 时约 $O(n^2 m)$）；常隐藏在非光滑外衣下，靠\textbf{引入辅助变量 $t$} 剥掉伪装（如切比雪夫逼近 $\min \max_i \abs{a_i\T x - b_i}$）。
+  \item \textbf{凸优化}：目标与约束函数全是凸函数，是区分优化难易的真正分水岭！灵魂定理是\textbf{局部极小即全局极小}，内点法复杂度约 $\max\{n^3, n^2 m, F\}$；真正的功夫在于“把问题转化为凸形式”（如多灯照明通过去 $\log$ 化为 $\max_k h(I_k/I_{\mathrm{des}})$）。
+  \item \textbf{非凸优化与凸优化的桥梁}：一般非凸问题须在局部优化（快但无全局保证，求解是艺术）与全局优化（指数耗时，用于安全认证）间妥协；凸优化为非凸问题提供高质量初值、凸替身（如 $\ell_1$ 替代 $\ell_0$）和全局严格下界。
+\end{itemize}
+\end{summarybox}

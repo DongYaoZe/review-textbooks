@@ -1,0 +1,1319 @@
+% ============================================================================
+% 第 2 章：数学基础：范数、导数与矩阵工具箱
+% ============================================================================
+
+\chapterbanner{数学基础：范数、导数与矩阵工具箱}
+  {Mathematical Background}
+  {别被范数、对偶范数、Hessian、奇异值分解和舒尔补这些威风的大词吓到——其实它们全都能翻译成人话：“换把尺子量长度”“用单位预算刷出最高点积”“多维求导看斜率和曲率”“把矩阵拆成旋转与拉伸”，以及“初中就会的配方法消元”！}
+  {26秋 HW1 P1（范数与矩阵范数）、HW1 P2（Log-Sum-Exp 导数）}
+  {基础工具章（\fstar\fstar\estar：对偶范数、Hessian、正定与 Schur 补全书高频调用）}
+\label{ch:02}
+
+盖高楼前先把工具箱整理顺手，后面十章读起来就会一路飞奔！本章把全书反复调用的五大数学工具打包梳理清楚：内积与各类范数（含算子范数与对偶范数）、欧氏空间的点集拓扑与上下确界、函数的定义域与闭性、多元微积分（梯度、Hessian 与链式法则），以及线性代数利器（子空间正交补、特征值分解、SVD、伪逆与舒尔补）。
+
+你完全不用一口气死记硬背——读的时候先看\textbf{大白话理解}建立画面，再跟着\textbf{不跳步推导}顺一遍，遇到 26 秋两次必做作业和往年精选真题，直接按\textbf{审题翻译官}的套路练手，后面做题随时翻回来查就行！
+
+% =====================================================================
+\section{内积与范数：给向量和矩阵换把尺子量长度}
+\label{sec:02-norm}
+% =====================================================================
+
+\subsection{向量与矩阵空间上的内积}
+
+在欧氏空间 $\Rn$ 里，两个向量 $x, y \in \Rn$ 的\term{标准内积}{inner product}就是对应元素相乘再相加：
+\[
+  \ip{x}{y} = x\T y = \sum_{i=1}^n x_i y_i.
+\]
+自己和自己做内积再开根号，就得到最熟悉的\term{欧氏范数}{Euclidean norm}（又称 $\ell_2$ 范数）：
+\[
+  \norm{x}_2 = (x\T x)^{1/2} = \left(x_1^2 + \dots + x_n^2\right)^{1/2}.
+\]
+对任意 $x, y \in \Rn$，全书最常用的不等式——\textbf{Cauchy--Schwarz 不等式}恒成立：
+\[
+  \abs{x\T y} \le \norm{x}_2 \norm{y}_2,
+\]
+等号成立当且仅当 $x$ 与 $y$ 线性相关（共线）。正因为 $\abs{\frac{x\T y}{\norm{x}_2\norm{y}_2}} \le 1$，我们可以名正言顺地定义两个非零向量 $x, y \in \Rn$ 之间的\term{夹角}{angle}：
+\[
+  \angle(x, y) = \cos^{-1}\!\left(\frac{x\T y}{\norm{x}_2 \norm{y}_2}\right) \in [0, \pi].
+\]
+
+到了半定规划、低秩矩阵恢复这些问题里，咱们的优化变量不再是向量，而是一整个\textbf{矩阵} $X \in \Rmn$！怎么给两个矩阵算内积呢？其实土办法最管用——\textbf{把两个矩阵都按元素摊平拉直成两根长向量，再做普通欧氏点积！}
+\begin{itemize}
+  \item \textbf{一般矩阵空间 $\Rmn$ 上的标准内积}：对任意 $X, Y \in \Rmn$，
+  \[
+    \ip{X}{Y} = \tr(X\T Y) = \sum_{i=1}^m \sum_{j=1}^n X_{ij} Y_{ij},
+  \]
+  其中 $\tr(\cdot)$ 是方阵的\textbf{迹}（主对角线元素之和）。验证一下为什么 $\tr(X\T Y)$ 正好等于逐元素乘积和：$(X\T Y)_{jj} = \sum_{i=1}^m (X\T)_{ji} Y_{ij} = \sum_{i=1}^m X_{ij} Y_{ij}$，再对 $j=1,\dots,n$ 求和，不多不少正好全部配对乘完！由这个内积诱导的长度叫做\term{Frobenius 范数}{Frobenius norm}：
+  \[
+    \norm{X}_F = \bigl(\tr(X\T X)\bigr)^{1/2} = \left(\sum_{i=1}^m \sum_{j=1}^n X_{ij}^2\right)^{1/2}.
+  \]
+  \item \textbf{对称矩阵空间 $\Sn$ 上的标准内积}：因为对称矩阵满足 $X\T = X$，直接省掉转置符号：
+  \[
+    \ip{X}{Y} = \tr(XY) = \sum_{i=1}^n \sum_{j=1}^n X_{ij} Y_{ij}
+    = \sum_{i=1}^n X_{ii} Y_{ii} + 2 \sum_{1 \le i < j \le n} X_{ij} Y_{ij}.
+  \]
+\end{itemize}
+
+\subsection{什么是“一般范数”？换把尺子量长度！}
+
+平时我们量距离总用直尺（$\ell_2$ 范数），但生活里量“大小”的方法其实五花八门！
+
+\begin{analogybox}[大白话理解：不同的范数，就是不同的“量长度规则”！]
+拿最简单的二维向量 $x = (3, -4)\T$ 试试水——假设你站在原点 $(0, 0)$，目的地在东边 $3$ 公里、南边 $4$ 公里处的 $(3, -4)$：
+\begin{itemize}
+  \item \textbf{$\ell_1$ 范数（曼哈顿出租车距离）}：市中心全是横平竖直的网格街道，出租车没法穿墙，只能先向东开 $3$ 公里、再向南开 $4$ 公里，总路程 $\norm{x}_1 = \abs{3} + \abs{-4} = 7$ 公里！
+  \item \textbf{$\ell_2$ 范数（小鸟直线飞行距离）}：小鸟直接两点拉直线飞过去，勾股定理一算 $\norm{x}_2 = \sqrt{3^2 + (-4)^2} = 5$ 公里！
+  \item \textbf{$\ell_\infty$ 范数（瓶颈 / 最坏单项指标）}：假设两台机器同时开工，一台要干 $3$ 小时、另一台要干 $4$ 小时，整体完工时间只看\textbf{最慢的那台}：$\norm{x}_\infty = \max\{\abs{3}, \abs{-4}\} = 4$ 小时！
+  \item \textbf{$P$-二次范数（被拉伸歪斜的尺子）}：如果东西方向是柏油路（省力）、南北方向是泥巴路（费力），用对称正定矩阵 $P \succ 0$ 给不同方向赋予不同权重，量出来的“加权长度”就是 $\norm{x}_P = (x\T P x)^{1/2} = \norm{P^{1/2} x}_2$！
+\end{itemize}
+只要一把“尺子”合乎常理（长度非负、只有零点长度为 0、向量拉长 $t$ 倍长度也变 $\abs{t}$ 倍、绕路不比直走近），数学家就封它为一个\textbf{范数}！
+\end{analogybox}
+
+带着这四把尺子的画面，咱们看严谨的范数公理和单位球刻画：
+
+\begin{lawbox}[核心定义：范数四公理、距离与单位球几何刻画]
+\label{def:norm}
+定义域为全空间 $\dom f = \Rn$ 的实值函数 $f : \Rn \to \R$ 称为一个\term{范数}{norm}（记作 $\norm{\cdot}$），当且仅当它满足以下四条公理：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{非负性（nonnegativity）}：对所有 $x \in \Rn$，有 $f(x) \ge 0$；
+  \item \textbf{正定性（definiteness）}：$f(x) = 0 \iff x = 0$；
+  \item \textbf{齐次性（homogeneity）}：对所有 $x \in \Rn$ 与 $t \in \R$，有 $f(tx) = \abs{t} f(x)$；
+  \item \textbf{三角不等式（triangle inequality）}：对所有 $x, y \in \Rn$，有 $f(x + y) \le f(x) + f(y)$。
+\end{enumerate}
+有了范数，任意两点 $x, y \in \Rn$ 之间的\term{距离}{distance}就是它们差的范数：$\operatorname{dist}(x, y) = \norm{x - y}$。
+
+\medskip
+\textbf{【单位球与范数的一一对应（\label{prop:unit-ball}几何刻画）】}
+把所有“长度不超过 $1$”的点收集起来，就是该范数的\term{单位球}{unit ball} $\mathcal{B} = \{x \in \Rn \mid \norm{x} \le 1\}$。它必然同时满足三条几何特征：
+\begin{enumerate}[label=(\roman*)]
+  \item 关于原点对称（$x \in \mathcal{B} \iff -x \in \mathcal{B}$）；
+  \item 是凸集；
+  \item 是闭集、有界集，且有非空内部（能把原点严严实实包在里面）。
+\end{enumerate}
+反过来也成立：任何一个满足这三条的集合 $C \subseteq \Rn$，都唯一对应一个以它为单位球的范数（由 Minkowski 泛函给出）：
+\[
+  \norm{x} = \bigl(\sup\set{t \ge 0 \given tx \in C}\bigr)^{-1}
+  = \inf\set{s > 0 \given x \in s C}.
+\]
+\textbf{【大白话翻译 Minkowski 泛函】}：想知道向量 $x$ 用这把尺子量有多长？把单位球 $C$ 均匀吹气球放大 $s$ 倍，\textbf{吹到刚好把点 $x$ 吞进去的最小倍率 $s$}，就是 $\norm{x}$！
+\end{lawbox}
+
+\subsection{常见向量/矩阵范数与有限维范数等价性}
+
+把刚才大白话里的向量范数统一写全：
+\begin{itemize}
+  \item \textbf{$\ell_1$ 范数（绝对值和范数）}：$\norm{x}_1 = \abs{x_1} + \dots + \abs{x_n} = \sum_{i=1}^n \abs{x_i}$；
+  \item \textbf{$\ell_\infty$ 范数（切比雪夫范数）}：$\norm{x}_\infty = \max\{\abs{x_1}, \dots, \abs{x_n}\}$；
+  \item \textbf{$\ell_p$ 范数}（$p \ge 1$）：$\norm{x}_p = \bigl(\abs{x_1}^p + \dots + \abs{x_n}^p\bigr)^{1/p}$。当 $p=1, 2$ 时分别是 $\ell_1, \ell_2$；当 $p \to \infty$ 时极限就是 $\ell_\infty$；
+  \item \textbf{$P$-二次范数}（$P \in \Snpp$）：$\norm{x}_P = (x\T P x)^{1/2} = \norm{P^{1/2} x}_2$。当 $P=I$ 时退化为 $\ell_2$ 范数；一般地，其单位球 $\{x \mid x\T P x \le 1\}$ 是以原点为中心的椭球（见图~\ref{fig:unit-balls}）。
+\end{itemize}
+
+\begin{pitfallbox}[新手最容易踩的坑（判断题必看）：$0 < p < 1$ 时 $\ell_p$ 是范数吗？]
+\textbf{绝对不是！} 虽然机器学习里常听人随口说“$\ell_{1/2}$ 范数”，但在严格数学里，当 $0 < p < 1$ 时它\textbf{违背三角不等式}，不是范数！
+
+\textbf{一秒反例}：取 $p = 1/2$，$x = (1, 0)\T$，$y = (0, 1)\T$。算一下：
+\[
+  f(x) = (\sqrt{1} + \sqrt{0})^2 = 1, \qquad f(y) = 1, \qquad
+  f(x + y) = (\sqrt{1} + \sqrt{1})^2 = 4 > 1 + 1 = f(x) + f(y)!
+\]
+画成单位球也很明显：$\ell_{1/2}$ 的“单位球”向里瘪成了四角星，\textbf{根本不是凸集}！
+\end{pitfallbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.25, font=\small\sffamily]
+  % ===== 左子图：l1, l2, l_inf 单位球 =====
+  \begin{scope}[shift={(-2.6,0)}]
+    \draw[axis style] (-1.55,0) -- (1.65,0) node[right] {$x_1$};
+    \draw[axis style] (0,-1.55) -- (0,1.65) node[above] {$x_2$};
+
+    % l_inf 正方形
+    \filldraw[fill=AmberLight!75, draw=Amber, very thick]
+      (-1,-1) rectangle (1,1);
+    % l_2 圆
+    \filldraw[fill=NavyLight!80, draw=Navy, very thick]
+      (0,0) circle (1);
+    % l_1 菱形
+    \filldraw[fill=TealLight!90, draw=Teal, very thick]
+      (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+
+    \node[below right, font=\scriptsize] at (1,0) {$1$};
+    \node[above left, font=\scriptsize] at (0,1) {$1$};
+
+    \node[color=Amber!90!black, font=\scriptsize\bfseries] at (0.88, 1.18) {$\norm{x}_\infty \le 1$};
+    \node[color=Navy, font=\scriptsize\bfseries] at (-1.15, 0.85) {$\norm{x}_2 \le 1$};
+    \draw[->, color=Navy, thin] (-0.95, 0.72) -- (-0.72, 0.68);
+    \node[color=Teal!90!black, font=\scriptsize\bfseries] at (0, -0.35) {$\norm{x}_1 \le 1$};
+    \node[below, font=\small\bfseries, color=Slate] at (0, -1.68) {(a) $\ell_1, \ell_2, \ell_\infty$ 单位球};
+  \end{scope}
+
+  % ===== 右子图：P-二次范数单位球（椭球） =====
+  \begin{scope}[shift={(2.6,0)}]
+    \draw[axis style] (-1.65,0) -- (1.75,0) node[right] {$x_1$};
+    \draw[axis style] (0,-1.55) -- (0,1.65) node[above] {$x_2$};
+
+    \begin{scope}[rotate=28]
+      \filldraw[fill=NavyLight!85, draw=Navy, very thick]
+        (0,0) ellipse (1.40 and 0.72);
+      \draw[dashed, color=Crimson, thick] (-1.40,0) -- (1.40,0);
+      \draw[dashed, color=Teal, thick] (0,-0.72) -- (0,0.72);
+      \draw[->, color=Crimson, thick] (0,0) -- (1.40,0);
+      \draw[->, color=Teal, thick] (0,0) -- (0,0.72);
+      \node[below, font=\scriptsize, color=Crimson] at (0.82,-0.02) {$\lambda_{\min}^{-1/2}$};
+      \node[left, font=\scriptsize, color=Teal!90!black] at (-0.04,0.42) {$\lambda_{\max}^{-1/2}$};
+    \end{scope}
+
+    \node[color=Navy, font=\scriptsize\bfseries] at (1.15, 1.18) {$\norm{x}_P \le 1$};
+    \node[below, font=\small\bfseries, color=Slate] at (0, -1.68) {(b) $P$-二次范数单位球};
+  \end{scope}
+\end{tikzpicture}
+\caption{$\R^2$ 中常见范数的单位球：(a) 满足严格包含关系 $\mathcal{B}_1 \subset \mathcal{B}_2 \subset \mathcal{B}_\infty$；(b) 正定矩阵 $P$ 诱导的二次范数单位球是以 $P$ 的特征向量为主轴、半轴长为 $\lambda_i^{-1/2}$ 的椭圆。}
+\label{fig:unit-balls}
+\end{figure}
+
+把矩阵当成 $mn$ 维长向量，除了 Frobenius 范数 $\norm{X}_F$ 外，还可以直接定义两种逐元素矩阵范数：
+\begin{itemize}
+  \item \textbf{绝对值和范数}：$\norm{X}_{\mathrm{sav}} = \sum_{i=1}^m \sum_{j=1}^n \abs{X_{ij}}$；
+  \item \textbf{最大绝对值范数}：$\norm{X}_{\mathrm{mav}} = \max\{\abs{X_{ij}} \mid i=1,\dots,m,\; j=1,\dots,n\}$。
+\end{itemize}
+
+你可能会问：这么多把尺子，会不会换一把尺子，原本收敛的点列就不收敛了？答案是\textbf{在有限维空间 $\Rn$ 里绝不会}！因为所有范数都“差不多大”：
+
+\begin{lawbox}[核心定理：有限维空间上的范数等价性与 John 椭球近似]
+\label{thm:norm-equiv}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{范数等价性}：设 $\norm{\cdot}_a$ 与 $\norm{\cdot}_b$ 是 $\Rn$ 上任意两个范数，则必存在仅依赖于这两个范数的正常数 $\alpha, \beta > 0$，使得对所有 $x \in \Rn$，恒有
+  \[
+    \alpha \norm{x}_a \le \norm{x}_b \le \beta \norm{x}_a.
+  \]
+  \item \textbf{John 椭球近似定理}：对 $\Rn$ 上任意范数 $\norm{\cdot}$，总能找到一个 $P$-二次范数 $\norm{\cdot}_P$（$P \in \Snpp$），使得对所有 $x \in \Rn$，恒有
+  \[
+    \norm{x}_P \le \norm{x} \le \sqrt{n}\, \norm{x}_P.
+  \]
+\end{enumerate}
+\textbf{【大白话解读】}：在 $\Rn$ 里，任何一把尺子都可以用另一把尺子按固定倍数夹在中间（比如 $\norm{x}_\infty \le \norm{x}_2 \le \norm{x}_1 \le \sqrt{n}\norm{x}_2 \le n\norm{x}_\infty$），而且任何奇形怪状的对称凸单位球都能被一对相差不超过 $\sqrt{n}$ 倍的同心椭球紧紧夹住！
+\end{lawbox}
+
+\subsection{算子范数（诱导矩阵范数）：矩阵最多能把向量拉长几倍？}
+
+把矩阵按元素摊平算 Frobenius 范数固然简单，但在优化和线代里，矩阵真正的身份是\textbf{线性变换（一台把向量 $u$ 变成新向量 $Xu$ 的机器）}。怎么衡量一台机器的“最大放大威力”？
+
+\begin{analogybox}[大白话理解：算子范数 = 矩阵的“最大拉伸倍率”！]
+把所有长度为 $1$ 的标准小木棍 $u$（$\norm{u}_b \le 1$）轮流塞进矩阵 $X$ 这台机器，测量吐出来的木棍 $Xu$ 的新长度 $\norm{Xu}_a$。其中\textbf{被拉得最长的那一根的倍率}，就是矩阵 $X$ 的算子范数！
+
+拿最简单的 $2\times 2$ 对角矩阵 $X = \begin{bmatrix} 3 & 0 \\ 0 & -5 \end{bmatrix}$ 试试水：它把横坐标拉长 $3$ 倍，把纵坐标拉长 $5$ 倍（再翻个面）。把一根长度为 $1$ 的木棍顺着纵轴放进去，出来长度变成 $5$；顺着其他方向放进去，长度全都在 $3$ 和 $5$ 之间。所以它的最大拉伸倍率就是 $5$！
+\end{analogybox}
+
+\begin{lawbox}[核心定义：算子范数（诱导矩阵范数）与三大常用公式]
+\label{def:operator-norm}
+设 $\norm{\cdot}_a$ 与 $\norm{\cdot}_b$ 分别是 $\Rm$ 与 $\Rn$ 上的向量范数，矩阵 $X \in \Rmn$ 的\term{算子范数}{operator norm}（或诱导矩阵范数）定义为
+\[
+  \norm{X}_{a, b} = \sup\set{\norm{Xu}_a \given \norm{u}_b \le 1}
+  = \sup_{u \neq 0} \frac{\norm{Xu}_a}{\norm{u}_b}.
+\]
+\textbf{【三大必背闭式公式（输入输出使用同一种 $\ell_p$ 范数）】}
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{谱范数（矩阵 $\ell_2$ 范数）}：等于矩阵 $X$ 的\textbf{最大奇异值}，
+  \[
+    \norm{X}_2 = \sigma_{\max}(X) = \bigl(\lambda_{\max}(X\T X)\bigr)^{1/2}.
+  \]
+  \item \textbf{诱导 $\ell_\infty$ 范数（最大行绝对值和）}（稍后作业~\ref{hw:hw1-p1} 亲手证明！）：
+  \[
+    \norm{X}_\infty = \sup\set{\norm{Xu}_\infty \given \norm{u}_\infty \le 1}
+    = \max_{i=1, \dots, m} \sum_{j=1}^n \abs{X_{ij}}.
+  \]
+  \item \textbf{诱导 $\ell_1$ 范数（最大列绝对值和）}：
+  \[
+    \norm{X}_1 = \sup\set{\norm{Xu}_1 \given \norm{u}_1 \le 1}
+    = \max_{j=1, \dots, n} \sum_{i=1}^m \abs{X_{ij}}.
+  \]
+\end{enumerate}
+\textbf{【口诀防混淆】}：$\norm{X}_1$ 的下标 $1$ 像一根\textbf{竖着的列} $\to$ 记成\textbf{最大列和}；$\norm{X}_\infty$ 的下标 $\infty$ 像\textbf{横躺着的行} $\to$ 记成\textbf{最大行和}！
+\end{lawbox}
+
+\subsection{对偶范数：用“单位长度预算”能刷出的最高点积总分！}
+
+第一次看到 $\norm{z}_* = \sup\{z\T x \mid \norm{x} \le 1\}$ 时，几乎所有同学都会卡壳：“这带个星号的玩意儿到底是干嘛的？”别急，咱们用 15 秒大白话让它彻底透亮！
+
+\begin{analogybox}[大白话理解：对偶范数 = “在预算上限为 1 时能刷出的最高加权总分”！]
+把固定的向量 $z = (3, -4)\T$ 想象成两个项目的“得分倍率表”：你在第 $1$ 项投入 $x_1$ 份努力，得分 $3x_1$；在第 $2$ 项投入 $x_2$ 份努力，得分 $-4x_2$，总分就是点积 $z\T x = 3x_1 - 4x_2$。现在规定你的精力向量 $x = (x_1, x_2)\T$ 必须满足“总消耗不超过 $1$”，即 $\norm{x} \le 1$。问你\textbf{最高能刷出多少分}？
+\begin{itemize}
+  \item \textbf{如果用 $\ell_\infty$ 尺子限制精力}（$\max\{\abs{x_1}, \abs{x_2}\} \le 1$，也就是每项都能拉满到 $\pm 1$）：那太爽了！两项全拉满，顺着 $z$ 的正负号取 $x_1 = +1,\, x_2 = -1$，最高总分是 $3\times 1 + (-4)\times(-1) = \abs{3} + \abs{-4} = 7 = \norm{z}_1$！看，\textbf{$\ell_\infty$ 的对偶范数就是 $\ell_1$！}
+  \item \textbf{如果用 $\ell_1$ 尺子限制精力}（$\abs{x_1} + \abs{x_2} \le 1$，两项总和只有 $1$ 份精力）：精明的你绝不会平均分配，而是\textbf{把 100\% 的精力全砸在倍率最高的第 $2$ 项上}！取 $x_1 = 0,\, x_2 = -1$，最高总分是 $4 = \max\{\abs{3}, \abs{-4}\} = \norm{z}_\infty$！看，\textbf{$\ell_1$ 的对偶范数就是 $\ell_\infty$！}
+  \item \textbf{如果用 $\ell_2$ 尺子限制精力}（$x_1^2 + x_2^2 \le 1$）：由柯西--施瓦茨不等式，把 $x$ 朝 $z$ 的正方向拉到长度 $1$，最高总分正好是 $\norm{z}_2 = 5$！看，\textbf{$\ell_2$ 的对偶范数还是它自己！}
+\end{itemize}
+是不是瞬间通透了？！对偶范数 $\norm{z}_*$ 一点都不玄乎，它就是\textbf{在原范数单位球里，向量 $z$ 能拿到的最高点积得分}！
+\end{analogybox}
+
+\begin{lawbox}[核心定义与定理：对偶范数、广义不等式与五大经典对偶对]
+\label{def:dual-norm}
+设 $\norm{\cdot}$ 是 $\Rn$ 上的一个范数，其\term{对偶范数}{dual norm}记作 $\norm{\cdot}_*$，定义为
+\begin{equation}
+\label{eq:dual-norm-def}
+  \norm{z}_* = \sup\set{z\T x \given \norm{x} \le 1}, \qquad z \in \Rn.
+\end{equation}
+类似地，在配备内积 $\ip{Z}{X} = \tr(Z\T X)$ 的矩阵空间 $\Rmn$ 上，对偶范数定义为 $\norm{Z}_* = \sup\{\tr(Z\T X) \mid \norm{X} \le 1\}$。
+
+\textbf{【威力巨大的广义 Cauchy--Schwarz（H\"older 型）不等式】}
+对任意 $x, z \in \Rn$，恒有
+\begin{equation}
+\label{eq:dual-norm-ineq}
+  z\T x \le \norm{x}\norm{z}_* \qquad (\text{且将 } x \text{ 换为 } -x \text{ 得 } \abs{z\T x} \le \norm{x}\norm{z}_*).
+\end{equation}
+\textit{三行证明}：$x=0$ 时两边均为 $0$；当 $x \neq 0$ 时，归一化向量 $u = x/\norm{x}$ 满足 $\norm{u} = 1$，由上确界定义立得 $z\T \frac{x}{\norm{x}} \le \norm{z}_*$，两边同乘 $\norm{x} > 0$ 即证！
+
+\textbf{【全书必背的五大对偶性质（\label{prop:common-dual-norms}共轭函数与对偶问题高频调用！）】}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{二次对偶还原}：对偶的对偶变回原范数，即 $\norm{\cdot}_{**} = \norm{\cdot}$；
+  \item \textbf{$\ell_2$ 自对偶}：$\sup\{z\T x \mid \norm{x}_2 \le 1\} = \norm{z}_2$；
+  \item \textbf{$\ell_\infty$ 与 $\ell_1$ 互为对偶}：$\norm{\cdot}_{\infty, *} = \norm{\cdot}_1$，$\norm{\cdot}_{1, *} = \norm{\cdot}_\infty$；
+  \item \textbf{$\ell_p$ 与 $\ell_q$ 互为对偶}（$p, q \ge 1$）：满足共轭指数关系 $\dfrac{1}{p} + \dfrac{1}{q} = 1$（约定 $p=1 \leftrightarrow q=\infty$）；
+  \item \textbf{矩阵谱范数的对偶 = 核范数（nuclear norm / 迹范数）}：
+  \[
+    \norm{Z}_{2*} = \sup\set{\tr(Z\T X) \given \norm{X}_2 \le 1}
+    = \sigma_1(Z) + \dots + \sigma_r(Z) = \tr\!\left((Z\T Z)^{1/2}\right),
+  \]
+  其中 $r = \rank(Z)$。核范数是矩阵秩 $\rank(Z)$ 的最佳凸替身，在推荐系统与低秩矩阵补全里是明星角色！
+\end{enumerate}
+\end{lawbox}
+
+把对偶范数画成几何图形（图~\ref{fig:dual-norm}）也非常漂亮：固定法向量 $z$，把垂直于 $z$ 的直线 $z\T x = \alpha$ 从原点沿着 $z$ 方向往外平推，推到\textbf{刚好擦着单位球 $\mathcal{B}$ 边缘（相切于 $x\opt$）}时，截距 $\alpha$ 恰好就是 $\norm{z}_*$，而原点到这条切线的欧氏距离等于 $\norm{z}_* / \norm{z}_2$！
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.35, font=\small\sffamily]
+  \draw[axis style] (-2.1,0) -- (2.5,0) node[right] {$x_1$};
+  \draw[axis style] (0,-1.45) -- (0,2.15) node[above] {$x_2$};
+
+  \filldraw[fill=NavyLight!85, draw=Navy, very thick] (0,0) ellipse (1.6 and 1.0);
+  \node[color=Navy, font=\small\bfseries] at (-0.82, -0.42) {$\mathcal{B} = \{x \mid \norm{x} \le 1\}$};
+
+  \coordinate (O) at (0,0);
+  \coordinate (Xopt) at (1.28, 0.60);
+  \coordinate (P) at (0.820, 0.984);
+
+  \draw[dashed, color=Slate!65, thick] (-1.35, 1.125) -- (1.35, -1.125);
+  \node[below right, font=\scriptsize, color=Slate] at (1.15, -1.0) {$z\T x = 0$};
+
+  \draw[very thick, color=Crimson] (-0.34, 1.95) -- (2.42, -0.35);
+  \node[right, font=\scriptsize\bfseries, color=Crimson] at (1.62, 0.35)
+    {支撑超平面 $z\T x = \norm{z}_*$};
+
+  \draw[->, very thick, color=Amber!90!black] (O) -- (P)
+    node[midway, left, font=\scriptsize\bfseries, color=Amber!90!black] {$\dfrac{\norm{z}_*}{\norm{z}_2}$};
+  \draw[->, very thick, color=Teal] (P) -- ($(P)+(0.45,0.54)$)
+    node[right, font=\small\bfseries, color=Teal] {$z$};
+
+  \coordinate (U1) at ($(P)+(-0.11,-0.132)$);
+  \coordinate (U2) at ($(P)+(0.132,-0.11)$);
+  \draw[color=Slate, thin] (U1) -- ($(U1)+(0.132,-0.11)$) -- (U2);
+
+  \node[point accent] at (Xopt) {};
+  \node[below left, font=\scriptsize\bfseries, color=Crimson] at (1.24, 0.56) {$x\opt$};
+\end{tikzpicture}
+\caption{对偶范数的几何解释：在单位球 $\mathcal{B}$ 上最大化线性函数 $z\T x$ 等价于沿法向量 $z$ 推动超平面直至与 $\mathcal{B}$ 相切于 $x\opt$，此时截距即为 $\norm{z}_*$，原点到切平面的欧氏距离为 $\norm{z}_* / \norm{z}_2$。}
+\label{fig:dual-norm}
+\end{figure}
+
+学完范数与对偶范数，立刻拿 2026 年第一次作业的第一道题热热身！
+
+\begin{hwbox}[2026 HW1 Problem 1 — 范数与矩阵范数]
+\label{hw:hw1-p1}
+设 $P \in \Sn$ 满足 $P \succ 0$，定义二次范数 $\norm{x}_P = (x\T P x)^{1/2}$。
+\begin{enumerate}[label=(\alph*)]
+  \item 求 $\norm{\cdot}_P$ 的对偶范数并证明你的结论。换言之，求出 $\sup_{\norm{x}_P \le 1} z\T x$ 的闭式表达式。
+  \item 对 $A \in \Rmn$，由 $\ell_\infty$ 范数诱导的矩阵范数定义为 $\norm{A}_\infty = \sup_{x \neq 0} \dfrac{\norm{Ax}_\infty}{\norm{x}_\infty}$。证明：
+  \[
+    \norm{A}_\infty = \max_{1 \le i \le m} \sum_{j=1}^n \abs{A_{ij}}.
+  \]
+  \item 设 $\norm{\cdot}$ 为任意诱导矩阵范数。证明只要矩阵乘积 $AB$ 有定义，就有次乘性不等式 $\norm{AB} \le \norm{A}\norm{B}$。
+\end{enumerate}
+
+\cuehead
+三道小题都是超级经典的“套路题”，拿到手 5 秒就能认出招式：
+\begin{itemize}
+  \item \textbf{第 (a) 问}：看到 $P$-范数 $\norm{x}_P = \norm{P^{1/2} x}_2$，立刻\textbf{换元 $y = P^{1/2} x$}！椭球瞬间变回标准圆球 $\norm{y}_2 \le 1$，剩下就是柯西--施瓦茨不等式秒杀（记得再构造一个 $x\opt$ 说明等号能取到）！
+  \item \textbf{第 (b) 问}：证明一个 $\sup$ 等于某个数 $r$，永远用\textbf{两步钳夹法}：(1) 先用三角不等式把 $\norm{Ax}_\infty$ 往大放缩，证 $\norm{A}_\infty \le r$；(2) 再挑出“绝对值和最大的那一行 $i\opt$”，专门按这一行的正负号造一个元素全是 $\pm 1$ 的测试向量 $x\opt$，证 $\norm{A}_\infty \ge r$！
+  \item \textbf{第 (c) 问}：记住诱导范数的万能放缩神器 $\norm{My} \le \norm{M}\norm{y}$，对着 $A(Bx)$ 连用两次就收工！
+\end{itemize}
+
+\solhead
+\begin{enumerate}[label=(\alph*)]
+  \item 因为 $P \in \Snpp$ 是对称正定矩阵，由第~\ref{sec:la}~节的对称特征值分解可知，存在唯一的对称正定平方根 $P^{1/2} \in \Snpp$ 及其逆 $P^{-1/2} \in \Snpp$，满足 $(P^{1/2})\T = P^{1/2}$、$(P^{-1/2})\T = P^{-1/2}$ 以及 $P^{-1/2} P^{-1/2} = P^{-1}$。
+
+  \textbf{第一步（证上界）}：对任意满足 $\norm{x}_P \le 1$ 的 $x \in \Rn$，在 $z\T x$ 中间巧妙插进一个单位阵 $I = P^{-1/2} P^{1/2}$，再套用 Cauchy--Schwarz 不等式：
+  \begin{align*}
+    z\T x
+    &= z\T P^{-1/2} P^{1/2} x
+     = (P^{-1/2} z)\T (P^{1/2} x) \\
+    &\le \norm{P^{-1/2} z}_2 \norm{P^{1/2} x}_2
+     = \bigl(z\T P^{-1/2} P^{-1/2} z\bigr)^{1/2} \norm{x}_P \\
+    &= (z\T P^{-1} z)^{1/2} \norm{x}_P
+     \le (z\T P^{-1} z)^{1/2}.
+  \end{align*}
+  这就说明对所有 $\norm{x}_P \le 1$ 都有 $z\T x \le (z\T P^{-1} z)^{1/2}$。
+
+  \textbf{第二步（证上界能精确取到）}：分两种情况验证：
+  \begin{itemize}
+    \item 若 $z = 0$，取 $x = 0$，直接代入得 $\norm{0}_P = 0 \le 1$ 且 $z\T x = 0 = (z\T P^{-1} z)^{1/2}$；
+    \item 若 $z \neq 0$，因为 $P^{-1} \succ 0$，所以 $z\T P^{-1} z > 0$。想让第一步里的柯西--施瓦茨取等号，就要让 $P^{1/2} x$ 和 $P^{-1/2} z$ 同向且长度为 $1$，于是令 $P^{1/2} x\opt = \dfrac{P^{-1/2} z}{\norm{P^{-1/2} z}_2}$，两边左乘 $P^{-1/2}$ 即得
+    \[
+      x\opt = \frac{P^{-1} z}{(z\T P^{-1} z)^{1/2}}.
+    \]
+    代回验证，一步不跳：
+    \[
+      \norm{x\opt}_P
+      = \left(\frac{(P^{-1}z)\T P (P^{-1}z)}{z\T P^{-1} z}\right)^{1/2}
+      = \left(\frac{z\T P^{-1} P P^{-1} z}{z\T P^{-1} z}\right)^{1/2}
+      = \left(\frac{z\T P^{-1} z}{z\T P^{-1} z}\right)^{1/2} = 1,
+    \]
+    \[
+      z\T x\opt = \frac{z\T P^{-1} z}{(z\T P^{-1} z)^{1/2}} = (z\T P^{-1} z)^{1/2}.
+    \]
+  \end{itemize}
+  合并两步，得 $\norm{\cdot}_P$ 的对偶范数正是 $P^{-1}$-二次范数：
+  \[
+    \norm{z}_{P,*} = \sup_{\norm{x}_P \le 1} z\T x = (z\T P^{-1} z)^{1/2} = \norm{z}_{P^{-1}}.
+  \]
+
+  \item 记最大行绝对值和为 $r = \max_{1 \le i \le m} \sum_{j=1}^n \abs{A_{ij}}$。
+
+  \textbf{第一步（证 $\norm{A}_\infty \le r$）}：任取非零向量 $x \in \Rn \setminus \{0\}$。对任意行指标 $i \in \{1, \dots, m\}$，利用绝对值的三角不等式以及每个分量满足 $\abs{x_j} \le \norm{x}_\infty$，逐行放大：
+  \[
+    \abs{(Ax)_i}
+    = \abs{\sum_{j=1}^n A_{ij} x_j}
+    \le \sum_{j=1}^n \abs{A_{ij}} \abs{x_j}
+    \le \left(\sum_{j=1}^n \abs{A_{ij}}\right) \norm{x}_\infty
+    \le r \norm{x}_\infty.
+  \]
+  既然对每一行 $i = 1, \dots, m$ 都成立，取最大行当然也成立：$\norm{Ax}_\infty = \max_i \abs{(Ax)_i} \le r \norm{x}_\infty$。两边除以 $\norm{x}_\infty > 0$，再对所有 $x \neq 0$ 取上确界，即得 $\norm{A}_\infty \le r$。
+
+  \textbf{第二步（证 $\norm{A}_\infty \ge r$）}：挑出使行绝对值和达到最大的那一行 $i\opt \in \{1, \dots, m\}$，即 $\sum_{j=1}^n \abs{A_{i\opt j}} = r$。构造专门配合第 $i\opt$ 行符号的测试向量 $x\opt \in \Rn$：
+  \[
+    x_j\opt = \begin{cases}
+      1, & \text{若 } A_{i\opt j} \ge 0, \\
+      -1, & \text{若 } A_{i\opt j} < 0,
+    \end{cases}
+    \qquad j = 1, \dots, n.
+  \]
+  检查两件事：(1) 每个分量绝对值都是 $1$，所以 $\norm{x\opt}_\infty = 1$（且 $x\opt \neq 0$）；(2) 每一项都有 $A_{i\opt j} x_j\opt = \abs{A_{i\opt j}}$，所以第 $i\opt$ 行输出正好是
+  \[
+    \norm{Ax\opt}_\infty
+    \ge \abs{(Ax\opt)_{i\opt}}
+    = \abs{\sum_{j=1}^n A_{i\opt j} x_j\opt}
+    = \sum_{j=1}^n \abs{A_{i\opt j}} = r.
+  \]
+  于是 $\norm{A}_\infty \ge \dfrac{\norm{Ax\opt}_\infty}{\norm{x\opt}_\infty} = \dfrac{\norm{Ax\opt}_\infty}{1} \ge r$。两步合体，立证 $\norm{A}_\infty = \max_{1 \le i \le m} \sum_{j=1}^n \abs{A_{ij}}$。
+
+  \item 设诱导矩阵范数为 $\norm{M} = \sup_{y \neq 0} \dfrac{\norm{My}}{\norm{y}}$（向量范数维数相容）。先确认一条随手可用的不等式：对任意矩阵 $M$ 与任意维数相容的向量 $y$，恒有
+  \[
+    \norm{My} \le \norm{M}\norm{y}
+  \]
+  （$y \neq 0$ 时直接由上确界定义两边同乘 $\norm{y}$ 得到；$y = 0$ 时两边都是 $0$，也成立）。
+
+  现在任取非零向量 $x$ 使 $Bx$ 有定义。先把 $Bx$ 看成一个整体，对矩阵 $A$ 用一次上述不等式，再对矩阵 $B$ 用一次：
+  \[
+    \norm{ABx} = \norm{A(Bx)} \le \norm{A}\norm{Bx} \le \norm{A}\norm{B}\norm{x}.
+  \]
+  两边同除以 $\norm{x} > 0$，得 $\dfrac{\norm{ABx}}{\norm{x}} \le \norm{A}\norm{B}$。因为左边对所有 $x \neq 0$ 都成立，取上确界立刻得到
+  \[
+    \norm{AB} = \sup_{x \neq 0} \frac{\norm{ABx}}{\norm{x}} \le \norm{A}\norm{B}.
+  \]
+\end{enumerate}
+\end{hwbox}
+
+% =====================================================================
+\section{数学分析基础：把“开集、闭集与上下确界”说成人话}
+\label{sec:02-analysis}
+% =====================================================================
+
+描述可行域（比如 $f_i(x) \le b_i$）有没有围墙、最优值能不能摸到，需要几个点集拓扑的小词。别怕，咱们一秒把它们画成校园操场！
+
+\subsection{内部、开集、闭集与边界}
+
+\begin{analogybox}[大白话理解：站在操场里面、围墙边上，还是操场外面？]
+把集合 $C \subseteq \Rn$ 想象成一片操场（参见图~\ref{fig:topology}）：
+\begin{itemize}
+  \item \textbf{内点（$x \in \intr C$）}：你站在操场草坪中间，哪怕以你为圆心画个小小的“安全缓冲圈”（半径 $\epsilon > 0$ 的小球），整个圈还完全落在操场里——四周都是自己人！
+  \item \textbf{边界点（$w \in \bd C$）}：你正踩在围墙线上！无论画多小的一个圈，圈里总是一半在操场内、一半在操场外！
+  \item \textbf{开集 vs 闭集}：如果操场\textbf{不把围墙算作自己的地盘}（每个点都是内点，比如开区间 $(0, 1)$），就是\textbf{开集}；如果操场\textbf{把整圈围墙都囊括进来}（包含全部边界点，比如闭区间 $[0, 1]$），就是\textbf{闭集}！
+\end{itemize}
+\end{analogybox}
+
+\begin{lawbox}[核心定义：内部、开集、闭集、闭包与边界]
+\label{def:interior-open}
+设 $C \subseteq \Rn$，记其补集为 $\Rn \setminus C = \{x \in \Rn \mid x \notin C\}$。
+\begin{itemize}
+  \item \term{内点}{interior point}：若存在 $\epsilon > 0$ 使小球 $\{y \in \Rn \mid \norm{y - x}_2 \le \epsilon\} \subseteq C$，称 $x \in C$ 为 $C$ 的内点；所有内点的集合称为\term{内部}{interior}，记作 $\intr C$。
+  \item \term{开集}{open set}：若 $\intr C = C$（每一点都是内点，等价于不含任何边界点），称 $C$ 为开集。
+  \item \label{def:closed-closure-bd}\term{闭集}{closed set}：若补集 $\Rn \setminus C$ 是开集（等价于 $C$ 包含全部边界点 $\bd C \subseteq C$），称 $C$ 为闭集。
+  \item \term{闭包}{closure}：定义为 $\cl C = \Rn \setminus \intr(\Rn \setminus C)$，直观上就是把 $C$ 缺的围墙补全，得到包含 $C$ 的最小闭集（也是 $C$ 中所有收敛点列极限点的集合）。
+  \item \term{边界}{boundary}：定义为 $\bd C = \cl C \setminus \intr C$（围墙本身）。
+\end{itemize}
+\textbf{【为什么内点定义里用 $\ell_2$ 范数，换别的范数行不行？】}
+完全行！由有限维范数等价性（定理~\ref{thm:norm-equiv}），任何 $\ell_2$ 圆球里面都塞得进一个小 $\norm{\cdot}$-球，反过来也一样。所以在 $\Rn$ 里，开集、闭集、内部、闭包、边界以及连续性，\textbf{统统不依赖于你挑哪一把尺子（范数）}！
+\end{lawbox}
+
+\begin{pitfallbox}[新手最容易踩的坑（判断题必看）：集合不是开集就一定是闭集吗？]
+\textbf{大错特错！} 千万别把“开”和“闭”当成门一样“不是开着就是关着”！
+\begin{itemize}
+  \item \textbf{既不开也不闭}的集合比比皆是：比如半开半闭区间 $[0, 1)$（包含左墙 $0$ 但不含右墙 $1$）！
+  \item \textbf{既开又闭}的集合在 $\Rn$ 里也有两个：空集 $\emptyset$ 和全空间 $\Rn$！
+\end{itemize}
+\end{pitfallbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.05, font=\small\sffamily]
+  \path[fill=NavyLight!80]
+    plot[smooth cycle, tension=0.75] coordinates {(-2.3,-0.6) (-1.8,1.1) (0.2,1.45) (2.1,0.9) (2.3,-0.7) (0.6,-1.35) (-1.2,-1.25)};
+
+  \draw[very thick, color=Navy]
+    plot[smooth cycle, tension=0.75] coordinates {(-2.3,-0.6) (-1.8,1.1) (0.2,1.45) (2.1,0.9) (2.3,-0.7) (0.6,-1.35) (-1.2,-1.25)};
+
+  \coordinate (X) at (-0.45, 0.12);
+  \filldraw[fill=TealLight!90, draw=Teal, thick, dashed] (X) circle (0.68);
+  \node[point style, fill=Teal] at (X) {};
+  \node[below left, font=\scriptsize\bfseries, color=Teal!90!black] at (X) {$x \in \intr C$};
+  \draw[<->, color=Teal!90!black, thin] (X) -- ($(X)+(30:0.68)$)
+    node[midway, above left, font=\scriptsize] {$\epsilon$};
+
+  \coordinate (W) at (2.10, 0.90);
+  \draw[draw=Crimson, thick, dashed] (W) circle (0.52);
+  \node[point accent] at (W) {};
+  \node[above right, font=\scriptsize\bfseries, color=Crimson] at ($(W)+(0.42,0.18)$) {$w \in \bd C$};
+  \draw[->, color=Crimson, thin] ($(W)+(0.44,0.20)$) -- ($(W)+(0.08,0.04)$);
+
+  \coordinate (V) at (-3.35, 0.72);
+  \draw[draw=Slate, thick, dashed] (V) circle (0.45);
+  \node[circle, fill=Slate, inner sep=1.8pt] at (V) {};
+  \node[below, font=\scriptsize, color=Slate] at ($(V)+(0,-0.52)$) {$v \in \intr(\R^2 \setminus C)$};
+
+  \node[color=Navy, font=\normalsize\bfseries] at (0.85, -0.55) {$\intr C$};
+  \node[below right, color=Navy, font=\small\bfseries] at (2.25, -0.68) {$\bd C = \cl C \setminus \intr C$};
+\end{tikzpicture}
+\caption{欧氏空间中集合 $C$ 的内部 $\intr C$、边界 $\bd C$ 与外部：内点 $x$ 存在完全落于 $C$ 内的 $\epsilon$-球；边界点 $w$ 的任意邻域球均同时与 $C$ 及其补集相交。}
+\label{fig:topology}
+\end{figure}
+
+\subsection{上确界（\texorpdfstring{$\sup$}{sup}）与下确界（\texorpdfstring{$\inf$}{inf}）}
+
+为什么优化书里老爱写 $\inf$ 和 $\sup$，而不直接写 $\min$ 和 $\max$？拿开区间 $C = (0, 1)$ 一看就懂：它里头有 $0.9, 0.99, 0.999, \dots$ 越来越贴近 $1$，但 $1$ 自己不在里面，所以它\textbf{没有最大值 $\max C$}！但我们总得给这个“看得见摸不着的天花板”起个名字——那就是\textbf{上确界} $\sup C = 1$！
+\begin{itemize}
+  \item \term{上确界}{supremum} $\sup C$：集合 $C \subseteq \R$ 的\textbf{最小上界}。当 $C = [0, 1]$ 时 $\sup C = 1 \in C$（此时就是 $\max C$）；当 $C = (0, 1)$ 时 $\sup C = 1 \notin C$（最大值不存在，但上确界依然存在）。
+  \item \term{下确界}{infimum} $\inf C$：集合 $C \subseteq \R$ 的\textbf{最大下界}，满足对称公式 $\inf C = -\sup(-C)$。
+  \item \textbf{扩展实数轴 $[-\infty, +\infty]$ 标准约定}：无上界时 $\sup C = +\infty$，无下界时 $\inf C = -\infty$；对空集规定 $\sup \emptyset = -\infty$，$\inf \emptyset = +\infty$（后面第~6~章判断优化问题“不可行时最优值为 $+\infty$”全靠这条约定！）。
+\end{itemize}
+
+% =====================================================================
+\section{函数的基本性质：定义域、连续性与闭函数}
+\label{sec:02-func}
+% =====================================================================
+
+\subsection{记号约定与有效定义域}
+
+在凸优化里，看到记号 $f : A \to B$ 时注意一个小习惯：它\textbf{并不要求 $f$ 在整个 $A$ 上都有定义}，而是说 $f$ 的真实\term{定义域}{domain} $\dom f$ 是 $A$ 的一个子集。比如写 $f : \Sn \to \R,\, f(X) = \log\det X$，意思是它的“舞台环境”是 $n$ 阶对称矩阵空间 $\Sn$，但真实有效定义域是 $\dom f = \Snpp$（对称正定矩阵集）。这个写法非常省心，既交代了变量类型，又不用每次写一长串限定语。
+
+\subsection{连续函数与闭函数}
+
+\begin{lawbox}[核心定义：连续函数与闭函数]
+\label{def:continuity}
+\begin{enumerate}[label=(\arabic*)]
+  \item \term{连续函数}{continuous function}：函数 $f : \Rn \to \Rm$ 在 $x \in \dom f$ 处连续，是指对任意 $\epsilon > 0$，存在 $\delta > 0$，只要 $y \in \dom f$ 满足 $\norm{y - x}_2 \le \delta$，就有 $\norm{f(y) - f(x)}_2 \le \epsilon$。若在 $\dom f$ 每一点都连续，则称 $f$ 是连续函数。
+  \item \label{def:closed-func}\term{闭函数}{closed function}：实值函数 $f : \Rn \to \R$ 称为闭函数，如果对任意 $\alpha \in \R$，它的\term{下水平集}{sublevel set}
+  \[
+    \set{x \in \dom f \given f(x) \le \alpha}
+  \]
+  都是 $\Rn$ 中的闭集。等价地，$f$ 的\term{上境图}{epigraph}（函数图像以及它上方涂满阴影的区域）
+  \[
+    \epi f = \set{(x, t) \in \R^{n+1} \given x \in \dom f,\; f(x) \le t}
+  \]
+  是 $\R^{n+1}$ 中的闭集。
+\end{enumerate}
+\textbf{【大白话解读】}：为什么要发明“闭函数”？因为优化最怕遇到“眼看要走到最低点了，结果脚底下突然踩空（定义域边界开着口子，或者突然往上跳了一截）”！闭函数保证函数图像上方那片区域带上了完整的“实心底边”，绝不会让你踩空！
+\end{lawbox}
+
+\begin{pitfallbox}[新手最容易踩的坑（判断题必看）：连续函数一定是闭函数吗？]
+\textbf{不一定！} 要分两种情况看清 $\dom f$ 的边界：
+\begin{itemize}
+  \item 如果 $f$ 连续，\textbf{且 $\dom f$ 是闭集} $\implies$ $f$ \textbf{一定}是闭函数！
+  \item 如果 $\dom f$ 是\textbf{开集}：
+  \begin{itemize}
+    \item \textbf{反例（连续但非闭）}：$f(x) = x$ 定义在开区间 $\dom f = (0, 1)$ 上，是一条直线因而处处连续，但取 $\alpha = 0.5$ 时下水平集 $\{x \in (0, 1) \mid x \le 0.5\} = (0, 0.5]$ 左端点漏掉了，\textbf{不是闭集}，故不是闭函数！
+    \item \textbf{正例（开定义域却是闭函数！）}：$f(x) = -\log x$（$\dom f = (0, +\infty)$）以及 $f(X) = -\log\det X$（$\dom f = \Snpp$），虽然定义域是开的，但一旦往边界靠近，函数值直接飙升到 $+\infty$！所以不管 $\alpha$ 取多大，满足 $f \le \alpha$ 的区域都被远远挡在边界里面，必然是闭集——它们都是\textbf{闭函数}！
+  \end{itemize}
+\end{itemize}
+\end{pitfallbox}
+
+% =====================================================================
+\section{导数与微积分：多维世界的斜率、曲率与矩阵求导}
+\label{sec:02-calc}
+% =====================================================================
+
+\subsection{Jacobian 矩阵、梯度与一阶近似}
+
+在一元高数里，切线公式 $f(z) \approx f(x) + f'(x)(z-x)$ 是咱们最好的朋友。到了多维空间，把 $f'(x)$ 换成矩阵或向量，逻辑一模一样！
+
+\begin{lawbox}[核心定义：可微性、Jacobian 矩阵、梯度与一阶近似]
+\label{def:derivative}
+设 $f : \Rn \to \Rm$ 且 $x \in \intr \dom f$。若存在矩阵 $Df(x) \in \Rmn$ 满足
+\[
+  \lim_{\substack{z \in \dom f,\; z \neq x \\ z \to x}}
+  \frac{\norm{f(z) - f(x) - Df(x)(z - x)}_2}{\norm{z - x}_2} = 0,
+\]
+则称 $f$ 在 $x$ 处\term{可微}{differentiable}，$Df(x)$ 称为 $f$ 在 $x$ 处的\term{导数}{derivative}或 \textbf{Jacobian 矩阵}，它的第 $(i,j)$ 个元素是第 $i$ 个输出对第 $j$ 个输入的偏导数：
+\[
+  Df(x)_{ij} = \frac{\partial f_i(x)}{\partial x_j}, \qquad i = 1, \dots, m,\quad j = 1, \dots, n.
+\]
+若 $\dom f$ 为开集且 $f$ 在 $\dom f$ 每一点均可微，则称 $f$ 是可微函数。仿射函数 $\hat{f}_1(z) = f(x) + Df(x)(z-x)$ 称为 $f$ 在 $x$ 处的\term{一阶近似}{first-order approximation}。
+
+\medskip
+\textbf{【实值函数（$m=1$）的梯度】}
+当 $f : \Rn \to \R$ 输出一个实数时，$Df(x)$ 是 $1 \times n$ 行向量。为了和列向量 $x$ 保持队形一致，定义它的转置为\term{梯度}{gradient}（$n$ 维列向量）：
+\[
+  \nabla f(x) = Df(x)\T \in \Rn, \qquad \nabla f(x)_i = \frac{\partial f(x)}{\partial x_i},
+\]
+此时一阶近似写为
+\begin{equation}
+\label{eq:first-order-approx}
+  f(z) \approx f(x) + \nabla f(x)\T (z - x).
+\end{equation}
+
+\textbf{【矩阵求导的超级捷径：由一阶展开直接“读出”梯度！】}
+在配备内积 $\ip{\cdot}{\cdot}$ 的矩阵空间（如 $\Rmn$ 或 $\Sn$）里，实值函数 $f$ 的梯度 $\nabla f(X)$ 是与 $X$ 同尺寸的矩阵，满足：
+\[
+  f(X + \Delta X) = f(X) + \ip{\nabla f(X)}{\Delta X} + o(\norm{\Delta X}_F).
+\]
+也就是说：\textbf{不用傻乎乎地对矩阵每个元素 $X_{ij}$ 逐个求偏导！只要把 $f(X + \Delta X)$ 展开到关于扰动 $\Delta X$ 的一次项，凑成 $\tr(G\T \Delta X)$（在 $\Sn$ 上凑成 $\tr(G \Delta X)$），那个站在 $\Delta X$ 旁边的矩阵 $G$ 就是梯度 $\nabla f(X)$！}
+\end{lawbox}
+
+下面咱们立刻用这招“一阶展开读梯度大法”，一步不跳地拿下全书最重要的两个函数：二次函数和 $\log\det X$！动手之前，先备好一块超级好用的线代小补丁：
+
+\begin{bridgebox}[随用随查小补丁：算 $\log\det(X+\Delta X)$ 必用的三条线代性质]
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{行列式乘法公式}：对任意同阶方阵，有 $\det(ABC) = \det(A)\det(B)\det(C)$。
+  \item \textbf{迹的循环不变性}：只要乘积有定义，可以把最后面的矩阵轮换到最前面而不改变迹：$\tr(ABC) = \tr(CAB) = \tr(BCA)$（注意只能\textbf{循环}轮换，不能随便乱调顺序！）。
+  \item \textbf{对称矩阵的行列式和迹与特征值关系}：若实对称矩阵 $M \in \Sn$ 的特征值是 $\mu_1, \dots, \mu_n$，则 $I + M$ 的特征值是 $1 + \mu_1, \dots, 1 + \mu_n$，$M^2$ 的特征值是 $\mu_1^2, \dots, \mu_n^2$，因此：
+  \[
+    \det(I + M) = \prod_{i=1}^n (1 + \mu_i), \qquad
+    \tr(M) = \sum_{i=1}^n \mu_i, \qquad
+    \tr(M^2) = \sum_{i=1}^n \mu_i^2.
+  \]
+\end{enumerate}
+\end{bridgebox}
+
+\begin{examplebox}[课堂例题手把手讲：二次函数与 $\log\det X$ 的一阶梯度（零跳步版）]
+\label{ex:grad-basic}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{二次函数}：$f(x) = \frac{1}{2} x\T P x + q\T x + r$，其中 $P \in \Sn$（对称！），$q \in \Rn$，$r \in \R$。
+
+  把 $x$ 微微挪动一点 $\Delta x = z - x$，逐项乘开：
+  \begin{align*}
+    f(x + \Delta x)
+    &= \frac{1}{2}(x + \Delta x)\T P (x + \Delta x) + q\T(x + \Delta x) + r \\
+    &= \underbrace{\left(\frac{1}{2}x\T P x + q\T x + r\right)}_{f(x)}
+       + \frac{1}{2} x\T P \Delta x + \frac{1}{2} \Delta x\T P x + q\T \Delta x
+       + \frac{1}{2}\Delta x\T P \Delta x.
+  \end{align*}
+  注意 $\Delta x\T P x$ 是标量，取转置不变，加上 $P\T = P$，所以 $\Delta x\T P x = (\Delta x\T P x)\T = x\T P\T \Delta x = x\T P \Delta x$！把两个 $\frac{1}{2}x\T P \Delta x$ 合并成一个 $x\T P \Delta x = (Px)\T \Delta x$，得：
+  \[
+    f(x + \Delta x) = f(x) + (Px + q)\T \Delta x + \frac{1}{2}\Delta x\T P \Delta x.
+  \]
+  盯住一次项 $(Px + q)\T \Delta x$，立刻读出梯度：
+  \[
+    \nabla f(x) = P x + q.
+  \]
+
+  \item \textbf{对数行列式函数}：$f(X) = \log\det X$，$\dom f = \Snpp$。
+
+  设 $Z = X + \Delta X \in \Snpp$（对称扰动 $\Delta X \in \Sn$ 很小）。我们的目标是把 $\log\det(X + \Delta X)$ 拆成 $\log\det X$ 加上关于 $\Delta X$ 的展开项！
+  \begin{itemize}
+    \item \textbf{第 1 步（左右对称提出 $X^{1/2}$）}：为了保证括号里面剩下的矩阵依然是\textbf{对称矩阵}（这样后面才能安心用实特征值！），利用 $X = X^{1/2} I X^{1/2}$ 左右各提一个 $X^{1/2}$：
+    \begin{align*}
+      \log\det(X + \Delta X)
+      &= \log\det\!\left(X^{1/2}\bigl(I + X^{-1/2}\Delta X X^{-1/2}\bigr) X^{1/2}\right) \\
+      &= \log\Bigl(\det(X^{1/2}) \cdot \det\!\bigl(I + X^{-1/2}\Delta X X^{-1/2}\bigr) \cdot \det(X^{1/2})\Bigr) \\
+      &= \log\det X + \log\det\!\left(I + X^{-1/2}\Delta X X^{-1/2}\right).
+    \end{align*}
+    （上面用了 $\det(X^{1/2})\det(X^{1/2}) = \det(X^{1/2} X^{1/2}) = \det X$ 和 $\log(ab) = \log a + \log b$！）
+    \item \textbf{第 2 步（换到特征值世界做高中泰勒展开！）}：记对称矩阵 $M = X^{-1/2}\Delta X X^{-1/2} \in \Sn$，设它的 $n$ 个实特征值为 $\mu_1, \dots, \mu_n$（当 $\Delta X$ 很小时 $\abs{\mu_i} \ll 1$）。借助小补丁里的 $\det(I+M) = \prod(1+\mu_i)$ 和一元泰勒展开 $\log(1+\mu_i) = \mu_i - \frac{1}{2}\mu_i^2 + O(\mu_i^3)$：
+    \begin{align}
+      \log\det(I + M)
+      &= \log\prod_{i=1}^n (1 + \mu_i)
+       = \sum_{i=1}^n \log(1 + \mu_i) \nonumber \\
+      &= \sum_{i=1}^n \mu_i - \frac{1}{2}\sum_{i=1}^n \mu_i^2 + o(\norm{M}_F^2) \nonumber \\
+      &= \tr(M) - \frac{1}{2}\tr(M^2) + o(\norm{\Delta X}_F^2). \label{eq:logdet-taylor}
+    \end{align}
+    \item \textbf{第 3 步（用迹的循环不变性把一次项整理成内积）}：把 $M = X^{-1/2}\Delta X X^{-1/2}$ 代回去，把最右边的 $X^{-1/2}$ 循环挪到最左边，和另一个 $X^{-1/2}$ 合并成 $X^{-1}$：
+    \[
+      \tr(M) = \tr\bigl(X^{-1/2}\Delta X X^{-1/2}\bigr)
+      = \tr\bigl(X^{-1/2} X^{-1/2} \Delta X\bigr)
+      = \tr\bigl(X^{-1}\Delta X\bigr)
+      = \ip{X^{-1}}{Z - X}.
+    \]
+  \end{itemize}
+  一阶近似清晰地摆在眼前：$f(Z) \approx f(X) + \tr\bigl(X^{-1}(Z - X)\bigr)$。站在 $\Delta X = Z - X$ 旁边的矩阵就是梯度（记一辈子，全书天天用！）：
+  \[
+    \nabla (\log\det X) = X^{-1}.
+  \]
+  （像极了一元导数 $(\log x)' = 1/x$，是不是美得像一首诗？！）
+\end{enumerate}
+\end{examplebox}
+
+\subsection{一阶链式法则与仿射复合求导}
+
+遇到“函数套函数”，比如 $g(x) = f(Ax + b)$，直接套下面三条链式法则就能飞快出结果：
+
+\begin{lawbox}[核心定理：一阶链式法则（Chain Rule）]
+\label{thm:chain-rule-1}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{一般向量复合}：若 $h(z) = g(f(z))$（$f : \Rn \to \Rm$，$g : \Rm \to \R^p$ 均可微），则 Jacobian 矩阵直接相乘：
+  \[
+    Dh(x) = Dg\bigl(f(x)\bigr)\, Df(x).
+  \]
+  \item \textbf{标量外层复合}：若 $f : \Rn \to \R$，$g : \R \to \R$，且 $h(x) = g(f(x))$，则
+  \[
+    \nabla h(x) = g'\bigl(f(x)\bigr)\, \nabla f(x).
+  \]
+  \item \textbf{仿射复合（全书最常用！）}：设 $f : \Rm \to \R$，$A \in \Rmn$，$b \in \Rm$，令 $g(x) = f(Ax + b)$，则
+  \[
+    \nabla g(x) = A\T \nabla f(Ax + b).
+  \]
+  \textit{特别地（沿直线切片求导）}：把 $f : \Rn \to \R$ 限制在直线 $x + tv$（$t \in \R$）上，令 $g(t) = f(x + tv)$，则
+  \[
+    g'(t) = v\T \nabla f(x + tv).
+  \]
+\end{enumerate}
+\textbf{【一秒验证仿射复合为什么是 $A\T$】}：先看维数，$x \in \Rn$，所以 $\nabla g(x)$ 必须是 $n$ 维列向量；而 $\nabla f(Ax+b)$ 是 $m$ 维列向量。$A$ 是 $m\times n$ 矩阵，只有 $A\T$（$n \times m$）乘以 $m$ 维列向量才能变回 $n$ 维列向量！严格来说：$Dg(x) = Df(Ax+b) \cdot A$，两边取转置立得 $\nabla g(x) = A\T \nabla f(Ax+b)$！
+\end{lawbox}
+
+咱们立刻拿两个凸优化（尤其是逻辑回归和半定规划内点法）里的明星函数练练手：
+
+\begin{examplebox}[课堂例题手把手讲：Log-Sum-Exp 仿射复合函数的一阶梯度]
+\label{ex:lse-grad}
+求函数 $f(x) = \log \sum_{i=1}^m \exp(a_i\T x + b_i)$ 的梯度，其中 $a_1, \dots, a_m \in \Rn$，$b_1, \dots, b_m \in \R$。
+
+\textbf{第一步（拆成内外两层）}：把 $a_1\T, \dots, a_m\T$ 逐行摞成矩阵 $A \in \Rmn$，把 $b_i$ 摞成向量 $b \in \Rm$，定义外层标准对数指数和函数 $g(y) = \log\sum_{i=1}^m \exp(y_i)$（$y \in \Rm$）。那么 $f(x) = g(Ax + b)$！
+
+\textbf{第二步（先求外层 $g(y)$ 的梯度）}：对第 $k$ 个变量 $y_k$ 求偏导，套用 $(\log u)' = u'/u$：
+\[
+  \frac{\partial g(y)}{\partial y_k} = \frac{\exp(y_k)}{\sum_{i=1}^m \exp(y_i)},
+  \qquad\text{即}\qquad
+  \nabla g(y) = \frac{1}{\sum_{i=1}^m \exp(y_i)}
+  \begin{bmatrix} \exp(y_1) \\ \vdots \\ \exp(y_m) \end{bmatrix}.
+\]
+
+\textbf{第三步（套用仿射复合公式）}：记向量 $z \in \Rm$ 的第 $i$ 个分量为 $z_i = \exp(a_i\T x + b_i)$，并记全 $1$ 向量 $\mathbf{1} = (1, \dots, 1)\T \in \Rm$，那么 $\sum_{i=1}^m z_i = \mathbf{1}\T z$，立刻得到：
+\[
+  \nabla f(x) = A\T \nabla g(Ax + b) = \frac{1}{\mathbf{1}\T z} A\T z.
+\]
+\end{examplebox}
+
+\begin{examplebox}[课堂例题手把手讲：线性矩阵不等式对数障碍函数的梯度]
+\label{ex:lmi-logdet-grad}
+设 $F_0, F_1, \dots, F_n \in \Smat^p$，求函数 $f(x) = \log\det(F_0 + x_1 F_1 + \dots + x_n F_n)$ 的梯度，其定义域为 $\dom f = \{x \in \Rn \mid F(x) \succ 0\}$（简记 $F(x) = F_0 + \sum_{j=1}^n x_j F_j$）。
+
+\textbf{破题妙招（沿第 $i$ 个坐标轴走一小步 $t$）}：想求第 $i$ 个偏导数 $\dfrac{\partial f(x)}{\partial x_i}$，只需固定其他分量不动，把 $x_i$ 变成 $x_i + t$，构造一元函数 $\phi(t) = f(x + t e_i) = g(F(x) + t F_i)$，其中 $g(X) = \log\det X$。
+
+刚才例~\ref{ex:grad-basic} 已经算出 $\nabla g(F) = F^{-1}$，代入一阶展开（扰动 $\Delta F = t F_i$）：
+\[
+  \phi(t) = g(F + t F_i) = g(F) + t \ip{\nabla g(F)}{F_i} + o(t)
+  = g(F) + t \tr(F^{-1} F_i) + o(t).
+\]
+读出 $t$ 的一次项系数，立刻得到第 $i$ 个偏导数 $\dfrac{\partial f(x)}{\partial x_i} = \phi'(0) = \tr\bigl(F(x)^{-1} F_i\bigr)$！把 $n$ 个偏导摞在一起，就是梯度：
+\[
+  \nabla f(x) = \begin{bmatrix}
+    \tr(F(x)^{-1} F_1) \\
+    \vdots \\
+    \tr(F(x)^{-1} F_n)
+  \end{bmatrix}.
+\]
+\end{examplebox}
+
+\subsection{二阶导数（Hessian 矩阵）、二阶近似与二阶链式法则}
+
+一阶近似只用一块平板（切线）贴合函数，离切点稍远一点就劈叉了；如果再把函数的\textbf{弯曲程度（二阶导数 / 曲率）}加进来，用一只小碗（二次抛物面）去贴合，就贴得服服帖帖（见图~\ref{fig:taylor-approx}）！
+
+\begin{lawbox}[核心定义与定理：Hessian 矩阵、二阶近似与二阶链式法则]
+\label{def:hessian}
+设实值函数 $f : \Rn \to \R$ 在 $x \in \intr\dom f$ 处二阶可微，其 \textbf{Hessian 矩阵} $\nabla^2 f(x) \in \Sn$ 的第 $(i,j)$ 个元素为二阶混合偏导数：
+\[
+  \nabla^2 f(x)_{ij} = \frac{\partial^2 f(x)}{\partial x_i \partial x_j}, \qquad i, j = 1, \dots, n.
+\]
+函数 $f$ 在 $x$ 处的\term{二阶近似}{second-order approximation}是一个二次函数：
+\begin{equation}
+\label{eq:second-order-approx}
+  \hat{f}_2(z) = f(x) + \nabla f(x)\T (z - x) + \frac{1}{2}(z - x)\T \nabla^2 f(x) (z - x).
+\end{equation}
+
+\textbf{【二阶链式法则（\label{thm:chain-rule-2}第 4 章二阶凸性判别与牛顿法天天用！）】}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{标量外层复合}：若 $h(x) = g(f(x))$（$f : \Rn \to \R,\, g : \R \to \R$ 均二阶可微），则
+  \[
+    \nabla^2 h(x) = g'\bigl(f(x)\bigr)\nabla^2 f(x) + g''\bigl(f(x)\bigr)\nabla f(x)\nabla f(x)\T.
+  \]
+  \item \textbf{仿射复合}：若 $g(x) = f(Ax + b)$，则
+  \[
+    \nabla^2 g(x) = A\T \nabla^2 f(Ax + b) A.
+  \]
+  \item \textbf{沿直线限制}：若 $g(t) = f(x + tv)$（$x, v \in \Rn$），则
+  \[
+    g'(t) = v\T \nabla f(x + tv), \qquad g''(t) = v\T \nabla^2 f(x + tv) v.
+  \]
+\end{enumerate}
+\end{lawbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[
+    width=8.6cm, height=5.2cm,
+    axis lines=middle,
+    xmin=-1.5, xmax=2.7,
+    ymin=-0.1, ymax=4.1,
+    xtick={0.5},
+    xticklabels={$x$},
+    ytick=\empty,
+    xlabel={$z$},
+    ylabel={$y$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west, font=\small},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south, font=\small},
+    legend style={at={(0.03,0.96)}, anchor=north west, font=\scriptsize\sffamily, fill=white, fill opacity=0.9, draw=RuleGray},
+    clip=true
+  ]
+    \addplot[curve primary, domain=-1.4:2.65, samples=100]
+      {exp(0.55*(x - 0.5)) + 0.4};
+    \addlegendentry{原函数 $f(z)$}
+
+    \addplot[curve secondary, dashed, domain=-1.4:2.65, samples=100]
+      {1.4 + 0.55*(x - 0.5) + 0.15125*(x - 0.5)^2};
+    \addlegendentry{二阶近似 $\hat{f}_2(z)$}
+
+    \addplot[curve accent, dotted, very thick, domain=-1.4:2.65, samples=60]
+      {1.4 + 0.55*(x - 0.5)};
+    \addlegendentry{一阶近似 $\hat{f}_1(z)$}
+
+    \draw[dashed, color=Slate!60] (axis cs:0.5, 0) -- (axis cs:0.5, 1.4);
+    \node[point accent] at (axis cs:0.5, 1.4) {};
+    \node[below right, font=\scriptsize\sffamily, color=Crimson] at (axis cs:0.54, 1.38) {$(x, f(x))$};
+  \end{axis}
+\end{tikzpicture}
+\caption{光滑函数 $f(z)$ 在点 $x$ 处的一阶仿射近似 $\hat{f}_1(z) = f(x) + \nabla f(x)\T(z-x)$ 与二阶二次近似 $\hat{f}_2(z) = \hat{f}_1(z) + \frac{1}{2}(z-x)\T\nabla^2 f(x)(z-x)$ 对比。}
+\label{fig:taylor-approx}
+\end{figure}
+
+顺手把刚才例~\ref{ex:grad-basic} 里两个老朋友的二阶近似也收进口袋：
+\begin{itemize}
+  \item \textbf{二次函数} $f(x) = \frac{1}{2}x\T P x + q\T x + r$（$P \in \Sn$）：$\nabla^2 f(x) = P$（二阶近似直接精准等于它自己！）。
+  \item \textbf{对数行列式函数} $f(X) = \log\det X$（$\dom f = \Snpp$）：回到式~\eqref{eq:logdet-taylor}，把里面的二阶项 $-\frac{1}{2}\tr(M^2)$ 展开，再用一次迹的循环不变性：
+  \[
+    -\frac{1}{2}\tr(M^2)
+    = -\frac{1}{2}\tr\bigl(X^{-1/2}\Delta X X^{-1/2} X^{-1/2}\Delta X X^{-1/2}\bigr)
+    = -\frac{1}{2}\tr\bigl(X^{-1}\Delta X X^{-1}\Delta X\bigr).
+  \]
+  于是二阶近似是
+  \[
+    f(Z) \approx f(X) + \tr\bigl(X^{-1}(Z - X)\bigr) - \frac{1}{2}\tr\bigl(X^{-1}(Z - X) X^{-1}(Z - X)\bigr).
+  \]
+  发现一个小秘密了吗？因为 $M$ 是对称矩阵，$\tr(M^2) = \norm{M}_F^2 \ge 0$，所以这个二阶项\textbf{永远 $\le 0$}！就像一元函数 $\log x$ 的二阶导 $-1/x^2 < 0$ 一样，这已经悄悄剧透了第~4~章的大结论：$\log\det X$ 在 $\Snpp$ 上是一个\textbf{凹函数}！
+\end{itemize}
+
+\begin{examplebox}[课堂例题手把手讲：Log-Sum-Exp 仿射复合函数的 Hessian 矩阵]
+\label{ex:lse-hessian}
+接着例~\ref{ex:lse-grad}，求 $f(x) = \log\sum_{i=1}^m \exp(a_i\T x + b_i) = g(Ax + b)$ 的 Hessian 矩阵，其中 $g(y) = \log\sum_{i=1}^m \exp(y_i)$。
+
+令 $s(y) = \sum_{i=1}^m \exp(y_i)$，那么 $g(y) = \log\bigl(s(y)\bigr)$。套用标量外层二阶链式法则（外层 $\log'(s) = 1/s$、$\log''(s) = -1/s^2$；内层 $\nabla s(y) = (\exp(y_1),\dots,\exp(y_m))\T$、$\nabla^2 s(y) = \diag(\nabla s(y))$）：
+\[
+  \nabla^2 g(y)
+  = \frac{1}{s(y)}\diag\bigl(\nabla s(y)\bigr) - \frac{1}{s(y)^2}\nabla s(y)\nabla s(y)\T
+  = \diag\bigl(\nabla g(y)\bigr) - \nabla g(y)\nabla g(y)\T.
+\]
+代入 $y = Ax + b$ 并记 $z_i = \exp(a_i\T x + b_i)$，有 $\nabla g(Ax + b) = \dfrac{1}{\mathbf{1}\T z} z$。最后套用仿射复合公式 $\nabla^2 f(x) = A\T \nabla^2 g(Ax + b) A$，立得：
+\begin{equation}
+\label{eq:lse-hessian-mat}
+  \nabla^2 f(x) = A\T \left(\frac{1}{\mathbf{1}\T z}\diag(z) - \frac{1}{(\mathbf{1}\T z)^2} z z\T\right) A.
+\end{equation}
+\end{examplebox}
+
+马上来刷 2026 年第一次作业的第二道压轴题！这道题把上面那个满是减号的矩阵式子~\eqref{eq:lse-hessian-mat}，神奇地改写成了概率论里的“加权协方差”，一秒看穿半正定性！
+
+\begin{hwbox}[2026 HW1 Problem 2 — Log-Sum-Exp 函数的导数与 Hessian]
+\label{hw:hw1-p2}
+设 $a_1, \dots, a_m \in \Rn$，$b_1, \dots, b_m \in \R$，定义
+\[
+  f(x) = \log\!\left(\sum_{i=1}^m \exp(a_i\T x + b_i)\right).
+\]
+记
+\[
+  p_i(x) = \frac{\exp(a_i\T x + b_i)}{\sum_{j=1}^m \exp(a_j\T x + b_j)},
+  \qquad
+  \bar{a}(x) = \sum_{i=1}^m p_i(x) a_i.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 用 $p_i(x)$ 与 $a_i$ 表示梯度 $\nabla f(x)$。
+  \item 证明 Hessian 矩阵具有如下加权协方差形式：
+  \[
+    \nabla^2 f(x) = \sum_{i=1}^m p_i(x)\bigl(a_i - \bar{a}(x)\bigr)\bigl(a_i - \bar{a}(x)\bigr)\T.
+  \]
+  \item 直接利用第 (b) 问的表达式证明 $\nabla^2 f(x) \succeq 0$，并刻画所有满足 $v\T \nabla^2 f(x) v = 0$ 的方向 $v \in \Rn$。
+\end{enumerate}
+
+\cuehead
+先用 5 秒看懂题目给的记号暗示：$p_i(x) > 0$ 且 $\sum_{i=1}^m p_i(x) = 1$，这就是机器学习里大名鼎鼎的 \textbf{softmax 概率分布}！所以 $\bar{a}(x) = \sum p_i a_i$ 就是随机向量取 $a_i$ 时的\textbf{期望}，而第 (b) 问要证的式子就是\textbf{协方差矩阵} $\E[(a - \bar{a})(a - \bar{a})\T] = \E[aa\T] - \bar{a}\bar{a}\T$！
+\begin{itemize}
+  \item \textbf{第 (a) 问}：用 $(\log S)' = \nabla S / S$ 直接出答案；
+  \item \textbf{第 (b) 问}：巧用“对数求导法” $\log p_i(x) = a_i\T x + b_i - f(x)$，一步得出 $\nabla p_i(x) = p_i(x)(a_i - \bar{a}(x))$，再展开配对就证完了！
+  \item \textbf{第 (c) 问}：把 $v\T \nabla^2 f(x) v$ 写成正权重平方和 $\sum p_i (v\T(a_i - \bar{a}))^2$，既立刻证出 $\ge 0$，又立刻看出何时等于 $0$！
+\end{itemize}
+
+\solhead
+\begin{enumerate}[label=(\alph*)]
+  \item 记分母和式为 $S(x) = \sum_{j=1}^m \exp(a_j\T x + b_j) > 0$，则 $f(x) = \log S(x)$。先对 $S(x)$ 逐项求梯度（因为 $\nabla_x \exp(a_i\T x + b_i) = \exp(a_i\T x + b_i)\, a_i$）：
+  \[
+    \nabla S(x) = \sum_{i=1}^m \exp(a_i\T x + b_i)\, a_i.
+  \]
+  由标量外层链式法则 $\nabla(\log S(x)) = \nabla S(x) / S(x)$，得
+  \[
+    \nabla f(x) = \frac{\nabla S(x)}{S(x)}
+    = \sum_{i=1}^m \frac{\exp(a_i\T x + b_i)}{\sum_{j=1}^m \exp(a_j\T x + b_j)} a_i
+    = \sum_{i=1}^m p_i(x) a_i = \bar{a}(x).
+  \]
+
+  \item 咱们先用最清爽的“对数求导法”算出每个权重 $p_i(x)$ 的梯度：因为 $p_i(x) = \exp(a_i\T x + b_i) / S(x) > 0$，两边取对数得
+  \[
+    \log p_i(x) = a_i\T x + b_i - \log S(x) = a_i\T x + b_i - f(x).
+  \]
+  两边同时对 $x$ 求梯度，左边是 $\dfrac{\nabla p_i(x)}{p_i(x)}$，右边是 $a_i - \nabla f(x) = a_i - \bar{a}(x)$！两边乘以 $p_i(x)$，立刻得到：
+  \[
+    \nabla p_i(x) = p_i(x)\bigl(a_i - \bar{a}(x)\bigr).
+  \]
+  现在对梯度 $\nabla f(x) = \sum_{i=1}^m p_i(x) a_i$ 再求一次导（简记 $p_i = p_i(x)$、$\bar{a} = \bar{a}(x)$；注意每个常向量 $a_i$ 乘以标量函数 $p_i(x)$，其 Jacobian 为列向量 $a_i$ 乘以行向量 $(\nabla p_i(x))\T$）：
+  \begin{align*}
+    \nabla^2 f(x)
+    &= \sum_{i=1}^m a_i \bigl(\nabla p_i(x)\bigr)\T
+     = \sum_{i=1}^m p_i a_i (a_i - \bar{a})\T \\
+    &= \sum_{i=1}^m p_i a_i a_i\T - \left(\sum_{i=1}^m p_i a_i\right)\bar{a}\T
+     = \sum_{i=1}^m p_i a_i a_i\T - \bar{a}\bar{a}\T.
+  \end{align*}
+  另一方面，把题目要证的加权协方差式子老老实实乘开，利用 $\sum_{i=1}^m p_i = 1$ 和 $\sum_{i=1}^m p_i a_i = \bar{a}$：
+  \begin{align*}
+    \sum_{i=1}^m p_i (a_i - \bar{a})(a_i - \bar{a})\T
+    &= \sum_{i=1}^m p_i a_i a_i\T
+      - \left(\sum_{i=1}^m p_i a_i\right)\bar{a}\T
+      - \bar{a}\left(\sum_{i=1}^m p_i a_i\right)\T
+      + \left(\sum_{i=1}^m p_i\right)\bar{a}\bar{a}\T \\
+    &= \sum_{i=1}^m p_i a_i a_i\T - \bar{a}\bar{a}\T - \bar{a}\bar{a}\T + \bar{a}\bar{a}\T
+     = \sum_{i=1}^m p_i a_i a_i\T - \bar{a}\bar{a}\T.
+  \end{align*}
+  两头完全一致，命题得证！
+
+  \item 任取方向向量 $v \in \Rn$，把 $v\T$ 和 $v$ 分别乘在左右两侧，利用标量 $v\T(a_i - \bar{a})$ 的转置等于 $(a_i - \bar{a})\T v$：
+  \[
+    v\T \nabla^2 f(x) v
+    = \sum_{i=1}^m p_i(x)\, v\T\bigl(a_i - \bar{a}(x)\bigr)\bigl(a_i - \bar{a}(x)\bigr)\T v
+    = \sum_{i=1}^m p_i(x)\Bigl(v\T\bigl(a_i - \bar{a}(x)\bigr)\Bigr)^2.
+  \]
+  因为每一项的权重 $p_i(x) > 0$，且实数平方 $\ge 0$，所以总和必然 $\ge 0$！这直接证明了对任意 $x \in \Rn$ 都有 $\nabla^2 f(x) \succeq 0$（顺便说明了 Log-Sum-Exp 永远是凸函数！）。
+
+  接下来找所有让 $v\T \nabla^2 f(x) v = 0$ 的方向 $v$：因为每一项前面的系数 $p_i(x)$ 都\textbf{严格大于 $0$}，一群非负数相加等于 $0$，唯一可能是\textbf{每一项平方都等于 $0$}！一步步等价翻译：
+  \begin{align*}
+    v\T \nabla^2 f(x) v = 0
+    &\iff v\T \bigl(a_i - \bar{a}(x)\bigr) = 0, \qquad \forall\, i = 1, \dots, m \\
+    &\iff v\T a_i = v\T \bar{a}(x), \qquad \forall\, i = 1, \dots, m \\
+    &\iff v\T a_1 = v\T a_2 = \dots = v\T a_m \\
+    &\iff v\T (a_i - a_j) = 0, \qquad \forall\, 1 \le i, j \le m.
+  \end{align*}
+  （核对第三行到第二行：如果 $v\T a_1 = \dots = v\T a_m = c$ 全等于同一个常数 $c$，那么加权平均 $v\T \bar{a}(x) = \sum_{i=1}^m p_i(x)(v\T a_i) = c \sum_{i=1}^m p_i(x) = c$，所以必然 $v\T a_i = v\T \bar{a}(x)$！）
+
+  因此，这些让二次型为零的方向构成的子空间（其实与 $x$ 无关！）可以优雅地写成：
+  \[
+    \set{v \in \Rn \given v\T \nabla^2 f(x) v = 0}
+    = \bigl(\spanop\set{a_i - a_j \given 1 \le i, j \le m}\bigr)^\perp
+    = \set{v \in \Rn \given Av \in \spanop\set{\mathbf{1}}}.
+  \]
+\end{enumerate}
+\end{hwbox}
+
+\begin{bridgebox}[随用随查小贴士：矩阵求导工具书推荐]
+以后做科研或写课程大作业，碰到各种花式矩阵求导（逆矩阵、迹、行列式、奇异值求导），除了用本章的“一阶展开法”和链式法则，非常推荐手边存一份免费经典电子手册 \textit{The Matrix Cookbook}（K.~B.~Petersen \& M.~S.~Pedersen），像查字典一样随时核对公式！
+\end{bridgebox}
+
+% =====================================================================
+\section{线性代数核心工具箱：子空间、特征值、SVD 与舒尔补}
+\label{sec:la}
+% =====================================================================
+
+\subsection{值域、零空间与正交补}
+
+设矩阵 $A \in \Rmn$。先回忆三个基本子空间定义：
+\begin{itemize}
+  \item \term{值域 / 列空间}{range}：$\Range(A) = \{Ax \mid x \in \Rn\} \subseteq \Rm$（$A$ 能“打出去”的所有输出向量）；
+  \item \term{零空间 / 核}{nullspace}：$\Null(A) = \{x \in \Rn \mid Ax = 0\} \subseteq \Rn$（所有被 $A$ 碾碎成零向量的输入）；
+  \item \term{正交补}{orthogonal complement}：对子空间 $\mathcal{V} \subseteq \Rn$，所有与 $\mathcal{V}$ 中每个向量都垂直的向量组成 $\mathcal{V}^\perp = \{x \in \Rn \mid z\T x = 0,\; \forall\, z \in \mathcal{V}\}$。
+\end{itemize}
+
+\begin{analogybox}[大白话理解：拿一个 $1\times 2$ 小矩阵秒懂 $\Null(A) = \Range(A\T)^\perp$！]
+别看 $\Null(A) = \Range(A\T)^\perp$ 长得像天书，拿二维平面里最小的矩阵 $A = \begin{bmatrix} 1 & 2 \end{bmatrix}$ 试一下！
+\begin{itemize}
+  \item 谁在 $\Null(A)$ 里？满足 $Ax = x_1 + 2x_2 = 0$ 的所有点 $(x_1, x_2)\T$——这就是平面里一条\textbf{垂直于向量 $(1, 2)\T$ 的过原点直线}！
+  \item 谁在 $\Range(A\T)$ 里？转置 $A\T = \begin{bmatrix} 1 \\ 2 \end{bmatrix}$，它张成的空间 $\{t(1, 2)\T \mid t \in \R\}$ 就是\textbf{沿着向量 $(1, 2)\T$ 的那条直线}！
+\end{itemize}
+两条直线刚好\textbf{互相垂直（正交补）}，合在一起拼满整个二维平面 $\R^2$！一般 $m \times n$ 矩阵不过是把“垂直于一行”升级成“同时垂直于 $A$ 的全部 $m$ 行”，道理一模一样！
+\end{analogybox}
+
+这就是线性代数基本定理给出的核心正交分解（$\Rn = \Null(A) \oplus \Range(A\T)$）：
+\begin{equation}
+\label{eq:fundamental-subspaces}
+  \Null(A) = \Range(A\T)^\perp,
+  \qquad
+  \Range(A) = \Null(A\T)^\perp.
+\end{equation}
+后面第~8~章推等式约束优化的 KKT 条件（为什么梯度必须写成 $A\T \nu$？）时，全靠这一行公式！
+
+\subsection{对称特征值分解、正定矩阵与平方根}
+
+\begin{analogybox}[大白话理解：对称矩阵 $A = Q \Lambda Q\T$ 到底对向量干了什么？]
+任何实对称矩阵 $A \in \Sn$ 看起来纵横交错很复杂，其实它的本质简单极了：找一套互相垂直的“专属坐标轴”（正交阵 $Q$ 的列向量 $q_1, \dots, q_n$），把一个向量 $x$ 乘上 $A$，无非分三步：(1) $Q\T x$ 把你旋转到专属坐标系；(2) $\Lambda$ 沿着每根专属轴分别拉伸 $\lambda_i$ 倍；(3) $Q$ 再把你旋转回原坐标系！
+\end{analogybox}
+
+\begin{lawbox}[核心定理与定义：对称特征值分解、正定/半正定矩阵与对称平方根]
+\label{thm:sym-eig}
+任意实对称矩阵 $A \in \Sn$ 均可正交对角化为：
+\begin{equation}
+\label{eq:sym-eig}
+  A = Q \Lambda Q\T = \sum_{i=1}^n \lambda_i q_i q_i\T,
+\end{equation}
+其中 $Q = [q_1, \dots, q_n] \in \Rnn$ 是正交矩阵（$Q\T Q = Q Q\T = I$），$\Lambda = \diag(\lambda_1, \dots, \lambda_n)$ 由 $A$ 的全部实特征值组成（通常按降序 $\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_n$ 排列）。据此，矩阵的四大指标直接由特征值给出：
+\begin{align*}
+  \det(A) &= \prod_{i=1}^n \lambda_i, &
+  \tr(A) &= \sum_{i=1}^n \lambda_i, \\
+  \norm{A}_2 &= \bigl(\lambda_{\max}(A\T A)\bigr)^{1/2} = \max_{i=1,\dots,n} \abs{\lambda_i} = \max(\lambda_1, -\lambda_n), &
+  \norm{A}_F &= \bigl(\tr(A\T A)\bigr)^{1/2} = \left(\sum_{i=1}^n \lambda_i^2\right)^{1/2}.
+\end{align*}
+
+\textbf{【正定与半正定矩阵（\label{def:pd-psd}定义）】}
+设 $A \in \Sn$：
+\begin{itemize}
+  \item \term{正定（PD）}{positive definite}（记作 $A \succ 0$，集合 $\Snpp$）：对所有 $x \neq 0$ 恒有 $x\T A x > 0 \iff$ 全部特征值 $\lambda_i > 0$（负定：$A \prec 0 \iff -A \succ 0$）；
+  \item \term{半正定（PSD）}{positive semidefinite}（记作 $A \succeq 0$，集合 $\Snp$）：对所有 $x \in \Rn$ 恒有 $x\T A x \ge 0 \iff$ 全部特征值 $\lambda_i \ge 0$（半负定：$A \preceq 0 \iff -A \succeq 0$）。
+\end{itemize}
+
+\textbf{【半正定矩阵的唯一对称平方根】}
+对 $A = Q \diag(\lambda_1, \dots, \lambda_n) Q\T \in \Snp$（因所有 $\lambda_i \ge 0$，放心开根号！），定义
+\[
+  A^{1/2} = Q \diag\bigl(\lambda_1^{1/2}, \dots, \lambda_n^{1/2}\bigr) Q\T \in \Snp.
+\]
+一乘就验明正身：$A^{1/2} A^{1/2} = Q \Lambda^{1/2} \underbrace{Q\T Q}_{I} \Lambda^{1/2} Q\T = Q \Lambda Q\T = A$！若 $A \in \Snpp$，则 $A^{1/2}$ 可逆，且 $A^{-1/2} = Q \diag(\lambda_1^{-1/2}, \dots, \lambda_n^{-1/2}) Q\T$。
+\end{lawbox}
+
+\subsection{奇异值分解（SVD）与伪逆}
+
+特征值分解虽然好用，但它非常挑食——只肯给方阵（而且正交对角化只给对称矩阵）干活！遇到一般的长方形矩阵 $A \in \Rmn$（比如 1000 个用户 $\times$ 500 部电影的评分矩阵），谁来救场？\textbf{奇异值分解（SVD）}！
+
+\begin{analogybox}[大白话理解：SVD 就是“允许输入轴和输出轴长得不一样”的万能分解！]
+长方形矩阵 $A \in \Rmn$ 把 $n$ 维空间里的向量送到 $m$ 维空间去，输入输出维度都不一样，当然不可能用同一套正交轴 $Q$！于是 SVD 聪明地找了\textbf{两套}正交轴：输入空间一套（右奇异向量 $V$），输出空间一套（左奇异向量 $U$）。任何矩阵 $A$ 干的事统统分解成三步：(1) 在输入空间转正（$V\T x$）；(2) 沿前 $r$ 个方向按非负倍率 $\sigma_i > 0$ 拉伸（$\Sigma$）；(3) 送到输出空间的正交轴上摆放好（$U$）！
+\end{analogybox}
+
+\begin{lawbox}[核心定理与定义：奇异值分解（SVD）与 Moore--Penrose 伪逆]
+\label{thm:svd}
+设任意矩阵 $A \in \Rmn$ 且 $\rank(A) = r$，则 $A$ 具有\textbf{紧致 SVD}：
+\begin{equation}
+\label{eq:svd}
+  A = U \Sigma V\T = \sum_{i=1}^r \sigma_i u_i v_i\T,
+\end{equation}
+其中 $U = [u_1,\dots,u_r] \in \R^{m \times r}$ 列正交（$U\T U = I_r$），$V = [v_1,\dots,v_r] \in \R^{n \times r}$ 列正交（$V\T V = I_r$），$\Sigma = \diag(\sigma_1,\dots,\sigma_r) \in \R^{r\times r}$ 的对角元为非零\term{奇异值}{singular values}，按降序满足 $\sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_r > 0$。
+
+由此立刻得到两个对称矩阵的特征值分解：
+\[
+  AA\T = U \Sigma^2 U\T, \qquad A\T A = V \Sigma^2 V\T,
+\]
+以及一般矩阵的谱范数和 Frobenius 范数：
+\[
+  \norm{A}_2 = \sigma_1, \qquad
+  \norm{A}_F = \bigl(\tr(A\T A)\bigr)^{1/2} = \left(\sum_{i=1}^r \sigma_i^2\right)^{1/2}.
+\]
+
+\textbf{【Moore--Penrose 伪逆（\label{def:pinv}定义）】}
+即使矩阵不是方阵或者不可逆，把奇异值取倒数、左右正交阵调换，就能定义\term{伪逆}{pseudo-inverse}：
+\[
+  A^\dagger = V \Sigma^{-1} U\T \in \R^{n \times m}.
+\]
+它满足广义逆恒等式 $A A^\dagger A = U\Sigma V\T V\Sigma^{-1} U\T U\Sigma V\T = A$（以及 $A^\dagger A A^\dagger = A^\dagger$，$(A A^\dagger)\T = A A^\dagger$，$(A^\dagger A)\T = A^\dagger A$）。
+\begin{itemize}
+  \item 当 $A$ 可逆时，$A^\dagger = A^{-1}$；
+  \item 当 $A$ 列满秩时，$A^\dagger = (A\T A)^{-1} A\T$，第~1~章最小二乘闭式解~\eqref{eq:ls-closed-form} 统一写成 $x\opt = A^\dagger b$；
+  \item 即使 $A$ 列不满秩（解不唯一），$x\opt = A^\dagger b$ 依然给出所有最小二乘解里\textbf{欧氏长度最短}的那一个！
+\end{itemize}
+\end{lawbox}
+
+\begin{pitfallbox}[新手最容易踩的坑（判断题/课堂必考）：对称矩阵的特征值分解和 SVD 是一回事吗？]
+\textbf{不是！只有当对称矩阵 $A \in \Snp$（半正定）时，两者（去掉零特征值后）才完全一致！}
+
+\textbf{一秒反例看透}：取对称矩阵 $A = \begin{bmatrix} 3 & 0 \\ 0 & -5 \end{bmatrix}$。
+\begin{itemize}
+  \item \textbf{特征值}是 $3$ 和 $-5$（可以是负数！）；
+  \item \textbf{奇异值}必须严格为正且降序排列，所以是 $\sigma_1 = \abs{-5} = 5$、$\sigma_2 = 3$！
+  \item 负号跑哪去了？SVD 把负特征值的负号\textbf{塞进一侧奇异向量里}了：对 $\lambda_i < 0$，取 $u_i = q_i,\, v_i = -q_i$（于是 $\lambda_i q_i q_i\T = \abs{\lambda_i} u_i v_i\T$）。所以一旦对称矩阵含有负特征值，SVD 的 $U$ 和 $V$ 就不相等了！
+\end{itemize}
+\end{pitfallbox}
+
+\subsection{舒尔补（Schur Complement）：初中配方法的高维分块版！}
+
+很多人一看到“舒尔补 $S = C - B\T A^{-1} B$”和“$X \succ 0 \iff A \succ 0,\, S \succ 0$”，就觉得头晕眼花、死记硬背还总忘掉减号后面谁求逆。其实它根本不是新魔法——\textbf{它就是你初中学过的二元二次函数“配方法消元”！}
+
+\begin{analogybox}[大白话理解：用 2 个变量的“配方法”，10 秒彻底背会舒尔补！]
+来看一个初中水平的二元二次函数（两个标量 $u, v \in \R$）：
+\[
+  q(u, v) = a u^2 + 2 b u v + c v^2
+  = \begin{bmatrix} u \\ v \end{bmatrix}\T
+    \begin{bmatrix} a & b \\ b & c \end{bmatrix}
+    \begin{bmatrix} u \\ v \end{bmatrix}.
+\]
+假如 $a > 0$，你想判断这个函数是不是永远 $> 0$（也就是这个 $2 \times 2$ 矩阵是不是正定），怎么做？\textbf{把含 $u$ 的项凑成一个完全平方！}
+\[
+  q(u, v)
+  = a\left(u^2 + 2\frac{b}{a} u v + \frac{b^2}{a^2} v^2\right) + \left(c - \frac{b^2}{a}\right) v^2
+  = a\left(u + \frac{b}{a} v\right)^2 + \underbrace{\left(c - \frac{b^2}{a}\right)}_{\text{这就是 } 1\times 1 \text{ 舒尔补！}} v^2.
+\]
+盯住配完方剩下的那个 $v^2$ 系数：$c - b^2/a = c - b \cdot a^{-1} \cdot b$！
+\begin{itemize}
+  \item 如果你想固定 $v$、选一个最合适的 $u$ 让 $q(u, v)$ 尽量小，因为 $a > 0$ 且平方项非负，只需取 $u = -\frac{b}{a} v$ 让前面的平方项变成 $0$，剩下的最小值正好是 $\bigl(c - b a^{-1} b\bigr) v^2$！
+  \item 要让 $q(u, v)$ 对所有非零 $(u, v)$ 都严格大于 $0$，需要且只需要两件事：(1) $a > 0$；(2) 配完方剩下的系数 $c - b a^{-1} b > 0$！
+\end{itemize}
+现在把标量 $a, b, c$ 升级成分块矩阵 $A, B, C$，把 $b a^{-1} b$ 写成 $B\T A^{-1} B$——\textbf{恭喜你，你已经彻底看透了舒尔补的全部秘密，这辈子都不会背错符号了！}
+\end{analogybox}
+
+咱们把上面这个“配方法消元”原封不动地搬到分块矩阵上，一步不跳地验证它的两大恒等式：
+
+\begin{stepbox}[一步步带你推导：分块矩阵的“配方法”与合同对角化（绝不跳步）]
+考虑分块对称矩阵 $X = \begin{bmatrix} A & B \\ B\T & C \end{bmatrix} \in \Sn$，其中 $A \in \Smat^k$ 可逆（$\det A \neq 0$），$C \in \Smat^{n-k}$，$B \in \R^{k \times (n-k)}$。定义块 $A$ 在 $X$ 中的\term{舒尔补}{Schur complement}（\label{def:schur}）为：
+\[
+  S = C - B\T A^{-1} B \in \Smat^{n-k}.
+\]
+\begin{enumerate}[label={},leftmargin=0pt]
+  \item \textbf{第 1 步（分块高斯消元 / 合同对角化）}：想把 $X$ 左下角的 $B\T$ 和右上角的 $B$ 消成 $0$，左边乘下三角消元阵 $\begin{bmatrix} I & 0 \\ -B\T A^{-1} & I \end{bmatrix}$，右边乘它的转置 $\begin{bmatrix} I & -A^{-1} B \\ 0 & I \end{bmatrix}$。直接分块乘开：
+  \[
+    \begin{bmatrix} I & 0 \\ -B\T A^{-1} & I \end{bmatrix}
+    \begin{bmatrix} A & B \\ B\T & C \end{bmatrix}
+    = \begin{bmatrix} A & B \\ -B\T A^{-1} A + B\T & -B\T A^{-1} B + C \end{bmatrix}
+    = \begin{bmatrix} A & B \\ 0 & C - B\T A^{-1} B \end{bmatrix}.
+  \]
+  再右乘 $\begin{bmatrix} I & -A^{-1} B \\ 0 & I \end{bmatrix}$：
+  \begin{equation}
+  \label{eq:schur-congruence}
+    \begin{bmatrix} I & 0 \\ -B\T A^{-1} & I \end{bmatrix}
+    \begin{bmatrix} A & B \\ B\T & C \end{bmatrix}
+    \begin{bmatrix} I & -A^{-1} B \\ 0 & I \end{bmatrix}
+    = \begin{bmatrix} A & -A A^{-1} B + B \\ 0 & C - B\T A^{-1} B \end{bmatrix}
+    = \begin{bmatrix} A & 0 \\ 0 & S \end{bmatrix}.
+  \end{equation}
+  \item \textbf{第 2 步（二次型分块配方与对 $u$ 求极小）}：对任意分块向量 $(u, v)$，展开二次型并验证配方：
+  \begin{align*}
+    \begin{bmatrix} u \\ v \end{bmatrix}\T
+    \begin{bmatrix} A & B \\ B\T & C \end{bmatrix}
+    \begin{bmatrix} u \\ v \end{bmatrix}
+    &= u\T A u + 2 u\T B v + v\T C v \\
+    &= (u + A^{-1} B v)\T A (u + A^{-1} B v) + v\T (C - B\T A^{-1} B) v.
+  \end{align*}
+  当 $A \succ 0$ 时，因为第一项 $(u + A^{-1} B v)\T A (u + A^{-1} B v) \ge 0$，固定 $v$ 对 $u$ 取极小时只需取 $u\opt = -A^{-1} B v$ 让第一项归零，立刻得到：
+  \[
+    \inf_{u \in \R^k}
+    \begin{bmatrix} u \\ v \end{bmatrix}\T
+    \begin{bmatrix} A & B \\ B\T & C \end{bmatrix}
+    \begin{bmatrix} u \\ v \end{bmatrix}
+    = v\T (C - B\T A^{-1} B) v = v\T S v.
+  \]
+\end{enumerate}
+\end{stepbox}
+
+注意恒等式~\eqref{eq:schur-congruence} 左右两侧的三角矩阵行列式都是 $1$（可逆！），而且合同变换 $L X L\T$ 完全保持矩阵的正定性、半正定性以及行列式不变！于是立刻顺手摘下舒尔补的四大黄金定理：
+
+\begin{lawbox}[核心定理：舒尔补的四大应用（半定规划转化神器！）]
+\label{thm:schur-app}
+设分块对称矩阵 $X = \begin{bmatrix} A & B \\ B\T & C \end{bmatrix} \in \Sn$，当 $\det A \neq 0$ 时记 $S = C - B\T A^{-1} B$。则：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{行列式公式}：若 $\det A \neq 0$，则 $\det X = \det A \cdot \det S$。
+  \item \textbf{正定矩阵刻画}：
+  \[
+    X \succ 0 \quad \Longleftrightarrow \quad A \succ 0 \;\text{ 且 }\; S = C - B\T A^{-1} B \succ 0.
+  \]
+  \item \textbf{$A \succ 0$ 时的半正定刻画（考试最高频！）}：若已知 $A \succ 0$，则
+  \[
+    X \succeq 0 \quad \Longleftrightarrow \quad S = C - B\T A^{-1} B \succeq 0.
+  \]
+  \item \textbf{一般半正定矩阵刻画（广义舒尔补）}：即使 $A$ 不可逆（奇异），仍有
+  \[
+    X \succeq 0 \quad \Longleftrightarrow \quad
+    A \succeq 0,\quad (I - A A^\dagger) B = 0,\quad C - B\T A^\dagger B \succeq 0.
+  \]
+\end{enumerate}
+\textbf{【什么时候用 / 怎么考】}
+全书但凡遇到形如 $t - x\T P^{-1} x \ge 0$（$P \succ 0$）这种\textbf{“二次分式不等式”}，立刻用第~(3)~条把它塞进一个线性矩阵不等式（LMI）：
+\[
+  t - x\T P^{-1} x \ge 0 \quad \Longleftrightarrow \quad
+  \begin{bmatrix} P & x \\ x\T & t \end{bmatrix} \succeq 0!
+\]
+瞬间从非线性不等式变身成半定规划（SDP），第~3~章和第~6~章会反复靠它拿满分！
+\end{lawbox}
+
+\begin{pitfallbox}[新手最容易踩的坑：广义舒尔补里 $(I - A A^\dagger) B = 0$ 到底在防什么？]
+当 $A$ 奇异（半正定但不可逆）时，千万别只检查 $A \succeq 0$ 和 $C - B\T A^\dagger B \succeq 0$！中间那个条件 $(I - A A^\dagger) B = 0$ 等价于 $B = A A^\dagger B$，也就是要求\textbf{$B$ 的每一列都必须落在 $A$ 的列空间 $\Range(A)$ 里}（等价于 $\Null(A) \subseteq \Null(B\T)$）。
+
+\textbf{为什么少了它就会爆炸？} 假设存在某个 $u \in \Null(A)$（即 $Au = 0$）但 $B\T u \neq 0$，拿向量 $(tu, v)$ 代进二次型：
+\[
+  (tu)\T A (tu) + 2(tu)\T B v + v\T C v = 0 + 2t (u\T B v) + v\T C v.
+\]
+只要挑个 $v$ 让 $u\T B v \neq 0$，然后让实数 $t$ 往反方向跑到无穷大，这个一次项 $2t(u\T B v)$ 就能把整个二次型拉到 $-\infty$，$X$ 绝不可能是半正定的！比如 $X = \begin{bmatrix} 0 & 1 \\ 1 & 1 \end{bmatrix}$，$A=0 \succeq 0$ 且 $C - B\T A^\dagger B = 1 \ge 0$，但因为 $B=1$ 不在 $\Range(0)=\{0\}$ 里，行列式为 $-1 < 0$，根本不是半正定！
+\end{pitfallbox}
+
+% =====================================================================
+\section{往年真题与习题精选（2023--2025）}
+\label{sec:02-past}
+% =====================================================================
+
+最后，咱们用 2023 与 2025 年两次作业里的两道经典基础题收官！每道题都藏着闭卷考试特别爱考的细节陷阱，跟着审题翻译官一步步拆解，绝对稳稳拿分！
+
+\begin{exambox}[2023/2025 HW1 Problem 1 — 对偶范数公理、$\ell_1$ 对偶与谱半径上界]
+\label{past:p01}
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $\norm{\cdot}$ 是 $\Rn$ 上的任意范数，其对偶范数定义为 $\norm{z}_* = \sup\{z\T x \mid \norm{x} \le 1\}$。证明 $\norm{\cdot}_*$ 满足范数的全部四条公理（非负性、正定性、齐次性、三角不等式）。
+  \item 证明 $\ell_1$ 范数 $\norm{\cdot}_1$ 的对偶范数是 $\ell_\infty$ 范数 $\norm{\cdot}_\infty$。
+  \item 设方阵 $A \in \Rnn$ 的谱半径定义为 $\rho(A) = \max_{1 \le i \le n} \abs{\lambda_i(A)}$，其中 $\lambda_1(A), \dots, \lambda_n(A) \in \mathbb{C}$ 为 $A$ 的全部特征值。证明：$\rho(A) \le \norm{A}_2$。
+\end{enumerate}
+
+\cuehead
+这道题的三问分别考三个高频证明细节：
+\begin{itemize}
+  \item \textbf{第 (a) 问}：证范数公理前，先补一句话说明 $\norm{z}_* < \infty$（由有限维范数等价性保证上确界有限，非常加分！）；验齐次性 $\norm{tz}_* = \abs{t}\norm{z}_*$ 时，千万别忘了 \textbf{$t < 0$ 的情况}（要换元 $u = -x$ 并用单位球对称性 $\norm{-x} = \norm{x}$）！
+  \item \textbf{第 (b) 问}：标准两步钳夹法——先放缩证 $\le \norm{z}_\infty$，再挑出绝对值最大的分量 $k$、把全部单位预算集中砸到 $e_k$（或 $-e_k$）上证 $\ge \norm{z}_\infty$！
+  \item \textbf{第 (c) 问（最大陷阱！）}：题目没说 $A$ 是对称矩阵！\textbf{实非对称矩阵的特征值 $\lambda$ 和特征向量 $v$ 可能是复数！} 不能直接拿实数不等式 $\norm{Av}_2 \le \norm{A}_2\norm{v}_2$ 硬套复向量 $v$，必须把 $v$ 拆成实部加虚部 $v = a + \mathrm{i} b$，分别对实向量 $a, b$ 放缩再拼回去！
+\end{itemize}
+
+\anshead
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{预备（良定义性：$\norm{z}_* < \infty$）}：由有限维空间上所有范数等价（定理~\ref{thm:norm-equiv}），存在常数 $c > 0$ 使 $\norm{x}_2 \le c\norm{x}$ 对一切 $x \in \Rn$ 成立。于是对任意满足 $\norm{x} \le 1$ 的 $x$，由 Cauchy--Schwarz 不等式有
+  \[
+    z\T x \le \norm{z}_2 \norm{x}_2 \le c \norm{z}_2 \norm{x} \le c \norm{z}_2 < \infty,
+  \]
+  故上确界有限，$\norm{\cdot}_* : \Rn \to \R$ 良定义。下面逐条检验定义~\ref{def:norm} 的四条公理：
+  \begin{enumerate}[label=(\arabic*)]
+    \item \textbf{非负性}：因为 $\norm{0} = 0 \le 1$，取 $x = 0$ 进入可行集合，立得 $\norm{z}_* \ge z\T 0 = 0$。
+    \item \textbf{正定性}：若 $z = 0$，对一切 $x$ 有 $z\T x = 0$，故 $\norm{0}_* = 0$。反之，若 $z \neq 0$，由原范数正定性知 $\norm{z} > 0$，构造测试向量 $x_0 = z / \norm{z}$；由齐次性算得 $\norm{x_0} = \frac{1}{\norm{z}}\norm{z} = 1 \le 1$，于是
+    \[
+      \norm{z}_* \ge z\T x_0 = \frac{z\T z}{\norm{z}} = \frac{\norm{z}_2^2}{\norm{z}} > 0.
+    \]
+    取逆否命题即知 $\norm{z}_* = 0 \implies z = 0$。
+    \item \textbf{齐次性}：任取 $t \in \R$ 与 $z \in \Rn$，按 $t$ 的符号分三类讨论：
+    \begin{itemize}
+      \item $t = 0$ 时，$\norm{0 \cdot z}_* = \norm{0}_* = 0 = \abs{0}\norm{z}_*$；
+      \item $t > 0$ 时，正数可直接提出上确界外：$\norm{tz}_* = \sup_{\norm{x} \le 1} t(z\T x) = t \sup_{\norm{x} \le 1} z\T x = \abs{t}\norm{z}_*$；
+      \item $t < 0$ 时，因为 $-t > 0$，作变量代换 $u = -x$。由原范数齐次性 $\norm{-x} = \norm{x}$ 知 $\norm{x} \le 1 \iff \norm{u} \le 1$，于是
+      \[
+        \norm{tz}_* = \sup_{\norm{x} \le 1} (-t)\bigl(z\T(-x)\bigr)
+        = (-t) \sup_{\norm{u} \le 1} z\T u = \abs{t}\norm{z}_*.
+      \]
+    \end{itemize}
+    \item \textbf{三角不等式}：对任意 $z_1, z_2 \in \Rn$，对每个满足 $\norm{x} \le 1$ 的 $x$ 都有 $z_1\T x \le \norm{z_1}_*$ 且 $z_2\T x \le \norm{z_2}_*$，两式相加得 $(z_1 + z_2)\T x \le \norm{z_1}_* + \norm{z_2}_*$。两边对所有 $\norm{x} \le 1$ 取上确界，立得
+    \[
+      \norm{z_1 + z_2}_* = \sup_{\norm{x} \le 1} (z_1 + z_2)\T x \le \norm{z_1}_* + \norm{z_2}_*.
+    \]
+  \end{enumerate}
+  四条公理全部满足，故 $\norm{\cdot}_*$ 是 $\Rn$ 上的范数。
+
+  \item \textbf{第一步（证上界 $\norm{z}_{1,*} \le \norm{z}_\infty$）}：对任意满足 $\norm{x}_1 \le 1$ 的 $x \in \Rn$，把每个 $\abs{z_i}$ 统一放大成最大值 $\norm{z}_\infty$：
+  \[
+    z\T x = \sum_{i=1}^n z_i x_i
+    \le \sum_{i=1}^n \abs{z_i}\abs{x_i}
+    \le \left(\max_{1 \le j \le n} \abs{z_j}\right) \sum_{i=1}^n \abs{x_i}
+    = \norm{z}_\infty \norm{x}_1 \le \norm{z}_\infty.
+  \]
+  对所有 $\norm{x}_1 \le 1$ 取上确界，即得 $\norm{z}_{1,*} \le \norm{z}_\infty$。
+
+  \textbf{第二步（证下界可达 $\norm{z}_{1,*} \ge \norm{z}_\infty$）}：挑出绝对值最大的分量指标 $k \in \{1, \dots, n\}$，满足 $\abs{z_k} = \norm{z}_\infty$。构造向量 $x\opt \in \Rn$：令第 $k$ 个分量为 $1$（若 $z_k \ge 0$）或 $-1$（若 $z_k < 0$），其余分量全为 $0$。则 $\norm{x\opt}_1 = 1 \le 1$，且
+  \[
+    z\T x\opt = z_k x_k\opt = \abs{z_k} = \norm{z}_\infty.
+  \]
+  于是 $\norm{z}_{1,*} \ge \norm{z}_\infty$。合并两步得 $\norm{z}_{1,*} = \norm{z}_\infty$。
+
+  \item 任取 $A$ 的一个特征值 $\lambda \in \mathbb{C}$ 及对应的非零复特征向量 $v \in \mathbb{C}^n \setminus \{0\}$，满足 $Av = \lambda v$。在 $\mathbb{C}^n$ 上定义标准复欧氏范数 $\norm{v}_2 = (v^{\mathsf{H}} v)^{1/2}$（其中 $v^{\mathsf{H}} = \overline{v}\T$ 为共轭转置）。把 $v$ 拆成实部和虚部：$v = a + \mathrm{i} b$（$a, b \in \Rn$），直接计算可知
+  \[
+    \norm{v}_2^2 = \sum_{j=1}^n \abs{a_j + \mathrm{i} b_j}^2 = \sum_{j=1}^n (a_j^2 + b_j^2) = \norm{a}_2^2 + \norm{b}_2^2 > 0.
+  \]
+  因为 $A \in \Rnn$ 是实矩阵，所以 $Av = Aa + \mathrm{i} Ab$，其中 $Aa, Ab \in \Rn$ 分别是实部和虚部！对实向量 $a, b$ 各自套用实谱范数不等式 $\norm{Au}_2 \le \norm{A}_2 \norm{u}_2$：
+  \begin{align*}
+    \norm{Av}_2^2
+    &= \norm{Aa}_2^2 + \norm{Ab}_2^2 \\
+    &\le \norm{A}_2^2 \norm{a}_2^2 + \norm{A}_2^2 \norm{b}_2^2
+     = \norm{A}_2^2 \bigl(\norm{a}_2^2 + \norm{b}_2^2\bigr)
+     = \norm{A}_2^2 \norm{v}_2^2.
+  \end{align*}
+  另一方面，利用 $Av = \lambda v$：
+  \[
+    \norm{Av}_2^2 = \norm{\lambda v}_2^2 = \abs{\lambda}^2 \norm{v}_2^2.
+  \]
+  把两式连起来：$\abs{\lambda}^2 \norm{v}_2^2 \le \norm{A}_2^2 \norm{v}_2^2$。因为 $\norm{v}_2^2 > 0$，两边约去再开根号即得 $\abs{\lambda} \le \norm{A}_2$。因为 $\lambda$ 是 $A$ 的任意特征值，取最大模即证 $\rho(A) = \max_i \abs{\lambda_i(A)} \le \norm{A}_2$！（附注：对称阵取等号；非对称阵可能严格小于，比如 $A = \bigl[\begin{smallmatrix} 0 & 1 \\ 0 & 0 \end{smallmatrix}\bigr]$ 有 $\rho(A) = 0 < 1 = \norm{A}_2$。）
+\end{enumerate}
+\end{exambox}
+
+\begin{exambox}[2023/2025 HW1 Problem 2 — 带参 Young 放缩不等式与样本方差恒等式]
+\label{past:p02}
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $x, y \in \Rn$，证明对任意 $\epsilon > 0$，恒有
+  \[
+    \norm{x + y}_2^2 \le (1 + \epsilon)\norm{x}_2^2 + \left(1 + \frac{1}{\epsilon}\right)\norm{y}_2^2.
+  \]
+  \item 设 $x_1, \dots, x_m \in \R^d$，记样本均值 $\bar{x} = \dfrac{1}{m}\sum_{j=1}^m x_j$。证明：
+  \[
+    \sum_{i=1}^m \norm{x_i - \bar{x}}_2^2 = \frac{1}{2m} \sum_{i=1}^m \sum_{j=1}^m \norm{x_i - x_j}_2^2.
+  \]
+\end{enumerate}
+
+\cuehead
+这两条恒等式/不等式在后面分析梯度下降收敛速度时经常出场，证明套路无比干净：
+\begin{itemize}
+  \item \textbf{第 (a) 问（带参 Young 放缩）}：最暴力也最优雅的招式是\textbf{右减左，直接配成一个完全平方} $\norm{\sqrt{\epsilon}x - \frac{1}{\sqrt{\epsilon}}y}_2^2 \ge 0$！
+  \item \textbf{第 (b) 问（方差与成对距离平方和）}：把左边和右边都老老实实用 $\norm{u - v}_2^2 = \norm{u}_2^2 - 2u\T v + \norm{v}_2^2$ 拆开，利用 $\sum_{i=1}^m x_i = m\bar{x}$，两边都会化简成同一个清爽式子 $\sum_{i=1}^m \norm{x_i}_2^2 - m\norm{\bar{x}}_2^2$！
+\end{itemize}
+
+\anshead
+\begin{enumerate}[label=(\alph*)]
+  \item 用不等式右端减去左端，利用 $\norm{x + y}_2^2 = \norm{x}_2^2 + 2x\T y + \norm{y}_2^2$ 直接展开并配方：
+  \begin{align*}
+    &(1 + \epsilon)\norm{x}_2^2 + \left(1 + \frac{1}{\epsilon}\right)\norm{y}_2^2 - \norm{x + y}_2^2 \\
+    &\qquad = (1 + \epsilon)\norm{x}_2^2 + \left(1 + \frac{1}{\epsilon}\right)\norm{y}_2^2
+      - \bigl(\norm{x}_2^2 + 2 x\T y + \norm{y}_2^2\bigr) \\
+    &\qquad = \epsilon \norm{x}_2^2 - 2 x\T y + \frac{1}{\epsilon} \norm{y}_2^2 \\
+    &\qquad = \norm{\sqrt{\epsilon}\, x - \frac{1}{\sqrt{\epsilon}}\, y}_2^2 \ge 0.
+  \end{align*}
+  移项即得 $\norm{x + y}_2^2 \le (1 + \epsilon)\norm{x}_2^2 + \bigl(1 + \frac{1}{\epsilon}\bigr)\norm{y}_2^2$，且等号成立当且仅当 $\sqrt{\epsilon}\, x = \frac{1}{\sqrt{\epsilon}}\, y$，即 $y = \epsilon x$。
+
+  \item \textbf{先算左端}：展开平方，利用 $\sum_{i=1}^m x_i = m\bar{x}$ 以及常数 $\norm{\bar{x}}_2^2$ 加 $m$ 次得 $m\norm{\bar{x}}_2^2$：
+  \begin{align*}
+    \sum_{i=1}^m \norm{x_i - \bar{x}}_2^2
+    &= \sum_{i=1}^m \bigl(\norm{x_i}_2^2 - 2 \bar{x}\T x_i + \norm{\bar{x}}_2^2\bigr) \\
+    &= \sum_{i=1}^m \norm{x_i}_2^2 - 2 \bar{x}\T \!\left(\sum_{i=1}^m x_i\right) + m \norm{\bar{x}}_2^2 \\
+    &= \sum_{i=1}^m \norm{x_i}_2^2 - 2 \bar{x}\T (m\bar{x}) + m \norm{\bar{x}}_2^2
+     = \sum_{i=1}^m \norm{x_i}_2^2 - m \norm{\bar{x}}_2^2.
+  \end{align*}
+  \textbf{再算右端}：同样展开平方，注意二重求和中 $\norm{x_i}_2^2$ 不含 $j$（对 $j$ 求和乘 $m$），$\norm{x_j}_2^2$ 不含 $i$（对 $i$ 求和乘 $m$），交叉项可以拆成两个独立求和的内积：
+  \begin{align*}
+    \frac{1}{2m} \sum_{i=1}^m \sum_{j=1}^m \norm{x_i - x_j}_2^2
+    &= \frac{1}{2m} \sum_{i=1}^m \sum_{j=1}^m \bigl(\norm{x_i}_2^2 - 2 x_i\T x_j + \norm{x_j}_2^2\bigr) \\
+    &= \frac{1}{2m} \left[ m \sum_{i=1}^m \norm{x_i}_2^2 - 2 \!\left(\sum_{i=1}^m x_i\right)\!\T \!\left(\sum_{j=1}^m x_j\right) + m \sum_{j=1}^m \norm{x_j}_2^2 \right] \\
+    &= \frac{1}{2m} \left[ 2m \sum_{i=1}^m \norm{x_i}_2^2 - 2 (m \bar{x})\T (m \bar{x}) \right] \\
+    &= \sum_{i=1}^m \norm{x_i}_2^2 - m \norm{\bar{x}}_2^2.
+  \end{align*}
+  左端与右端化简结果一模一样，恒等式得证！
+\end{enumerate}
+\end{exambox}
+
+% =====================================================================
+\begin{summarybox}[本章一分钟复习清单]
+\begin{itemize}
+  \item \textbf{向量与矩阵范数}：记住四把尺子（$\ell_1$ 街区、$\ell_2$ 直线、$\ell_\infty$ 瓶颈、$P$-范数椭圆）；$0 < p < 1$ 不满足三角不等式，不是范数！有限维所有范数等价；诱导矩阵范数看最大拉伸倍率：$\norm{X}_2 = \sigma_{\max}(X)$、$\norm{X}_\infty =$ 最大行和、$\norm{X}_1 =$ 最大列和，均满足次乘性 $\norm{AB} \le \norm{A}\norm{B}$。
+  \item \textbf{对偶范数（高频！）}：$\norm{z}_* = \sup\{z\T x \mid \norm{x} \le 1\}$，广义不等式 $z\T x \le \norm{x}\norm{z}_*$，$\norm{\cdot}_{**} = \norm{\cdot}$。牢记五组黄金配对：$(\ell_2, \ell_2)$、$(\ell_1, \ell_\infty)$、$(\ell_p, \ell_q)$（$1/p + 1/q = 1$）、$(\norm{\cdot}_P, \norm{\cdot}_{P^{-1}})$（作业~\ref{hw:hw1-p1}）、以及谱范数 $\leftrightarrow$ 核范数 $\sum_{i=1}^r \sigma_i(Z)$。
+  \item \textbf{拓扑与闭函数}：内点、开集、闭集、闭包、边界在 $\Rn$ 里与范数选取无关；集合可以既不开也不闭（$[0,1)$）或既开又闭（$\emptyset, \Rn$）；连续函数在开定义域上未必是闭函数（$f(x)=x$ on $(0,1)$），但边界处飙向 $+\infty$ 的是闭函数（$-\log x$, $-\log\det X$）。
+  \item \textbf{微积分与矩阵求导}：牢记一/二阶近似和仿射复合法则 $\nabla g(x) = A\T\nabla f(Ax+b)$、$\nabla^2 g(x) = A\T\nabla^2 f(Ax+b)A$；熟记 $\nabla(\log\det X) = X^{-1}$、$\nabla_i \log\det F(x) = \tr(F(x)^{-1}F_i)$，以及 Log-Sum-Exp 的加权均值梯度与加权协方差 Hessian（作业~\ref{hw:hw1-p2}）。
+  \item \textbf{线性代数神器}：$\Null(A) = \Range(A\T)^\perp$；对称阵的特征值分解与 SVD 仅在半正定（$A \succeq 0$）时重合；伪逆 $A^\dagger = V\Sigma^{-1}U\T$ 统一了最小二乘解；\textbf{舒尔补} $S = C - B\T A^{-1} B$ 本质是分块配方法消元，$A \succ 0$ 时 $X \succeq 0 \iff S \succeq 0$（奇异 $A$ 须补加条件 $(I - A A^\dagger)B = 0$）。
+\end{itemize}
+\end{summarybox}

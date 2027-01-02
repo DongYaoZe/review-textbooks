@@ -1,0 +1,1287 @@
+% ============================================================================
+% 第 6 章：凸优化问题（上）：标准型、等价变形与一阶最优性（零基础通俗精讲版）
+% ============================================================================
+
+\chapterbanner{凸优化问题（上）：标准型、等价变形与一阶最优性}
+  {Convex Optimization Problems (I): Formulation, Equivalence, and Optimality}
+  {前面五章打好了“凸集 + 凸函数”的地基，从本章起正式建大楼！你会学到：如何把五花八门的难题通过“七十二变”改写成标准凸优化，为什么凸优化绝不会掉进“伪局部最优坑”，以及不用引乘子、一眼看穿最优解的几何大杀器——\textbf{一阶最优性准则}！}
+  {26秋 HW2 P5（欧氏投影）、HW3 P1（LP 等价转化）}
+  {超高频核心章（\fstar\fstar\fstar：等价问题、局部=全局、一阶最优性准则必考！）}
+\label{ch:06}
+
+\begin{pitfallbox}[2026 期末闭卷复习重点提示（本章独占三大核心考纲！）]
+本章在 2026 期末闭卷考纲中地位极高，出题覆盖\textbf{概念判断、建模转化与严密证明}三大题型：
+\begin{enumerate}
+  \item \textbf{等价问题与保凸变形}：消去/引入线性等式、变量替换、上境图线性化、把带绝对值/$\max$ 的问题改成线性规划并严格证明双向等价（见 26 秋作业~\ref{hw:hw3-p1}）。\textbf{头号易错陷阱}：只对\textbf{线性}不等式加松弛变量才保凸，对非线性凸不等式加松弛会\textbf{破坏凸性}！
+  \item \textbf{凸优化标准型与“局部 = 全局”}：能清晰背出标准型要求（$f_0, f_1, \dots, f_m$ 凸，等式约束 $a_i\T x = b_i$ 仿射），并能独立不跳步默写\textbf{“局部最优必为全局最优”}的反证法！
+  \item \textbf{张老师口述超级重点 —— 一阶最优性准则}：牢记 $\nabla f_0(x\opt)\T(y - x\opt) \ge 0$（$\forall y \in X$）的几何画面与四大落地应用（无约束、线性等式、非负象限、欧氏投影作业~\ref{hw:hw2-p5} 及真题~\ref{past:p11}），并看清它和第 9 章 \textbf{KKT 条件}的区别（见表~\ref{tab:ch06-opt-vs-kkt}）！
+\end{enumerate}
+\end{pitfallbox}
+
+% ============================================================================
+\section{一般优化问题的术语“黑话词典”}
+\label{sec:ch06-terminology}
+% ============================================================================
+
+在正式学凸优化之前，咱们先把所有优化课本通用的“行话”一次性翻译成大白话，以后无论看到什么题都不会被名词唬住！
+
+\begin{analogybox}[大白话理解：在一块圈好围栏的草坪上，找海拔最低的小坑！]
+把任意一个数学优化问题想象成一次户外探险：
+\begin{itemize}
+  \item \textbf{优化变量 $x$}：你站在地图上的坐标位置；
+  \item \textbf{目标函数 $f_0(x)$}：每个坐标点的\textbf{海拔高度}（最小化 $f_0$ 就是找海拔最低的地方！）；
+  \item \textbf{定义域 $\mathcal{D}$}：地图本身能画出来、有意义的范围（比如 $\log x$ 只能在 $x > 0$ 的地方看，这叫\textbf{隐式约束}）；
+  \item \textbf{显式约束 $f_i(x) \le 0$、$h_i(x) = 0$}：公园里插的栅栏（不等式约束：不能越过某条边界）和规定的小路（等式约束：必须踩在这条线上）；
+  \item \textbf{可行域 $X$}：所有合规能站脚的草坪范围；\textbf{最优值 $p\opt$}：草坪里的最低海拔；\textbf{最优点 $x\opt$}：让你站上去正好达到最低海拔的那个坑！
+\end{itemize}
+\end{analogybox}
+
+\subsection{标准形式、可行集、最优值与约束分类}
+
+\begin{lawbox}[核心定义：一般优化问题的标准形式与可行集]
+\label{def:ch06-opt-std}
+标准形式的数学优化问题统一写成：
+\begin{equation}
+\label{eq:ch06-opt-std}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & f_0(x) \\
+  \st \quad & f_i(x) \le 0, \qquad i = 1, \dots, m, \\
+            & h_i(x) = 0, \qquad i = 1, \dots, p.
+\end{aligned}
+\end{equation}
+\textbf{符号全解读：}
+\begin{itemize}
+  \item $x \in \Rn$：\term{优化变量}{optimization variable}；$f_0$：\term{目标函数}{objective function}；
+  \item $f_i(x) \le 0$：\term{不等式约束}{inequality constraint}；$h_i(x) = 0$：\term{等式约束}{equality constraint}；当 $m = p = 0$ 时叫\textbf{无约束优化问题}；
+  \item \textbf{问题定义域}（隐式约束）：所有出场函数定义域的交集
+  \begin{equation}
+  \label{eq:ch06-domain}
+    \mathcal{D} = \bigcap_{i=0}^{m} \dom f_i \cap \bigcap_{i=1}^{p} \dom h_i;
+  \end{equation}
+  \item \textbf{可行集（feasible set）}：落在 $\mathcal{D}$ 里且满足全部显式约束的点构成的集合
+  \[
+    X = \set{x \in \mathcal{D} \given f_i(x) \le 0,\; i = 1, \dots, m;\; h_i(x) = 0,\; i = 1, \dots, p}.
+  \]
+  只要 $X \neq \emptyset$ 就说问题\textbf{可行}，否则叫\textbf{不可行}（无解）。
+\end{itemize}
+\end{lawbox}
+
+有了可行集 $X$，下面来精确刻画“最低海拔”和“最佳落脚点”的几种可能结局：
+
+\begin{lawbox}[核心定义：最优值 $p\opt$、最优点 $x\opt$ 与 $\varepsilon$-次优解]
+\label{def:ch06-opt-val}
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{最优值（optimal value）}：可行集上目标函数的\textbf{下确界}
+  \begin{equation}
+  \label{eq:ch06-opt-val}
+    p\opt = \inf \set{ f_0(x) \given x \in X }.
+  \end{equation}
+  \textbf{两个高频特殊约定（必背！）：}
+  \begin{itemize}
+    \item \textbf{无解（不可行，$X = \emptyset$）} $\implies$ 约定 $p\opt = +\infty$（草坪压根不存在，最低海拔记作正无穷大！）；
+    \item \textbf{无下界（unbounded below）} $\implies$ 存在可行点列 $\{x_k\} \subseteq X$ 让 $f_0(x_k) \to -\infty$，记 $p\opt = -\infty$（草坪里有个无底洞！）。
+  \end{itemize}
+  \item \textbf{最优点与最优集}：若 $x\opt \in X$ 且正好取到 $f_0(x\opt) = p\opt$，则称 $x\opt$ 为\textbf{最优点}；全体最优点组成\textbf{最优集} $X_{\mathrm{opt}} = \{x \in X \mid f_0(x) = p\opt\}$。若 $X_{\mathrm{opt}} \neq \emptyset$，称最优值\textbf{可达（achieved）}；哪怕 $p\opt$ 是有限数，也可能永远摸不到（$X_{\mathrm{opt}} = \emptyset$）！
+  \item \textbf{$\varepsilon$-次优点}：给定误差容忍度 $\varepsilon > 0$，满足 $f_0(x) \le p\opt + \varepsilon$ 的可行点叫 $\varepsilon$-次优点（“离真最低点海拔差不超过 $\varepsilon$，实战中完全够用！”），全体组成 $\varepsilon$-次优集 $X_\varepsilon$。
+\end{enumerate}
+\end{lawbox}
+
+\begin{examplebox}[三个一维小例子，3 秒看清“有限不可达 / 无下界 / 唯一可达”]
+\label{ex:ch06-1d-opt}
+在定义域 $\dom f_0 = (0, +\infty)$ 上求无约束极小值：
+\begin{enumerate}[label=\textbf{(\alph*)}]
+  \item $f_0(x) = 1/x$：函数值永远 $> 0$，当 $x \to +\infty$ 时无限贴近 $0$，所以 $p\opt = 0$（有限！），但没有哪个正数能让 $1/x = 0$，故\textbf{最优值不可达}（$X_{\mathrm{opt}} = \emptyset$）。
+  \item $f_0(x) = -\log x$：当 $x \to +\infty$ 时直冲 $-\infty$，故\textbf{下方无界}，$p\opt = -\infty$，$X_{\mathrm{opt}} = \emptyset$。
+  \item $f_0(x) = x\log x$：求导得 $f_0'(x) = \log x + 1 = 0 \implies x\opt = 1/e$，二阶导 $1/x > 0$，故 $p\opt = -1/e$ \textbf{有限且唯一可达}，$X_{\mathrm{opt}} = \{1/e\}$。
+\end{enumerate}
+\end{examplebox}
+
+再认识一组常在选择题与 KKT 章节高频出现的四个词：
+
+\begin{lawbox}[局部最优 vs 全局最优，以及约束的三种状态]
+\label{def:ch06-local-opt}
+\begin{itemize}
+  \item \textbf{局部最优点（locally optimal）}：可行点 $x \in X$ 如果在以自己为中心、半径 $R > 0$ 的一个小圆圈里已经是最低点，即满足
+  \begin{equation}
+  \label{eq:ch06-local-prob}
+    f_0(x) = \inf \set{ f_0(z) \given z \in X,\; \norm{z - x}_2 \le R },
+  \end{equation}
+  就叫局部最优点（“近视眼往周围看一圈，自己是最低的”）。而在\textbf{整个}可行集 $X$ 上最低的点叫\textbf{全局最优点}。
+  \item \textbf{有效 / 活跃约束（active constraint）}：在可行点 $x$ 处，不等式刚好\textbf{顶到边界取等号} $f_i(x) = 0$（像紧贴在围栏上，围栏正在拦着你！）。所有等式约束 $h_i(x) = 0$ 永远是活跃的。
+  \item \textbf{松 / 非活跃约束（inactive constraint）}：严格满足 $f_i(x) < 0$（离围栏还隔着一段空地，此刻这块围栏没拦着你）。
+  \item \textbf{冗余约束（redundant constraint）}：把它删掉后，可行集 $X$ \textbf{纹丝不动}（比如同时写 $x \ge 0$ 和 $x \ge 1$，$x \ge 0$ 就是多此一举的冗余约束！）。
+\end{itemize}
+\end{lawbox}
+
+\subsection{常见变体改写与两种“描述问题的方式”}
+
+现实里的问题不一定天生写成标准型~\eqref{eq:ch06-opt-std}，但都能秒转进去：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{可行性问题（feasibility problem）}：不在乎高低，只想随便找一个合规落脚点：
+  \begin{equation}
+  \label{eq:ch06-feas}
+    \text{find } x \quad \st \quad f_i(x) \le 0 \;(i=1,\dots,m),\;\; h_i(x) = 0 \;(i=1,\dots,p).
+  \end{equation}
+  这相当于令目标函数恒等于 $0$（$f_0(x) \equiv 0$）：可行时 $p\opt = 0$，不可行时 $p\opt = +\infty$。
+  \item \textbf{最大化问题}：$\max f_0(x)$ 直接加个负号变成 $\min (-f_0(x))$，求完最优值再翻个符号回来！
+  \item \textbf{盒约束（box constraints）}：$l_i \le x_i \le u_i$ 拆成两条右端为零的标准不等式：$l_i - x_i \le 0$ 和 $x_i - u_i \le 0$。
+\end{enumerate}
+
+最后顺便认一下算法课里常提的两种\textbf{问题输入方式}：
+\begin{itemize}
+  \item \textbf{参数模型（parameter description）}：把透明施工图纸全交给求解器，比如告诉你目标就是 $x\T P x + q\T x + r$，把矩阵 $P$、向量 $q$、常数 $r$ 明明白白传进去（内点法、单纯形法爱用这种）。
+  \item \textbf{预言机 / 黑盒模型（oracle / black-box model）}：不给你看公式图纸，只配一个“向导（oracle）”，你每报一个坐标 $x$，它就告诉你脚下的海拔 $f(x)$ 和坡度 $\nabla f(x)$（梯度下降法、次梯度法就是蒙眼靠这位向导下山！）。
+\end{itemize}
+
+% ============================================================================
+\section{等价优化问题的“七十二变”}
+\label{sec:ch06-equiv}
+% ============================================================================
+
+\begin{analogybox}[大白话理解：什么叫两个优化问题“等价”？]
+大白话就一句话：\textbf{只要解出问题 A，就能轻轻松松算出问题 B 的解；反过来，解出问题 B，也能轻轻松松算回问题 A 的解！}就像解方程时移项、通分、换元不改变解一样，给优化问题做“整容手术”，常常能把满脸尖刺（不可微、难算）的题整成光滑顺手的好题！
+\end{analogybox}
+
+最基础的整容是\textbf{常数放缩}：目标乘个正数 $\alpha_0 > 0$，不等式约束乘正数 $\alpha_i > 0$，等式约束乘非零数 $\beta_i \neq 0$，可行集和最优解纹丝不动。下面咱们挨个拆解七种最实用的“变形法术”！
+
+\subsection{法术 1--2：变量替换与函数单调变换}
+
+\paragraph{法术 1：一对一变量替换（Change of Variables）}
+选一个\textbf{一对一（双射）}的映射 $\phi$，覆盖原定义域 $\mathcal{D}$，令 $x = \phi(z)$ 代入所有函数：$\tilde{f}_i(z) = f_i(\phi(z))$、$\tilde{h}_i(z) = h_i(\phi(z))$。算出新最优解 $z\opt$ 后，代回 $x\opt = \phi(z\opt)$ 就是原最优解！（第 7 章几何规划正是靠换元 $x_i = e^{y_i}$ 把非凸问题变成凸优化的！）
+
+\paragraph{法术 2：目标严格递增变换与约束保号/保零变换}
+\begin{itemize}
+  \item 给目标函数套一层\textbf{严格单调递增}的壳 $\psi_0$（比大小顺序丝毫不乱！）；
+  \item 给不等式约束套一层\textbf{保号函数} $\psi_i$（满足 $\psi_i(u) \le 0 \iff u \le 0$）；
+  \item 给等式约束套一层\textbf{保零函数} $\psi_{m+i}$（满足 $\psi_{m+i}(u) = 0 \iff u = 0$）。
+\end{itemize}
+新旧问题拥有\textbf{完全相同的可行集与最优解集}！
+
+\begin{examplebox}[一秒变光滑：最小范数 $\iff$ 最小二乘]
+\label{ex:ch06-least-norm}
+最小范数问题 $\min_{x \in \Rn} \norm{Ax - b}_2$ 的目标带着根号，在 $Ax = b$ 处\textbf{不可微}（像个尖底圆锥）。但因为 $\norm{Ax - b}_2 \ge 0$，而平方函数 $\psi_0(u) = u^2$ 在 $[0, +\infty)$ 上\textbf{严格递增}，所以给目标直接平个方，立刻等价变成处处光滑可微的\textbf{最小二乘问题}：
+\[
+  \min_{x \in \Rn} \norm{Ax - b}_2 \iff \min_{x \in \Rn} \norm{Ax - b}_2^2 = (Ax - b)\T(Ax - b)!
+\]
+\end{examplebox}
+
+\subsection{法术 3--5：松弛变量、消去等式与引入等式}
+
+\paragraph{法术 3：引入松弛变量（Slack Variables）}
+“$f_i(x) \le 0$”的大白话是什么？就是“$f_i(x)$ 距离 $0$ 还差了一块非负的余量”！给它塞进一块非负垫片 $s_i \ge 0$，不等号瞬间撑成等号 $f_i(x) + s_i = 0$：
+\begin{equation}
+\label{eq:ch06-slack}
+\begin{aligned}
+  \min_{x, s} \quad & f_0(x) \\
+  \st \quad & s_i \ge 0, \quad f_i(x) + s_i = 0 \quad (i = 1, \dots, m), \\
+            & h_i(x) = 0 \quad (i = 1, \dots, p).
+\end{aligned}
+\end{equation}
+$x$ 解原问题 $\iff (x, s)$（取 $s_i = -f_i(x)$）解新问题！（后面第 6.5 节会揭晓一个\textbf{巨坑}：这种变形对一般优化永远等价，但对凸优化只有\textbf{线性不等式}才保凸！）
+
+\paragraph{法术 4：消去等式约束（尤其是线性等式 $Ax = b$！）}
+如果所有满足等式约束的点都能用自由参数 $z \in \R^k$ 写成 $x = \phi(z)$，那把 $x = \phi(z)$ 塞进问题里，等式约束瞬间蒸发！最常见的是\textbf{线性等式约束 $Ax = b$}（$A \in \R^{p \times n}$）：只要方程有解，挑一个特解 $x_0$（满足 $Ax_0 = b$），再找矩阵 $F \in \R^{n \times k}$ 让它的列空间正好张成零空间 $\Range(F) = \Null(A)$（列满秩时 $k = n - \rank(A)$），那么全部解集就是
+\begin{equation}
+\label{eq:ch06-affine-param}
+  \{x \in \Rn \mid Ax = b\} = \{Fz + x_0 \mid z \in \R^k\},
+\end{equation}
+代入后等式约束彻底消失：
+\begin{equation}
+\label{eq:ch06-elim-linear}
+  \min_{z \in \R^k} \; f_0(Fz + x_0) \qquad \st \quad f_i(Fz + x_0) \le 0 \quad (i = 1, \dots, m).
+\end{equation}
+
+\begin{bridgebox}[随用随查小补丁：拿一条 2D 直线秒懂 $x = Fz + x_0$ 与四个空间！]
+别被 $\Range(F) = \Null(A)$ 吓到，拿初中直线 $x_1 + 2x_2 = 3$ 试试水！这里 $A = \begin{bmatrix} 1 & 2 \end{bmatrix}$，$b = 3$：
+\begin{enumerate}
+  \item \textbf{找一个特解 $x_0$}：随便蒙一组满足方程的数，比如 $x_0 = (3, 0)\T$（$3 + 2\cdot 0 = 3$）。
+  \item \textbf{找零空间方向 $F$}：解齐次方程 $x_1 + 2x_2 = 0$，得 $x_1 = -2x_2$，所以方向向量取 $F = (-2, 1)\T$！
+  \item \textbf{拼起来}：直线上任何一点都可以用\textbf{一个自由数 $z \in \R$} 唯一写成：
+  \[
+    \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}
+    = \begin{bmatrix} -2 \\ 1 \end{bmatrix} z + \begin{bmatrix} 3 \\ 0 \end{bmatrix}
+    = Fz + x_0!
+  \]
+\end{enumerate}
+顺手温习线代核心关系：矩阵 $A$ 的\textbf{值域} $\Range(A) = \{Ax \mid x \in \Rn\}$，\textbf{零空间} $\Null(A) = \{x \mid Ax = 0\}$，子空间 $\mathcal{V}$ 的\textbf{正交补} $\mathcal{V}^\perp = \{x \mid z\T x = 0,\; \forall z \in \mathcal{V}\}$，且永恒成立正交定理：$\Null(A) = \Range(A\T)^\perp$（后面推导拉格朗日乘子立刻要用到它！）。
+\end{bridgebox}
+
+\paragraph{法术 5：引入等式约束（反其道而行之！）}
+如果目标或约束里套着讨厌的线性复合 $f_i(A_i x + b_i)$，可以主动发明新变量 $y_i = A_i x + b_i$，把原问题写成：
+\[
+  \min_{x, y_0, \dots, y_m} \; f_0(y_0) \qquad \st \quad f_i(y_i) \le 0,\;\; y_i = A_i x + b_i \;(i=0,\dots,m),\;\; h_j(x) = 0.
+\]
+看似变量变多了，但在大规模分布式算法（如 ADMM）和对偶分解里，把复杂复合拆开后每块反而变得极其好算！
+
+\subsection{法术 6--7：部分变量极小化与上境图形式}
+
+\paragraph{法术 6：部分变量极小化（先消掉好算的那一半变量！）}
+就像找全校最矮的人，你可以先在每个班里找出最矮的，再在各班最矮的代表里挑最矮的：$\inf_{x_1, x_2} f_0(x_1, x_2) = \inf_{x_1} (\inf_{x_2} f_0(x_1, x_2))$。如果约束也是分开的（$f_i(x_1) \le 0$ 和 $\tilde{f}_i(x_2) \le 0$），就可以先把 $x_2$ 极小化消掉，定义新目标 $\tilde{f}_0(x_1) = \inf\{\, f_0(x_1, z) \mid \tilde{f}_i(z) \le 0 \,\}$，只剩 $x_1$ 的降维问题！
+
+\begin{examplebox}[经典示范：二次型部分消元直接变出“舒尔补”！]
+\label{ex:ch06-schur}
+考虑分块二次目标（其中 $P_{22} \succ 0$，且约束只管 $x_1$ 不管 $x_2$）：
+\[
+  \min_{x_1, x_2} \; x_1\T P_{11} x_1 + 2 x_1\T P_{12} x_2 + x_2\T P_{22} x_2
+  \qquad \st \quad f_i(x_1) \le 0 \;(i = 1, \dots, m).
+\]
+既然约束不管 $x_2$，咱们先固定 $x_1$，直接对 $x_2$ 无约束求最小！因为 $P_{22} \succ 0$，它是关于 $x_2$ 的开口朝上严格凸碗，令梯度为零：
+\[
+  \nabla_{x_2}\bigl(x_1\T P_{11} x_1 + 2 x_1\T P_{12} x_2 + x_2\T P_{22} x_2\bigr)
+  = 2 P_{12}\T x_1 + 2 P_{22} x_2 = 0
+  \implies x_2\opt(x_1) = -P_{22}^{-1} P_{12}\T x_1.
+\]
+把 $x_2\opt(x_1)$ 一步步代回目标函数（绝不跳步！）：
+\begin{align*}
+  &x_1\T P_{11} x_1 + 2 x_1\T P_{12}\bigl(-P_{22}^{-1} P_{12}\T x_1\bigr) + \bigl(-P_{22}^{-1} P_{12}\T x_1\bigr)\T P_{22} \bigl(-P_{22}^{-1} P_{12}\T x_1\bigr) \\
+  &\qquad = x_1\T P_{11} x_1 - 2 x_1\T P_{12} P_{22}^{-1} P_{12}\T x_1 + x_1\T P_{12} P_{22}^{-1} P_{12}\T x_1 \\
+  &\qquad = x_1\T \bigl(P_{11} - P_{12} P_{22}^{-1} P_{12}\T\bigr) x_1.
+\end{align*}
+括号里蹦出来的 $P_{11} - P_{12} P_{22}^{-1} P_{12}\T$，正是鼎鼎大名的\term{舒尔补}{Schur complement}！原问题等价降维为只含 $x_1$ 的优化问题。
+\end{examplebox}
+
+\paragraph{法术 7：上境图问题形式（Epigraph Problem Form —— 全书出场率 Top 1！）}
+
+\begin{analogybox}[大白话理解：把弯曲的目标函数装成果冻，用一把水平尺往下压！]
+如果目标函数 $f_0(x)$ 长得弯弯曲曲（甚至带 $\max$ 和绝对值），不想在目标里看见它，怎么办？新引进一个标量身高刻度 $t \in \R$，要求 $f_0(x) \le t$（也就是把点 $(x, t)$ 限制在 $f_0$ 上方的“透明果冻”$\epi f_0$ 里），然后把目标直接改成\textbf{最小化高度 $t$}！几何上看（图~\ref{fig:ch06-epigraph}），就像拿着一根水平横杆往下压果冻，压到不能再低的位置 $(x\opt, t\opt)$，横杆刻度 $t\opt$ 正好就是原问题的最优值 $p\opt$！
+\end{analogybox}
+
+写成标准数学形式，\term{上境图问题形式}{epigraph form} 为：
+\begin{equation}
+\label{eq:ch06-epigraph}
+\begin{aligned}
+  \min_{x \in \Rn,\, t \in \R} \quad & t \\
+  \st \quad & f_0(x) - t \le 0, \\
+            & f_i(x) \le 0, \qquad i = 1, \dots, m, \\
+            & h_i(x) = 0, \qquad i = 1, \dots, p.
+\end{aligned}
+\end{equation}
+$(x, t)$ 是上境图问题的最优解 $\iff x$ 是原问题的最优解且 $t = f_0(x)$！它的神奇功效是：\textbf{把任意弯曲的目标函数，一律变成超级简单的线性目标 $t$}！
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=8.6cm, height=5.8cm,
+      axis lines=middle,
+      axis line style={->, thick, Slate!80},
+      xlabel={$x$}, ylabel={$t$},
+      xlabel style={at={(axis description cs:1.01,0.03)}, anchor=west, font=\small},
+      ylabel style={at={(axis description cs:0.06,1.02)}, anchor=south, font=\small},
+      xmin=-0.35, xmax=3.75,
+      ymin=-0.2, ymax=3.0,
+      xtick=\empty, ytick=\empty,
+      clip=false
+    ]
+      % Curve f_0(x) and upper boundary for shading epigraph
+      \addplot[name path=curve, curve primary, domain=0.45:3.15, samples=80]
+        {0.62*(x - 1.8)^2 + 0.72};
+      \addplot[name path=top, draw=none, domain=0.45:3.15, samples=2] {2.65};
+      \addplot[Navy!14] fill between[of=curve and top];
+
+      % Dashed tangent line t = t^*
+      \draw[dashed, thick, Crimson!80] (0, 0.72) -- (3.35, 0.72);
+      \draw[dotted, thick, Slate!70] (1.8, 0) -- (1.8, 0.72);
+
+      % Optimal point (x^*, t^*)
+      \node[point accent] (opt) at (axis cs:1.8, 0.72) {};
+      \node[below right, font=\small, text=Crimson] at (axis cs:1.85, 0.68) {$(x\opt, t\opt)$};
+      \node[below, font=\small, text=Slate] at (axis cs:1.8, -0.02) {$x\opt$};
+      \node[left, font=\small, text=Crimson] at (axis cs:0, 0.72) {$t\opt = p\opt$};
+
+      % Epigraph label and curve label
+      \node[font=\small\bfseries, text=Navy] at (axis cs:1.8, 1.85) {$\epi f_0 = \set{(x,t) \given f_0(x) \le t}$};
+      \node[right, font=\small, text=Navy] at (axis cs:3.08, 1.85) {$t = f_0(x)$};
+
+      % Downward optimization direction arrow
+      \draw[->, very thick, Amber] (axis cs:3.35, 2.35) -- (axis cs:3.35, 0.85);
+      \node[right, font=\small\sffamily, text=Amber!90!black, align=left] at (axis cs:3.4, 1.6) {最小化 $t$\\（向下压低）};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{上境图问题形式~\eqref{eq:ch06-epigraph} 的几何画面：把弯曲目标 $f_0(x)$ 下放成不等式 $f_0(x) \le t$，就变成在透明果冻 $\epi f_0$ 中找最底端 $(x\opt, t\opt)$！}
+  \label{fig:ch06-epigraph}
+\end{figure}
+
+\subsection{隐式约束与显式约束的互化}
+
+咱们还可以把显式约束全藏进目标函数的定义域里（在可行集外强行令 $F(x) = +\infty$），看起来好像成了“无约束优化 $\min F(x)$”；也可以反过来，把藏在分段定义域里的条件（比如 $Ax = b$ 时取 $x\T x$，否则取 $+\infty$）大方地掏出来写成显式约束 $\min x\T x \;\st\; Ax = b$。
+
+\begin{pitfallbox}[避坑提醒：把约束藏进定义域变成“无约束”，问题真的变简单了吗？]
+\textbf{绝对没有！}把约束塞进定义域（在边界外设成 $+\infty$）只是纸面记号上的“伪装”，反而让函数在边界处突然蹦到 $+\infty$、失去可微性！真正对求解有帮助的往往是\textbf{反方向操作}——把隐式约束显式拆出来，还给目标函数光滑的好脾气！
+\end{pitfallbox}
+
+% ============================================================================
+\section{凸优化标准型与“局部最优 = 全局最优”}
+\label{sec:ch06-convex}
+% ============================================================================
+
+铺垫完毕，现在正式请出整本书的主角——\textbf{凸优化问题}！
+
+\subsection{标准型、解集凸性与抽象凸优化}
+
+\begin{lawbox}[核心定义：凸优化问题的标准形式（一字不差背牢！）]
+\label{def:ch06-convex-std}
+标准形式的\term{凸优化问题}{convex optimization problem}写作：
+\begin{equation}
+\label{eq:ch06-convex-std}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & f_0(x) \\
+  \st \quad & f_i(x) \le 0, \qquad i = 1, \dots, m, \\
+            & a_i\T x = b_i, \qquad i = 1, \dots, p,
+\end{aligned}
+\end{equation}
+必须同时满足\textbf{三条铁律}：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item 目标函数 $f_0$ 是\textbf{凸函数}；
+  \item 每个不等式约束函数 $f_1, \dots, f_m$ 都是\textbf{凸函数}；
+  \item 每个等式约束函数 $h_i(x) = a_i\T x - b_i$ 必须是\textbf{仿射函数}（常打包写成 $Ax = b$）！
+\end{enumerate}
+\textbf{你可能会问：为什么等式约束死活必须是仿射函数，不能是一般凸函数？}
+因为一个等式 $h(x) = 0$ 拆开就是两条不等式：$h(x) \le 0$ \textbf{且} $-h(x) \le 0$！要想两条都满足凸不等式要求，$h$ 必须既凸又凹——而全世界既凸又凹的函数只有\textbf{仿射函数}！（比如 $x_1^2 + x_2^2 = 1$ 是一个空心圆环，显然不是凸集！）
+\end{lawbox}
+
+顺带提两种常客“马甲”：
+\begin{itemize}
+  \item \textbf{凹最大化问题}：$\max f_0(x)$（$f_0$ 凹，约束满足凸优化要求）等价于 $\min(-f_0(x))$，统归凸优化！
+  \item \textbf{抽象凸优化问题}：有时候题目表面长得不像标准型（比如约束写了非凸函数），但实际上围出来的可行集还是凸集、目标还是凸函数！只要做一下等价化简，就能还原成标准凸优化。
+\end{itemize}
+
+\begin{examplebox}[揭开伪装：把“抽象凸优化”还原成标准凸优化]
+\label{ex:ch06-abstract-convex}
+看下面这个二维问题：
+\[
+  \min_{x \in \R^2} \; x_1^2 + x_2^2
+  \qquad \st \quad \frac{x_1}{1 + x_2^2} \le 0, \qquad (x_1 + x_2)^2 = 0.
+\]
+表面看，它两条约束全都违规：$f_1(x) = x_1/(1 + x_2^2)$ 不是凸函数（固定 $x_1 = 1$，看 $1/(1+x_2^2)$ 在 $0$ 附近是凹的），$h_1(x) = (x_1 + x_2)^2$ 是二次的而不是仿射的！
+但眨眼化简一下：分母 $1 + x_2^2$ 永远严格 $> 0$，所以 $x_1/(1 + x_2^2) \le 0 \iff x_1 \le 0$；平方等于 $0$ 当且仅当里面等于 $0$，所以 $(x_1 + x_2)^2 = 0 \iff x_1 + x_2 = 0$！
+等价改写后瞬间露出真身：
+\[
+  \min_{x \in \R^2} \; x_1^2 + x_2^2
+  \qquad \st \quad x_1 \le 0, \qquad x_1 + x_2 = 0,
+\]
+这货实打实是个标准的凸优化问题！
+\end{examplebox}
+
+有了凸优化标准型，立刻免费收获四条极度舒适的\textbf{结构好性质}：
+
+\begin{lawbox}[凸优化的可行集与解集四大性质]
+\label{prop:ch06-convex-props}
+对标准凸优化问题~\eqref{eq:ch06-convex-std}：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{可行集 $X$ 是凸集}：因为 $X = \bigcap_{i=0}^m \dom f_i \cap \bigcap_{i=1}^m \{x \mid f_i(x) \le 0\} \cap \bigcap_{i=1}^p \{x \mid a_i\T x = b_i\}$ 是清一色凸集的交集！所以凸优化本质上就是\textbf{“在凸草坪上找凸碗的最低点”}。
+  \item \textbf{$\varepsilon$-次优集 $X_\varepsilon$ 是凸集}：$X_\varepsilon = X \cap \{x \mid f_0(x) \le p\opt + \varepsilon\}$，两凸集之交仍凸。
+  \item \textbf{最优集 $X_{\mathrm{opt}}$ 是凸集}：$X_{\mathrm{opt}} = X \cap \{x \mid f_0(x) \le p\opt\}$ 是凸集（如果有两个不同最优解，连线上的每个点也全都是最优解！）。
+  \item \textbf{严格凸目标 $\implies$ 最优解至多唯一}：若 $f_0$ 是\textbf{严格凸}函数，反设存在两个不同最优点 $x_1 \neq x_2$（都有 $f_0(x_1) = f_0(x_2) = p\opt$），由 $X$ 凸知中点 $\bar{x} = \frac{1}{2}(x_1 + x_2) \in X$，再由严格凸性得
+  \[
+    f_0(\bar{x}) < \frac{1}{2}f_0(x_1) + \frac{1}{2}f_0(x_2) = p\opt,
+  \]
+  找到比最低海拔还低的点，矛盾！因此最优解如果存在，必唯一！
+\end{enumerate}
+\end{lawbox}
+
+\subsection{凸优化的王牌定理：局部最优 = 全局最优！}
+
+为什么全世界工程、机器学习和运筹学都拼了命地把问题化成凸优化？就靠下面这条一锤定音的王牌定理——\textbf{一旦找到局部最低点，直接宣告全局通关，绝无“假山谷”陷阱}！
+
+\begin{analogybox}[大白话理解：为什么在凸碗里绝不可能有“假山谷”？]
+假设你站在可行草坪的某个点 $x$，用半径 $R$ 的手电筒往周围照了一圈，发现自己在这个圈里海拔最低（局部最优）。现在有个杠精告诉你：“远方还有个可行点 $y$，比你现在站的地方海拔更低！”
+
+你只要两句话就能当场把杠精怼回去：
+\begin{enumerate}
+  \item 草坪是\textbf{凸的}，所以从我脚下 $x$ 笔直拉一根绳子到远方的 $y$，整根绳子都踩在草坪里！
+  \item 地面是\textbf{凸的}（像只碗），既然绳子远端 $y$ 比我低，那我顺着绳子往 $y$ 迈出\textbf{哪怕一小步}（比如走 $R/2$，稳稳还在我的手电筒圆圈内！），海拔就必然严格降下来——这跟我“在手电筒圆圈里最低”直接矛盾！
+\end{enumerate}
+所以远方绝不可能有更低的点，我脚下就是\textbf{全世界最低的点}！
+\end{analogybox}
+
+\begin{lawbox}[王牌定理：凸优化的局部最优即全局最优（闭卷证明高频必考！）]
+\label{thm:ch06-local-global}
+在任意凸可行集 $X$ 上极小化任意凸函数 $f_0$（特别地，对任意标准凸优化问题~\eqref{eq:ch06-convex-std}），\textbf{任何局部最优点必同时是全局最优点}！
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导（绝不跳步）：反证法标准满分写法（建议闭卷会默写！）]
+设 $x \in X$ 是一个局部最优点。由局部最优定义，存在半径 $R > 0$，使得在 $x$ 的 $R$-邻域内 $x$ 是最低的：
+\begin{equation}
+\label{eq:ch06-local-cond}
+  f_0(x) = \inf \set{ f_0(z) \given z \in X,\; \norm{z - x}_2 \le R }.
+\end{equation}
+
+\textbf{第一步（反设）：}假设 $x$ 不是全局最优点，那就存在另一个可行点 $y \in X$，严格比 $x$ 低：
+\[
+  f_0(y) < f_0(x).
+\]
+这个 $y$ 一定落在半径 $R$ 的圆圈外面，即 $\norm{y - x}_2 > R$（否则直接和~\eqref{eq:ch06-local-cond} 撞车！）。
+
+\textbf{第二步（沿连线迈一小步）：}从 $x$ 朝 $y$ 的方向走距离 $R/2$，构造新点
+\[
+  z = (1 - \theta) x + \theta y, \qquad \text{其中步长比例取 } \theta = \frac{R}{2 \norm{y - x}_2}.
+\]
+先检查比例 $\theta$ 的范围：因为 $\norm{y - x}_2 > R > 0$，分子小于分母的一半，所以稳稳有 $0 < \theta < \frac{1}{2} < 1$！
+
+\textbf{第三步（检验新点 $z$ 既可行又在圈里）：}
+\begin{itemize}
+  \item \textbf{在草坪里}：因为 $x, y \in X$、$X$ 是凸集、且 $\theta \in (0, 1)$，所以 $z = (1 - \theta)x + \theta y \in X$；
+  \item \textbf{在手电筒圆圈里}：算一下 $z$ 到 $x$ 的距离（注意 $z - x = \theta(y - x)$）：
+  \[
+    \norm{z - x}_2 = \norm{\theta (y - x)}_2 = \frac{R}{2\norm{y - x}_2} \norm{y - x}_2 = \frac{R}{2} < R.
+  \]
+\end{itemize}
+既然 $z$ 又在 $X$ 里又在 $R$-邻域里，套用局部最优条件~\eqref{eq:ch06-local-cond}，立得：
+\[
+  f_0(x) \le f_0(z).
+\]
+
+\textbf{第四步（用凸性推出严格更低，爆发矛盾！）：}由 $f_0$ 是凸函数、$\theta \in (0, 1)$ 以及 $f_0(y) < f_0(x)$，
+\[
+  f_0(z) = f_0\bigl((1 - \theta)x + \theta y\bigr)
+  \le (1 - \theta) f_0(x) + \theta f_0(y)
+  < (1 - \theta) f_0(x) + \theta f_0(x) = f_0(x).
+\]
+把第三步和第四步拼在一起：$f_0(x) \le f_0(z) < f_0(x)$，\textbf{荒谬矛盾}！因此反设不成立，$x$ 必然是全局最优点！
+\end{stepbox}
+
+% ============================================================================
+\section{张老师口述超级重点：可微凸优化的一阶最优性准则}
+\label{sec:ch06-opt-cond}
+% ============================================================================
+
+搞定了“局部 = 全局”，下一个自然的问题是：如果目标函数 $f_0$ \textbf{可微}，我们怎么用梯度 $\nabla f_0$ 一下子检验某个可行点 $x\opt$ 到底是不是全局最优解？
+
+大一微积分告诉我们，无约束时直接看 $\nabla f_0(x\opt) = 0$ 就行。可一旦有了可行集围栏 $X$，最低点常常\textbf{顶在围栏边上}，此时梯度根本不等于 $0$！那该怎么判？
+
+\subsection{先看大白话画面：往草坪里迈任何一步都不能是下坡！}
+
+\begin{analogybox}[大白话理解：最速下坡箭头被围栏死死挡住！]
+想象你站在可行草坪 $X$ 的最优点 $x\opt$ 上。回顾第 0 章：
+\begin{itemize}
+  \item 梯度 $\nabla f_0(x\opt)$ 指向脚下\textbf{最陡的上坡方向}；
+  \item 负梯度 $-\nabla f_0(x\opt)$ 指向脚下\textbf{最陡的下坡方向}。
+\end{itemize}
+如果你站在草坪边界的最优点 $x\opt$ 上，为什么不再往下走了？\textbf{因为下坡方向 $-\nabla f_0(x\opt)$ 指向草坪围栏外面去了！}
+只要你往草坪内部任意一个可行点 $y \in X$ 迈步（迈步方向向量为 $y - x\opt$），这个方向绝不能顺着下坡方向走——也就是说：
+\begin{itemize}
+  \item 迈步方向 $y - x\opt$ 与最陡\textbf{下坡箭头} $-\nabla f_0(x\opt)$ 的夹角必须 $\ge 90^\circ$（\textbf{钝角或直角}）；
+  \item 等价地，迈步方向 $y - x\opt$ 与最陡\textbf{上坡箭头} $\nabla f_0(x\opt)$ 的夹角必须 $\le 90^\circ$（\textbf{锐角或直角}），点积非负：
+  \[
+    \nabla f_0(x\opt)\T (y - x\opt) \ge 0, \qquad \forall y \in X!
+  \]
+\end{itemize}
+\end{analogybox}
+
+这句大白话翻译成数学定理，就是本章最闪耀的黄金准则（也叫\term{变分不等式条件}{variational inequality}）！
+
+\begin{lawbox}[核心定理：可微凸优化问题的一阶充要最优性准则]
+\label{thm:ch06-first-order}
+设凸优化问题~\eqref{eq:ch06-convex-std} 的可行集为 $X$（凸集），目标函数 $f_0$ 凸且在 $\dom f_0$ 上可微。则点 $x$ 是全局最优解，\textbf{当且仅当} $x \in X$ 且满足：
+\begin{equation}
+\label{eq:ch06-first-order-crit}
+  \nabla f_0(x)\T (y - x) \ge 0, \qquad \forall\, y \in X.
+\end{equation}
+
+\medskip
+\noindent\textbf{符号全解读：}
+\begin{itemize}
+  \item $x$：待检验的候选最优点（先确认 $x \in X$ 可行！）；
+  \item $y \in X$：草坪里\textbf{任意}另一个可行点，所以 $y - x$ 是从 $x$ 出发的所有可行方向；
+  \item 写成支撑超平面形式：$(-\nabla f_0(x))\T y \le (-\nabla f_0(x))\T x$（$\forall y \in X$）。只要 $\nabla f_0(x) \neq 0$，负梯度 $-\nabla f_0(x)$ 正好定义了可行集 $X$ 在边界点 $x$ 处的\textbf{支撑超平面}！（见图~\ref{fig:ch06-opt-geom}。）
+\end{itemize}
+\noindent\textbf{什么时候用 / 怎么考：}不需要知道 $X$ 是由哪些不等式写出来的，\textbf{完全不引入拉格朗日乘子}！处理无约束、线性等式、非负象限、欧氏投影（作业~\ref{hw:hw2-p5} 与真题~\ref{past:p11}）和抽象闭凸集问题时，它是第一王牌武器！
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导（绝不跳步）：一阶最优性准则的充要性证明]
+回忆第 4 章可微凸函数的一阶全局下界性质：对任意 $x, y \in \dom f_0$，
+\begin{equation}
+\label{eq:ch06-foc-convex}
+  f_0(y) \ge f_0(x) + \nabla f_0(x)\T (y - x).
+\end{equation}
+
+\textbf{第一步：证明充分性（满足不等式~\eqref{eq:ch06-first-order-crit} $\implies$ $x$ 全局最优）。}
+设 $x \in X$ 且对一切 $y \in X$ 都有 $\nabla f_0(x)\T(y - x) \ge 0$。直接套用~\eqref{eq:ch06-foc-convex}：
+\[
+  f_0(y) \ge f_0(x) + \underbrace{\nabla f_0(x)\T(y - x)}_{\ge\,0} \ge f_0(x), \qquad \forall y \in X.
+\]
+一句话秒杀：$x$ 的海拔不高于草坪里任何点 $y$，所以 $x$ 是全局最优解！
+
+\textbf{第二步：证明必要性（$x$ 全局最优 $\implies$ 必须满足~\eqref{eq:ch06-first-order-crit}）。}
+用反证法！假设 $x \in X$ 是最优解，但草坪里偷偷藏着一个点 $y \in X$，让方向导数为负：
+\[
+  \nabla f_0(x)\T (y - x) < 0.
+\]
+从 $x$ 朝 $y$ 连一条线段 $z(t) = (1 - t)x + ty = x + t(y - x)$（$t \in [0, 1]$）。因为可行集 $X$ 是凸集，整条线段都在 $X$ 里（对一切 $t \in [0, 1]$ 都有 $z(t) \in X$）。
+记沿线段的海拔变化为一元函数 $g(t) = f_0(z(t))$，则 $g(0) = f_0(x)$，用多元复合函数链式法则对 $t$ 求导：
+\[
+  g'(0) = \left. \frac{\dd}{\dd t} f_0\bigl(x + t(y - x)\bigr) \right|_{t=0} = \nabla f_0(x)\T (y - x) < 0.
+\]
+大一高数告诉我们：在 $t = 0$ 处导数严格小于 $0$，说明往右边迈出充分小的一步 $t \in (0, 1]$，函数值必然严格下降：$g(t) < g(0)$，也就是 $f_0(z(t)) < f_0(x)$！可 $z(t)$ 明明是可行点，这跟 $x$ 是最优解直接矛盾！所以必然对所有 $y \in X$ 都有 $\nabla f_0(x)\T (y - x) \ge 0$！
+\end{stepbox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.08]
+    \begin{scope}[rotate=18]
+      % Convex feasible set X tangent to vertical line x=0 at (0,0)
+      \fill[TealLight] (-1.65, 0) ellipse (1.65 and 1.15);
+      \draw[Teal!85, very thick] (-1.65, 0) ellipse (1.65 and 1.15);
+
+      % Contour curves of f_0 (concentric circles centered at (2.55, 0))
+      \begin{scope}
+        \clip (-0.6, -2.05) rectangle (3.0, 2.05);
+        \draw[Navy!60, thick] (2.55, 0) circle (2.55);
+        \draw[Navy!45, thick, dashed] (2.55, 0) circle (2.05);
+        \draw[Navy!35, thick, dashed] (2.55, 0) circle (1.55);
+      \end{scope}
+
+      % Supporting hyperplane x = 0
+      \draw[Crimson!80, thick, dashed] (0, -2.05) -- (0, 2.05);
+
+      % Right-angle mark between hyperplane and -grad f_0
+      \draw[Slate!70, thin] (0, 0.22) -- (0.22, 0.22) -- (0.22, 0);
+
+      % Vectors -grad f_0(x*) and grad f_0(x*)
+      \draw[->, very thick, Crimson] (0, 0) -- (1.45, 0);
+      \draw[->, very thick, Navy] (0, 0) -- (-1.30, 0);
+
+      % Feasible point y in X and direction y - x*
+      \coordinate (xstar) at (0, 0);
+      \coordinate (ypt) at (-1.85, 0.72);
+      \draw[->, very thick, Forest] (xstar) -- (ypt);
+
+      % Acute angle arc between grad f_0 (-1,0) and (y - x*)
+      \draw[Amber, thick] (-0.55, 0) arc[start angle=180, end angle=158.7, radius=0.55];
+
+      % Points
+      \node[point accent] at (xstar) {};
+      \node[circle, fill=Forest, inner sep=1.9pt] at (ypt) {};
+
+      % Labels (kept upright)
+      \node[text=Teal!90!black, font=\large\bfseries] at (-2.15, -0.35) {$X$};
+      \node[text=Crimson, font=\small, anchor=north west] at (0.06, -0.06) {$x\opt$};
+      \node[text=Crimson, font=\small, anchor=south] at (1.15, 0.08) {$-\nabla f_0(x\opt)$};
+      \node[text=Navy, font=\small, anchor=north] at (-0.95, -0.1) {$\nabla f_0(x\opt)$};
+      \node[text=Forest, font=\small, anchor=south east] at (ypt) {$y \in X$};
+      \node[text=Forest, font=\small, anchor=south] at (-0.98, 0.45) {$y - x\opt$};
+      \node[text=Crimson!85, font=\footnotesize\sffamily, anchor=west] at (0.08, 1.72) {支撑超平面};
+      \node[text=Navy!75, font=\footnotesize\sffamily, anchor=west] at (1.55, -1.45) {$f_0$ 的等值线};
+      \node[text=Navy!75, font=\footnotesize\sffamily, anchor=west] at (1.55, -1.78) {（向右减小）};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{可微凸优化一阶最优性准则的几何画面：负梯度 $-\nabla f_0(x\opt)$ 指向可行集 $X$ 外部并定义支撑超平面；迈向草坪内任意点 $y$ 的箭头 $y - x\opt$ 与 $\nabla f_0(x\opt)$ 永远成锐角或直角（$\nabla f_0(x\opt)\T(y - x\opt) \ge 0$）。}
+  \label{fig:ch06-opt-geom}
+\end{figure}
+
+张老师在期末复习导学里专门提醒：很多同学容易把这里的\textbf{一阶最优性准则}和第 9 章的 \textbf{KKT 条件}混为一谈！请立刻收藏下面这张五维对比表（表~\ref{tab:ch06-opt-vs-kkt}），闭卷概念题和选方法做大题时一眼分清！
+
+\begin{table}[htbp]
+  \centering
+  \caption{可微凸优化一阶最优性准则（第 6 章）与 KKT 条件（第 9 章）五维对比表}
+  \label{tab:ch06-opt-vs-kkt}
+  \renewcommand{\arraystretch}{1.32}
+  \small
+  \begin{tabularx}{\textwidth}{>{\bfseries\sffamily\color{ink}}p{2.35cm} X X}
+    \toprule
+    \rowcolor{bgice}
+    对比维度 & \textbf{\sffamily 一阶最优性准则（本章核心定理）} & \textbf{\sffamily KKT 最优性条件（第 9 章核心）} \\
+    \midrule
+    依赖对象 &
+    仅依赖可行集 $X$ 的整体几何形状（支撑超平面 / 法锥），不在乎 $X$ 具体用哪几个不等式写出来的。 &
+    依赖显式写出的每条约束函数 $f_i(x)\le 0$（$i=1,\dots,m$）与 $h_j(x)=0$（$j=1,\dots,p$）及其梯度。 \\
+    \addlinespace[4pt]
+    是否引入对偶变量 &
+    \textbf{否}。纯原变量条件：只出现 $x\opt\in X$ 和 $\nabla f_0(x\opt)$，完全不见拉格朗日乘子的影子。 &
+    \textbf{是}。必须引入对偶乘子 $\lambda\opt\succeq 0$ 与 $\nu\opt$，由原/对偶可行、互补松弛和平稳性联立刻画。 \\
+    \addlinespace[4pt]
+    充要性前提 &
+    只要问题凸且 $f_0$ 可微，自动成为全局最优的\textbf{充要条件}，\textbf{不需要}任何约束规范（如 Slater 条件）！ &
+    凸且可微时只是\textbf{充分条件}；要成为\textbf{必要条件}，还需强对偶且对偶可达（例如满足 Slater 条件）。 \\
+    \addlinespace[4pt]
+    典型适用场景 &
+    无约束、仅线性等式、非负象限、欧氏投影（$\Pi_X$）、单纯形、抽象闭凸集变分不等式与算法收敛证明。 &
+    带多条显式不等式/等式约束的具体计算题（注水问题、Softmax、带约束 QP）及对偶理论推导。 \\
+    \addlinespace[4pt]
+    本质联系 &
+    \multicolumn{2}{p{\dimexpr\textwidth-2.35cm-4\tabcolsep\relax}}{二者\textbf{互为补充、殊途同归}：当 $X=\{x\mid f_i(x)\le 0,\, h_j(x)=0\}$ 显式给出且满足 Slater 等约束规范时，KKT 条件消去对偶乘子后，与 $\nabla f_0(x\opt)\T(y-x\opt)\ge 0$（$\forall y\in X$）锁定的最优解集合完全一致！} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{四大经典落地应用（从无约束到欧氏投影）}
+
+现在咱们把一阶最优性准则 $\nabla f_0(x)\T(y - x) \ge 0$（$\forall y \in X$）往四种最常见的可行集 $X$ 上一套，看看它有多神通广大！
+
+\subsubsection*{应用 1：无约束凸优化（$X = \dom f_0$ 为开集）}
+
+可行集里没有任何围栏，站在 $x$ 处往四周任何方向都能迈一小步，于是条件瞬间退化为大一就熟悉的驻点方程：
+\begin{equation}
+\label{eq:ch06-uncon-opt}
+  x \text{ 是全局最优解} \iff \nabla f_0(x) = 0.
+\end{equation}
+（验证：若 $\nabla f_0(x) \neq 0$，朝负梯度迈一小步 $y = x - t\nabla f_0(x) \in \dom f_0$（$t > 0$ 充分小），代入得 $\nabla f_0(x)\T(y - x) = -t\norm{\nabla f_0(x)}_2^2 < 0$，违背准则！）
+
+\begin{examplebox}[无约束凸二次优化 $\min \frac{1}{2}x\T P x + q\T x + r$ 的完整三分讨论]
+\label{ex:ch06-uncon-qp}
+设 $P \in \Snp$（半正定），$q \in \Rn$，$r \in \R$。目标可微且凸，所以 $x$ 全局最优 $\iff \nabla f_0(x) = Px + q = 0$。按方程 $Px = -q$ 的解的情况，正好分出三大结局：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{$q \notin \Range(P)$（无解，且下方无界 $p\opt = -\infty$）}：方程 $Px = -q$ 无解。因为 $P$ 对称，有 $\Range(P)^\perp = \Null(P\T) = \Null(P)$；既然 $q$ 不在 $\Range(P)$ 里，就必有零空间向量 $v \in \Null(P)$（即 $Pv = 0$）满足 $q\T v \neq 0$。沿着下坡射线 $x(t) = -t\sign(q\T v)\, v$（$t > 0$）一直走，二次项 $x(t)\T P x(t) = 0$ 消失，剩下 $f_0(x(t)) = -t|q\T v| + r \to -\infty$！
+  \item \textbf{$P \succ 0$（正定，唯一解）}：$P$ 可逆且目标严格凸，唯一全局最优解与最优值为
+  \[
+    x\opt = -P^{-1} q, \qquad p\opt = -\frac{1}{2} q\T P^{-1} q + r.
+  \]
+  \item \textbf{$P$ 奇异但 $q \in \Range(P)$（无穷多解）}：方程有解，特解可写成 $x_0 = -P^\dagger q$（$P^\dagger$ 是 $P$ 的 Moore--Penrose 伪逆，可理解为“只在非零特征值方向取倒数的广义逆”），全体最优解拼成一个仿射子空间：
+  \[
+    X_{\mathrm{opt}} = -P^\dagger q + \Null(P) = \{ -P^\dagger q + v \mid v \in \Null(P) \}.
+  \]
+\end{enumerate}
+\end{examplebox}
+
+\subsubsection*{应用 2：仅含线性等式约束（$X = \{x \mid Ax = b\}$）}
+
+\begin{stepbox}[一步步带你推导（绝不跳步）：怎样从一阶准则变出拉格朗日乘子 $\nu$？]
+设 $x$ 可行（$Ax = b$）。草坪里任意另一可行点 $y$ 都满足 $Ay = b$，两式相减得 $A(y - x) = 0$，也就是\textbf{所有可行方向 $v = y - x$ 恰好遍历整个零空间 $\Null(A)$}！把它代入一阶准则：
+\begin{align*}
+  \nabla f_0(x)\T (y - x) \ge 0 \;\; (\forall Ay = b)
+  &\iff \nabla f_0(x)\T v \ge 0, \qquad \forall v \in \Null(A) \\
+  &\iff \nabla f_0(x)\T v = 0, \qquad \forall v \in \Null(A) \quad \text{（因 } v \in \Null(A) \Rightarrow -v \in \Null(A)\text{）} \\
+  &\iff \nabla f_0(x) \perp \Null(A) \\
+  &\iff \nabla f_0(x) \in \Null(A)^\perp = \Range(A\T) \quad \text{（由正交补定理）} \\
+  &\iff \exists\, \nu \in \R^p, \quad \nabla f_0(x) + A\T \nu = 0.
+\end{align*}
+（最后一步把 $\nabla f_0(x) = A\T w$ 里的 $w$ 改写成 $-\nu$，只为了对齐拉格朗日函数 $L(x, \nu) = f_0(x) + \nu\T(Ax - b)$ 的加号惯例！）
+\end{stepbox}
+
+由此直接得到经典的\textbf{线性等式拉格朗日乘子条件}：$x$ 是 $\min f_0(x) \;\st\; Ax = b$ 的最优解，当且仅当存在向量 $\nu \in \R^p$ 满足
+\begin{equation}
+\label{eq:ch06-eq-opt}
+  Ax = b, \qquad \nabla f_0(x) + A\T \nu = 0.
+\end{equation}
+
+\subsubsection*{应用 3：非负象限约束（$X = \{x \in \Rn \mid x \succeq 0\}$）}
+
+考虑 $\min f_0(x) \;\st\; x \succeq 0$。一阶最优性准则说：$x \succeq 0$ 最优当且仅当
+\begin{equation}
+\label{eq:ch06-nonneg-vi}
+  \nabla f_0(x)\T (y - x) \ge 0, \qquad \forall\, y \succeq 0.
+\end{equation}
+
+\begin{stepbox}[一步步带你推导（绝不跳步）：如何化简成“互补松弛”三件套？]
+把~\eqref{eq:ch06-nonneg-vi} 移项写成 $\nabla f_0(x)\T y \ge \nabla f_0(x)\T x$（对一切 $y \succeq 0$ 成立）：
+\begin{enumerate}
+  \item \textbf{推出 $\nabla f_0(x) \succeq 0$}：反设某个分量 $(\nabla f_0(x))_i < 0$，咱们就取 $y = t e_i \succeq 0$ 并让 $t \to +\infty$，左边 $t(\nabla f_0(x))_i \to -\infty$，绝对不可能大于等于固定常数 $\nabla f_0(x)\T x$！矛盾！所以必有 $\nabla f_0(x) \succeq 0$。
+  \item \textbf{推出 $\nabla f_0(x)\T x \le 0$}：在~\eqref{eq:ch06-nonneg-vi} 中专门挑测试点 $y = 0 \succeq 0$ 代入，立得 $-\nabla f_0(x)\T x \ge 0$，即 $\nabla f_0(x)\T x \le 0$。（反过来，只要 $\nabla f_0(x) \succeq 0$ 且 $\nabla f_0(x)\T x \le 0$，对任意 $y \succeq 0$ 就有 $\nabla f_0(x)\T y \ge 0 \ge \nabla f_0(x)\T x$，充要性打通！）
+  \item \textbf{夹逼出逐项为零（互补松弛！）}：因为 $x \succeq 0$ 且 $\nabla f_0(x) \succeq 0$，每一项乘积 $x_i (\nabla f_0(x))_i \ge 0$，总和 $\nabla f_0(x)\T x = \sum_{i=1}^n x_i (\nabla f_0(x))_i \ge 0$；又由第 2 步它 $\le 0$，所以总和必等于 $0$！一堆非负数加起来等于 $0$，唯一可能是\textbf{每一项单独等于 $0$}！
+\end{enumerate}
+\end{stepbox}
+
+最终得到超级漂亮的非负象限充要最优性条件：
+\begin{equation}
+\label{eq:ch06-nonneg-opt}
+  x \succeq 0, \qquad \nabla f_0(x) \succeq 0, \qquad x_i \bigl(\nabla f_0(x)\bigr)_i = 0 \quad (i = 1, \dots, n).
+\end{equation}
+\textbf{大白话记住第三条（\term{互补松弛条件}{complementarity}）：}对每个坐标方向 $i$，要么你贴着墙根 $x_i = 0$（墙挡着你往负方向走，所以上坡可以往里指 $(\nabla f_0(x))_i \ge 0$），要么你站在墙内空地 $x_i > 0$（左右都没墙挡着，脚下坡度就必须完全为 $0$，即 $(\nabla f_0(x))_i = 0$）！
+
+\subsubsection*{应用 4：欧几里得投影与广义勾股定理（2026 HW2 Problem 5 精讲！）}
+
+想象你站在一个闭凸草坪 $C$ 的外面（点 $y$），想在草坪里找一个离你\textbf{最近}的点 $p = \Pi_C(y)$——这就是\term{欧几里得投影}{Euclidean projection}！图~\ref{fig:ch06-projection} 展示了一个美妙绝伦的几何规律：从投影点 $p$ 连向草坪外的 $y$，再连向草坪里任意点 $z \in C$，夹角 $\angle ypz$ \textbf{永远是钝角或直角}（$\ge 90^\circ$）！下面通过 2026 秋作业手把手严密证出来！
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.08]
+    \begin{scope}[rotate=16]
+      % Closed convex set C tangent to x=0 at p=(0,0)
+      \fill[TealLight] (-1.65, 0) ellipse (1.65 and 1.15);
+      \draw[Teal!85, very thick] (-1.65, 0) ellipse (1.65 and 1.15);
+
+      % Supporting hyperplane at p
+      \draw[Slate!65, thick, dashed] (0, -1.85) -- (0, 1.85);
+      \draw[Slate!65, thin] (0, 0.22) -- (0.22, 0.22) -- (0.22, 0);
+
+      % Key points
+      \coordinate (p) at (0, 0);
+      \coordinate (y) at (2.25, 0);
+      \coordinate (z) at (-1.85, -0.72);
+
+      % Triangle y-p-z
+      \draw[->, very thick, Navy] (p) -- (y);
+      \draw[->, very thick, Teal!90!black] (p) -- (z);
+      \draw[very thick, Crimson, dashed] (y) -- (z);
+
+      % Obtuse angle arc between (y - p) at 0 deg and (z - p) at -158.7 deg
+      \fill[Amber!22] (p) -- (0.55, 0) arc[start angle=0, end angle=-158.7, radius=0.55] -- cycle;
+      \draw[Amber, very thick] (0.55, 0) arc[start angle=0, end angle=-158.7, radius=0.55];
+
+      % Nodes for points
+      \node[point accent] at (p) {};
+      \node[point style] at (y) {};
+      \node[circle, fill=Teal!90!black, inner sep=1.9pt] at (z) {};
+
+      % Text labels
+      \node[text=Teal!90!black, font=\large\bfseries] at (-1.95, 0.45) {$C$};
+      \node[text=Crimson, font=\small, anchor=south east] at (-0.06, 0.08) {$p = \Pi_C(y)$};
+      \node[text=Navy, font=\small, anchor=west] at (2.32, 0) {$y$};
+      \node[text=Teal!90!black, font=\small, anchor=east] at (-1.92, -0.76) {$z \in C$};
+      \node[text=Navy, font=\footnotesize, anchor=south] at (1.15, 0.08) {$y - p$};
+      \node[text=Teal!90!black, font=\footnotesize, anchor=south east] at (-0.82, -0.32) {$z - p$};
+      \node[text=Crimson, font=\footnotesize, anchor=north west] at (0.35, -0.58) {$\norm{y - z}_2$};
+      \node[text=Amber!90!black, font=\footnotesize\bfseries] at (0.12, -0.82) {$\theta \ge \frac{\pi}{2}$};
+      \node[text=Slate!80, font=\footnotesize\sffamily, anchor=west] at (0.08, 1.62) {支撑超平面};
+    \end{scope}
+
+    % Formula summary callout on the right
+    \node[draw=Navy!40, fill=NavyLight!60, rounded corners=3pt, inner sep=5pt,
+          font=\footnotesize, align=left, anchor=west] at (2.6, 1.35) {
+      \textbf{钝角变分不等式：}\\[2pt]
+      $(y - p)\T (z - p) \le 0$\\[4pt]
+      \textbf{广义勾股定理：}\\[2pt]
+      $\norm{y - z}_2^2 \ge \norm{y - p}_2^2 + \norm{p - z}_2^2$
+    };
+  \end{tikzpicture}
+  \caption{闭凸集 $C$ 上欧几里得投影 $p = \Pi_C(y)$ 的几何画面（对应 2026 HW2 Problem 5）：夹角 $\theta = \angle ypz$ 恒为钝角或直角，由此立得广义勾股不等式！}
+  \label{fig:ch06-projection}
+\end{figure}
+
+\begin{hwbox}[2026 HW2 Problem 5 --- 凸集上的欧几里得投影与广义勾股定理]
+\label{hw:hw2-p5}
+设 $C \subseteq \Rn$ 是非空闭凸集，定义点 $y \in \Rn$ 到 $C$ 上的\textbf{欧几里得投影}为
+\[
+  \Pi_C(y) = \argmin_{x \in C} \; \frac{1}{2} \norm{x - y}_2^2.
+\]
+你可以直接假设该极小化问题的最优解存在且唯一。
+\begin{enumerate}[label=(\alph*)]
+  \item 证明：$p = \Pi_C(y)$ 当且仅当 $p \in C$ 且对一切 $z \in C$ 满足
+  \[
+    (y - p)\T (z - p) \le 0.
+  \]
+  \item 设 $p = \Pi_C(y)$。证明：对任意 $z \in C$，成立\textbf{广义勾股不等式}
+  \[
+    \norm{y - z}_2^2 \ge \norm{y - p}_2^2 + \norm{p - z}_2^2.
+  \]
+  \item 当 $C = \{x \in \Rn \mid \norm{x}_2 \le R\}$（$R > 0$）时，求 $\Pi_C(y)$ 的显式闭式公式，并用第 (a) 问的结论严格验证你的答案。（提示：分 $\norm{y}_2 \le R$ 与 $\norm{y}_2 > R$ 两种情况讨论。）
+\end{enumerate}
+
+\cuehead
+三问环环相扣，5 秒看透全部套路：
+\begin{itemize}
+  \item \textbf{(a)} 投影定义本身就是一个“在凸集 $C$ 上极小化可微凸函数 $f_0(x) = \frac{1}{2}\norm{x - y}_2^2$”的凸优化问题！直接甩出\textbf{一阶最优性准则}，把梯度 $\nabla f_0(p) = p - y$ 一代，乘个 $-1$ 完事！
+  \item \textbf{(b)} 看到 $\norm{y - z}_2^2$、$\norm{y - p}_2^2$、$\norm{p - z}_2^2$，立刻在 $y - z$ 中间\textbf{加减一个 $p$}，写成 $(y - p) + (p - z)$ 展开平方，把第 (a) 问往交叉项里一塞即证！
+  \item \textbf{(c)} 球里的点不动，球外的点顺着半径拉回球面 $\frac{R}{\norm{y}_2} y$！验证第 (a) 问时，遇到 $y\T z$ 直接召唤\textbf{柯西--施瓦茨不等式} $y\T z \le \norm{y}_2\norm{z}_2 \le R\norm{y}_2$！
+\end{itemize}
+
+\solhead
+\noindent\textbf{(a) 钝角变分不等式的证明：}
+令目标函数 $f_0(x) = \frac{1}{2}\norm{x - y}_2^2 = \frac{1}{2}(x - y)\T(x - y)$，$\dom f_0 = \Rn$。显然 $f_0$ 处处可微，梯度和 Hessian 为
+\[
+  \nabla f_0(x) = x - y, \qquad \nabla^2 f_0(x) = I \succ 0,
+\]
+所以 $f_0$ 是 $\Rn$ 上的严格凸函数（当然是凸函数），且可行集 $C$ 是凸集。由可微凸优化一阶最优性准则（第 6.4 节核心定理），$p = \Pi_C(y)$ 当且仅当 $p \in C$ 且
+\[
+  \nabla f_0(p)\T (z - p) \ge 0, \qquad \forall\, z \in C.
+\]
+代入 $\nabla f_0(p) = p - y$ 得 $(p - y)\T(z - p) \ge 0$，两边同乘 $-1$（不等号翻转）立得
+\[
+  (y - p)\T (z - p) \le 0, \qquad \forall\, z \in C.
+\]
+
+\medskip
+\noindent\textbf{(b) 广义勾股不等式的证明：}
+对任意 $z \in C$，把 $y - z$ 拆成 $(y - p) + (p - z)$，展开欧氏范数平方：
+\begin{align*}
+  \norm{y - z}_2^2
+  &= \norm{(y - p) + (p - z)}_2^2 \\
+  &= \norm{y - p}_2^2 + \norm{p - z}_2^2 + 2(y - p)\T (p - z) \\
+  &= \norm{y - p}_2^2 + \norm{p - z}_2^2 - 2(y - p)\T (z - p).
+\end{align*}
+由第 (a) 问，对所有 $z \in C$ 都有 $(y - p)\T(z - p) \le 0$，于是 $-2(y - p)\T(z - p) \ge 0$！扔掉这个非负项，立得
+\[
+  \norm{y - z}_2^2 \ge \norm{y - p}_2^2 + \norm{p - z}_2^2, \qquad \forall\, z \in C.
+\]
+（当 $C$ 是直线或平面时，钝角变成 $90^\circ$ 直角，不等号取等，变回中学勾股定理！）
+
+\medskip
+\noindent\textbf{(c) 闭欧氏球 $C = \{x \mid \norm{x}_2 \le R\}$ 上的投影公式与严格验证：}
+几何上显而易见，投影公式为：
+\[
+  \Pi_C(y) =
+  \begin{cases}
+    y, & \norm{y}_2 \le R, \\[4pt]
+    \dfrac{R}{\norm{y}_2} y, & \norm{y}_2 > R.
+  \end{cases}
+\]
+下面用第 (a) 问的充要条件分两种情形严密验证（每步需检两件事：(1) $p \in C$；(2) $(y-p)\T(z-p) \le 0$）：
+\begin{itemize}
+  \item \textbf{情形 1：$\norm{y}_2 \le R$。}取 $p = y$。首先 $\norm{p}_2 = \norm{y}_2 \le R$，故 $p \in C$；其次对任意 $z \in C$ 有 $(y - p)\T(z - p) = 0\T(z - y) = 0 \le 0$。由第 (a) 问及唯一性，必有 $\Pi_C(y) = y$。
+  \item \textbf{情形 2：$\norm{y}_2 > R$。}取 $p = \dfrac{R}{\norm{y}_2} y$。
+  \begin{enumerate}
+    \item 查可行性：$\norm{p}_2 = \dfrac{R}{\norm{y}_2} \norm{y}_2 = R \le R \implies p \in C$。
+    \item 算 $y - p$：
+    \[
+      y - p = y - \frac{R}{\norm{y}_2} y = \left(1 - \frac{R}{\norm{y}_2}\right) y,
+    \]
+    注意到因为 $\norm{y}_2 > R > 0$，前面的系数 $c \coloneqq 1 - \dfrac{R}{\norm{y}_2} > 0$！
+    \item 验钝角不等式：任取 $z \in C$（即 $\norm{z}_2 \le R$），由柯西--施瓦茨不等式得
+    \[
+      y\T z \le \norm{y}_2 \norm{z}_2 \le R\norm{y}_2,
+    \]
+    而同时 $y\T p = y\T\!\left(\dfrac{R}{\norm{y}_2} y\right) = \dfrac{R}{\norm{y}_2} \norm{y}_2^2 = R\norm{y}_2$。两式相减立得 $y\T(z - p) = y\T z - y\T p \le 0$！两边同乘正数 $c > 0$：
+    \[
+      (y - p)\T(z - p) = c\, y\T(z - p) \le 0, \qquad \forall\, z \in C.
+    \]
+  \end{enumerate}
+  由第 (a) 问及唯一性，严格证得 $\Pi_C(y) = \dfrac{R}{\norm{y}_2} y$！
+\end{itemize}
+\end{hwbox}
+
+% ============================================================================
+\section{保凸等价变换与隐藏的线性规划（LP 化归）}
+\label{sec:ch06-equiv-convex}
+% ============================================================================
+
+第 6.2 节学了七大等价变形，但在凸优化里必须多问一句：\textbf{变完之后，它还是不是标准凸优化问题？}
+
+\subsection{五大保凸变形清单与“松弛变量巨坑”}
+
+\begin{lawbox}[安全通关清单：五类绝对保持凸性的等价变换]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{消去线性等式 $Ax = b$}：代换 $x = Fz + x_0$（$\Range(F) = \Null(A)$），凸函数复合仿射映射依然凸！（实战提醒：数值计算时常保留 $Ax = b$，因为消元会破坏矩阵稀疏性。）
+  \item \textbf{引入线性等式 $y_i = A_i x + b_i$}：新增的等式全是仿射的，完美保凸。
+  \item \textbf{仅对“线性不等式” $a_i\T x \le b_i$ 引入松弛变量 $s_i \ge 0$}：变成 $a_i\T x + s_i = b_i$ 与 $-s_i \le 0$，全是仿射的，保凸！
+  \item \textbf{对联合凸函数做部分极小化}：$f_0(x_1, x_2)$ 关于 $(x_1, x_2)$ 联合凸、$x_2$ 约束集凸 $\implies \inf_{x_2} f_0(x_1, x_2)$ 关于 $x_1$ 仍凸！
+  \item \textbf{上境图线性化}：$\min t \;\st\; f_0(x) - t \le 0, \dots$ 目标 $t$ 是线性的，$f_0(x) - t$ 是凸的！这说明\textbf{任何凸优化问题都可以等价化成目标函数为线性的凸优化}！
+\end{enumerate}
+\end{lawbox}
+
+\begin{pitfallbox}[26 期末高危判断题：为什么给“非线性”凸不等式加松弛变量会破坏凸性？]
+假设原问题有一条标准的凸不等式约束 $\norm{x}_2^2 - 1 \le 0$（实心圆盘，妥妥的凸集！）。如果你手痒，引入松弛变量 $s \ge 0$ 把它强行改成：
+\[
+  \norm{x}_2^2 + s - 1 = 0, \qquad s \ge 0.
+\]
+\textbf{注意看清楚！}虽然新问题和原问题在解的意义上依然\textbf{等价}，但它\textbf{已经不再是标准凸优化问题了}！因为标准凸优化要求所有等式约束必须是\textbf{仿射函数}，而 $\norm{x}_2^2 + s - 1 = 0$ 是个二次曲面（抛物面薄壳），曲面本身根本不是凸集！
+\textbf{一句话背死：}松弛变量保等价，但\textbf{只对线性不等式才保凸}！
+\end{pitfallbox}
+
+\subsection{隐藏的线性规划：切比雪夫逼近与 2026 HW3 Problem 1}
+
+现实中很多带绝对值 $| \cdot |$、$\ell_1$ 范数或 $\ell_\infty$ 范数（取 $\max$）的问题，表面满身尖刺、完全不可微，但只要祭出\textbf{上境图技巧}，眨眼间就能变成标准\textbf{线性规划（LP）}！
+
+\begin{examplebox}[热身示范：切比雪夫逼近三步变身线性规划]
+\label{ex:ch06-chebyshev}
+考虑 $\ell_\infty$ 范数回归（\term{切比雪夫逼近}{Chebyshev approximation}）：$\min_{x \in \Rn} \max_{i=1,\dots,k} \abs{a_i\T x - b_i}$。
+引进一个标量上界 $t$，三行搞定线性化：
+\begin{align*}
+  \min_{x} \; \max_{1 \le i \le k} \abs{a_i\T x - b_i}
+  &\iff \min_{x, t} \; t \quad \st \quad t \ge \max_{1 \le i \le k} \abs{a_i\T x - b_i} \\
+  &\iff \min_{x, t} \; t \quad \st \quad t \ge \abs{a_i\T x - b_i} \quad (i = 1, \dots, k) \\
+  &\iff \min_{x, t} \; t \quad \st \quad -t \le a_i\T x - b_i \le t \quad (i = 1, \dots, k).
+\end{align*}
+展开就是 $2k$ 条纯线性不等式 $a_i\T x - b_i - t \le 0$ 和 $-a_i\T x + b_i - t \le 0$，标准线性规划到手！
+\end{examplebox}
+
+把上面的 $\ell_\infty$ 范数和稀疏正则化的 $\ell_1$ 范数拼在一起，就是 2026 年 HW3 Problem 1！这类\textbf{“先改写 LP，再严密证明最优值相等且解可双向互推”}是期末必考大题模板，务必把下面的标准证明套路练到肌肉记忆！
+
+\begin{hwbox}[2026 HW3 Problem 1 --- $\ell_\infty$ 与 $\ell_1$ 复合问题的 LP 等价变换与严格证明]
+\label{hw:hw3-p1}
+设 $A \in \Rmn$，$b \in \Rm$，且 $\rho > 0$。考虑无约束优化问题
+\begin{equation}
+\label{eq:hw3-p1-orig}
+  \min_{x \in \Rn} \quad \norm{Ax - b}_\infty + \rho \norm{x}_1.
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+  \item 通过引入辅助变量，将该问题等价地表述为一个线性规划（LP），并显式写出全部决策变量与线性约束条件。
+  \item 严格证明你构造的线性规划与原问题~\eqref{eq:hw3-p1-orig} 具有相同的最优值，并详细说明如何从其中一个问题的最优解构造出另一个问题的最优解。
+\end{enumerate}
+
+\cuehead
+5 秒拆题诀窍：
+\begin{itemize}
+  \item \textbf{(a) 拆范数口诀}：看到 $\norm{Ax - b}_\infty = \max_i |a_i\T x - b_i|$，用\textbf{一个}标量 $t$ 罩住全部 $m$ 个绝对值；看到 $\norm{x}_1 = \sum_{j=1}^n |x_j|$，给\textbf{每一个} $|x_j|$ 单独配一个上界 $u_j$！然后全靠 $\abs{r} \le s \iff -s \le r \le s$ 一键去绝对值！
+  \item \textbf{(b) 证等价“两步夹逼法”}：别怕证等价，永远走标准两步——\textbf{(1) 证明 $p\opt_{\mathrm{LP}} \le p\opt_{\mathrm{orig}}$}（任取原变量 $x$，把辅助变量取紧塞进 LP）；\textbf{(2) 证明 $p\opt_{\mathrm{orig}} \le p\opt_{\mathrm{LP}}$}（任取 LP 可行点 $(x,t,u)$，利用约束和 $\rho > 0$ 把目标往下放缩到 $f(x)$）！最后由不等式链直接读出双向构造解！
+\end{itemize}
+
+\solhead
+\noindent\textbf{(a) 线性规划等价表述：}
+记矩阵 $A \in \Rmn$ 的第 $i$ 行为 $a_i\T$（$i = 1, \dots, m$）。引入辅助变量 $t \in \R$ 与 $u = (u_1, \dots, u_n)\T \in \Rn$，全部决策变量为 $(x, t, u) \in \Rn \times \R \times \Rn$（共 $2n + 1$ 个标量变量）。构造如下线性规划：
+\begin{equation}
+\label{eq:hw3-p1-lp}
+\begin{aligned}
+  \min_{x \in \Rn,\, t \in \R,\, u \in \Rn} \quad & t + \rho \sum_{j=1}^{n} u_j \\
+  \st \quad & a_i\T x - b_i - t \le 0, \qquad i = 1, \dots, m, \\
+            & -a_i\T x + b_i - t \le 0, \qquad i = 1, \dots, m, \\
+            & x_j - u_j \le 0, \qquad j = 1, \dots, n, \\
+            & -x_j - u_j \le 0, \qquad j = 1, \dots, n.
+\end{aligned}
+\end{equation}
+用向量记号可紧凑写成 $-t \mathbf{1}_m \preceq Ax - b \preceq t \mathbf{1}_m$ 与 $-u \preceq x \preceq u$。目标函数与全部 $2m + 2n$ 条约束都是关于 $(x, t, u)$ 的线性函数，这是一个标准线性规划。（小细节：把前两式相加得 $-2t \le 0 \implies t \ge 0$，后两式相加得 $u_j \ge 0$，所以非负性已自动满足，不必多写！）
+
+\medskip
+\noindent\textbf{(b) 最优值相等与最优解双向构造的严格证明：}
+记原目标与最优值为 $f(x) = \norm{Ax - b}_\infty + \rho\norm{x}_1$、$p\opt_{\mathrm{orig}} = \inf_{x \in \Rn} f(x)$；记 LP~\eqref{eq:hw3-p1-lp} 的目标、可行集与最优值为 $g(x, t, u) = t + \rho \sum_{j=1}^n u_j$、$\mathcal{F}_{\mathrm{LP}}$、$p\opt_{\mathrm{LP}} = \inf_{(x,t,u)\in\mathcal{F}_{\mathrm{LP}}} g(x, t, u)$。
+
+先翻译可行集 $\mathcal{F}_{\mathrm{LP}}$ 的含义：
+\begin{align*}
+  (x, t, u) \in \mathcal{F}_{\mathrm{LP}}
+  &\iff \abs{a_i\T x - b_i} \le t \;(\forall i) \quad \text{且} \quad \abs{x_j} \le u_j \;(\forall j) \\
+  &\iff t \ge \norm{Ax - b}_\infty \quad \text{且} \quad u_j \ge \abs{x_j} \;(\forall j = 1, \dots, n).
+\end{align*}
+
+\textbf{第一步：证 $p\opt_{\mathrm{LP}} = p\opt_{\mathrm{orig}}$。}
+\begin{itemize}
+  \item \textbf{证 $p\opt_{\mathrm{LP}} \le p\opt_{\mathrm{orig}}$}：任取 $x \in \Rn$，把辅助变量刚好取紧：令 $\bar{t}(x) = \norm{Ax - b}_\infty$，$\bar{u}_j(x) = |x_j|$。显然 $(x, \bar{t}(x), \bar{u}(x)) \in \mathcal{F}_{\mathrm{LP}}$，因此
+  \[
+    p\opt_{\mathrm{LP}} \le g\bigl(x, \bar{t}(x), \bar{u}(x)\bigr) = \norm{Ax - b}_\infty + \rho \sum_{j=1}^{n} \abs{x_j} = f(x).
+  \]
+  因 $x \in \Rn$ 任意，对右端取下确界立得 $p\opt_{\mathrm{LP}} \le p\opt_{\mathrm{orig}}$。
+  \item \textbf{证 $p\opt_{\mathrm{orig}} \le p\opt_{\mathrm{LP}}$}：任取 LP 可行点 $(x, t, u) \in \mathcal{F}_{\mathrm{LP}}$，由可行条件知 $t \ge \norm{Ax - b}_\infty$ 且 $u_j \ge |x_j|$。因为 $\rho > 0$（注意这里用到了 $\rho > 0$ 不变号！），
+  \[
+    g(x, t, u) = t + \rho \sum_{j=1}^{n} u_j \ge \norm{Ax - b}_\infty + \rho \sum_{j=1}^{n} \abs{x_j} = f(x) \ge p\opt_{\mathrm{orig}}.
+  \]
+  对左端关于 $(x, t, u) \in \mathcal{F}_{\mathrm{LP}}$ 取下确界，立得 $p\opt_{\mathrm{LP}} \ge p\opt_{\mathrm{orig}}$。
+\end{itemize}
+两头夹击，严格证得 $p\opt_{\mathrm{LP}} = p\opt_{\mathrm{orig}}$！
+
+\textbf{第二步：最优解的双向构造。}
+\begin{itemize}
+  \item \textbf{原问题解 $\to$ LP 解}：若 $x\opt$ 是原问题最优解（$f(x\opt) = p\opt_{\mathrm{orig}}$），构造 $t\opt = \norm{Ax\opt - b}_\infty$、$u_j\opt = |x_j\opt|$。显然 $(x\opt, t\opt, u\opt) \in \mathcal{F}_{\mathrm{LP}}$，且
+  \[
+    g(x\opt, t\opt, u\opt) = f(x\opt) = p\opt_{\mathrm{orig}} = p\opt_{\mathrm{LP}},
+  \]
+  故 $(x\opt, t\opt, u\opt)$ 必是 LP 的最优解！
+  \item \textbf{LP 解 $\to$ 原问题解}：若 $(x\opt, t\opt, u\opt) \in \mathcal{F}_{\mathrm{LP}}$ 是 LP 最优解（$g(x\opt, t\opt, u\opt) = p\opt_{\mathrm{LP}}$），直接取出它的 $x$ 分量 $x\opt$！由第一步的放缩链条：
+  \[
+    p\opt_{\mathrm{orig}} \le f(x\opt) \le g(x\opt, t\opt, u\opt) = p\opt_{\mathrm{LP}} = p\opt_{\mathrm{orig}}.
+  \]
+  一夹逼，$f(x\opt) = p\opt_{\mathrm{orig}}$，所以 $x\opt$ 必是原问题最优解！（顺便白送：因 $\rho > 0$，夹逼取等也逼出了 $t\opt = \norm{Ax\opt - b}_\infty$ 和 $u_j\opt = |x_j\opt|$！）
+\end{itemize}
+\end{hwbox}
+
+% ============================================================================
+\section{拟凸优化与“猜数字”二分求解法}
+\label{sec:ch06-quasiconvex}
+% ============================================================================
+
+最后来看一个巧妙的拓展：如果把标准凸优化里的目标函数 $f_0$ 从“凸函数”放宽为第 5 章学过的\textbf{拟凸函数}（约束依然保持凸不等式和仿射等式），这就是\term{拟凸优化问题}{quasiconvex optimization problem}：
+\begin{equation}
+\label{eq:ch06-quasiconvex-std}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & f_0(x) \quad \text{（}f_0 \text{ 拟凸）} \\
+  \st \quad & f_i(x) \le 0 \quad (i = 1, \dots, m,\; f_i \text{ 凸}), \\
+            & Ax = b.
+\end{aligned}
+\end{equation}
+\label{def:ch06-quasiconvex-std}
+
+\begin{pitfallbox}[核心警示：拟凸优化里，“局部最优 = 全局最优”不再成立！]
+看图~\ref{fig:ch06-quasiconvex}(a)：拟凸函数允许在半山腰长出一块\textbf{平平的台阶（flat plateau）}！站在台阶正中间，你往周围看一圈全是平地（局部最优，甚至 $\nabla f_0 = 0$），但山脚下明明还有更低的真谷底 $p\opt$！
+相应地，可微拟凸优化的一阶条件也大幅变弱：
+\begin{equation}
+\label{eq:ch06-qc-suff}
+  \nabla f_0(x)\T (y - x) > 0, \qquad \forall\, y \in X \setminus \{x\}
+  \implies x \text{ 是唯一全局最优解}.
+\end{equation}
+\label{prop:ch06-quasiconvex-opt}
+（由第 5 章可微拟凸一阶条件取逆否命题一秒证出！）但请务必注意两点：\textbf{(1) 只是充分条件，非必要条件}；\textbf{(2) 要求 $\nabla f_0(x) \neq 0$}，所以碰上无约束最低点（$\nabla f_0 = 0$）它根本测不出来！
+\end{pitfallbox}
+
+既然局部梯度靠不住，那怎么才能保证找到拟凸优化的\textbf{全局}最优解呢？别慌，第 5 章结尾留下的伏笔（凸函数族 $\phi_t$）此刻大显神威！
+
+\begin{analogybox}[大白话理解：把拟凸优化变成一场“猜数字游戏”！]
+虽然山坡上可能有平缓台阶会骗过梯度下降，但别忘了拟凸函数的绝招：\textbf{每一层水位 $t$ 切出来的下水平集 $S_t = \{x \mid f_0(x) \le t\}$ 全是凸集！}
+
+假设你事先知道最低海拔 $p\opt$ 肯定落在区间 $[l, u]$ 里。现在开始玩\textbf{猜数字（二分法）}：
+\begin{enumerate}
+  \item 取区间正中点 $t = (l + u)/2$，大喊一声问凸优化求解器：\textbf{“草坪里到底存不存在一个点 $x$，它的海拔 $\le t$？”}
+  \item 因为 $\{f_0(x) \le t\} \iff \{\phi_t(x) \le 0\}$ 是凸约束，这个问题是一个\textbf{标准的凸可行性问题}，求解器能 100\% 准确回答“有”或“没有”！
+  \item 回答\textbf{“有（可行）”} $\implies$ 真最低点一定 $\le t$，直接把上界砍到 $u := t$（顺手存下这个可行点 $x$）！
+  \item 回答\textbf{“没有（不可行）”} $\implies$ 真最低点一定 $\ge t$，直接把下界抬到 $l := t$！
+\end{enumerate}
+每问一次，不确定区间精准砍半！哪怕把区间缩小 $100$ 万倍（$10^6$），也只需要问 $\lceil \log_2 10^6 \rceil = 20$ 次！
+\end{analogybox}
+
+把上面的猜数字游戏写成严谨数学形式：用一族凸函数 $\phi_t : \Rn \to \R$ 刻画下水平集
+\begin{equation}
+\label{eq:ch06-phi-t}
+  f_0(x) \le t \iff \phi_t(x) \le 0
+\end{equation}
+（理论上可用示性函数 $I_{S_t}$ 或距离函数 $\operatorname{dist}(x, S_t)$；实战中如线性分式 $f_0(x) = \frac{c\T x + d}{e\T x + f}$ 直接取仿射函数 $\phi_t(x) = c\T x + d - t(e\T x + f)$，凸与正凹之比 $p(x)/q(x)$ 取 $\phi_t(x) = p(x) - t q(x)$），每步求解如下\textbf{凸可行性问题}：
+\begin{equation}
+\label{eq:ch06-qc-feas}
+  \text{find } x \qquad \st \quad \phi_t(x) \le 0, \quad f_i(x) \le 0 \;(i = 1, \dots, m), \quad Ax = b.
+\end{equation}
+完整流程见算法~\ref{alg:ch06-bisection}，几何演化见图~\ref{fig:ch06-quasiconvex}(b)！
+
+\begin{algorithm}[htbp]
+  \caption{求解拟凸优化问题的二分算法（Bisection for Quasiconvex Optimization）}
+  \label{alg:ch06-bisection}
+  \KwIn{凸函数族 $\{\phi_t\}$，初始下界 $l \le p\opt$ 与上界 $u \ge p\opt$，容差精度 $\varepsilon > 0$}
+  \KwOut{最优值区间 $[l, u]$ 及全局 $\varepsilon$-次优解 $x$}
+  \Repeat{$u - l \le \varepsilon$}{
+    $t := (l + u) / 2$\;
+    求解凸可行性问题~\eqref{eq:ch06-qc-feas}（检验是否存在 $x$ 满足 $\phi_t(x) \le 0,\; f_i(x) \le 0,\; Ax = b$）\;
+    \eIf{问题~\eqref{eq:ch06-qc-feas} 可行}{
+      $u := t$ \tcp*{记住当前可行点 $x$，砍掉右半区间}
+    }{
+      $l := t$ \tcp*{说明 $p\opt \ge t$，砍掉左半区间}
+    }
+  }
+  求解 $t = u$ 时的凸可行性问题~\eqref{eq:ch06-qc-feas}（或直接输出最后一次更新 $u$ 时存下的可行点 $x$）\;
+  \KwReturn{区间 $[l, u]$ 与全局 $\varepsilon$-次优解 $x$}\;
+\end{algorithm}
+
+\textbf{两句收尾核对：}
+\begin{itemize}
+  \item \textbf{总步数公式}：初始宽度 $u_0 - l_0$ 每步折半，停机 $u - l \le \varepsilon$ 恰好需要
+  \[
+    K = \left\lceil \log_2\!\left(\frac{u_0 - l_0}{\varepsilon}\right) \right\rceil
+  \]
+  次凸可行性求解！
+  \item \textbf{为什么输出一定是全局 $\varepsilon$-次优解？}因为始终保持 $l \le p\opt \le u$，停机时 $u - l \le \varepsilon \implies u - p\opt \le \varepsilon$，而在 $t = u$ 时求出的可行点 $x$ 满足 $f_0(x) \le u \le p\opt + \varepsilon$！
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=6.6cm, height=4.9cm,
+        axis lines=left,
+        axis line style={->, thick, Slate!80},
+        xlabel={$x$}, ylabel={$f_0(x)$},
+        xlabel style={at={(axis description cs:0.98,-0.02)}, anchor=north, font=\small},
+        ylabel style={at={(axis description cs:-0.02,0.98)}, anchor=east, font=\small},
+        xmin=-1.25, xmax=3.55,
+        ymin=0.1, ymax=2.85,
+        xtick=\empty, ytick=\empty,
+        clip=false
+      ]
+        % Smooth quasiconvex curve with flat local-minimum plateau on [1.2, 2.3]
+        \addplot[curve primary, domain=-1.1:0, samples=40] {0.5 + 1.2*x^2};
+        \addplot[curve primary, domain=0:1.2, samples=45] {0.5 + 3*(x/1.2)^2 - 2*(x/1.2)^3};
+        \addplot[curve primary, domain=1.2:2.3, samples=10] {1.5};
+        \addplot[curve primary, domain=2.3:3.3, samples=40] {1.5 + 1.1*(x - 2.3)^2};
+
+        % Global minimum
+        \node[point style] at (axis cs:0, 0.5) {};
+        \draw[dotted, Slate!70] (axis cs:0, 0.1) -- (axis cs:0, 0.5);
+        \node[below, font=\footnotesize, text=Navy] at (axis cs:0, 0.08) {$x\opt$};
+        \node[below right, font=\footnotesize\sffamily, text=Navy] at (axis cs:0.06, 0.56) {全局最优 $(x\opt, p\opt)$};
+
+        % Flat plateau local minimum
+        \node[point accent] at (axis cs:1.75, 1.5) {};
+        \draw[decorate, decoration={brace, amplitude=4pt, mirror}, Crimson!80, thick]
+          (axis cs:1.22, 1.38) -- (axis cs:2.28, 1.38);
+        \node[above, font=\footnotesize, text=Crimson] at (axis cs:1.75, 1.60) {$(x_{\mathrm{loc}}, f_0(x_{\mathrm{loc}}))$};
+        \node[below, font=\scriptsize\sffamily, text=Crimson, align=center] at (axis cs:1.75, 1.26) {平坦局部最优区\\（$\nabla f_0 = 0$，非全局最优）};
+      \end{axis}
+    \end{tikzpicture}
+    \caption{拟凸函数可出现非全局最优的平坦台阶}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.95]
+      % Vertical line for true optimal value p^*
+      \draw[Crimson, thick, dashed] (3.25, -0.35) -- (3.25, 3.85);
+      \node[above, font=\small\bfseries, text=Crimson] at (3.25, 3.85) {$p\opt$};
+
+      % Horizontal axis at bottom
+      \draw[->, thick, Slate!80] (0, -0.35) -- (5.5, -0.35) node[right, font=\small] {$t$};
+
+      % Row k=0: [0.3, 5.1], mid=2.7 (< p^*, infeasible)
+      \node[left, font=\footnotesize\sffamily, text=Slate] at (-0.05, 3.2) {$k=0$};
+      \draw[Navy, very thick] (0.3, 3.2) -- (5.1, 3.2);
+      \draw[Navy, thick] (0.3, 3.08) -- (0.3, 3.32) node[above, font=\scriptsize] {$l_0$};
+      \draw[Navy, thick] (5.1, 3.08) -- (5.1, 3.32) node[above, font=\scriptsize] {$u_0$};
+      \node[circle, fill=Crimson, inner sep=1.7pt] at (2.7, 3.2) {};
+      \node[below, font=\scriptsize\sffamily, text=Crimson] at (2.7, 3.12) {$t_1$（不可行）};
+
+      % Row k=1: [2.7, 5.1], mid=3.9 (> p^*, feasible)
+      \node[left, font=\footnotesize\sffamily, text=Slate] at (-0.05, 2.2) {$k=1$};
+      \draw[Slate!35, thick] (0.3, 2.2) -- (2.7, 2.2);
+      \draw[Navy, very thick] (2.7, 2.2) -- (5.1, 2.2);
+      \draw[Navy, thick] (2.7, 2.08) -- (2.7, 2.32) node[above, font=\scriptsize] {$l_1$};
+      \draw[Navy, thick] (5.1, 2.08) -- (5.1, 2.32) node[above, font=\scriptsize] {$u_1$};
+      \node[circle, fill=Forest, inner sep=1.7pt] at (3.9, 2.2) {};
+      \node[below, font=\scriptsize\sffamily, text=Forest] at (3.9, 2.12) {$t_2$（可行）};
+
+      % Row k=2: [2.7, 3.9], mid=3.3 (> p^*, feasible)
+      \node[left, font=\footnotesize\sffamily, text=Slate] at (-0.05, 1.2) {$k=2$};
+      \draw[Slate!35, thick] (0.3, 1.2) -- (2.7, 1.2);
+      \draw[Slate!35, thick] (3.9, 1.2) -- (5.1, 1.2);
+      \draw[Navy, very thick] (2.7, 1.2) -- (3.9, 1.2);
+      \draw[Navy, thick] (2.7, 1.08) -- (2.7, 1.32) node[above, font=\scriptsize] {$l_2$};
+      \draw[Navy, thick] (3.9, 1.08) -- (3.9, 1.32) node[above, font=\scriptsize] {$u_2$};
+      \node[circle, fill=Forest, inner sep=1.7pt] at (3.3, 1.2) {};
+      \node[below, font=\scriptsize\sffamily, text=Forest] at (3.58, 1.12) {$t_3$（可行）};
+
+      % Row k=3: [2.7, 3.3], length <= eps
+      \node[left, font=\footnotesize\sffamily, text=Slate] at (-0.05, 0.25) {$k=3$};
+      \draw[Slate!35, thick] (0.3, 0.25) -- (2.7, 0.25);
+      \draw[Slate!35, thick] (3.3, 0.25) -- (5.1, 0.25);
+      \draw[Teal, line width=2pt] (2.7, 0.25) -- (3.3, 0.25);
+      \draw[Teal, thick] (2.7, 0.13) -- (2.7, 0.37) node[above, font=\scriptsize] {$l_3$};
+      \draw[Teal, thick] (3.3, 0.13) -- (3.3, 0.37) node[above, font=\scriptsize] {$u_3$};
+      \node[right, font=\scriptsize\sffamily, text=Teal!90!black] at (3.42, 0.25) {$u_3 - l_3 \le \varepsilon$};
+    \end{tikzpicture}
+    \caption{二分法每步把含 $p\opt$ 的区间精准砍半}
+  \end{subfigure}
+  \caption{拟凸优化的“平坦陷阱”与二分求解机制：(a) 平坦台阶导致局部最优未必全局最优；(b) 通过不断在中点 $t_k$ 检验凸可行性，在 $\lceil\log_2((u_0 - l_0)/\varepsilon)\rceil$ 步内把 $p\opt$ 锁死在宽度 $\le \varepsilon$ 的区间内。}
+  \label{fig:ch06-quasiconvex}
+\end{figure}
+
+% ============================================================================
+\section{往年真题与经典习题保姆级通关}
+\label{sec:ch06-past}
+% ============================================================================
+
+最后用两道 2023--2025 年考频极高的往年经典题收尾：第一题无缝接力作业~\ref{hw:hw2-p5}（也是第 12 章投影梯度法收敛率的核心引理），第二题把线代四空间和一阶最优性准则串成一串！
+
+\begin{exambox}[2023/2024/2025 HW2 必考高频 --- 欧氏投影的强非扩张性与非扩张性]
+\label{past:p11}
+设 $X \subseteq \Rn$ 是非空闭凸集，点 $y \in \Rn$ 到 $X$ 上的欧几里得投影定义为
+\[
+  \Pi_X(y) = \argmin_{x \in X} \; \frac{1}{2} \norm{x - y}_2^2.
+\]
+证明对任意两点 $x, y \in \Rn$，均成立如下两条核心性质：
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{强非扩张性（firm nonexpansiveness）}：
+  \[
+    \norm{\Pi_X(x) - \Pi_X(y)}_2^2 \le \ip{\Pi_X(x) - \Pi_X(y)}{x - y}.
+  \]
+  \item \textbf{非扩张性（nonexpansiveness / $1$-Lipschitz 连续性）}：
+  \[
+    \norm{\Pi_X(x) - \Pi_X(y)}_2 \le \norm{x - y}_2.
+  \]
+\end{enumerate}
+
+\cuehead
+5 秒识别绝招——\textbf{“对称交叉代入相加法”}！
+题目里同时出现两个投影点 $\Pi_X(x)$ 和 $\Pi_X(y)$，而且它们俩全都在凸集 $X$ 里！于是咱们立刻写两份作业~\ref{hw:hw2-p5}(a) 的钝角变分不等式：一份以 $\Pi_X(x)$ 为主角、拿 $\Pi_X(y)$ 当测试点；另一份以 $\Pi_X(y)$ 为主角、拿 $\Pi_X(x)$ 当测试点！把两式往一起一加，左边瞬间自动长出 $\norm{\Pi_X(x) - \Pi_X(y)}_2^2$！至于第 (b) 问，给第 (a) 问右边拍一个柯西--施瓦茨不等式，消掉一次方直接结束！
+
+\anshead
+\noindent\textbf{(a) 强非扩张性的证明：}
+由一阶最优性准则（见作业~\ref{hw:hw2-p5}(a)），对任意 $u \in \Rn$，投影点 $\Pi_X(u) \in X$ 满足钝角变分不等式：
+\[
+  \ip{u - \Pi_X(u)}{z - \Pi_X(u)} \le 0, \qquad \forall\, z \in X.
+\]
+因为 $\Pi_X(x) \in X$ 且 $\Pi_X(y) \in X$，我们交叉代入两组 $(u, z)$：
+\begin{itemize}
+  \item 取 $u = x$、$z = \Pi_X(y)$，得
+  \begin{equation}
+  \label{eq:past11-1}
+    \ip{x - \Pi_X(x)}{\Pi_X(y) - \Pi_X(x)} \le 0;
+  \end{equation}
+  \item 取 $u = y$、$z = \Pi_X(x)$，得
+  \begin{equation}
+  \label{eq:past11-2}
+    \ip{y - \Pi_X(y)}{\Pi_X(x) - \Pi_X(y)} \le 0.
+  \end{equation}
+\end{itemize}
+为了把~\eqref{eq:past11-1} 和~\eqref{eq:past11-2} 的第二项对齐成一模一样的 $\Pi_X(x) - \Pi_X(y)$，把~\eqref{eq:past11-1} 中内积的两项\textbf{同时取相反数}（负负得正，值不变！）：
+\[
+  \ip{\Pi_X(x) - x}{\Pi_X(x) - \Pi_X(y)} \le 0.
+\]
+现在将上式与~\eqref{eq:past11-2} 左右两端相加，把共同的第二项提出来合并第一项：
+\[
+  \ip{\bigl(\Pi_X(x) - x\bigr) + \bigl(y - \Pi_X(y)\bigr)}{\Pi_X(x) - \Pi_X(y)} \le 0.
+\]
+整理第一项为 $\bigl(\Pi_X(x) - \Pi_X(y)\bigr) - (x - y)$，再按内积线性性拆成两项：
+\[
+  \norm{\Pi_X(x) - \Pi_X(y)}_2^2 - \ip{x - y}{\Pi_X(x) - \Pi_X(y)} \le 0.
+\]
+把第二项移到右边（内积满足交换律），大功告成：
+\[
+  \norm{\Pi_X(x) - \Pi_X(y)}_2^2 \le \ip{\Pi_X(x) - \Pi_X(y)}{x - y}.
+\]
+
+\medskip
+\noindent\textbf{(b) 非扩张性的证明：}
+分两种小情形（写严密一点，别直接除以可能是 $0$ 的数！）：
+\begin{itemize}
+  \item 若 $\Pi_X(x) = \Pi_X(y)$，左边是 $0$，右边 $\norm{x - y}_2 \ge 0$，显然成立；
+  \item 若 $\Pi_X(x) \neq \Pi_X(y)$，则 $\norm{\Pi_X(x) - \Pi_X(y)}_2 > 0$。联立第 (a) 问与柯西--施瓦茨不等式：
+  \[
+    \norm{\Pi_X(x) - \Pi_X(y)}_2^2
+    \le \ip{\Pi_X(x) - \Pi_X(y)}{x - y}
+    \le \norm{\Pi_X(x) - \Pi_X(y)}_2 \norm{x - y}_2.
+  \]
+  两边同除以正数 $\norm{\Pi_X(x) - \Pi_X(y)}_2$，即得
+  \[
+    \norm{\Pi_X(x) - \Pi_X(y)}_2 \le \norm{x - y}_2.
+  \]
+\end{itemize}
+\textbf{跨章预告：}这条性质的几何意义是\textbf{“往闭凸集上投影，永远不会拉大任意两点间的距离”}！到了第 12 章证投影梯度法收敛率时，正是靠它一步消去投影算子 $\Pi_X$！
+\end{exambox}
+
+\begin{exambox}[2024/2025 HW3 Problem 1 --- 仿射集上线性优化的最优值三分分类]
+\label{past:p12}
+给定矩阵 $A \in \R^{p \times n}$、向量 $b \in \R^p$ 与 $c \in \Rn$，考虑仅含线性等式约束的线性优化问题：
+\[
+\begin{aligned}
+  \min_{x \in \Rn} \quad & c\T x \\
+  \st \quad & Ax = b.
+\end{aligned}
+\]
+请完整推导该问题的最优值 $p\opt$ 在所有可能情形下的闭式表达式，并指出最优解的存在性与结构。
+
+\cuehead
+5 秒看穿全局结构：这是一道“在平直地板（仿射集 $Ax = b$）上找倾斜平面 $c\T x$ 最低点”的题！先问一句：\textbf{地板存在吗？}（看 $b$ 在不在 $\Range(A)$ 里！）如果地板存在，再问一句：\textbf{地板是水平的，还是斜的？}（斜的地板往低处一直滑下去就冲向 $-\infty$ 了！怎么判断平不平？看坡度向量 $c$ 是不是垂直于地板的所有移动方向 $\Null(A)$——也就是 $c$ 在不在 $\Null(A)^\perp = \Range(A\T)$ 里！）三句话，三分天下！
+
+\anshead
+\noindent\textbf{情形 1（无地板 / 不可行）：$b \notin \Range(A)$。}
+方程 $Ax = b$ 无解，可行集 $X = \emptyset$。按标准约定，最优值 $p\opt = +\infty$，无最优解。
+
+\medskip
+\noindent\textbf{情形 2（有地板且地板水平）：$b \in \Range(A)$ 且 $c \in \Range(A\T)$。}
+因为 $c \in \Range(A\T)$，存在向量 $\lambda \in \R^p$ 使得 $c = A\T \lambda$。对任意可行点 $x \in X$（满足 $Ax = b$），算一下目标值：
+\[
+  c\T x = (A\T \lambda)\T x = \lambda\T (Ax) = \lambda\T b.
+\]
+瞧！目标函数在整块地板上\textbf{是个常数 $\lambda\T b$}（与具体选哪个可行点 $x$ 和哪个满足 $A\T\lambda = c$ 的 $\lambda$ 均无关，因为任取可行点 $x_0$ 都有 $\lambda\T b = \lambda\T A x_0 = c\T x_0$）！因此：
+\[
+  p\opt = \lambda\T b,
+\]
+并且\textbf{整块仿射集 $X = \{x \mid Ax = b\}$ 里的每一个点都是全局最优解}！
+
+\medskip
+\noindent\textbf{情形 3（有地板但地板是斜的 / 下方无界）：$b \in \Range(A)$ 且 $c \notin \Range(A\T)$。}
+由线代正交直和分解 $\Rn = \Range(A\T) \oplus \Null(A)$，把向量 $c$ 唯一拆成“垂直地板的分量”和“顺着地板的分量”：
+\[
+  c = A\T \lambda + \hat{c}, \qquad \text{其中 } \lambda \in \R^p,\;\; \hat{c} \in \Null(A) \text{（即 } A\hat{c} = 0\text{）}.
+\]
+因为 $c \notin \Range(A\T)$，顺着地板的分量绝不是零：$\hat{c} \neq 0$，于是 $\norm{\hat{c}}_2^2 > 0$。
+
+既然 $b \in \Range(A)$，先随便挑一个可行起点 $x_0$（$Ax_0 = b$），然后顺着下坡方向 $-\hat{c}$ 一路狂奔：
+\[
+  x(t) = x_0 - t\hat{c}, \qquad t \ge 0.
+\]
+一检可行性：$A x(t) = A x_0 - t A\hat{c} = b - 0 = b$，全程稳踩地板！
+二算目标值（用到 $A\hat{c} = 0$）：
+\[
+  c\T x(t) = c\T x_0 - t(A\T\lambda + \hat{c})\T \hat{c}
+  = c\T x_0 - t\lambda\T (A\hat{c}) - t\norm{\hat{c}}_2^2
+  = c\T x_0 - t\norm{\hat{c}}_2^2 \xrightarrow{t \to +\infty} -\infty!
+\]
+故问题下方无界，最优值 $p\opt = -\infty$，不存在有限最优解。
+
+\medskip
+\noindent\textbf{综合闭式答案：}
+\[
+  p\opt =
+  \begin{cases}
+    +\infty, & b \notin \Range(A), \\
+    \lambda\T b, & b \in \Range(A) \text{ 且存在 } \lambda \in \R^p \text{ 使得 } c = A\T \lambda, \\
+    -\infty, & b \in \Range(A) \text{ 且 } c \notin \Range(A\T).
+  \end{cases}
+\]
+（彩蛋验证：拿第 6.4 节线性等式最优性条件~\eqref{eq:ch06-eq-opt} 来核对——$\nabla f_0(x) + A\T\nu = c + A\T\nu = 0$ 有解当且仅当 $c \in \Range(A\T)$，取 $\nu = -\lambda$，严丝合缝！）
+\end{exambox}
+
+% ============================================================================
+\begin{summarybox}[本章一分钟速览清单]
+\begin{enumerate}
+  \item \textbf{黑话词典}：无解 $p\opt = +\infty$，无下界 $p\opt = -\infty$；顶边界叫活跃/有效约束，有空隙叫松约束，删掉不变叫冗余约束；有限最优值也未必可达（例：$1/x$）。
+  \item \textbf{等价变形“七十二变”}：常数放缩、双射换元、目标严格递增（如 $\norm{Ax-b}_2 \leftrightarrow \norm{Ax-b}_2^2$）、松弛变量、消去/引入线性等式（$x = Fz + x_0$）、部分极小化（舒尔补）、上境图线性化（$\min t \;\st\; f_0(x) \le t$）。\textbf{避坑：只对线性不等式加松弛才保凸！}
+  \item \textbf{凸优化标准型与王牌定理}：$f_0, f_1, \dots, f_m$ 凸，$a_i\T x = b_i$ 仿射；可行集/次优集/最优集皆凸，严格凸解至多唯一；\textbf{局部最优 = 全局最优}（会默写沿连线取 $\theta = \frac{R}{2\norm{y-x}_2}$ 的反证法！）。
+  \item \textbf{一阶最优性准则（张老师超级重点 \fstar\fstar\fstar）}：$x \in X$ 最优 $\iff \nabla f_0(x)\T(y - x) \ge 0,\; \forall y \in X$（无乘子、无需 Slater！熟记表~\ref{tab:ch06-opt-vs-kkt} 与 KKT 五维对比）。牢记四大应用：无约束 $\nabla f_0 = 0$、线性等式 $\nabla f_0 + A\T\nu = 0$、非负象限互补松弛 $x_i(\nabla f_0)_i = 0$、欧氏投影钝角不等式与广义勾股定理（HW2 P5 与真题~\ref{past:p11}）。
+  \item \textbf{LP 化归与拟凸二分法}：用上境图把 $\norm{Ax-b}_\infty + \rho\norm{x}_1$ 化为 LP 并会证双向等价（HW3 P1）；拟凸优化会有平坦局部陷阱，用凸函数族 $\phi_t(x) \le 0$ 玩“猜数字二分法”，$\lceil\log_2((u_0 - l_0)/\varepsilon)\rceil$ 步锁定全局 $\varepsilon$-次优解！
+\end{enumerate}
+\end{summarybox}

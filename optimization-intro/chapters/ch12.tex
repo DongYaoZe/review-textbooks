@@ -1,0 +1,800 @@
+% ============================================================================
+% 第 12 章：无约束优化（下）：梯度下降法的收敛性分析
+% ============================================================================
+
+\chapterbanner{无约束优化（下）：梯度下降法的收敛性分析}
+  {Unconstrained Minimization (II): Convergence Analysis of Gradient Descent}
+  {有了第 11 章的“强凸 + 光滑”两块积木，本章只选最朴素的下山方向——负梯度 $-\nabla f(x)$——就能像推多米诺骨牌一样推完两套必考收敛理论：强凸光滑下的指数级“线性收敛”（和病态峡谷里的“之字形”惨案），以及撤掉强凸与光滑后，靠“三点展开 + 裂项相消 + 取均值”拿下的 $O(1/\sqrt{K})$ 次线性收敛（顺手一步秒杀带约束的投影梯度下降）！}
+  {无独立作业（26 年期末全新重点！）}
+  {26 新增核心章（\fstar\fstar\fstar：强凸线性收敛、锯齿振荡与一般凸 $O(1/\sqrt{K})$ 必考！）}
+\label{ch:12}
+
+上一章咱们搭好了“挑下降方向 + 线搜索选步长”的通用下山框架，还攒齐了强凸性、光滑性、条件数和回溯线搜索四件法宝。这一章（对应课程 Lecture 12），咱们就把最经典、最简单、在深度学习和机器学习里每天都在跑的一阶算法——\term{梯度下降法}{gradient descent method}——请上舞台，把它的收敛速度算得明明白白！
+
+\begin{lawbox}[2026 期末新增核心考点导览（高权重算法章，\fstar\fstar\fstar）]
+\texttt{Gradient descent} 是 2026 年期末考纲的\textbf{新增核心大题热点}。闭卷复习请牢牢咬住“两条证明主线 + 一个几何实例”：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{主线一（强凸 + 光滑 $\to$ 线性收敛）}：把“光滑性沿负梯度二次上界”与“强凸性 PL 不等式”两块积木一扣，立推精确线搜索收缩因子 $c = 1 - m/M$、回溯线搜索收缩因子 $c = 1 - \min\{2m\alpha,\, 2\beta\alpha m/M\}$，以及复杂度 $O(\kappa \log(1/\epsilon))$。
+  \item \textbf{经典几何实例（二维病态二次函数锯齿振荡）}：熟记 $f(x) = \frac{1}{2}(x_1^2 + \gamma x_2^2)$ 在精确线搜索下的解析收缩率 $\bigl(\frac{\gamma - 1}{\gamma + 1}\bigr)^2$ 与“之”字形正交振荡（判断题高频！）。
+  \item \textbf{主线二（一般凸 $G$-Lipschitz $\to O(1/\sqrt{K})$ 与投影梯度下降 PGD）}：吃透“凸性一阶放缩 $\to$ 三点展开 $\to$ 裂项相消 $\to$ 琴生不等式 $\to$ 选最优步长 $\eta = \frac{D}{G\sqrt{K}}$”五步证明；牢记结论针对\textbf{历史均值点 $\bar{x}$}（未必单调下降！）；掌握用欧氏投影\textbf{非扩张性}一步推广到带约束的\textbf{投影梯度下降（PGD）}。
+\end{enumerate}
+\end{lawbox}
+
+% ============================================================================
+\section{梯度下降法：把“最陡下坡方向”装进通用框架}
+\label{sec:ch12-gd}
+% ============================================================================
+
+在上一章的通用下降框架（算法~\ref{alg:ch11-general-descent}）里，只要满足 $\nabla f(x)\T \Delta x < 0$，整个半空间里全是合法的下降方向。那选哪个方向最直接？当然是\textbf{负梯度方向}：
+\begin{equation}\label{eq:ch12-gd-dir}
+  \Delta x = -\nabla f(x).
+\end{equation}
+
+\begin{analogybox}[大白话理解：为什么负梯度 $-\nabla f(x)$ 叫做“最速下降方向”？]
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{自动合法}：只要还没到谷底（$\nabla f(x) \neq 0$），算一下内积：
+  \[
+    \nabla f(x)\T \Delta x = \nabla f(x)\T \bigl(-\nabla f(x)\bigr) = -\norm{\nabla f(x)}_2^2 < 0,
+  \]
+  天然满足下降方向条件！
+  \item \textbf{迈同样长度的步子，它降得最狠}：如果你只允许朝任意单位方向 $v$（$\norm{v}_2 = 1$）迈出一步，脚下坡度是 $\nabla f(x)\T v$。用柯西--施瓦茨不等式：
+  \[
+    \nabla f(x)\T v \ge -\norm{\nabla f(x)}_2 \norm{v}_2 = -\norm{\nabla f(x)}_2,
+  \]
+  什么时候取到这个最低（最陡下坡）值？恰好就是 $v$ 与 $-\nabla f(x)$ 同向，即 $v = -\nabla f(x)/\norm{\nabla f(x)}_2$！所以负梯度方向也叫欧氏范数下的\term{最速下降方向}{steepest descent direction}。
+\end{enumerate}
+\end{analogybox}
+
+把 $\Delta x = -\nabla f(x)$ 塞进一般下降方法，就得到了算法~\ref{alg:ch12-gd} 所示的\textbf{梯度下降法}。
+
+\begin{algorithm}[htbp]
+  \caption{梯度下降法（Gradient Descent Method）}
+  \label{alg:ch12-gd}
+  \KwIn{目标函数 $f$，初始点 $x \in \dom f$，停机容差 $\eta > 0$}
+  \KwOut{近似最优解 $x$}
+  \Repeat{满足停机准则 $\norm{\nabla f(x)}_2 \le \eta$}{
+    \textbf{计算搜索方向}：$\Delta x := -\nabla f(x)$\;
+    \textbf{线搜索}：通过精确线搜索或回溯线搜索选择步长 $t > 0$\;
+    \textbf{更新迭代点}：$x := x + t\Delta x$\;
+  }
+  \KwReturn{$x$}\;
+\end{algorithm}
+
+% ============================================================================
+\section{强凸 + 光滑的线性收敛：只靠“两块积木”多米诺式推到底}
+\label{sec:ch12-sc-smooth}
+% ============================================================================
+
+先看条件最好的情形：假设 $f \in C^2$ 在初始下水平集 $S = \{x \in \dom f \mid f(x) \le f(x^{(0)})\}$ 上同时满足强凸和光滑：
+\begin{equation}\label{eq:ch12-sc-smooth-assump}
+  m I \preceq \nabla^2 f(x) \preceq M I, \qquad \forall x \in S \quad (0 < m \le M).
+\end{equation}
+为了写公式更利索，这一节分析单步更新时，把当前点 $x^{(k)}$ 简记为 $x$，把走完这一步后的新点 $x^{(k+1)}$ 简记为
+\[
+  x^+ = x + t\Delta x = x - t\nabla f(x).
+\]
+
+\begin{analogybox}[大白话理解：别被定理吓到，整条线性收敛证明其实只有“两块积木”！]
+想证明海拔差 $f(x^{(k)}) - p\opt$ 每步都按固定比例 $c < 1$ 暴跌，你脑子里只要记住下面这一组“两步扣合”的动作：
+\begin{itemize}
+  \item \textbf{积木一（光滑性保单步下降）}：因为碗壁光滑不会突然变悬崖，朝负梯度走一步，海拔至少往下掉 $\text{常数} \times \norm{\nabla f(x)}_2^2$；
+  \item \textbf{积木二（强凸 PL 不等式换掉梯度）}：因为碗底够陡，梯度平方至少有 $\norm{\nabla f(x)}_2^2 \ge 2m(f(x) - p\opt)$！
+\end{itemize}
+把积木二塞进积木一里，梯度瞬间消失，左右两边就全剩下了“离谷底的高度差”——每走一步，剩下的高度差自动被砍掉一个固定百分比！就像多米诺骨牌，一块碰倒下一块，整条证明干净到令人发指！
+\end{analogybox}
+
+\subsection{第一块积木：沿负梯度射线的二次上界}
+
+把目标函数限制在负梯度这条射线上，得到关于步长 $t$ 的一元函数：
+\begin{equation}\label{eq:ch12-ftilde}
+  \tilde{f}(t) = f\bigl(x - t\nabla f(x)\bigr).
+\end{equation}
+把 $y = x - t\nabla f(x)$（即 $y - x = -t\nabla f(x)$）直接塞进第 11 章光滑性的二次上界~\eqref{eq:ch11-smooth-quad}，马上就拿到咱们的第一块积木！
+
+\begin{lawbox}[沿负梯度射线的二次上界（第一块积木）]
+设 $f$ 在 $S$ 上 $M$-光滑，则对所有使 $x - t\nabla f(x) \in S$ 的步长 $t \ge 0$，都有
+\begin{equation}\label{eq:ch12-ftilde-upper}
+  \tilde{f}(t) = f\bigl(x - t\nabla f(x)\bigr)
+  \le f(x) - t\norm{\nabla f(x)}_2^2 + \frac{M t^2}{2}\norm{\nabla f(x)}_2^2.
+\end{equation}
+
+\noindent\textbf{两行秒证}：把 $y - x = -t\nabla f(x)$ 代入 $f(y) \le f(x) + \nabla f(x)\T(y - x) + \frac{M}{2}\norm{y - x}_2^2$：
+\[
+  \tilde{f}(t) \le f(x) + \nabla f(x)\T\bigl(-t\nabla f(x)\bigr) + \frac{M}{2}\norm{-t\nabla f(x)}_2^2
+  = f(x) - t\norm{\nabla f(x)}_2^2 + \frac{M t^2}{2}\norm{\nabla f(x)}_2^2.
+\]
+\end{lawbox}
+
+看图~\ref{fig:ch12-step-upper}！式~\eqref{eq:ch12-ftilde-upper} 右边那条红色抛物线简直是“一鱼两吃”的神器：
+\begin{itemize}
+  \item 它自己的最低点在 $t = 1/M$，高度是 $f(x) - \frac{1}{2M}\norm{\nabla f(x)}_2^2$——直接把\textbf{精确线搜索}的下降量兜底了；
+  \item 在整个区间 $[0, 1/M]$ 里，红色抛物线全程钻在半斜率线和 Armijo 线下面——直接把\textbf{回溯线搜索}的步长下界 $t_0 \ge 1/M$ 也一起兜底了！
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=10.5cm, height=6.4cm,
+      axis lines=left,
+      xlabel={$t$}, ylabel={},
+      xlabel style={at={(ticklabel* cs:1.01)}, anchor=west, font=\small},
+      xmin=0, xmax=1.35,
+      ymin=0.95, ymax=2.32,
+      xtick={0, 0.5, 0.8, 1.12},
+      xticklabels={$0$, $\frac{1}{M}$, $t_{\text{exact}}$, $t_0$},
+      xticklabel style={font=\footnotesize},
+      ytick={1.2, 1.5, 2.0},
+      yticklabels={$\tilde{f}(t_{\text{exact}})$, $f(x)-\frac{1}{2M}\norm{g}_2^2$, $f(x)$},
+      yticklabel style={font=\scriptsize},
+      samples=120,
+      clip=false,
+    ]
+      \addplot[very thick, color=Crimson, domain=0:1.12] {2.0 - 2*x + 2*x^2};
+      \addplot[very thick, color=Navy, domain=0:1.30] {2.0 - 2*x + 1.25*x^2};
+      \addplot[thick, dashed, color=Amber, domain=0:0.95] {2.0 - x};
+      \addplot[thick, dashed, color=Teal, domain=0:1.30] {2.0 - 0.6*x};
+
+      \draw[line width=2.4pt, color=Amber] (axis cs:0, 0.95) -- (axis cs:0.5, 0.95);
+
+      \draw[dotted, thick, color=Crimson!70] (axis cs:0.5, 0.95) -- (axis cs:0.5, 1.5);
+      \draw[dotted, thick, color=Crimson!70] (axis cs:0, 1.5) -- (axis cs:0.5, 1.5);
+      \draw[dotted, thick, color=Navy!70] (axis cs:0.8, 0.95) -- (axis cs:0.8, 1.2);
+      \draw[dotted, thick, color=Navy!70] (axis cs:0, 1.2) -- (axis cs:0.8, 1.2);
+      \draw[dotted, thick, color=Teal!70] (axis cs:1.12, 0.95) -- (axis cs:1.12, 1.328);
+
+      \fill[Crimson] (axis cs:0.5, 1.5) circle (2.5pt);
+      \fill[Navy] (axis cs:0.8, 1.2) circle (2.5pt);
+      \fill[Teal] (axis cs:1.12, 1.328) circle (2.3pt);
+
+      \node[anchor=west, font=\scriptsize, color=Crimson] at (axis cs:1.05, 2.24) {二次上界 $f(x)-t\norm{g}_2^2+\frac{Mt^2}{2}\norm{g}_2^2$};
+      \node[anchor=west, font=\scriptsize, color=Navy] at (axis cs:1.22, 1.63) {$\tilde{f}(t)=f(x-t g)$};
+      \node[anchor=west, font=\scriptsize, color=Teal] at (axis cs:1.14, 1.24) {Armijo 线 $f(x)-\alpha t\norm{g}_2^2$};
+      \node[anchor=west, font=\scriptsize, color=Amber] at (axis cs:0.82, 1.03) {半斜率线 $f(x)-\frac{t}{2}\norm{g}_2^2$};
+
+      \node[draw=Navy!40, fill=NavyLight, rounded corners=2pt, font=\scriptsize, align=left, inner sep=3.5pt]
+        at (axis cs:0.36, 2.15) {$g = \nabla f(x)$，由图中关系可见：\\$\tilde{f}(t_{\text{exact}}) \le f(x)-\frac{1}{2M}\norm{g}_2^2$，且 $t_0 \ge \frac{1}{M}$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{步长二次上界与下降保证的几何示意：真曲线 $\tilde{f}(t)$ 在精确最优点低于二次上界最小值 $f(x) - \frac{1}{2M}\norm{\nabla f(x)}_2^2$，且在 $[0, 1/M]$ 内全程低于半斜率线与 Armijo 线，故必有 $t_0 \ge 1/M$。}
+  \label{fig:ch12-step-upper}
+\end{figure}
+
+\subsection{精确线搜索的线性收敛证明（5 步多米诺）}
+
+现在把精确线搜索放进来，五步推完第一条核心收敛定理！
+
+\begin{lawbox}[精确线搜索梯度下降法的线性收敛与复杂度（2026 必考！）]
+设 $f \in C^2$ 在初始下水平集 $S$ 上满足 $m I \preceq \nabla^2 f(x) \preceq M I$（$0 < m \le M$）。采用精确线搜索的梯度下降法生成的点列 $\{x^{(k)}\}$ 满足
+\begin{equation}\label{eq:ch12-exact-linear}
+  f\bigl(x^{(k)}\bigr) - p\opt \le c^k \bigl(f(x^{(0)}) - p\opt\bigr), \qquad k = 0, 1, 2, \dots
+\end{equation}
+其中单步\textbf{收缩因子（contraction factor）}为
+\begin{equation}\label{eq:ch12-exact-c}
+  c = 1 - \frac{m}{M} = 1 - \frac{1}{\kappa} < 1.
+\end{equation}
+进一步，为保证达到精度 $f(x^{(k)}) - p\opt \le \epsilon$，至多需要迭代
+\begin{equation}\label{eq:ch12-iter-complex}
+  k \le \left\lceil \frac{\log\bigl((f(x^{(0)}) - p\opt)/\epsilon\bigr)}{\log(1/c)} \right\rceil
+  \approx \frac{M}{m}\log\left(\frac{f(x^{(0)}) - p\opt}{\epsilon}\right)
+  = \kappa \log\left(\frac{f(x^{(0)}) - p\opt}{\epsilon}\right)
+\end{equation}
+次（当 $\kappa = M/m$ 较大时取近似 $\log(1/c) = -\log(1 - m/M) \approx m/M$）。
+
+\noindent\textbf{符号全解读}：$c \in [0, 1)$ 是每步剩余误差乘以的折扣系数；$\kappa = M/m$ 是条件数；$\epsilon > 0$ 是目标精度。\par
+\noindent\textbf{怎么考}：闭卷大题极易要求完整默写以下 5 步证明；判断题高频考查“迭代次数与 $\log(1/\epsilon)$ 成正比、与条件数 $\kappa$ 成正比”。
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导：精确线搜索 5 步证出线性收敛（绝不跳步）]
+\textbf{第 1 步（对二次上界左右两边同时求最小值）}：
+盯住第一块积木~\eqref{eq:ch12-ftilde-upper}：
+\[
+  \tilde{f}(t) \le f(x) - t\norm{\nabla f(x)}_2^2 + \frac{M t^2}{2}\norm{\nabla f(x)}_2^2.
+\]
+对左右两边同时关于 $t \ge 0$ 取最小值：
+\begin{itemize}
+  \item 左边取最小值，正是精确线搜索挑出的那一步：$f(x^+) = \min_{t \ge 0} \tilde{f}(t)$；
+  \item 右边是关于 $t$ 的开口向上抛物线，对 $t$ 求导令它等于 $0$：$(-1 + M t)\norm{\nabla f(x)}_2^2 = 0 \implies t = \frac{1}{M}$。把 $t = 1/M$ 代回右边：
+  \[
+    f(x) - \frac{1}{M}\norm{\nabla f(x)}_2^2 + \frac{M}{2}\cdot\frac{1}{M^2}\norm{\nabla f(x)}_2^2 = f(x) - \frac{1}{2M}\norm{\nabla f(x)}_2^2.
+  \]
+\end{itemize}
+于是得到单步下降保底公式：
+\begin{equation}\label{eq:ch12-exact-step}
+  f(x^+) \le f(x) - \frac{1}{2M}\norm{\nabla f(x)}_2^2.
+\end{equation}
+
+\textbf{第 2 步（两边同时减去谷底海拔 $p\opt$）}：
+\[
+  f(x^+) - p\opt \le f(x) - p\opt - \frac{1}{2M}\norm{\nabla f(x)}_2^2.
+\]
+
+\textbf{第 3 步（掏出第二块积木：强凸性 PL 不等式）}：
+由第 11 章的式~\eqref{eq:ch11-pl}：$f(x) - p\opt \le \frac{1}{2m}\norm{\nabla f(x)}_2^2$，两边同乘 $2m$ 换个方向写：
+\begin{equation}\label{eq:ch12-grad-lower}
+  \norm{\nabla f(x)}_2^2 \ge 2m\bigl(f(x) - p\opt\bigr).
+\end{equation}
+
+\textbf{第 4 步（两块积木一扣，梯度瞬间消失！）}：
+因为第 2 步里梯度前面有个\textbf{负号}，把 $\norm{\nabla f(x)}_2^2$ 换成更小的 $2m(f(x) - p\opt)$，右边反而变大，不等号依然保真：
+\begin{align*}
+  f(x^+) - p\opt
+  &\le f(x) - p\opt - \frac{1}{2M}\cdot 2m\bigl(f(x) - p\opt\bigr) \\
+  &= \left(1 - \frac{m}{M}\right)\bigl(f(x) - p\opt\bigr).
+\end{align*}
+
+\textbf{第 5 步（连乘 $k$ 次，顺手导出迭代次数）}：
+记 $c = 1 - m/M$。因为 $0 < m \le M$，所以 $0 \le c < 1$。从第 $0$ 步一路连乘到第 $k$ 步，立得
+\[
+  f\bigl(x^{(k)}\bigr) - p\opt \le c^k \bigl(f(x^{(0)}) - p\opt\bigr) \to 0 \quad (k \to \infty).
+\]
+要让右边 $\le \epsilon$，写成 $(1/c)^k \ge \frac{f(x^{(0)}) - p\opt}{\epsilon}$，两边取自然对数（注意 $1/c > 1$ 所以 $\log(1/c) > 0$！），立刻解出 $k \ge \frac{\log((f(x^{(0)}) - p\opt)/\epsilon)}{\log(1/c)}$。当 $m/M$ 很小时用泰勒近似 $\log(1 - u) \approx -u$，就有 $\log(1/c) = -\log(1 - m/M) \approx m/M$，翻上去就是 $\frac{M}{m}\log\frac{f(x^{(0)}) - p\opt}{\epsilon}$！
+\end{stepbox}
+
+\begin{analogybox}[大白话理解：明明是指数衰减 $c^k$，为什么优化界偏偏叫它“线性收敛”？]
+很多大一同学第一次看到 $c^k$ 都犯迷糊：“这明明是指数级暴跌呀，怎么反而叫\textbf{线性收敛（linear convergence）}？”
+
+秘密藏在\textbf{半对数坐标纸}上！把式~\eqref{eq:ch12-exact-linear} 两边取个对数：
+\[
+  \log\bigl(f(x^{(k)}) - p\opt\bigr) \le k \underbrace{\log c}_{< 0} + \log\bigl(f(x^{(0)}) - p\opt\bigr).
+\]
+横轴画步数 $k$，纵轴画误差的对数 $\log(f(x^{(k)}) - p\opt)$，右边就是一条斜率为负的\textbf{直线}！每多跑固定几步，小数点后面的精度就稳稳多出一个零（精度提高 10 倍，只多花一个固定常数的步数）。
+
+但也要看清它的软肋：复杂度 $\kappa \log(1/\epsilon)$ 对精度 $\epsilon$ 很温柔（对数依赖），对\textbf{条件数 $\kappa$} 却极度敏感（线性正比）——一旦 $\kappa = 10^4$，迭代次数直接乘一万倍！
+\end{analogybox}
+
+\subsection{回溯线搜索的线性收敛证明（不知道 $m, M$ 也照样线性收敛！）}
+
+实战里咱们很少跑精确线搜索，而是用第 11 章的\textbf{回溯线搜索}（$\alpha \in (0, 0.5),\; \beta \in (0, 1)$）。换成不精确的回溯之后，还能保持线性收敛吗？\textbf{完全可以！}而且证明还是那两块积木！
+
+\begin{lawbox}[回溯线搜索梯度下降法的线性收敛（2026 必考！）]
+设 $f \in C^2$ 在 $S$ 上满足 $m I \preceq \nabla^2 f(x) \preceq M I$（$0 < m \le M$）。采用回溯线搜索（$\alpha \in (0, 0.5)$，$\beta \in (0, 1)$）的梯度下降法同样线性收敛：
+\begin{equation}\label{eq:ch12-bt-linear}
+  f\bigl(x^{(k)}\bigr) - p\opt \le c^k \bigl(f(x^{(0)}) - p\opt\bigr), \qquad k = 0, 1, 2, \dots
+\end{equation}
+其中单步收缩因子为
+\begin{equation}\label{eq:ch12-bt-c}
+  c = 1 - \min\left\{2m\alpha,\; \frac{2\beta\alpha m}{M}\right\} < 1.
+\end{equation}
+
+\noindent\textbf{核心亮点}：回溯线搜索\textbf{完全不需要提前知道 $m$ 和 $M$ 是多少}（无参数自适应），却依然能以同阶的 $O(\kappa \log(1/\epsilon))$ 线性速率收敛！
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导：回溯线搜索 5 步证出线性收敛（绝不跳步）]
+\textbf{第 1 步（核心一步：证明所有 $t \in [0, 1/M]$ 全部过 Armijo 及格线！）}：
+只要 $0 \le t \le 1/M$，就有 $M t \le 1$，因此 $-1 + \frac{Mt}{2} \le -1 + \frac{1}{2} = -\frac{1}{2}$。两边同乘 $t \ge 0$ 得 $-t + \frac{M t^2}{2} \le -\frac{t}{2}$。把它代进第一块积木~\eqref{eq:ch12-ftilde-upper}，再用到回溯参数\textbf{为什么要求 $\alpha < 1/2$}：
+\begin{align*}
+  \tilde{f}(t)
+  &\le f(x) + \left(-t + \frac{M t^2}{2}\right)\norm{\nabla f(x)}_2^2 \\
+  &\le f(x) - \frac{t}{2}\norm{\nabla f(x)}_2^2 \\
+  &\le f(x) - \alpha t\norm{\nabla f(x)}_2^2, \qquad \forall t \in \left[0,\; \frac{1}{M}\right].
+\end{align*}
+对于梯度下降 $\Delta x = -\nabla f(x)$，Armijo 条件刚好就是 $\tilde{f}(t) \le f(x) - \alpha t\norm{\nabla f(x)}_2^2$！这说明整个区间 $[0, 1/M]$ 都及格了，因此第 11 章的临界交点满足 $t_0 \ge 1/M$（回看图~\ref{fig:ch12-step-upper} 一目了然）！
+
+\textbf{第 2 步（套用第 11 章的步长下界，分两种情况写下降量）}：
+由第 11 章的回溯步长结论（式~\eqref{eq:ch11-bt-bound}），回溯停机时只有两种可能：
+\begin{itemize}
+  \item \textbf{情形 A（第一次试 $t = 1$ 就过关）}：把 $t = 1$ 代入 Armijo 条件，得 $f(x^+) \le f(x) - \alpha \norm{\nabla f(x)}_2^2$；
+  \item \textbf{情形 B（至少回溯缩步一次）}：此时步长 $t > \beta t_0 \ge \beta / M$，代入 Armijo 条件，得 $f(x^+) \le f(x) - \alpha t\norm{\nabla f(x)}_2^2 \le f(x) - \frac{\beta\alpha}{M}\norm{\nabla f(x)}_2^2$。
+\end{itemize}
+把两种情形合并成一条“最坏保底”公式：
+\begin{equation}\label{eq:ch12-bt-step}
+  f(x^+) \le f(x) - \min\left\{\alpha,\; \frac{\beta\alpha}{M}\right\} \norm{\nabla f(x)}_2^2.
+\end{equation}
+
+\textbf{第 3 步（两边同减 $p\opt$）}：
+\[
+  f(x^+) - p\opt \le f(x) - p\opt - \min\left\{\alpha,\; \frac{\beta\alpha}{M}\right\} \norm{\nabla f(x)}_2^2.
+\]
+
+\textbf{第 4 步（塞进第二块积木：强凸 PL 不等式 $\norm{\nabla f(x)}_2^2 \ge 2m(f(x) - p\opt)$）}：
+\[
+  f(x^+) - p\opt \le \left(1 - \min\left\{2m\alpha,\; \frac{2\beta\alpha m}{M}\right\}\right)\bigl(f(x) - p\opt\bigr).
+\]
+
+\textbf{第 5 步（检查 $0 < c < 1$ 并递归连乘）}：
+记 $c = 1 - \min\{2m\alpha,\, 2\beta\alpha m/M\}$。检验它确实严格在 $(0, 1)$ 里：
+\begin{itemize}
+  \item 两个数都是正的，所以 $\min > 0 \implies c < 1$；
+  \item 因为 $2\alpha < 1$、$\beta < 1$ 且 $m/M \le 1$，所以第二个数 $\frac{2\beta\alpha m}{M} < 1 \cdot 1 \cdot 1 = 1$！既然第二个数都严格小于 $1$，两者的最小值当然也严格小于 $1$，故 $c > 0$！
+\end{itemize}
+递归连乘 $k$ 次，式~\eqref{eq:ch12-bt-linear} 漂亮收官！
+\end{stepbox}
+
+\begin{analogybox}[大白话理解：为什么实战里人人都爱用回溯，很少用精确线搜索？]
+对比两种方法的收敛率：当病态条件数 $\kappa = M/m$ 很大时，回溯线搜索的收缩因子是 $1 - \frac{2\beta\alpha}{\kappa}$，总步数是 $O\bigl(\frac{\kappa}{2\beta\alpha}\log(1/\epsilon)\bigr)$——跟精确线搜索比起来，只差了一个跟维度 $n$ 和条件数 $\kappa$ 全无关系的常数因子 $\frac{1}{2\beta\alpha}$！可每一步里，回溯只需要算寥寥几次函数值，比跑一维精确搜索便宜得多，还压根不用你提前猜 $m$ 和 $M$！
+\end{analogybox}
+
+% ============================================================================
+\section{三个经典实验：亲眼看看“病态峡谷的之字形惨案”}
+\label{sec:ch12-examples}
+% ============================================================================
+
+刚才咱们推出的迭代复杂度 $O(\kappa \log(1/\epsilon))$，会不会只是咱数学放缩得太粗糙、太悲观了？实际跑起来梯度下降是不是其实很快？下面三个经典实例会给出响亮的回答：\textbf{不是理论太悲观，是梯度下降碰到病态峡谷真的会慢到哭！}
+
+\subsection{二维病态二次函数：手算出精确的“之”字形轨迹}
+
+\begin{examplebox}[例 12.1：二维二次函数 $f(x) = \frac{1}{2}(x_1^2 + \gamma x_2^2)$ 的闭式轨迹（高频考点！）]
+考虑二维无约束二次问题（$\gamma > 0$）：
+\begin{equation}\label{eq:ch12-quad2d}
+  \min_{x \in \R^2}\; f(x) = \frac{1}{2}\bigl(x_1^2 + \gamma x_2^2\bigr).
+\end{equation}
+谷底显然在 $x\opt = (0, 0)\T$，$p\opt = 0$。海森矩阵是常对角阵 $\nabla^2 f(x) = \diag(1, \gamma)$，所以紧的强凸、光滑常数分别是 $m = \min\{1, \gamma\}$ 和 $M = \max\{1, \gamma\}$，条件数 $\kappa = \max\{\gamma,\; 1/\gamma\}$。
+
+现在故意挑一个很有代表性的起点 $x^{(0)} = (\gamma, 1)\T$，用\textbf{精确线搜索梯度下降法}往下走。咱们把每一步都手算出来！
+
+\textbf{一步步算闭式轨迹}：
+\begin{enumerate}[label=\arabic*.]
+  \item 在任意点 $x = (x_1, x_2)\T$ 处，梯度是 $g = \nabla f(x) = (x_1, \gamma x_2)\T$。
+  \item 观察起点 $x^{(0)} = (\gamma, 1)\T$，它满足比例 $\abs{x_1^{(0)}} = \gamma\abs{x_2^{(0)}}$。假设第 $k$ 步依然满足 $\abs{x_1^{(k)}} = \gamma\abs{x_2^{(k)}}$，即 $(x_1^{(k)})^2 = \gamma^2 (x_2^{(k)})^2$。
+  \item 直接套用例 11.5 的二次精确步长公式（$\Delta x = -g^{(k)}$，$P = \diag(1, \gamma)$）：
+  \[
+    t^{(k)}
+    = \frac{(g^{(k)})\T g^{(k)}}{(g^{(k)})\T P g^{(k)}}
+    = \frac{(x_1^{(k)})^2 + \gamma^2 (x_2^{(k)})^2}{(x_1^{(k)})^2 + \gamma^3 (x_2^{(k)})^2}
+    = \frac{\gamma^2 (x_2^{(k)})^2 + \gamma^2 (x_2^{(k)})^2}{\gamma^2 (x_2^{(k)})^2 + \gamma^3 (x_2^{(k)})^2}
+    = \frac{2}{\gamma + 1}.
+  \]
+  太神奇了——\textbf{每一步的精确步长居然都是同一个常数 $\frac{2}{\gamma + 1}$！}
+  \item 把步长代进更新公式 $x^{(k+1)} = x^{(k)} - \frac{2}{\gamma + 1} g^{(k)}$：
+  \[
+    x_1^{(k+1)} = \left(1 - \frac{2}{\gamma + 1}\right) x_1^{(k)} = \left(\frac{\gamma - 1}{\gamma + 1}\right) x_1^{(k)}, \qquad
+    x_2^{(k+1)} = \left(1 - \frac{2\gamma}{\gamma + 1}\right) x_2^{(k)} = \left(-\frac{\gamma - 1}{\gamma + 1}\right) x_2^{(k)}.
+  \]
+  你看，$x_2$ 每次都在正负之间\textbf{来回跳变}，而且比例 $\abs{x_1^{(k+1)}} = \gamma\abs{x_2^{(k+1)}}$ 完美保持！
+  \item 归纳 $k$ 步，立即得到全部迭代点的闭式轨迹与函数值衰减公式：
+  \begin{equation}\label{eq:ch12-quad2d-traj}
+    x_1^{(k)} = \gamma \left(\frac{\gamma - 1}{\gamma + 1}\right)^k, \qquad
+    x_2^{(k)} = \left(-\frac{\gamma - 1}{\gamma + 1}\right)^k,
+  \end{equation}
+  \begin{equation}\label{eq:ch12-quad2d-val}
+    f\bigl(x^{(k)}\bigr)
+    = \frac{1}{2}\left[\gamma^2 \left(\frac{\gamma - 1}{\gamma + 1}\right)^{2k} + \gamma \left(\frac{\gamma - 1}{\gamma + 1}\right)^{2k}\right]
+    = \left(\frac{\gamma - 1}{\gamma + 1}\right)^{2k} f\bigl(x^{(0)}\bigr).
+  \end{equation}
+\end{enumerate}
+\end{examplebox}
+
+拿这个精确结果跟咱们刚才的一般理论界 $c_{\text{bound}} = 1 - m/M$ 碰一碰，你会佩服得五体投地：
+\begin{itemize}
+  \item 不论 $\gamma \ge 1$ 还是 $0 < \gamma < 1$，因为 $m/M = \min\{\gamma, 1/\gamma\}$，精确收缩因子总能改写成
+  \[
+    c_{\text{exact}} = \left(\frac{\gamma - 1}{\gamma + 1}\right)^2 = \left(\frac{1 - m/M}{1 + m/M}\right)^2 = \left(1 - \frac{2m/M}{1 + m/M}\right)^2.
+  \]
+  \item 当条件数很大（$m/M \ll 1$）时，做一阶近似得 $c_{\text{exact}} \approx \bigl(1 - \frac{2m}{M}\bigr)^2 \approx 1 - \frac{4m}{M}$，于是 $-\log c_{\text{exact}} \approx \frac{4m}{M}$；而一般理论界是 $-\log c_{\text{bound}} \approx \frac{m}{M}$——\textbf{两者在总步数上仅仅差了一个常数因子 4！}这铁证如山地说明：$O(\kappa \log(1/\epsilon))$ 的复杂度上界是\textbf{紧（tight）}的！
+\end{itemize}
+
+而且，为什么轨迹会像图~\ref{fig:ch12-zigzag} 那样左右弹来弹去走成\textbf{“之”字形（zig-zag）}？因为精确线搜索停在一维最低点处，导数为零：
+\[
+  \left.\frac{\mathrm{d}}{\mathrm{d}t} f\bigl(x^{(k)} - t\nabla f(x^{(k)})\bigr)\right|_{t = t^{(k)}} = -\nabla f\bigl(x^{(k+1)}\bigr)\T \nabla f\bigl(x^{(k)}\bigr) = 0,
+\]
+也就是\textbf{相邻两步的搜索方向必然严格垂直（$90^\circ$）！}在狭长峡谷里，你只能拐 $90^\circ$ 直角弯，自然只能在两面峭壁之间疯狂撞墙反弹，龟速挪向谷底！
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=11.2cm, height=5.0cm,
+      xlabel={$x_1$}, ylabel={$x_2$},
+      xlabel style={font=\small}, ylabel style={font=\small},
+      xmin=-12.8, xmax=12.8,
+      ymin=-4.5, ymax=4.5,
+      xtick={-10, 0, 10},
+      ytick={-4, 0, 4},
+      tick label style={font=\footnotesize},
+      axis line style={color=Slate!70},
+      clip=true,
+    ]
+      \pgfplotsinvokeforeach{1.8, 3.8, 5.8, 7.8, 9.8, 11.4}{
+        \addplot[dashed, thin, color=Slate!65, domain=0:360, samples=100, smooth]
+          ({#1*cos(x)}, {#1*0.31623*sin(x)});
+      }
+
+      \addplot[thick, color=Navy, mark=o, mark size=1.8pt, mark options={solid, color=Navy}] coordinates {
+        (10.000,  1.000)
+        ( 8.182, -0.818)
+        ( 6.694,  0.669)
+        ( 5.477, -0.548)
+        ( 4.481,  0.448)
+        ( 3.666, -0.367)
+        ( 3.000,  0.300)
+        ( 2.454, -0.245)
+        ( 2.008,  0.201)
+        ( 1.643, -0.164)
+        ( 1.344,  0.134)
+        ( 1.100, -0.110)
+        ( 0.900,  0.090)
+        ( 0.736, -0.074)
+        ( 0.602,  0.060)
+        ( 0.493, -0.049)
+        ( 0.403,  0.040)
+        ( 0.330, -0.033)
+        ( 0.270,  0.027)
+        ( 0.000,  0.000)
+      };
+
+      \fill[Crimson] (axis cs:0, 0) circle (2.2pt);
+      \node[anchor=south east, font=\footnotesize, color=Navy] at (axis cs:10.3, 1.35) {$x^{(0)}=(10,1)$};
+      \node[anchor=north west, font=\footnotesize, color=Navy] at (axis cs:8.25, -0.85) {$x^{(1)}$};
+      \node[anchor=south, font=\footnotesize, color=Navy] at (axis cs:6.69, 0.85) {$x^{(2)}$};
+      \node[anchor=north east, font=\footnotesize, color=Crimson] at (axis cs:-0.2, -0.2) {$x\opt=(0,0)$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{精确线搜索梯度下降法在 $f(x)=\frac{1}{2}(x_1^2 + 10 x_2^2)$（$\kappa = 10$）上的解析轨迹：从 $x^{(0)} = (10, 1)\T$ 出发，因相邻梯度严格正交，迭代点在狭谷两侧来回做“之”字形锯齿振荡。}
+  \label{fig:ch12-zigzag}
+\end{figure}
+
+图~\ref{fig:ch12-cond-compare} 把不同条件数 $\gamma \in \{2, 5, 10, 25\}$ 的误差曲线画在半对数坐标上：每一条都是笔直的直线（严格线性收敛！），但 $\gamma = 2$ 时 10 步就能跌破 $10^{-10}$，到了 $\gamma = 25$ 时跑满 30 步误差还高悬在 $10^{-2}$ 附近！
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=10.2cm, height=6.0cm,
+      ymode=log,
+      xlabel={迭代步数 $k$},
+      ylabel={归一化误差 $f(x^{(k)}) / f(x^{(0)})$},
+      xlabel style={font=\small}, ylabel style={font=\small},
+      xmin=0, xmax=30,
+      ymin=1e-10, ymax=1.8,
+      grid=major,
+      grid style={dashed, color=RuleGray!70},
+      tick label style={font=\footnotesize},
+      legend pos=south west,
+      legend style={font=\footnotesize, fill=white, fill opacity=0.92, draw=RuleGray, rounded corners=2pt, cells={anchor=west}},
+    ]
+      \addplot[very thick, color=Forest, mark=*, mark size=1.6pt, samples at={0,1,2,3,4,5,6,7,8,9,10}] {(1/9)^x};
+      \addlegendentry{$\gamma = 2$（$\kappa = 2$，收缩因子 $1/9 \approx 0.111$）}
+
+      \addplot[very thick, color=Teal, mark=square*, mark size=1.5pt, samples at={0,2,4,6,8,10,12,14,16,18,20,22,24,26,28}] {(4/9)^x};
+      \addlegendentry{$\gamma = 5$（$\kappa = 5$，收缩因子 $4/9 \approx 0.444$）}
+
+      \addplot[very thick, color=Navy, mark=triangle*, mark size=1.8pt, samples at={0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30}] {(81/121)^x};
+      \addlegendentry{$\gamma = 10$（$\kappa = 10$，收缩因子 $81/121 \approx 0.669$）}
+
+      \addplot[very thick, color=Crimson, mark=diamond*, mark size=1.8pt, samples at={0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30}] {(144/169)^x};
+      \addlegendentry{$\gamma = 25$（$\kappa = 25$，收缩因子 $144/169 \approx 0.852$）}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{条件数 $\gamma$ 对二维二次问题线性收敛速度的显著影响（半对数坐标）：曲线均为严格直线，随条件数增大斜率急剧变平。}
+  \label{fig:ch12-cond-compare}
+\end{figure}
+
+\subsection{二维非二次问题与 $\R^{100}$ 高维条件数缩放实验}
+
+为了验证规律不只对二次函数成立，课件还做了两个非常经典的数值实验。
+
+\begin{examplebox}[例 12.2：二维非二次指数和问题]
+考虑 $\R^2$ 上的非二次光滑强凸函数：
+\[
+  f(x_1, x_2) = e^{x_1 + 3x_2 - 0.1} + e^{x_1 - 3x_2 - 0.1} + e^{-x_1 - 0.1}.
+\]
+对比回溯线搜索（$\alpha = 0.1,\; \beta = 0.7$）和精确线搜索：
+\begin{itemize}
+  \item 在半对数误差图上，两条曲线都呈现清晰的近似直线（\textbf{线性收敛}）；
+  \item 精确线搜索约 15 步将误差压到 $10^{-10}$ 以下，回溯线搜索约需 29 步达到同样精度（两者只差不到两倍，但回溯省去了一维精确求极值）。
+\end{itemize}
+\end{examplebox}
+
+\begin{examplebox}[例 12.3：$\R^{100}$ 高维对数障碍问题与坐标缩放 V 字形实验]
+考虑高维带线性项的对数障碍极小化（维度 $n = 100$，不等式个数 $m = 500$）：
+\[
+  f(x) = c\T x - \sum_{i=1}^{m} \log\bigl(b_i - a_i\T x\bigr).
+\]
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{精确 vs 回溯}：两种线搜索都呈线性收敛；降到 $10^{-4}$ 误差时，精确线搜索约需 130 步，回溯（$\alpha = 0.1,\; \beta = 0.5$）约需 180 步——精确线搜索在高维下优势更微弱，性价比明显不如回溯。
+  \item \textbf{坐标拉伸实验（把好端端的问题人为拉“扁”）}：做个纯数学上完全等价的变量替换 $x = T\bar{x}$，其中对角拉伸矩阵
+  \[
+    T = \diag\bigl(1,\; \gamma^{1/n},\; \gamma^{2/n},\; \dots,\; \gamma^{(n-1)/n}\bigr), \qquad \gamma > 0,
+  \]
+  得到等价问题 $\bar{f}(\bar{x}) = c\T T\bar{x} - \sum_{i=1}^m \log(b_i - a_i\T T\bar{x})$。虽然最优解就是 $x\opt = T\bar{x}\opt$，但新问题的海森矩阵变成了 $\nabla^2 \bar{f}(\bar{x}\opt) = T \nabla^2 f(x\opt) T$！一旦 $\gamma$ 偏离 $1$（无论 $\gamma \gg 1$ 还是 $\gamma \ll 1$），坐标尺度被拉歪，条件数 $\kappa(\nabla^2 \bar{f}(\bar{x}\opt))$ 呈对称 V 字形暴涨；结果用回溯（$\alpha = 0.3,\; \beta = 0.7$）跑到误差 $< 10^{-5}$ 所需步数也跟着呈陡峭 V 字形飙升——$\gamma = 1$ 时仅 200 多步，$\gamma = 10$ 或 $0.1$ 时直接炸到数千步！
+\end{enumerate}
+\end{examplebox}
+
+把上面所有理论与实验打包成\textbf{梯度下降法的四句实话}：
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{强凸光滑下稳稳线性收敛}（半对数图近似直线）；
+  \item \textbf{极度怕病态（不具仿射不变性）}：变量单位不统一、条件数 $\kappa$ 一大，收敛立刻慢如蜗牛（这也是工程上做特征归一化、预处理和引入牛顿法的直接原因！）；
+  \item \textbf{精确线搜索提升有限}，实战首选回溯线搜索；
+  \item \textbf{回溯参数 $\alpha, \beta$ 很耐糙}，不会因小幅调参产生数量级波动。
+\end{enumerate}
+一句话总结它的优缺点：\textbf{每步只需算一次梯度（$O(n)$），超省内存、适合亿级高维问题；唯一命门就是怕大条件数 $\kappa$！}
+
+% ============================================================================
+\section{撤掉强凸与光滑！一般凸 $G$-Lipschitz 函数的 $O(1/\sqrt{K})$ 与投影梯度下降}
+\label{sec:ch12-general-convex}
+% ============================================================================
+
+现实世界（尤其是现代机器学习）里，很多目标函数\textbf{既不强凸，甚至也不满足二阶光滑性}（或者光滑常数太大）。现在咱们把强凸和光滑这两块拐杖全扔掉，只保留最朴素的两条假设：
+\begin{itemize}
+  \item $f : \Rn \to \R$ 是\textbf{一般凸函数}；
+  \item $f$ 是\textbf{$G$-Lipschitz 连续}的，等价于梯度长度处处有封顶：
+  \begin{equation}\label{eq:ch12-lip}
+    \norm{\nabla f(x)}_2 \le G.
+  \end{equation}
+\end{itemize}
+
+没了光滑性，连线搜索都用不上了，咱们干脆事先定好总步数 $K$，全程走\textbf{固定步长} $t^{(k)} = \eta$，最后交卷时把路上走过的所有脚印求个\textbf{算术平均} $\bar{x} = \frac{1}{K}\sum_{k=1}^{K} x^{(k)}$（算法~\ref{alg:ch12-gd-general}）。
+
+\begin{algorithm}[htbp]
+  \caption{一般凸函数的梯度下降法（均值输出）}
+  \label{alg:ch12-gd-general}
+  \KwIn{初始点 $x^{(1)} \in \dom f$，总迭代步数 $K$，步长序列 $\{t^{(k)}\}_{k=1}^{K}$}
+  \KwOut{平均迭代点 $\bar{x}$}
+  \For{$k = 1, 2, \dots, K$}{
+    更新：$x^{(k+1)} := x^{(k)} - t^{(k)} \nabla f\bigl(x^{(k)}\bigr)$\;
+  }
+  \KwReturn{$\bar{x} = \dfrac{1}{K}\displaystyle\sum_{k=1}^{K} x^{(k)}$}\;
+\end{algorithm}
+
+\begin{analogybox}[大白话理解：没了强凸和光滑，怎么证明收敛？靠“三步曲”——展开距离、多米诺全消、取平均保底！]
+前面强凸光滑时，咱们盯的是“海拔高度 $f(x^{(k)}) - p\opt$ 一步比一步低”。现在步长固定且函数不光滑，走一步海拔甚至可能\textbf{反而升高一点点}！那怎么证它收敛？
+
+数学家换了一个极其聪明的视角——\textbf{盯着每一步离最优点 $x\opt$ 的距离平方 $\norm{x^{(k)} - x\opt}_2^2$}！整个证明就是精彩的三步曲：
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{三点展开}：把每一步的海拔差，变成“这一步距离平方 $-$ 下一步距离平方”加上一个小尾巴 $\frac{\eta}{2}G^2$；
+  \item \textbf{裂项相消}：把 $k = 1$ 到 $K$ 全部加起来，中间的距离平方像多米诺骨牌正负两两全消掉，只剩起点初始距离 $D^2$！
+  \item \textbf{琴生不等式 + 平衡步长}：把平均海拔用凸性压成平均点海拔 $f(\bar{x})$，再选个让两项刚好打平的最优步长 $\eta = \frac{D}{G\sqrt{K}}$，瞬间吐出 $O(1/\sqrt{K})$！
+\end{enumerate}
+\end{analogybox}
+
+动手推导之前，先把会用到的两个初等代数恒等式放在手边，随用随查！
+
+\begin{bridgebox}[随用随查小补丁：三点恒等式与均值不等式（AM--GM）]
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{三点恒等式}：对任意三个向量 $a, b, c \in \Rn$，恒有
+  \[
+    2(a - b)\T (a - c) = \norm{a - c}_2^2 - \norm{b - c}_2^2 + \norm{a - b}_2^2.
+  \]
+  \emph{一秒验算}：把右边中间那项写成 $\norm{(a - c) - (a - b)}_2^2 = \norm{a - c}_2^2 - 2(a - b)\T(a - c) + \norm{a - b}_2^2$，一减正好全消成左边！
+  \item \textbf{均值不等式（AM--GM）}：对任意正数 $A, B > 0$，有 $A + B \ge 2\sqrt{AB}$，当且仅当 $A = B$ 时取到最小值！
+\end{enumerate}
+\end{bridgebox}
+
+\begin{lawbox}[一般凸 $G$-Lipschitz 函数的 $O(1/\sqrt{K})$ 次线性收敛（2026 必考！）]
+设 $f$ 为凸函数且满足 $\norm{\nabla f(x)}_2 \le G$，$x\opt$ 为全局最优解，记起点到最优解的初始距离为 $D = \norm{x^{(1)} - x\opt}_2$。在算法~\ref{alg:ch12-gd-general} 中取常步长 $t^{(k)} = \eta > 0$，则平均输出点 $\bar{x} = \frac{1}{K}\sum_{k=1}^{K} x^{(k)}$ 满足
+\begin{equation}\label{eq:ch12-general-eta}
+  f(\bar{x}) - f(x\opt) \le \frac{D^2}{2\eta K} + \frac{\eta}{2} G^2.
+\end{equation}
+特别地，选取最优步长
+\begin{equation}\label{eq:ch12-opt-eta}
+  \eta = \frac{D}{G\sqrt{K}},
+\end{equation}
+立即获得\textbf{$O(1/\sqrt{K})$ 次线性收敛速率}：
+\begin{equation}\label{eq:ch12-sqrtK}
+  f(\bar{x}) - f(x\opt) \le \frac{GD}{\sqrt{K}}.
+\end{equation}
+
+\noindent\textbf{符号全解读}：$G$ 是梯度范数上界（Lipschitz 常数）；$D = \norm{x^{(1)} - x\opt}_2$ 是起点离谷底的距离；$K$ 是总迭代步数；$\bar{x}$ 是 $K$ 步的历史均值点。
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导：$O(1/\sqrt{K})$ 五步标准证明（绝不跳步！）]
+\textbf{第 1 步（凸性一阶不等式，把海拔差换成内积）}：
+因为 $f$ 是凸函数，对每一步 $k = 1, \dots, K$ 有 $f(x\opt) \ge f(x^{(k)}) + \nabla f(x^{(k)})\T(x\opt - x^{(k)})$，移项翻转符号：
+\[
+  f\bigl(x^{(k)}\bigr) - f(x\opt) \le \nabla f\bigl(x^{(k)}\bigr)\T \bigl(x^{(k)} - x\opt\bigr).
+\]
+
+\textbf{第 2 步（代入更新公式，消去梯度符号）}：
+因为 $x^{(k+1)} = x^{(k)} - \eta \nabla f(x^{(k)})$，解出 $\nabla f(x^{(k)}) = \frac{1}{\eta}\bigl(x^{(k)} - x^{(k+1)}\bigr)$，代进第 1 步：
+\[
+  f\bigl(x^{(k)}\bigr) - f(x\opt) \le \frac{1}{\eta}\bigl(x^{(k)} - x^{(k+1)}\bigr)\T \bigl(x^{(k)} - x\opt\bigr).
+\]
+
+\textbf{第 3 步（套用三点恒等式 + 梯度有界）}：
+在小补丁的三点恒等式里令 $a = x^{(k)}$、$b = x^{(k+1)}$、$c = x\opt$，并注意 $\norm{x^{(k)} - x^{(k+1)}}_2^2 = \eta^2\norm{\nabla f(x^{(k)})}_2^2 \le \eta^2 G^2$：
+\begin{align}
+  f\bigl(x^{(k)}\bigr) - f(x\opt)
+  &\le \frac{1}{2\eta}\left(\norm{x^{(k)} - x\opt}_2^2 - \norm{x^{(k+1)} - x\opt}_2^2 + \norm{x^{(k)} - x^{(k+1)}}_2^2\right) \nonumber \\
+  &= \frac{1}{2\eta}\left(\norm{x^{(k)} - x\opt}_2^2 - \norm{x^{(k+1)} - x\opt}_2^2\right) + \frac{\eta}{2}\norm{\nabla f(x^{(k)})}_2^2 \nonumber \\
+  &\le \frac{1}{2\eta}\left(\norm{x^{(k)} - x\opt}_2^2 - \norm{x^{(k+1)} - x\opt}_2^2\right) + \frac{\eta}{2} G^2. \label{eq:ch12-telescope-term}
+\end{align}
+
+\textbf{第 4 步（$k = 1$ 到 $K$ 裂项相消！）}：
+把式~\eqref{eq:ch12-telescope-term} 对 $k = 1, 2, \dots, K$ 全部加起来！右边的括号里是
+\[
+  \bigl(\norm{x^{(1)} - x\opt}_2^2 - \cancel{\norm{x^{(2)} - x\opt}_2^2}\bigr)
+  + \bigl(\cancel{\norm{x^{(2)} - x\opt}_2^2} - \cancel{\norm{x^{(3)} - x\opt}_2^2}\bigr)
+  + \dots
+  + \bigl(\cancel{\norm{x^{(K)} - x\opt}_2^2} - \norm{x^{(K+1)} - x\opt}_2^2\bigr),
+\]
+中间全消干净！再把非正的尾巴 $-\frac{1}{2\eta}\norm{x^{(K+1)} - x\opt}_2^2 \le 0$ 爽快扔掉，并代入 $D = \norm{x^{(1)} - x\opt}_2$：
+\[
+  \sum_{k=1}^{K} f\bigl(x^{(k)}\bigr) - K f(x\opt)
+  \le \frac{1}{2\eta}\left(\norm{x^{(1)} - x\opt}_2^2 - \norm{x^{(K+1)} - x\opt}_2^2\right) + \frac{\eta K}{2} G^2
+  \le \frac{D^2}{2\eta} + \frac{\eta K}{2} G^2.
+\]
+两边同时除以 $K$：
+\[
+  \frac{1}{K}\sum_{k=1}^{K} f\bigl(x^{(k)}\bigr) - f(x\opt) \le \frac{D^2}{2\eta K} + \frac{\eta}{2} G^2.
+\]
+
+\textbf{第 5 步（琴生不等式 + 均值不等式选最优 $\eta$）}：
+因为 $f$ 是凸函数，由第 4 章的\textbf{琴生不等式}，平均点的函数值不超过函数值的平均：
+\[
+  f(\bar{x}) - f(x\opt) = f\!\left(\frac{1}{K}\sum_{k=1}^{K} x^{(k)}\right) - f(x\opt)
+  \le \frac{1}{K}\sum_{k=1}^{K} f\bigl(x^{(k)}\bigr) - f(x\opt)
+  \le \frac{D^2}{2\eta K} + \frac{\eta}{2} G^2.
+\]
+最后观察右端两项的权衡：第一项 $\frac{D^2}{2\eta K}$ 怕步长太小（走得太慢），第二项 $\frac{\eta}{2} G^2$ 怕步长太大（震荡误差大）。用均值不等式让两项相等：
+\[
+  \frac{D^2}{2\eta K} = \frac{\eta}{2} G^2 \implies \eta^2 = \frac{D^2}{G^2 K} \implies \eta = \frac{D}{G\sqrt{K}},
+\]
+代入立得最小值 $f(\bar{x}) - f(x\opt) \le 2\sqrt{\frac{D^2}{2\eta K}\cdot\frac{\eta G^2}{2}} = \frac{GD}{\sqrt{K}}$！
+\end{stepbox}
+
+\begin{pitfallbox}[新手最容易踩的坑（判断题必看）：一般凸固定步长 GD 的两大陷阱]
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{未必每步单调下降，且上界不是对末步 $x^{(K)}$ 证的！}在只假设一般凸 + $G$-Lipschitz 且走固定步长时，单步函数值可能会小幅回弹；上界 $\frac{GD}{\sqrt{K}}$ 是靠琴生不等式对\textbf{历史均值点 $\bar{x}$}（或者历史最小点 $\min_k f(x^{(k)})$）成立的，不能直接说末步 $x^{(K)}$ 必满足它！
+  \item \textbf{次线性 $O(1/\sqrt{K})$ 慢到什么程度？}要让 $\frac{GD}{\sqrt{K}} \le \epsilon$，需要步数 $K \ge \frac{G^2 D^2}{\epsilon^2} = O(1/\epsilon^2)$！精度每提高 10 倍，步数直接暴涨 \textbf{100 倍}——跟强凸光滑的 $O(\kappa \log(1/\epsilon))$ 完全不在一个量级！
+\end{enumerate}
+\end{pitfallbox}
+
+\subsection{带约束怎么办？多加一步“拉回笼子”——投影梯度下降（PGD）}
+
+停下来细想一下上面定理的假设：在无边无际的全空间 $\Rn$ 上，\textbf{真的容易满足 $\norm{\nabla f(x)}_2 \le G$ 吗？}其实连最乖的二次函数 $f(x) = \frac{1}{2}\norm{x}_2^2$ 都满足不了（它的梯度 $\nabla f(x) = x$ 在无穷远处会冲向无穷大）！
+
+怎么破解？给优化问题加上一个有界闭凸约束集 $X \subseteq \Rn$：
+\begin{equation}\label{eq:ch12-constrained}
+  \min\; f(x) \qquad \st\;\; x \in X.
+\end{equation}
+这一招简直一石二鸟：一方面，紧集 $X$ 上连续梯度天然有界 $\norm{\nabla f(x)}_2 \le G$；另一方面，它直接统一了\textbf{所有带约束的凸优化问题}！
+
+唯一的小麻烦是：走完梯度步 $\hat{x}^{(k+1)} = x^{(k)} - t^{(k)}\nabla f(x^{(k)})$ 后，脚可能会一不小心跨出围栏 $X$ 外面。怎么办？简单粗暴——\textbf{用第 10 章的欧氏投影 $P_X(u) = \argmin_{y \in X} \norm{y - u}_2$ 一把把它拉回笼子 $X$ 里最近的合法点！}这就诞生了大名鼎鼎的\term{投影梯度下降法}{projected gradient descent, PGD}（算法~\ref{alg:ch12-pgd}）。
+
+\begin{algorithm}[htbp]
+  \caption{投影梯度下降法（Gradient Descent with Projection / PGD）}
+  \label{alg:ch12-pgd}
+  \KwIn{闭凸可行域 $X$，目标函数 $f$（$\norm{\nabla f(x)}_2 \le G,\;\forall x\in X$），起点 $x^{(1)} \in X$，步数 $K$，步长 $\{t^{(k)}\}_{k=1}^{K}$}
+  \KwOut{平均迭代点 $\bar{x} \in X$}
+  \For{$k = 1, 2, \dots, K$}{
+    \textbf{梯度更新}：$\hat{x}^{(k+1)} := x^{(k)} - t^{(k)} \nabla f\bigl(x^{(k)}\bigr)$\;
+    \textbf{拉回可行域（欧氏投影）}：$x^{(k+1)} := P_X\bigl(\hat{x}^{(k+1)}\bigr)$\;
+  }
+  \KwReturn{$\bar{x} = \dfrac{1}{K}\displaystyle\sum_{k=1}^{K} x^{(k)}$}\;
+\end{algorithm}
+
+因为每一步投影后都在凸集 $X$ 里，所以它们的平均值（凸组合）$\bar{x}$ 自动留在 $X$ 里！更妙的是，它的收敛证明几乎一字不改，只需要在中间多插一句第 6 章的\textbf{投影非扩张性}！
+
+\begin{lawbox}[欧氏投影的非扩张性与 PGD 的 $O(1/\sqrt{K})$ 收敛]
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{欧氏投影非扩张性（Non-expansiveness）}：对非空闭凸集 $X \subseteq \Rn$ 与任意 $u, v \in \Rn$，有
+  \begin{equation}\label{eq:ch12-proj-nonexp}
+    \norm{P_X(u) - P_X(v)}_2 \le \norm{u - v}_2.
+  \end{equation}
+  特别地，因最优解 $x\opt \in X$ 满足 $P_X(x\opt) = x\opt$，投影永远让点离 $x\opt$ \textbf{只近不远}：
+  \begin{equation}\label{eq:ch12-proj-xstar}
+    \norm{x^{(k+1)} - x\opt}_2 = \norm{P_X\bigl(\hat{x}^{(k+1)}\bigr) - P_X(x\opt)}_2 \le \norm{\hat{x}^{(k+1)} - x\opt}_2.
+  \end{equation}
+  \item \textbf{PGD 收敛定理}：若 $X$ 非空闭凸、$f$ 凸且在 $X$ 上 $\norm{\nabla f(x)}_2 \le G$、$D = \norm{x^{(1)} - x\opt}_2$，取步长 $\eta = \frac{D}{G\sqrt{K}}$，则算法~\ref{alg:ch12-pgd} 的输出 $\bar{x} \in X$ 依然满足
+  \begin{equation}\label{eq:ch12-pgd-bound}
+    f(\bar{x}) - f(x\opt) \le \frac{GD}{\sqrt{K}}.
+  \end{equation}
+\end{enumerate}
+\end{lawbox}
+
+\begin{stepbox}[一步步带你证明：投影非扩张性 + 只多插一行不等号搞定 PGD！（绝不跳步）]
+\textbf{先证投影非扩张性}：
+记 $p_u = P_X(u)$，$p_v = P_X(v)$。回忆 $p_u = \argmin_{y \in X}\frac{1}{2}\norm{y - u}_2^2$ 的一阶变分不等式：$(p_u - u)\T(y - p_u) \ge 0$（$\forall y \in X$）。
+\begin{itemize}
+  \item 取 $y = p_v \in X$：$(p_u - u)\T(p_v - p_u) \ge 0$；
+  \item 对称地，对 $p_v$ 取 $y = p_u \in X$：$(p_v - v)\T(p_u - p_v) \ge 0$。
+\end{itemize}
+把两个不等式直接相加，注意提取公因式 $(p_v - p_u)$：
+\[
+  \bigl((p_u - p_v) - (u - v)\bigr)\T (p_v - p_u) \ge 0
+  \implies -\norm{p_u - p_v}_2^2 + (u - v)\T (p_u - p_v) \ge 0.
+\]
+移项再套一次柯西--施瓦茨不等式：
+\[
+  \norm{p_u - p_v}_2^2 \le (u - v)\T (p_u - p_v) \le \norm{u - v}_2 \norm{p_u - p_v}_2.
+\]
+消去一个 $\norm{p_u - p_v}_2$，立刻证得 $\norm{p_u - p_v}_2 \le \norm{u - v}_2$！
+
+\textbf{再证 PGD 收敛（看清多插的那唯一一行！）}：
+照搬无约束证明的第 1--3 步（把 $x^{(k+1)}$ 换成投影前的 $\hat{x}^{(k+1)} = x^{(k)} - \eta\nabla f(x^{(k)})$）：
+\[
+  f\bigl(x^{(k)}\bigr) - f(x\opt)
+  \le \frac{1}{2\eta}\left(\norm{x^{(k)} - x\opt}_2^2 - \norm{\hat{x}^{(k+1)} - x\opt}_2^2\right) + \frac{\eta}{2} G^2.
+\]
+\textbf{关键插入的一行}：由非扩张性~\eqref{eq:ch12-proj-xstar} 知 $\norm{x^{(k+1)} - x\opt}_2^2 \le \norm{\hat{x}^{(k+1)} - x\opt}_2^2$，两边加负号方向反转，所以 $-\norm{\hat{x}^{(k+1)} - x\opt}_2^2 \le -\norm{x^{(k+1)} - x\opt}_2^2$！直接换进去：
+\[
+  f\bigl(x^{(k)}\bigr) - f(x\opt)
+  \le \frac{1}{2\eta}\left(\norm{x^{(k)} - x\opt}_2^2 - \norm{x^{(k+1)} - x\opt}_2^2\right) + \frac{\eta}{2} G^2.
+\]
+瞧见没？它和无约束的式~\eqref{eq:ch12-telescope-term} \textbf{长得一模一样！}后面第 4 步裂项相消、第 5 步琴生不等式与 $\eta = \frac{D}{G\sqrt{K}}$ 原封不动照抄一遍，证毕！
+\end{stepbox}
+
+\subsection{全局俯瞰：四类假设下的梯度下降收敛速率总对比}
+
+为了把整张知识地图拼完整，咱们再补上介于“强凸+光滑”和“一般凸+Lipschitz”之间的中间档位——\textbf{一般凸 + $M$-光滑（没有强凸性）}：取固定步长 $t = 1/M$，梯度下降可以达到\textbf{$O(1/K)$ 次线性收敛}（误差上界 $\frac{M\norm{x^{(0)} - x\opt}_2^2}{2K}$，复杂度 $O(M D^2/\epsilon)$）。
+
+图~\ref{fig:ch12-rate-compare} 在半对数图上直观对比了线性 $O(c^k)$、次线性 $O(1/k)$ 和次线性 $O(1/\sqrt{k})$ 的速度天壤之别；表~\ref{tab:ch12-rates} 则是考前一眼扫完的总对比表。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=10.5cm, height=6.2cm,
+      ymode=log,
+      xlabel={迭代步数 $k$},
+      ylabel={相对误差上界},
+      xlabel style={font=\small}, ylabel style={font=\small},
+      xmin=1, xmax=60,
+      ymin=1e-5, ymax=1.5,
+      grid=major,
+      grid style={dashed, color=RuleGray!70},
+      tick label style={font=\footnotesize},
+      legend pos=south west,
+      legend style={font=\footnotesize, fill=white, fill opacity=0.93, draw=RuleGray, rounded corners=2pt, cells={anchor=west}},
+    ]
+      \addplot[very thick, color=Crimson, domain=1:60, samples=100] {1/sqrt(x)};
+      \addlegendentry{一般凸 + Lipschitz：次线性 $O(1/\sqrt{k})$}
+
+      \addplot[very thick, color=Amber, domain=1:60, samples=100] {1/x};
+      \addlegendentry{一般凸 + 光滑：次线性 $O(1/k)$}
+
+      \addplot[very thick, color=Teal, domain=1:60, samples=100] {0.9^x};
+      \addlegendentry{强凸 + 光滑（$\kappa=10$）：线性 $O(0.90^k)$}
+
+      \addplot[very thick, color=Navy, domain=1:42, samples=100] {0.75^x};
+      \addlegendentry{强凸 + 光滑（$\kappa=4$）：线性 $O(0.75^k)$}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{不同函数假设下梯度下降法收敛速率的半对数对比：强凸光滑呈直线飞速下降，一般凸次线性曲线向上翘起并迅速变缓。}
+  \label{fig:ch12-rate-compare}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{不同函数假设下梯度下降法的收敛速率与迭代复杂度总对比}
+  \label{tab:ch12-rates}
+  \renewcommand{\arraystretch}{1.3}
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{函数假设} & \textbf{步长与输出} & \textbf{收敛类型} & \textbf{误差上界} & \textbf{$\epsilon$-次优迭代复杂度} \\
+    \midrule
+    \begin{tabular}[c]{@{}l@{}}$m$-强凸 + $M$-光滑\\（精确线搜索）\end{tabular}
+      & \begin{tabular}[c]{@{}c@{}}$t = \argmin_{s\ge 0} \tilde{f}(s)$\\输出 $x^{(K)}$\end{tabular}
+      & 线性收敛
+      & $\left(1 - \dfrac{m}{M}\right)^K (f(x^{(0)})-p\opt)$
+      & $O\!\left(\kappa \log\dfrac{1}{\epsilon}\right)$ \\
+    \midrule
+    \begin{tabular}[c]{@{}l@{}}$m$-强凸 + $M$-光滑\\（回溯线搜索）\end{tabular}
+      & \begin{tabular}[c]{@{}c@{}}$\alpha\in(0,0.5),\,\beta\in(0,1)$\\输出 $x^{(K)}$\end{tabular}
+      & 线性收敛
+      & $\left(1 - \min\left\{2m\alpha, \dfrac{2\beta\alpha m}{M}\right\}\right)^K \Delta_0$
+      & $O\!\left(\kappa \log\dfrac{1}{\epsilon}\right)$ \\
+    \midrule
+    \begin{tabular}[c]{@{}l@{}}一般凸 + $M$-光滑\\（补充对比）\end{tabular}
+      & \begin{tabular}[c]{@{}c@{}}固定步长 $t = 1/M$\\输出 $x^{(K)}$\end{tabular}
+      & 次线性收敛
+      & $\dfrac{M D^2}{2K}$
+      & $O\!\left(\dfrac{M D^2}{\epsilon}\right)$ \\
+    \midrule
+    \begin{tabular}[c]{@{}l@{}}一般凸 + $G$-Lipschitz\\（无约束 / 投影 GD）\end{tabular}
+      & \begin{tabular}[c]{@{}c@{}}固定步长 $\eta = \dfrac{D}{G\sqrt{K}}$\\输出均值 $\bar{x} = \frac{1}{K}\sum x^{(k)}$\end{tabular}
+      & 次线性收敛
+      & $\dfrac{GD}{\sqrt{K}}$
+      & $O\!\left(\dfrac{G^2 D^2}{\epsilon^2}\right)$ \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip
+  {\footnotesize 注：表中 $\Delta_0 = f(x^{(0)}) - p\opt$，$\kappa = M/m$ 为条件数，$D = \norm{x^{(1)} - x\opt}_2$（或 $\norm{x^{(0)} - x\opt}_2$）为初始点到最优解的欧氏距离。}
+\end{table}
+
+% ============================================================================
+\begin{summarybox}[第 12 章一分钟速览清单]
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{梯度下降与第一块积木}：取 $\Delta x = -\nabla f(x)$；在 $M$-光滑下，沿负梯度射线有二次上界 $\tilde{f}(t) = f(x - t\nabla f(x)) \le f(x) - t\norm{\nabla f(x)}_2^2 + \frac{Mt^2}{2}\norm{\nabla f(x)}_2^2$。
+  \item \textbf{强凸 + 光滑的线性收敛（闭卷必会 5 步推！）}：
+  \begin{itemize}
+    \item \textbf{精确线搜索}：右端在 $t = 1/M$ 取极小 $\implies$ 单步下降 $\frac{1}{2M}\norm{\nabla f(x)}_2^2$；扣上 PL 不等式 $\norm{\nabla f(x)}_2^2 \ge 2m(f(x) - p\opt)$，立得收缩因子 $c = 1 - m/M = 1 - 1/\kappa$，复杂度 $O(\kappa \log(1/\epsilon))$；
+    \item \textbf{回溯线搜索}：利用 $\alpha < 1/2$ 证得 $[0, 1/M]$ 全部过 Armijo 线（$t_0 \ge 1/M$），故 $t \ge \min\{1, \beta/M\}$，收缩因子 $c = 1 - \min\{2m\alpha,\, 2\beta\alpha m/M\} < 1$，无需知道 $m, M$ 仍线性收敛！
+  \end{itemize}
+  \item \textbf{病态二次函数与条件数规律}：$f(x) = \frac{1}{2}(x_1^2 + \gamma x_2^2)$ 从 $(\gamma, 1)\T$ 出发，精确步长恒为 $\frac{2}{\gamma+1}$，误差按 $\bigl(\frac{\gamma-1}{\gamma+1}\bigr)^{2k}$ 衰减（与一般界只差常数因子 4）；相邻梯度正交导致“之”字形锯齿振荡；$\kappa$ 越大越慢。
+  \item \textbf{一般凸 $G$-Lipschitz 的 $O(1/\sqrt{K})$ 收敛}：取常步长 $\eta = \frac{D}{G\sqrt{K}}$ 并输出均值 $\bar{x} = \frac{1}{K}\sum_{k=1}^K x^{(k)}$，五步（凸性 $\to$ 代入更新 $\to$ 三点恒等式 $\to$ 裂项相消 $\to$ 琴生 + 均值不等式）得 $f(\bar{x}) - f(x\opt) \le \frac{GD}{\sqrt{K}}$（复杂度 $O(1/\epsilon^2)$）。
+  \item \textbf{投影梯度下降（PGD）}：求解闭凸约束 $\min_{x\in X} f(x)$ 时每步执行 $x^{(k+1)} = P_X(\hat{x}^{(k+1)})$；凭投影非扩张性 $\norm{x^{(k+1)} - x\opt}_2 \le \norm{\hat{x}^{(k+1)} - x\opt}_2$，无痛保留 $f(\bar{x}) - f(x\opt) \le \frac{GD}{\sqrt{K}}$！
+\end{enumerate}
+\end{summarybox}

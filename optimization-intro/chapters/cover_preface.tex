@@ -1,0 +1,200 @@
+% ============================================================================
+% 封面、零基础读者前言与考前 6 天匀速复习路线图
+% ============================================================================
+
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % 温和明亮的蓝青渐变背景（完全对标 modern-physics-intro）
+  \shade[top color=ink, bottom color=tealaccent!78!black]
+    (current page.north west) rectangle (current page.south east);
+
+  % 柔和光晕层次
+  \fill[amber!70!white, opacity=0.14]
+    ($(current page.north east)+(-2.2cm,-1.8cm)$) circle (7.2cm);
+  \fill[inklight, opacity=0.26]
+    ($(current page.south west)+(2.8cm,3.8cm)$) circle (8.0cm);
+
+  % 左侧暖橙+暖米装饰条
+  \fill[amber!88!white]
+    (current page.north west) rectangle ($(current page.south west)+(1.05cm,0)$);
+  \fill[bgwarm]
+    ($(current page.north west)+(1.05cm,0)$) rectangle ($(current page.south west)+(1.24cm,0)$);
+
+  % 右上角轻量凸优化等高线与梯度下降轨迹装饰
+  \begin{scope}[shift={($(current page.center)+(4.8cm,3.5cm)$)}, opacity=0.22, white]
+    \draw[line width=1.1pt, rotate=18] (0,0) ellipse (3.8cm and 1.8cm);
+    \draw[line width=1.1pt, rotate=18] (0,0) ellipse (2.7cm and 1.28cm);
+    \draw[line width=1.1pt, rotate=18] (0,0) ellipse (1.6cm and 0.76cm);
+    \draw[line width=1.1pt, rotate=18] (0,0) ellipse (0.65cm and 0.31cm);
+    \draw[amber!90!white, line width=1.4pt, opacity=0.9]
+      (2.9, 1.55) -- (1.65, 0.25) -- (0.95, 0.65) -- (0.38, 0.08) -- (0, 0);
+    \fill[amber!90!white, opacity=1] (0,0) circle (4.2pt);
+    \fill[white, opacity=1] (2.9, 1.55) circle (3.2pt);
+  \end{scope}
+
+  % 底部简洁凸函数碗与支撑切线装饰
+  \begin{scope}[shift={($(current page.south west)+(1.24cm,3.1cm)$)}]
+    \draw[white, opacity=0.16, line width=0.6pt] (0,0) -- (19.7cm,0);
+    \draw[bgwarm, opacity=0.58, line width=1.5pt, domain=1.5:18.0, samples=140, smooth]
+      plot (\x, {0.032*(\x-9.7)^2 + 0.25});
+    \draw[amber!85!white, opacity=0.60, line width=1.1pt, dashed]
+      (5.0, -0.35) -- (17.5, 2.25);
+    \fill[amber!90!white, opacity=0.9] (13.0, 0.60) circle (3.2pt);
+  \end{scope}
+
+  % 顶部系列标识
+  \node[anchor=north west, text=amber!50!white, font=\sffamily\bfseries\normalsize]
+    at ($(current page.north west)+(2.4cm,-2.3cm)$)
+    {NANJING UNIVERSITY \enspace\textbar\enspace OPTIMIZATION METHODS \enspace\textbar\enspace EASY-READ EDITION};
+
+  \draw[amber!88!white, line width=1.5pt]
+    ($(current page.north west)+(2.4cm,-3.12cm)$) -- ++(6.2cm,0);
+
+  % 中文主书名
+  \node[anchor=north west, text=white, font=\sffamily\bfseries\fontsize{33}{42}\selectfont, align=left]
+    at ($(current page.north west)+(2.4cm,-4.1cm)$)
+    {最优化方法导论：凸优化\\零基础通俗精讲版};
+
+  % 英文主副标题
+  \node[anchor=north west, text=white!88!bgice, font=\sffamily\large\itshape, align=left, text width=15.0cm]
+    at ($(current page.north west)+(2.4cm,-7.5cm)$)
+    {A Friendly, Zero-Stall Guide to Convex Optimization\\
+     Warm-Up Toolbox, Plain Intuition, Full Derivations \& 4-Year Problems};
+
+  % 核心特色卡片
+  \node[
+    anchor=north west,
+    fill=white,
+    fill opacity=0.12,
+    text opacity=1,
+    draw=white!40,
+    rounded corners=5pt,
+    inner sep=12pt,
+    text width=14.6cm,
+    text=white
+  ] at ($(current page.north west)+(2.4cm,-10.0cm)$) {%
+    {\sffamily\bfseries\color{amber!55!white}\large 专为“觉得原书和 PPT 太抽象、读着容易卡壳”的同学打造}\par\vspace{6pt}
+    {\normalsize
+      \faCheckCircle\enspace \textbf{独创第 0 章预热工具箱}：15 分钟用大白话打通点积/超平面、正定“碗”、梯度/Hessian、集合符号与凸优化黑话，零门槛匀速读完全书。\par\vspace{4pt}
+      \faCheckCircle\enspace \textbf{先讲生活人话，再写严谨数学}：每一个吓人的抽象词（正常锥、对偶锥、共轭、Slater、KKT、回溯线搜索）前都有暖橙色大白话类比，推导绝不跳步，随用随附晴蓝色线代/高数小补丁。\par\vspace{4pt}
+      \faCheckCircle\enspace \textbf{26 秋期末闭卷 100\% 精准覆盖}：对齐张利军教授 26 秋全部 12 讲课件与期末考纲（2027-01-10 仙I-106，闭卷：判断 + 问答），完整精讲 15 道 26 秋作业 + 20 道 2023--2025 往年高频题 + 判断 30 题反例库与 8 大母题模板。
+    }
+  };
+
+  % 章节导览条
+  \node[anchor=north west, text=white!82!bgice, font=\sffamily\small, text width=15.0cm]
+    at ($(current page.north west)+(2.4cm,-18.3cm)$)
+    {\textbf{本书内容（零基础预热 + 全 12 讲 + 闭卷冲刺）：}\enspace
+     Ch.\,0 预热工具箱 \textbullet\ Ch.\,1 绪论 \textbullet\ Ch.\,2 数学基础 \textbullet\ Ch.\,3 凸集 \textbullet\
+     Ch.\,4--5 凸函数 \textbullet\ Ch.\,6--7 凸优化问题 \textbullet\ Ch.\,8--9 对偶与 KKT \textbullet\
+     Ch.\,10 典型应用 \textbullet\ Ch.\,11--12 梯度下降 \textbullet\ 附录 A--B 冲刺宝典};
+
+  % 底部栏
+  \fill[black, opacity=0.25]
+    ($(current page.south west)+(1.24cm,0)$) rectangle ($(current page.south east)+(0,2.2cm)$);
+  \node[anchor=west, text=white!90!bgice, font=\sffamily\small, align=left, text width=12.6cm]
+    at ($(current page.south west)+(2.4cm,1.15cm)$)
+    {\textbf{零基础通俗精讲版（v3）} \enspace\textbar\enspace 适用对象：只需大一高数与线代基础即可匀速通读\\
+     {\footnotesize 参考底本：张利军教授 26 秋 Lecture 1--12 \textbullet\ Boyd \& Vandenberghe \textbullet\ 2023--2026 四年作业与期末习题课}};
+  \node[anchor=east, text=amber!75!white, font=\sffamily\bfseries\normalsize]
+    at ($(current page.south east)+(-1.1cm,1.15cm)$)
+    {2026 年秋季学期};
+\end{tikzpicture}
+\end{titlepage}
+
+% ============================================================================
+% 写给读到第三章觉得“好抽象”的你
+% ============================================================================
+\chapter*{前言：写给翻开凸优化觉得“读不下去”的你}
+\addcontentsline{toc}{chapter}{前言：写给翻开凸优化觉得“读不下去”的你}
+\markboth{前言：写给翻开凸优化觉得“读不下去”的你}{}
+
+如果你翻开 Boyd 的《凸优化》或全英文课件，读到第三章时心里曾冒出过这样的吐槽——
+\begin{quote}
+  \textit{“什么叫仿射包、相对内部、正常锥、广义不等式、极小元、对偶锥？怎么一页纸里全是花括号和希腊字母，每读三行就要卡壳半天，越读越困……离期末闭卷考试没几天了，真的来得及吗？”}
+\end{quote}
+那么，\textbf{这本书就是专门为你重新打磨的}。
+
+其实凸优化本身一点也不玄乎！它背后 90\% 的定理，画在二维平面上都是\textbf{“碗、木板、影子、爬下坡”}这样极其朴素的几何直觉；之所以普通教材让人读不下去，只是因为一上来就用 $n$ 维抽象符号把画面藏起来了。只要你\textbf{学过大一微积分（会求导）和最基础的线性代数（知道向量点积和矩阵乘法）}，跟着这本“零基础通俗精讲版”匀速往下刷，不仅全程不会卡壳，还能稳稳拿下 \textbf{2027-01-10（周日）14:00--16:00，仙I-106} 的闭卷期末考试（题型：\textbf{判断 + 问答}）！
+
+\section*{一、这本“零基础通俗版”如何让你做到“匀速浏览不卡壳”？}
+\begin{enumerate}
+  \item \textbf{先花 15 分钟装好五把钥匙（专属第 0 章）}：把全书最常绊脚的五个概念——向量点积与超平面、二次型与正定“碗”、梯度/Hessian、集合花括号语言、以及优化记号——全部用具体数字和生活画面讲透。
+  \item \textbf{先讲大白话画面，再写严谨数学式}：全书每一节、每一个新概念出场前，都先给一个暖橙色的\textbf{「大白话理解」}（比如：凸集 $=$ 房间里任意两人能直接对视不撞墙；对偶 $=$ 把硬门槛变成按件收费的违约金；KKT $=$ 滚到墙角被墙顶住的小球），再落到严谨公式，并逐一标清每个字母的意思和什么时候用。
+  \item \textbf{推导绝不写“易得”“显然”，随用随附小补丁}：凡是用到 Cauchy--Schwarz、矩阵求导、Schur 补、特征值分解的地方，旁边立刻配一个晴蓝色的\textbf{「随用随查小补丁」}，你永远不用停下来翻旧课本！
+  \item \textbf{期末刚需一分不漏，四年真题保姆级拆解}：完整覆盖 26 秋全部 12 讲内容、50+ 幅矢量插图、15 道 26 秋作业和 20 道 2023--2025 往年高频题，每道题都配有\textbf{「审题翻译官 / 破题第一步」}，教你看到题干 5 秒内锁定套路！
+\end{enumerate}
+
+\clearpage
+\section*{二、期末考什么？先看一张“考纲与四年题频分布图”}
+
+结合张利军教授 2026 秋期末复习重点照片、考前口述提示以及 2023--2026 四年全部作业与期末习题课（共 35 道精讲核心大题），我们画出了各章考频与考纲权重分布（图~\ref{fig:exam-dist}）。\textbf{考前核心非常集中：第 3--6 章、第 8--12 章几乎包揽了 95\% 的闭卷分值！}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  optplot,
+  ybar,
+  every axis plot/.style={line width=0.8pt},
+  width=0.86\linewidth,
+  height=3.4cm,
+  bar width=14pt,
+  ymin=0, ymax=9.5,
+  ylabel={四年高频核心大题数},
+  symbolic x coords={Ch.1,Ch.2,Ch.3,Ch.4,Ch.5,Ch.6,Ch.7,Ch.8,Ch.9,Ch.10,Ch.11,Ch.12},
+  xtick=data,
+  x tick label style={font=\scriptsize\sffamily\bfseries, color=ink},
+  nodes near coords,
+  nodes near coords style={font=\scriptsize\sffamily\bfseries, color=ink, yshift=2pt},
+  enlarge x limits=0.06,
+]
+  \addplot[fill=tealaccent!80!ink, draw=ink] coordinates {
+    (Ch.1,0) (Ch.2,4) (Ch.3,5) (Ch.4,8) (Ch.5,2) (Ch.6,4)
+    (Ch.7,1) (Ch.8,2) (Ch.9,7) (Ch.10,2) (Ch.11,0) (Ch.12,0)
+  };
+\end{axis}
+\end{tikzpicture}
+\caption{2023--2026 四年高频大题在各章的分布（共 35 题）。注意：\textbf{第 11--12 章（强凸、光滑、下降法与梯度下降）是 2026 年期末考纲全新加入的重点！}虽然往年作业未出题，今年闭卷极有可能在判断与问答证明中考查，务必认真读完！}
+\label{fig:exam-dist}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\vspace{-4pt}
+\caption{考前 6 天“匀速不卡壳”稳妥复习计划表（适配 2027-01-10 闭卷考试）}
+\small
+\renewcommand{\arraystretch}{1.04}
+\begin{tabularx}{\linewidth}{@{}c c c X@{}}
+\toprule
+\textbf{节奏} & \textbf{章节} & \textbf{优先级} & \textbf{匀速阅读与拿分目标} \\
+\midrule
+\rowcolor{bgwarm}
+\textbf{热身} & 第 0 章 & 必看 15 分钟 & 打通点积/超平面、正定碗、梯度/Hessian、集合符号与优化记号 \\
+\rowcolor{bgice}
+\textbf{Day 1} & Ch.\,1--3 & \fstar\fstar\fstar & 快速浏览 Ch.\,1--2，重点吃透 Ch.\,3 凸集、保凸运算、正常锥/极小元、分离与支撑超平面、对偶锥 \\
+\rowcolor{bgmint!70}
+\textbf{Day 2} & Ch.\,4--5 & \fstar\fstar\fstar & 吃透凸函数一/二阶判定、保凸运算、共轭函数手算与拟凸概念（5.3 对数凹今年弱化，速览即可） \\
+\rowcolor{bgexam}
+\textbf{Day 3} & Ch.\,6--7 & \fstar\fstar\fstar & 吃透等价变换、局部=全局证明、\textbf{一阶最优性准则（区分 KKT）}、欧氏投影与 LP/QP/SDP 化归 \\
+\rowcolor{bgice}
+\textbf{Day 4} & Ch.\,8--9 & \fstar\fstar\fstar & 全书分值最高两章！练熟对偶函数推导、Slater 判断、KKT 分情况讨论与\textbf{2026 新增重点 Dual$\to$Primal} \\
+\rowcolor{bgmint!70}
+\textbf{Day 5} & Ch.\,10--12 & \fstar\fstar\fstar & 吃透范数逼近/最小范数/正则化/投影，以及\textbf{2026 全新重点：强凸、光滑、回溯线搜索与梯度下降收敛证明} \\
+\rowcolor{bgwarm}
+\textbf{Day 6} & 附录 A--B & 考前必刷 & 遮住答案自测\textbf{闭卷判断题 30 题}，背熟\textbf{8 大问答题母题模板}，抽查 26 秋 15 道作业手推 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\vspace{-4pt}
+\section*{三、本书八色栏目导航：一眼看懂怎么读最省力}
+\begin{itemize}[itemsep=1pt, topsep=1pt, parsep=0.5pt]
+  \item \textbf{\color{amber!90!black}\faCommentDots\enspace 大白话理解 / 生活类比（暖橙框）}：最先看！抛开吓人的符号，10 秒建立直觉画面。
+  \item \textbf{\color{bridgeblue!95!black}\faWrench\enspace 随用随查小补丁（晴蓝框）}：忘了某条线代或高数工具？直接在这里现查现用，绝不打断阅读。
+  \item \textbf{\color{ink}\faBookmark\enspace 核心概念与大白话解读（深蓝框）}：闭卷必背定义、定理与公式，附逐符号翻译与使用场景。
+  \item \textbf{\color{tealaccent}\faPenNib\enspace 一步步带你推导（青绿框）}：保姆级不跳步代数推导，跟着读一遍就能自己手推。
+  \item \textbf{\color{crimson}\faExclamationTriangle\enspace 新手最容易踩的坑（浅红框）}：专治闭卷\textbf{判断题}高频陷阱与反例！
+  \item \textbf{\color{tealaccent}\faChalkboardTeacher\enspace 课堂例题}、\textbf{\color{inklight}\faBookOpen\enspace 26 秋作业}与\textbf{\color{examindigo}\faGraduationCap\enspace 往年精选真题}：自带「审题翻译官 / 破题第一步」，学完立刻实战。
+\end{itemize}

@@ -1,0 +1,1266 @@
+% ============================================================================
+% 第 7 章：凸优化问题（下）：LP、QP、SOCP、GP、SDP 全家福
+% ============================================================================
+
+\chapterbanner{凸优化问题（下）：LP 到 SDP 全家福}
+  {Convex Optimization Problems (II): Standard Problem Classes \& Vector Opt}
+  {现实中绝大多数凸优化问题都有“标准身份卡”——从最简单的线性规划（LP）一路升级到二次规划（QP）、二阶锥规划（SOCP）和半定规划（SDP），就像一层套一层的俄罗斯套娃！本章带你认清每一层长什么样、如何用配方法和 Schur 补互相变身，并认识多目标权衡的 Pareto 前沿。}
+  {无独立 26 作业（配套 HW3 P1 练 LP 转化）}
+  {中高频建模章（\fstar\fstar\estar：重点掌握 LP/QP/SOCP/SDP 标准型与转化）}
+\label{ch:07}
+
+上一章咱们学会了把凸优化问题当成统一框架来对待，还掌握了“上境图”“变量替换”等等价变形绝活。你可能会好奇：既然都是凸优化，为什么教材和求解器（如 CVX、MOSEK、Gurobi）还要分出 \textbf{LP、QP、QCQP、SOCP、GP、SDP} 这么多听起来让人眼花缭乱的英文缩写？
+
+答案特别实在：\textbf{问题结构越规整，计算机算得就越快！}如果一个问题能写成最简单的线性规划（LP），几百万个变量几秒钟就能算完；如果非得套上最一般的半定规划（SDP），几千个变量可能就要算半天。所以，学会\textbf{认出问题属于哪一类}，并且能把一个丑陋的实际问题\textbf{等价改写}成尽可能内层的标准型，正是这门课建模与期末考试的硬核能力！
+
+\begin{analogybox}[大白话理解：凸优化世界的“俄罗斯套娃”家族]
+别被那一串缩写吓到！把它们想象成一只只从小到大、一层套一层的\textbf{俄罗斯套娃}（见图~\ref{fig:ch07-hierarchy}），从里到外一共五层：
+\begin{enumerate}
+  \item \textbf{最核心的小娃娃 — LP（线性规划）}：目标函数是直线/平面，约束围出来的可行域是一块棱角分明的\textbf{多面体豆腐块}。
+  \item \textbf{第二层 — QP（二次规划）}：可行域还是那块多面体豆腐块，但目标函数升级成了一个\textbf{开口朝上的抛物面大碗}（二次函数）。
+  \item \textbf{第三层 — QCQP（二次约束二次规划）}：不仅目标是抛物面碗，连围墙也允许弯曲成\textbf{球面或椭球面}！
+  \item \textbf{第四层 — SOCP（二阶锥规划）}：围墙升级为三维空间里的\textbf{冰淇淋甜筒}（欧氏范数约束 $\norm{Ax+b}_2 \le c\T x + d$），把前面所有的 LP、QP、QCQP 全装进肚子里！
+  \item \textbf{第五层 — SDP（半定规划）}：把普通数字的不等式升级为\textbf{“矩阵必须半正定”}，连甜筒都能用一块矩阵轻松装进去！
+\end{enumerate}
+这五层构成了一条铁打的包含链：
+\[
+  \text{LP} \subset \text{QP} \subset \text{QCQP} \subset \text{SOCP} \subset \text{SDP} \subset \text{一般凸优化}.
+\]
+越往里，长得越规矩、算得越快；越往外，本领越强、能描述的问题越丰富！另外，还有一个叫\textbf{几何规划（GP）}的“变色龙亲戚”，表面非凸，换个对数视角就立刻变回光滑凸优化。
+\end{analogybox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\sffamily\small]
+    % Outer to inner nested rounded rectangles
+    \draw[rounded corners=6pt, fill=SlateLight, draw=Slate!70, thick]
+      (-5.8,-2.5) rectangle (5.8,3.6);
+    \node[anchor=north west, text=Slate, font=\sffamily\bfseries\small] at (-5.6,3.48)
+      {一般凸优化问题（Convex Optimization）};
+
+    \draw[rounded corners=5pt, fill=Crimson!6, draw=Crimson!75, thick]
+      (-5.3,-2.2) rectangle (5.3,2.85);
+    \node[anchor=north west, text=Crimson, font=\sffamily\bfseries\small] at (-5.1,2.75)
+      {半定规划 SDP：\ $\min c\T x,\;\; \sum_{i} x_i F_i + G \preceq 0,\; Ax=b$};
+
+    \draw[rounded corners=5pt, fill=AmberLight, draw=Amber!80, thick]
+      (-4.8,-1.9) rectangle (4.8,2.1);
+    \node[anchor=north west, text=Amber!90!black, font=\sffamily\bfseries\small] at (-4.6,2.0)
+      {二阶锥规划 SOCP：\ $\min f\T x,\;\; \norm{A_i x+b_i}_2 \le c_i\T x+d_i,\; Fx=g$};
+
+    \draw[rounded corners=5pt, fill=MintLight, draw=Forest!75, thick]
+      (-4.3,-1.6) rectangle (4.3,1.35);
+    \node[anchor=north west, text=Forest, font=\sffamily\bfseries\small] at (-4.1,1.25)
+      {二次约束二次规划 QCQP：\ 凸二次目标 + 凸二次不等式约束};
+
+    \draw[rounded corners=4pt, fill=TealLight, draw=Teal!85, thick]
+      (-3.8,-1.3) rectangle (3.8,0.6);
+    \node[anchor=north west, text=Teal, font=\sffamily\bfseries\small] at (-3.6,0.5)
+      {二次规划 QP：\ 凸二次目标 + 仿射约束};
+
+    \draw[rounded corners=4pt, fill=NavyLight, draw=Navy, very thick]
+      (-3.2,-1.0) rectangle (3.2,-0.15);
+    \node[text=Navy, font=\sffamily\bfseries\small] at (0,-0.575)
+      {线性规划 LP：\ $\min c\T x+d,\;\; Gx \preceq h,\; Ax=b$};
+  \end{tikzpicture}
+  \caption{典型凸优化问题类的“俄罗斯套娃”包含关系：$\text{LP} \subset \text{QP} \subset \text{QCQP} \subset \text{SOCP} \subset \text{SDP} \subset \text{一般凸优化}$。越靠内层结构越特殊、求解越快；越靠外层表达能力越强。}
+  \label{fig:ch07-hierarchy}
+\end{figure}
+
+在开始逐个拆套娃之前，先给 2026 闭卷期末复习划好优先级：
+\begin{itemize}
+  \item \textbf{核心高频（必拿分）}：背熟这套包含链与各自标准型；精通 \textbf{LP 化归}（化标准型两招、$\ell_1$/$\ell_\infty$、分段线性上境图、Chebyshev 中心、线性分式 Charnes--Cooper 变换）、\textbf{QP 建模}，以及用 \textbf{Schur 补}把二阶锥约束、特征值或谱范数问题化为 \textbf{SDP}（参见本章压轴题~\ref{past:p13}）。
+  \item \textbf{理解思想即可（闭卷非主考手算）}：几何规划（GP）的对数换元思想、向量优化中的 Pareto 最优与标量化概念，理解几何画面和判断题坑点即可，不必死磕繁琐计算。
+\end{itemize}
+
+% ============================================================================
+\section{第一层套娃：线性规划（LP）与线性分式规划（LFP）}
+\label{sec:ch07-lp}
+% ============================================================================
+
+\subsection{在“多面体豆腐块”上走到最远的角落}
+
+\begin{analogybox}[大白话理解：LP 就是在豆腐块上顺着 $-c$ 方向推平板]
+拿最简单的二维例子试试水！假设你有两个非负变量 $x_1, x_2 \ge 0$，约束 $x_1 + x_2 \le 4$、$x_1 \le 3$ 围出了一块多边形区域（三维里就是一块多面体豆腐块 $\mathcal{P}$）。
+
+现在你要最小化 $c\T x = -2x_1 - x_2$。回忆第 0 章学过的点积直觉：等值线 $c\T x = \alpha$ 是一排互相平行的直尺，法向量是 $c = (-2, -1)\T$。想让 $c\T x$ 越小越好，就是\textbf{把这把直尺顺着负梯度方向 $-c = (2, 1)\T$ 往前推，推到刚好要彻底离开豆腐块的最后一刻}！
+
+闭上眼睛想一想（再看图~\ref{fig:ch07-lp-chebyshev}(a)）：直尺最后离开豆腐块的地方，一定会卡在豆腐块的某一个\textbf{尖角（顶点）}上！（只有当直尺恰好和豆腐块的某条边完全平行时，整条边才会同时贴着直尺、全是并列第一。）这就是线性规划最迷人的几何本质！
+\end{analogybox}
+
+有了这个画面，再来看正式的数学定义，一秒就能读通：
+
+\begin{lawbox}[核心定义：线性规划（LP）的三种标准长相]
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{一般形式（General Form LP）}：目标函数和所有约束函数都是仿射（一次）函数：
+  \begin{equation}
+  \label{eq:ch07-lp-general}
+  \begin{aligned}
+    \min_{x \in \Rn} \quad & c\T x + d \\
+    \st \quad & G x \preceq h, \\
+              & A x = b.
+  \end{aligned}
+  \end{equation}
+  \item \textbf{标准型（Standard Form LP）}：唯一的不等式约束是“每个变量都非负” $x \succeq 0$：
+  \begin{equation}
+  \label{eq:ch07-lp-standard}
+  \begin{aligned}
+    \min_{x \in \Rn} \quad & c\T x \\
+    \st \quad & A x = b, \quad x \succeq 0.
+  \end{aligned}
+  \end{equation}
+  \item \textbf{不等式型（Inequality Form LP）}：全是不等式，没有任何等式约束：
+  \begin{equation}
+  \label{eq:ch07-lp-ineq}
+  \begin{aligned}
+    \min_{x \in \Rn} \quad & c\T x \\
+    \st \quad & A x \preceq b.
+  \end{aligned}
+  \end{equation}
+\end{enumerate}
+
+\textbf{符号全解读}：$x \in \Rn$ 是待求决策向量；$c \in \Rn$ 是价格/成本向量；常数 $d \in \R$ 不影响最优解位置，通常直接扔掉；矩阵 $G \in \R^{m \times n}$ 和 $h \in \Rm$ 描述 $m$ 条线性不等式（$\preceq$ 表示逐分量 $\le$）；$A \in \R^{p \times n}$ 和 $b \in \R^p$ 描述 $p$ 条线性等式；可行集 $\mathcal{P} = \{x \in \Rn \mid Gx \preceq h,\; Ax = b\}$ 就是一块\term{多面体}{polyhedron}。如果是最大化 $\max c\T x + d$，加个负号变成 $\min (-c\T x - d)$，照样是 LP！
+
+\textbf{什么时候用 / 怎么考}：考试常给你一个带绝对值、$\max$ 或分式的问题，让你改写成一般型或标准型 LP；第 8 章写 LP 对偶时，“标准型 LP”和“不等式型 LP”还将成对出场！
+\end{lawbox}
+
+\subsection{把任意 LP 变身成“标准型”和“不等式型”的绝活}
+
+不同算法喜欢吃不同长相的 LP：比如单纯形法偏爱\textbf{标准型}，某些内点法偏爱\textbf{不等式型}。咱们把两种互化套路一步步拆干净，以后闭着眼睛都能写出来！
+
+\begin{bridgebox}[随用随查小补丁：线性方程组 $Ax = b$ 的通解怎么写？]
+大一线代里咱们学过：非齐次线性方程组 $Ax = b$（其中 $A \in \R^{p\times n}$）的所有解，都等于\textbf{“一个特解 + 齐次方程 $Ax=0$ 的通解”}。
+
+设 $x_0$ 是任意一个满足 $Ax_0 = b$ 的特解，再把齐次方程解空间（零空间 $\Null(A)$）的一组基拼成矩阵 $F \in \R^{n \times k}$（其中自由度 $k = n - \rank(A)$，从而 $F$ 的列空间 $\Range(F) = \Null(A)$，且 $AF = 0$）。那么方程组全部解就可以无遗漏地写成：
+\[
+  \{x \in \Rn \mid Ax = b\} = \{F z + x_0 \mid z \in \R^k\}.
+\]
+拿最简单的二维例子验一下：方程 $x_1 + x_2 = 2$，取特解 $x_0 = (2, 0)\T$，齐次解 $x_1 + x_2 = 0$ 的基是 $F = (1, -1)\T$，所以任意解都能写成 $x = (2+z, -z)\T$（$z \in \R$ 随便取）！
+\end{bridgebox}
+
+\begin{stepbox}[一步步带你推导（绝不跳步）：一般 LP 的两种变形绝活]
+\textbf{绝活一：消去等式约束（一般 LP $\longrightarrow$ 不等式型 LP）}
+\begin{enumerate}[label=\textbf{第\arabic*步：}]
+  \item 找到等式 $Ax = b$ 的一个特解 $x_0$ 以及满足 $\Range(F) = \Null(A)$ 的矩阵 $F \in \R^{n\times k}$。
+  \item 把参数化表达式 $x = Fz + x_0$ 直接代入一般 LP~\eqref{eq:ch07-lp-general} 的目标和不等式约束（这一招其实对任意带线性等式的凸优化都有效！）：
+  \begin{itemize}
+    \item 目标变为 $c\T (Fz + x_0) + d = (F\T c)\T z + (c\T x_0 + d)$（常数项 $c\T x_0 + d$ 可略）；
+    \item 不等式变为 $G(Fz + x_0) \preceq h \iff (GF)z \preceq h - Gx_0$；
+    \item 等式 $A(Fz + x_0) = AFz + Ax_0 = 0 + b = b$ 自动满足，直接消失！
+  \end{itemize}
+  \item 于是原问题等价化为关于自由变量 $z \in \R^k$ 的\textbf{不等式型 LP}：$\min (F\T c)\T z$，s.t.\ $(GF)z \preceq h - Gx_0$。
+\end{enumerate}
+
+\medskip
+\textbf{绝活二：加松弛 + 拆正负（一般 LP $\longrightarrow$ 标准型 LP）}
+假设我们手里有一般 LP~\eqref{eq:ch07-lp-general}，要想让所有不等式都只剩下“变量 $\ge 0$”，只需两招：
+\begin{enumerate}[label=\textbf{第\arabic*步：}]
+  \item \textbf{加松弛变量（slack variables）把不等式变等式}：条件 $Gx \preceq h$ 说的是“$h - Gx \succeq 0$”。干脆给这个非负差值起个名字叫 $s \in \Rm$，要求 $s \succeq 0$ 且 $Gx + s = h$！
+  \begin{itemize}
+    \item 举个小例子：$2x_1 - x_2 \le 5$ 只需引入一个“补差价的垫片” $s \ge 0$，改写成 $2x_1 - x_2 + s = 5,\; s \ge 0$！
+  \end{itemize}
+  \item \textbf{把可正可负的自由变量拆成“两个非负数之差”}：标准型要求所有变量都非负，可原来的 $x$ 既能取正数又能取负数怎么办？任何实数都能写成两个非负数的差（比如 $3 = 3 - 0$，$-5 = 0 - 5$）！所以引入两个非负向量 $x^+, x^- \in \Rn$，令
+  \[
+    x = x^+ - x^-, \qquad x^+ \succeq 0,\quad x^- \succeq 0.
+  \]
+  \item \textbf{代回原问题}，把目标里的常数 $d$ 省去（或保留不影响解），立刻得到关于非负变量 $(x^+, x^-, s)$ 的\textbf{标准型 LP}：
+  \[
+  \begin{aligned}
+    \min_{x^+, x^-, s} \quad & c\T x^+ - c\T x^- + d \\
+    \st \quad & G x^+ - G x^- + s = h, \\
+              & A x^+ - A x^- = b, \\
+              & x^+ \succeq 0,\quad x^- \succeq 0,\quad s \succeq 0.
+  \end{aligned}
+  \]
+\end{enumerate}
+\end{stepbox}
+
+\subsection{三个闭卷常考的 LP 经典建模实例}
+
+学完了定义和变形，咱们立刻拿三个经典实例练练手！第一个最贴近生活，后两个藏着超级巧妙的“一眼看不出是 LP，变身之后全是直线”的考试技巧！
+
+\begin{examplebox}[例 7.1：食谱问题（Diet Problem）]
+假设超市里有 $n$ 种食物，你想决定每种买多少份，记为 $x_1, \dots, x_n \ge 0$。第 $j$ 种食物每份售价 $c_j$ 元，且含有第 $i$ 种营养素（比如蛋白质、维生素）$a_{ij}$ 克。营养师规定：第 $i$ 种营养素每天总摄入量至少要达到 $b_i$ 克（$i = 1, \dots, m$）。问怎么买最省钱？
+
+\textbf{翻译成数学}：
+\begin{itemize}
+  \item 总花销是 $\sum_{j=1}^n c_j x_j = c\T x$；
+  \item 第 $i$ 种营养素总摄入量是 $\sum_{j=1}^n a_{ij} x_j \ge b_i$，把所有营养素堆成矩阵 $A = (a_{ij}) \in \R^{m\times n}$，就是 $Ax \succeq b$（写成标准 $\le$ 形式即 $-Ax \preceq -b$）。
+\end{itemize}
+所以食谱问题直接就是一个标准建模的线性规划：
+\[
+\begin{aligned}
+  \min_{x \in \Rn} \quad & c\T x \\
+  \st \quad & A x \succeq b, \quad x \succeq 0.
+\end{aligned}
+\]
+\end{examplebox}
+
+\begin{examplebox}[例 7.2：多面体的 Chebyshev 中心（往豆腐块里塞进最大的气球！）]
+给定由 $m$ 个半空间围成的凸多面体 $\mathcal{P} = \{x \in \Rn \mid a_i\T x \le b_i,\; i = 1, \dots, m\}$（想象成一个不规则房间）。咱们想在房间里吹起一个尽可能大的球形气球 $\mathcal{B} = \{x_c + u \mid \norm{u}_2 \le r\}$，让它完全塞在房间里面不穿墙（$\mathcal{B} \subseteq \mathcal{P}$）。这个最大内切球的球心 $x_c\opt$ 就叫做 $\mathcal{P}$ 的\term{Chebyshev 中心}{Chebyshev center}（见图~\ref{fig:ch07-lp-chebyshev}(b)）。
+
+\textbf{乍一看很吓人}：约束是“气球里\textbf{无穷多个点}都要满足 $a_i\T x \le b_i$”，这怎么写成有限条线性不等式？
+
+\textbf{手把手拆解}：只要把“气球里最容易撞墙的那个点”拦在墙里面，整个气球就安全了！看第 $i$ 面墙 $a_i\T x \le b_i$：
+\begin{align*}
+  \text{整个气球不穿第 } i \text{ 面墙}
+  &\iff a_i\T (x_c + u) \le b_i, \quad \forall \norm{u}_2 \le r \\
+  &\iff a_i\T x_c + \sup_{\norm{u}_2 \le r} (a_i\T u) \le b_i.
+\end{align*}
+这时候掏出第 0 章的瑞士军刀——\textbf{柯西--施瓦茨不等式}：$a_i\T u \le \norm{a_i}_2 \norm{u}_2 \le r\norm{a_i}_2$，并且顺着墙面外法向量取 $u = r a_i / \norm{a_i}_2$ 刚好取到等号！所以上确界精确等于 $r\norm{a_i}_2$（几何上讲，就是球心到墙的距离必须 $\ge r$）。
+
+\textbf{关键顿悟}：$\norm{a_i}_2$ 是题目给的\textbf{已知常数}！所以不等式 $a_i\T x_c + r\norm{a_i}_2 \le b_i$ 关于待求变量 $(x_c, r)$ 居然是\textbf{完全线性的}！于是吹最大气球问题瞬间变成单个 LP：
+\[
+\begin{aligned}
+  \max_{x_c \in \Rn,\, r \in \R} \quad & r \\
+  \st \quad & a_i\T x_c + r \norm{a_i}_2 \le b_i, \quad i = 1, \dots, m.
+\end{aligned}
+\]
+（小提示：若要求气球真实存在，可加上 $r \ge 0$；如果不加且算出来 $r\opt < 0$，恰恰说明房间 $\mathcal{P}$ 本身是空的！）
+\end{examplebox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.88, font=\sffamily\small]
+      % Polyhedron P
+      \coordinate (A) at (-1.8, 0.9);
+      \coordinate (B) at (-0.1, 2.0);
+      \coordinate (C) at (1.7, 0.6);
+      \coordinate (D) at (1.5, -1.1);
+      \coordinate (E) at (-0.3, -1.7);
+      \coordinate (F) at (-1.5, -0.7);
+      \fill[NavyLight, draw=Navy, thick] (A)--(B)--(C)--(D)--(E)--(F)--cycle;
+      \node[Navy, font=\normalsize] at (-0.1, 0.1) {$\mathcal{P}$};
+
+      % Contour lines orthogonal to c
+      \foreach \xshift in {-1.6, -0.5, 0.6, 1.7} {
+        \draw[dashed, Slate!65] (\xshift - 0.85, 2.2) -- (\xshift + 0.95, -2.0);
+      }
+      % Optimal vertex C
+      \fill[Crimson] (C) circle (2.5pt);
+      \node[below right, Crimson] at (C) {$x\opt$};
+
+      % Direction -c
+      \draw[->, very thick, Crimson] (C) -- ++(1.15, 0.49) node[right] {$-c$};
+      \node[Slate!80, font=\footnotesize] at (-1.5, -2.1) {等值超平面 $c\T x = \text{const}$};
+    \end{tikzpicture}
+    \caption{线性规划的几何解释}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.88, font=\sffamily\small]
+      \coordinate (V1) at (-0.78, 1.43);
+      \coordinate (V2) at (-1.43, -0.78);
+      \coordinate (V3) at (0.78, -1.43);
+      \coordinate (V4) at (2.24, 0.55);
+      \fill[NavyLight, draw=Navy, thick] (V1)--(V2)--(V3)--(V4)--cycle;
+
+      % Inscribed Chebyshev ball at (0,0) radius 1.15
+      \fill[TealLight, draw=Teal, very thick] (0,0) circle (1.15);
+      \fill[Crimson] (0,0) circle (2.2pt) node[below right, Crimson] {$x_c\opt$};
+
+      \draw[->, thick, Crimson] (0,0) -- (0.322, 1.104)
+        node[midway, right, font=\footnotesize] {$r\opt$};
+      \fill[Teal] (0.322, 1.104) circle (1.8pt);
+      \fill[Teal] (-1.104, 0.322) circle (1.8pt);
+      \fill[Teal] (-0.322, -1.104) circle (1.8pt);
+
+      \node[Navy, font=\small] at (1.55, 0.45) {$\mathcal{P}$};
+      \node[Teal!90!black, font=\footnotesize] at (-0.42, -0.45) {$\mathcal{B}(x_c\opt, r\opt)$};
+      \node[Slate!80, font=\footnotesize] at (0.4, -2.05) {最大内切欧氏球（Chebyshev 中心）};
+    \end{tikzpicture}
+    \caption{多面体的 Chebyshev 中心}
+  \end{subfigure}
+  \caption{线性规划的几何直观与经典几何应用。(a) 沿方向 $-c$ 推进等值超平面直至离开多面体 $\mathcal{P}$；(b) 在多面体 $\mathcal{P}$ 内吹起最大内切球，球心 $x_c\opt$ 与最大半径 $r\opt$ 可通过单个 LP 精确求得。}
+  \label{fig:ch07-lp-chebyshev}
+\end{figure}
+
+\begin{examplebox}[例 7.3：分段线性函数最小化（用“天花板变量 $t$”干掉不可微尖角！）]
+考虑无约束最小化一个带折角的分段线性函数：
+\[
+  \min_{x \in \Rn} \quad f(x) = \max_{i = 1, \dots, m} (a_i\T x + b_i).
+\]
+它在折角处不可微，没法直接求导。但用上一章学过的\textbf{上境图（天花板）技巧}：引入一个辅助标量 $t \in \R$ 当作“可升降的天花板”，压在所有直线之上，同时把天花板尽量往下压：
+\[
+  \min_{x \in \Rn,\, t \in \R}\; t \quad \st\;\; \max_{i=1,\dots,m}(a_i\T x + b_i) \le t.
+\]
+“所有人身高最高的不超过 $t$”就等于“\textbf{每个人身高都不超过 $t$}”！拆开立刻变成不等式型 LP：
+\[
+\begin{aligned}
+  \min_{x \in \Rn,\, t \in \R} \quad & t \\
+  \st \quad & a_i\T x + b_i \le t, \quad i = 1, \dots, m.
+\end{aligned}
+\]
+\textbf{举一反三（HW3 P1 同款核心招式）}：遇到 $\min \norm{Ax-b}_\infty$（把每行绝对值拆成两条线性不等式 $-t \le a_i\T x - b_i \le t$）或 $\min \norm{Ax-b}_1$（给每个绝对值配一个独立上限 $t_i$，最小化 $\sum t_i$），全都是这一招，通通化为 LP！
+\end{examplebox}
+
+\subsection{线性分式规划（LFP）与 Charnes--Cooper 变换}
+
+在实际决策里，咱们常常不仅想最小化“成本”，还想最小化“单位产出的成本”（即两个一次函数之比），这就是\term{线性分式规划}{linear-fractional program, LFP}。
+
+\begin{analogybox}[大白话理解：怎么把“分子除以分母”变成纯直线？]
+面对目标 $\dfrac{c\T x + d}{e\T x + f}$（其中分母 $e\T x + f > 0$），最讨厌的就是分母里也藏着变量 $x$！
+
+数学家 Charnes 和 Cooper 想出了一招神来之笔：\textbf{既然分母烦人，我就把整个比例尺缩放一下，强行把分母变成 $1$！}
+怎么缩？定义缩放因子 $z = \dfrac{1}{e\T x + f} > 0$，再把原来的坐标也一起按同样比例缩成 $y = z x = \dfrac{x}{e\T x + f}$。你瞅瞅发生了什么奇迹：
+\begin{itemize}
+  \item 原来的分母乘上 $z$ 后变成 $e\T y + f z = \dfrac{e\T x + f}{e\T x + f} = 1$（分母变成了一条简单的线性等式！）；
+  \item 原来的目标分式直接变成了 $c\T y + d z$（纯线性！）；
+  \item 原来的约束 $Gx \preceq h$ 两边同乘正数 $z$，立刻变成 $Gy \preceq hz$，即 $Gy - hz \preceq 0$（还是纯线性！）。
+\end{itemize}
+就这样，一个本来\textbf{不是凸函数}的线性分式问题，眨眼之间就变成了一个\textbf{单个线性规划}！
+\end{analogybox}
+
+\begin{lawbox}[核心定理：线性分式规划（LFP）的 LP 等价转化（Charnes--Cooper 变换）]
+\textbf{线性分式规划（LFP）}定义为：
+\begin{equation}
+\label{eq:ch07-lfp}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & f_0(x) = \frac{c\T x + d}{e\T x + f} \\
+  \st \quad & G x \preceq h, \quad A x = b,
+\end{aligned}
+\end{equation}
+其中目标函数的定义域为半空间 $\dom f_0 = \{x \in \Rn \mid e\T x + f > 0\}$（第 5 章已证 $f_0$ 是拟线性的，故 LFP 是拟凸优化问题）。
+
+\textbf{定理（LFP 等价化为单个 LP）}：假设 LFP~\eqref{eq:ch07-lfp} \textbf{可行}（即存在 $x_0$ 满足 $Gx_0 \preceq h$，$Ax_0 = b$ 且 $e\T x_0 + f > 0$）。那么 LFP~\eqref{eq:ch07-lfp} 与下面关于 $(y, z) \in \Rn \times \R$ 的\textbf{线性规划}具有完全相同的最优值：
+\begin{equation}
+\label{eq:ch07-lfp-lp}
+\begin{aligned}
+  \min_{y \in \Rn,\, z \in \R} \quad & c\T y + d z \\
+  \st \quad & G y - h z \preceq 0, \\
+            & A y - b z = 0, \\
+            & e\T y + f z = 1, \\
+            & z \ge 0.
+\end{aligned}
+\end{equation}
+
+\textbf{什么时候用 / 怎么考}：只要看到“仿射 / 仿射 + 线性约束”，立刻默写出 $y = x/(e\T x+f)$、$z = 1/(e\T x+f)$ 和上面的 LP~\eqref{eq:ch07-lfp-lp}！注意最后一条约束写的是 $z \ge 0$（闭集），而不是 $z > 0$。
+\end{lawbox}
+
+上面直觉里咱们用到了 $z > 0$，可为什么转化后的 LP 允许 $z = 0$，并且加上 $z = 0$ 之后最优值依然完全相等呢？下面一步步严格证给你看！
+
+\begin{stepbox}[一步步带你推导（绝不跳步）：LFP 与 LP 等价性的严密证明]
+记 LFP~\eqref{eq:ch07-lfp} 的最优值为 $p_{\mathrm{LFP}}\opt$，LP~\eqref{eq:ch07-lfp-lp} 的最优值为 $p_{\mathrm{LP}}\opt$。要证两个数相等，只需证“互相小于等于”两个方向：
+
+\textbf{方向一：证明 $p_{\mathrm{LP}}\opt \le p_{\mathrm{LFP}}\opt$（每个 LFP 可行解都能送出一个同值的 LP 可行解）。}
+任取 LFP 的可行解 $x$，则 $Gx \preceq h$、$Ax = b$ 且 $e\T x + f > 0$。令
+\[
+  y = \frac{x}{e\T x + f}, \qquad z = \frac{1}{e\T x + f}.
+\]
+逐条核对 LP~\eqref{eq:ch07-lfp-lp} 的四条约束：
+\begin{itemize}
+  \item $z = 1/(e\T x + f) > 0$，自然满足 $z \ge 0$；
+  \item $Gy - hz = \dfrac{Gx - h}{e\T x + f} \preceq 0$（分子 $\preceq 0$，分母 $> 0$）；
+  \item $Ay - bz = \dfrac{Ax - b}{e\T x + f} = 0$；
+  \item $e\T y + fz = \dfrac{e\T x + f}{e\T x + f} = 1$。
+\end{itemize}
+可见 $(y, z)$ 是 LP 的可行解，且目标值为 $c\T y + dz = \dfrac{c\T x + d}{e\T x + f} = f_0(x)$。因此 $p_{\mathrm{LP}}\opt \le f_0(x)$ 对一切 LFP 可行解 $x$ 成立，取下确界得 $p_{\mathrm{LP}}\opt \le p_{\mathrm{LFP}}\opt$。
+
+\medskip
+\textbf{方向二：证明 $p_{\mathrm{LFP}}\opt \le p_{\mathrm{LP}}\opt$（每个 LP 可行解都能被 LFP 追上或逼近）。}
+任取 LP 的可行解 $(y, z)$，分两种情况：
+\begin{enumerate}[label=\textbf{情形\arabic*：}]
+  \item \textbf{$z > 0$（常规情形，直接除回去）}：令 $x = y / z$。把 LP 的约束两边同除以正数 $z$：
+  \[
+    Gx = G(y/z) \preceq h, \qquad Ax = A(y/z) = b, \qquad e\T x + f = \frac{e\T y + fz}{z} = \frac{1}{z} > 0.
+  \]
+  所以 $x$ 是 LFP 的可行解，且 $f_0(x) = \dfrac{c\T (y/z) + d}{e\T (y/z) + f} = \dfrac{c\T y + dz}{e\T y + fz} = c\T y + dz$，于是 $p_{\mathrm{LFP}}\opt \le c\T y + dz$。
+
+  \item \textbf{$z = 0$（边界情形，不能除以 $0$，改用射线取极限！）}：此时 LP 的约束退化为
+  \[
+    Gy \preceq 0, \qquad Ay = 0, \qquad e\T y = 1.
+  \]
+  因为题设保证了原 LFP 可行，所以我们可以随便抓一个原可行解 $x_0$（满足 $Gx_0 \preceq h$，$Ax_0 = b$，$e\T x_0 + f > 0$），沿着方向 $y$ 发射一条射线 $x(t) = x_0 + t y$（$t \ge 0$）。检验射线上每一点是否都在 LFP 可行域内：
+  \begin{itemize}
+    \item $G(x_0 + ty) = Gx_0 + t Gy \preceq h + 0 = h$；
+    \item $A(x_0 + ty) = Ax_0 + t Ay = b + 0 = b$；
+    \item $e\T(x_0 + ty) + f = (e\T x_0 + f) + t(e\T y) = (e\T x_0 + f) + t > 0$（正数加非负数恒为正）。
+  \end{itemize}
+  太棒了！对一切 $t \ge 0$，$x(t)$ 都是 LFP 可行解，所以 $p_{\mathrm{LFP}}\opt \le f_0(x_0 + ty)$。现在让 $t \to +\infty$ 取极限（分子分母同除以 $t$）：
+  \[
+    p_{\mathrm{LFP}}\opt \le \lim_{t \to +\infty} \frac{c\T x_0 + d + t c\T y}{e\T x_0 + f + t}
+    = \lim_{t \to +\infty} \frac{(c\T x_0 + d)/t + c\T y}{(e\T x_0 + f)/t + 1}
+    = c\T y = c\T y + d \cdot 0 = c\T y + dz.
+  \]
+\end{enumerate}
+综合两种情形，对一切 LP 可行解 $(y, z)$ 都有 $p_{\mathrm{LFP}}\opt \le c\T y + dz$，取下确界即得 $p_{\mathrm{LFP}}\opt \le p_{\mathrm{LP}}\opt$。两方向合璧，证得 $p_{\mathrm{LFP}}\opt = p_{\mathrm{LP}}\opt$！
+\end{stepbox}
+
+\begin{pitfallbox}[新手最容易踩的坑（判断题必看）：LFP 转化中的 $z = 0$ 与可行性前提]
+\begin{enumerate}
+  \item \textbf{为什么 LP 里必须写 $z \ge 0$ 而不能写 $z > 0$？} 因为标准 LP 的可行域必须是闭集。当 LP 最优解满足 $z\opt > 0$ 时，$x\opt = y\opt/z\opt$ 就是原 LFP 的最优解；而当 LP 最优解卡在 $z\opt = 0$ 时，意味着原 LFP 的最优值在有限点达不到，只能沿着射线 $x_0 + ty\opt$（$t \to +\infty$）无限逼近！
+  \item \textbf{“假设原 LFP 可行”绝不能省略！} 举个反例：若原 LFP 的约束互相矛盾（比如 $x \le -1$ 且 $x \ge 1$），原问题不可行（$p_{\mathrm{LFP}}\opt = +\infty$）；但如果你盲目套 LP~\eqref{eq:ch07-lfp-lp}，令 $z = 0$ 却完全可能找出一个满足 $Gy \preceq 0, e\T y = 1$ 的解，算出有限的 $p_{\mathrm{LP}}\opt$！上面的证明里，正是情形 2 需要抓住一个原可行点 $x_0$ 才能发射射线！
+\end{enumerate}
+\end{pitfallbox}
+
+% ============================================================================
+\section{第二至四层套娃：QP、QCQP 与二阶锥规划（SOCP）}
+\label{sec:ch07-qp-socp}
+% ============================================================================
+
+搞定了最内层的 LP，咱们一层一层往外拆套娃！接下来三层分别给问题装上\textbf{抛物面大碗（QP）}、\textbf{椭球围墙（QCQP）}和\textbf{冰淇淋甜筒（SOCP）}。
+
+\begin{analogybox}[大白话理解：从“多面体豆腐块”到“抛物面碗”再到“冰淇淋甜筒”]
+\begin{itemize}
+  \item \textbf{QP（二次规划）}：可行域还是原来那块多面体豆腐块 $\mathcal{P}$，但目标函数从斜坡变成了第 0 章见过的\textbf{开口朝上的抛物面碗} $\frac{1}{2}x\T P x + q\T x + r$（$P \succeq 0$）。等值线变成了一圈圈同心椭圆！把一颗弹珠放进碗里滚到最低处：如果碗底刚好落在豆腐块内部，弹珠就停在内部；如果碗底在豆腐块外面，弹珠会紧紧贴在离碗底最近的那条边或角落上（见图~\ref{fig:ch07-qp-geom}，\textbf{不再非得卡在顶点上了}！）。
+  \item \textbf{QCQP（二次约束二次规划）}：不仅目标是碗，连围墙也允许用“球面/椭球面”（$\frac{1}{2}x\T P_i x + q_i\T x + r_i \le 0$）来围。
+  \item \textbf{SOCP（二阶锥规划）}：约束长成 $\norm{A_i x + b_i}_2 \le c_i\T x + d_i$。拿三维空间举例，设 $y = (x_1, x_2)\T$、$t = x_3$，不等式 $\sqrt{x_1^2 + x_2^2} \le x_3$ 围出来的形状，正是\textbf{尖端朝下、开口朝上的冰淇淋甜筒}（高度 $t$ 越高，水平圆面半径越大）！
+\end{itemize}
+\end{analogybox}
+
+\subsection{二次规划（QP）与二次约束二次规划（QCQP）}
+
+\begin{lawbox}[核心定义：QP 与 QCQP 的标准形式]
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{二次规划（Quadratic Program, QP）}：凸二次目标 + 仿射约束：
+  \begin{equation}
+  \label{eq:ch07-qp}
+  \begin{aligned}
+    \min_{x \in \Rn} \quad & \frac{1}{2} x\T P x + q\T x + r \\
+    \st \quad & G x \preceq h, \quad A x = b,
+  \end{aligned}
+  \end{equation}
+  其中 $P \in \Snp$（对称半正定矩阵），$G \in \R^{m\times n}$，$A \in \R^{p\times n}$，$q \in \Rn$，$r \in \R$。令 $P = 0$ 即退化为 LP，故 $\text{LP} \subset \text{QP}$。
+
+  \item \textbf{二次约束二次规划（QCQP）}：凸二次目标 + 凸二次不等式约束 + 线性等式约束：
+  \begin{equation}
+  \label{eq:ch07-qcqp}
+  \begin{aligned}
+    \min_{x \in \Rn} \quad & \frac{1}{2} x\T P_0 x + q_0\T x + r_0 \\
+    \st \quad & \frac{1}{2} x\T P_i x + q_i\T x + r_i \le 0, \quad i = 1, \dots, m, \\
+              & A x = b,
+  \end{aligned}
+  \end{equation}
+  其中所有二次项矩阵都满足 $P_i \in \Snp$（$i = 0, 1, \dots, m$）。令 $P_1 = \dots = P_m = 0$ 即退化为 QP，故 $\text{LP} \subset \text{QP} \subset \text{QCQP}$。
+\end{enumerate}
+
+\textbf{符号全解读}：别忘了 $\frac{1}{2}$ 只是为了让求导后的梯度干净地写成 $Px + q$（把 $2$ 消掉）；$P_i \in \Snp$ 是保证问题为\textbf{凸优化}的生死线——只要有一个 $P_i$ 有负特征值，就不是凸 QCQP 了！
+\end{lawbox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.92, font=\sffamily\small]
+    % Polyhedron P
+    \coordinate (A) at (-2.0, 0.3);
+    \coordinate (B) at (-0.3, 1.8);
+    \coordinate (C) at (1.8, 0.6);
+    \coordinate (D) at (1.3, -1.5);
+    \coordinate (E) at (-1.1, -1.6);
+    \fill[NavyLight, draw=Navy, thick] (A)--(B)--(C)--(D)--(E)--cycle;
+    \node[Navy, font=\normalsize] at (-0.1, -0.25) {$\mathcal{P}$};
+
+    \begin{scope}
+      \clip (-3.2, -2.1) rectangle (3.5, 2.6);
+      \foreach \rad in {1.62, 2.15, 2.70, 3.25, 3.80, 4.35} {
+        \draw[dashed, Slate!65] (1.55, 2.6) circle (\rad);
+      }
+    \end{scope}
+
+    \coordinate (Xstar) at (0.75, 1.2);
+    \fill[Crimson] (Xstar) circle (2.5pt) node[below left, Crimson] {$x\opt$};
+
+    \draw[->, very thick, Crimson] (Xstar) -- ++(0.68, 1.19)
+      node[right, Crimson] {$-\nabla f_0(x\opt)$};
+    \node[Slate!80, font=\footnotesize] at (-1.8, 2.25) {二次目标等值线};
+  \end{tikzpicture}
+  \caption{二次规划（QP）的几何示意图：在多面体 $\mathcal{P}$ 上最小化凸二次函数，最优解 $x\opt$ 可以落在边界棱的内部（不必在顶点上），且负梯度 $-\nabla f_0(x\opt)$ 垂直于有效约束边界指向可行域外部。}
+  \label{fig:ch07-qp-geom}
+\end{figure}
+
+\begin{examplebox}[例 7.4：三个在工程与金融里天天见面的 QP 实例]
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{最小二乘与带约束回归}：无约束最小二乘问题
+  \[
+    \min_{x \in \Rn} \norm{Ax - b}_2^2 = x\T (A\T A) x - 2 b\T A x + b\T b
+  \]
+  因为 $A\T A \succeq 0$（平方和法秒判半正定！），是最基础的无约束 QP，闭式解为 $x\opt = A^\dagger b$（$A^\dagger$ 是 Moore--Penrose 伪逆）。如果再给参数套上“上下限盒子” $l \preceq x \preceq u$，虽然一般写不出闭式解，但仍然是一个标准 QP，几毫秒就能高精度求出来。
+
+  \item \textbf{两块多面体豆腐块之间的最短距离}：给两个多面体 $\mathcal{P}_1 = \{x \mid A_1 x \preceq b_1\}$ 和 $\mathcal{P}_2 = \{x \mid A_2 x \preceq b_2\}$，想算它们之间最近的两点隔多远：
+  \[
+    \operatorname{dist}(\mathcal{P}_1, \mathcal{P}_2) = \inf\{\norm{x_1 - x_2}_2 \mid x_1 \in \mathcal{P}_1,\; x_2 \in \mathcal{P}_2\}.
+  \]
+  直接把目标平方去掉根号，把 $(x_1, x_2)$ 拼成联合决策变量：
+  \[
+  \begin{aligned}
+    \min_{x_1, x_2} \quad & \norm{x_1 - x_2}_2^2 \\
+    \st \quad & A_1 x_1 \preceq b_1, \quad A_2 x_2 \preceq b_2.
+  \end{aligned}
+  \]
+  验证凸性：$\norm{x_1 - x_2}_2^2 = \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}\T \begin{bmatrix} I & -I \\ -I & I \end{bmatrix} \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}$，对任意向量 $(u, v)$，二次型等于 $\norm{u - v}_2^2 \ge 0$，所以二次矩阵半正定，标准 QP！
+
+  \item \textbf{带随机成本的 LP（Markowitz 投资组合原型）}：如果 LP 的价格向量 $c$ 是随机波动的，均值为 $\bar{c}$，协方差矩阵为 $\Sigma \in \Snp$，那么总花销 $c\T x$ 的平均值为 $\bar{c}\T x$，波动风险（方差）为 $x\T \Sigma x$。既想省钱又怕波动，就最小化“均值 + 风险厌恶系数 $\times$ 方差”：$\bar{c}\T x + \gamma x\T \Sigma x$（$\gamma \ge 0$），约束仍为 $Gx \preceq h, Ax = b$——这就是诺贝尔经济学奖得主 Markowitz 投资组合模型的 QP 原型！
+\end{enumerate}
+\end{examplebox}
+
+\subsection{二阶锥规划（SOCP）：如何把 LP、QP、QCQP 全装进甜筒里？}
+
+\begin{lawbox}[核心定义：二阶锥规划（SOCP）]
+\textbf{二阶锥规划（Second-Order Cone Program, SOCP）}的标准形式为：
+\begin{equation}
+\label{eq:ch07-socp}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & f\T x \\
+  \st \quad & \norm{A_i x + b_i}_2 \le c_i\T x + d_i, \quad i = 1, \dots, m, \\
+            & F x = g,
+\end{aligned}
+\end{equation}
+其中 $A_i \in \R^{n_i \times n}$，$b_i \in \R^{n_i}$，$c_i \in \Rn$，$d_i \in \R$，$F \in \R^{p \times n}$，$g \in \R^p$。
+
+\textbf{符号全解读}：形如 $\norm{Ax + b}_2 \le c\T x + d$（$A \in \R^{k\times n}$）的约束叫做\term{二阶锥约束}{second-order cone constraint}，它等价于要求 $(Ax+b,\; c\T x + d)$ 落入 $\R^{k+1}$ 的标准\term{二阶锥 / Lorentz 锥}{second-order cone}：
+\[
+  \mathrm{SOC}_{k+1} = \set{(y, t) \in \R^{k+1} \given \norm{y}_2 \le t}
+  = \set{\begin{bmatrix} y \\ t \end{bmatrix} \given
+    \begin{bmatrix} y \\ t \end{bmatrix}\T
+    \begin{bmatrix} I & 0 \\ 0 & -1 \end{bmatrix}
+    \begin{bmatrix} y \\ t \end{bmatrix} \le 0,\; t \ge 0}.
+\]
+\textbf{什么时候用 / 怎么考}：遇到 $\ell_2$ 范数约束、鲁棒（稳健）优化、或者需要证明 $\text{QCQP} \subset \text{SOCP}$ 时，就是它出场的时候！
+\end{lawbox}
+
+你可能会问：QCQP 里全是平方项 $x\T P_i x$，而 SOCP 里全是带根号的 $\norm{A_i x + b_i}_2$，凭什么说“任何 QCQP 都能装进 SOCP”呢？下面咱们先备好一个小补丁，再一步步变给你看！
+
+\begin{bridgebox}[随用随查小补丁：半正定矩阵能“开根号” + 神奇的平方差恒等式]
+\begin{enumerate}
+  \item \textbf{半正定矩阵平方根}：如果对称矩阵 $P \in \Snp$，由谱分解 $P = Q \diag(\lambda_1,\dots,\lambda_n) Q\T$（特征值全 $\lambda_i \ge 0$），我们直接把每个特征值开根号，定义 $P^{1/2} = Q \diag(\sqrt{\lambda_1},\dots,\sqrt{\lambda_n}) Q\T$。它仍是对称半正定矩阵，而且满足 $P^{1/2} P^{1/2} = P$！于是任意凸二次型都能写成欧氏长度的平方：
+  \[
+    x\T P x = x\T P^{1/2} P^{1/2} x = (P^{1/2} x)\T (P^{1/2} x) = \norm{P^{1/2} x}_2^2.
+  \]
+  \item \textbf{平方差恒等式（把 $v$ 塞进根号里！）}：对任意实数 $v$，请直接展开右边检验：
+  \[
+    \left(\frac{v+1}{2}\right)^2 - \left(\frac{v-1}{2}\right)^2
+    = \frac{(v^2 + 2v + 1) - (v^2 - 2v + 1)}{4}
+    = \frac{4v}{4} = v!
+  \]
+  所以对任意向量 $w$ 和实数 $v$，不等式 $\norm{w}_2^2 \le v$ 等价于：
+  \[
+    \norm{w}_2^2 + \left(\frac{v-1}{2}\right)^2 \le \left(\frac{v+1}{2}\right)^2 \quad \text{且 } v \ge 0
+    \iff \norm{\begin{bmatrix} w \\ (v-1)/2 \end{bmatrix}}_2 \le \frac{v+1}{2}.
+  \]
+  （注意：右端 $(v+1)/2 \ge 0$ 加上平方后的不等式已经自动迫使 $v \ge \norm{w}_2^2 \ge 0$，连 $v \ge 0$ 都不必额外写！）
+\end{enumerate}
+\end{bridgebox}
+
+\begin{stepbox}[一步步带你推导（绝不跳步）：证明 $\text{LP} \subset \text{QP} \subset \text{QCQP} \subset \text{SOCP}$]
+\begin{enumerate}[label=\textbf{第\arabic*步：}]
+  \item \textbf{LP $\subset$ SOCP}：在 SOCP~\eqref{eq:ch07-socp} 里直接令 $A_i = 0, b_i = 0$，约束变成 $0 \le c_i\T x + d_i$，就是普通线性不等式！
+  \item \textbf{特例观察（$c_i = 0$ 的 SOCP 就是 QCQP）}：若 $c_i = 0$ 且 $d_i \ge 0$，两边平方得 $(A_i x+b_i)\T(A_i x+b_i) \le d_i^2$，正好是凸二次约束。
+  \item \textbf{任意 QCQP $\longrightarrow$ SOCP（核心证明）}：
+  \begin{itemize}
+    \item 先用\textbf{上境图技巧}把 QCQP 的二次目标变成线性目标：引入变量 $t \in \R$，最小化 $t$，同时增加一条凸二次约束 $\frac{1}{2}x\T P_0 x + q_0\T x + r_0 - t \le 0$。
+    \item 现在目标已经是线性的了，只需要把每一条形如 $\frac{1}{2}x\T P x + q\T x + r \le 0$（$P \in \Snp$）的凸二次不等式写成二阶锥约束。
+    \item 移项并两边乘 $2$，再用上面补丁的 $P^{1/2}$ 写法：
+    \[
+      \norm{P^{1/2} x}_2^2 \le -2 q\T x - 2 r.
+    \]
+    \item 令补丁里的 $w = P^{1/2} x$，$v = -2q\T x - 2r$，注意 $\frac{v-1}{2} = -\frac{1 + 2q\T x + 2r}{2}$（放入范数中负号可省去！），立刻变身为标准的二阶锥约束：
+    \[
+      \norm{\begin{bmatrix} P^{1/2} x \\ \dfrac{1 + 2q\T x + 2r}{2} \end{bmatrix}}_2
+      \le \frac{1 - 2q\T x - 2r}{2}.
+    \]
+  \end{itemize}
+  \item \textbf{回头验算确认零漏洞}：如果右式成立，那么右端 $\frac{1 - 2q\T x - 2r}{2} \ge 0$，两边平方展开得
+  \[
+    \norm{P^{1/2} x}_2^2 + \frac{1 + 4(q\T x + r) + 4(q\T x+r)^2}{4}
+    \le \frac{1 - 4(q\T x + r) + 4(q\T x+r)^2}{4},
+  \]
+  两边消掉相同的 $\frac{1}{4}$ 和 $(q\T x+r)^2$，刚好还原 $\norm{P^{1/2}x}_2^2 \le -2q\T x - 2r$！反过来如果左式成立，$-2q\T x - 2r \ge \norm{P^{1/2}x}_2^2 \ge 0$，自然有右端 $\ge \frac{1}{2} > 0$，开根号无损还原右式。证毕！
+\end{enumerate}
+\end{stepbox}
+
+SOCP 不只是用来装 QCQP 的——它在工程中有一个大杀器应用：\textbf{给线性规划加上“抗干扰防抖装甲”}！
+
+\begin{examplebox}[例 7.5：稳健线性规划（Robust LP）——参数测不准怎么办？]
+设想你本来要解一个不等式型 LP：$\min c\T x$，s.t.\ $a_i\T x \le b_i$（$i = 1, \dots, m$）。但在真实世界里，传感器测出来的参数向量 $a_i$ 总有误差！只知道 $a_i$ 落在一个以名义值 $\bar{a}_i$ 为中心、由矩阵 $P_i \in \Rnn$ 刻画形状的椭球不确定集里：
+\[
+  a_i \in \mathcal{E}_i = \{\bar{a}_i + P_i u \mid \norm{u}_2 \le 1\}.
+\]
+为了万无一失（不管老天爷怎么恶作剧挑 $a_i \in \mathcal{E}_i$，方案 $x$ 都不违约），我们要求：
+\[
+  a_i\T x \le b_i, \qquad \forall a_i \in \mathcal{E}_i, \quad i = 1, \dots, m.
+\]
+\textbf{一步步把“无穷多条约束”压缩成 SOCP}：
+对每条约束，只要\textbf{最坏情况（最大值）}不超过 $b_i$ 就行了！算一下最坏值：
+\begin{align*}
+  \sup_{a_i \in \mathcal{E}_i} a_i\T x
+  &= \sup_{\norm{u}_2 \le 1} (\bar{a}_i + P_i u)\T x \\
+  &= \bar{a}_i\T x + \sup_{\norm{u}_2 \le 1} u\T (P_i\T x) \\
+  &= \bar{a}_i\T x + \norm{P_i\T x}_2 \qquad (\text{柯西--施瓦茨不等式，取 } u = P_i\T x / \norm{P_i\T x}_2).
+\end{align*}
+把 $\bar{a}_i\T x$ 移到右边，原本含无穷多个不等式的问题，精确等价于下面这个漂亮的 \textbf{SOCP}：
+\[
+\begin{aligned}
+  \min_{x \in \Rn} \quad & c\T x \\
+  \st \quad & \norm{P_i\T x}_2 \le b_i - \bar{a}_i\T x, \quad i = 1, \dots, m.
+\end{aligned}
+\]
+\textbf{大白话感悟}：跟原 LP 相比，无非是在左边多加了一个非负项 $\norm{P_i\T x}_2$——它就是对抗参数误差的\textbf{“安全裕度（防抖垫片）”}！误差椭球 $P_i$ 越大，安全垫片越厚。
+\end{examplebox}
+
+% ============================================================================
+\section{特别亲戚：几何规划（GP）——披着非凸外衣的凸优化}
+\label{sec:ch07-gp}
+% ============================================================================
+
+\textit{（复习提示：2026 闭卷期末中，几何规划不是手算主战场，咱们只需轻松看懂“取对数把乘除变加减”的核心思想即可！）}
+
+\begin{analogybox}[大白话理解：中学学对数，就是为了把“乘方乘除”变回“加减直线”！]
+看看下面这个约束（其中 $x_1, x_2 > 0$）：
+\[
+  2 x_1^3 x_2^{-1/2} = 1.
+\]
+它在原始坐标 $(x_1, x_2)$ 下是一条弯弯曲曲的非线性等式，肯定不是凸约束。可如果咱们换一套“对数眼镜”，令 $y_1 = \log x_1,\; y_2 = \log x_2$（即 $x_1 = e^{y_1},\; x_2 = e^{y_2}$），再对等式两边取自然对数，你瞧：
+\[
+  \log 2 + 3 y_1 - \frac{1}{2} y_2 = 0!
+\]
+曲里拐弯的幂函数等式瞬间变成了一根笔直的\textbf{线性等式}！\textbf{几何规划（Geometric Program, GP）}干的正是这件“戴上对数眼镜，非凸秒变凸”的魔术！
+\end{analogybox}
+
+\begin{lawbox}[核心概念：单项式、正项式与几何规划（GP）]
+在正象限 $\Rpp^n$（隐含 $x \succ 0$）上定义两类基本函数：
+\begin{enumerate}[label=(\arabic*)]
+  \item \term{单项式}{monomial}：$f(x) = c x_1^{a_1} x_2^{a_2} \cdots x_n^{a_n}$，其中系数 $c > 0$，指数 $a_1, \dots, a_n \in \R$（可以是负数或小数！）。单项式对\textbf{乘法、除法}封闭。
+  \item \term{正项式}{posynomial}：有限个单项式相加，$f(x) = \sum_{k=1}^K c_k x_1^{a_{1k}} \cdots x_n^{a_{nk}}$（$c_k > 0$）。正项式对\textbf{加法、乘法、正数乘}封闭，且\textbf{正项式 $\div$ 单项式 $=$ 正项式}。
+\end{enumerate}
+\textbf{标准几何规划（GP）}定义为：
+\begin{equation}
+\label{eq:ch07-gp}
+\begin{aligned}
+  \min_{x \in \Rpp^n} \quad & f_0(x) \\
+  \st \quad & f_i(x) \le 1, \quad i = 1, \dots, m, \\
+            & h_i(x) = 1, \quad i = 1, \dots, p,
+\end{aligned}
+\end{equation}
+其中 $f_0, f_1, \dots, f_m$ 全是\textbf{正项式}，$h_1, \dots, h_p$ 全是\textbf{单项式}（隐含定义域 $x \succ 0$）。
+
+\textbf{实用变通规则}：不等式“正项式 $\le$ 单项式”两边同除右端单项式就变成标准型；等式“单项式 $=$ 单项式”两边相除变成“单项式 $= 1$”；最大化一个单项式 $h(x)$ 等价于最小化其倒数 $h(x)^{-1}$（仍是单项式）。
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导（绝不跳步）：如何把 GP 变成光滑凸优化？]
+作一一对应的对数换元 $y_i = \log x_i \iff x_i = e^{y_i}$（$i = 1, \dots, n$），新变量 $y \in \Rn$ 再也不受“必须大于 $0$”的限制了！
+\begin{enumerate}[label=\textbf{第\arabic*步：}]
+  \item \textbf{把单项式和正项式换成 $y$}：
+  \begin{itemize}
+    \item 单项式 $c x_1^{a_1} \cdots x_n^{a_n} = e^{\log c} e^{a_1 y_1} \cdots e^{a_n y_n} = e^{a\T y + b}$（其中 $b = \log c$）；
+    \item 正项式 $\sum_{k=1}^K c_k x_1^{a_{1k}} \cdots x_n^{a_{nk}} = \sum_{k=1}^K e^{a_k\T y + b_k}$（其中 $b_k = \log c_k$）。
+  \end{itemize}
+  \item \textbf{代入 GP~\eqref{eq:ch07-gp} 并两边取自然对数}：因为 $\log(\cdot)$ 在正实数上严格单调递增且 $\log 1 = 0$，所以给目标和所有约束同时套上 $\log$，最优解丝毫不变：
+  \begin{equation}
+  \label{eq:ch07-gp-convex}
+  \begin{aligned}
+    \min_{y \in \Rn} \quad & \tilde{f}_0(y) = \log\!\left(\sum_{k=1}^{K_0} e^{a_{0k}\T y + b_{0k}}\right) \\
+    \st \quad & \tilde{f}_i(y) = \log\!\left(\sum_{k=1}^{K_i} e^{a_{ik}\T y + b_{ik}}\right) \le 0, \quad i = 1, \dots, m, \\
+              & \tilde{h}_i(y) = g_i\T y + h_i = 0, \quad i = 1, \dots, p.
+  \end{aligned}
+  \end{equation}
+  \item \textbf{验证凸性}：第 4 章已证明 \textbf{log-sum-exp 函数} $\log(\sum_k e^{z_k})$ 是光滑凸函数，跟仿射映射 $y \mapsto a_{ik}\T y + b_{ik}$ 复合后依然是凸函数；等式约束 $g_i\T y + h_i = 0$ 则是纯仿射函数。因此~\eqref{eq:ch07-gp-convex} 是一个货真价实的标准凸优化问题！
+\end{enumerate}
+\end{stepbox}
+
+\begin{examplebox}[例 7.6：GP 实战双例（扩展形式整理 + 矩阵 Frobenius 范数缩放）]
+\textbf{(1) 把扩展形式整理为标准 GP}（隐含 $x, y, z > 0$）：
+\[
+  \max\; x/y \quad \st\;\; 2 \le x \le 3,\;\; x^2 + 3y/z \le \sqrt{y},\;\; x/y = z^2.
+\]
+逐条套规则：$\max x/y$ 改 $\min x^{-1} y$；$2 \le x \le 3$ 拆成 $2x^{-1} \le 1$ 和 $\frac{1}{3} x \le 1$；$x^2 + 3y/z \le y^{1/2}$ 同除 $y^{1/2}$ 得 $x^2 y^{-1/2} + 3y^{1/2} z^{-1} \le 1$；$x/y = z^2$ 同除 $z^2$ 得 $x y^{-1} z^{-2} = 1$。整理完毕即为标准 GP：
+\[
+\begin{aligned}
+  \min \quad & x^{-1} y \\
+  \st \quad & 2 x^{-1} \le 1, \quad \frac{1}{3} x \le 1, \\
+            & x^2 y^{-1/2} + 3 y^{1/2} z^{-1} \le 1, \quad x y^{-1} z^{-2} = 1.
+\end{aligned}
+\]
+
+\textbf{(2) 矩阵 Frobenius 范数对角缩放}：给定方阵 $M \in \Rnn$，想选正对角矩阵 $D = \diag(d_1, \dots, d_n)$（$d_i > 0$），让相似矩阵 $D M D^{-1}$ 的 Frobenius 范数平方最小（用于改善数值计算条件数）。因为 $(D M D^{-1})_{ij} = d_i M_{ij} / d_j$，目标展开为：
+\[
+  \norm{D M D^{-1}}_F^2 = \tr\!\left((D M D^{-1})\T (D M D^{-1})\right)
+  = \sum_{i,j=1}^n M_{ij}^2 \, d_i^2 d_j^{-2}.
+\]
+对所有 $M_{ij} \neq 0$ 的项，系数 $M_{ij}^2 > 0$，这正是关于正变量 $d \in \Rpp^n$ 的\textbf{正项式}！所以它是无约束 GP，作换元 $y_i = \log d_i$ 后即化为无约束光滑凸优化 $\min_{y \in \Rn} \log\bigl(\sum_{M_{ij}\neq 0} M_{ij}^2 e^{2(y_i - y_j)}\bigr)$。
+\end{examplebox}
+
+% ============================================================================
+\section{第五层套娃：广义不等式、锥规划与半定规划（SDP）}
+\label{sec:ch07-conic-sdp}
+% ============================================================================
+
+终于来到俄罗斯套娃最威风的一层——\textbf{半定规划（SDP）}！也是期末压轴题（如往年精选~\ref{past:p13}）的常客。别紧张，咱们先用大白话把“广义不等式”和“线性矩阵不等式”讲透，再搬出全书最神助攻的 \textbf{Schur 补小补丁}，包你一眼看穿所有 SDP 变形题！
+
+\begin{analogybox}[大白话理解：把“实数 $\le 0$”升级成“矩阵必须半正定”]
+前面咱们写的约束都是“某个数 $\le 0$”（掉进一维负半轴）。现在把眼光放大：
+\begin{itemize}
+  \item 在第 3 章咱们学过，给定一个尖尖的\textbf{正常锥 $K$}，写 $u \preceq_K 0$ 就是说“$-u$ 掉进了锥 $K$ 里面”。
+  \item 如果锥 $K$ 取成非负象限 $\Rp^m$，约束 $Fx + g \preceq_K 0$ 就是普通线性不等式（\textbf{LP}）；
+  \item 如果锥 $K$ 取成冰淇淋甜筒 $\mathrm{SOC}$，约束就是二阶锥约束（\textbf{SOCP}）；
+  \item 如果锥 $K$ 取成\textbf{对称半正定矩阵锥 $\Smat^k_+$}，约束 $x_1 F_1 + \cdots + x_n F_n + G \preceq 0$ 说的就是：\textbf{把一堆已知对称矩阵按权重 $x_1, \dots, x_n$ 线性拼在一起，拼出来的对称矩阵所有特征值都必须 $\le 0$（负半定）}！这就是大名鼎鼎的\textbf{半定规划（SDP）}！
+\end{itemize}
+\end{analogybox}
+
+\subsection{广义不等式约束凸优化与锥形式问题}
+
+\begin{lawbox}[核心定义：$K$-凸函数、广义不等式凸优化与锥形式问题]
+设 $K \subseteq \Rm$ 为\term{正常锥}{proper cone}（闭、凸、实心、尖的锥）。
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{$K$-凸函数}：若 $\dom f$ 为凸集，且对任意 $x, y \in \dom f$ 及 $\theta \in [0, 1]$ 有
+  \[
+    f(\theta x + (1-\theta)y) \preceq_K \theta f(x) + (1-\theta) f(y),
+  \]
+  则称向量/矩阵值映射 $f : \Rn \to \Rm$ 是 \textbf{$K$-凸}的。（若对 $x \neq y$ 及 $\theta \in (0,1)$ 成立严格不等式 $\prec_K$，则称严格 $K$-凸。）
+  \item \textbf{广义不等式约束凸优化}：
+  \begin{equation}
+  \label{eq:ch07-gen-ineq-prob}
+  \begin{aligned}
+    \min_{x \in \Rn} \quad & f_0(x) \\
+    \st \quad & f_i(x) \preceq_{K_i} 0, \quad i = 1, \dots, m, \qquad A x = b,
+  \end{aligned}
+  \end{equation}
+  其中 $f_0$ 凸、$f_i$ 为 $K_i$-凸。放心！标准凸优化的\textbf{所有优良性质原封不动地成立}：可行集与最优解集仍是凸集、局部最优必全局最优、可微时一阶最优性条件 $\nabla f_0(x\opt)\T(y - x\opt) \ge 0$ 照常有效！
+  \item \textbf{锥形式问题（Conic Form Problem）}：目标线性、广义不等式仿射：
+  \begin{equation}
+  \label{eq:ch07-conic-general}
+  \min_{x \in \Rn}\; c\T x \qquad \st\;\; F x + g \preceq_K 0,\;\; A x = b.
+  \end{equation}
+  与 LP 完全平行，也有两种特例：
+  \[
+    \underbrace{\min\; c\T x \quad \st\;\; x \succeq_K 0,\;\; Ax = b}_{\text{标准型锥规划}}
+    \qquad\text{与}\qquad
+    \underbrace{\min\; c\T x \quad \st\;\; Fx + g \preceq_K 0}_{\text{不等式型锥规划}}.
+  \]
+\end{enumerate}
+\textbf{小检验}：取 $K = \Rp^m$ 即得 LP；取 $K = K_1 \times \cdots \times K_m$（其中 $K_i = \mathrm{SOC}_{n_i+1}$），将 $-(A_i x + b_i,\; c_i\T x + d_i) \preceq_{K_i} 0$ 写入锥约束，SOCP 也是一种锥形式问题！
+\end{lawbox}
+
+\subsection{半定规划（SDP）的标准长相}
+
+\begin{lawbox}[核心定义：半定规划（SDP）的三种常见形式]
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{一般 LMI 形式（Linear Matrix Inequality Form）}：
+  \begin{equation}
+  \label{eq:ch07-sdp-lmi}
+  \begin{aligned}
+    \min_{x \in \Rn} \quad & c\T x \\
+    \st \quad & x_1 F_1 + \cdots + x_n F_n + G \preceq 0, \\
+              & A x = b,
+  \end{aligned}
+  \end{equation}
+  其中 $G, F_1, \dots, F_n \in \Smat^k$ 为已知对称矩阵。约束 $F(x) = x_1 F_1 + \cdots + x_n F_n + G \preceq 0$ 称为\term{线性矩阵不等式}{LMI}（其可行集是凸集，称为谱面体）。
+  \item \textbf{标准型 SDP（决策变量直接是一个对称矩阵 $X \in \Sn$）}：利用矩阵内积 $\ip{C}{X} = \tr(CX)$：
+  \begin{equation}
+  \label{eq:ch07-sdp-standard}
+  \begin{aligned}
+    \min_{X \in \Sn} \quad & \tr(CX) \\
+    \st \quad & \tr(A_i X) = b_i, \quad i = 1, \dots, p, \\
+              & X \succeq 0,
+  \end{aligned}
+  \end{equation}
+  其中 $C, A_1, \dots, A_p \in \Sn$。（本章压轴题~\ref{past:p13} 用的正是这种矩阵变量形式！）
+  \item \textbf{不等式型 SDP}：不含等式，只有一条 LMI：
+  \begin{equation}
+  \label{eq:ch07-sdp-ineq}
+  \min_{x \in \Rn}\; c\T x \qquad \st\;\; x_1 A_1 + \cdots + x_n A_n \preceq B.
+  \end{equation}
+\end{enumerate}
+
+\textbf{两个超好用的小性质}：
+\begin{itemize}
+  \item \textbf{LP 是 SDP 的特例}：当 $G, F_1, \dots, F_n$ 全是对角矩阵时，矩阵负半定就是“对角线元素全 $\le 0$”，立刻退化为 $k$ 条普通线性不等式！
+  \item \textbf{多条 LMI 和普通线性不等式可以“拼成一块大对角块”}：因为分块对角矩阵负半定 $\iff$ 每个对角块各自负半定，所以若同时有线性不等式 $Gx \preceq h$ 和 $K$ 条 LMI $F^{(i)}(x) \preceq 0$，只需合写成\textbf{单个 LMI}：
+  \[
+    \diag\!\left(Gx - h,\; F^{(1)}(x),\; \dots,\; F^{(K)}(x)\right) \preceq 0.
+  \]
+\end{itemize}
+\end{lawbox}
+
+\subsection{全书最神助攻：Schur 补技巧与三大 SDP 建模实例}
+
+很多约束乍一看是二次的、带根号的、甚至矩阵相乘的（比如 $A(x)\T A(x) \preceq t^2 I$），根本不是关于 $x$ 的线性矩阵不等式！怎么把它们“拉直”变成 LMI 呢？全靠下面这块\textbf{Schur 补小补丁}！
+
+\begin{bridgebox}[随用随查小补丁：Schur 补（Schur Complement）引理与一秒记忆法]
+设对称分块矩阵
+\[
+  X = \begin{bmatrix} A & B \\ B\T & C \end{bmatrix},
+\]
+其中 $A \in \Snpp$（左上角\textbf{严格正定}），$C \in \Smat^m$，$B \in \R^{n\times m}$。那么我们有全书最高频的等价魔术：
+\[
+  \begin{bmatrix} A & B \\ B\T & C \end{bmatrix} \succeq 0
+  \quad \Longleftrightarrow \quad
+  C - B\T A^{-1} B \succeq 0.
+\]
+矩阵 $S = C - B\T A^{-1} B$ 就叫做 $A$ 在 $X$ 中的\term{Schur 补}{Schur complement}。
+
+\textbf{为什么成立？（三行配方法直接看透，绝不用死背！）}
+对任意分块向量 $(u, v)$，把二次型展开并针对 $u$ 配方：
+\begin{align*}
+  \begin{bmatrix} u \\ v \end{bmatrix}\T
+  \begin{bmatrix} A & B \\ B\T & C \end{bmatrix}
+  \begin{bmatrix} u \\ v \end{bmatrix}
+  &= u\T A u + 2 u\T B v + v\T C v \\
+  &= (u + A^{-1} B v)\T A (u + A^{-1} B v) + v\T (C - B\T A^{-1} B) v.
+\end{align*}
+因为 $A \succ 0$，第一项永远 $\ge 0$，而且咱们总可以挑 $u = -A^{-1} B v$ 让第一项刚好等于 $0$！所以整个二次型对所有 $(u, v)$ 恒 $\ge 0$，当且仅当剩下的第二项对所有 $v$ 恒 $\ge 0$，即 $C - B\T A^{-1} B \succeq 0$！
+
+\textbf{一秒记忆口诀}：\textbf{“右下 $-$ 左下 $\times$ 左上逆 $\times$ 右上 $\succeq 0$”}！只要看到形如 $C - B\T A^{-1} B \succeq 0$ 的二次矩阵不等式，顺手反过来一包，就变成关于 $A, B, C$ \textbf{纯线性}的分块矩阵 LMI 了！
+\end{bridgebox}
+
+有了 Schur 补，咱们立刻连破三道期末高频 SDP 建模题！
+
+\begin{examplebox}[例 7.7：SOCP 如何一行变成 SDP？（补齐俄罗斯套娃最后一环！）]
+考虑一条二阶锥约束 $\norm{A_i x + b_i}_2 \le c_i\T x + d_i$。记 $t = c_i\T x + d_i$、$u = A_i x + b_i$，要证它等价于下面这条关于 $x$ 纯线性的 LMI：
+\[
+  \begin{bmatrix}
+    (c_i\T x + d_i) I & A_i x + b_i \\
+    (A_i x + b_i)\T & c_i\T x + d_i
+  \end{bmatrix}
+  = \begin{bmatrix} t I & u \\ u\T & t \end{bmatrix} \succeq 0.
+\]
+\textbf{一步步验证}：
+\begin{itemize}
+  \item \textbf{当 $t > 0$ 时}：左上角 $tI \succ 0$，直接套 Schur 补口诀（右下 $-$ 左下 $\times$ 左上逆 $\times$ 右上）：
+  \[
+    \begin{bmatrix} t I & u \\ u\T & t \end{bmatrix} \succeq 0
+    \iff t - u\T (t I)^{-1} u \ge 0
+    \iff t - \frac{\norm{u}_2^2}{t} \ge 0
+    \iff \norm{u}_2^2 \le t^2
+    \iff \norm{u}_2 \le t.
+  \]
+  \item \textbf{当 $t = 0$ 时}：矩阵变为 $\begin{bmatrix} 0 & u \\ u\T & 0 \end{bmatrix}$。如果 $u \neq 0$，取向量 $\begin{bmatrix} u \\ -1 \end{bmatrix}$ 算二次型得 $-2\norm{u}_2^2 < 0$，不半正定！所以矩阵半正定 $\iff u = 0 \iff \norm{u}_2 \le 0$。
+  \item \textbf{当 $t < 0$ 时}：对角元为负，两边都绝不可能成立。
+\end{itemize}
+由此彻底证得：每条二阶锥约束都是一条 LMI，所以 $\text{SOCP} \subset \text{SDP}$！
+\end{examplebox}
+
+\begin{examplebox}[例 7.8：最大特征值最小化（Eigenvalue Minimization）]
+给定仿射对称矩阵函数 $A(x) = A_0 + x_1 A_1 + \cdots + x_n A_n$（$A_i \in \Smat^k$），想让它的最大特征值尽量小：$\min_{x \in \Rn} \lambda_{\max}(A(x))$。
+
+\textbf{关键翻译}：对称矩阵 $M$ 的最大特征值 $\le t$，等价于 $tI - M$ 的所有特征值都 $t - \lambda_i(M) \ge 0$，也就是 $tI - M \succeq 0$，即 $M \preceq tI$！
+
+直接引入天花板（上境图）变量 $t \in \R$，问题一步写成不等式型 SDP：
+\[
+\begin{aligned}
+  \min_{x \in \Rn,\, t \in \R} \quad & t \\
+  \st \quad & A(x) \preceq t I.
+\end{aligned}
+\]
+\end{examplebox}
+
+\begin{examplebox}[例 7.9：矩阵谱范数最小化（Matrix Norm Minimization）——Schur 补经典大秀！]
+设 $A(x) = A_0 + x_1 A_1 + \cdots + x_n A_n$，其中 $A_i \in \R^{p \times q}$（注意：这里 $A(x)$ 可以是\textbf{长方形非对称矩阵}！）。我们想最小化它的谱范数（最大奇异值）：
+\[
+  \min_{x \in \Rn} \quad \norm{A(x)}_2 = \bigl(\lambda_{\max}(A(x)\T A(x))\bigr)^{1/2}.
+\]
+对任意矩阵 $A \in \R^{p \times q}$ 和标量 $t \ge 0$，根据定义有：
+\[
+  \norm{A}_2 \le t \iff \lambda_{\max}(A\T A) \le t^2 \iff A\T A \preceq t^2 I_q.
+\]
+下面对比两种转化层次：
+\begin{enumerate}[label=\textbf{方法\arabic*：}]
+  \item \textbf{写成广义不等式约束凸优化（还不是 SDP）}：最小化 $\norm{A(x)}_2$ 等价于最小化 $\norm{A(x)}_2^2$。引入上境图变量 $s$（对应 $t^2$）：
+  \[
+    \min_{x, s}\; s \qquad \st\;\; A(x)\T A(x) - s I_q \preceq 0.
+  \]
+  为什么这是凸问题？因为对任意向量 $v \in \R^q$，$v\T (X\T X) v = \norm{Xv}_2^2$ 是 $X$ 的凸函数，故映射 $X \mapsto X\T X$ 是 $\Smat^q_+$-凸的。但由于出现二次项 $A(x)\T A(x)$，它还不是 LMI / SDP。
+
+  \item \textbf{掏出 Schur 补，一步线性化为标准 SDP！} 对 $t \ge 0$，将 $t^2 I_q - A\T A \succeq 0$ 写成 $t I_q - A\T (t I_p)^{-1} A \succeq 0$，直接反套 Schur 补口诀：
+  \[
+    \norm{A}_2 \le t \iff A\T A \preceq t^2 I_q \iff
+    \begin{bmatrix} t I_p & A \\ A\T & t I_q \end{bmatrix} \succeq 0!
+  \]
+  （验算：$t > 0$ 时左上角 $tI_p \succ 0$，Schur 补为 $tI_q - A\T (tI_p)^{-1} A = tI_q - t^{-1}A\T A \succeq 0 \iff A\T A \preceq t^2 I_q$；$t = 0$ 时分块矩阵半正定迫使 $A = 0$，完全等价！）
+
+  于是直接对 $\min \norm{A(x)}_2$ 取上境图形式 $\min t$ s.t.\ $\norm{A(x)}_2 \le t$，问题华丽变身为仅含\textbf{单个 LMI} 的标准 SDP：
+  \[
+  \begin{aligned}
+    \min_{x \in \Rn,\, t \in \R} \quad & t \\
+    \st \quad & \begin{bmatrix} t I_p & A(x) \\ A(x)\T & t I_q \end{bmatrix} \succeq 0.
+  \end{aligned}
+  \]
+\end{enumerate}
+\end{examplebox}
+
+% ============================================================================
+\section{向量优化与多准则权衡：全能第一 vs 偏科学霸}
+\label{sec:ch07-vector-opt}
+% ============================================================================
+
+到现在为止，咱们每次都只最小化\textbf{一个}数字目标。可在真实世界里，鱼和熊掌往往不可兼得：买笔记本电脑，既想价格低、又想性能强、还想重量轻；训练机器学习模型，既想拟合误差小、又想参数别太大以防过拟合。目标变成了一个\textbf{向量} $f_0(x) = (F_1(x), \dots, F_q(x))\T$，这就是\term{向量优化}{vector optimization}。
+
+\begin{analogybox}[大白话理解：呼应第 3 章——全能第一 vs 偏科学霸与“贴权重算总分”]
+第 3 章学广义不等式时，咱们打过一个生动比方：全班同学比语数外两科（越小越好，比如排名越靠前越好）：
+\begin{itemize}
+  \item \textbf{最优解（最小元）= 全能第一}：单科成绩\textbf{每一门}都碾压全班所有人！这种神仙在现实中极少存在。
+  \item \textbf{Pareto 最优解（极小元）= 偏科学霸 / 性价比之王}：虽然不是每门都第一，但全班\textbf{找不到任何一个人能做到“每门都不比他差，而且至少一门严格比他强”}！想把他的数学再提高一名，他的语文必然会掉下去。
+\end{itemize}
+\textbf{那怎么把所有“偏科学霸”一个个揪出来呢？}
+很简单——\textbf{标量化（贴权重算总分）}！给每门课定个正权重 $\lambda_1, \dots, \lambda_q > 0$，算加权总分 $\lambda_1 F_1(x) + \cdots + \lambda_q F_q(x)$，谁总分最低（最优）就一定是偏科学霸之一！不断调节权重比例（比如有时更看重数学、有时更看重语文），就能把整条\textbf{最优权衡曲线（Pareto 前沿）}扫出来！
+\end{analogybox}
+
+\subsection{向量优化、最优解与 Pareto 最优解}
+
+\begin{lawbox}[核心定义：向量优化问题、最优解与 Pareto 最优解]
+\textbf{向量优化问题}写作：
+\begin{equation}
+\label{eq:ch07-vector-opt}
+\begin{aligned}
+  \min \;\text{(w.r.t.\ $K$)} \quad & f_0(x) \\
+  \st \quad & f_i(x) \le 0, \quad i = 1, \dots, m, \qquad h_i(x) = 0, \quad i = 1, \dots, p,
+\end{aligned}
+\end{equation}
+其中向量值目标 $f_0 : \Rn \to \R^q$ 用正常锥 $K \subseteq \R^q$ 来比大小（$x$ 优于或等于 $y$ 指 $f_0(x) \preceq_K f_0(y)$）。若 $f_0$ 是 $K$-凸的、$f_1,\dots,f_m$ 凸且 $h_1,\dots,h_p$ 仿射，则称为\textbf{凸向量优化问题}。
+
+把所有可行点的目标值收集起来，称为\term{可达目标值集合}{set of achievable objective values} $\mathcal{O} = \{f_0(x) \mid x \text{ 可行}\} \subseteq \R^q$：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{最优解（最小元）}：可行点 $x\opt$ 满足对一切可行 $y$ 均有 $f_0(x\opt) \preceq_K f_0(y)$，即 $\mathcal{O} \subseteq f_0(x\opt) + K$（图~\ref{fig:ch07-vector-opt}(a)）。
+  \item \textbf{Pareto 最优解（极小元）}：可行点 $x^{\mathrm{po}}$ 满足不存在可行点 $y$ 使得 $f_0(y) \preceq_K f_0(x^{\mathrm{po}})$ 且 $f_0(y) \neq f_0(x^{\mathrm{po}})$，即
+  \[
+    \bigl(f_0(x^{\mathrm{po}}) - K\bigr) \cap \mathcal{O} = \{f_0(x^{\mathrm{po}})\}.
+  \]
+  全体 Pareto 最优值构成的集合 $\mathcal{P}$ 一定落在边界上（$\mathcal{P} \subseteq \mathcal{O} \cap \bd\mathcal{O}$），称为 \textbf{Pareto 前沿}。
+\end{enumerate}
+\end{lawbox}
+
+\subsection{标量化定理：给各目标贴权重 \texorpdfstring{$\lambda$}{lambda} 算总分}
+
+选取权重向量 $\lambda \in \R^q$，把向量目标压成一个普通标量目标，得到\term{标量化问题}{scalarized problem}：
+\begin{equation}
+\label{eq:ch07-scalarized}
+\begin{aligned}
+  \min_{x \in \Rn} \quad & \lambda\T f_0(x) \\
+  \st \quad & f_i(x) \le 0, \quad i = 1, \dots, m, \qquad h_i(x) = 0, \quad i = 1, \dots, p.
+\end{aligned}
+\end{equation}
+
+\begin{lawbox}[核心定理：标量化定理（Scalarization Theorem）]
+设 $K^*$ 是正常锥 $K$ 的对偶锥（回忆第 3 章：$K^* = \{y \mid y\T z \ge 0,\; \forall z \in K\}$）：
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{充分性（对任意向量优化问题均成立，不要求凸！）}：只要权重严格在对偶锥内部 $\lambda \succ_{K^*} 0$（$\lambda \in \intr K^*$），那么标量化问题~\eqref{eq:ch07-scalarized} 的任意最优解 $x\opt$ \textbf{必为原问题的 Pareto 最优解}！
+  \item \textbf{凸情形的必要性（要求原问题是凸向量优化！）}：若原问题为凸向量优化问题，则当 $\lambda \succeq_{K^*} 0$ 时标量化问题也是凸优化问题；并且，对\textbf{每一个} Pareto 最优解 $x^{\mathrm{po}}$，都存在某个\textbf{非零}权重 $\lambda \succeq_{K^*} 0$（$\lambda \neq 0$），使 $x^{\mathrm{po}}$ 是标量化问题~\eqref{eq:ch07-scalarized} 的最优解。
+\end{enumerate}
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导（绝不跳步）：标量化定理证明]
+\textbf{(1) 充分性（反证法，三行秒杀）}：设 $\lambda \succ_{K^*} 0$ 且 $x\opt$ 最小化 $\lambda\T f_0(x)$。假设 $x\opt$ 不是 Pareto 最优解，那就存在可行点 $y$ 满足 $f_0(y) \preceq_K f_0(x\opt)$ 且 $f_0(y) \neq f_0(x\opt)$，也就是说非零向量 $v = f_0(x\opt) - f_0(y) \in K \setminus \{0\}$。因为 $\lambda \in \intr K^*$，与任何非零 $v \in K$ 点积都严格为正（$\lambda\T v > 0$），展开即得
+\[
+  \lambda\T f_0(x\opt) - \lambda\T f_0(y) > 0 \implies \lambda\T f_0(y) < \lambda\T f_0(x\opt),
+\]
+这与 $x\opt$ 最小化 $\lambda\T f_0$ 矛盾！因此 $x\opt$ 必是 Pareto 最优解。
+
+\medskip
+\textbf{(2) 凸情形必要性（利用分离超平面）}：
+\begin{itemize}
+  \item \textbf{标量化问题保持凸性}：因为 $f_0$ 是 $K$-凸的，对 $\theta \in [0,1]$ 有 $\theta f_0(x) + (1-\theta)f_0(y) - f_0(\theta x + (1-\theta)y) \in K$。与 $\lambda \in K^*$ 作点积 $\ge 0$，即得 $\lambda\T f_0(\theta x + (1-\theta)y) \le \theta \lambda\T f_0(x) + (1-\theta)\lambda\T f_0(y)$，故 $\lambda\T f_0$ 是凸函数。
+  \item \textbf{集合 $\mathcal{O} + K$ 是凸集}：任取 $z_1 = f_0(x_1) + k_1$ 与 $z_2 = f_0(x_2) + k_2$（$x_1, x_2$ 可行，$k_1, k_2 \in K$）。因为可行集凸，凸组合 $x_\theta = \theta x_1 + (1-\theta)x_2$ 仍可行；由 $K$-凸性有 $k_0 = \theta f_0(x_1) + (1-\theta)f_0(x_2) - f_0(x_\theta) \in K$，于是 $\theta z_1 + (1-\theta)z_2 = f_0(x_\theta) + (k_0 + \theta k_1 + (1-\theta)k_2) \in \mathcal{O} + K$（因为凸锥对加法和正数乘封闭）。
+  \item \textbf{用分离超平面找出 $\lambda$}：因为 $x^{\mathrm{po}}$ 是 Pareto 最优解，凸集 $f_0(x^{\mathrm{po}}) - \intr K$ 与凸集 $\mathcal{O} + K$ 不相交。由分离超平面定理，存在非零向量 $\lambda \in \R^q$ 使得
+  \[
+    \lambda\T u \le \lambda\T z, \qquad \forall u \in f_0(x^{\mathrm{po}}) - K,\;\; \forall z \in \mathcal{O} + K.
+  \]
+  \item 先取 $u = f_0(x^{\mathrm{po}}) - k$（任意 $k \in K$）与 $z = f_0(x^{\mathrm{po}})$，消去两边相同的 $\lambda\T f_0(x^{\mathrm{po}})$ 得 $\lambda\T k \ge 0$ 对一切 $k \in K$ 成立，即 $\lambda \succeq_{K^*} 0$；再取 $u = f_0(x^{\mathrm{po}})$ 与任意 $z = f_0(x) \in \mathcal{O}$，立刻得 $\lambda\T f_0(x^{\mathrm{po}}) \le \lambda\T f_0(x)$，即 $x^{\mathrm{po}}$ 最小化 $\lambda\T f_0(x)$！
+\end{itemize}
+\end{stepbox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.44\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.88, font=\sffamily\small]
+      \fill[SlateLight] (0.5, 0.5) rectangle (4.2, 3.8);
+      \draw[Slate!60, thick] (0.5, 3.8) -- (0.5, 0.5) -- (4.2, 0.5);
+
+      \fill[Navy!22, draw=Navy, thick]
+        (0.5, 0.5) .. controls (0.6, 2.2) and (1.8, 3.2) .. (3.6, 3.7)
+        -- (4.2, 3.7) -- (4.2, 1.8)
+        .. controls (3.0, 1.0) and (1.7, 0.65) .. (0.5, 0.5);
+
+      \fill[Crimson] (0.5, 0.5) circle (2.4pt)
+        node[below left, Crimson] {$f_0(x\opt)$};
+      \node[Navy, font=\normalsize] at (2.5, 2.3) {$\mathcal{O}$};
+      \node[Slate!80, font=\footnotesize] at (2.8, 0.85) {$f_0(x\opt) + \Rp^2$};
+      \node[Slate!80, font=\footnotesize] at (2.3, -0.05) {$\mathcal{O} \subseteq f_0(x\opt) + K$};
+    \end{tikzpicture}
+    \caption{存在全能第一（最小元）的情形}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.52\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.88, font=\sffamily\small]
+      \fill[Slate!14]
+        (0.3, 3.6)
+        .. controls (0.45, 2.3) and (0.7, 1.6) .. (0.95, 1.35)
+        .. controls (1.12, 1.18) and (1.25, 1.15) .. (1.40, 1.15)
+        .. controls (1.70, 1.18) and (1.90, 1.58) .. (2.15, 1.55)
+        .. controls (2.38, 1.50) and (2.50, 1.25) .. (2.62, 1.15)
+        .. controls (2.82, 0.96) and (3.15, 0.62) .. (3.60, 0.42)
+        .. controls (4.00, 0.28) and (4.35, 0.22) .. (4.70, 0.18)
+        -- (4.70, 3.6) -- cycle;
+
+      \draw[Slate!55, thick]
+        (1.40, 1.15)
+        .. controls (1.70, 1.18) and (1.90, 1.58) .. (2.15, 1.55)
+        .. controls (2.38, 1.50) and (2.50, 1.25) .. (2.62, 1.15);
+
+      \draw[Navy, line width=1.6pt]
+        (0.3, 3.6)
+        .. controls (0.45, 2.3) and (0.7, 1.6) .. (0.95, 1.35)
+        .. controls (1.12, 1.18) and (1.25, 1.15) .. (1.40, 1.15);
+      \draw[Navy, line width=1.6pt]
+        (2.62, 1.15)
+        .. controls (2.82, 0.96) and (3.15, 0.62) .. (3.60, 0.42)
+        .. controls (4.00, 0.28) and (4.35, 0.22) .. (4.70, 0.18);
+
+      \fill[white] (2.62, 1.15) circle (2.2pt);
+      \draw[Navy, thick] (2.62, 1.15) circle (2.2pt);
+      \fill[Navy] (1.40, 1.15) circle (2.0pt);
+
+      \coordinate (X1) at (0.76, 1.62);
+      \fill[Teal] (X1) circle (2.3pt) node[right, Teal, font=\footnotesize] {$f_0(x_1)$};
+      \draw[dashed, Teal, thick] (0.30, 2.75) -- (1.32, 0.25);
+      \draw[->, thick, Teal] (1.03, 0.96) -- ++(0.60, 0.25) node[right, font=\footnotesize] {$\lambda_1$};
+
+      \coordinate (X2) at (3.60, 0.42);
+      \fill[Teal] (X2) circle (2.3pt) node[above right, Teal, font=\footnotesize] {$f_0(x_2)$};
+      \draw[dashed, Teal, thick] (2.55, 0.78) -- (4.70, 0.04);
+      \draw[->, thick, Teal] (4.25, 0.19) -- ++(0.20, 0.58) node[above, font=\footnotesize] {$\lambda_2$};
+
+      \coordinate (X3) at (2.92, 0.87);
+      \fill[Crimson] (X3) circle (2.3pt) node[above right, Crimson, font=\footnotesize] {$f_0(x_3)$};
+
+      \node[Navy, font=\normalsize] at (3.3, 2.55) {$\mathcal{O}$};
+      \node[Crimson, font=\footnotesize] at (2.45, -0.15) {非凸前沿上的 $f_0(x_3)$ 无法通过标量化求得};
+    \end{tikzpicture}
+    \caption{非凸可达集的 Pareto 前沿与标量化}
+  \end{subfigure}
+  \caption{向量优化（$K = \Rp^2$）中目标空间的几何结构。(a) $\mathcal{O}$ 有唯一最小元 $f_0(x\opt)$；(b) 粗实线为 Pareto 前沿，改变正权重 $\lambda \succ 0$ 相当于推着支撑线去切 $\mathcal{O}$ 的边缘，但非凸凹陷处的 $f_0(x_3)$ 永远切不到！}
+  \label{fig:ch07-vector-opt}
+\end{figure}
+
+\begin{pitfallbox}[新手最容易踩的坑（判断题必看）：标量化的两个细节边界]
+\begin{enumerate}
+  \item \textbf{非凸问题：标量化扫不全！} 看图~\ref{fig:ch07-vector-opt}(b)，对于非凸可达集，不管你怎么旋转支撑直尺（遍历全部 $\lambda \succ 0$），直尺永远卡在凸包外侧，根本碰不到凹进去的 Pareto 点 $f_0(x_3)$！
+  \item \textbf{凸问题：边界权重算出来的解不一定是 Pareto 最优！} 设在 $\R^2$ 里可达集 $\mathcal{O}$ 是一块正方形 $[1, 2] \times [1, 2]$（明显是凸集）。如果你取边界权重 $\lambda = (0, 1)\T \succeq 0$（只看纵坐标），那么底边上所有点 $(x_1, 1)$ 都是标量化最优解，可显然只有最左下角的 $(1, 1)$ 才是真 Pareto 最优！
+  \item \textbf{找全凸问题 Pareto 解的规范两步}：第一步遍历 $\lambda \succ_{K^*} 0$（解自动全是 Pareto 最优）；第二步考察边界非零权重 $\lambda \succeq_{K^*} 0$，算出解后再\textbf{逐一检验}。
+\end{enumerate}
+\end{pitfallbox}
+
+\subsection{多准则优化与机器学习里的“岭回归权衡曲线”}
+
+当正常锥就是大家最熟悉的非负象限 $K = \Rp^q$ 时，目标就是 $q$ 个标量 $f_0(x) = (F_1(x), \dots, F_q(x))\T$，叫做\term{多准则优化}{multicriterion optimization}。标量化直接变成最直观的加权和 $\min \sum_{k=1}^q \lambda_k F_k(x)$（$\lambda_k > 0$）。
+
+\begin{examplebox}[例 7.10：矩阵集合的极小上界 \& 正则化最小二乘（岭回归）权衡曲线]
+\textbf{(1) 矩阵集合的极小上界（$K = \Snp$）}：给 $m$ 个对称矩阵 $A_1, \dots, A_m \in \Sn$，求解关于 $\Snp$ 的凸向量优化：
+\[
+  \min\;\text{(w.r.t.\ $\Snp$)}\; X \qquad \st\;\; X \succeq A_i,\;\; i = 1, \dots, m.
+\]
+因为半正定锥自对偶（$(\Snp)^* = \Snp$，内点为 $\Snpp$），任取正定权重矩阵 $W \in \Snpp$，标量化问题就是一个标准 SDP：$\min \tr(WX)$ s.t.\ $X \succeq A_i$，其最优解必为极小上界！当 $A_i \succ 0$ 时，定义椭球 $\mathcal{E}_A = \{u \mid u\T A^{-1} u \le 1\}$，约束 $X \succeq A_i \iff \mathcal{E}_{A_i} \subseteq \mathcal{E}_X$，所以每个 Pareto 最优解几何上就是一个\textbf{紧绷着包住全部椭球的极小外接同心椭球}！
+
+\medskip
+\textbf{(2) 正则化最小二乘 / 岭回归（$K = \Rp^2$）}：拟合数据时，咱们同时想让两个互相打架的目标尽量小：
+\[
+  F_1(x) = \norm{Ax - b}_2^2 \;\;(\text{拟合误差}), \qquad F_2(x) = \norm{x}_2^2 \;\;(\text{参数大小}).
+\]
+取正权重 $\lambda = (\lambda_1, \lambda_2)\T \succ 0$ 算加权和，再令梯度为零：
+\[
+  \nabla_x \bigl(\lambda_1 \norm{Ax-b}_2^2 + \lambda_2 \norm{x}_2^2\bigr)
+  = 2\lambda_1 A\T(Ax - b) + 2\lambda_2 x = 0.
+\]
+整理并两边同除以 $2\lambda_1$，记权重比 $\mu = \lambda_2 / \lambda_1 > 0$（矩阵 $A\T A + \mu I \succ 0$ 严格正定必可逆！），瞬间得到机器学习鼎鼎大名的\textbf{Tikhonov 正则化（岭回归）解析解}：
+\[
+  x(\mu) = (A\T A + \mu I)^{-1} A\T b.
+\]
+\begin{itemize}
+  \item 当 $\mu \to +\infty$（只嫌参数大、不管误差）：$x(\infty) = 0$，此时 $F_1 = \norm{b}_2^2,\; F_2 = 0$；
+  \item 当 $\mu \to 0^+$（只管拟合准、不管参数大）：趋向最小范数最小二乘解 $x(0^+) = A^\dagger b$；
+  \item 让 $\mu$ 从 $0^+$ 扫到 $+\infty$，点 $(F_1(x(\mu)), F_2(x(\mu)))$ 就画出了图~\ref{fig:ch07-tradeoff} 里那条光滑优雅的\textbf{最优权衡曲线}，每一点的切线斜率恰好等于 $-\lambda_1/\lambda_2 = -1/\mu$！
+\end{itemize}
+\end{examplebox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=8.6cm, height=6.4cm,
+      xlabel={$F_1(x) = \norm{Ax - b}_2^2$（拟合误差）},
+      ylabel={$F_2(x) = \norm{x}_2^2$（参数尺度）},
+      xmin=0, xmax=13.5,
+      ymin=0, ymax=12.5,
+      xtick={0, 2, 5, 10},
+      ytick={0, 5, 10},
+      axis lines=left,
+      grid=major,
+      grid style={dashed, RuleGray!70},
+      label style={font=\sffamily\small},
+      tick label style={font=\small},
+      clip=false
+    ]
+      \addplot[
+        draw=none, fill=NavyLight, domain=0:40, samples=120
+      ] ({2 + 9*(x/(1+x))^2}, {9/(1+x)^2})
+        -- (axis cs:11, 0)
+        -- (axis cs:13.5, 0.375)
+        -- (axis cs:13.5, 12.5)
+        -- (axis cs:2.605, 12.5)
+        -- (axis cs:2, 9) -- cycle;
+
+      \addplot[draw=Slate!60, thick, domain=0:1.1, samples=20] ({2 + 0.5*x^2}, {9 + 3.2*x});
+      \addplot[draw=Slate!60, thick, domain=0:2.5, samples=20] ({11 + x}, {0.06*x^2});
+
+      \addplot[
+        Navy, line width=1.8pt, domain=0:40, samples=160
+      ] ({2 + 9*(x/(1+x))^2}, {9/(1+x)^2});
+
+      \addplot[only marks, mark=*, mark size=2.4pt, Crimson] coordinates {(2,9) (11,0)};
+      \node[anchor=west, Crimson, font=\sffamily\footnotesize] at (axis cs:2.3, 9.4)
+        {$\mu \to 0^+$：$x = A^\dagger b$};
+      \node[anchor=south, Crimson, font=\sffamily\footnotesize] at (axis cs:11.0, 0.45)
+        {$\mu \to \infty$：$x = 0$};
+
+      \addplot[only marks, mark=*, mark size=2.4pt, Teal] coordinates {(4.25, 2.25)};
+      \draw[dashed, Teal, thick] (axis cs:1.8, 4.7) -- (axis cs:6.7, -0.2);
+      \draw[->, thick, Teal] (axis cs:4.25, 2.25) -- (axis cs:5.55, 3.55)
+        node[above right, Teal, font=\footnotesize] {$\lambda = (\lambda_1, \lambda_2)\T$};
+      \node[anchor=north east, Teal, font=\sffamily\footnotesize] at (axis cs:4.1, 2.05) {$x(\mu)$};
+
+      \node[Navy, font=\normalsize] at (axis cs:8.8, 7.5) {可达目标集 $\mathcal{O}$};
+      \node[Navy, font=\sffamily\footnotesize] at (axis cs:7.6, 2.8) {最优权衡曲线（Pareto 前沿）};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{正则化最小二乘（岭回归）的最优权衡曲线：随着正则化参数 $\mu$ 从 $0^+$ 扫向 $+\infty$，岭回归解 $x(\mu)=(A\T A+\mu I)^{-1}A\T b$ 描出整条 Pareto 前沿，切线斜率精确为 $-\lambda_1/\lambda_2 = -1/\mu$。}
+  \label{fig:ch07-tradeoff}
+\end{figure}
+
+% ============================================================================
+\section{往年真题与压轴习题保姆级通关}
+\label{sec:ch07-past}
+% ============================================================================
+
+半定规划（SDP）最惊艳的本领之一，就是把对称矩阵的特征值之和写成一个简洁的 SDP（数学上叫 Ky Fan 变分原理）。做这道 2025 期末习题课压轴题之前，先备好两件顺手的线代小工具！
+
+\begin{bridgebox}[随用随查小补丁：迹的循环不变性 \& 正交合同变换保半正定]
+\begin{enumerate}
+  \item \textbf{迹（$\tr$）的循环不变性}：只要乘积有意义，矩阵的迹允许把最后一块搬到最前面，即 $\tr(PQ) = \tr(QP)$，特别地 $\tr(A B C) = \tr(C A B) = \tr(B C A)$，以及对向量有 $\tr(v\T A v) = \tr(A v v\T)$！
+  \item \textbf{正交合同变换不改变半正定性}：若 $V$ 是正交矩阵（$V\T V = V V\T = I$），设 $Y = V\T X V$。对任意向量 $u$，令 $w = Vu$，就有 $u\T Y u = (Vu)\T X (Vu) = w\T X w$。所以 $X \succeq 0 \iff Y \succeq 0$，并且因为 $V\T I V = I$，更有 $0 \preceq X \preceq I \iff 0 \preceq Y \preceq I$！
+\end{enumerate}
+\end{bridgebox}
+
+\begin{exambox}[2025 期末习题课压轴例题 — 矩阵前 $r$ 大特征值之和的 SDP 变分表示]\label{past:p13}
+设对称矩阵 $A \in \Sn$ 的特征值按降序排列为 $\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_n$，给定整数 $1 \le r \le n$，定义 $A$ 的前 $r$ 大特征值之和为
+\[
+  f(A) = \sum_{k=1}^{r} \lambda_k.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 证明：$f(A)$ 等于如下半定规划（SDP）的最优值：
+  \[
+  \begin{aligned}
+    \max_{X \in \Sn} \quad & \tr(AX) \\
+    \st \quad & \tr(X) = r, \\
+              & 0 \preceq X \preceq I.
+  \end{aligned}
+  \]
+  \item 给出该 SDP 的一个最优解矩阵 $X\opt$（用 $A$ 的单位正交特征向量表示），并说明这一变分表示如何直接推出 $f(A)$ 是关于 $A \in \Sn$ 的凸函数。
+\end{enumerate}
+
+\cuehead 看到对称矩阵 $A$ 和 $\tr(AX)$，第一反应永远是\textbf{把 $A$ 正交对角化} $A = V \Lambda V\T$！接着做一个“旋转坐标系”的变量替换 $Y = V\T X V$——矩阵的迹和 $0 \preceq X \preceq I$ 在旋转下纹丝不动，可目标 $\tr(AX)$ 却瞬间坍缩成了只跟 $Y$ 的\textbf{对角元} $y_i = Y_{ii}$ 有关的普通加权和 $\sum_{i=1}^n \lambda_i y_i$！再一看约束，无非是“挑 $n$ 个介于 $0$ 和 $1$ 之间的权重、总和凑够 $r$，怎样乘上降序排列的 $\lambda_i$ 总分最高？”大白话都猜得出答案：当然是把前 $r$ 大的数全给满分 $1$，剩下的全给 $0$！
+
+\anshead
+\noindent\textbf{(a) 一步步证明 SDP 最优值等于 $f(A) = \sum_{k=1}^r \lambda_k$：}
+
+\textbf{第一步：对 $A$ 正交谱分解并作变量替换 $Y = V\T X V$。}
+因为 $A \in \Sn$ 是实对称矩阵，存在正交矩阵 $V = [v_1, v_2, \dots, v_n] \in \Rnn$（满足 $V\T V = V V\T = I$，其中列向量 $v_k$ 是对应于 $\lambda_k$ 的单位正交特征向量），使得
+\[
+  A = V \Lambda V\T, \qquad \Lambda = \diag(\lambda_1, \lambda_2, \dots, \lambda_n),\quad \lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_n.
+\]
+引入一一对应的新对称矩阵变量 $Y = V\T X V \in \Sn$（逆变换为 $X = V Y V\T$），逐条改写目标与约束：
+\begin{itemize}
+  \item \textbf{目标函数}（用迹的循环不变性，把 $V$ 搬到最右边）：
+  \[
+    \tr(AX) = \tr(V \Lambda V\T X) = \tr(\Lambda V\T X V) = \tr(\Lambda Y) = \sum_{i=1}^{n} \lambda_i Y_{ii}.
+  \]
+  \item \textbf{迹等式约束}：
+  \[
+    \tr(X) = \tr(V Y V\T) = \tr(Y V\T V) = \tr(Y) = \sum_{i=1}^{n} Y_{ii} = r.
+  \]
+  \item \textbf{半定不等式约束}（用正交合同变换保半正定）：
+  \[
+    0 \preceq X \preceq I
+    \iff X \succeq 0 \text{ 且 } I - X \succeq 0
+    \iff V\T X V \succeq 0 \text{ 且 } V\T(I - X)V \succeq 0
+    \iff 0 \preceq Y \preceq I.
+  \]
+\end{itemize}
+因此原 SDP 完全等价于关于 $Y \in \Sn$ 的问题：
+\[
+  \max_{Y \in \Sn}\; \sum_{i=1}^{n} \lambda_i Y_{ii}
+  \qquad \st\quad \sum_{i=1}^{n} Y_{ii} = r,\;\; 0 \preceq Y \preceq I.
+\]
+
+\textbf{第二步：把半定约束拍扁为对角元的上下界 $0 \le Y_{ii} \le 1$。}
+对任意可行矩阵 $Y$，拿第 $i$ 个标准基向量 $e_i = (0,\dots,1,\dots,0)\T$ 左右夹击：
+\begin{itemize}
+  \item 由 $Y \succeq 0$ 得 $Y_{ii} = e_i\T Y e_i \ge 0$；
+  \item 由 $I - Y \succeq 0$ 得 $1 - Y_{ii} = e_i\T (I - Y) e_i \ge 0 \implies Y_{ii} \le 1$。
+\end{itemize}
+简记 $y_i = Y_{ii}$，于是所有可行矩阵的对角元必满足 $0 \le y_i \le 1$（$i=1,\dots,n$）且 $\sum_{i=1}^n y_i = r$。
+
+\textbf{第三步：分段作差，证明上界 $\tr(AX) \le \sum_{k=1}^r \lambda_k$（最巧妙的一步，绝不跳步！）。}
+我们要证 $\sum_{i=1}^n \lambda_i y_i - \sum_{k=1}^r \lambda_k \le 0$。把差式按前 $r$ 项与后 $n-r$ 项拆成两半：
+\[
+  \sum_{i=1}^{n} \lambda_i y_i - \sum_{k=1}^{r} \lambda_k
+  = \sum_{i=1}^{r} \lambda_i (y_i - 1) + \sum_{i=r+1}^{n} \lambda_i y_i.
+\]
+现在盯紧“分界线”特征值 $\lambda_r$：
+\begin{itemize}
+  \item 对前一半（$1 \le i \le r$）：有 $\lambda_i \ge \lambda_r$，但括号里的 $(y_i - 1) \le 0$ 是\textbf{非正数}！不等式两边同乘非正数要反向，所以 $\lambda_i (y_i - 1) \le \lambda_r (y_i - 1)$！
+  \item 对后一半（$r+1 \le i \le n$）：有 $\lambda_i \le \lambda_r$，而 $y_i \ge 0$ 是\textbf{非负数}，同乘非负数方向不变，所以 $\lambda_i y_i \le \lambda_r y_i$！
+\end{itemize}
+两半合在一起，公因子 $\lambda_r$ 直接提出来，奇迹发生：
+\[
+  \sum_{i=1}^{n} \lambda_i y_i - \sum_{k=1}^{r} \lambda_k
+  \le \lambda_r \left(\sum_{i=1}^{r} (y_i - 1) + \sum_{i=r+1}^{n} y_i\right)
+  = \lambda_r \left(\sum_{i=1}^{n} y_i - r\right)
+  = \lambda_r (r - r) = 0!
+\]
+由此严格证明：对任意可行矩阵 $X$，恒有 $\tr(AX) \le \sum_{k=1}^r \lambda_k = f(A)$，从而 SDP 最优值 $p\opt \le f(A)$。
+
+\medskip
+\noindent\textbf{(b) 构造可达最优解 $X\opt$ 并一行推出 $f(A)$ 的凸性：}
+
+\textbf{第一步：构造最优解 $X\opt$。}
+在 $Y$ 空间中把前 $r$ 个对角元取 $1$、后 $n-r$ 个取 $0$，即取对角阵
+\[
+  Y\opt = \diag(\underbrace{1, \dots, 1}_{r\text{ 个}},\, \underbrace{0, \dots, 0}_{n-r\text{ 个}}),
+\]
+再转回原变量空间：
+\[
+  X\opt = V Y\opt V\T = \sum_{k=1}^{r} v_k v_k\T.
+\]
+逐条检验可行性与目标值：
+\begin{itemize}
+  \item $X\opt \in \Sn$，其特征值为 $r$ 个 $1$ 和 $n-r$ 个 $0$，故满足 $0 \preceq X\opt \preceq I$；
+  \item $\tr(X\opt) = \sum_{k=1}^r \tr(v_k v_k\T) = \sum_{k=1}^r v_k\T v_k = \sum_{k=1}^r 1 = r$（可行！）；
+  \item 目标函数值为 $\tr(A X\opt) = \sum_{k=1}^r \tr(A v_k v_k\T) = \sum_{k=1}^r v_k\T A v_k = \sum_{k=1}^r \lambda_k = f(A)$。
+\end{itemize}
+结合 (a) 问的上界 $\tr(AX) \le f(A)$，这既补完了 $p\opt = f(A)$ 的证明，又说明 $X\opt = \sum_{k=1}^r v_k v_k\T$ 正是一个最优解！
+
+\textbf{第二步：为什么一行就能推出 $f(A)$ 是凸函数？}
+把 (a) 问的结论写成上确界形式：
+\[
+  f(A) = \sup \set{\tr(AX) \given X \in \Sn,\; \tr(X) = r,\; 0 \preceq X \preceq I}.
+\]
+对每一个固定的可行矩阵 $X$，函数 $A \mapsto \tr(AX)$ 是关于 $A \in \Sn$ 的\textbf{线性（从而凸）函数}。由第 4 章的保凸法则——“一族凸函数的逐点上确界仍是凸函数”——立即得出 $f(A) = \sum_{k=1}^r \lambda_k(A)$ 是 $\Sn$ 上的凸函数！
+\end{exambox}
+
+\begin{summarybox}[本章一分钟速览清单]
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{凸优化俄罗斯套娃链}：$\text{LP} \subset \text{QP} \subset \text{QCQP} \subset \text{SOCP} \subset \text{SDP} \subset \text{一般凸优化}$。
+  \item \textbf{LP 必备绝活}：
+  \begin{itemize}
+    \item 化不等式型：用特解 + 零空间基 $x = Fz + x_0$ 消掉等式；
+    \item 化标准型：加松弛变量 $s \succeq 0$ 消不等式，拆 $x = x^+ - x^-$ 消自由变量；
+    \item 经典变形：Chebyshev 最大内切球 $a_i\T x_c + r\norm{a_i}_2 \le b_i$、分段线性上境图、LFP 的 Charnes--Cooper 变换（$y = x/(e\T x+f),\; z = 1/(e\T x+f)$，切记 $z \ge 0$ 与原问题可行前提）。
+  \end{itemize}
+  \item \textbf{QP / QCQP / SOCP 转化}：半正定矩阵开根号 $P = P^{1/2}P^{1/2}$ + 平方差恒等式把 QCQP 装进 SOCP；稳健 LP 变成带安全裕度的 SOCP：$\norm{P_i\T x}_2 \le b_i - \bar{a}_i\T x$。
+  \item \textbf{GP（了解思想即可）}：对数换元 $y_i = \log x_i$ 并两边取 $\log$，把正项式/单项式化为 log-sum-exp 光滑凸优化。
+  \item \textbf{SDP 与 Schur 补}：牢记口诀“右下 $-$ 左下 $\times$ 左上逆 $\times$ 右上 $\succeq 0$”，一步将 SOCP 和矩阵谱范数 $\norm{A(x)}_2 \le t$ 变成单个 LMI；多条 LMI 用 $\diag(\cdot)$ 合并。
+  \item \textbf{向量优化与标量化}：$\lambda \succ_{K^*} 0$ 解标量化必得 Pareto 最优（不需凸）；凸问题中任意 Pareto 点对应某个非零 $\lambda \succeq_{K^*} 0$，但边界权重解须二次检验；岭回归 $x(\mu)=(A\T A+\mu I)^{-1}A\T b$ 扫出双准则权衡曲线。
+\end{enumerate}
+\end{summarybox}

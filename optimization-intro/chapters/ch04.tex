@@ -1,0 +1,1426 @@
+% !TEX root = ../main.tex
+% =====================================================================
+% 第 4 章：凸函数（上）（零基础通俗精讲版）
+% =====================================================================
+
+\chapterbanner{凸函数（上）：像“碗”一样的函数与保凸积木}{Convex Functions (I): Basic Properties and Operations}{把凸函数想象成一口“开口朝上的碗”：弦永远在碗上方、切线永远垫在碗底、碗里装满果冻就是上境图，再用七大保凸积木一秒判凸！}{26秋 HW1 P4、HW2 P1、HW2 P2、HW2 P3（共 4 题！）}{超高频核心章（\fstar\fstar\fstar：条件判定+保凸运算，四年考题最多！）}
+\label{ch:04}
+
+在第~\ref{ch:03}~章里，咱们搞定了优化问题的“活动场地”（凸集）。可光有场地还不够，做优化还得有“打分标准”——也就是目标函数 $f(x)$。如果说凸集是“不撞墙的房间”，那么本章的主角\term{凸函数}{convex function}就是\textbf{“一口开口朝上的大碗”}！
+
+为什么这章是整个期末闭卷考试\textbf{出题最多、分值最重}的章之一？因为拿到一道实际优化问题，第一步永远是判定目标和约束“凸不凸”。本章前半段给你三把检验凸性的尺子（零阶、一阶、二阶条件）加上下水平集、上境图和琴生不等式；后半段送你一套\textbf{七大保凸积木}，学会之后，面对再吓人的复杂公式都能像拼乐高一样 5 秒看出它是不是凸函数！
+
+% =====================================================================
+\section{凸函数的基本概念：从“一口碗”讲起}
+% =====================================================================
+
+\subsection{碗、圆底尖碗、山丘和平板}
+
+\begin{analogybox}[大白话理解：一口开口朝上的碗]
+想象厨房里的一口汤碗（比如抛物线 $f(x) = x^2$）：
+\begin{itemize}
+  \item \textbf{凸函数 = 开口朝上的碗}：在碗边上随便找两个点 $(x, f(x))$ 和 $(y, f(y))$，拉紧一根直绳子（弦）。无论怎么选点，这根直绳子\textbf{永远悬浮在碗的上方}（或者顶多贴着平底碗的碗底），绝不会穿到碗的下面去！
+  \item \textbf{严格凸函数 = 圆底碗（不能带平底！）}：只要选的两个点不重合，拉紧的绳子中间部分\textbf{严格悬空}在碗的上方，绝不和碗壁重合！
+  \item \textbf{凹函数 = 倒扣过来的碗 / 小山丘}：把碗反过来扣在桌上（比如 $-x^2$ 或 $\log x$），任意两点连绳子都在山丘内部下方。其实只需记住一句话：\textbf{$f$ 是凹函数 $\iff -f$ 是凸函数}！
+  \item \textbf{仿射函数 $f(x) = a\T x + b$ = 平直木板}：在平板上拉绳子，绳子和木板完全重合——所以仿射函数\textbf{既是凸函数，又是凹函数}！
+\end{itemize}
+拿个一维数字试试水：对 $f(x) = x^2$，取 $x = -1$（$f(-1) = 1$）、$y = 3$（$f(3) = 9$），取中点 $\theta = 0.5$：
+\begin{itemize}
+  \item 碗上中点的高度：$f(0.5(-1) + 0.5(3)) = f(1) = 1^2 = 1$；
+  \item 绳子中点的高度：$0.5 f(-1) + 0.5 f(3) = 0.5 \times 1 + 0.5 \times 9 = 5$。
+\end{itemize}
+显然 $1 < 5$，绳子稳稳悬在碗的上方！
+\end{analogybox}
+
+\begin{lawbox}[核心概念：凸函数、严格凸函数与凹函数]
+设函数 $f: \Rn \to \R$ 的定义域为 $\dom f \subseteq \Rn$：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{凸函数}：必须先满足 \textbf{$\dom f$ 是凸集}，且对任意 $x, y \in \dom f$ 及 $\theta \in [0, 1]$，都有
+  \[
+    f\bigl(\theta x + (1 - \theta) y\bigr) \le \theta f(x) + (1 - \theta) f(y).
+  \]
+  \item \textbf{严格凸函数}：$\dom f$ 是凸集，且对任意 $x, y \in \dom f$（$x \ne y$）及 $\theta \in (0, 1)$，有严格不等式
+  \[
+    f\bigl(\theta x + (1 - \theta) y\bigr) < \theta f(x) + (1 - \theta) f(y).
+  \]
+  \item \textbf{凹函数 / 严格凹函数}：$-f$ 为凸函数 / 严格凸函数。
+\end{enumerate}
+\textbf{符号全解读}：不等式左边是“先混合输入再算函数值”（碗面高度）；右边是“先算函数值再混合”（绳子高度）。\\
+\textbf{闭卷必防细节}：判定凸函数时，\textbf{永远先看一眼 $\dom f$ 是不是凸集}！忘了写定义域是凸集，证明题直接扣分！
+\end{lawbox}
+
+\subsection{扩展值延拓 $\tilde{f}$ 与示性函数 $\tilde{I}_C$：在边界外竖起“无穷高悬崖墙”}
+
+平时做函数加法 $f_1 + f_2$ 或者写带约束问题 $\min_{x \in C} f(x)$ 时，老要操心定义域交集 $\dom f_1 \cap \dom f_2$ 实在太麻烦了。数学家发明了一个超级省心的偷懒妙招——\term{扩展值延拓}{extended-value extension}！
+
+\begin{analogybox}[大白话理解：出了合法围栏，直接竖起一道 $+\infty$ 高的悬崖绝壁！]
+想象一个寻宝游戏（求最小值），合法活动场地是 $\dom f$。咱们干脆把函数定义扩充到整个空间 $\Rn$：在合法场地里面照常按 $f(x)$ 算分；一旦你一脚踩出合法场地（$x \notin \dom f$），直接判你得分 $+\infty$（竖起一堵无穷高的悬崖墙，求最小值的人打死也不会往墙上撞）！
+
+同理，对任何一个凸集 $C$，如果规定在 $C$ 里面费用是 $0$、一脚迈出 $C$ 费用就变成 $+\infty$，这就叫做 $C$ 的\term{示性函数}{indicator function} $\tilde{I}_C(x)$。有了它，任何带约束问题 $\min_{x \in C} f(x)$ 瞬间就变成了无约束问题 $\min_{x \in \Rn} (f(x) + \tilde{I}_C(x))$！
+\end{analogybox}
+
+\begin{lawbox}[核心概念：扩展值延拓与示性函数]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{凸函数的扩展值延拓} $\tilde{f}: \Rn \to \R \cup \{+\infty\}$ 定义为
+  \[
+    \tilde{f}(x) =
+    \begin{cases}
+      f(x), & x \in \dom f, \\
+      +\infty, & x \notin \dom f.
+    \end{cases}
+  \]
+  （若是凹函数，则在定义域外延拓为 $-\infty$。）约定 $a + (+\infty) = +\infty$、$0 \cdot (+\infty) = 0$，则 $f$ 凸 $\iff$ $\tilde{f}(\theta x + (1-\theta)y) \le \theta \tilde{f}(x) + (1-\theta)\tilde{f}(y)$ 对\textbf{全空间}所有 $x, y \in \Rn$ 成立！且求和后的定义域 $\dom f_1 \cap \dom f_2$ 自动编码在 $\tilde{f}_1 + \tilde{f}_2$ 里。
+  \item \textbf{集合的示性函数}：
+  \[
+    \tilde{I}_C(x) =
+    \begin{cases}
+      0, & x \in C, \\
+      +\infty, & x \notin C.
+    \end{cases}
+  \]
+  当且仅当 $C$ 是凸集时，$\tilde{I}_C$ 是扩展值凸函数。
+\end{enumerate}
+\end{lawbox}
+
+% =====================================================================
+\section{检验凸函数的“三把尺子”：零阶、一阶与二阶条件}
+% =====================================================================
+
+直接拿定义验证凸函数有时挺费劲，所以咱们准备了三把越来越顺手的检验尺子：函数不需要可微时用\textbf{零阶尺子}；一阶可微时用\textbf{一阶尺子}；二阶可微时用\textbf{二阶尺子}！
+
+\subsection{第一把尺子：零阶条件（拿菜刀切一刀看截面）}
+
+\begin{analogybox}[大白话理解：怎么检查一口 $n$ 维大碗是不是凸的？——随便切一刀看剖面！]
+三维甚至 100 维空间里的一口大碗，人眼根本看不过来。怎么办？拿把直菜刀，随便找个点 $x$ 和随便挑个方向 $v$，沿着直线 $x + t v$ 笔直切一刀！切出来的剖面轮廓线就是一个普通的一元函数 $g(t) = f(x + t v)$。
+
+只要\textbf{无论怎么下刀，切出来的每一条一维剖面线都是开口朝上的碗}，整口 $n$ 维大碗就一定是凸的！
+\end{analogybox}
+
+\begin{lawbox}[核心定理：零阶充要条件（降维神技！）]
+函数 $f: \Rn \to \R$ 是凸函数 $\iff$ 对任意 $x \in \dom f$ 和任意方向 $v \in \Rn$，一元函数
+\[
+  g(t) = f(x + t v), \qquad \dom g = \set{t \in \R \given x + t v \in \dom f}
+\]
+关于标量 $t$ 是凸函数。\\
+\textbf{什么时候用 / 怎么考}：遇到\textbf{矩阵变量函数}（比如 $\log \det X$，根本不想写四维张量 Hessian！）或者要把一维定理推广到 $n$ 维时，立刻掏出零阶条件一刀切回一维！
+\end{lawbox}
+
+\subsection{第二把尺子：一阶条件（切线永远垫在碗底下面！）}
+
+\begin{analogybox}[大白话理解：拿一块平直木板贴在碗的任意一点上，整口碗永远稳稳坐在木板上面！]
+对光滑的凸碗 $f$，你在碗面任意一点 $(x, f(x))$ 处做一条切线（高维叫切超平面），它的方程就是高数里的一阶泰勒展开：
+\[
+  \text{切超平面高度} = f(x) + \nabla f(x)\T (y - x).
+\]
+如果 $f$ 是一口凸碗，那么这块切平板\textbf{永远垫在整个碗的下方}（图~\ref{fig:ch04-def-first-order}(b)）！也就是说，对碗上任何其他点 $y$，真实高度 $f(y)$ 永远不低于平板高度 $f(x) + \nabla f(x)\T(y - x)$！
+
+\textbf{这就引出了凸优化最神奇的“超能力”}：假设你在某点 $x$ 发现切平板是完全水平的（梯度 $\nabla f(x) = 0$），代入不等式立刻得到
+\[
+  f(y) \ge f(x) + 0\T (y - x) = f(x), \qquad \forall y \in \dom f!
+\]
+这说明：\textbf{对凸函数来说，只要局部脚下是平的（驻点 $\nabla f(x) = 0$），脚下就一定是全世界最低的点（全局最小值）！}再也不用担心掉进局部极小坑里出不来！
+\end{analogybox}
+
+\begin{bridgebox}[随用随查小补丁：多元复合函数的链式法则]
+马上要用零阶降维法证明 $n$ 维一阶条件，提前把这条高数公式摆在手边：如果 $g(t) = f(x + t d)$，其中 $x, d \in \Rn$ 固定、$t \in \R$ 是标量，那么对 $t$ 求导就是梯度和方向向量作内积：
+\[
+  g'(t) = \nabla f(x + t d)\T d.
+\]
+\end{bridgebox}
+
+\begin{lawbox}[核心定理：一阶充要条件（First-order Condition）]
+设 $f: \Rn \to \R$ 可微（即 $\dom f$ 是开集，梯度 $\nabla f(x)$ 在 $\dom f$ 上处处存在）。则：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item $f$ 是\textbf{凸函数} $\iff$ $\dom f$ 是凸集，且对任意 $x, y \in \dom f$ 都有
+  \begin{equation}
+    f(y) \ge f(x) + \nabla f(x)\T (y - x).
+    \label{eq:first-order-cond}
+  \end{equation}
+  \item $f$ 是\textbf{严格凸函数} $\iff$ $\dom f$ 是凸集，且对任意 $x, y \in \dom f$（$x \ne y$）都有严格不等式 $f(y) > f(x) + \nabla f(x)\T (y - x)$。
+\end{enumerate}
+\textbf{几何意义}：一阶泰勒近似不仅是局部逼近，还是凸函数的\textbf{全局下估计}。
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导：一阶充要条件的保姆级完整证明（绝不跳步）]
+咱们分两步走：先搞定最简单的一维（$n = 1$），再用零阶条件轻松升级到 $n$ 维！
+
+\textbf{第一步：一维情形（$f: \R \to \R$）}
+\begin{itemize}
+  \item \textbf{（必要性：$f$ 凸 $\implies$ 一阶条件）}设 $f$ 凸，任取 $x, y \in \dom f$（若 $x = y$ 显然成立，故设 $x \ne y$）。对任意 $t \in (0, 1]$，因 $\dom f$ 凸，点 $(1-t)x + ty = x + t(y-x) \in \dom f$。按凸函数定义：
+  \[
+    f\bigl(x + t(y - x)\bigr) \le (1 - t) f(x) + t f(y) = f(x) + t\bigl(f(y) - f(x)\bigr).
+  \]
+  把 $f(x)$ 移到左边，再两边除以正数 $t > 0$，整理得：
+  \[
+    f(y) - f(x) \ge \frac{f\bigl(x + t(y - x)\bigr) - f(x)}{t}
+    \implies f(y) \ge f(x) + \frac{f\bigl(x + t(y - x)\bigr) - f(x)}{t}.
+  \]
+  现在令 $t \to 0^+$！右边分数分子分母同时除以 $(y - x)$ 再乘回 $(y - x)$，按导数定义，极限正好是 $f'(x)(y - x)$！于是得到 $f(y) \ge f(x) + f'(x)(y - x)$。
+  \item \textbf{（充分性：一阶条件 $\implies$ $f$ 凸）}设 $\dom f$ 凸且一阶条件成立。任取 $x, y \in \dom f$ 及 $\theta \in [0, 1]$，记中间点 $z = \theta x + (1 - \theta) y \in \dom f$。\\
+  \textit{妙招}：在中间点 $z$ 处做切线，分别拿 $x$ 和 $y$ 去套一阶条件！注意 $x - z = (1-\theta)(x - y)$，$y - z = -\theta(x - y)$：
+  \[
+    \begin{cases}
+      f(x) \ge f(z) + f'(z)(x - z) = f(z) + (1 - \theta) f'(z)(x - y), \\
+      f(y) \ge f(z) + f'(z)(y - z) = f(z) - \theta f'(z)(x - y).
+    \end{cases}
+  \]
+  把第一条不等式乘以 $\theta \ge 0$，第二条乘以 $(1 - \theta) \ge 0$，然后两式相加——你瞧！右边的导数项 $\theta(1-\theta) f'(z)(x-y)$ 和 $-(1-\theta)\theta f'(z)(x-y)$ 刚好\textbf{完美抵消归零}！剩下：
+  \[
+    \theta f(x) + (1 - \theta) f(y) \ge \bigl(\theta + (1 - \theta)\bigr) f(z) = f(z) = f\bigl(\theta x + (1 - \theta) y\bigr),
+  \]
+  这正是凸函数的定义！
+\end{itemize}
+
+\textbf{第二步：升级到 $n$ 维（$f: \Rn \to \R$）} \\
+任取 $x, y \in \dom f$，沿着连线切一刀，定义一元函数 $g(t) = f(x + t(y - x))$。由链式法则，$g'(t) = \nabla f(x + t(y - x))\T (y - x)$。
+\begin{itemize}
+  \item \textbf{（必要性）}若 $f$ 凸，由零阶条件知 $g$ 凸；对 $g$ 在 $t = 0$ 处向 $t = 1$ 套用一维一阶条件得 $g(1) \ge g(0) + g'(0)(1 - 0)$，展开就是 $f(y) \ge f(x) + \nabla f(x)\T(y - x)$！
+  \item \textbf{（充分性）}若 $f$ 满足一阶条件~\eqref{eq:first-order-cond}，对任意 $t, \tilde{t} \in \dom g$，记 $u = x + t(y-x)$、$\tilde{u} = x + \tilde{t}(y-x)$，注意 $u - \tilde{u} = (t - \tilde{t})(y - x)$，代入得
+  \[
+    g(t) = f(u) \ge f(\tilde{u}) + \nabla f(\tilde{u})\T(u - \tilde{u})
+    = g(\tilde{t}) + g'(\tilde{t})(t - \tilde{t}).
+  \]
+  由第一步充分性知 $g(t)$ 凸；因 $x, y$ 任意，再由零阶条件知 $f$ 凸！
+\end{itemize}
+\end{stepbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % ---- Panel (a): Definition (Chord above graph) ----
+  \begin{axis}[
+    width=6.6cm, height=5.0cm,
+    at={(0, 0)},
+    axis lines=middle,
+    xmin=-2.0, xmax=2.2,
+    ymin=-0.1, ymax=2.4,
+    xtick=\empty, ytick=\empty,
+    xlabel={$x$}, ylabel={$f(x)$},
+    xlabel style={at={(ticklabel* cs:1.0)}, anchor=west, font=\footnotesize},
+    ylabel style={at={(ticklabel* cs:1.0)}, anchor=south, font=\footnotesize},
+    clip=false
+  ]
+    \addplot[curve primary, domain=-1.85:1.95, samples=80] {0.45*x^2 + 0.30};
+    \coordinate (Px) at (axis cs:-1.2, 0.948);
+    \coordinate (Py) at (axis cs:1.6, 1.452);
+    \coordinate (PzC) at (axis cs:0.48, 1.2504);
+    \coordinate (PzF) at (axis cs:0.48, 0.40368);
+
+    \draw[Crimson, very thick] (Px) -- (Py);
+    \draw[Teal, thick, dashed] (axis cs:0.48, 0) -- (PzC);
+    \draw[Slate, dotted] (axis cs:-1.2, 0) -- (Px);
+    \draw[Slate, dotted] (axis cs:1.6, 0) -- (Py);
+
+    \fill[Navy] (Px) circle (2.2pt) node[above left, font=\scriptsize] {$(x, f(x))$};
+    \fill[Navy] (Py) circle (2.2pt) node[above right, font=\scriptsize] {$(y, f(y))$};
+    \fill[Crimson] (PzC) circle (2.0pt);
+    \fill[Teal] (PzF) circle (2.0pt);
+
+    \node[below, font=\scriptsize] at (axis cs:-1.2, 0) {$x$};
+    \node[below, font=\scriptsize] at (axis cs:1.6, 0) {$y$};
+    \node[below, font=\scriptsize, color=Teal] at (axis cs:0.48, 0) {$\theta x+(1-\theta)y$};
+    \node[above left, font=\scriptsize, color=Crimson] at (axis cs:0.35, 1.32) {弦在图像上方};
+    \node[font=\small\bfseries, color=Navy] at (axis cs:0.1, -0.58) {(a) 凸函数定义（弦在图像上方）};
+  \end{axis}
+
+  % ---- Panel (b): First-order condition (Tangent underestimator) ----
+  \begin{axis}[
+    width=6.6cm, height=5.0cm,
+    at={(7.6cm, 0)},
+    axis lines=middle,
+    xmin=-2.0, xmax=2.2,
+    ymin=-0.6, ymax=2.4,
+    xtick=\empty, ytick=\empty,
+    xlabel={$y$}, ylabel={},
+    xlabel style={at={(ticklabel* cs:1.0)}, anchor=west, font=\footnotesize},
+    clip=false
+  ]
+    \addplot[curve primary, domain=-1.85:1.95, samples=80] {0.45*x^2 + 0.30};
+    \addplot[curve accent, domain=-0.85:2.05, samples=40] {0.72*x + 0.012};
+
+    \coordinate (P0) at (axis cs:0.8, 0.588);
+    \coordinate (PyF) at (axis cs:1.7, 1.6005);
+    \coordinate (PyT) at (axis cs:1.7, 1.236);
+    \draw[Teal, thick, <->] (PyT) -- (PyF);
+    \fill[Navy] (P0) circle (2.2pt) node[below right, font=\scriptsize] {$(x, f(x))$};
+    \node[above left, font=\scriptsize, color=Navy] at (axis cs:-1.1, 1.55) {$f(y)$};
+    \node[below right, font=\scriptsize, color=Crimson, align=left] at (axis cs:0.35, -0.05) {$f(x) + \nabla f(x)\T(y-x)$\\（一阶泰勒下界）};
+    \node[font=\small\bfseries, color=Navy] at (axis cs:0.1, -1.20) {(b) 一阶条件（切线为全局下估计）};
+  \end{axis}
+\end{tikzpicture}
+\caption{凸函数的几何刻画：(a) 任意两点连线（弦）位于函数图像上方；(b) 任意点处的切超平面位于函数图像下方。}
+\label{fig:ch04-def-first-order}
+\end{figure}
+
+\subsection{第三把尺子：二阶条件（弯曲度 $\nabla^2 f(x) \succeq 0$）}
+
+大一高数里咱们就背过：一元函数二阶可微时，“开口朝上（凸）”等价于二阶导数 $f''(x) \ge 0$。搬到 $n$ 维空间，二阶导数升级成了对称的 \textbf{Hessian 矩阵} $\nabla^2 f(x)$（第 $(i,j)$ 个元素是 $\frac{\partial^2 f}{\partial x_i \partial x_j}$），而“$\ge 0$”就升级成了\textbf{半正定} $\nabla^2 f(x) \succeq 0$！
+
+\begin{lawbox}[核心定理：二阶充要条件（Second-order Condition）]
+设 $f: \Rn \to \R$ 二阶可微（即 $\dom f$ 是开集，Hessian 矩阵 $\nabla^2 f(x)$ 在 $\dom f$ 上处处存在）。则：
+\begin{itemize}
+  \item $f$ 是\textbf{凸函数} $\iff$ $\dom f$ 是凸集，且对一切 $x \in \dom f$ 均有 $\nabla^2 f(x) \succeq 0$（即对任意方向 $v \in \Rn$，二次型 $v\T \nabla^2 f(x) v \ge 0$）。
+  \item $f$ 是\textbf{凹函数} $\iff$ $\dom f$ 是凸集，且对一切 $x \in \dom f$ 均有 $\nabla^2 f(x) \preceq 0$。
+\end{itemize}
+\end{lawbox}
+
+\begin{pitfallbox}[闭卷判断题高频三连坑：用二阶条件千万别踩雷！]
+\begin{enumerate}[label=\textbf{坑\arabic*：}]
+  \item \textbf{“$f$ 严格凸 $\iff \nabla^2 f(x) \succ 0$” —— 错！只有单向箭头！}\\
+  如果 $\dom f$ 凸且 $\nabla^2 f(x) \succ 0$，确实能推出 $f$ 严格凸；但\textbf{反之不成立}！\\
+  \textbf{一秒反例}：$f(x) = x^4$（$\dom f = \R$）是货真价实的严格凸函数，但在原点 $x = 0$ 处 $f''(0) = 12 \times 0^2 = 0$，并不是严格大于 $0$！
+  \item \textbf{“只要处处 $f''(x) \ge 0$，函数就是凸函数” —— 错！忘了查定义域凸不凸！}\\
+  \textbf{一秒反例}：$f(x) = 1/x^2$，自然定义域 $\dom f = \R \setminus \{0\}$。虽然在定义域上处处 $f''(x) = 6/x^4 > 0$，但定义域在 $0$ 处断成了两截，根本不是凸集！所以 $f$ 在 $\R \setminus \{0\}$ 上\textbf{不是}凸函数（但在 $(0, +\infty)$ 或 $(-\infty, 0)$ 各自上是严格凸的）。
+  \item \textbf{二阶导不存在时不能硬套 Hessian}：比如后面的 Huber 损失函数在衔接点 $\pm \delta$ 处一阶连续可微但二阶导跳跃，此时要退回\textbf{一阶条件}或\textbf{导数单调非减}！
+\end{enumerate}
+\end{pitfallbox}
+
+% =====================================================================
+\section{经典凸/凹函数“原子库”}
+% =====================================================================
+
+下面这些常见函数是后面“保凸积木”的基础砖块，咱们按一维、高维、矩阵三个抽屉把它们整齐收好！
+
+\subsection{一元原子库（一秒速查表）}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{函数表达式} & \textbf{定义域} & \textbf{凹凸性} & \textbf{二阶导数速验} \\
+\midrule
+指数函数 $e^{ax}$ ($a \in \R$) & $\R$ & \textbf{凸}（$a \ne 0$ 严格凸） & $f''(x) = a^2 e^{ax} \ge 0$ \\
+幂函数 $x^a$ ($a \ge 1$ 或 $a \le 0$) & $\Rpp$ & \textbf{凸} & $f''(x) = a(a-1) x^{a-2} \ge 0$ \\
+幂函数 $x^a$ ($0 \le a \le 1$) & $\Rpp$ & \textbf{凹} & $f''(x) = a(a-1) x^{a-2} \le 0$ \\
+绝对值幂 $|x|^p$ ($p \ge 1$) & $\R$ & \textbf{凸} & 复合或分段验导数单调 \\
+对数函数 $\log x$ & $\Rpp$ & \textbf{严格凹} & $f''(x) = -1/x^2 < 0$ \\
+负熵函数 $x \log x$（约定 $0\log 0 = 0$） & $\Rpp$（或 $\Rp$） & \textbf{严格凸} & $f''(x) = 1/x > 0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{多元原子库与矩阵原子库}
+
+在计算多元函数 Hessian 的半正定性时，有一件武器出现频率高达 $90\%$——那就是大一就学过的 Cauchy--Schwarz 不等式！咱们先把它的求和形式贴在手边：
+
+\begin{bridgebox}[随用随查小补丁：Cauchy--Schwarz 不等式（Hessian 判凸头号神器！）]
+对任意两组实数 $a_1, \dots, a_n$ 和 $b_1, \dots, b_n$，恒有：
+\[
+  \left(\sum_{i=1}^n a_i b_i\right)^2 \le \left(\sum_{i=1}^n a_i^2\right)\left(\sum_{i=1}^n b_i^2\right).
+\]
+在证明 $v\T \nabla^2 f(x) v \ge 0$（或 $\le 0$）时，只要看到“$(\text{一个和})^2$ 和 $(\text{两个和的乘积})$ 相减”，八成就是要拆项配对用它！
+\end{bridgebox}
+
+\begin{examplebox}[课堂例题手把手讲：$\Rn$ 上的五大王牌凸/凹函数]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{任意范数 $f(x) = \norm{x}$（凸）}：直接套三角不等式与正齐次性，一行搞定：
+  \[
+    \norm{\theta x + (1-\theta)y} \le \norm{\theta x} + \norm{(1-\theta)y} = \theta \norm{x} + (1-\theta)\norm{y}.
+  \]
+  \item \textbf{最大值函数 $f(x) = \max\{x_1, \dots, x_n\}$（凸）}：
+  \[
+    \max_i\{\theta x_i + (1-\theta)y_i\} \le \theta \max_i x_i + (1-\theta)\max_i y_i.
+  \]
+  \item \textbf{二次-线性分式函数 $f(x, y) = \dfrac{x^2}{y}$（在 $\R \times \Rpp$ 上联合凸）}：求二阶偏导得
+  \[
+    \nabla^2 f(x, y)
+    = \begin{bmatrix} 2/y & -2x/y^2 \\ -2x/y^2 & 2x^2/y^3 \end{bmatrix}
+    = \frac{2}{y^3} \begin{bmatrix} y^2 & -xy \\ -xy & x^2 \end{bmatrix}
+    = \frac{2}{y^3} \begin{bmatrix} y \\ -x \end{bmatrix}\begin{bmatrix} y \\ -x \end{bmatrix}\T \succeq 0!
+  \]
+  （因为任何形如 $u u\T$ 的秩 $1$ 矩阵满足 $v\T (u u\T) v = (u\T v)^2 \ge 0$，天生半正定！）
+  \item \textbf{对数-和-指数函数（log-sum-exp）$f(x) = \log(e^{x_1} + \cdots + e^{x_n})$（$\Rn$ 上凸）}：\\
+  它是最大值函数的“光滑圆角版”，满足漂亮的全局夹逼界：
+  \[
+    \max\{x_1, \dots, x_n\} \le \log\Bigl(\sum_{i=1}^n e^{x_i}\Bigr) \le \max\{x_1, \dots, x_n\} + \log n.
+  \]
+  \textit{不跳步证凸}：记 $z_i = e^{x_i} > 0$，$z = (z_1, \dots, z_n)\T$，分母记为 $\bm{1}\T z = \sum_i z_i$。求导得 $\frac{\partial f}{\partial x_i} = \frac{z_i}{\bm{1}\T z}$，再求二阶偏导得
+  \[
+    \nabla^2 f(x) = \frac{1}{(\bm{1}\T z)^2}\bigl((\bm{1}\T z)\diag(z) - z z\T\bigr).
+  \]
+  乘上任意向量 $v \in \Rn$：
+  \[
+    v\T \nabla^2 f(x) v
+    = \frac{1}{(\bm{1}\T z)^2}\left[\left(\sum_{i=1}^n z_i\right)\left(\sum_{i=1}^n v_i^2 z_i\right) - \left(\sum_{i=1}^n v_i z_i\right)^2\right] \ge 0,
+  \]
+  其中 $\ge 0$ 正是对 $a_i = v_i \sqrt{z_i}$ 和 $b_i = \sqrt{z_i}$ 用了一次 Cauchy--Schwarz！故 $\nabla^2 f(x) \succeq 0$，$f$ 凸！
+  \item \textbf{几何平均 $f(x) = \bigl(\prod_{i=1}^n x_i\bigr)^{1/n}$（在 $\Rpp^n$ 上凹）}：\\
+  记 $f = f(x) > 0$，利用 $\log f = \frac{1}{n}\sum_i \log x_i$ 两边求导得 $\frac{1}{f}\frac{\partial f}{\partial x_i} = \frac{1}{n x_i} \implies \frac{\partial f}{\partial x_i} = \frac{f}{n x_i}$。再求二阶偏导：
+  \[
+    \frac{\partial^2 f}{\partial x_i^2} = -\frac{(n-1)f}{n^2 x_i^2},
+    \qquad
+    \frac{\partial^2 f}{\partial x_i \partial x_j} = \frac{f}{n^2 x_i x_j} \quad (i \ne j).
+  \]
+  令 $w_i = v_i / x_i$，对任意 $v \in \Rn$：
+  \[
+    v\T \nabla^2 f(x) v
+    = \frac{f}{n^2}\left[\left(\sum_{i=1}^n w_i\right)^2 - n \sum_{i=1}^n w_i^2\right] \le 0,
+  \]
+  因为对 $a_i = w_i$、$b_i = 1$ 用 Cauchy--Schwarz 得 $\bigl(\sum w_i\bigr)^2 \le n \sum w_i^2$！故 $\nabla^2 f(x) \preceq 0$，$f$ 凹！
+\end{enumerate}
+\end{examplebox}
+
+再看一眼矩阵空间上的原子函数：矩阵仿射函数 $f(X) = \tr(A\T X) + b$ 既凸又凹；所有矩阵范数（谱范数 $\norm{X}_2 = \sigma_{\max}(X)$、Frobenius 范数 $\norm{X}_F$）都是凸函数；而下面这个\textbf{对数行列式函数 $\log \det X$} 是矩阵优化中最闪耀的明星凹函数，咱们用\textbf{零阶降维法}优雅秒杀它！
+
+\begin{examplebox}[课堂例题手把手讲：对数行列式 $f(X) = \log \det X$ 在 $\Snpp$ 上是凹函数]
+\textbf{思路}：变量 $X$ 是个 $n \times n$ 矩阵，千万别傻算矩阵 Hessian！掏出\textbf{零阶条件}，沿着 $\Snpp$ 里任意一条直线 $Z + t V$（其中 $Z \in \Snpp$，$V \in \Sn$）切一刀，把它变成一元函数 $g(t) = \log \det(Z + t V)$！
+
+\textbf{一步步不跳步推导}：
+\begin{enumerate}[label=\textbf{第\arabic*步：}]
+  \item 因为 $Z \succ 0$，它有对称正定平方根 $Z^{1/2}$ 及其逆 $Z^{-1/2}$。把 $Z^{1/2}$ 从左右两边硬提出来：
+  \[
+    Z + t V = Z^{1/2}\bigl(I + t Z^{-1/2} V Z^{-1/2}\bigr) Z^{1/2}.
+  \]
+  \item 利用行列式乘法公式 $\det(ABC) = \det(A)\det(B)\det(C)$ 和 $\det(Z^{1/2})\det(Z^{1/2}) = \det Z$，拆开对数：
+  \[
+    g(t) = \log \det Z + \log \det\!\bigl(I + t Z^{-1/2} V Z^{-1/2}\bigr).
+  \]
+  \item 注意矩阵 $M = Z^{-1/2} V Z^{-1/2}$ 是实对称矩阵！设它的 $n$ 个实特征值为 $\lambda_1, \dots, \lambda_n$，则 $I + t M$ 的特征值就是 $1 + t \lambda_1, \dots, 1 + t \lambda_n$（在 $g$ 的定义域内皆 $> 0$）。因为行列式等于特征值之积，所以：
+  \[
+    g(t) = \log \det Z + \sum_{i=1}^n \log(1 + t \lambda_i).
+  \]
+  \item 对一元函数 $g(t)$ 连求两次导（简直轻松愉快！）：
+  \[
+    g'(t) = \sum_{i=1}^n \frac{\lambda_i}{1 + t \lambda_i},
+    \qquad
+    g''(t) = -\sum_{i=1}^n \frac{\lambda_i^2}{(1 + t \lambda_i)^2} \le 0.
+  \]
+\end{enumerate}
+因为 $g''(t) \le 0$，一元函数 $g(t)$ 是凹函数；由零阶条件，原矩阵函数 $\log \det X$ 在 $\Snpp$ 上是凹函数！
+\end{examplebox}
+
+趁着手热，咱们把 2026 年秋季 HW2 的第 3 题（调和型凹函数的 Hessian 证明）当场拿下！你会发现套路和上面的几何平均如出一辙。
+
+\begin{hwbox}[2026 HW2 Problem 3 — 调和型凹函数的 Hessian 证明]
+\label{hw:hw2-p3}
+\textbf{题目}：设函数
+\[
+  f(x) = \left(\sum_{i=1}^n \frac{1}{x_i}\right)^{-1},
+  \qquad \dom f = \Rpp^n.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 计算梯度 $\nabla f(x)$ 与 Hessian 矩阵 $\nabla^2 f(x)$，并证明对任意 $v \in \Rn$ 有
+  \[
+    v\T \nabla^2 f(x) v
+    = 2 f(x)^3 \left(\sum_{i=1}^n \frac{v_i}{x_i^2}\right)^2
+    - 2 f(x)^2 \sum_{i=1}^n \frac{v_i^2}{x_i^3}.
+  \]
+  \item 利用 Cauchy--Schwarz 不等式与 (a) 的结论证明 $f$ 是凹函数。\\
+  \textit{（提示：将 $v_i / x_i^2$ 拆分为 $(v_i / x_i^{3/2})(1 / \sqrt{x_i})$。）}
+\end{enumerate}
+
+\cuehead
+遇到像 $\bigl(\sum 1/x_i\bigr)^{-1}$ 这种复合幂函数，第一步先给括号里的和起个简短外号 $S(x) = \sum_{k=1}^n x_k^{-1}$，于是 $f(x) = S(x)^{-1}$，求导时把 $S(x)^{-1}$ 顺手换回 $f(x)$，公式会清爽十倍！求二阶偏导时记得区分 $j \ne i$ 和 $j = i$（对角元要多用一次乘积求导法则）；最后看到 $(v_i/x_i^2)$ 的平方和，按提示拆成 $a_i b_i$ 套 Cauchy--Schwarz，刚好凑出 $\sum 1/x_i = 1/f(x)$！
+
+\solhead
+\begin{enumerate}[label=(\alph*)]
+  \item 记 $S(x) = \sum_{k=1}^n x_k^{-1} > 0$，则 $f(x) = S(x)^{-1} > 0$。
+  \textbf{算一阶偏导（梯度）}：对每个分量 $x_i$ 用链式法则：
+  \[
+    \frac{\partial f}{\partial x_i}(x)
+    = -S(x)^{-2} \cdot \frac{\partial S}{\partial x_i}(x)
+    = -S(x)^{-2} \cdot \left(-\frac{1}{x_i^2}\right)
+    = \frac{f(x)^2}{x_i^2}.
+  \]
+  记列向量 $u(x) = (x_1^{-2}, \dots, x_n^{-2})\T$，则梯度干净地写成 $\nabla f(x) = f(x)^2 u(x)$。
+
+  \textbf{算二阶偏导（Hessian）}：对 $\frac{\partial f}{\partial x_i} = f(x)^2 x_i^{-2}$ 再关于 $x_j$ 求偏导，分两种情况：
+  \begin{itemize}
+    \item 当 $j \ne i$ 时，$x_i^{-2}$ 当常数看，只对 $f(x)^2$ 求导：
+    \[
+      \frac{\partial^2 f}{\partial x_j \partial x_i}(x)
+      = 2 f(x) \frac{\partial f}{\partial x_j}(x) \cdot x_i^{-2}
+      = 2 f(x) \cdot \frac{f(x)^2}{x_j^2} \cdot \frac{1}{x_i^2}
+      = \frac{2 f(x)^3}{x_i^2 x_j^2}.
+    \]
+    \item 当 $j = i$ 时，$f(x)^2$ 和 $x_i^{-2}$ 都含 $x_i$，用乘积求导法则：
+    \[
+      \frac{\partial^2 f}{\partial x_i^2}(x)
+      = 2 f(x) \frac{\partial f}{\partial x_i}(x) \cdot x_i^{-2} + f(x)^2 \cdot (-2 x_i^{-3})
+      = \frac{2 f(x)^3}{x_i^4} - \frac{2 f(x)^2}{x_i^3}.
+    \]
+  \end{itemize}
+  把这两种情况合并写成矩阵！记对角阵 $D(x) = \diag(x_1^{-3}, \dots, x_n^{-3})$，则
+  \[
+    \nabla^2 f(x) = 2 f(x)^3 u(x) u(x)\T - 2 f(x)^2 D(x),
+  \]
+  第 $(i,j)$ 个元素为 $\frac{2 f(x)^3}{x_i^2 x_j^2} - \delta_{ij}\frac{2 f(x)^2}{x_i^3}$。因此对任意 $v \in \Rn$：
+  \begin{align*}
+    v\T \nabla^2 f(x) v
+    &= 2 f(x)^3 \bigl(u(x)\T v\bigr)^2 - 2 f(x)^2 v\T D(x) v \\
+    &= 2 f(x)^3 \left(\sum_{i=1}^n \frac{v_i}{x_i^2}\right)^2
+       - 2 f(x)^2 \sum_{i=1}^n \frac{v_i^2}{x_i^3}.
+  \end{align*}
+
+  \item 先检查前提：$\dom f = \Rpp^n$ 是开凸集，且 $f$ 在其上二阶可微。按二阶条件，只需证对一切 $x \in \Rpp^n$ 与 $v \in \Rn$ 都有 $v\T \nabla^2 f(x) v \le 0$。
+
+  按题目提示构造两个向量 $a, b \in \Rn$：
+  \[
+    a_i = \frac{v_i}{x_i^{3/2}}, \qquad b_i = \frac{1}{\sqrt{x_i}}, \qquad i = 1, \dots, n.
+  \]
+  检查乘积与平方：$a_i b_i = \frac{v_i}{x_i^2}$，$a_i^2 = \frac{v_i^2}{x_i^3}$，$b_i^2 = \frac{1}{x_i}$。套用 Cauchy--Schwarz 不等式：
+  \[
+    \left(\sum_{i=1}^n \frac{v_i}{x_i^2}\right)^2
+    = \left(\sum_{i=1}^n a_i b_i\right)^2
+    \le \left(\sum_{i=1}^n a_i^2\right)\left(\sum_{i=1}^n b_i^2\right)
+    = \left(\sum_{i=1}^n \frac{v_i^2}{x_i^3}\right) \left(\sum_{i=1}^n \frac{1}{x_i}\right).
+  \]
+  注意到第二个括号 $\sum_{i=1}^n \frac{1}{x_i}$ 恰好等于 $\frac{1}{f(x)}$！因为 $f(x) > 0$，不等式两边同乘以正数 $2 f(x)^3$，右侧约掉一个 $f(x)$：
+  \[
+    2 f(x)^3 \left(\sum_{i=1}^n \frac{v_i}{x_i^2}\right)^2
+    \le 2 f(x)^2 \sum_{i=1}^n \frac{v_i^2}{x_i^3}.
+  \]
+  移项即得 $v\T \nabla^2 f(x) v \le 0$，故 $\nabla^2 f(x) \preceq 0$，$f$ 是凹函数！（顺便一提：因为 $f(\alpha x) = \alpha f(x)$ 是一次正齐次函数，取 $v = x$ 时 $v\T \nabla^2 f(x) v = 0$，所以 $f$ 是凹函数但不是严格凹函数。）
+\end{enumerate}
+\end{hwbox}
+
+% =====================================================================
+\section{几何桥梁（下水平集与上境图）与琴生不等式}
+% =====================================================================
+
+第~\ref{ch:03}~章学的是“凸集”，第~\ref{ch:04}~章学的是“凸函数”，它俩之间其实架着两座超级好用的几何桥梁：\textbf{下水平集}和\textbf{上境图}！
+
+\subsection{下水平集（往碗里倒水）与上境图（往碗里倒满果冻）}
+
+\begin{analogybox}[大白话理解：倒水 vs 倒果冻——一秒看懂下水平集和上境图！]
+继续把凸函数 $f(x)$ 想象成一口放在桌上的大碗：
+\begin{itemize}
+  \item \textbf{$\alpha$-下水平集 $C_\alpha = \{x \in \dom f \mid f(x) \le \alpha\}$（往碗里倒水）}：往碗里倒水直到水面高度达到 $\alpha$，从正上方往下看，水面覆盖的平面投影区域就是 $C_\alpha$（图~\ref{fig:ch04-epi-sublevel}(b)）。因为碗是凸的，不管倒多高，水面的俯视投影\textbf{永远是一个凸集}！
+  \item \textbf{上境图 $\epi f = \{(x, t) \mid x \in \dom f,\; f(x) \le t\}$（往碗里装满果冻直到天际）}：把碗口以上的整个内部立体空间全部填满果冻，得到一个比原来高一维（$\R^{n+1}$ 中）的立体图形，这就是\term{上境图}{epigraph}（图~\ref{fig:ch04-epi-sublevel}(a)）。神奇的是：\textbf{函数 $f$ 是凸函数 $\iff$ 这整块立体果冻 $\epi f$ 是凸集}！这一招直接把所有凸函数的问题彻底翻译成了第~\ref{ch:03}~章的凸集问题！
+\end{itemize}
+\end{analogybox}
+
+\begin{lawbox}[核心概念与定理：下水平集、上境图等价刻画]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{下水平集与上水平集}：$C_\alpha = \{x \in \dom f \mid f(x) \le \alpha\}$，$\widetilde{C}_\alpha = \{x \in \dom f \mid f(x) \ge \alpha\}$。\\
+  \textbf{性质}：若 $f$ 凸，则对一切 $\alpha \in \R$，$C_\alpha$ 必为凸集；若 $f$ 凹，则对一切 $\alpha \in \R$，$\widetilde{C}_\alpha$ 必为凸集。
+  \item \textbf{图像、上境图与下境图}：
+  \[
+    \operatorname{graph} f = \{(x, f(x)) \mid x \in \dom f\}, \quad
+    \epi f = \{(x, t) \mid f(x) \le t\}, \quad
+    \operatorname{hypo} f = \{(x, t) \mid t \le f(x)\}.
+  \]
+  \textbf{充要等价定理}：\textbf{$f$ 是凸函数 $\iff \epi f$ 是 $\R^{n+1}$ 中的凸集}；\textbf{$f$ 是凹函数 $\iff \operatorname{hypo} f$ 是凸集}。
+\end{enumerate}
+\end{lawbox}
+
+\begin{pitfallbox}[闭卷判断题高频陷阱：所有下水平集都是凸集 $\not\Longrightarrow$ 函数是凸函数！]
+如果判断题说：“如果函数 $f$ 的所有 $\alpha$-下水平集都是凸集，那么 $f$ 一定是凸函数”——\textbf{错！}
+
+\textbf{一秒反例}：取 $f(x) = -e^x$（$\dom f = \R$）。显然 $f''(x) = -e^x < 0$，它是一个\textbf{严格凹函数}（倒扣滑梯），绝不是凸函数！可它的任意下水平集 $\{x \in \R \mid -e^x \le \alpha\}$ 要么是全实数轴 $\R$（当 $\alpha \ge 0$），要么是射线 $[\log(-\alpha), +\infty)$（当 $\alpha < 0$）——全都是凸集！\\
+（实际上，“所有下水平集都是凸集”正是第 5 章要学的\textbf{拟凸函数}的定义，比凸函数宽松得多！）
+\end{pitfallbox}
+
+\begin{stepbox}[一步步带你推导：上境图等价刻画双向证明]
+\begin{itemize}
+  \item \textbf{（$f$ 凸 $\implies \epi f$ 凸）}任取果冻里的两点 $(x_1, t_1), (x_2, t_2) \in \epi f$（意味着 $f(x_1) \le t_1,\; f(x_2) \le t_2$）及 $\theta \in [0, 1]$。因 $\dom f$ 凸，有 $\theta x_1 + (1-\theta)x_2 \in \dom f$，且
+  \[
+    f\bigl(\theta x_1 + (1-\theta)x_2\bigr)
+    \le \theta f(x_1) + (1-\theta) f(x_2)
+    \le \theta t_1 + (1-\theta) t_2,
+  \]
+  故 $\theta(x_1, t_1) + (1-\theta)(x_2, t_2) \in \epi f$。
+  \item \textbf{（$\epi f$ 凸 $\implies f$ 凸）}任取 $x_1, x_2 \in \dom f$ 及 $\theta \in [0, 1]$。碗面上的点 $(x_1, f(x_1))$ 和 $(x_2, f(x_2))$ 当然都在果冻 $\epi f$ 里！因为 $\epi f$ 凸，它们的凸组合 $\bigl(\theta x_1 + (1-\theta)x_2,\; \theta f(x_1) + (1-\theta) f(x_2)\bigr)$ 也必在 $\epi f$ 里——按 $\epi f$ 的定义，这正好就是 $\theta x_1 + (1-\theta)x_2 \in \dom f$ 且 $f(\theta x_1 + (1-\theta)x_2) \le \theta f(x_1) + (1-\theta)f(x_2)$！
+\end{itemize}
+\end{stepbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % ---- Panel (a): Epigraph + Supporting Hyperplane ----
+  \begin{axis}[
+    width=6.6cm, height=5.1cm,
+    at={(0, 0)},
+    axis lines=middle,
+    xmin=-2.0, xmax=2.2,
+    ymin=-0.3, ymax=2.5,
+    xtick=\empty, ytick=\empty,
+    xlabel={$x$}, ylabel={$t$},
+    xlabel style={at={(ticklabel* cs:1.0)}, anchor=west, font=\footnotesize},
+    ylabel style={at={(ticklabel* cs:1.0)}, anchor=south, font=\footnotesize},
+    clip=false
+  ]
+    \addplot[name path=epicurve, curve primary, domain=-1.9:1.9, samples=80] {0.4*x^2 + 0.4};
+    \path[name path=epitop] (axis cs:-1.9, 2.35) -- (axis cs:1.9, 2.35);
+    \addplot[TealLight] fill between[of=epicurve and epitop];
+    \addplot[curve primary, domain=-1.9:1.9, samples=80] {0.4*x^2 + 0.4};
+
+    \addplot[curve accent, domain=-0.6:2.1, samples=30] {0.64*x + 0.144};
+    \coordinate (P0) at (axis cs:0.8, 0.656);
+    \fill[Crimson] (P0) circle (2.2pt) node[above left, font=\scriptsize, color=Crimson] {$(x, f(x))$};
+    \draw[Crimson, thick, ->] (P0) -- (axis cs:1.30, -0.12) node[right, font=\scriptsize] {$(\nabla f(x), -1)$};
+
+    \node[font=\small\bfseries, color=Teal] at (axis cs:0.0, 1.75) {$\epi f$};
+    \node[font=\small\bfseries, color=Navy] at (axis cs:0.1, -0.78) {(a) 上境图 $\epi f$ 与支撑超平面};
+  \end{axis}
+
+  % ---- Panel (b): Sublevel set C_alpha ----
+  \begin{axis}[
+    width=6.6cm, height=5.1cm,
+    at={(7.6cm, 0)},
+    axis lines=middle,
+    xmin=-2.1, xmax=2.2,
+    ymin=-0.3, ymax=2.5,
+    xtick=\empty, ytick=\empty,
+    xlabel={$x$}, ylabel={$f(x)$},
+    xlabel style={at={(ticklabel* cs:1.0)}, anchor=west, font=\footnotesize},
+    ylabel style={at={(ticklabel* cs:1.0)}, anchor=south, font=\footnotesize},
+    clip=false
+  ]
+    \addplot[curve primary, domain=-1.9:1.9, samples=80] {0.4*x^2 + 0.4};
+    \draw[Amber, thick, dashed] (axis cs:-2.0, 1.4) -- (axis cs:2.0, 1.4) node[right, font=\scriptsize] {$t = \alpha$};
+    \draw[Teal, dashed] (axis cs:-1.581, 1.4) -- (axis cs:-1.581, 0);
+    \draw[Teal, dashed] (axis cs:1.581, 1.4) -- (axis cs:1.581, 0);
+    \draw[Teal, line width=2.8pt] (axis cs:-1.581, 0) -- (axis cs:1.581, 0);
+    \fill[Teal] (axis cs:-1.581, 0) circle (2.0pt);
+    \fill[Teal] (axis cs:1.581, 0) circle (2.0pt);
+    \node[below, font=\footnotesize\bfseries, color=Teal] at (axis cs:0.85, -0.05) {$C_\alpha$};
+    \node[font=\small\bfseries, color=Navy] at (axis cs:0.1, -0.78) {(b) 凸函数的 $\alpha$-下水平集 $C_\alpha$};
+  \end{axis}
+\end{tikzpicture}
+\caption{(a) 凸函数 $f$ 的上境图 $\epi f$ 为凸集，一阶条件对应于法向量为 $(\nabla f(x), -1)$ 的支撑超平面；(b) $\alpha$-下水平集 $C_\alpha = \{x \mid f(x) \le \alpha\}$ 为凸集。}
+\label{fig:ch04-epi-sublevel}
+\end{figure}
+
+上境图和水平集的组合威力有多大？先补一块好用的矩阵小补丁（Schur 补定理），然后一口气秒杀四个经典例题！
+
+\begin{bridgebox}[随用随查小补丁：Schur 补定理（把分式二次型变成线性矩阵不等式！）]
+设对称分块矩阵 $M = \begin{bmatrix} A & B \\ B\T & C \end{bmatrix}$，如果左上角 $A \succ 0$（正定），那么：
+\[
+  \begin{bmatrix} A & B \\ B\T & C \end{bmatrix} \succeq 0 \iff C - B\T A^{-1} B \succeq 0.
+\]
+特别地，取 $A = Y \succ 0$、$B = x$、$C = t$（标量），立刻得到最常用的特例：
+\[
+  \begin{bmatrix} Y & x \\ x\T & t \end{bmatrix} \succeq 0 \iff t - x\T Y^{-1} x \ge 0 \iff x\T Y^{-1} x \le t!
+\]
+\end{bridgebox}
+
+\begin{examplebox}[课堂例题手把手讲：水平集与上境图的四大惊艳应用]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{AM--GM 集合的凸性（用上水平集）}：设 $G(x) = \bigl(\prod_{i=1}^n x_i\bigr)^{1/n}$（几何平均，凹），$A(x) = \frac{1}{n}\sum_{i=1}^n x_i$（算术平均，线性）。对任意常数 $\alpha \in [0, 1]$，证明 $\{x \in \Rp^n \mid G(x) \ge \alpha A(x)\}$ 是凸集。\\
+  \textit{一行秒杀}：$h(x) = G(x) - \alpha A(x)$ 是凹函数减去线性函数，仍是凹函数；目标集合恰好是凹函数 $h$ 的 $0$-上水平集 $\{x \in \Rp^n \mid h(x) \ge 0\}$，故必为凸集！
+  \item \textbf{矩阵分式函数 $f(x, Y) = x\T Y^{-1} x$（$\Rn \times \Snpp$ 上联合凸）}：直接求关于矩阵 $Y$ 的导数会写到手抽筋！改写它的上境图，直接套用上面的 Schur 补小补丁：
+  \[
+    \epi f = \set{(x, Y, t) \given Y \succ 0,\; x\T Y^{-1} x \le t}
+    = \set{(x, Y, t) \given \begin{bmatrix} Y & x \\ x\T & t \end{bmatrix} \succeq 0,\; Y \succ 0}.
+  \]
+  右侧关于 $(x, Y, t)$ 是一个线性矩阵不等式（LMI）与开正定锥的交集，由第~\ref{ch:03}~章知它是凸集！于是 $\epi f$ 凸 $\implies f(x, Y) = x\T Y^{-1} x$ 是联合凸函数！
+  \item \textbf{对称矩阵的最大特征值 $f(X) = \lambda_{\max}(X)$（$\Sn$ 上凸）}：因为 $\lambda_{\max}(X) \le t \iff t I - X \succeq 0$，所以 $\epi \lambda_{\max} = \{(X, t) \in \Sn \times \R \mid t I - X \succeq 0\}$ 是 LMI 解集（凸集），立刻推出 $\lambda_{\max}(X)$ 凸！
+  \item \textbf{一阶条件其实就是上境图的支撑超平面！}对上境图里任意点 $(y, t) \in \epi f$，有 $t \ge f(y) \ge f(x) + \nabla f(x)\T(y - x)$，移项写成内积：
+  \[
+    \begin{bmatrix} \nabla f(x) \\ -1 \end{bmatrix}\T
+    \left(\begin{bmatrix} y \\ t \end{bmatrix} - \begin{bmatrix} x \\ f(x) \end{bmatrix}\right) \le 0,
+    \qquad \forall (y, t) \in \epi f.
+  \]
+  这恰好是第~\ref{ch:03}~章中 $\epi f$ 在边界点 $(x, f(x))$ 处、外法向量为 $(\nabla f(x), -1)$ 的\textbf{支撑超平面}（图~\ref{fig:ch04-epi-sublevel}(a)）！两章的知识在此完美合龙！
+\end{enumerate}
+\end{examplebox}
+
+\subsection{Jensen 不等式：先平均再算账 $\le$ 先算账再平均}
+
+\begin{analogybox}[大白话理解：抖动会让凸代价变得更贵！]
+凸函数的基本定义 $f(\theta x + (1-\theta)y) \le \theta f(x) + (1-\theta)f(y)$，其实就是最简单的 2 点 \textbf{Jensen 不等式}。把它推广到 $k$ 个点、连续积分甚至随机变量，就变成了一句极具哲学味的大白话：
+\begin{quote}
+\centering\textbf{“先求平均再算函数值 $\le$ 先算函数值再求平均”} \quad（即 $f(\E x) \le \E f(x)$）！
+\end{quote}
+比如成本函数 $f(x)$ 是凸函数（订单量越大、加班费涨得越猛）：如果每天产量忽高忽低（叠加零均值随机波动 $z$，$\E z = 0$），平均成本 $\E f(x + z)$ 永远 $\ge$ 稳稳当当按平均产量生产的成本 $f(x) = f(\E[x + z])$！
+\end{analogybox}
+
+\begin{lawbox}[核心定理：Jensen 不等式及其三大形式]
+设 $f: \Rn \to \R$ 为凸函数：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{有限点形式}：对任意 $x_1, \dots, x_k \in \dom f$ 及 $\theta_i \ge 0,\; \sum_{i=1}^k \theta_i = 1$，有 $f\bigl(\sum_{i=1}^k \theta_i x_i\bigr) \le \sum_{i=1}^k \theta_i f(x_i)$。
+  \item \textbf{积分形式}：若 $p(x) \ge 0$ 且 $\int_S p(x)\,dx = 1$（$S \subseteq \dom f$），则 $f\bigl(\int_S p(x) x\,dx\bigr) \le \int_S f(x) p(x)\,dx$。
+  \item \textbf{概率期望形式}：若随机向量 $x$ 以概率 $1$ 落在 $\dom f$ 内，则 $f(\E x) \le \E f(x)$。
+\end{enumerate}
+\textbf{经典衍生不等式}：由 $\exp$ 的凸性推出 \textbf{Young 不等式} $ab \le \frac{a^p}{p} + \frac{b^q}{q}$（$p, q > 1,\; \frac{1}{p}+\frac{1}{q}=1$，详见作业~\ref{hw:hw2-p1}(a)）；再对非零向量 $x, y \in \Rn$ 取 $a_i = |x_i|/\norm{x}_p$、$b_i = |y_i|/\norm{y}_q$ 逐项求和，一步推出 \textbf{H\"older 不等式}：
+\[
+  \sum_{i=1}^n x_i y_i \le \sum_{i=1}^n |x_i| |y_i|
+  \le \left(\sum_{i=1}^n |x_i|^p\right)^{1/p} \left(\sum_{i=1}^n |y_i|^q\right)^{1/q}.
+\]
+\end{lawbox}
+
+立刻来做 2026 年秋季的两道必做作业（HW1 P4 与 HW2 P1），把二阶检验、Jensen 归纳证明和 Young 不等式练得滚瓜烂熟！
+
+\begin{hwbox}[2026 HW1 Problem 4 — 凸函数的二阶检验与 Jensen 不等式]
+\label{hw:hw1-p4}
+\textbf{题目}：
+\begin{enumerate}[label=(\alph*)]
+  \item 判断下列各函数在给定定义域上是否为凸函数，并用二阶导数给出理由：
+  (i) $f(x) = e^{ax}$（$\dom f = \R,\; a \in \R$）；
+  (ii) $f(x) = -\log x$（$\dom f = (0, \infty)$）；
+  (iii) $f(x) = x \log x$（$\dom f = (0, \infty)$）。
+  \item 设 $A \in \Rmn$，$b \in \Rm$。通过计算 Hessian 矩阵证明 $g(x) = \norm{Ax - b}_2^2$ 在 $\Rn$ 上是凸函数。
+  \item 设 $f$ 在凸集 $D$ 上为凸函数。用数学归纳法证明：对任意 $x_1, \dots, x_k \in D$ 与 $\theta_1, \dots, \theta_k \ge 0$ 满足 $\sum_{i=1}^k \theta_i = 1$，均有
+  \[
+    f\left(\sum_{i=1}^k \theta_i x_i\right) \le \sum_{i=1}^k \theta_i f(x_i).
+  \]
+\end{enumerate}
+
+\cuehead
+(a)(b) 直接套二阶条件，动笔第一句话先交代“定义域是开凸集”！算 $g(x) = \norm{Ax-b}_2^2$ 时展开成 $x\T A\T A x - 2 b\T A x + b\T b$，Hessian 就是 $2 A\T A$；(c) 数学归纳法证 Jensen 不等式，核心技巧是\textbf{把前 $k$ 项打包归一化}成一个整体 $z = \sum_{i=1}^k \frac{\theta_i}{1 - \theta_{k+1}} x_i$（别忘了先特判分母 $\alpha = 1 - \theta_{k+1} = 0$ 即 $\theta_{k+1} = 1$ 的边界情形！）。
+
+\solhead
+\begin{enumerate}[label=(\alph*)]
+  \item 三个给定定义域 $\R$ 与 $(0, \infty)$ 都是开凸区间，且三函数均二阶可微：
+  \begin{enumerate}[label=(\roman*)]
+    \item $f(x) = e^{ax}$：$f'(x) = a e^{ax}$，$f''(x) = a^2 e^{ax} \ge 0$（$\forall x \in \R$）。故 $f$ 在 $\R$ 上是凸函数（$a \ne 0$ 时严格凸，$a = 0$ 时为常函数 $1$）。
+    \item $f(x) = -\log x$：$f'(x) = -1/x$，$f''(x) = 1/x^2 > 0$（$\forall x > 0$）。故 $f$ 在 $(0, \infty)$ 上是严格凸函数（从而是凸函数）。
+    \item $f(x) = x \log x$：$f'(x) = \log x + 1$，$f''(x) = 1/x > 0$（$\forall x > 0$）。故 $f$ 在 $(0, \infty)$ 上是严格凸函数（从而是凸函数）。
+  \end{enumerate}
+
+  \item 将 $g(x)$ 展开为二次多项式：
+  \[
+    g(x) = (Ax - b)\T(Ax - b) = x\T A\T A x - 2 b\T A x + b\T b.
+  \]
+  求梯度与 Hessian 矩阵：$\nabla g(x) = 2 A\T (Ax - b)$，$\nabla^2 g(x) = 2 A\T A$。对任意方向 $v \in \Rn$，
+  \[
+    v\T \nabla^2 g(x) v = 2 v\T A\T A v = 2 (Av)\T (Av) = 2 \norm{Av}_2^2 \ge 0,
+  \]
+  故 $\nabla^2 g(x) \succeq 0$ 在开凸集 $\Rn$ 上处处成立。由二阶条件，$g$ 是 $\Rn$ 上的凸函数。
+
+  \item 对点数 $k \ge 1$ 用数学归纳法：
+  \begin{itemize}
+    \item \textbf{奠基步}：当 $k = 1$ 时，$\theta_1 = 1$，左边等于右边 $f(x_1)$，成立；当 $k = 2$ 时就是凸函数定义，成立。
+    \item \textbf{归纳假设}：假设结论对 $k$ 个点（$k \ge 1$）成立。
+    \item \textbf{归纳步}：考虑 $k + 1$ 个点 $x_1, \dots, x_{k+1} \in D$ 和非负权重 $\sum_{i=1}^{k+1} \theta_i = 1$。
+    \begin{itemize}
+      \item 若 $\theta_{k+1} = 1$，则 $\theta_1 = \cdots = \theta_k = 0$，不等式两边都是 $f(x_{k+1})$，显然成立。
+      \item 若 $\theta_{k+1} < 1$，令 $\alpha = 1 - \theta_{k+1} = \sum_{i=1}^k \theta_i > 0$，把前 $k$ 项归一打包成
+      \[
+        z = \sum_{i=1}^k \frac{\theta_i}{\alpha} x_i.
+      \]
+      因为每个权重 $\frac{\theta_i}{\alpha} \ge 0$ 且之和为 $\frac{1}{\alpha}\sum_{i=1}^k \theta_i = 1$，由 $D$ 是凸集可知 $z \in D$。先把 $k+1$ 点拆成 $z$ 与 $x_{k+1}$ 两点用凸性定义，再对 $f(z)$ 用 $k$ 点归纳假设：
+      \begin{align*}
+        f\left(\sum_{i=1}^{k+1} \theta_i x_i\right)
+        &= f(\alpha z + \theta_{k+1} x_{k+1}) \\
+        &\le \alpha f(z) + \theta_{k+1} f(x_{k+1}) \\
+        &\le \alpha \sum_{i=1}^k \frac{\theta_i}{\alpha} f(x_i) + \theta_{k+1} f(x_{k+1})
+        = \sum_{i=1}^{k+1} \theta_i f(x_i).
+      \end{align*}
+    \end{itemize}
+  \end{itemize}
+  由数学归纳法，不等式对一切正整数 $k$ 成立。
+\end{enumerate}
+\end{hwbox}
+
+\begin{hwbox}[2026 HW2 Problem 1 — Young 不等式与凸函数乘积的凸性]
+\label{hw:hw2-p1}
+\textbf{题目}：
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $p, q > 1$ 且满足 $\frac{1}{p} + \frac{1}{q} = 1$。利用指数函数的凸性证明：对任意 $a, b > 0$，有
+  \[
+    ab \le \frac{a^p}{p} + \frac{b^q}{q},
+  \]
+  并指出等号成立的充要条件。
+  \item 设 $f, g: \R \to \R$ 均为凸函数、非负函数（$f \ge 0,\; g \ge 0$）且单调非减函数。证明乘积函数 $h(x) = f(x) g(x)$ 也是凸函数。
+\end{enumerate}
+
+\cuehead
+\begin{itemize}
+  \item \textbf{第 (a) 问}：看到 $\frac{1}{p} + \frac{1}{q} = 1$，立刻把 $\theta = \frac{1}{p}$、$1-\theta = \frac{1}{q}$ 当成凸组合权重！然后把 $ab$ 写进 $\exp$ 里：$ab = \exp(\ln a + \ln b) = \exp\bigl(\frac{1}{p}\ln(a^p) + \frac{1}{q}\ln(b^q)\bigr)$，一步套用 $\exp$ 的\textbf{严格凸性}，顺手连等号条件（$a^p = b^q$）一起锁定！
+  \item \textbf{第 (b) 问有个易踩大坑}：题目\textbf{没有假设 $f, g$ 可微}！千万不能写 $(fg)'' = f''g + 2f'g' + fg'' \ge 0$！必须回到原始定义：先利用非负性把两个凸性不等式相乘，再把“目标上界”减去“乘积结果”，因式分解出一个超级漂亮的因子 $\theta(1-\theta)(f(x)-f(y))(g(x)-g(y)) \ge 0$！
+\end{itemize}
+
+\solhead
+\begin{enumerate}[label=(\alph*)]
+  \item 指数函数 $\exp(t) = e^t$ 在 $\R$ 上满足 $(\exp(t))'' = e^t > 0$，故 $\exp$ 是 $\R$ 上的\textbf{严格凸函数}。令 $\theta = \frac{1}{p} \in (0, 1)$，则 $1 - \theta = \frac{1}{q} \in (0, 1)$。对任意 $a, b > 0$：
+  \[
+    ab = \exp(\ln a + \ln b)
+    = \exp\left(\frac{1}{p}\ln(a^p) + \frac{1}{q}\ln(b^q)\right)
+    \le \frac{1}{p}\exp\bigl(\ln(a^p)\bigr) + \frac{1}{q}\exp\bigl(\ln(b^q)\bigr)
+    = \frac{a^p}{p} + \frac{b^q}{q}.
+  \]
+  \textbf{等号成立的充要条件}：因为 $\exp$ 严格凸且权重 $\frac{1}{p}, \frac{1}{q}$ 严格在 $(0, 1)$ 内，等号成立 $\iff$ 两个输入点相等，即
+  \[
+    \ln(a^p) = \ln(b^q) \iff a^p = b^q \qquad (\text{等价于 } b = a^{p-1} \text{ 或 } a = b^{q-1}).
+  \]
+
+  \item 任取 $x, y \in \R$ 及 $\theta \in [0, 1]$。因为 $f, g$ 非负且是凸函数，有：
+  \[
+    0 \le f\bigl(\theta x + (1-\theta)y\bigr) \le \theta f(x) + (1-\theta) f(y),
+  \]
+  \[
+    0 \le g\bigl(\theta x + (1-\theta)y\bigr) \le \theta g(x) + (1-\theta) g(y).
+  \]
+  两个非负不等式两端相乘（方向不变！）：
+  \begin{equation}
+    h\bigl(\theta x + (1-\theta)y\bigr)
+    \le \bigl(\theta f(x) + (1-\theta) f(y)\bigr)\bigl(\theta g(x) + (1-\theta) g(y)\bigr).
+    \label{eq:hw2-p1-step1}
+  \end{equation}
+  下面把我们想要的目标上界 $\theta f(x)g(x) + (1-\theta)f(y)g(y)$ 减去式~\eqref{eq:hw2-p1-step1} 的右边（绝不跳步展开）：
+  \begin{align*}
+    &\bigl[\theta f(x) g(x) + (1 - \theta) f(y) g(y)\bigr]
+     - \bigl[\theta f(x) + (1 - \theta) f(y)\bigr]\bigl[\theta g(x) + (1 - \theta) g(y)\bigr] \\
+    &= (\theta - \theta^2) f(x) g(x)
+       + \bigl((1-\theta) - (1-\theta)^2\bigr) f(y) g(y)
+       - \theta(1-\theta) f(x) g(y) - \theta(1-\theta) f(y) g(x) \\
+    &= \theta(1-\theta)\bigl[f(x)g(x) + f(y)g(y) - f(x)g(y) - f(y)g(x)\bigr] \\
+    &= \theta(1-\theta)\bigl(f(x) - f(y)\bigr)\bigl(g(x) - g(y)\bigr).
+  \end{align*}
+  因为 $f$ 与 $g$ 都是\textbf{单调非减}的：如果 $x \ge y$，则 $f(x) - f(y) \ge 0$ 且 $g(x) - g(y) \ge 0$；如果 $x \le y$，则两者都 $\le 0$。无论哪种情况，乘积 $(f(x)-f(y))(g(x)-g(y)) \ge 0$！又 $\theta(1-\theta) \ge 0$，所以整个差值 $\ge 0$！由此得到
+  \[
+    h\bigl(\theta x + (1-\theta)y\bigr)
+    \le \bigl(\theta f(x) + (1-\theta) f(y)\bigr)\bigl(\theta g(x) + (1-\theta) g(y)\bigr)
+    \le \theta h(x) + (1-\theta) h(y).
+  \]
+  故 $h(x) = f(x)g(x)$ 在 $\R$ 上是凸函数。
+\end{enumerate}
+\end{hwbox}
+
+% =====================================================================
+\section{七大保凸积木：像拼乐高一样 5 秒判凸！}
+% =====================================================================
+
+考试碰到奇形怪状的复合函数，如果每次都算 Hessian 矩阵，半张草稿纸都不够写！真正的高手都用\textbf{七大保凸积木}，把复杂函数拆成刚才的“原子库”，三行字就能秒杀证明！
+
+\subsection{积木 1 与积木 2：非负加权求和/积分 + 仿射复合}
+
+这两块积木最直观，放一起一口气吃掉：
+
+\begin{lawbox}[保凸积木 1 \& 2：非负加权和/积分与仿射复合]
+\begin{enumerate}[label=\textbf{积木\arabic*：}]
+  \item \textbf{非负加权求和与积分}：若 $f_1, \dots, f_m$ 凸，$w_1, \dots, w_m \ge 0$，则 $w_1 f_1 + \cdots + w_m f_m$ 凸（由此可见，所有凸函数构成的空间本身就是一个凸锥！）。连续推广：若对每个 $y \in \mathcal{A}$，$f(x, y)$ 关于 $x$ 凸且 $w(y) \ge 0$，则 $g(x) = \int_{\mathcal{A}} f(x, y) w(y)\,dy$ 凸。\\
+  \textit{上境图视角}：给凸函数乘正数 $w > 0$，相当于把果冻 $\epi f$ 在竖直方向拉长 $w$ 倍，$\epi(wf) = \diag(I, w)\epi f$，线性变换当然保凸！
+  \item \textbf{与仿射映射复合}：设 $f: \Rn \to \R$ 凸，$A \in \R^{n \times m}$，$b \in \Rn$，则
+  \[
+    g(x) = f(Ax + b), \qquad \dom g = \set{x \in \Rm \given Ax + b \in \dom f}
+  \]
+  必为凸函数（若 $f$ 凹，则 $g$ 凹）。\\
+  \textit{一步验证}：由第~\ref{ch:03}~章仿射原像保凸知 $\dom g$ 凸；再有 $g(\theta x + (1-\theta)y) = f(\theta(Ax+b) + (1-\theta)(Ay+b)) \le \theta g(x) + (1-\theta)g(y)$。
+\end{enumerate}
+\end{lawbox}
+
+机器学习里大名鼎鼎的 \textbf{Huber 损失函数}（2026 年秋季 HW2 P2）正是这两块积木加上一阶单调性的完美演练场！
+
+\begin{hwbox}[2026 HW2 Problem 2 — Huber 损失函数与正则化回归]
+\label{hw:hw2-p2}
+\textbf{题目}：对 $\delta > 0$，定义 \textbf{Huber 函数}
+\[
+  \phi_\delta(t) =
+  \begin{cases}
+    \dfrac{1}{2} t^2, & |t| \le \delta, \\[6pt]
+    \delta |t| - \dfrac{1}{2} \delta^2, & |t| > \delta.
+  \end{cases}
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 证明 $\phi_\delta$ 在 $\R$ 上是凸函数。\textit{（提示：考察它的一阶导数。）}
+  \item 设 $a_i \in \Rn$，$b_i \in \R$（$i = 1, \dots, m$），且 $\lambda \ge 0$。证明函数
+  \[
+    F(x) = \sum_{i=1}^m \phi_\delta(a_i\T x - b_i) + \frac{\lambda}{2}\norm{x}_2^2
+  \]
+  在 $\Rn$ 上是凸函数，并证明当 $\lambda > 0$ 时 $F$ 是严格凸函数。
+\end{enumerate}
+
+\cuehead
+Huber 函数的精妙之处在于“小误差按平方罚（光滑），大误差按绝对值罚（不怕异常值）”，但正因如此，它在衔接点 $t = \pm \delta$ 处\textbf{二阶导数跳变（不可二次求导）}！所以第 (a) 问千万别写 $\phi_\delta'' \ge 0$，正确招式是：\textbf{验衔接点 $C^1$ 可微 $\to$ 写出 $\phi_\delta'(t)$ 发现它单调非减 $\to$ 用拉格朗日中值定理推出一阶条件}！第 (b) 问直接“仿射复合 + 非负求和”，严格凸性靠“一堆 $\le$ 加上一个严格 $<$，合起来一定严格 $<$”一锤定音！
+
+\solhead
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{先验衔接点 $t = \pm \delta$ 处的连续与可微性}：
+  \begin{itemize}
+    \item 在 $t = \delta$ 处：左极限与函数值均为 $\frac{1}{2}\delta^2$，右极限为 $\delta \cdot \delta - \frac{1}{2}\delta^2 = \frac{1}{2}\delta^2$（连续）；左导数 $\lim_{t \to \delta^-} t = \delta$，右导数 $\lim_{t \to \delta^+} \delta = \delta$（可微！）。
+    \item 在 $t = -\delta$ 处：左右函数值均为 $\frac{1}{2}\delta^2$（连续）；左导数为 $-\delta$，右导数 $\lim_{t \to (-\delta)^+} t = -\delta$（可微！）。
+  \end{itemize}
+  于是 $\phi_\delta$ 在全实数轴 $\R$ 上处处连续可微，其一阶导数（如图~\ref{fig:ch04-huber}(b)）为：
+  \[
+    \phi_\delta'(t) =
+    \begin{cases}
+      -\delta, & t < -\delta, \\
+      t, & -\delta \le t \le \delta, \\
+      \delta, & t > \delta.
+    \end{cases}
+  \]
+  显然 $\phi_\delta'(t)$ 在 $\R$ 上\textbf{单调非减}（只要 $u \le v$ 就有 $\phi_\delta'(u) \le \phi_\delta'(v)$）。
+
+  \textbf{由导数单调性推一阶条件}：任取 $s, t \in \R$，由拉格朗日中值定理，存在介于 $s, t$ 之间的 $\xi$ 使 $\phi_\delta(t) - \phi_\delta(s) = \phi_\delta'(\xi)(t - s)$：
+  \begin{itemize}
+    \item 若 $t \ge s$，则 $\xi \ge s \implies \phi_\delta'(\xi) \ge \phi_\delta'(s)$，同乘非负数 $(t - s)$ 得 $\phi_\delta'(\xi)(t - s) \ge \phi_\delta'(s)(t - s)$；
+    \item 若 $t < s$，则 $\xi \le s \implies \phi_\delta'(\xi) \le \phi_\delta'(s)$，同乘负数 $(t - s)$ 变号后依然得 $\phi_\delta'(\xi)(t - s) \ge \phi_\delta'(s)(t - s)$！
+  \end{itemize}
+  合起来就是 $\phi_\delta(t) \ge \phi_\delta(s) + \phi_\delta'(s)(t - s)$（$\forall s, t \in \R$）。由一阶充要条件，$\phi_\delta$ 在凸集 $\R$ 上是凸函数。
+
+  \item 记 $f_i(x) = \phi_\delta(a_i\T x - b_i)$（$i = 1, \dots, m$）及 $q(x) = \frac{1}{2}\norm{x}_2^2 = \frac{1}{2} x\T x$。
+  \begin{itemize}
+    \item \textbf{凸性（$\lambda \ge 0$）}：由 (a) 知 $\phi_\delta$ 凸，与仿射映射 $x \mapsto a_i\T x - b_i$ 复合后每个 $f_i$ 都是凸函数；又 $\nabla^2 q(x) = I \succ 0$，故 $q$ 在 $\Rn$ 上严格凸（当然也凸）。因 $\lambda \ge 0$，$F(x) = \sum_{i=1}^m f_i(x) + \lambda q(x)$ 是凸函数的非负加权和，必为凸函数。
+    \item \textbf{严格凸性（$\lambda > 0$）}：任取 $x, y \in \Rn$（$x \ne y$）及 $\theta \in (0, 1)$。一方面，对每个 $i$，因 $f_i$ 凸有 $f_i(\theta x + (1-\theta)y) \le \theta f_i(x) + (1-\theta)f_i(y)$；另一方面，因 $q$ 严格凸且 $\lambda > 0$（也可直接代数验证：$\theta q(x) + (1-\theta)q(y) - q(\theta x + (1-\theta)y) = \frac{1}{2}\theta(1-\theta)\norm{x - y}_2^2 > 0$），有严格不等式
+    \[
+      \lambda q\bigl(\theta x + (1-\theta)y\bigr) < \theta \lambda q(x) + (1-\theta) \lambda q(y).
+    \]
+    把这 $m$ 个 $\le$ 与 $1$ 个严格 $<$ 全部加起来，得到 $F(\theta x + (1-\theta)y) < \theta F(x) + (1-\theta) F(y)$！因此 $\lambda > 0$ 时 $F$ 是严格凸函数。
+  \end{itemize}
+\end{enumerate}
+\end{hwbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % ---- Panel (a): Huber function phi_delta(t) vs quadratic and linear ----
+  \begin{axis}[
+    width=6.6cm, height=5.0cm,
+    at={(0, 0)},
+    axis lines=middle,
+    xmin=-2.8, xmax=2.8,
+    ymin=-0.3, ymax=3.2,
+    xtick={-1, 1}, xticklabels={$-\delta$, $\delta$},
+    ytick=\empty,
+    xlabel={$t$}, ylabel={},
+    xlabel style={at={(ticklabel* cs:1.0)}, anchor=west, font=\footnotesize},
+    legend pos=north west,
+    legend style={font=\scriptsize, draw=RuleGray, fill=white, fill opacity=0.9}
+  ]
+    \addplot[curve dashed, domain=-2.45:2.45, samples=60] {0.5*x^2};
+    \addlegendentry{$\frac{1}{2}t^2$}
+    \addplot[Slate, dotted, thick, domain=-2.7:2.7, samples=60] {abs(x) - 0.5};
+    \addlegendentry{$\delta|t| - \frac{1}{2}\delta^2$}
+    \addplot[curve primary, domain=-2.7:-1, samples=20] {-x - 0.5};
+    \addlegendentry{$\phi_\delta(t)$}
+    \addplot[curve primary, domain=-1:1, samples=40, forget plot] {0.5*x^2};
+    \addplot[curve primary, domain=1:2.7, samples=20, forget plot] {x - 0.5};
+    \draw[Teal, dashed] (axis cs:-1, 0) -- (axis cs:-1, 0.5);
+    \draw[Teal, dashed] (axis cs:1, 0) -- (axis cs:1, 0.5);
+    \fill[Crimson] (axis cs:-1, 0.5) circle (2.0pt);
+    \fill[Crimson] (axis cs:1, 0.5) circle (2.0pt);
+  \end{axis}
+  \node[font=\small\bfseries, color=Navy] at (2.6, -0.70) {(a) Huber 函数 $\phi_\delta(t)$（取 $\delta=1$）};
+
+  % ---- Panel (b): First derivative phi_delta'(t) ----
+  \begin{axis}[
+    width=6.6cm, height=5.0cm,
+    at={(7.6cm, 0)},
+    axis lines=middle,
+    xmin=-2.8, xmax=2.8,
+    ymin=-1.5, ymax=1.5,
+    xtick={-1, 1}, xticklabels={$-\delta$, $\delta$},
+    ytick={-1, 1}, yticklabels={$-\delta$, $\delta$},
+    xlabel={$t$}, ylabel={$\phi_\delta'(t)$},
+    xlabel style={at={(ticklabel* cs:1.0)}, anchor=west, font=\footnotesize},
+    ylabel style={at={(ticklabel* cs:1.0)}, anchor=south, font=\footnotesize},
+  ]
+    \addplot[curve secondary, domain=-2.7:-1, samples=10] {-1};
+    \addplot[curve secondary, domain=-1:1, samples=20] {x};
+    \addplot[curve secondary, domain=1:2.7, samples=10] {1};
+    \draw[Slate, dotted] (axis cs:-1, 0) -- (axis cs:-1, -1) -- (axis cs:0, -1);
+    \draw[Slate, dotted] (axis cs:1, 0) -- (axis cs:1, 1) -- (axis cs:0, 1);
+    \fill[Crimson] (axis cs:-1, -1) circle (2.0pt);
+    \fill[Crimson] (axis cs:1, 1) circle (2.0pt);
+    \node[font=\scriptsize, color=Teal] at (axis cs:1.8, 1.25) {单调非减};
+  \end{axis}
+  \node[font=\small\bfseries, color=Navy] at (10.2, -0.70) {(b) 一阶导数 $\phi_\delta'(t)$ 处处连续且单调非减};
+\end{tikzpicture}
+\caption{作业~\ref{hw:hw2-p2} 中 Huber 函数 $\phi_\delta(t)$ 及其一阶导数 $\phi_\delta'(t)$：在 $|t| \le \delta$ 为二次曲线，在 $|t| > \delta$ 光滑过渡为线性增长，导数处处连续非减但于 $\pm \delta$ 处不可再微。}
+\label{fig:ch04-huber}
+\end{figure}
+
+\subsection{积木 3：逐点最大与逐点上确界（叠在一起的碗，只留最上面那层屋顶！）}
+
+\begin{analogybox}[大白话理解：好几口碗叠在一起，取最上面那层轮廓线]
+把好几口凸碗（甚至无穷多口凸碗）画在同一张坐标系里，每个位置 $x$ 只挑\textbf{最高}的那一口碗（如图~\ref{fig:ch04-pointwise-max} 中的实线折线包络），得到的新函数 $g(x) = \sup_{y \in \mathcal{A}} f(x, y)$ 一定还是凸碗！为什么？看果冻（上境图）就秒懂了：\textbf{在最上面那层轮廓之上的区域，恰好是每一口碗的果冻的公共交集}！而第~\ref{ch:03}~章早就证明了，任意多个凸集的交集永远是凸集！
+\end{analogybox}
+
+\begin{lawbox}[保凸积木 3：逐点最大与逐点上确界]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item 若 $f_1, \dots, f_m$ 均为凸函数，则 $f(x) = \max\{f_1(x), \dots, f_m(x)\}$ 也是凸函数（$\dom f = \bigcap_i \dom f_i$）。
+  \item \textbf{无穷族推广（最强大！）}：只要对指标集 $\mathcal{A}$ 中的\textbf{每一个} $y$，函数 $f(x, y)$ 关于 $x$ 都是凸函数，那么
+  \[
+    g(x) = \sup_{y \in \mathcal{A}} f(x, y)
+  \]
+  必为凸函数！（对称地，一族凹函数的逐点下确界 $\inf_{y \in \mathcal{A}} f(x, y)$ 必为凹函数。）\\
+  \textbf{超级省心}：这里\textbf{完全不要求}指标集 $\mathcal{A}$ 是凸集，也\textbf{不要求} $f(x, y)$ 关于 $y$ 有任何凹凸性！
+\end{enumerate}
+\textbf{一行上境图秒证}：$(x, t) \in \epi g \iff \sup_{y \in \mathcal{A}} f(x, y) \le t \iff \forall y \in \mathcal{A},\; f(x, y) \le t \iff (x, t) \in \bigcap_{y \in \mathcal{A}} \epi f(\cdot, y)$，凸集的任意交必凸！
+\end{lawbox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[
+    width=9.2cm, height=5.2cm,
+    axis lines=middle,
+    xmin=-2.3, xmax=2.5,
+    ymin=-0.4, ymax=3.1,
+    xtick={-1, 0.5, 1}, xticklabels={$-1$, $0.5$, $1$},
+    ytick=\empty,
+    xlabel={$x$}, ylabel={$y$},
+    xlabel style={at={(ticklabel* cs:1.0)}, anchor=west, font=\footnotesize},
+    ylabel style={at={(ticklabel* cs:1.0)}, anchor=south, font=\footnotesize},
+    clip=true
+  ]
+    \addplot[Slate!70, dashed, thick, domain=-2.2:0.2] {-1.5*x - 0.6};
+    \addplot[Slate!70, dashed, thick, domain=-2.2:2.2] {-0.35*x + 0.55};
+    \addplot[Slate!70, dashed, thick, domain=-1.2:2.4] {0.55*x + 0.1};
+    \addplot[Slate!70, dashed, thick, domain=0.3:2.4] {1.65*x - 1.0};
+
+    \addplot[Navy, line width=2.2pt] coordinates {
+      (-2.2, 2.7)
+      (-1.0, 0.9)
+      (0.5, 0.375)
+      (1.0, 0.65)
+      (2.4, 2.96)
+    };
+    \fill[Crimson] (axis cs:-1.0, 0.9) circle (2.2pt);
+    \fill[Crimson] (axis cs:0.5, 0.375) circle (2.2pt);
+    \fill[Crimson] (axis cs:1.0, 0.65) circle (2.2pt);
+
+    \node[font=\scriptsize, color=Slate] at (axis cs:-0.55, 0.08) {$a_1\T x + b_1$};
+    \node[font=\scriptsize, color=Slate] at (axis cs:-1.80, 0.98) {$a_2\T x + b_2$};
+    \node[font=\scriptsize, color=Slate] at (axis cs:1.85, 0.88) {$a_3\T x + b_3$};
+    \node[font=\scriptsize, color=Slate] at (axis cs:0.95, -0.18) {$a_4\T x + b_4$};
+    \node[font=\footnotesize\bfseries, color=Navy] at (axis cs:0.15, 2.35) {$f(x) = \max_{1 \le i \le 4} (a_i\T x + b_i)$};
+  \end{axis}
+\end{tikzpicture}
+\caption{一族仿射函数的逐点最大（实线折线包络）构成一个分段线性凸函数。}
+\label{fig:ch04-pointwise-max}
+\end{figure}
+
+\begin{examplebox}[课堂例题手把手讲：逐点上确界一眼秒杀的六大经典函数]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{分段线性凸函数}：$f(x) = \max_{1 \le i \le L}(a_i\T x + b_i)$，有限个仿射函数的最大，必凸。
+  \item \textbf{最大 $r$ 个分量之和}：将 $x$ 的分量降序排为 $x_{[1]} \ge \cdots \ge x_{[n]}$，则 $\sum_{i=1}^r x_{[i]} = \max_{1 \le i_1 < \cdots < i_r \le n}(x_{i_1} + \cdots + x_{i_r})$ 是 $\binom{n}{r}$ 个线性函数的最大，必凸！
+  \item \textbf{支撑函数}：对\textbf{任意}非空集 $C \subseteq \Rn$（不要求 $C$ 凸！），$S_C(x) = \sup_{y \in C} x\T y$ 是一族线性函数 $x \mapsto y\T x$ 的逐点上确界，恒凸！
+  \item \textbf{到集合最远点的距离}：对\textbf{任意}非空集 $C$（同样不要求 $C$ 凸！），$f(x) = \sup_{y \in C} \norm{x - y}$ 恒凸！
+  \item \textbf{对称矩阵最大特征值}：$\lambda_{\max}(X) = \sup_{\norm{y}_2 = 1} y\T X y$，固定 $y$ 时 $y\T X y$ 关于 $X$ 线性，立得凸！
+  \item \textbf{矩阵谱范数（最大奇异值）}：$\norm{X}_2 = \sup_{\norm{u}_2 = 1, \norm{v}_2 = 1} u\T X v$，固定 $(u, v)$ 时关于 $X$ 线性，立得凸！
+\end{enumerate}
+\textbf{顺带一个深刻反命题（仿射包络定理）}：几乎所有凸函数（如全空间凸函数或闭凸函数）都能反过来写成\textbf{所有垫在它下方的仿射函数的逐点上确界}：$f(x) = \sup\{g(x) \mid g \text{ 仿射且 } g \le f\}$——这正是“闭凸集等于包含它的所有闭半空间之交”在函数上的翻版！
+\end{examplebox}
+
+\subsection{积木 4 与积木 5：标量复合与向量复合（别死背！用 $h''g'^2 + h'g''$ 一秒推！）}
+
+遇到嵌套函数 $f(x) = h(g(x))$（比如 $\exp(x\T A x)$ 或 $-\log(-g(x))$），怎么判断凹凸性？千万别去死记硬背四条枯燥口诀——咱们教你一个永不遗忘的\textbf{草稿纸推导秘籍}！
+
+\begin{analogybox}[大白话理解：别死记！在草稿纸写一行二阶导，1 秒推出全部四条复合法则！]
+假设 $g, h$ 都是光滑一元函数，拿链式法则求两次导：
+\[
+  f''(x) = h''(g(x))\cdot \underbrace{\bigl(g'(x)\bigr)^2}_{\ge 0} \;+\; h'(g(x))\cdot g''(x).
+\]
+你看 $(g')^2$ 天生 $\ge 0$！想让整个 $f'' \ge 0$（也就是 $f$ 凸），只需让前后两项都 $\ge 0$：
+\begin{itemize}
+  \item 第一项 $\ge 0$ $\implies$ 外层 $h$ 必须\textbf{凸}（$h'' \ge 0$）；
+  \item 第二项 $h' g'' \ge 0$ $\implies$ 要么“外层\textbf{非减}（$h' \ge 0$）配内层\textbf{凸}（$g'' \ge 0$）”，要么“外层\textbf{非增}（$h' \le 0$）配内层\textbf{凹}（$g'' \le 0$）”！
+\end{itemize}
+口诀一下就出来了：\textbf{“外凸递增配内凸 $\to$ 凸；外凸递减配内凹 $\to$ 凸！”}（想推凹函数只要把符号全反过来！）
+\end{analogybox}
+
+不过，千万别高兴得太早！在脱离全空间定义域时，复合法则藏着整本书最隐蔽的一个暗坑：
+
+\begin{pitfallbox}[复合法则最狠暗坑：必须对“扩展值延拓 $\tilde{h}$”检验单调性！]
+看一个让人惊掉下巴的极简反例：
+取 $h(u) = 0$（定义域 $\dom h = [1, 2]$），它在 $[1, 2]$ 上显然又凸又单调非减；取 $g(x) = x^2$（$\dom g = \R$），显然是凸函数。可复合函数 $f(x) = h(g(x)) = 0$ 的定义域居然是
+\[
+  \dom f = \set{x \in \R \given 1 \le x^2 \le 2} = [-\sqrt{2}, -1] \cup [1, \sqrt{2}]!
+\]
+定义域断成两截不是凸集，所以 $f$ \textbf{根本不是凸函数}！
+
+\textbf{罪魁祸首在哪？}看看 $h$ 的\textbf{扩展值延拓} $\tilde{h}$：在 $u < 1$ 的地方 $\tilde{h}(u) = +\infty$，一跨过 $u = 1$ 突然从 $+\infty$ 跳崖掉到 $0$——所以 $\tilde{h}$ 在整条数轴上\textbf{根本不是非减的}！\\
+\textbf{避坑实操技巧}：记住，凸函数的 $+\infty$ 延拓 $\tilde{h}$ 非减，要求 $\dom h$ 必须向 $-\infty$ 无限延伸！例如 $h(u) = u^2$（仅在 $\Rp$ 上非减）不能直接当非减凸函数用，必须改写成全轴定义、在负半轴补零的 $h(u) = (\max\{u, 0\})^2$ 才合法！
+\end{pitfallbox}
+
+\begin{lawbox}[保凸积木 4 \& 5：一般标量复合与向量复合规则（无需可微！）]
+规定凸函数的扩展值延拓 $\tilde{h}$ 在定义域外取 $+\infty$，凹函数的扩展值延拓 $\tilde{h}$ 在定义域外取 $-\infty$。
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{标量复合} $f(x) = h(g(x))$（$g: \Rn \to \R,\; h: \R \to \R$）：
+  \begin{itemize}
+    \item $h$ 凸、$\tilde{h}$ 非减、$g$ 凸 $\implies f$ 凸；\qquad $h$ 凸、$\tilde{h}$ 非增、$g$ 凹 $\implies f$ 凸；
+    \item $h$ 凹、$\tilde{h}$ 非减、$g$ 凹 $\implies f$ 凹；\qquad $h$ 凹、$\tilde{h}$ 非增、$g$ 凸 $\implies f$ 凹。
+  \end{itemize}
+  \item \textbf{向量复合} $f(x) = h\bigl(g_1(x), \dots, g_k(x)\bigr)$（$h: \R^k \to \R$）：
+  \begin{itemize}
+    \item $h$ 凸、$\tilde{h}$ 对每个分量非减、每个 $g_i$ 凸 $\implies f$ 凸；
+    \item $h$ 凸、$\tilde{h}$ 对每个分量非增、每个 $g_i$ 凹 $\implies f$ 凸；
+    \item $h$ 凹、$\tilde{h}$ 对每个分量非减、每个 $g_i$ 凹 $\implies f$ 凹。
+  \end{itemize}
+  （若 $\tilde{h}$ 对部分分量非减、对另一部分分量非增，只需对应位置分别配凸函数和凹函数即可！）
+\end{enumerate}
+\end{lawbox}
+
+\begin{examplebox}[课堂例题手把手讲：标量与向量复合的九大高频推论]
+\textbf{标量复合五连击}：
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item $g$ 凸 $\implies \exp(g(x))$ 凸（$e^u$ 全轴凸且递增）；
+  \item $g$ 凹且处处 $> 0 \implies \log g(x)$ 凹（$\log u$ 的 $-\infty$ 延拓递增）；
+  \item $g$ 凹且处处 $> 0 \implies 1/g(x)$ 凸（$1/u$ 的 $+\infty$ 延拓非增）；
+  \item $g$ 凸且非负，$p \ge 1 \implies g(x)^p$ 凸（用全轴非减凸函数 $(\max\{u, 0\})^p$）；
+  \item $g$ 凸 $\implies$ \textbf{对数障碍函数} $-\log(-g(x))$ 在 $\{x \mid g(x) < 0\}$ 上凸（因为 $h(u) = -\log(-u)$ 在 $(-\infty, 0)$ 上凸，其 $+\infty$ 延拓递增！）。
+\end{enumerate}
+\textbf{向量复合四连击}：
+\begin{enumerate}[label=\textbf{(\arabic*)}, start=6]
+  \item 若 $g_1, \dots, g_k$ 凸，则前 $r$ 大函数之和 $\sum_{i=1}^r g_{[i]}(x)$ 凸；
+  \item 若 $g_1, \dots, g_k$ 凸，则广义 log-sum-exp $\log\!\bigl(\sum_{i=1}^k e^{g_i(x)}\bigr)$ 凸；
+  \item 若 $g_1, \dots, g_k$ 凹且非负，$0 < p \le 1$，则 $\bigl(\sum_{i=1}^k g_i(x)^p\bigr)^{1/p}$ 凹；
+  \item 若 $g_1, \dots, g_k$ 凸且非负，$p \ge 1$，则 $\bigl(\sum_{i=1}^k g_i(x)^p\bigr)^{1/p}$ 凸（配 $h(z) = (\sum (\max\{z_i, 0\})^p)^{1/p}$）。
+\end{enumerate}
+\end{examplebox}
+
+\subsection{积木 6：部分极小化（给立体果冻打平行光看影子！）}
+
+前面积木 3 说了“取上确界 $\sup$ 保凸”，那取下确界 $\inf$（极小化掉一部分变量）什么时候保凸呢？
+
+\begin{analogybox}[大白话理解：把三维果冻山体用平行光投影到墙上！]
+假设函数 $f(x, y)$ 关于\textbf{两个变量合在一起} $(x, y)$ 是一口大凸碗，它的上境图是一块三维凸果冻。现在把 $x$ 固定住，让 $y$ 在凸集 $C$ 里随便跑，挑出最低点 $g(x) = \inf_{y \in C} f(x, y)$。
+
+几何上你在干什么？你拿着一束平行光沿着 $y$ 轴方向照穿这块凸果冻，看它投在 $(x, t)$ 墙面上的\textbf{影子}——影子的下沿就是 $g(x)$，整片影子就是 $\epi g$！因为凸集的投影（影子）永远是凸集，所以 $g(x)$ 一定是凸函数！
+\end{analogybox}
+
+\begin{lawbox}[保凸积木 6：部分极小化（Partial Minimization）]
+设 $f(x, y)$ 关于\textbf{联合变量 $(x, y)$ 是凸函数}，且 $C$ 为非空\textbf{凸集}。若
+\[
+  g(x) = \inf_{y \in C} f(x, y)
+\]
+在定义域 $\dom g = \{x \mid \exists\, y \in C \text{ 使 } (x, y) \in \dom f\}$ 上处处满足 $g(x) > -\infty$，则 $g(x)$ 是凸函数。
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导：部分极小化保凸的严格 $\varepsilon$-证明]
+任取 $x_1, x_2 \in \dom g$ 与 $\theta \in [0, 1]$。对任意 $\varepsilon > 0$，因为下确界未必可达，由下确界定义，存在 $y_1, y_2 \in C$ 使 $f(x_1, y_1) \le g(x_1) + \varepsilon$ 且 $f(x_2, y_2) \le g(x_2) + \varepsilon$。
+\begin{enumerate}[label=\textbf{第\arabic*步：}]
+  \item 因为 $C$ 是\textbf{凸集}，所以 $y = \theta y_1 + (1-\theta)y_2 \in C$；
+  \item 因为 $f(x, y)$ 关于 $(x, y)$ \textbf{联合凸}，所以：
+  \begin{align*}
+    g\bigl(\theta x_1 + (1-\theta)x_2\bigr)
+    &\le f\bigl(\theta x_1 + (1-\theta)x_2,\; \theta y_1 + (1-\theta)y_2\bigr) \\
+    &\le \theta f(x_1, y_1) + (1-\theta) f(x_2, y_2)
+    \le \theta g(x_1) + (1-\theta) g(x_2) + \varepsilon.
+  \end{align*}
+  \item 令 $\varepsilon \to 0^+$，立刻得到 $g(\theta x_1 + (1-\theta)x_2) \le \theta g(x_1) + (1-\theta) g(x_2)$！
+\end{enumerate}
+\end{stepbox}
+
+\begin{pitfallbox}[闭卷超级必考对比：逐点上确界（$\sup$）vs 部分极小化（$\inf$）！]
+这两条规则长得像双胞胎，但要求宽严天差地别，考试最爱混着出判断题：
+\begin{itemize}
+  \item \textbf{逐点上确界} $\sup_{y \in \mathcal{A}} f(x, y)$：只要求对每个固定的 $y$，$f(x, y)$ 关于 $x$ 凸就行——\textbf{不要求联合凸，也不要求 $\mathcal{A}$ 是凸集}！
+  \item \textbf{部分极小化} $\inf_{y \in C} f(x, y)$：必须同时满足\textbf{两条硬条件}——$f(x, y)$ 关于 $(x, y)$ \textbf{联合凸}，\textbf{并且} $C$ 是\textbf{凸集}！
+\end{itemize}
+\textbf{一秒记住的对比画面}：到\textbf{任意}集合最远点的距离 $\sup_{y \in C} \norm{x - y}$ 永远凸；但到集合 $S$ 的最近距离 $\operatorname{dist}(x, S) = \inf_{y \in S} \norm{x - y}$，\textbf{只有当 $S$ 是凸集时}才保证是凸函数！
+\end{pitfallbox}
+
+\begin{examplebox}[课堂例题手把手讲：部分极小化的三大神级应用]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{一步推出 Schur 补半正定性}：设对称分块矩阵 $\begin{bmatrix} A & B \\ B\T & C \end{bmatrix} \succeq 0$，则二次函数 $f(x, y) = x\T A x + 2 x\T B y + y\T C y$ 关于 $(x, y)$ 联合凸。固定 $x$ 对 $y$ 极小化，令 $\nabla_y f = 2(B\T x + Cy) = 0$ 得 $y\opt = -C^\dagger B\T x$（$C^\dagger$ 为伪逆），代回得 $g(x) = \inf_y f(x, y) = x\T(A - B C^\dagger B\T)x$。由部分极小化保凸，$g(x)$ 必凸，所以 $A - B C^\dagger B\T \succeq 0$！
+  \item \textbf{到凸集的距离函数}：若 $S$ 是非空凸集，因 $\norm{x - y}$ 关于 $(x, y)$ 联合凸，故 $\operatorname{dist}(x, S) = \inf_{y \in S} \norm{x - y}$ 是凸函数！
+  \item \textbf{仿射约束下的下确界投影}：若 $h(y)$ 凸，则 $g(x) = \inf\{h(y) \mid A y = x\}$ 也是凸函数！（因为 $f(x, y) = h(y) + \tilde{I}_{\{Ay - x = 0\}}(x, y)$ 关于 $(x, y)$ 联合凸。）
+\end{enumerate}
+\end{examplebox}
+
+\subsection{积木 7：函数的透视 $g(x, t) = t f(x/t)$（秒杀 KL 散度！）}
+
+最后一块保凸积木，就是把第~\ref{ch:03}~章针孔相机的“集合透视”搬到函数上来！
+
+\begin{lawbox}[保凸积木 7：函数的透视（Perspective of a Function）]
+若 $f: \Rn \to \R$ 是凸函数，则它的\term{透视函数}{perspective function}
+\[
+  g(x, t) = t f\!\left(\frac{x}{t}\right),
+  \qquad \dom g = \set{(x, t) \in \Rn \times \R \given \frac{x}{t} \in \dom f,\; t > 0}
+\]
+关于联合变量 $(x, t)$ 是凸函数。（若 $f$ 凹，则 $g$ 凹。）\\
+\textbf{两行上境图秒证}：对 $t > 0$，
+\[
+  (x, t, s) \in \epi g \iff t f\!\left(\frac{x}{t}\right) \le s \iff f\!\left(\frac{x}{t}\right) \le \frac{s}{t} \iff \left(\frac{x}{t}, \frac{s}{t}\right) \in \epi f.
+\]
+所以 $\epi g$ 恰好是凸集 $\epi f$ 在集合透视映射 $P(x, s, t) = (x/t, s/t)$ 下的原像！由第~\ref{ch:03}~章透视原像保凸，立刻得出 $\epi g$ 凸 $\implies g$ 凸！
+\end{lawbox}
+
+\begin{examplebox}[课堂例题手把手讲：函数透视的三大经典应用]
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{二次-线性分式函数}：对凸函数 $f(x) = x\T x$ 取透视，1 秒得到 $g(x, t) = t \left(\frac{x}{t}\right)\T\!\left(\frac{x}{t}\right) = \dfrac{x\T x}{t}$ 在 $\Rn \times \Rpp$ 上联合凸（比算 Hessian 快十倍！）。
+  \item \textbf{相对熵与 KL 散度（机器学习必背！）}：对严格凸的负熵函数 $f(u) = u \log u$（$u > 0$）取透视，立刻得到\textbf{相对熵}
+  \[
+    g(u, v) = v \cdot \frac{u}{v} \log\!\left(\frac{u}{v}\right) = u \log\!\left(\frac{u}{v}\right)
+  \]
+  在 $\Rpp^2$ 上联合凸！对所有分量求和，立刻证明大名鼎鼎的 \textbf{Kullback--Leibler (KL) 散度}
+  \[
+    D_{\mathrm{KL}}(u \| v) = \sum_{i=1}^n u_i \log\!\left(\frac{u_i}{v_i}\right)
+  \]
+  关于联合变量 $(u, v) \in \Rpp^n \times \Rpp^n$ 是凸函数！
+  \item \textbf{透视与仿射的组合}：若 $f$ 凸，则 $g(x) = (c\T x + d) f\!\left(\frac{Ax + b}{c\T x + d}\right)$（在 $c\T x + d > 0$ 且 $\frac{Ax+b}{c\T x+d} \in \dom f$ 上）是透视函数与仿射映射 $x \mapsto (Ax+b, c\T x+d)$ 的复合，必凸！
+\end{enumerate}
+\end{examplebox}
+
+% =====================================================================
+\section{往年真题与习题保姆级通关（2023--2025）}
+% =====================================================================
+
+本章在历年作业与期末考试里贡献了足足四道含金量极高的综合大题，涵盖梯度单调性、积分刻画、保凸运算实战和 Bregman 散度。咱们逐题拆解，手把手通关！
+
+\begin{exambox}[2025 HW2 P1(a) — 凸函数的梯度单调性充要刻画]
+\label{past:p06}
+\textbf{题目}：设函数 $f : \Rn \to \R$ 在开凸定义域 $\dom f$ 上处处可微。证明：$f$ 是凸函数，当且仅当其梯度映射满足\textbf{单调性条件}：
+\[
+  \bigl(\nabla f(x) - \nabla f(y)\bigr)\T (x - y) \ge 0, \qquad \forall x, y \in \dom f.
+\]
+
+\cuehead
+这道题几乎隔年必考！\textbf{必要性（凸 $\implies$ 梯度单调）}超好证：把一阶条件对 $(x, y)$ 和 $(y, x)$ 各写一遍相加，两边的 $f(x)+f(y)$ 直接消掉！\textbf{充分性（梯度单调 $\implies$ 凸）}记牢标配动作：沿线段切一刀 $h(t) = f(x + t(y-x))$，把梯度单调翻译成一元导数 $h'(t)$ 单调非减，再掏出\textbf{拉格朗日中值定理} $h(1) - h(0) = h'(\xi) \ge h'(0)$ 直接推回一阶条件！（这样写不需要额外假定梯度连续 $C^1$，满分无瑕疵！）
+
+\anshead
+\begin{itemize}
+  \item \textbf{必要性（$f$ 凸 $\implies$ 梯度单调）}：设 $f$ 凸。任取 $x, y \in \dom f$，分别套用一阶充要条件：
+  \[
+    f(y) \ge f(x) + \nabla f(x)\T(y - x),
+    \qquad
+    f(x) \ge f(y) + \nabla f(y)\T(x - y).
+  \]
+  两式相加，消去两侧的 $f(x) + f(y)$，得 $0 \ge (\nabla f(x) - \nabla f(y))\T(y - x)$，把括号里的 $(y - x)$ 变成 $-(x - y)$ 移项，立得 $(\nabla f(x) - \nabla f(y))\T(x - y) \ge 0$。
+
+  \item \textbf{充分性（梯度单调 $\implies$ $f$ 凸）}：任取 $x, y \in \dom f$。因 $\dom f$ 是凸集，定义线段上的一元函数 $h(t) = f(x + t(y - x))$（$t \in [0, 1]$）。由链式法则，$h$ 在 $[0, 1]$ 上处处可微且 $h'(t) = \nabla f(x + t(y - x))\T(y - x)$。
+
+  任取 $0 \le s < t \le 1$，令 $u = x + s(y - x)$、$v = x + t(y - x)$（均在 $\dom f$ 内），则 $v - u = (t - s)(y - x)$。代入梯度单调性条件：
+  \[
+    0 \le \bigl(\nabla f(v) - \nabla f(u)\bigr)\T (v - u)
+    = (t - s)\bigl(\nabla f(v) - \nabla f(u)\bigr)\T(y - x)
+    = (t - s)\bigl(h'(t) - h'(s)\bigr).
+  \]
+  因为 $t - s > 0$，两边除以 $(t - s)$ 得 $h'(t) \ge h'(s)$，说明 $h'$ 在 $[0, 1]$ 上单调非减！特别地，对任意 $\xi \in (0, 1)$ 都有 $h'(\xi) \ge h'(0)$。
+
+  最后对 $h$ 在 $[0, 1]$ 上用拉格朗日中值定理，存在 $\xi \in (0, 1)$ 使
+  \[
+    f(y) - f(x) = h(1) - h(0) = h'(\xi) \ge h'(0) = \nabla f(x)\T(y - x),
+  \]
+  即 $f(y) \ge f(x) + \nabla f(x)\T(y - x)$ 对一切 $x, y \in \dom f$ 成立。由一阶充要条件，$f$ 是凸函数！
+\end{itemize}
+\end{exambox}
+
+\begin{exambox}[2024/2025 HW2 — 凸函数的线段积分刻画与滑动平均保凸性]
+\label{past:p07}
+\textbf{题目}：
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $f : \Rn \to \R$ 是连续函数。证明：$f$ 是凸函数，当且仅当对任意 $x, y \in \Rn$ 均有
+  \[
+    \int_0^1 f\bigl(x + \lambda(y - x)\bigr)\,d\lambda \le \frac{f(x) + f(y)}{2}.
+  \]
+  \item 设 $f : \R \to \R$ 为凸函数且 $\Rp \subseteq \dom f$。定义 $f$ 的滑动平均函数
+  \[
+    F(x) = \frac{1}{x} \int_0^x f(t)\,dt, \qquad \dom F = \Rpp.
+  \]
+  证明 $F(x)$ 在 $\Rpp$ 上是凸函数。
+\end{enumerate}
+
+\cuehead
+\begin{itemize}
+  \item \textbf{第 (a) 问}：必要性对着定义两头直接从 $0$ 积到 $1$ 即可；充分性是个漂亮的数学分析反证法——如果 $f$ 不凸，它会在某条线段上“鼓出一个小包”高于弦；利用连续性找到这个小包左右两侧和弦相交的最近端点 $a, b$，在这一小段 $[a, b]$ 上函数全程严格在弦上方，积分必然严格大于两端点平均值，当场矛盾！
+  \item \textbf{第 (b) 问}：变上限积分不好直接套定义？\textbf{作个最简单的线性换元 $t = sx$}，立刻变成定积分 $F(x) = \int_0^1 f(sx)\,ds$，再用“仿射复合 + 积分保凸”两行秒杀！
+\end{itemize}
+
+\anshead
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{必要性}：设 $f$ 凸。对任意 $x, y \in \Rn$ 与 $\lambda \in [0, 1]$，有 $f((1-\lambda)x + \lambda y) \le (1-\lambda)f(x) + \lambda f(y)$。两边关于 $\lambda$ 在 $[0, 1]$ 上积分：
+  \[
+    \int_0^1 f\bigl(x + \lambda(y - x)\bigr)\,d\lambda
+    \le f(x)\int_0^1 (1 - \lambda)\,d\lambda + f(y)\int_0^1 \lambda\,d\lambda
+    = \frac{f(x) + f(y)}{2}.
+  \]
+
+  \textbf{充分性（反证法）}：假设 $f$ 不是凸函数，则存在 $x_0, y_0 \in \Rn$ 和 $t_0 \in (0, 1)$ 使得
+  \[
+    f\bigl(x_0 + t_0(y_0 - x_0)\bigr) > (1 - t_0) f(x_0) + t_0 f(y_0).
+  \]
+  记弦函数 $L(t) = (1 - t) f(x_0) + t f(y_0)$，在 $[0, 1]$ 上定义连续差值函数
+  \[
+    g(t) = f\bigl(x_0 + t(y_0 - x_0)\bigr) - L(t).
+  \]
+  显然 $g(0) = g(1) = 0$，且 $g(t_0) > 0$。咱们找 $t_0$ 左右两侧距离它最近的零点：
+  \[
+    a = \sup\set{t \in [0, t_0] \given g(t) \le 0},
+    \qquad
+    b = \inf\set{t \in [t_0, 1] \given g(t) \le 0}.
+  \]
+  因 $0, 1$ 分别在两集合中故均非空；由 $g$ 连续且 $g(t_0) > 0$，必有 $0 \le a < t_0 < b \le 1$，且 $g(a) = g(b) = 0$，而在开区间 $(a, b)$ 上处处严格成立 $g(t) > 0$。
+
+  现在截取这段子线段的两个端点：$u = x_0 + a(y_0 - x_0)$、$v = x_0 + b(y_0 - x_0)$。由 $g(a) = g(b) = 0$ 知 $f(u) = L(a)$、$f(v) = L(b)$。对任意 $\lambda \in [0, 1]$，令 $t(\lambda) = a + \lambda(b - a) \in [a, b]$，则 $u + \lambda(v - u) = x_0 + t(\lambda)(y_0 - x_0)$，而仿射函数 $L$ 满足 $L(t(\lambda)) = (1-\lambda)L(a) + \lambda L(b) = (1-\lambda)f(u) + \lambda f(v)$。于是对所有 $\lambda \in (0, 1)$ 都有
+  \[
+    f\bigl(u + \lambda(v - u)\bigr) - \bigl[(1-\lambda)f(u) + \lambda f(v)\bigr]
+    = g\bigl(a + \lambda(b - a)\bigr) > 0.
+  \]
+  连续正函数在 $[0, 1]$ 上积分严格大于 $0$：
+  \[
+    \int_0^1 f\bigl(u + \lambda(v - u)\bigr)\,d\lambda - \frac{f(u) + f(v)}{2}
+    = \int_0^1 g\bigl(a + \lambda(b - a)\bigr)\,d\lambda > 0,
+  \]
+  与题设不等式在 $(u, v)$ 处矛盾！因此 $f$ 必为凸函数。
+
+  \item 显然 $\dom F = \Rpp$ 是凸集。对任意 $x > 0$，作线性换元 $t = s x$（当 $t$ 从 $0$ 变到 $x$ 时 $s$ 从 $0$ 变到 $1$，且 $dt = x\,ds$）：
+  \[
+    F(x) = \frac{1}{x} \int_0^1 f(sx)\, x\,ds = \int_0^1 f(sx)\,ds.
+  \]
+  对任意 $x, y \in \Rpp$ 及 $\theta \in [0, 1]$，利用 $f$ 的凸性与定积分保序性：
+  \begin{align*}
+    F\bigl(\theta x + (1-\theta)y\bigr)
+    &= \int_0^1 f\bigl(\theta(sx) + (1-\theta)(sy)\bigr)\,ds \\
+    &\le \int_0^1 \bigl[\theta f(sx) + (1-\theta)f(sy)\bigr]\,ds
+    = \theta F(x) + (1-\theta) F(y).
+  \end{align*}
+  故 $F$ 在 $\Rpp$ 上是凸函数。（用保凸积木一句话看穿：固定 $s \in [0,1]$，$x \mapsto f(sx)$ 是线性复合故凸；再对 $s$ 取非负积分仍凸！）
+\end{enumerate}
+\end{exambox}
+
+\begin{exambox}[2023/2024/2025 HW2 — 几何平均与 $p$-幂和函数的凹性及典型复合凸性判定]
+\label{past:p08}
+\textbf{题目}：
+\begin{enumerate}[label=(\alph*)]
+  \item 设 $p < 1$ 且 $p \ne 0$，证明函数
+  \[
+    f(x) = \left(\sum_{i=1}^n x_i^p\right)^{1/p}, \qquad \dom f = \Rpp^n
+  \]
+  是凹函数；进一步说明当 $p \to 0$ 时幂均值 $M_p(x) = n^{-1/p} f(x)$ 的极限恰为几何平均函数 $g(x) = \bigl(\prod_{i=1}^n x_i\bigr)^{1/n}$，并直接验证 $g$ 的凹性。
+  \item 利用保凸运算快速证明下列三个经典复合函数的凸性（并明确定义域的凸性）：
+  \begin{enumerate}[label=(\roman*)]
+    \item $f_1(x) = \exp(x\T A x)$，其中 $A \in \Snp$，$\dom f_1 = \Rn$；
+    \item $f_2(x, u, v) = -\log(uv - x\T x)$，$\dom f_2 = \{(x, u, v) \in \Rn \times \Rpp \times \Rpp \mid uv > x\T x\}$；
+    \item $f_3(x) = \dfrac{\norm{Ax - b}_2^2}{1 - x\T x}$，$\dom f_3 = \{x \in \Rn \mid \norm{x}_2 < 1\}$（其中 $A \in \Rmn,\; b \in \Rm$）。
+  \end{enumerate}
+\end{enumerate}
+
+\cuehead
+\begin{itemize}
+  \item \textbf{第 (a) 问}：跟作业~\ref{hw:hw2-p3} 同宗同源！先记 $S = \sum x_i^p$，算出 Hessian 二次型 $v\T \nabla^2 f(x) v$，提取公因子 $(1 - p) S^{\frac{1}{p} - 2} > 0$（因为 $p < 1 \implies 1 - p > 0$，这一步把 $0 < p < 1$ 和 $p < 0$ 两种情况一网打尽！），括号里刚好用一次 Cauchy--Schwarz 判 $\le 0$！求 $p \to 0$ 的极限只需先取对数再用一次洛必达法则！
+  \item \textbf{第 (b) 问是保凸积木的顶级综合练兵}：(i) 标量复合；(ii) 看见 $uv - x\T x$，立刻提公因式 $u$ 拆成 $-\log u - \log(v - x\T x/u)$，瞬间露出透视函数 $x\T x/u$！；(iii) 千万别把 $s^2/t$ 直接套上去（它在 $s < 0$ 时递减！），必须构造扩展值单调的外层函数 $h(s, t) = (\max\{s, 0\})^2 / t$，再套向量复合规则！
+\end{itemize}
+
+\anshead
+\begin{enumerate}[label=(\alph*)]
+  \item 记 $S = \sum_{i=1}^n x_i^p > 0$，则 $f(x) = S^{1/p}$ 在开凸集 $\Rpp^n$ 上二阶可微。求一阶偏导：
+  \[
+    \frac{\partial f}{\partial x_i} = \frac{1}{p} S^{\frac{1}{p} - 1} \cdot p x_i^{p - 1}
+    = S^{\frac{1}{p} - 1} x_i^{p - 1}.
+  \]
+  求二阶偏导（注意 $\bigl(\frac{1}{p} - 1\bigr) p = 1 - p$）：
+  \begin{align*}
+    \frac{\partial^2 f}{\partial x_i \partial x_j}
+    &= (1 - p) S^{\frac{1}{p} - 2} x_i^{p-1} x_j^{p-1} \qquad (i \ne j), \\
+    \frac{\partial^2 f}{\partial x_i^2}
+    &= (1 - p) S^{\frac{1}{p} - 2} x_i^{2p-2} + (p - 1) S^{\frac{1}{p} - 1} x_i^{p-2}.
+  \end{align*}
+  对任意方向 $v \in \Rn$ 算二次型（把 $(p-1)$ 写成 $-(1-p)$ 并提出公因子 $(1-p) S^{\frac{1}{p}-2}$）：
+  \begin{align*}
+    v\T \nabla^2 f(x) v
+    &= (1 - p) S^{\frac{1}{p} - 2} \left(\sum_{i=1}^n x_i^{p-1} v_i\right)^2
+       - (1 - p) S^{\frac{1}{p} - 1} \sum_{i=1}^n x_i^{p-2} v_i^2 \\
+    &= (1 - p) S^{\frac{1}{p} - 2} \left[\left(\sum_{i=1}^n x_i^{p-1} v_i\right)^2
+       - \left(\sum_{i=1}^n x_i^p\right)\left(\sum_{i=1}^n x_i^{p-2} v_i^2\right)\right].
+  \end{align*}
+  令 $a_i = x_i^{p/2}$、$b_i = x_i^{\frac{p}{2} - 1} v_i$，则 $a_i b_i = x_i^{p-1} v_i$、$a_i^2 = x_i^p$、$b_i^2 = x_i^{p-2} v_i^2$。由 Cauchy--Schwarz 不等式，方括号内 $\le 0$！又因为 $p < 1$（即 $1 - p > 0$）且 $S > 0$，外面的系数为正，故 $v\T \nabla^2 f(x) v \le 0$，即 $\nabla^2 f(x) \preceq 0$，$f$ 为凹函数！
+
+  \textbf{极限情形（$p \to 0$）}：对 $M_p(x) = \bigl(\frac{1}{n}\sum_{i=1}^n x_i^p\bigr)^{1/p} = n^{-1/p} f(x)$（$n^{-1/p} > 0$，故 $M_p$ 亦凹）取自然对数，呈 $0/0$ 型，用洛必达法则：
+  \[
+    \lim_{p \to 0} \ln M_p(x)
+    = \lim_{p \to 0} \frac{\ln\!\left(\frac{1}{n}\sum_{i=1}^n x_i^p\right)}{p}
+    = \lim_{p \to 0} \frac{\frac{1}{n}\sum_{i=1}^n x_i^p \ln x_i}{\frac{1}{n}\sum_{i=1}^n x_i^p}
+    = \frac{1}{n}\sum_{i=1}^n \ln x_i,
+  \]
+  两边取指数即得 $\lim_{p \to 0} M_p(x) = \bigl(\prod_{i=1}^n x_i\bigr)^{1/n} = g(x)$。既可由凹函数逐点极限保凹得知 $g$ 凹，也可直接验二阶条件（$\frac{\partial g}{\partial x_i} = \frac{g}{n x_i}$）：
+  \[
+    v\T \nabla^2 g(x) v
+    = \frac{g(x)}{n^2}\left[\left(\sum_{i=1}^n \frac{v_i}{x_i}\right)^2
+      - n \sum_{i=1}^n \left(\frac{v_i}{x_i}\right)^2\right] \le 0
+  \]
+  （由 Cauchy--Schwarz 不等式），从而 $\nabla^2 g(x) \preceq 0$，$g$ 为凹函数。
+
+  \item 逐个用保凸积木搭出来：
+  \begin{enumerate}[label=(\roman*)]
+    \item $f_1(x) = \exp(x\T A x)$：因 $A \succeq 0$，$g(x) = x\T A x$ 的 Hessian 为 $2A \succeq 0$，故 $g$ 在凸集 $\Rn$ 上凸；外层 $h(t) = e^t$ 在 $\R$ 上凸且递增。由标量复合规则，$f_1$ 在 $\Rn$ 上凸。
+    \item $f_2(x, u, v) = -\log(uv - x\T x)$：因为 $u > 0$，把真数提出 $u$ 写成两项之和：
+    \[
+      f_2(x, u, v) = -\log u - \log\!\left(v - \frac{x\T x}{u}\right).
+    \]
+    第一项 $-\log u$ 在 $u > 0$ 上凸。对第二项，由函数透视知 $\frac{x\T x}{u}$ 在 $\Rn \times \Rpp$ 上联合凸，所以 $g(x, u, v) = v - \frac{x\T x}{u}$ 是\textbf{凹函数}——而且 $\dom f_2 = \{(x, u, v) \in \Rn \times \Rpp \times \Rpp \mid g(x, u, v) > 0\}$ 恰好是凹函数的严格上水平集，自动是\textbf{凸集}！外层 $h(t) = -\log t$ 在 $\Rpp$ 上凸且其 $+\infty$ 延拓 $\tilde{h}$ 非增，由标量复合规则知 $-\log(v - x\T x/u)$ 凸。两凸函数之和仍凸，故 $f_2$ 凸！
+    \item $f_3(x) = \dfrac{\norm{Ax - b}_2^2}{1 - x\T x}$：首先，$\dom f_3 = \{x \in \Rn \mid \norm{x}_2 < 1\}$ 是开欧氏球，必为凸集。构造辅助二元函数
+    \[
+      h(s, t) = \frac{(\max\{s, 0\})^2}{t}, \qquad \dom h = \R \times \Rpp.
+    \]
+    因为 $\phi(s) = (\max\{s, 0\})^2$ 在 $\R$ 上凸，其透视 $t\phi(s/t) = (\max\{s, 0\})^2 / t = h(s, t)$ 在 $\R \times \Rpp$ 上\textbf{联合凸}！更重要的是，它的扩展值延拓 $\tilde{h}(s, t)$ 对 $s \in \R$ 单调非减、对 $t \in \R$ 单调非增（$t > 0$ 时递减，$t \le 0$ 时为 $+\infty$）。
+
+    再令 $g_1(x) = \norm{Ax - b}_2 \ge 0$（范数与仿射复合，凸）和 $g_2(x) = 1 - x\T x$（凹函数，且在 $\dom f_3$ 上 $> 0$）。由向量复合规则（凸函数在非减分量配凸函数 $g_1$、在非增分量配凹函数 $g_2$），立刻得到 $f_3(x) = h(g_1(x), g_2(x))$ 在 $\dom f_3$ 上凸！
+  \end{enumerate}
+\end{enumerate}
+\end{exambox}
+
+\begin{exambox}[2024 HW2 P3 — Bregman 散度的非负性与三点最优性不等式]
+\label{past:p09}
+\textbf{题目}：设 $\Omega \subseteq \Rn$ 为开凸集，$\psi : \Omega \to \R$ 是严格凸且连续可微（$C^1$）的函数。由 $\psi$ 生成的 \textbf{Bregman 散度（Bregman divergence）}定义为
+\[
+  \Delta_\psi(x, y) = \psi(x) - \psi(y) - \ip{\nabla \psi(y)}{x - y}, \qquad \forall x, y \in \Omega.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 证明对任意 $x, y \in \Omega$，均有 $\Delta_\psi(x, y) \ge 0$，且等号成立当且仅当 $x = y$。
+  \item 设 $L : \Omega \to \R$ 是凸且可微的函数，$C \subseteq \Omega$ 为非空凸集，$x_0 \in \Omega$ 为给定点，记
+  \[
+    x\opt = \argmin_{x \in C} \bigl\{L(x) + \Delta_\psi(x, x_0)\bigr\}
+  \]
+  （假设极小值点存在）。证明对一切 $y \in C$，恒有如下\textbf{三点最优性不等式}：
+  \[
+    L(y) + \Delta_\psi(y, x_0) \ge L(x\opt) + \Delta_\psi(x\opt, x_0) + \Delta_\psi(y, x\opt).
+  \]
+\end{enumerate}
+
+\cuehead
+先用大白话看懂 Bregman 散度 $\Delta_\psi(x, y)$：它不就是\textbf{凸碗 $\psi(x)$ 减去它在 $y$ 点切平板高度 $\psi(y) + \ip{\nabla\psi(y)}{x - y}$ 之间的竖直缝隙}吗（回头看图~\ref{fig:ch04-def-first-order}(b) 里的青色双箭头！）？所以第 (a) 问直接就是严格凸函数的一阶条件！第 (b) 问分三步走，丝滑如流水：\textbf{(1) 写出 $x\opt$ 在凸集 $C$ 上极小化 $\Phi(x) = L(x) + \Delta_\psi(x, x_0)$ 的一阶变分不等式 $\ip{\nabla \Phi(x\opt)}{y - x\opt} \ge 0$；(2) 把三个散度展开相减凑出“三点恒等式”；(3) 用 $L$ 的凸性下界一拼接，直接完工！}
+
+\anshead
+\begin{enumerate}[label=(\alph*)]
+  \item 当 $x = y$ 时，直接代入得 $\Delta_\psi(x, x) = \psi(x) - \psi(x) - \ip{\nabla\psi(x)}{0} = 0$。当 $x \ne y$ 时，因为 $\psi$ 在开凸集 $\Omega$ 上严格凸且可微，由严格凸函数的一阶充要条件：
+  \[
+    \psi(x) > \psi(y) + \ip{\nabla\psi(y)}{x - y},
+  \]
+  移项即得 $\Delta_\psi(x, y) > 0$。综上，恒有 $\Delta_\psi(x, y) \ge 0$，且等号成立 $\iff x = y$。
+
+  \item 记复合目标函数
+  \[
+    \Phi(x) = L(x) + \Delta_\psi(x, x_0)
+    = L(x) + \psi(x) - \psi(x_0) - \ip{\nabla\psi(x_0)}{x - x_0}.
+  \]
+  显然 $\Phi$ 在 $\Omega$ 上可微，把常数项求导归零、线性项 $-\ip{\nabla\psi(x_0)}{x}$ 求导得 $-\nabla\psi(x_0)$，于是梯度为
+  \[
+    \nabla \Phi(x) = \nabla L(x) + \nabla \psi(x) - \nabla \psi(x_0).
+  \]
+  \textbf{第一步（导出 $x\opt$ 的一阶变分不等式）}：任取 $y \in C$。因为 $C$ 是凸集且 $x\opt, y \in C$，对任意 $t \in (0, 1]$，点 $x\opt + t(y - x\opt) \in C$。既然 $x\opt$ 是 $C$ 上的极小点，就有 $\Phi(x\opt + t(y - x\opt)) \ge \Phi(x\opt)$，除以 $t > 0$ 得
+  \[
+    \frac{\Phi\bigl(x\opt + t(y - x\opt)\bigr) - \Phi(x\opt)}{t} \ge 0.
+  \]
+  令 $t \to 0^+$，由方向导数公式立得：
+  \begin{equation}
+    \ip{\nabla \Phi(x\opt)}{y - x\opt}
+    = \ip{\nabla L(x\opt) + \nabla \psi(x\opt) - \nabla \psi(x_0)}{y - x\opt} \ge 0.
+    \label{eq:past09-opt}
+  \end{equation}
+
+  \textbf{第二步（Bregman 三点恒等式）}：把下面三个散度老老实实展开，你会发现 $\psi(y), \psi(x\opt), \psi(x_0)$ 竟然全部成对抵消！
+  \begin{align}
+    &\Delta_\psi(y, x_0) - \Delta_\psi(x\opt, x_0) - \Delta_\psi(y, x\opt) \nonumber \\
+    &\qquad = \bigl[\psi(y) - \psi(x_0) - \ip{\nabla\psi(x_0)}{y - x_0}\bigr]
+      - \bigl[\psi(x\opt) - \psi(x_0) - \ip{\nabla\psi(x_0)}{x\opt - x_0}\bigr] \nonumber \\
+    &\qquad\quad - \bigl[\psi(y) - \psi(x\opt) - \ip{\nabla\psi(x\opt)}{y - x\opt}\bigr] \nonumber \\
+    &\qquad = -\ip{\nabla\psi(x_0)}{(y - x_0) - (x\opt - x_0)} + \ip{\nabla\psi(x\opt)}{y - x\opt} \nonumber \\
+    &\qquad = \ip{\nabla\psi(x\opt) - \nabla\psi(x_0)}{y - x\opt}.
+    \label{eq:past09-3pt}
+  \end{align}
+
+  \textbf{第三步（套用 $L$ 的凸性下界并合并）}：因 $L$ 凸且可微，有 $L(y) - L(x\opt) \ge \ip{\nabla L(x\opt)}{y - x\opt}$。把它和三点恒等式~\eqref{eq:past09-3pt} 加在一起，再代入式~\eqref{eq:past09-opt}：
+  \begin{align*}
+    &\bigl[L(y) + \Delta_\psi(y, x_0)\bigr]
+      - \bigl[L(x\opt) + \Delta_\psi(x\opt, x_0) + \Delta_\psi(y, x\opt)\bigr] \\
+    &\qquad = \bigl[L(y) - L(x\opt)\bigr] + \ip{\nabla\psi(x\opt) - \nabla\psi(x_0)}{y - x\opt} \\
+    &\qquad \ge \ip{\nabla L(x\opt)}{y - x\opt} + \ip{\nabla\psi(x\opt) - \nabla\psi(x_0)}{y - x\opt} \\
+    &\qquad = \ip{\nabla \Phi(x\opt)}{y - x\opt} \ge 0.
+  \end{align*}
+  移项即证得 $L(y) + \Delta_\psi(y, x_0) \ge L(x\opt) + \Delta_\psi(x\opt, x_0) + \Delta_\psi(y, x\opt)$！
+\end{enumerate}
+\end{exambox}
+
+% =====================================================================
+% 本章一分钟速览清单
+% =====================================================================
+\begin{summarybox}[本章一分钟速览清单]
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{凸函数 = 开口朝上的碗}：任意两点拉绳子在碗上方；\textbf{别忘查 $\dom f$ 是凸集}！扩展值延拓 $\tilde{f}$ 在定义域外竖起 $+\infty$ 悬崖墙，示性函数 $\tilde{I}_C$ 把约束优化写成无约束形式。
+  \item \textbf{检验凸性的三把尺子}：
+  \begin{itemize}
+    \item \textbf{零阶}：沿任意直线切一刀 $g(t) = f(x+tv)$ 皆凸（矩阵函数 $\log\det X$ 的克星）；
+    \item \textbf{一阶}：切线永远垫在碗底 $f(y) \ge f(x) + \nabla f(x)\T(y-x)$，等价于梯度单调；驻点即全局极小点！
+    \item \textbf{二阶}：开凸域上 $\nabla^2 f(x) \succeq 0$。牢记陷阱：$\nabla^2 f \succ 0 \implies$ 严格凸但反之不成立（$x^4$）；定义域不凸不行（$1/x^2$）。
+  \end{itemize}
+  \item \textbf{几何桥梁与 Jensen 不等式}：凸函数 $\implies$ 下水平集 $C_\alpha$ 凸（\textbf{反之不成立}，如 $-e^x$）；凸函数 $\iff$ 上境图 $\epi f$ 凸（一步秒证 $x\T Y^{-1} x$ 与 $\lambda_{\max}(X)$）。Jensen 不等式 $f(\E x) \le \E f(x)$ 导出 Young 与 H\"older 不等式。
+  \item \textbf{原子库必背清单}：凸函数有 $e^{ax}$、$|x|^p\;(p\ge 1)$、$x\log x$、任意范数、$\max_i x_i$、$x^2/y$、$\log\sum e^{x_i}$、Huber $\phi_\delta$、$\lambda_{\max}(X)$；凹函数有 $\log x$、几何平均 $(\prod x_i)^{1/n}$、调和型 $(\sum 1/x_i)^{-1}$、$\log\det X$。
+  \item \textbf{七大保凸积木速查}：(1) 非负加权和/积分；(2) 仿射复合 $f(Ax+b)$；(3) 逐点最大/上确界 $\sup_{y\in\mathcal{A}} f(x, y)$（不要求 $\mathcal{A}$ 凸）；(4)\&(5) 标量/向量复合（靠 $h''(g')^2 + h'g''$ 记忆，\textbf{必须对扩展值延拓 $\tilde{h}$ 验单调性}！）；(6) 部分极小化 $\inf_{y\in C} f(x, y)$（必须联合凸且 $C$ 凸，推出 Schur 补与到凸集距离）；(7) 函数透视 $t f(x/t)$（秒证 $x\T x/t$ 与 KL 散度）。
+\end{enumerate}
+\end{summarybox}

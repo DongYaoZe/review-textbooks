@@ -1,0 +1,1492 @@
+% ============================================================================
+% 第 9 章：对偶理论（下）：鞍点、KKT 条件与由对偶还原原解
+% ============================================================================
+
+\chapterbanner{对偶理论（下）：鞍点、KKT 条件与由对偶还原原解}
+  {Duality (II): Saddle Points, KKT Conditions, and Dual-to-Primal Recovery}
+  {如果说上一章是把“原问题”和“对偶问题”介绍认识，这一章就是把它们拧成最锋利的解题武器！我们先用双人博弈和“马鞍”看透强弱对偶的几何灵魂，再彻底吃透全书头号得分利器——KKT 四大条件，最后解锁 26 考纲特别点名的“绕道对偶反推原解（Dual $\to$ Primal）”神技！}
+  {26秋 HW3 P3（二次约束 KKT）、HW3 P4（等式约束 QP 对偶）}
+  {压轴大题章（\fstar\fstar\fstar：KKT + 26新增重点 Dual $\to$ Primal，连续四年必考！）}
+\label{ch:09}
+
+上一章我们认识了拉格朗日函数 $L(x,\lambda,\nu)$、对偶函数 $g(\lambda,\nu)$、弱对偶（$d\opt \le p\opt$）和强对偶（$d\opt = p\opt$），还学会了用 Slater 条件判断强对偶是否成立。
+
+你可能会问：知道了 $d\opt = p\opt$ 固然很酷，可到了考场上，\textbf{我到底怎么把最优解 $x\opt$ 算出来呢？}
+
+这一章正是来回答这个终极问题的！我们把整章内容串成一条极其顺滑的路线：
+\begin{enumerate}
+  \item \textbf{鞍点与零和博弈}：把原问题与对偶问题看成两位玩家的对抗，用“先手吃亏、后手占便宜”秒懂弱对偶和强对偶；
+  \item \textbf{次优性证书、互补松弛与 KKT 条件}：用物理里的“重力与墙壁支持力平衡”一次吃透最核心的 KKT 四条铁律，并手把手解出经典的通信“注水问题”；
+  \item \textbf{26 新增重点 Dual $\to$ Primal}：当原问题太难算时，先解简单得多的对偶问题拿到 $(\lambda\opt,\nu\opt)$，再一步反推出原最优解 $x\opt$；
+  \item \textbf{等价变形改写对偶与广义不等式 KKT}：学会“添变量、换目标、藏约束”三种变形戏法，并把整套理论优雅地推广到矩阵半定规划（SDP）和锥规划。
+\end{enumerate}
+
+% ============================================================================
+\section{鞍点与零和博弈：换个姿势看透对偶}
+\label{sec:09-1}
+% ============================================================================
+
+为了把画面看得最清澈，咱们先暂时只考虑带不等式约束的标准问题（如果多了等式约束 $h_j(x)=0$，只要把乘子扩充成 $(\lambda,\nu)$，结论完全一模一样）：
+\[
+\begin{aligned}
+  \min_{x\in\Rn} \quad & f_0(x) \\
+  \st \quad & f_i(x) \le 0, \qquad i=1,\dots,m.
+\end{aligned}
+\]
+它的拉格朗日函数是 $L(x,\lambda) = f_0(x) + \sum_{i=1}^m \lambda_i f_i(x)$，其中罚款单价 $\lambda \succeq 0$。
+
+\subsection{把原问题和对偶问题写成“镜像对称”}
+
+还记得上一章我们把 $L(x,\lambda)$ 想象成“原成本 $+$ 违规罚款”吗？现在咱们做个小实验：把你的方案 $x$ 固定死，然后让最狠的裁判去挑罚款单价 $\lambda \succeq 0$，看看裁判最多能把总账单 $L(x,\lambda)$ 抬到多高！
+
+\begin{analogybox}[大白话理解：裁判的“无限罚款威慑”]
+固定一个方案 $x$，裁判手握非负罚款单价 $\lambda_1,\dots,\lambda_m \ge 0$，想让 $L(x,\lambda) = f_0(x) + \sum_{i=1}^m \lambda_i f_i(x)$ 越大越好：
+\begin{itemize}
+  \item \textbf{如果你违规了}（哪怕只有一条约束满足 $f_i(x) > 0$）：裁判冷笑一声，把其他罚款全设为 $0$，单把这条的罚款单价 $\lambda_i$ 拉到 $+\infty$！于是你的总账单瞬间飙到 $+\infty$（直接罚到破产，绝对不可行）。
+  \item \textbf{如果你全部守规矩}（所有 $f_i(x) \le 0$）：因为 $\lambda_i \ge 0$，每一项 $\lambda_i f_i(x)$ 都是小于等于 $0$ 的“倒贴补贴”。裁判又不傻，当然不想给你发补贴，所以裁判最精明的做法是把所有 $\lambda_i$ 全设为 $0$，这样总账单最高也就停在 $f_0(x)$！
+\end{itemize}
+\end{analogybox}
+
+把刚才的大白话翻译成数学公式，就得到了一条极其漂亮的恒等式：
+\begin{equation}\label{eq:ch09-sup-lag}
+  \sup_{\lambda\succeq 0} L(x,\lambda)
+  = \sup_{\lambda\succeq 0}\left(f_0(x) + \sum_{i=1}^m \lambda_i f_i(x)\right)
+  = \begin{cases}
+      f_0(x), & \text{若所有 } f_i(x) \le 0 \text{（可行）}, \\
+      +\infty, & \text{其他情形（违规）}.
+    \end{cases}
+\end{equation}
+
+盯着式~\eqref{eq:ch09-sup-lag} 看三秒，神奇的事情发生了！如果我们再对两边关于 $x$ 取下确界 $\inf_x$，违规的点因为值是 $+\infty$ 自动被淘汰，留下的恰好就是在可行域里求 $f_0(x)$ 的最小值——也就是原问题最优值 $p\opt$！
+
+而对偶最优值 $d\opt$ 是先对 $x$ 取 $\inf$ 得 $g(\lambda)$，再对 $\lambda\succeq 0$ 取 $\sup$。于是，原问题和对偶问题竟然呈现出了完美的\textbf{镜像对称}：
+\begin{equation}\label{eq:ch09-primal-dual-minmax}
+  p\opt = \inf_{x}\sup_{\lambda\succeq 0} L(x,\lambda),
+  \qquad
+  d\opt = \sup_{\lambda\succeq 0}\inf_{x} L(x,\lambda).
+\end{equation}
+看见区别了吗？\textbf{原问题和对偶问题，本质上只是把 $\inf_x$ 和 $\sup_{\lambda\succeq 0}$ 交换了先后顺序！}
+\begin{itemize}
+  \item \textbf{弱对偶（$d\opt \le p\opt$）}就是：$\sup_{\lambda\succeq 0}\inf_{x} L(x,\lambda) \le \inf_{x}\sup_{\lambda\succeq 0} L(x,\lambda)$；
+  \item \textbf{强对偶（$d\opt = p\opt$）}就是：$\inf_x$ 和 $\sup_{\lambda\succeq 0}$ 的先后次序可以无缝互换！
+\end{itemize}
+
+\subsection{零和博弈与最大最小不等式：为什么“先手总吃亏”？}
+
+别急着背公式，咱们先把这件事放进一场双人游戏里！
+
+\begin{analogybox}[大白话理解：猜硬币 / 零和博弈里的“后手优势”]
+想象两个死对头下棋（\term{连续零和博弈}{continuous zero-sum game}）：
+\begin{itemize}
+  \item \textbf{玩家 1（选 $w\in W$）}要向\textbf{玩家 2（选 $z\in Z$）}付钱，金额是 $f(w,z)$ 元。
+  \item 玩家 1 拼命想\textbf{少付钱}（极小化 $\inf_w$）；玩家 2 拼命想\textbf{多拿钱}（极大化 $\sup_z$）。
+\end{itemize}
+现在比较两种出招规则：
+\begin{enumerate}
+  \item \textbf{玩家 1 先亮牌}：玩家 1 一旦亮出 $w$，玩家 2 看得清清楚楚，立刻挑最狠的反制策略把金额抬到 $\sup_z f(w,z)$。玩家 1 只能认栽，提前挑一个“最坏情况下亏得最少”的牌，最终成交价是 $\inf_w \sup_z f(w,z)$。
+  \item \textbf{玩家 2 先亮牌}：玩家 2 一旦亮出 $z$，玩家 1 看得清清楚楚，立刻挑最省钱的对策把金额压到 $\inf_w f(w,z)$。玩家 2 只能挑一个“保底收益最高”的牌，最终成交价是 $\sup_z \inf_w f(w,z)$。
+\end{enumerate}
+想想剪刀石头布就知道：\textbf{后亮牌的人永远占便宜！} 玩家 2 后出招时赚的钱（$\inf_w\sup_z$），肯定不会少于玩家 2 先出招时赚的钱（$\sup_z\inf_w$）。这就是下面这个放之四海而皆准的不等式！
+\end{analogybox}
+
+\begin{lawbox}[最大最小不等式与强最大最小性质]
+对任意函数 $f:\Rn\times\Rm\to\R$ 以及任意非空集合 $W\subseteq\Rn$、$Z\subseteq\Rm$，恒成立\term{最大最小不等式}{max-min inequality}：
+\begin{equation}\label{eq:ch09-maxmin-ineq}
+  \sup_{z\in Z}\inf_{w\in W} f(w,z) \le \inf_{w\in W}\sup_{z\in Z} f(w,z).
+\end{equation}
+如果恰好取等号，即
+\begin{equation}\label{eq:ch09-strong-maxmin}
+  \sup_{z\in Z}\inf_{w\in W} f(w,z) = \inf_{w\in W}\sup_{z\in Z} f(w,z),
+\end{equation}
+就称 $f$ 具有\term{强最大最小性质}{strong max-min property}。
+
+\medskip
+\noindent\textbf{符号全解读}：$w$ 是想把值压低的极小化玩家策略，$z$ 是想把值抬高的极大化玩家策略，$f(w,z)$ 是支付金额。把 $w,z,f$ 换成 $x,\lambda,L(x,\lambda)$，不等式~\eqref{eq:ch09-maxmin-ineq} 就是弱对偶，而对偶间隙 $p\opt - d\opt$ 恰好量化了这场博弈里\textbf{“后手优势到底值多少钱”}！
+\end{lawbox}
+
+这个不等式的证明短到只需要三行，咱们不跳步走一遍：
+
+\begin{stepbox}[一步步带你证明：最大最小不等式（绝不跳步）]
+\begin{enumerate}
+  \item 先随便固定一对策略 $w_0 \in W$ 和 $z_0 \in Z$。
+  \item 既然把 $z_0$ 固定住了，$f(w,z_0)$ 关于全体 $w\in W$ 的下确界肯定不超过它在某个具体点 $w_0$ 的取值；反过来，固定 $w_0$ 时，$f(w_0,z_0)$ 肯定不超过关于全体 $z\in Z$ 的上确界。把这两句写成一串夹心不等式：
+  \[
+    \inf_{w\in W} f(w,z_0) \le f(w_0,z_0) \le \sup_{z\in Z} f(w_0,z).
+  \]
+  \item 去掉中间项，得到 $\inf_{w\in W} f(w,z_0) \le \sup_{z\in Z} f(w_0,z)$。
+  \item 注意左边完全不含 $w_0$！它就像一个固定的常数，比右边对\emph{所有} $w_0\in W$ 的取值都要小，所以它一定小于等于右边的下确界：
+  \[
+    \inf_{w\in W} f(w,z_0) \le \inf_{w_0\in W}\sup_{z\in Z} f(w_0,z).
+  \]
+  \item 现在右边又完全不含 $z_0$ 了！左边对\emph{所有} $z_0\in Z$ 都不超过右边，所以左边的上确界也一定小于等于右边：
+  \[
+    \sup_{z_0\in Z}\inf_{w\in W} f(w,z_0) \le \inf_{w_0\in W}\sup_{z\in Z} f(w_0,z).
+  \]
+  把哑变量 $w_0,z_0$ 改回 $w,z$，证毕！
+\end{enumerate}
+\end{stepbox}
+
+\subsection{鞍点：谁都不想单方面变招的“马鞍中心”}
+
+什么时候两个玩家“先出招还是后出招结果完全一样”（没有后手优势，即强对偶成立）呢？答案是：当场上存在一个谁都不想单方面反悔的均衡点——\term{鞍点}{saddle point}！
+
+拿最简单的二维函数 $f(w,z) = w^2 - z^2$ 试试水：在原点 $(0,0)$ 处，如果你沿着 $w$ 方向走（固定 $z=0$），曲线是 $w^2$，$(0,0)$ 是\textbf{谷底}（最低点）；如果你沿着 $z$ 方向走（固定 $w=0$），曲线是 $-z^2$，$(0,0)$ 是\textbf{山脊最高点}。从三维看，整个曲面就像一副马鞍，原点正坐在马鞍正中央（见图~\ref{fig:ch09-saddle}）！
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=9.2cm,
+  height=6.4cm,
+  view={42}{28},
+  xlabel={$w$（极小化变量 $x$）},
+  ylabel={$z$（极大化变量 $\lambda$）},
+  zlabel={$f(w,z)$},
+  xmin=-1.1, xmax=1.1,
+  ymin=-1.1, ymax=1.1,
+  zmin=-1.2, zmax=1.2,
+  xtick={-1,0,1},
+  ytick={-1,0,1},
+  ztick={-1,0,1},
+  tick label style={font=\scriptsize},
+  label style={font=\small\sffamily, color=Navy},
+  grid=major,
+  grid style={color=RuleGray!60, dashed},
+  colormap={njusaddle}{color(0cm)=(Teal!55!white); color(1cm)=(NavyLight); color(2cm)=(Navy!65!white)}
+]
+  \addplot3[
+    surf,
+    samples=25,
+    domain=-1:1,
+    y domain=-1:1,
+    opacity=0.82,
+    faceted color=Navy!45,
+    line width=0.25pt
+  ] {x^2 - y^2};
+  % 固定 z=0 沿 w 极小化曲线
+  \addplot3[
+    domain=-1:1,
+    samples=40,
+    samples y=0,
+    very thick,
+    color=Navy
+  ] ({x}, {0}, {x^2});
+  % 固定 w=0 沿 z 极大化曲线
+  \addplot3[
+    domain=-1:1,
+    samples=40,
+    samples y=0,
+    very thick,
+    color=Crimson
+  ] ({0}, {x}, {-x^2});
+  % 鞍点
+  \addplot3[only marks, mark=*, mark size=2.8pt, color=Amber] coordinates {(0,0,0)};
+  \node[font=\scriptsize\sffamily, fill=white, fill opacity=0.85, text opacity=1, inner sep=2pt, rounded corners=1pt, color=Amber!90!black] at (axis cs:0.42,0.18,0.52) {鞍点 $(\tilde{w},\tilde{z})$};
+  \draw[->, thick, color=Amber!90!black] (axis cs:0.32,0.12,0.36) -- (axis cs:0.04,0.02,0.05);
+\end{axis}
+\end{tikzpicture}
+\caption{鞍点几何示意图（以 $f(w,z)=w^2-z^2$ 为例）。蓝色粗曲线表示固定 $\tilde{z}=0$ 时 $w\mapsto f(w,\tilde{z})$ 在 $\tilde{w}=0$ 处取极小值（谷底）；红色粗曲线表示固定 $\tilde{w}=0$ 时 $z\mapsto f(\tilde{w},z)$ 在 $\tilde{z}=0$ 处取极大值（山顶）。}
+\label{fig:ch09-saddle}
+\end{figure}
+
+\begin{lawbox}[鞍点定义与拉格朗日鞍点定理]
+\textbf{1. 鞍点定义}：称 $(\tilde{w},\tilde{z})\in W\times Z$ 是 $f$ 的一个\term{鞍点}{saddle point}，如果对一切 $w\in W$ 和 $z\in Z$ 都有
+\begin{equation}\label{eq:ch09-saddle-def}
+  f(\tilde{w},z) \le f(\tilde{w},\tilde{z}) \le f(w,\tilde{z}).
+\end{equation}
+翻译成人话：对手出 $\tilde{z}$ 时，$\tilde{w}$ 已经是玩家 1 能压到的最低价；对手出 $\tilde{w}$ 时，$\tilde{z}$ 已经是玩家 2 能抬到的最高价——双方达到\textbf{纳什均衡}，谁单方面改策略都只会吃亏！
+
+\medskip
+\noindent\textbf{2. 鞍点 $\implies$ 强最大最小性质}：只要存在鞍点 $(\tilde{w},\tilde{z})$，就一定有
+\[
+  \sup_{z\in Z}\inf_{w\in W} f(w,z) = \inf_{w\in W}\sup_{z\in Z} f(w,z) = f(\tilde{w},\tilde{z}).
+\]
+
+\medskip
+\noindent\textbf{3. 拉格朗日函数的鞍点刻画}：对于 $L(x,\lambda)$（$x\in\mathcal{D},\,\lambda\succeq 0$），下面两件事\textbf{完全等价}：
+\begin{enumerate}[label=(\alph*)]
+  \item $x\opt$ 是原最优解，$\lambda\opt$ 是对偶最优解，\textbf{且强对偶成立}（$p\opt = d\opt$）；
+  \item $(x\opt,\lambda\opt)$ 是 $L(x,\lambda)$ 的一个\textbf{鞍点}。
+\end{enumerate}
+
+\medskip
+\noindent\textbf{什么时候用 / 怎么考}：判断题常考“原最优解与对偶最优解拼在一起 $(x\opt,\lambda\opt)$ 一定是拉格朗日函数的鞍点吗？”——\textbf{错！必须加上“强对偶成立”这个前提！}
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导：鞍点定理的双向证明（绝不跳步）]
+\textbf{第一部分：为什么存在鞍点 $(\tilde{w},\tilde{z})$ 就能推出强最大最小性质？}
+\begin{enumerate}
+  \item 由鞍点定义右半边 $f(\tilde{w},\tilde{z}) \le f(w,\tilde{z})$（对所有 $w$ 成立），对 $w$ 取下确界得 $\inf_w f(w,\tilde{z}) = f(\tilde{w},\tilde{z})$。再对 $z$ 取上确界只会更大或相等，所以：
+  \[
+    \sup_{z\in Z}\inf_{w\in W} f(w,z) \ge \inf_{w\in W} f(w,\tilde{z}) = f(\tilde{w},\tilde{z}).
+  \]
+  \item 由鞍点定义左半边 $f(\tilde{w},z) \le f(\tilde{w},\tilde{z})$（对所有 $z$ 成立），对 $z$ 取上确界得 $\sup_z f(\tilde{w},z) = f(\tilde{w},\tilde{z})$。再对 $w$ 取下确界只会更小或相等，所以：
+  \[
+    f(\tilde{w},\tilde{z}) = \sup_{z\in Z} f(\tilde{w},z) \ge \inf_{w\in W}\sup_{z\in Z} f(w,z).
+  \]
+  \item 把上面两条连起来：$\sup_z\inf_w f(w,z) \ge f(\tilde{w},\tilde{z}) \ge \inf_w\sup_z f(w,z)$。可刚才的最大最小不等式~\eqref{eq:ch09-maxmin-ineq} 说的是左边 $\le$ 右边！两头夹击，所有不等号被迫全部变成等号！
+\end{enumerate}
+
+\medskip
+\noindent\textbf{第二部分：拉格朗日函数的鞍点等价性。}
+\begin{itemize}
+  \item \textbf{(a) $\implies$ (b)}：假设 $x\opt$ 原最优、$\lambda\opt$ 对偶最优且 $p\opt=d\opt$。由式~\eqref{eq:ch09-sup-lag} 知 $\sup_{\lambda\succeq 0} L(x\opt,\lambda) = f_0(x\opt) = p\opt$；由对偶函数定义知 $\inf_x L(x,\lambda\opt) = g(\lambda\opt) = d\opt$。连成一串夹心链：
+  \[
+    p\opt = d\opt = \inf_{x} L(x,\lambda\opt) \le L(x\opt,\lambda\opt) \le \sup_{\lambda\succeq 0} L(x\opt,\lambda) = f_0(x\opt) = p\opt.
+  \]
+  首尾都是 $p\opt$，于是中间全取等号！对任意 $x\in\mathcal{D}$ 和 $\lambda\succeq 0$ 就有 $L(x\opt,\lambda) \le L(x\opt,\lambda\opt) \le L(x,\lambda\opt)$，正是鞍点定义。
+  \item \textbf{(b) $\implies$ (a)}：假设 $(\tilde{x},\tilde{\lambda})$ 是鞍点。由第一部分立得 $d\opt = L(\tilde{x},\tilde{\lambda}) = p\opt$（强对偶成立！）。再看原可行性：如果原最优值有限，那么 $\sup_{\lambda\succeq 0} L(\tilde{x},\lambda) = L(\tilde{x},\tilde{\lambda}) = p\opt < +\infty$，对照式~\eqref{eq:ch09-sup-lag} 可知 $\tilde{x}$ 不可能违规（否则上确界是 $+\infty$），所以 $\tilde{x}$ 原可行且 $f_0(\tilde{x}) = p\opt$（原最优）；同时 $g(\tilde{\lambda}) = \inf_x L(x,\tilde{\lambda}) = L(\tilde{x},\tilde{\lambda}) = d\opt$ 且 $\tilde{\lambda}\succeq 0$（对偶最优）。
+\end{itemize}
+\end{stepbox}
+
+% ============================================================================
+\section{最优性条件与 KKT 理论：全书最硬核的得分机器}
+\label{sec:09-2}
+% ============================================================================
+
+从现在起，我们把等式约束也请回来，回到最一般的标准优化问题：
+\[
+\begin{aligned}
+  \min_{x\in\Rn} \quad & f_0(x) \\
+  \st \quad & f_i(x) \le 0, \qquad i=1,\dots,m, \\
+            & h_j(x) = 0, \qquad j=1,\dots,p.
+\end{aligned}
+\]
+
+\subsection{次优性证书与停止准则：不知道真答案，凭啥敢喊“停”？}
+
+写优化程序或者做数值迭代时，有一个让人头疼的问题：我们不知道真正的最低点 $p\opt$ 到底是多少，那算法跑了 100 步之后，怎么判断“已经足够接近最优解，可以收工了”？
+
+\begin{analogybox}[大白话理解：对偶值就是一把“保底标尺”]
+假设你想买一台全网最低价的笔记本电脑（真实最低价 $p\opt$ 未知）。
+\begin{itemize}
+  \item 你在某店找到一台现货报价 $f_0(x) = 5020$ 元（这是一个\textbf{原可行解}，说明真实最低价肯定 $\le 5020$）；
+  \item 同时，你找上游供应链算出了裸机硬件成本底线 $g(\lambda,\nu) = 5000$ 元（这是一个\textbf{对偶可行解}，由弱对偶保证任何商家都不可能卖得比 $5000$ 还低，即 $p\opt \ge 5000$）。
+\end{itemize}
+虽然你依然不知道全网真实最低价是 $5005$ 还是 $5018$，但你敢拍着胸脯打保票：\textbf{我现在买这台 $5020$ 元的机器，最多比全网最低价贵 $5020 - 5000 = 20$ 元！} 省心省力，直接下单收工！
+\end{analogybox}
+
+把这个生活逻辑写成严谨结论：对任意原可行点 $x$ 和任意对偶可行点 $(\lambda,\nu)$（满足 $\lambda\succeq 0$ 且 $g(\lambda,\nu)>-\infty$），定义它们之间的\term{对偶间隙}{duality gap}为
+\[
+  \epsilon = f_0(x) - g(\lambda,\nu) \ge 0.
+\]
+我们把 $(\lambda,\nu)$ 称为下界 $g(\lambda,\nu)$ 的\term{证书}{certificate}。因为 $g(\lambda,\nu) \le d\opt \le p\opt \le f_0(x)$，两个最优值被死死夹在宽度为 $\epsilon$ 的区间里：
+\[
+  p\opt \in \bigl[g(\lambda,\nu),\, f_0(x)\bigr], \qquad
+  d\opt \in \bigl[g(\lambda,\nu),\, f_0(x)\bigr].
+\]
+由此立刻得到两条\textbf{绝对靠谱（非启发式）的算法停止准则}：
+\begin{enumerate}
+  \item \textbf{绝对精度准则}：只要 $f_0(x^{(k)}) - g(\lambda^{(k)},\nu^{(k)}) \le \epsilon_{\mathrm{abs}}$，马上停机！此时严格保证 $f_0(x^{(k)}) - p\opt \le \epsilon_{\mathrm{abs}}$（称 $x^{(k)}$ 是 $\epsilon_{\mathrm{abs}}$-次优解）。特别地，若 $f_0(x) - g(\lambda,\nu) = 0$，则 $x$ 与 $(\lambda,\nu)$ 立刻都是\textbf{精确最优解}！
+  \item \textbf{相对精度准则}：想保证相对误差 $\dfrac{f_0(x^{(k)}) - p\opt}{\abs{p\opt}} \le \epsilon_{\mathrm{rel}}$，只要满足下面两条之一即可停机：
+  \begin{itemize}
+    \item 当 $g(\lambda^{(k)},\nu^{(k)}) > 0$ 时（说明 $p\opt \ge g > 0$，分母 $\abs{p\opt} \ge g$），检查 $\dfrac{f_0(x^{(k)}) - g(\lambda^{(k)},\nu^{(k)})}{g(\lambda^{(k)},\nu^{(k)})} \le \epsilon_{\mathrm{rel}}$；
+    \item 当 $f_0(x^{(k)}) < 0$ 时（说明 $p\opt \le f_0 < 0$，分母 $\abs{p\opt} = -p\opt \ge -f_0$），检查 $\dfrac{f_0(x^{(k)}) - g(\lambda^{(k)},\nu^{(k)})}{-f_0(x^{(k)})} \le \epsilon_{\mathrm{rel}}$。
+  \end{itemize}
+  （分子被放大成 $f_0 - g$，分母被缩小成 $g$ 或 $-f_0$，放缩后的分数都不超标，真正的相对误差就更不可能超标！）
+\end{enumerate}
+
+\subsection{互补松弛性：“没撞墙就不出力，出力了就必贴墙”}
+
+现在假设强对偶成立（$p\opt = d\opt$），并且原最优解 $x\opt$ 和对偶最优解 $(\lambda\opt,\nu\opt)$ 都达到了（注意：这里\textbf{完全不需要}假设原问题是凸的！）。
+
+\begin{analogybox}[大白话理解：互补松弛性 $\lambda_i\opt f_i(x\opt) = 0$]
+把不等式约束 $f_i(x) \le 0$ 想象成围住场地的一圈墙：
+\begin{itemize}
+  \item $f_i(x\opt) < 0$ 表示小球停在场地内部，\textbf{根本没碰到第 $i$ 堵墙}（约束是松的）；
+  \item $f_i(x\opt) = 0$ 表示小球\textbf{死死贴在第 $i$ 堵墙面上}（约束是紧的 / 起作用的）。
+\end{itemize}
+而 $\lambda_i\opt \ge 0$ 就是第 $i$ 堵墙给小球的推力（或者“影子价格”）。你想想物理常识：
+\begin{enumerate}
+  \item 如果小球根本没碰这堵墙（$f_i(x\opt) < 0$），这堵墙隔空能发力吗？当然不能！它的推力必为零（$\lambda_i\opt = 0$）；
+  \item 反过来，如果这堵墙真的发了力（$\lambda_i\opt > 0$），那小球一定死死抵在这堵墙上（$f_i(x\opt) = 0$）！
+\end{enumerate}
+两句话合并成一个干净利落的乘积等式：$\lambda_i\opt f_i(x\opt) = 0$！
+\end{analogybox}
+
+下面用一段全书最优雅的“四行夹心推导”严格证明它，同时还会顺手白捡一条极其重要的宝贝结论！
+
+\begin{stepbox}[一步步带你推导：四行夹心链推出“互补松弛”与“$x\opt$ 极小化 $L$”]
+假设强对偶成立（$f_0(x\opt) = g(\lambda\opt,\nu\opt)$）。把下面这四行式子从上往下读一遍：
+\begin{align}
+  f_0(x\opt) &= g(\lambda\opt,\nu\opt) \label{eq:ch09-cs-1} \\
+    &= \inf_{x}\left(f_0(x) + \sum_{i=1}^m \lambda_i\opt f_i(x) + \sum_{j=1}^p \nu_j\opt h_j(x)\right) \label{eq:ch09-cs-2} \\
+    &\le f_0(x\opt) + \sum_{i=1}^m \lambda_i\opt f_i(x\opt) + \sum_{j=1}^p \nu_j\opt h_j(x\opt) \label{eq:ch09-cs-3} \\
+    &\le f_0(x\opt). \label{eq:ch09-cs-4}
+\end{align}
+咱们逐行核对每一步的理由，绝不跳过任何细节：
+\begin{itemize}
+  \item 第~\eqref{eq:ch09-cs-1} 行：强对偶成立，$p\opt = d\opt$；
+  \item 第~\eqref{eq:ch09-cs-2} 行：直接展开对偶函数 $g(\lambda\opt,\nu\opt)$ 的定义；
+  \item 第~\eqref{eq:ch09-cs-3} 行：在全体 $x$ 上取下确界，当然小于等于代入某个具体点 $x = x\opt$ 时的函数值；
+  \item 第~\eqref{eq:ch09-cs-4} 行：因为 $x\opt$ 原可行、$\lambda\opt$ 对偶可行，所以每个 $h_j(x\opt) = 0$，且每个 $\lambda_i\opt \ge 0$ 配上 $f_i(x\opt) \le 0$ 乘出来必然 $\lambda_i\opt f_i(x\opt) \le 0$。把一堆小于等于 $0$ 的数加在 $f_0(x\opt)$ 上，结果肯定 $\le f_0(x\opt)$！
+\end{itemize}
+
+\textbf{高潮来了！} 头尾两个数一模一样（都是 $f_0(x\opt)$），中间却夹着两个“$\le$”号，所以\textbf{这两个不等号必须全部取等号！} 一下子白捡两条黄金结论：
+\begin{enumerate}
+  \item \textbf{第~\eqref{eq:ch09-cs-3} 行取等号} $\implies$ $\inf_x L(x,\lambda\opt,\nu\opt) = L(x\opt,\lambda\opt,\nu\opt)$，也就是说：\textbf{$x\opt$ 必然是无约束函数 $x\mapsto L(x,\lambda\opt,\nu\opt)$ 的一个全局极小点！}（后面讲 KKT 平稳性和 Dual $\to$ Primal 全靠它！）
+  \item \textbf{第~\eqref{eq:ch09-cs-4} 行取等号} $\implies$ $\sum_{i=1}^m \lambda_i\opt f_i(x\opt) = 0$。一群非正数加起来等于 $0$，唯一可能是\textbf{每一个都单独等于 $0$}！即
+  \begin{equation}\label{eq:ch09-cs}
+    \lambda_i\opt f_i(x\opt) = 0, \qquad i = 1,\dots,m.
+  \end{equation}
+\end{enumerate}
+\end{stepbox}
+
+\begin{pitfallbox}[新手最容易踩的坑（判断题必看）：$\lambda_i\opt = 0$ 和 $f_i(x\opt) = 0$ 能同时发生吗？]
+\textbf{完全可以同时发生！} 互补松弛条件 $\lambda_i\opt f_i(x\opt) = 0$ 只说“两个数里\textbf{至少有一个是 $0$}”，并没有禁止“两个数\textbf{同时都是 $0$}”！
+
+\textbf{一秒反例}：求 $\min x^2$ s.t.\ $x \le 0$。无约束最低点 $x\opt = 0$ 刚好贴在边界墙 $x=0$ 上（约束紧了，$f_1(x\opt) = 0$），但小球自己就想停在 $0$ 处，墙根本不用使劲推它，所以 $\lambda_1\opt = 0$！后面往年精选~\ref{past:p16}（双圆盘 QP）就是一道活生生的考题！
+\end{pitfallbox}
+
+\subsection{KKT 四大条件：小球在围墙里的“力学平衡方程”}
+
+现在进一步假设 $f_0, f_1,\dots,f_m$ 和 $h_1,\dots,h_p$ 都是可微函数。
+
+回看刚才白捡的第 1 条黄金结论：在强对偶下，$x\opt$ 是无约束函数 $x\mapsto L(x,\lambda\opt,\nu\opt)$ 的全局极小点。大一微积分告诉我们，可微函数在无约束极小点处的导数（梯度）必须为零：
+\[
+  \nabla_x L(x\opt,\lambda\opt,\nu\opt)
+  = \nabla f_0(x\opt) + \sum_{i=1}^m \lambda_i\opt \nabla f_i(x\opt) + \sum_{j=1}^p \nu_j\opt \nabla h_j(x\opt) = 0.
+\]
+把这条方程和原可行、对偶可行、互补松弛打包到一起，就诞生了最优化领域的镇山之宝——\term{KKT 条件}{Karush--Kuhn--Tucker conditions}！
+
+\begin{analogybox}[大白话理解：把 KKT 想成物理课上的“受力平衡”]
+想象一个光滑的山谷盆地，地形高度是 $f_0(x)$，盆地里筑了几道围墙 $f_i(x) \le 0$，你还被一根钢丝轨道 $h_j(x) = 0$ 串着。把一颗小球放进去，它滚到最低点 $x\opt$ 停住不动了。此时小球身上有哪几种力？
+\begin{itemize}
+  \item \textbf{向下的重力}：顺着坡度往下滑的力，方向正是负梯度 $-\nabla f_0(x\opt)$；
+  \item \textbf{围墙给的支持力}：围墙 $f_i(x) \le 0$ 只能把小球往里挡，不能往外拉，所以支持力只能沿着外法向量 $\nabla f_i(x\opt)$ 的反方向，大小是 $\lambda_i\opt \ge 0$；而且没碰到的墙（$f_i < 0$）推力必为 $0$（互补松弛）；
+  \item \textbf{钢丝轨道的弹力}：轨道 $h_j(x) = 0$ 既可以往左拉也可以往右推，所以系数 $\nu_j\opt \in \R$ 可正可负！
+\end{itemize}
+小球停在 $x\opt$ 不动，说明合力为零：
+\[
+  -\nabla f_0(x\opt) = \sum_{i:\,f_i(x\opt)=0} \lambda_i\opt \nabla f_i(x\opt) + \sum_{j=1}^p \nu_j\opt \nabla h_j(x\opt).
+\]
+从几何上看（图~\ref{fig:ch09-kkt-geom}）：如果没有等式轨道，\textbf{想让小球彻底滚不动，重力 $-\nabla f_0(x\opt)$ 必须正好被夹在所有碰到的围墙外法向量 $\nabla f_i(x\opt)$ 张成的“扇形锥”里面}——你往可行域里任何方向挪一小步，都在爬坡！
+\end{analogybox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.05]
+  % 可行域：两条曲线交集内部
+  \begin{scope}
+    \clip (-0.6,-0.5) rectangle (5.6,3.8);
+    \begin{scope}
+      \clip (1.2,1.2) circle (2.3);
+      \fill[TealLight] (3.3,0.7) circle (2.3);
+    \end{scope}
+    \draw[thick, color=Teal] (1.2,1.2) circle (2.3);
+    \draw[thick, color=Navy] (3.3,0.7) circle (2.3);
+    % 非起作用约束 f3(x) <= 0: 水平线 y >= -0.15
+    \draw[thick, dashed, color=Slate!75] (-0.5,-0.15) -- (5.5,-0.15);
+  \end{scope}
+
+  % 标注可行集和约束边界
+  \node[font=\small\sffamily, color=Teal!90!black] at (2.25,1.0) {可行集 $X$};
+  \node[font=\scriptsize\sffamily, color=Teal] at (0.15,3.25) {$f_1(x)=0$};
+  \node[font=\scriptsize\sffamily, color=Navy] at (4.85,2.75) {$f_2(x)=0$};
+  \node[font=\scriptsize\sffamily, color=Slate] at (4.55,-0.38) {非起作用约束 $f_3(x)=0$（$\lambda_3\opt=0$）};
+
+  % 上交点 x*
+  \coordinate (Xopt) at (2.72, 2.93);
+  \coordinate (G1) at ($(Xopt)+(0.95, 1.08)$);
+  \coordinate (G2) at ($(Xopt)+(-0.36, 1.38)$);
+  % 锥包填充
+  \fill[AmberLight, opacity=0.75] (Xopt) -- ($(Xopt)+(1.33, 1.51)$) -- ($(Xopt)+(-0.50, 1.93)$) -- cycle;
+
+  % 负梯度 -grad f0
+  \coordinate (NegG0) at ($(Xopt)+(0.38, 1.60)$);
+  \draw[curve dashed] ($(Xopt)+(-1.4, 0.33)$) .. controls ($(Xopt)+(-0.5, 0.14)$) and ($(Xopt)+(0.5, -0.10)$) .. ($(Xopt)+(1.4, -0.33)$);
+  \node[font=\scriptsize\sffamily, color=Amber!90!black] at ($(Xopt)+(1.65,-0.52)$) {等值线 $f_0(x)=p\opt$};
+
+  % 平行四边形分解虚线
+  \draw[thin, dotted, color=Slate] ($(Xopt)+(0.62, 0.70)$) -- (NegG0) -- ($(Xopt)+(-0.24, 0.90)$);
+
+  % 向量箭头
+  \draw[->, very thick, color=Teal] (Xopt) -- (G1) node[right, font=\scriptsize] {$\nabla f_1(x\opt)$};
+  \draw[->, very thick, color=Navy] (Xopt) -- (G2) node[left, font=\scriptsize] {$\nabla f_2(x\opt)$};
+  \draw[->, very thick, color=Crimson] (Xopt) -- (NegG0) node[above, font=\scriptsize] {$-\nabla f_0(x\opt)=\lambda_1\opt\nabla f_1(x\opt)+\lambda_2\opt\nabla f_2(x\opt)$};
+
+  % 最优解点
+  \fill[Crimson] (Xopt) circle (2.3pt);
+  \node[below right, font=\small, color=Crimson] at (Xopt) {$x\opt$};
+\end{tikzpicture}
+\caption{KKT 平稳性与互补松弛性的几何解释。在最优解 $x\opt$ 处，约束 $f_1,f_2$ 紧贴起作用（$f_1(x\opt)=f_2(x\opt)=0$），约束 $f_3$ 离得远不起作用（$\lambda_3\opt=0$）；目标函数“下滑重力” $-\nabla f_0(x\opt)$ 恰好落在 $\nabla f_1(x\opt)$ 与 $\nabla f_2(x\opt)$ 张成的浅橙色凸锥内，受力完全平衡。}
+\label{fig:ch09-kkt-geom}
+\end{figure}
+
+现在我们把 KKT 四大条件以及它在\textbf{非凸、凸、凸 $+$ Slater} 三种情况下的逻辑地位，清清楚楚地刻在核心定律框里：
+
+\begin{lawbox}[KKT 四大条件与逻辑地位总表（期末必背！）]
+设 $f_0, f_1,\dots,f_m$ 与 $h_1,\dots,h_p$ 均可微。称 $(x\opt,\lambda\opt,\nu\opt)\in\Rn\times\Rm\times\R^p$ 满足 \textbf{KKT 条件}，当且仅当同时成立：
+\begin{align}
+\text{1. 原可行性：}\quad & f_i(x\opt) \le 0\; (i=1,\dots,m),\qquad h_j(x\opt) = 0\; (j=1,\dots,p); \label{eq:ch09-kkt-primal} \\
+\text{2. 对偶可行性：}\quad & \lambda_i\opt \ge 0\; (i=1,\dots,m) \quad\text{（注意：$\nu_j\opt\in\R$ 无正负限制！）}; \label{eq:ch09-kkt-dual} \\
+\text{3. 互补松弛性：}\quad & \lambda_i\opt f_i(x\opt) = 0\; (i=1,\dots,m); \label{eq:ch09-kkt-cs} \\
+\text{4. 平稳性：}\quad & \nabla f_0(x\opt) + \sum_{i=1}^m \lambda_i\opt \nabla f_i(x\opt) + \sum_{j=1}^p \nu_j\opt \nabla h_j(x\opt) = 0. \label{eq:ch09-kkt-stat}
+\end{align}
+
+\medskip
+\noindent\textbf{逻辑地位（闭卷判断题高频考点！）：}
+\begin{itemize}
+  \item \textbf{一般问题（可以是非凸的！）}：只要\textbf{强对偶成立}，任意原--对偶最优解 $(x\opt,\lambda\opt,\nu\opt)$ 必满足 KKT（\textbf{必要条件}）。
+  \item \textbf{凸优化问题（无需 Slater！）}：只要你凑出了一组点 $(\tilde{x},\tilde{\lambda},\tilde{\nu})$ 满足 KKT，它\textbf{一定}是原--对偶全局最优解，而且对偶间隙自动为零（\textbf{充分条件}）。
+  \item \textbf{凸优化问题 $+$ Slater 条件}：强对偶自动成立且对偶解存在，所以 $x\opt$ 是原最优解 $\iff$ 存在 $(\lambda\opt,\nu\opt)$ 满足 KKT（\textbf{充分必要条件}）。
+\end{itemize}
+
+\medskip
+\noindent\textbf{与第 6 章一阶准则的区分}：第 6 章的 $\nabla f_0(x\opt)\T(y-x\opt)\ge 0$（对所有 $y\in X$）是\textbf{纯原变量}刻画，适合抽象几何证明；本章 KKT 引入对偶变量 $(\lambda,\nu)$ 把约束变成显式代数方程组，是考场上\textbf{动笔算具体最优解}的主力武器！
+\end{lawbox}
+
+为什么在凸问题里，根本不用验证 Slater 条件，只要满足 KKT 就\textbf{充分}保证全局最优呢？下面 4 行推导让你彻底记住它：
+
+\begin{stepbox}[一步步带你推导：凸问题中 KKT 为什么“始终充分”？（绝不跳步）]
+假设原问题是凸问题（$f_0,f_i$ 凸，$h_j$ 仿射），且 $(\tilde{x},\tilde{\lambda},\tilde{\nu})$ 满足四条 KKT 条件：
+\begin{enumerate}
+  \item \textbf{看凹凸性}：把 $(\tilde{\lambda},\tilde{\nu})$ 固定住。因为 $\tilde{\lambda}_i \ge 0$（对偶可行），非负系数乘凸函数还是凸函数，加上仿射函数 $\tilde{\nu}_j h_j(x)$ 依然保持凸性！所以函数
+  \[
+    x \longmapsto L(x,\tilde{\lambda},\tilde{\nu}) = f_0(x) + \sum_{i=1}^m \tilde{\lambda}_i f_i(x) + \sum_{j=1}^p \tilde{\nu}_j h_j(x)
+  \]
+  是关于 $x$ 的\textbf{可微凸函数}！
+  \item \textbf{用平稳性}：第 4 条 KKT 说 $\nabla_x L(\tilde{x},\tilde{\lambda},\tilde{\nu}) = 0$。可微凸函数梯度为零的点，必然是它的\textbf{无约束全局极小点}！因此
+  \[
+    g(\tilde{\lambda},\tilde{\nu}) = \inf_{x} L(x,\tilde{\lambda},\tilde{\nu}) = L(\tilde{x},\tilde{\lambda},\tilde{\nu}).
+  \]
+  \item \textbf{用互补松弛与原可行}：把 $L(\tilde{x},\tilde{\lambda},\tilde{\nu})$ 展开，每一项 $\tilde{\lambda}_i f_i(\tilde{x}) = 0$，每一项 $h_j(\tilde{x}) = 0$，所以
+  \[
+    g(\tilde{\lambda},\tilde{\nu}) = f_0(\tilde{x}) + 0 + 0 = f_0(\tilde{x}).
+  \]
+  \item \textbf{用次优性证书收尾}：$\tilde{x}$ 原可行，$(\tilde{\lambda},\tilde{\nu})$ 对偶可行，它们的对偶间隙 $f_0(\tilde{x}) - g(\tilde{\lambda},\tilde{\nu}) = 0$！立刻推出 $\tilde{x}$ 原最优、$(\tilde{\lambda},\tilde{\nu})$ 对偶最优，且 $p\opt = d\opt$！
+\end{enumerate}
+\end{stepbox}
+
+\begin{pitfallbox}[新手最容易踩的坑（判断题必看）：凸问题最优解一定满足 KKT 吗？]
+\textbf{不一定！如果缺少 Slater 条件（强对偶失效或对偶解不存在），凸问题的最优解也可能没有 KKT 乘子！}
+
+\textbf{一秒反例}：考虑一维凸问题 $\min_{x\in\R} x$ s.t.\ $x^2 \le 0$。
+可行集只有单点 $\{0\}$，别无选择，唯一最优解只能是 $x\opt = 0$（注意不存在满足 $x^2 < 0$ 的严格可行点，Slater 条件不成立！）。
+我们来硬写平稳性条件：$\nabla f_0(0) + \lambda \nabla f_1(0) = 1 + \lambda \cdot (2\cdot 0) = 1 = 0$，\textbf{永远无解}！
+所以记住：\textbf{凸问题里 KKT 永远是“充分”的，想变成“充要”必须有 Slater 条件撑腰！}
+\end{pitfallbox}
+
+\subsection{两大经典 KKT 实战：等式 QP 与信息论“注水问题”}
+
+光说不练假把式，咱们先用两个教科书级别的例题练练手！
+
+\begin{examplebox}[课堂例题手把手讲：等式约束凸二次规划（KKT 线性方程组）]
+考虑如下等式约束凸二次规划（其中 $P\in\Snp$，$A\in\R^{p\times n}$）：
+\[
+  \min_{x\in\Rn}\; \frac{1}{2}x\T P x + q\T x + r \qquad \st\quad Ax = b.
+\]
+\textbf{解：} 因为没有不等式约束，对偶可行性和互补松弛性直接消失，KKT 条件只剩两条线性方程：
+\begin{itemize}
+  \item 原可行性：$Ax\opt = b$；
+  \item 平稳性：$\nabla_x\bigl(\frac{1}{2}x\T P x + q\T x + r + \nu\T(Ax-b)\bigr) = P x\opt + q + A\T\nu\opt = 0$。
+\end{itemize}
+把它们叠成一个分块矩阵方程（称为 \textbf{KKT 线性方程组}）：
+\begin{equation}\label{eq:ch09-kkt-matrix}
+  \begin{bmatrix} P & A\T \\ A & 0 \end{bmatrix}
+  \begin{bmatrix} x\opt \\ \nu\opt \end{bmatrix}
+  = \begin{bmatrix} -q \\ b \end{bmatrix}.
+\end{equation}
+直接解这组 $n+p$ 个线性方程，就同时拿到了原最优解 $x\opt$ 和对偶最优解 $\nu\opt$！
+
+\medskip
+\noindent\textbf{顺便复习第 6 章的另一招（消去等式约束）}：如果先找一个特解 $x_0$ 满足 $Ax_0 = b$，再找矩阵 $F\in\R^{n\times k}$ 使其列空间恰好是 $A$ 的零空间（$\Range(F)=\Null(A)$），就能把所有满足 $Ax=b$ 的点写成 $x = Fz + x_0$，代入目标函数变成关于 $z\in\R^k$ 的无约束二次规划。两招都能解，而且后面的作业精讲~\ref{hw:hw3-p4} 还会教你用对偶直接写出闭式解！
+\end{examplebox}
+
+接下来是全书最富诗意的一道 KKT 典范题——信息论里的\textbf{注水问题（Water-Filling）}！
+
+\begin{examplebox}[课堂例题手把手讲：信息论中的注水问题（Water-Filling）]
+\textbf{现实背景}：你是一家 5G 通信基站的工程师，手里总共有 $1$ 瓦的发射总功率，要分配给 $n$ 条独立的无线信道。第 $i$ 条信道的背景噪声强度是 $\alpha_i > 0$（越大说明信道越吵）。如果分给第 $i$ 条信道功率 $x_i \ge 0$，根据香农公式，它能贡献的通信容量是 $\log(\alpha_i + x_i)$。怎么分功率才能让总容量最大？把最大化取负号变成极小化：
+\[
+\begin{aligned}
+  \min_{x\in\Rn} \quad & -\sum_{i=1}^n \log(\alpha_i + x_i) \\
+  \st \quad & x_i \ge 0 \;\;(\text{即 } -x_i \le 0),\quad i=1,\dots,n, \\
+            & \mathbf{1}\T x = \sum_{i=1}^n x_i = 1.
+\end{aligned}
+\]
+
+\textbf{第一步：确认 KKT 是充要条件。}
+目标函数每项 $-\log(\alpha_i+x_i)$ 的二阶导数是 $\frac{1}{(\alpha_i+x_i)^2} > 0$，严格凸；所有约束全为线性。取均匀分配点 $x = (\frac{1}{n},\dots,\frac{1}{n})\T$，满足 $-x_i < 0$ 且 $\sum x_i = 1$，Slater 条件成立！所以 KKT 是充要条件。
+
+\textbf{第二步：列写全部 KKT 条件。}
+对 $-x_i \le 0$ 引入乘子 $\lambda_i \ge 0$，对 $\sum_{i=1}^n x_i - 1 = 0$ 引入乘子 $\nu\in\R$。拉格朗日函数是
+\[
+  L(x,\lambda,\nu) = -\sum_{i=1}^n \log(\alpha_i + x_i) - \sum_{i=1}^n \lambda_i x_i + \nu\left(\sum_{i=1}^n x_i - 1\right).
+\]
+四条 KKT 条件写齐：
+\begin{enumerate}[label=(\roman*)]
+  \item 原可行：$x_i\opt \ge 0$，$\sum_{i=1}^n x_i\opt = 1$；
+  \item 对偶可行：$\lambda_i\opt \ge 0$；
+  \item 互补松弛：$\lambda_i\opt (-x_i\opt) = 0$，即 $\lambda_i\opt x_i\opt = 0$；
+  \item 平稳性（对每个 $x_i$ 求偏导置零）：$-\dfrac{1}{\alpha_i + x_i\opt} - \lambda_i\opt + \nu\opt = 0$。
+\end{enumerate}
+
+\textbf{第三步：消去 $\lambda_i\opt$，按“分不分配功率”分类讨论！}
+从平稳性直接把 $\lambda_i\opt$ 孤立出来：
+\[
+  \lambda_i\opt = \nu\opt - \frac{1}{\alpha_i + x_i\opt}.
+\]
+把它塞进对偶可行（$\lambda_i\opt \ge 0$）和互补松弛（$\lambda_i\opt x_i\opt = 0$）里，得到每个信道必须满足的两个式子：
+\[
+  \nu\opt \ge \frac{1}{\alpha_i + x_i\opt} > 0, \qquad
+  x_i\opt\left(\nu\opt - \frac{1}{\alpha_i + x_i\opt}\right) = 0.
+\]
+注意 $\nu\opt$ 必然大于 $0$，咱们把它的倒数 $1/\nu\opt$ 当作一条神秘的\textbf{“基准水位线”}，看看它和信道噪声 $\alpha_i$ 谁高谁低：
+\begin{itemize}
+  \item \textbf{情况 A：信道比较干净（$\alpha_i < 1/\nu\opt$，等价于 $\nu\opt < 1/\alpha_i$）}。
+  如果敢让 $x_i\opt = 0$，代入不等式 $\nu\opt \ge \frac{1}{\alpha_i + 0} = 1/\alpha_i$，立刻矛盾！所以必有 $x_i\opt > 0$。再由互补松弛，括号里必须为零，解出：
+  \[
+    \nu\opt = \frac{1}{\alpha_i + x_i\opt} \implies x_i\opt = \frac{1}{\nu\opt} - \alpha_i.
+  \]
+  \item \textbf{情况 B：信道太吵了（$\alpha_i \ge 1/\nu\opt$，等价于 $\nu\opt \ge 1/\alpha_i$）}。
+  如果假设 $x_i\opt > 0$，由互补松弛得 $\nu\opt = \frac{1}{\alpha_i + x_i\opt} < \frac{1}{\alpha_i}$，立刻矛盾！所以只能一滴功率都不给：$x_i\opt = 0$。
+\end{itemize}
+把两种情况合成一个超级清爽的公式：
+\begin{equation}\label{eq:ch09-waterfilling}
+  x_i\opt = \max\left\{0,\; \frac{1}{\nu\opt} - \alpha_i\right\}, \qquad i=1,\dots,n,
+\end{equation}
+而那个水位线 $1/\nu\opt$ 怎么定？代回总功率预算 $\sum_{i=1}^n \max\{0,\, 1/\nu\opt - \alpha_i\} = 1$！左端随水位 $1/\nu\opt$ 严格单调递增（从 $0$ 涨到 $+\infty$），所以水位线 $1/\nu\opt$ 被唯一确定！
+
+\textbf{绝妙的物理画面}：想象一个底部坑坑洼洼的水槽（图~\ref{fig:ch09-waterfilling}），第 $i$ 格的垫块高度就是噪声 $\alpha_i$。把总体积为 $1$ 的水倒进水槽，水面自然拉平在统一高度 $1/\nu\opt$，每格里的水深就是分配给它的最优功率 $x_i\opt$！那些高出水面（太吵）的格子干脆一滴水都不浪费！
+\end{examplebox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  \def\waterlevel{2.15}
+  % 背景水位填充
+  \fill[Teal!25] (0.0, 0.60) rectangle (1.0, \waterlevel);
+  \fill[Teal!25] (1.0, 1.30) rectangle (2.0, \waterlevel);
+  \fill[Teal!25] (2.0, 0.90) rectangle (3.0, \waterlevel);
+  \fill[Teal!25] (4.0, 1.65) rectangle (5.0, \waterlevel);
+  \fill[Teal!25] (5.0, 0.45) rectangle (6.0, \waterlevel);
+
+  % 底部噪声块 alpha_i
+  \fill[Slate!25] (0.0, 0.0) rectangle (1.0, 0.60);
+  \fill[Slate!25] (1.0, 0.0) rectangle (2.0, 1.30);
+  \fill[Slate!25] (2.0, 0.0) rectangle (3.0, 0.90);
+  \fill[Slate!25] (3.0, 0.0) rectangle (4.0, 2.55);
+  \fill[Slate!25] (4.0, 0.0) rectangle (5.0, 1.65);
+  \fill[Slate!25] (5.0, 0.0) rectangle (6.0, 0.45);
+
+  % 底部块轮廓
+  \draw[thick, color=Slate] (0.0, 0.0) rectangle (1.0, 0.60);
+  \draw[thick, color=Slate] (1.0, 0.0) rectangle (2.0, 1.30);
+  \draw[thick, color=Slate] (2.0, 0.0) rectangle (3.0, 0.90);
+  \draw[thick, color=Slate] (3.0, 0.0) rectangle (4.0, 2.55);
+  \draw[thick, color=Slate] (4.0, 0.0) rectangle (5.0, 1.65);
+  \draw[thick, color=Slate] (5.0, 0.0) rectangle (6.0, 0.45);
+
+  % 水槽外壁与分隔虚线
+  \draw[very thick, color=Navy] (0, 3.0) -- (0, 0) -- (6, 0) -- (6, 3.0);
+  \foreach \x in {1,2,3,4,5} {
+    \draw[thin, dotted, color=Slate!60] (\x, 0) -- (\x, 2.95);
+  }
+
+  % 水位线 1/nu*
+  \draw[very thick, dashed, color=Crimson] (-0.25, \waterlevel) -- (6.35, \waterlevel);
+  \node[right, font=\small\sffamily, color=Crimson] at (6.35, \waterlevel) {统一水位 $1/\nu\opt$};
+
+  % 标注 alpha_i
+  \node[font=\scriptsize, color=Slate] at (0.5, 0.30) {$\alpha_1$};
+  \node[font=\scriptsize, color=Slate] at (1.5, 0.65) {$\alpha_2$};
+  \node[font=\scriptsize, color=Slate] at (2.5, 0.45) {$\alpha_3$};
+  \node[font=\scriptsize, color=Slate] at (3.5, 1.25) {$\alpha_4$};
+  \node[font=\scriptsize, color=Slate] at (4.5, 0.82) {$\alpha_5$};
+  \node[font=\scriptsize, color=Slate] at (5.5, 0.22) {$\alpha_6$};
+
+  % 标注水深 x_i*
+  \draw[<->, thin, color=Teal!90!black] (0.5, 0.64) -- (0.5, 2.11) node[midway, right=1pt, font=\scriptsize] {$x_1\opt$};
+  \draw[<->, thin, color=Teal!90!black] (1.5, 1.34) -- (1.5, 2.11) node[midway, right=1pt, font=\scriptsize] {$x_2\opt$};
+  \draw[<->, thin, color=Teal!90!black] (2.5, 0.94) -- (2.5, 2.11) node[midway, right=1pt, font=\scriptsize] {$x_3\opt$};
+  \node[above, font=\scriptsize\sffamily, color=Crimson] at (3.5, 2.58) {$x_4\opt=0$};
+  \draw[<->, thin, color=Teal!90!black] (4.5, 1.69) -- (4.5, 2.11) node[midway, right=1pt, font=\scriptsize] {$x_5\opt$};
+  \draw[<->, thin, color=Teal!90!black] (5.5, 0.49) -- (5.5, 2.11) node[midway, right=1pt, font=\scriptsize] {$x_6\opt$};
+
+  % 横轴标签
+  \foreach \i in {1,...,6} {
+    \node[below, font=\scriptsize\sffamily, color=Navy] at (\i - 0.5, -0.08) {信道 $\i$};
+  }
+\end{tikzpicture}
+\caption{注水法（Water-Filling）最优功率分配示意图。灰色块高度为各信道噪声 $\alpha_i$，青色注水高度为最优功率 $x_i\opt = \max\{0, 1/\nu\opt - \alpha_i\}$；信道 $4$ 因噪声垫块高出水面（$\alpha_4 > 1/\nu\opt$），分配功率为零。}
+\label{fig:ch09-waterfilling}
+\end{figure}
+
+\subsection{26 考纲新增重头戏：Dual $\to$ Primal（先解对偶再还原原解）}
+\label{sec:09-dual2primal}
+
+这是 2026 年期末提纲里\textbf{特别点名新增}的压轴考点！为什么明明要解原问题，我们却要“舍近求远”绕道去解对偶问题呢？
+
+\begin{analogybox}[大白话理解：为什么绕道对偶反而抄了近路？]
+假设原问题有 $n = 10000$ 个决策变量 $x_1,\dots,x_{10000}$，但只有 $p = 3$ 条约束！
+\begin{itemize}
+  \item 直接在原空间硬算：你得在 $10000$ 维空间里带着 $3$ 条约束艰难搜索；
+  \item 绕道去解对偶问题：对偶变量 $\nu$ 只有 $3$ 维，而且往往连约束都没有（无约束极大化）！三下五除二就能求出精确的 $\nu\opt$！
+\end{itemize}
+拿到 $(\lambda\opt,\nu\opt)$ 之后，怎么把 $10000$ 维的原最优解 $x\opt$ 变出来？还记得刚才四行夹心链白捡的第 1 条黄金结论吗——\textbf{$x\opt$ 必须是无约束拉格朗日函数 $L(x,\lambda\opt,\nu\opt)$ 的极小点！} 只要把 $(\lambda\opt,\nu\opt)$ 塞进去，令梯度为零，一瞬间就能把 $x\opt$ 全部解出来！
+\end{analogybox}
+
+\begin{lawbox}[Dual $\to$ Primal 还原定理（26 考纲重点！）]
+假设强对偶性成立，且对偶最优解 $(\lambda\opt,\nu\opt)$ 已经求出。由四行夹心链可知，任何原最优解 $x\opt$ 都必须极小化如下\textbf{无约束}拉格朗日函数：
+\begin{equation}\label{eq:ch09-min-lag}
+  \min_{x}\; L(x,\lambda\opt,\nu\opt)
+  = f_0(x) + \sum_{i=1}^m \lambda_i\opt f_i(x) + \sum_{j=1}^p \nu_j\opt h_j(x).
+\end{equation}
+如果问题~\eqref{eq:ch09-min-lag} 有\textbf{唯一}极小点 $x\opt$（最常见情形：$L(\cdot,\lambda\opt,\nu\opt)$ 严格凸），那么只有以下两种干脆利落的结局：
+\begin{enumerate}
+  \item 如果你算出来的 $x\opt$ 满足全部原约束（原可行）$\implies$ \textbf{$x\opt$ 必然是原问题的唯一最优解！}
+  \item 如果这个唯一极小点 $x\opt$ 居然不满足原约束（原不可行）$\implies$ \textbf{立刻断定：原问题不存在最优解（最优值不可达到）！}
+\end{enumerate}
+
+\medskip
+\noindent\textbf{考场三步标准套路}：第 1 步写 $L$ 并求 $\inf_x L$ 得到 $x(\lambda,\nu)$ 和 $g(\lambda,\nu)$；第 2 步解对偶问题拿到 $(\lambda\opt,\nu\opt)$；第 3 步代回 $x\opt = x(\lambda\opt,\nu\opt)$ 并\textbf{务必显式检验原可行性}（如 $Gx\opt = h$）！
+\end{lawbox}
+
+咱们用经典的\textbf{熵最大化问题}亲手演练一遍这套“绕道对偶、反推原解”的功夫！
+
+\begin{examplebox}[课堂例题手把手讲：通过 Dual $\to$ Primal 求解熵最大化问题]
+考虑定义在正象限 $\mathcal{D} = \Rpp^n$ 上的\term{熵最大化}{entropy maximization}问题（最大化信息熵 $-\sum x_i\log x_i$ 等价于极小化负熵 $\sum x_i\log x_i$）：
+\[
+\begin{aligned}
+  \min_{x\in\Rpp^n} \quad & f_0(x) = \sum_{i=1}^n x_i \log x_i \\
+  \st \quad & Ax \preceq b, \qquad \mathbf{1}\T x = 1,
+\end{aligned}
+\]
+其中 $A\in\Rmn$，记 $a_i\in\Rm$ 为 $A$ 的第 $i$ 列（$i=1,\dots,n$）。
+
+\textbf{第一步：写拉格朗日函数，把 $x_1,\dots,x_n$ 彻底拆开！}
+引入乘子 $\lambda\in\Rp^m$ 和 $\nu\in\R$。把 $Ax$ 写成列组合 $\sum_{i=1}^n x_i a_i$，于是 $\lambda\T Ax = \sum_{i=1}^n (a_i\T\lambda) x_i$：
+\[
+  L(x,\lambda,\nu)
+  = \sum_{i=1}^n x_i\log x_i + \lambda\T(Ax-b) + \nu(\mathbf{1}\T x - 1)
+  = -b\T\lambda - \nu + \sum_{i=1}^n \bigl(x_i\log x_i + (a_i\T\lambda + \nu)x_i\bigr).
+\]
+看！原本纠缠在 $Ax\preceq b$ 里的 $n$ 个变量，进了拉格朗日函数后竟然\textbf{按分量完全独立}了！对每个 $x_i > 0$ 单独求导置零：
+\[
+  \log x_i + 1 + a_i\T\lambda + \nu = 0
+  \implies x_i(\lambda,\nu) = \exp\bigl(-(a_i\T\lambda + \nu + 1)\bigr) > 0.
+\]
+把 $x_i(\lambda,\nu)$ 塞回括号里，因为 $\log x_i + a_i\T\lambda + \nu = -1$，所以 $x_i\log x_i + (a_i\T\lambda+\nu)x_i = -x_i$！立得对偶函数：
+\[
+  g(\lambda,\nu) = -b\T\lambda - \nu - e^{-\nu-1}\sum_{i=1}^n e^{-a_i\T\lambda}.
+\]
+对偶问题就是 $\max_{\lambda\succeq 0,\,\nu\in\R}\; g(\lambda,\nu)$。
+
+\textbf{第二步：拿到 $(\lambda\opt,\nu\opt)$ 后，一步还原 $x\opt$！}
+假设存在 $x\succ 0$ 满足 $Ax\preceq b$ 且 $\mathbf{1}\T x = 1$（因为约束全是仿射的，精细 Slater 条件成立，故强对偶成立且对偶最优解可达）。一旦解出 $(\lambda\opt,\nu\opt)$，注意到 $L(x,\lambda\opt,\nu\opt)$ 的 Hessian 矩阵是 $\diag(1/x_1,\dots,1/x_n)\succ 0$，严格凸！所以极小点唯一，直接吐出闭式解：
+\[
+  x_i\opt = \exp\bigl(-(a_i\T\lambda\opt + \nu\opt + 1)\bigr) = \frac{1}{\exp(a_i\T\lambda\opt + \nu\opt + 1)}, \qquad i=1,\dots,n.
+\]
+最后只需要检查这个 $x\opt$ 是否满足 $Ax\opt\preceq b$ 和 $\mathbf{1}\T x\opt = 1$：满足，它就是原问题的唯一最优解；不满足，说明原问题最优值在开集 $\Rpp^n$ 上取不到（极值跑到了某些 $x_i=0$ 的边界上）。
+\end{examplebox}
+
+% ============================================================================
+\section{等价问题的不同对偶形式：一模一样的题，对偶能差出十万八千里}
+\label{sec:09-3}
+% ============================================================================
+
+新手学对偶时常常有一个直觉误区：“既然两个原问题完全等价，那它们的对偶问题应该也差不多吧？”
+
+\textbf{大错特错！} 拉格朗日对偶对原问题的“写法”极度敏感！同一个问题，换一种等价写法，可能让原本毫无用处的废柴对偶，瞬间变身成超级好算的宝藏对偶！下面三种戏法（尤其是第 1 种，2024 HW3 刚考过用它四行推 SVM 对偶！）你一定要收进工具箱。
+
+\begin{analogybox}[大白话理解：为什么无约束问题需要“人为造约束”？]
+看一个无约束复合问题：$\min_x f_0(Ax+b)$。如果直接写它的拉格朗日函数，因为压根没有约束，拉格朗日函数就是 $f_0(Ax+b)$ 自己，对偶函数恒等于一个常数 $p\opt$——就像问你“$p\opt$ 是多少”，它答“就是 $p\opt$ 啊”，纯属听君一席话，如听一席话！
+
+怎么办？\textbf{强行拆开，人为造一条约束！} 引入替身变量 $y = Ax+b$，改写成 $\min_{x,y} f_0(y)$ s.t.\ $Ax+b = y$。别小看这一步“脱裤子放屁”式的改写，它立刻把线性矩阵 $A$ 和复杂函数 $f_0$ 隔离开来，对偶里马上蹦出大名鼎鼎的\textbf{共轭函数 $f_0^*(\nu)$}！
+\end{analogybox}
+
+\subsection{戏法一：引入新变量与等式约束（拆解复合函数）}
+
+\begin{bridgebox}[随用随查小补丁：共轭函数 $f^*(y)$ 怎么一眼认出来？]
+第 5 章学过，函数 $f$ 的\term{共轭函数}{conjugate function}定义为 $f^*(y) = \sup_x (y\T x - f(x))$。在对偶推导里，你最常碰到的其实是它的“反号兄弟”：
+\[
+  \inf_{y}\bigl(f_0(y) - \nu\T y\bigr) = -\sup_{y}\bigl(\nu\T y - f_0(y)\bigr) = -f_0^*(\nu).
+\]
+只要在拉格朗日函数里看到 $\inf_y (f_0(y) - \nu\T y)$，马上条件反射地写成 $-f_0^*(\nu)$！顺便复习三个考场高频共轭函数：
+\begin{itemize}
+  \item 对数和指数 $f(y)=\log(\sum e^{y_i})$ $\longleftrightarrow$ 负熵 $f^*(\nu)=\sum \nu_i\log\nu_i$（要求 $\nu\succeq 0,\,\mathbf{1}\T\nu=1$）；
+  \item 任意范数 $f(y)=\norm{y}$ $\longleftrightarrow$ 对偶范数单位球示性函数 $f^*(\nu)=0$（要求 $\norm{\nu}_*\le 1$）；
+  \item 半平方范数 $f(y)=\frac{1}{2}\norm{y}^2$ $\longleftrightarrow$ 半平方对偶范数 $f^*(\nu)=\frac{1}{2}\norm{\nu}_*^2$（全空间有定义！）。
+\end{itemize}
+\end{bridgebox}
+
+现在手把手推导 $\min_{x,y} f_0(y)$ s.t.\ $Ax+b = y$ 的对偶：
+\begin{stepbox}[一步步带你推导：复合问题拆变量后的通用对偶公式（绝不跳步）]
+\begin{enumerate}
+  \item 引入等式乘子 $\nu\in\Rm$，写拉格朗日函数并按 $x$ 和 $y$ 分家：
+  \[
+    L(x,y,\nu) = f_0(y) + \nu\T(Ax + b - y) = b\T\nu + (A\T\nu)\T x + \bigl(f_0(y) - \nu\T y\bigr).
+  \]
+  \item 对 $x\in\Rn$ 求下确界：线性函数 $(A\T\nu)\T x$ 的下确界，只有当斜率 $A\T\nu = 0$ 时才等于 $0$，否则掉到 $-\infty$。
+  \item 对 $y\in\Rm$ 求下确界：直接套用上面的小补丁，得 $\inf_y(f_0(y) - \nu\T y) = -f_0^*(\nu)$。
+  \item 把隐式约束 $A\T\nu=0$ 显式写出来，立刻得到万能模板对偶问题：
+  \begin{equation}\label{eq:ch09-composite-dual}
+  \begin{aligned}
+    \max_{\nu\in\Rm} \quad & b\T\nu - f_0^*(\nu) \\
+    \st \quad & A\T\nu = 0.
+  \end{aligned}
+  \end{equation}
+\end{enumerate}
+\end{stepbox}
+
+套用这个万能模板~\eqref{eq:ch09-composite-dual}，两个经典问题秒出答案：
+\begin{examplebox}[课堂例题手把手讲：无约束几何规划与范数逼近的对偶]
+\begin{enumerate}
+  \item \textbf{无约束几何规划}：$\min_{x\in\Rn} \log(\sum_{i=1}^m \exp(a_i\T x + b_i))$。令 $y = Ax+b$，$f_0(y) = \log(\sum_{i=1}^m e^{y_i})$。把 $f_0^*(\nu)$（概率单纯形上的负熵）直接塞进~\eqref{eq:ch09-composite-dual}，立马得到一个优雅的\textbf{熵最大化对偶问题}：
+  \[
+    \max_{\nu\in\Rm}\; b\T\nu - \sum_{i=1}^m \nu_i\log\nu_i
+    \qquad \st\quad \mathbf{1}\T\nu = 1,\quad A\T\nu = 0,\quad \nu\succeq 0.
+  \]
+  \item \textbf{任意范数逼近}：$\min_{x\in\Rn} \norm{Ax - b}$。令 $y = Ax - b$（把模板里的 $b$ 换成 $-b$），$f_0(y) = \norm{y}$。把 $f_0^*(\nu)$（当 $\norm{\nu}_*\le 1$ 时为 $0$）塞进~\eqref{eq:ch09-composite-dual}，得 $\max -b\T\nu$ s.t.\ $\norm{\nu}_*\le 1,\, A\T\nu = 0$。最后做个变量翻号 $\nu \leftarrow -\nu$（因为范数对称 $\norm{-\nu}_* = \norm{\nu}_*$ 且 $A\T(-\nu)=0 \iff A\T\nu=0$），得到极简洁的对偶问题：
+  \begin{equation}\label{eq:ch09-norm-dual}
+    \max_{\nu\in\Rm}\; b\T\nu \qquad \st\quad \norm{\nu}_* \le 1,\quad A\T\nu = 0.
+  \end{equation}
+\end{enumerate}
+\end{examplebox}
+
+如果不等式约束里也带着复合函数 $\min f_0(A_0 x+b_0)$ s.t.\ $f_i(A_i x + b_i) \le 0$（$i=1,\dots,m$），同样为每一条引入新变量 $y_i = A_i x + b_i$ 和乘子 $\nu_i$（$i=0,\dots,m$），以及不等式乘子 $\lambda_i \ge 0$。拉格朗日函数是
+\[
+  L = f_0(y_0) + \sum_{i=1}^m \lambda_i f_i(y_i) + \sum_{i=0}^m \nu_i\T(A_i x + b_i - y_i).
+\]
+先对 $x$ 取下确界迫使 $\sum_{i=0}^m A_i\T \nu_i = 0$；再对每个 $y_i$ 分别取下确界：当 $\lambda_i > 0$ 时提出因子 $\lambda_i$，有
+\[
+  \inf_{y_i}\bigl(\lambda_i f_i(y_i) - \nu_i\T y_i\bigr)
+  = \lambda_i \inf_{y_i}\bigl(f_i(y_i) - (\nu_i/\lambda_i)\T y_i\bigr)
+  = -\lambda_i f_i^*(\nu_i/\lambda_i).
+\]
+（如果 $\lambda_i = 0$，拉格朗日函数里只剩 $-\nu_i\T y_i$，它取下确界有限当且仅当 $\nu_i=0$，此时值为 $0$；按透视函数标准约定令 $0\cdot f_i^*(0/0)=0$ 即可统一！）于是得到带约束复合问题的通用对偶：
+\begin{equation}\label{eq:ch09-constrained-composite-dual}
+\begin{aligned}
+  \max_{\lambda,\nu_0,\dots,\nu_m} \quad & \sum_{i=0}^m \nu_i\T b_i - f_0^*(\nu_0) - \sum_{i=1}^m \lambda_i f_i^*(\nu_i/\lambda_i) \\
+  \st \quad & \lambda \succeq 0, \qquad \sum_{i=0}^m A_i\T \nu_i = 0.
+\end{aligned}
+\end{equation}
+比如对带不等式约束的几何规划（$f_i(y)=\log(\sum_{k=1}^{K_i} e^{y_k})$），代入 $\lambda_i f_i^*(\nu_i/\lambda_i) = \sum_{k=1}^{K_i} \nu_{ik}\log(\nu_{ik}/\lambda_i)$（约束 $\nu_i\succeq 0,\,\mathbf{1}\T\nu_i = \lambda_i$），立刻导出其熵最大化形式的对偶问题：
+\[
+\begin{aligned}
+  \max_{\lambda,\nu_0,\dots,\nu_m} \quad &
+    b_0\T\nu_0 - \sum_{k=1}^{K_0} \nu_{0k}\log\nu_{0k}
+    + \sum_{i=1}^m \left(b_i\T\nu_i - \sum_{k=1}^{K_i} \nu_{ik}\log(\nu_{ik}/\lambda_i)\right) \\
+  \st \quad & \nu_0 \succeq 0,\quad \mathbf{1}\T\nu_0 = 1, \\
+    & \nu_i \succeq 0,\quad \mathbf{1}\T\nu_i = \lambda_i,\quad \lambda_i \ge 0,\qquad i=1,\dots,m, \\
+    & \sum_{i=0}^m A_i\T\nu_i = 0.
+\end{aligned}
+\]
+
+\subsection{戏法二：目标函数单调变换（平方一下，约束没了！）}
+
+对非负目标函数做严格单调递增变换（比如把 $\norm{y}$ 变成 $\frac{1}{2}\norm{y}^2$），原问题的最优解 $x\opt$ 纹丝不动，可对偶问题却可能大变样！
+
+拿刚才的范数逼近 $\min \norm{Ax-b}$ 做对比：改写成 $\min_{x,y} \frac{1}{2}\norm{y}^2$ s.t.\ $Ax - b = y$。这次共轭函数 $f_0^*(\nu) = \frac{1}{2}\norm{\nu}_*^2$ 在整个 $\Rm$ 上都有定义，没有任何范数球限制！代入模板~\eqref{eq:ch09-composite-dual} 并令 $\nu\leftarrow -\nu$，得到：
+\begin{equation}\label{eq:ch09-sq-norm-dual}
+  \max_{\nu\in\Rm}\; -\frac{1}{2}\norm{\nu}_*^2 + b\T\nu \qquad \st\quad A\T\nu = 0.
+\end{equation}
+对比~\eqref{eq:ch09-norm-dual} 和~\eqref{eq:ch09-sq-norm-dual}：前者带着麻烦的非线性约束 $\norm{\nu}_*\le 1$，后者直接把对偶范数平方塞进了目标，约束只剩最温和的线性等式 $A\T\nu=0$！
+
+\subsection{戏法三：把简单约束藏进定义域（隐式约束，干掉海量乘子！）}
+
+如果原问题有一大堆简单约束（比如 $l \preceq x \preceq u$），别急着给它们全都配拉格朗日乘子！把它们藏进目标函数的定义域里（称为\term{隐式约束}{implicit constraints}），只给复杂的约束配乘子，对偶问题的维度能暴跌好几个数量级！
+
+\begin{examplebox}[课堂例题手把手讲：盒约束线性规划的“胖瘦两种对偶”]
+考虑带上下界（盒约束）的线性规划：$\min_{x\in\Rn} c\T x$ s.t.\ $Ax = b$，$l \preceq x \preceq u$（其中 $A\in\R^{p\times n}$，$l\prec u$）。
+
+\textbf{胖对偶（显式给所有约束配乘子）}：拆出 $x - u \preceq 0$（乘子 $\lambda_1\succeq 0$）、$l - x \preceq 0$（乘子 $\lambda_2\succeq 0$）和 $Ax=b$（乘子 $\nu\in\R^p$）。拉格朗日函数是 $(c + A\T\nu + \lambda_1 - \lambda_2)\T x - b\T\nu - \lambda_1\T u + \lambda_2\T l$，对 $x$ 取下确界后得到标准对偶 LP：
+\[
+  \max_{\nu,\lambda_1,\lambda_2}\; -b\T\nu - \lambda_1\T u + \lambda_2\T l
+  \qquad \st\quad A\T\nu + \lambda_1 - \lambda_2 + c = 0,\quad \lambda_1\succeq 0,\quad \lambda_2\succeq 0.
+\]
+这里一共有 $p + 2n$ 个对偶变量！
+
+\textbf{瘦对偶（把盒约束 $l\preceq x\preceq u$ 藏进定义域！）}：只给 $Ax=b$ 配乘子 $\nu\in\R^p$，然后直接在盒子 $l\preceq x\preceq u$ 里对 $x$ 取下确界：
+\[
+  g(\nu) = \inf_{l\preceq x\preceq u}\bigl(c\T x + \nu\T(Ax - b)\bigr)
+  = -b\T\nu + \sum_{i=1}^n \inf_{l_i \le x_i \le u_i} (A\T\nu + c)_i x_i.
+\]
+对每个分量 $i$，要让一次函数 $k_i x_i$ 在区间 $[l_i,u_i]$ 上最小，小学生都会算：
+\begin{itemize}
+  \item 如果斜率 $k_i = (A\T\nu+c)_i \ge 0$，当然选最左端 $x_i = l_i$，最小值是 $l_i k_i^+$；
+  \item 如果斜率 $k_i = (A\T\nu+c)_i < 0$，当然选最右端 $x_i = u_i$，最小值是 $u_i k_i = -u_i k_i^-$。
+\end{itemize}
+这里记正部 $y_i^+ = \max\{y_i,0\}$、负部 $y_i^- = \max\{-y_i,0\}$。合起来就是一个\textbf{完全无约束}且只有 $p$ 维的凹极大化问题：
+\[
+  \max_{\nu\in\R^p}\; -b\T\nu - u\T(A\T\nu + c)^- + l\T(A\T\nu + c)^+.
+\]
+当 $p \ll n$ 时，瘦对偶一下子干掉了 $2n$ 个变量和所有约束，算起来快到飞起！
+\end{examplebox}
+
+% ============================================================================
+\section{广义不等式约束的对偶与 KKT 条件}
+\label{sec:09-4}
+% ============================================================================
+
+在二阶锥规划（SOCP）和半定规划（SDP）里，约束不再是简单的标量 $\le 0$，而是由真锥 $K_i \subseteq \R^{k_i}$ 定义的广义不等式 $f_i(x) \preceq_{K_i} 0$：
+\begin{equation}\label{eq:ch09-gen-primal}
+\begin{aligned}
+  \min_{x\in\Rn} \quad & f_0(x) \\
+  \st \quad & f_i(x) \preceq_{K_i} 0, && i=1,\dots,m, \\
+            & h_j(x) = 0, && j=1,\dots,p.
+\end{aligned}
+\end{equation}
+别被这套新记号吓到！你只要记住一条\textbf{“一键升级对照表”}，前面学过的所有定理一秒钟自动升级：
+\begin{itemize}
+  \item 标量乘子 $\lambda_i \ge 0$ $\;\longrightarrow\;$ 同维度向量/矩阵乘子 $\lambda_i \succeq_{K_i^*} 0$（落在\textbf{对偶锥 $K_i^*$} 里！）；
+  \item 标量相乘 $\lambda_i f_i(x)$ $\;\longrightarrow\;$ 标准内积 $\lambda_i\T f_i(x)$（如果是对称矩阵锥 $\Snp$，内积就是迹 $\tr(Z_i F_i(x))$）；
+  \item 梯度乘标量 $\lambda_i\nabla f_i(x)$ $\;\longrightarrow\;$ 雅可比矩阵转置乘向量 $Df_i(x)\T \lambda_i$。
+\end{itemize}
+
+\begin{analogybox}[大白话理解：为什么乘子必须住在“对偶锥 $K_i^*$”里？]
+标量情形之所以要求 $\lambda_i \ge 0$，唯一目的就是保证：只要你守规矩（$f_i(x) \le 0$），罚款项 $\lambda_i f_i(x)$ 就一定 $\le 0$，从而 $g(\lambda,\nu)$ 才是真下界（弱对偶成立）。
+
+放到广义不等式里，守规矩的意思是 $-f_i(x) \in K_i$。怎么才能保证乘子 $\lambda_i$ 和 $f_i(x)$ 做内积一定 $\lambda_i\T f_i(x) \le 0$（等价于 $\lambda_i\T(-f_i(x)) \ge 0$）？回忆第 3 章对偶锥的定义：$K_i^* = \{y \mid y\T z \ge 0,\;\forall z\in K_i\}$！\textbf{对偶锥天生就是为让弱对偶成立而量身定做的！}
+\end{analogybox}
+
+\begin{lawbox}[广义不等式的对偶、Slater 与 KKT 全家桶]
+对广义不等式问题~\eqref{eq:ch09-gen-primal}，拉格朗日函数与对偶函数分别为
+\[
+  L(x,\lambda,\nu) = f_0(x) + \sum_{i=1}^m \lambda_i\T f_i(x) + \sum_{j=1}^p \nu_j h_j(x),
+  \qquad
+  g(\lambda,\nu) = \inf_{x\in\mathcal{D}} L(x,\lambda,\nu).
+\]
+\begin{enumerate}
+  \item \textbf{拉格朗日对偶问题}（凹极大化，弱对偶 $d\opt\le p\opt$ 恒成立）：
+  \begin{equation}\label{eq:ch09-gen-dual}
+    \max_{\lambda,\nu}\; g(\lambda,\nu) \qquad \st\quad \lambda_i \succeq_{K_i^*} 0,\quad i=1,\dots,m.
+  \end{equation}
+  \item \textbf{广义 Slater 定理}：若问题为凸（$f_0$ 凸、$f_i$ 是 $K_i$-凸、等式线性 $Ax=b$），且存在 $x\in\relint\mathcal{D}$ 满足 $Ax=b$ 与 $f_i(x)\prec_{K_i} 0$（即 $-f_i(x)\in\intr K_i$），则强对偶成立（$d\opt=p\opt$），且当 $p\opt>-\infty$ 时对偶最优解可达。
+  \item \textbf{广义 KKT 条件}（可微情形）：
+  \begin{align}
+    f_i(x\opt) \preceq_{K_i} 0,\qquad h_j(x\opt) &= 0, \nonumber \\
+    \lambda_i\opt &\succeq_{K_i^*} 0, \nonumber \\
+    \lambda_i^{\star\T} f_i(x\opt) &= 0 \qquad (\text{广义互补松弛}), \label{eq:ch09-gen-cs} \\
+    \nabla f_0(x\opt) + \sum_{i=1}^m Df_i(x\opt)\T \lambda_i\opt + \sum_{j=1}^p \nu_j\opt \nabla h_j(x\opt) &= 0. \nonumber
+  \end{align}
+  逻辑地位与标量完全一致：一般问题强对偶下\textbf{必要}；凸问题下\textbf{充分}；凸 $+$ 广义 Slater 下\textbf{充要}。
+\end{enumerate}
+\end{lawbox}
+
+\begin{pitfallbox}[新手最容易踩的坑（判断题必看）：广义互补松弛 $\tr(Z_i F_i) = 0$ 不代表其中一个必为零！]
+在标量世界里，$\lambda_i f_i = 0$ 意味着两个数里至少一个是 $0$。但在向量或矩阵世界里，\textbf{两个非零对象的内积完全可以等于 $0$（正交）}！
+
+\textbf{一秒反例}：
+\begin{itemize}
+  \item 在 $\Rp^2$ 中，取 $\lambda\opt = (1,0)\T \neq 0$ 和 $f(x\opt) = (0,-1)\T \neq 0$，内积 $\lambda^{\star\T} f(x\opt) = 0$！
+  \item 在半正定锥 $\Snp$ 中，取 $Z = \diag(1,0)\succeq 0$ 和 $-F = \diag(0,1)\succeq 0$，两者都不是零矩阵，但矩阵内积 $\tr(ZF) = 0$！
+\end{itemize}
+记住：只有当其中一方\textbf{严格在锥内部}时（如 $\lambda_i\opt\succ_{K_i^*} 0$），才能强迫另一方严格为零（$f_i(x\opt) = 0$）！
+\end{pitfallbox}
+
+\begin{examplebox}[课堂例题手把手讲：标准形式锥规划（LP 与 SDP）的对偶]
+考虑标准形式锥规划：$\min_{x\in\Rn} c\T x$ s.t.\ $Ax = b$，$x \succeq_K 0$（即 $-x \preceq_K 0$）。
+引入乘子 $\lambda \succeq_{K^*} 0$ 与 $\nu\in\Rm$，拉格朗日函数是
+\[
+  L(x,\lambda,\nu) = c\T x - \lambda\T x + \nu\T(Ax - b) = (c - \lambda + A\T\nu)\T x - b\T\nu.
+\]
+对 $x\in\Rn$ 求下确界：当且仅当 $A\T\nu + c = \lambda$ 时有限（值为 $-b\T\nu$），否则 $-\infty$。消去松弛变量 $\lambda$ 并令 $y = -\nu$，立刻得到\textbf{不等式形式锥规划}：
+\begin{equation}\label{eq:ch09-cone-dual-ineq}
+  \max_{y\in\Rm}\; b\T y \qquad \st\quad A\T y \preceq_{K^*} c.
+\end{equation}
+\textbf{一秒特例}：
+\begin{itemize}
+  \item 取自对偶锥 $K = K^* = \Rp^n$：标准 LP（$\min c\T x$ s.t.\ $Ax=b,\,x\succeq 0$）的对偶正是不等式 LP（$\max b\T y$ s.t.\ $A\T y \preceq c$）；
+  \item 取自对偶矩阵锥 $K = K^* = \Snp$：标准 SDP（$\min \tr(CX)$ s.t.\ $\tr(A_i X)=b_i,\,X\succeq 0$）的对偶正是不等式 SDP（$\max b\T y$ s.t.\ $\sum_{i=1}^m y_i A_i \preceq C$）！
+\end{itemize}
+\end{examplebox}
+
+% ============================================================================
+\section{本章 2026 作业保姆级精讲}
+\label{sec:09-hw}
+% ============================================================================
+
+下面把 2026 秋季 HW3 中最核心的两道对偶与 KKT 大题（P3 与 P4）掰开了、揉碎了带你走一遍。
+
+\begin{hwbox}[2026 HW3 Problem 3 — 求解带二次约束的凸优化问题]
+\label{hw:hw3-p3}
+考虑如下优化问题：
+\[
+\begin{aligned}
+  \min_{x\in\R^3} \quad & x_1^2 + x_2^2 + 2x_3^2 \\
+  \st \quad & x_1^2 + x_2^2 \le 2, \qquad x_1 + x_2 + x_3 = 4.
+\end{aligned}
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 验证这是一个凸优化问题，并给出一个满足 Slater 条件的点；解释为什么 KKT 条件在此处是最优性的充分必要条件。
+  \item 使用乘子项 $\lambda(x_1^2+x_2^2-2)$ 和 $\nu(x_1+x_2+x_3-4)$（其中 $\lambda\ge 0,\,\nu\in\R$），写出拉格朗日函数及全部 KKT 条件。
+  \item 利用 KKT 条件求出原问题最优解、对应的拉格朗日乘子以及最优值，并证明原问题最优解是唯一的。
+\end{enumerate}
+
+\cuehead
+看到“二次目标 $+$ 单个二次不等式 $+$ 线性等式”，这就是考场最送分的标准 KKT 题！
+\begin{itemize}
+  \item 第 (a) 问找 Slater 点别瞎凑：要让 $x_1^2+x_2^2 < 2$ 最轻松的办法就是直接令 $x_1 = x_2 = 0$，再由 $x_1+x_2+x_3 = 4$ 马上定出 $x_3 = 4$！
+  \item 第 (c) 问解 KKT 方程组有个\textbf{百试百灵的套路}：先用平稳性把 $x_1,x_2,x_3$ 全用 $\lambda,\nu$ 表示出来，再死盯互补松弛 $\lambda(x_1^2+x_2^2-2)=0$，干脆利落地分成\textbf{“$\lambda = 0$”和“$\lambda > 0$”}两大支逐一排查！
+\end{itemize}
+
+\solhead
+\textbf{(a) 凸性验证、Slater 点与 KKT 充要性。}
+记 $f_0(x) = x_1^2 + x_2^2 + 2x_3^2$，$f_1(x) = x_1^2 + x_2^2 - 2$，$h_1(x) = x_1 + x_2 + x_3 - 4$，定义域均为全空间 $\mathcal{D}=\R^3$（凸开集）且均无限次可微。算二阶导数（Hessian 矩阵）：
+\[
+  \nabla^2 f_0(x) = \diag(2,2,4) \succ 0, \qquad
+  \nabla^2 f_1(x) = \diag(2,2,0) \succeq 0.
+\]
+所以 $f_0$ 严格凸，$f_1$ 凸，$h_1$ 仿射，原问题是标准的凸优化问题。
+
+取测试点 $\bar{x} = (0,0,4)\T \in \R^3$，代入两条约束检验：
+\[
+  f_1(\bar{x}) = 0^2 + 0^2 - 2 = -2 < 0, \qquad
+  h_1(\bar{x}) = 0 + 0 + 4 - 4 = 0.
+\]
+所以 $\bar{x}=(0,0,4)\T$ 是严格可行点，Slater 条件成立。
+
+\textbf{为什么 KKT 是充要条件？} 因为原问题目标与约束均可微、是凸优化问题，且满足 Slater 条件；由 Slater 定理知强对偶性成立且对偶最优解存在，再结合本章 KKT 逻辑地位定理，KKT 条件必是原问题全局最优的\textbf{充分必要条件}。
+
+\medskip
+\noindent\textbf{(b) 拉格朗日函数与全部 KKT 条件。}
+拉格朗日函数为：
+\[
+  L(x,\lambda,\nu) = x_1^2 + x_2^2 + 2x_3^2 + \lambda(x_1^2 + x_2^2 - 2) + \nu(x_1 + x_2 + x_3 - 4).
+\]
+按顺序写出四组 KKT 条件（闭卷考试一条都不能漏！）：
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{原可行性}：$x_1^2 + x_2^2 \le 2$，$x_1 + x_2 + x_3 = 4$；
+  \item \textbf{对偶可行性}：$\lambda \ge 0$（$\nu\in\R$ 任意）；
+  \item \textbf{互补松弛性}：$\lambda(x_1^2 + x_2^2 - 2) = 0$；
+  \item \textbf{平稳性}（分别对 $x_1,x_2,x_3$ 求偏导等于 $0$）：
+  \[
+    \begin{cases}
+      2(1+\lambda)x_1 + \nu = 0, \\
+      2(1+\lambda)x_2 + \nu = 0, \\
+      4x_3 + \nu = 0.
+    \end{cases}
+  \]
+\end{enumerate}
+
+\medskip
+\noindent\textbf{(c) 不跳步求解 KKT 并证明唯一性。}
+因为 $\lambda \ge 0$，分母 $1+\lambda \ge 1 > 0$ 放心除！由平稳性解出：
+\[
+  x_1 = x_2 = -\frac{\nu}{2(1+\lambda)}, \qquad x_3 = -\frac{\nu}{4}.
+\]
+下面紧扣互补松弛 $\lambda(x_1^2+x_2^2-2)=0$，分两支排查：
+\begin{itemize}
+  \item \textbf{分支 1：$\lambda = 0$（假设圆盘围墙没撞上）。}
+  此时 $x_1 = x_2 = -\frac{\nu}{2}$，$x_3 = -\frac{\nu}{4}$。代入等式约束 $x_1+x_2+x_3 = 4$：
+  \[
+    -\frac{\nu}{2} - \frac{\nu}{2} - \frac{\nu}{4} = -\frac{5}{4}\nu = 4
+    \implies \nu = -\frac{16}{5},
+  \]
+  算得 $x_1 = x_2 = \frac{8}{5}$，$x_3 = \frac{4}{5}$。检查圆盘约束：
+  \[
+    x_1^2 + x_2^2 = \frac{64}{25} + \frac{64}{25} = \frac{128}{25} = 5.12 > 2,
+  \]
+  撞穿围墙了！违反原可行性，淘汰！
+
+  \item \textbf{分支 2：$\lambda > 0$（围墙真出力了，必紧贴墙面）。}
+  由互补松弛必有 $x_1^2 + x_2^2 = 2$。又因为刚才推得 $x_1 = x_2$，所以 $2x_1^2 = 2 \implies x_1 = x_2 = \pm 1$。再试两个符号：
+  \begin{itemize}
+    \item \emph{子分支 2a：$x_1 = x_2 = 1$。} 由 $x_1+x_2+x_3=4$ 得 $x_3 = 2$；代入平稳性第三式 $4(2)+\nu=0$ 得 $\nu = -8$；代入第一式 $2(1+\lambda)(1) - 8 = 0$ 解得 $\lambda = 3 > 0$。回头逐条核对四组 KKT，\textbf{全部完美满足！}
+    \item \emph{子分支 2b：$x_1 = x_2 = -1$。} 由 $x_1+x_2+x_3=4$ 得 $x_3 = 6$；代入第三式得 $\nu = -24$；代入第一式 $2(1+\lambda)(-1) - 24 = 0$ 解得 $\lambda = -13 < 0$，违反了对偶可行性 $\lambda\ge 0$，淘汰！
+  \end{itemize}
+\end{itemize}
+
+综上，唯一满足全部 KKT 的原--对偶最优解与最优值为：
+\[
+  x\opt = (1,1,2)\T, \qquad \lambda\opt = 3, \qquad \nu\opt = -8, \qquad
+  p\opt = 1^2 + 1^2 + 2\cdot 2^2 = 10.
+\]
+
+\textbf{严格证明最优解唯一}：可行集 $X = \{x\in\R^3 \mid x_1^2+x_2^2\le 2,\; x_1+x_2+x_3=4\}$ 是凸集，而 $\nabla^2 f_0(x)=\diag(2,2,4)\succ 0$ 说明 $f_0$ 是\textbf{严格凸函数}。假设存在另一个不同的最优解 $\tilde{x}\in X$（$f_0(\tilde{x}) = p\opt$），那么由 $X$ 凸性知中点 $\hat{x} = \frac{1}{2}(x\opt+\tilde{x})\in X$，再由严格凸性得
+\[
+  f_0(\hat{x}) < \frac{1}{2}f_0(x\opt) + \frac{1}{2}f_0(\tilde{x}) = p\opt,
+\]
+出现比最优值还小的可行点，矛盾！因此原最优解 $x\opt=(1,1,2)\T$ 必然唯一。
+\end{hwbox}
+
+\begin{bridgebox}[随用随查小补丁：证明 $M = A Q^{-1} A\T \succ 0$ 的标准三步模板]
+下面 HW3 P4 和往年精选~\ref{past:p17} 都要用到同一个线代小技巧：已知 $Q\in\Snpp$（正定对称），$A\in\R^{p\times n}$ 行满秩（$\rank(A)=p$），怎么零扣分证明 $M = A Q^{-1} A\T \succ 0$？
+\begin{enumerate}
+  \item \textbf{先验对称}：$Q$ 对称 $\implies$ $Q^{-1}$ 对称 $\implies$ $M\T = (AQ^{-1}A\T)\T = A(Q^{-1})\T A\T = M$；
+  \item \textbf{用行满秩推 $A\T u \neq 0$}：任取非零向量 $u\in\R^p\setminus\{0\}$。因为 $A$ 的 $p$ 个行线性无关，等价于 $A\T$ 的 $p$ 个列线性无关，所以 $v = A\T u \neq 0$；
+  \item \textbf{用 $Q^{-1}\succ 0$ 收口}：$Q\succ 0$ 特征值全正 $\implies$ $Q^{-1}$ 特征值（取倒数）也全正 $\implies$ $u\T M u = v\T Q^{-1} v > 0$！
+\end{enumerate}
+背熟这三步，考场上 30 秒拿下满分！
+\end{bridgebox}
+
+\begin{hwbox}[2026 HW3 Problem 4 — 等式约束凸二次规划的闭式原--对偶解]
+\label{hw:hw3-p4}
+设 $Q\in\Sn$ 满足 $Q\succ 0$，$q\in\Rn$，且矩阵 $A\in\R^{p\times n}$ 行满秩（其中 $1\le p\le n$）。对 $b\in\R^p$，考虑如下等式约束二次规划问题：
+\[
+  \min_{x\in\Rn}\; \frac{1}{2}x\T Q x + q\T x \qquad \st\quad Ax = b.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item 在拉格朗日函数中使用 $\nu\in\R^p$ 与项 $\nu\T(Ax-b)$，推导拉格朗日对偶函数与对偶问题。
+  \item 证明矩阵 $M = A Q^{-1} A\T$ 是正定矩阵。
+  \item 求出原问题最优解 $x\opt$ 与对偶问题最优解 $\nu\opt$ 的闭式表达式，论证它们的唯一性，并证明对偶间隙为零。
+\end{enumerate}
+
+\cuehead
+这道题就是教科书级别的 \textbf{Dual $\to$ Primal 模板题}！核心链条只有三步：
+\[
+  L(x,\nu) \xrightarrow{\nabla_x L = 0} x(\nu) \xrightarrow{\text{代回 } L} g(\nu) \xrightarrow{\nabla g(\nu)=0} \nu\opt \xrightarrow{\text{代回 } x(\nu)} x\opt.
+\]
+特别提醒：二次函数求极小有个“$\frac{1}{2} - 1 = -\frac{1}{2}$”的爽快规律，算完不妨检查系数是不是 $-\frac{1}{2}$！
+
+\solhead
+\textbf{(a) 推导对偶函数与对偶问题。}
+先写拉格朗日函数，并把所有含 $x$ 的一次项合并到一起：
+\[
+  L(x,\nu) = \frac{1}{2}x\T Q x + q\T x + \nu\T(Ax - b)
+  = \frac{1}{2}x\T Q x + (q + A\T\nu)\T x - b\T\nu.
+\]
+因为 $Q\succ 0$，固定任意 $\nu\in\R^p$ 时，$L(\cdot,\nu)$ 是严格凸二次函数，全局极小点唯一地由梯度为零给出：
+\[
+  \nabla_x L(x,\nu) = Q x + (q + A\T\nu) = 0
+  \implies x(\nu) = -Q^{-1}(q + A\T\nu).
+\]
+把 $x(\nu)$ 一步不落地代回 $L(x,\nu)$（记 $v = q + A\T\nu$，注意 $(Q^{-1})\T = Q^{-1}$）：
+\begin{align*}
+  g(\nu) &= L\bigl(x(\nu),\nu\bigr)
+  = \frac{1}{2}(-Q^{-1}v)\T Q (-Q^{-1}v) + v\T(-Q^{-1}v) - b\T\nu \\
+  &= \frac{1}{2} v\T Q^{-1} \underbrace{Q Q^{-1}}_{=I} v - v\T Q^{-1} v - b\T\nu
+  = -\frac{1}{2} v\T Q^{-1} v - b\T\nu.
+\end{align*}
+把 $v = q + A\T\nu$ 展开整理成关于 $\nu$ 的二次型：
+\[
+  g(\nu) = -\frac{1}{2}\nu\T (A Q^{-1} A\T)\nu - (b + A Q^{-1} q)\T\nu - \frac{1}{2}q\T Q^{-1} q.
+\]
+因为原问题没有不等式约束，对偶变量 $\nu\in\R^p$ 毫无限制，故\textbf{拉格朗日对偶问题}为无约束凹极大化：
+\[
+  \max_{\nu\in\R^p}\; -\frac{1}{2}\nu\T (A Q^{-1} A\T)\nu - (b + A Q^{-1} q)\T\nu - \frac{1}{2}q\T Q^{-1} q.
+\]
+
+\medskip
+\noindent\textbf{(b) 证明 $M = A Q^{-1} A\T \succ 0$。}
+直接套用上面的三步模板：
+\begin{enumerate}
+  \item \textbf{对称性}：$Q\in\Snpp \implies Q^{-1}\in\Snpp$，故 $M\T = (AQ^{-1}A\T)\T = A(Q^{-1})\T A\T = M$，即 $M\in\Smat^p$。
+  \item \textbf{非零映射}：任取 $u\in\R^p\setminus\{0\}$。因 $A\in\R^{p\times n}$ 行满秩（$\rank(A)=p$），$A\T$ 列满秩（$\Null(A\T)=\{0\}$），故 $w = A\T u \neq 0$。
+  \item \textbf{正定性}：因 $Q\succ 0$ 蕴含 $Q^{-1}\succ 0$，有 $u\T M u = (A\T u)\T Q^{-1}(A\T u) = w\T Q^{-1} w > 0$。
+\end{enumerate}
+由 $u\neq 0$ 的任意性，证得 $M = A Q^{-1} A\T \succ 0$（从而可逆）。
+
+\medskip
+\noindent\textbf{(c) 闭式最优解、唯一性与零对偶间隙。}
+由 (a)(b)，$g(\nu) = -\frac{1}{2}\nu\T M\nu - (b + AQ^{-1}q)\T\nu - \frac{1}{2}q\T Q^{-1}q$，其 Hessian 为 $\nabla^2 g(\nu) = -M \prec 0$，故 $g$ 在 $\R^p$ 上\textbf{严格凹}！令 $\nabla g(\nu\opt) = 0$，唯一解出对偶最优解：
+\[
+  -M\nu\opt - (b + AQ^{-1}q) = 0
+  \implies \nu\opt = -M^{-1}(b + AQ^{-1}q) = -(AQ^{-1}A\T)^{-1}(b + AQ^{-1}q).
+\]
+接下来用 Dual $\to$ Primal 还原候选原解 $x\opt = x(\nu\opt)$：
+\[
+  x\opt = -Q^{-1}(q + A\T\nu\opt) = Q^{-1}A\T(AQ^{-1}A\T)^{-1}(b + AQ^{-1}q) - Q^{-1}q.
+\]
+逐条核对 KKT 条件：
+\begin{itemize}
+  \item \textbf{原可行性}：利用 $M\nu\opt = -(b + AQ^{-1}q)$，算得
+  \[
+    Ax\opt = -AQ^{-1}q - (AQ^{-1}A\T)\nu\opt = -AQ^{-1}q - M\nu\opt = -AQ^{-1}q + (b + AQ^{-1}q) = b.
+  \]
+  \item \textbf{平稳性}：$Qx\opt + q + A\T\nu\opt = -(q + A\T\nu\opt) + q + A\T\nu\opt = 0$。
+\end{itemize}
+由凸问题 KKT 充分性，$x\opt$ 原最优、$\nu\opt$ 对偶最优！
+
+\textbf{唯一性论证}：
+\begin{itemize}
+  \item $\nu\opt$ 唯一：因为 $\nabla^2 g(\nu) = -M \prec 0$，$g$ 严格凹；
+  \item $x\opt$ 唯一：因为 $A$ 行满秩保证仿射可行集 $\{x\mid Ax=b\}$ 非空且凸，而目标函数 Hessian 为 $Q\succ 0$，严格凸函数在凸集上的极小点至多一个。
+\end{itemize}
+
+\textbf{零对偶间隙证明}：一步代数直接秒杀——既然 $x\opt = x(\nu\opt)$ 且 $Ax\opt = b$，就有
+\[
+  d\opt = g(\nu\opt) = L(x\opt,\nu\opt) = f_0(x\opt) + \nu^{\star\T}\underbrace{(Ax\opt - b)}_{=0} = f_0(x\opt) = p\opt.
+\]
+所以对偶间隙 $p\opt - d\opt = 0$！（显式共同最优值为 $-\frac{1}{2}q\T Q^{-1}q + \frac{1}{2}(b+AQ^{-1}q)\T(AQ^{-1}A\T)^{-1}(b+AQ^{-1}q)$。）
+\end{hwbox}
+
+% ============================================================================
+\section{往年真题与习题课保姆级通关（5 道高含金量母题！）}
+\label{sec:09-past}
+% ============================================================================
+
+下面这五道题均来自 2023--2025 年本课程高频真题与习题课，其中\textbf{前三道连续三年反复考查}！把这五道题亲手默写通，本章期末大题几乎稳拿满分！
+
+\begin{exambox}[2023/2024/2025 连续三年必考 — 概率单纯形上的负熵正则化（Softmax 闭式解）]
+\label{past:p15}
+给定向量 $b \in \Rn$ 与常数 $c > 0$，求如下概率单纯形上的负熵正则化优化问题的最优解：
+\[
+  \argmin_{x \in \Delta^n} \left( b\T x + c \sum_{i=1}^{n} x_i \ln x_i \right),
+\]
+其中 $\Delta^n = \{x \in \Rp^n \mid \sum_{i=1}^{n} x_i = 1\}$ 为 $n$ 维概率单纯形，并按连续性约定 $0 \ln 0 = 0$。
+
+\cuehead
+看到“单纯形 $\Delta^n$ $+$ 负熵 $\sum x_i \ln x_i$”，脑子里立刻亮起两个关键词：\textbf{Softmax} 和\textbf{“自动远离 $0$ 边界”}！
+为什么能把非负约束 $x_i \ge 0$ 的乘子全扔掉？因为 $t \ln t$ 在 $t\to 0^+$ 处的切线斜率 $\ln t + 1 \to -\infty$——就像悬崖一样陡！只要某个分量敢掉到 $0$，往里挪一点点目标就会暴跌，所以最优解一定自动满足 $x_i\opt > 0$！考场上只要把这一步反证法写清，后面解等式拉格朗日只需要三行！
+
+\anshead
+\textbf{第一步：严格凸性与“最优解自动严格正（$x\opt \succ 0$）”证明。}
+令 $f_0(x) = b\T x + c\sum_{i=1}^n x_i \ln x_i$。在 $\Rpp^n$ 上求一阶与二阶导数：
+\[
+  \frac{\partial f_0}{\partial x_i} = b_i + c(\ln x_i + 1), \qquad
+  \nabla^2 f_0(x) = c\diag\!\left(\frac{1}{x_1},\dots,\frac{1}{x_n}\right) \succ 0 \quad (\text{因 } c>0,\, x_i>0).
+\]
+结合 $0\ln 0 = 0$ 的连续性，$f_0$ 在紧凸集 $\Delta^n$ 上连续且严格凸，故存在\textbf{唯一}全局最优解 $x\opt\in\Delta^n$。
+
+\textbf{反证法证明每个 $x_i\opt > 0$}：假设某个分量 $x_k\opt = 0$。因为所有分量加起来等于 $1$，必有另一个分量 $x_j\opt > 0$。从 $x_j\opt$ 里匀出一小撮 $\varepsilon \in (0, x_j\opt)$ 补给 $x_k\opt$，构造仍在单纯形内的可行点 $x(\varepsilon) = x\opt + \varepsilon(e_k - e_j) \in \Delta^n$。记 $\phi(\varepsilon) = f_0(x(\varepsilon))$，对 $\varepsilon > 0$ 求导：
+\[
+  \phi'(\varepsilon) = (b_k - b_j) + c\bigl(\ln\varepsilon + 1 - \ln(x_j\opt - \varepsilon) - 1\bigr)
+  = (b_k - b_j) + c\ln\!\left(\frac{\varepsilon}{x_j\opt - \varepsilon}\right).
+\]
+因为 $c > 0$，当 $\varepsilon \to 0^+$ 时 $\ln(\varepsilon/(x_j\opt-\varepsilon)) \to -\infty$，所以 $\phi'(\varepsilon) \to -\infty < 0$！这说明对充分小的 $\varepsilon > 0$ 必有 $f_0(x(\varepsilon)) < f_0(x\opt)$，与 $x\opt$ 最优矛盾！故必有 $x_i\opt > 0$（$i=1,\dots,n$）。
+
+\medskip
+\noindent\textbf{第二步：列 KKT 解出 Softmax 闭式公式。}
+既然所有 $x_i\opt > 0$，由互补松弛性，约束 $-x_i \le 0$ 对应的乘子全为零（$\mu_i\opt = 0$）。只需给等式 $\sum_{i=1}^n x_i - 1 = 0$ 引入乘子 $\nu\in\R$：
+\[
+  L(x,\nu) = \sum_{i=1}^n b_i x_i + c\sum_{i=1}^n x_i\ln x_i + \nu\left(\sum_{i=1}^n x_i - 1\right).
+\]
+令平稳性条件 $\frac{\partial L}{\partial x_i} = 0$：
+\[
+  b_i + c(\ln x_i\opt + 1) + \nu\opt = 0
+  \implies \ln x_i\opt = -\frac{b_i}{c} - 1 - \frac{\nu\opt}{c}
+  \implies x_i\opt = \exp\!\left(-1 - \frac{\nu\opt}{c}\right)\exp\!\left(-\frac{b_i}{c}\right).
+\]
+把所有 $i=1,\dots,n$ 加起来等于 $1$，解出前面的归一化常数：
+\[
+  \exp\!\left(-1 - \frac{\nu\opt}{c}\right)\sum_{j=1}^n \exp\!\left(-\frac{b_j}{c}\right) = 1
+  \implies \exp\!\left(-1 - \frac{\nu\opt}{c}\right) = \frac{1}{\sum_{j=1}^n \exp(-b_j/c)}.
+\]
+代回 $x_i\opt$，大名鼎鼎的 \textbf{Softmax 分布}新鲜出炉：
+\[
+  x_i\opt = \frac{\exp(-b_i/c)}{\sum_{j=1}^n \exp(-b_j/c)}, \qquad i=1,\dots,n.
+\]
+该点满足 $x\opt \succ 0$、$\mathbf{1}\T x\opt = 1$ 及全部 KKT 条件（配 $\mu\opt = 0$），由凸问题 KKT 充分性与严格凸性，它是唯一全局最优解！（顺便把最优值代回还能算出 $p\opt = -c\ln(\sum_{j=1}^n e^{-b_j/c})$，正好印证了负熵的共轭函数是 log-sum-exp！）
+
+\medskip
+\noindent\textbf{拓展思考（考官爱追问：如果 $c=0$ 或 $c<0$ 呢？）}
+\begin{itemize}
+  \item $c = 0$：退化为线性规划 $\min_{x\in\Delta^n} b\T x$，最优值是 $b_{\min} = \min_j b_j$，把全部概率放在使 $b_i = b_{\min}$ 的分量上都最优；
+  \item $c < 0$：目标变成严格\textbf{凹}函数，绝不能用 KKT 求极小！因为 $x_i\in[0,1]\implies x_i\ln x_i \le 0$，所以 $c\sum x_i\ln x_i \ge 0$（仅在顶点 $e_k$ 处取 $0$），故最优值仍是 $b_{\min}$，最优解只能取在顶点 $\{e_k \mid b_k = b_{\min}\}$ 上！
+\end{itemize}
+\end{exambox}
+
+\begin{exambox}[2023/2024/2025 连续三年高频 — 双圆盘约束二次规划的 Slater 与 KKT 求解]
+\label{past:p16}
+考虑如下二维二次约束二次规划（QCQP）问题：
+\[
+\begin{aligned}
+  \min_{x \in \R^2} \quad & x_1^2 + x_2^2 \\
+  \st \quad & (x_1 - 1)^2 + (x_2 - 1)^2 \le 2, \\
+            & (x_1 - 1)^2 + (x_2 + 1)^2 \le 2.
+\end{aligned}
+\]
+\begin{enumerate}[label=(\arabic*)]
+  \item 写出该问题的拉格朗日函数 $L(x, \lambda)$。
+  \item 验证这是一个凸优化问题，并利用 Slater 条件证明强对偶性成立。
+  \item 写出全部 KKT 条件，并完整求解该问题（求出全部原最优解 $x\opt$、对偶最优解 $\lambda\opt$ 以及最优值 $p\opt$）。
+\end{enumerate}
+
+\cuehead
+别一上来就傻傻地按 $(\lambda_1,\lambda_2)$ 是否为零分 4 种情况硬算！\textbf{先花 3 秒看一眼几何}：目标 $x_1^2+x_2^2 \ge 0$ 的无约束最低点是原点 $(0,0)$——顺手把 $(0,0)$ 往两条约束里一塞，竟然刚刚好等于 $2 \le 2$（可行）！原最优解 $x\opt=(0,0)\T$ 当场秒杀！再把 $x\opt=(0,0)\T$ 塞进平稳性方程，两秒锁死 $\lambda\opt=(0,0)\T$！
+
+\anshead
+\textbf{(1) 拉格朗日函数：}
+记 $f_0(x) = x_1^2+x_2^2$，$f_1(x) = (x_1-1)^2+(x_2-1)^2-2$，$f_2(x) = (x_1-1)^2+(x_2+1)^2-2$。引入 $\lambda = (\lambda_1,\lambda_2)\T \succeq 0$：
+\[
+  L(x,\lambda) = x_1^2 + x_2^2
+  + \lambda_1\bigl((x_1-1)^2 + (x_2-1)^2 - 2\bigr)
+  + \lambda_2\bigl((x_1-1)^2 + (x_2+1)^2 - 2\bigr).
+\]
+
+\medskip
+\noindent\textbf{(2) 凸性检验与 Slater 条件：}
+三个函数定义域均为 $\R^2$，Hessian 矩阵都是 $\nabla^2 f_0 = \nabla^2 f_1 = \nabla^2 f_2 = 2I_2 \succ 0$，均为严格凸函数，故原问题是标准凸优化问题。
+
+取两圆心 $(1,1)$ 与 $(1,-1)$ 的中点 $\tilde{x} = (1,0)\T$ 作为测试点：
+\[
+  f_1(1,0) = 0^2 + (-1)^2 - 2 = -1 < 0, \qquad
+  f_2(1,0) = 0^2 + 1^2 - 2 = -1 < 0.
+\]
+严格可行点存在，Slater 条件成立！因此强对偶成立（$p\opt = d\opt$），对偶最优解存在，且 KKT 条件是全局最优的充要条件。
+
+\medskip
+\noindent\textbf{(3) 全部 KKT 条件与巧解原--对偶最优解：}
+\begin{itemize}
+  \item \textbf{原可行性}：$(x_1-1)^2+(x_2-1)^2\le 2$，$(x_1-1)^2+(x_2+1)^2\le 2$；
+  \item \textbf{对偶可行性}：$\lambda_1\ge 0$，$\lambda_2\ge 0$；
+  \item \textbf{互补松弛性}：$\lambda_1\bigl((x_1-1)^2+(x_2-1)^2-2\bigr)=0$，$\lambda_2\bigl((x_1-1)^2+(x_2+1)^2-2\bigr)=0$；
+  \item \textbf{平稳性}（$\nabla_x L = 0$）：
+  \begin{align}
+    2x_1 + 2(\lambda_1 + \lambda_2)(x_1 - 1) &= 0, \label{eq:past16-s1} \\
+    2x_2 + 2\lambda_1(x_2 - 1) + 2\lambda_2(x_2 + 1) &= 0. \label{eq:past16-s2}
+  \end{align}
+\end{itemize}
+
+\textbf{一秒定原解}：因为平方和非负，对一切 $x\in\R^2$ 都有 $f_0(x) = x_1^2+x_2^2 \ge 0$，且仅在 $x\opt=(0,0)\T$ 处取到 $0$。检验原可行性：
+\[
+  f_1(0,0) = (-1)^2 + (-1)^2 - 2 = 0 \le 0, \qquad
+  f_2(0,0) = (-1)^2 + 1^2 - 2 = 0 \le 0.
+\]
+无约束唯一极小点本身就在可行域里，所以它必是唯一原最优解：$x\opt = (0,0)\T$，$p\opt = 0$！
+
+\textbf{回代定乘子}：把 $x_1=0, x_2=0$ 代入平稳性第一式~\eqref{eq:past16-s1}：
+\[
+  0 + 2(\lambda_1\opt + \lambda_2\opt)(-1) = 0 \implies \lambda_1\opt + \lambda_2\opt = 0.
+\]
+结合对偶可行性 $\lambda_1\opt\ge 0, \lambda_2\opt\ge 0$，唯一解出 $\lambda_1\opt = 0,\; \lambda_2\opt = 0$！
+回代检验第二式~\eqref{eq:past16-s2}（$0+0+0=0$）和互补松弛（$0\cdot 0 = 0$），全部满足！
+（再次印证前面的避坑提醒：这里两条约束都紧贴着 $f_1=f_2=0$，但两个乘子同时为 $0$！）
+\end{exambox}
+
+\begin{exambox}[2023/2024/2025 连续三年高频 — 等式约束最小二乘的对偶与 Dual $\to$ Primal 求解]
+\label{past:p17}
+考虑如下线性等式约束最小二乘问题：
+\[
+\begin{aligned}
+  \min_{x \in \Rn} \quad & \frac{1}{2} \norm{Ax - b}_2^2 \\
+  \st \quad & Gx = h,
+\end{aligned}
+\]
+其中 $A \in \Rmn$ 列满秩（$\rank(A) = n$），$G \in \R^{p \times n}$ 行满秩（$\rank(G) = p$），$b \in \Rm$，$h \in \R^p$。
+\begin{enumerate}[label=(\arabic*)]
+  \item 推导该问题的精确拉格朗日对偶函数 $g(\nu)$ 与对偶问题。
+  \item 证明对偶问题存在唯一最优解 $\nu\opt$，求出 $\nu\opt$ 的闭式表达式，并通过 Dual $\to$ Primal 还原原问题唯一最优解 $x\opt$。
+\end{enumerate}
+
+\cuehead
+这题和前面 HW3 P4 简直是亲兄弟（令 $Q = A\T A,\, q = -A\T b$ 即可），专门考查 2026 考纲的 \textbf{Dual $\to$ Primal} 全流程！
+考场唯一容易丢分的坑：\textbf{展开 $\frac{1}{2}\norm{Ax-b}_2^2$ 时千万别把常数项 $+\frac{1}{2}\norm{b}_2^2$ 扔掉！} 扔掉它虽然不影响求 $\nu\opt$，但对偶函数 $g(\nu)$ 就不精确了（不再满足 $g(\nu\opt)=p\opt$）！
+
+\anshead
+\textbf{(1) 推导精确对偶函数与对偶问题：}
+引入等式乘子 $\nu\in\R^p$，展开拉格朗日函数：
+\[
+\begin{aligned}
+  L(x,\nu) &= \frac{1}{2}\norm{Ax-b}_2^2 + \nu\T(Gx-h) \\
+  &= \frac{1}{2}x\T A\T A x - (A\T b - G\T\nu)\T x + \frac{1}{2}\norm{b}_2^2 - \nu\T h.
+\end{aligned}
+\]
+先证 $A\T A\succ 0$：因 $A$ 列满秩（$\rank(A)=n$），对任意非零 $z\in\Rn$ 有 $Az\neq 0$，于是 $z\T(A\T A)z = \norm{Az}_2^2 > 0$，故 $A\T A\in\Snpp$ 可逆。
+
+因此对固定 $\nu$，$L(\cdot,\nu)$ 是严格凸二次函数，令 $\nabla_x L(x,\nu) = 0$ 得唯一极小点：
+\[
+  A\T A x - (A\T b - G\T\nu) = 0 \implies x(\nu) = (A\T A)^{-1}(A\T b - G\T\nu).
+\]
+把 $x(\nu)$ 代回 $L(x,\nu)$（同样享受“$\frac{1}{2} - 1 = -\frac{1}{2}$”的丝滑化简）：
+\begin{align*}
+  g(\nu) &= L\bigl(x(\nu),\nu\bigr) \\
+  &= -\frac{1}{2}(A\T b - G\T\nu)\T(A\T A)^{-1}(A\T b - G\T\nu) - \nu\T h + \frac{1}{2}\norm{b}_2^2 \\
+  &= -\frac{1}{2}(G\T\nu - A\T b)\T(A\T A)^{-1}(G\T\nu - A\T b) - \nu\T h + \frac{1}{2}\norm{b}_2^2.
+\end{align*}
+无不等式约束，故拉格朗日对偶问题为无约束凹极大化：
+\[
+  \max_{\nu\in\R^p}\; -\frac{1}{2}(G\T\nu - A\T b)\T(A\T A)^{-1}(G\T\nu - A\T b) - \nu\T h + \frac{1}{2}\norm{b}_2^2.
+\]
+
+\medskip
+\noindent\textbf{(2) 求唯一 $\nu\opt$ 并用 Dual $\to$ Primal 还原 $x\opt$：}
+计算 $g(\nu)$ 的梯度与 Hessian：
+\[
+  \nabla g(\nu) = -G(A\T A)^{-1}G\T\nu + G(A\T A)^{-1}A\T b - h,
+  \qquad
+  \nabla^2 g(\nu) = -G(A\T A)^{-1}G\T.
+\]
+套用前面的正定三步模板：因 $G\in\R^{p\times n}$ 行满秩，任取 $u\in\R^p\setminus\{0\}$ 必有 $G\T u\neq 0$；又 $(A\T A)^{-1}\succ 0$，故
+\[
+  u\T\bigl(G(A\T A)^{-1}G\T\bigr)u = (G\T u)\T(A\T A)^{-1}(G\T u) > 0.
+\]
+因此 $G(A\T A)^{-1}G\T \succ 0$ 可逆，且 $\nabla^2 g(\nu) \prec 0$（严格凹），对偶问题有唯一全局极大点 $\nu\opt$，由 $\nabla g(\nu\opt)=0$ 解得：
+\[
+  \nu\opt = \bigl(G(A\T A)^{-1}G\T\bigr)^{-1}\bigl(G(A\T A)^{-1}A\T b - h\bigr).
+\]
+
+\textbf{Dual $\to$ Primal 还原与原可行性检验}：原问题是仅含线性等式约束的凸问题，且 $G$ 行满秩保证 $\{x\mid Gx=h\}$ 非空，精细 Slater 条件成立，故强对偶成立。将 $\nu\opt$ 代入 $x(\nu)$ 得唯一候选原解：
+\[
+  x\opt = x(\nu\opt) = (A\T A)^{-1}(A\T b - G\T\nu\opt).
+\]
+检验原可行性（绝不能省这一步！）：
+\[
+  G x\opt = G(A\T A)^{-1}A\T b - \underbrace{G(A\T A)^{-1}G\T\nu\opt}_{= G(A\T A)^{-1}A\T b - h} = h.
+\]
+因为 $x\opt$ 是 $L(\cdot,\nu\opt)$ 的唯一极小点且满足原可行性，由 Dual $\to$ Primal 还原定理，$x\opt$ 即为原问题的\textbf{唯一}全局最优解！
+\end{exambox}
+
+\begin{bridgebox}[随用随查小补丁：矩阵微积分与迹的两个保命公式（供下一题使用）]
+遇到对称正定矩阵 $X\in\Snpp$ 的对偶题，只需要记住这两把小钥匙：
+\begin{enumerate}
+  \item \textbf{迹的循环搬家}：$\tr(ABC) = \tr(CAB) = \tr(BCA)$！比如 $\tr(Z A\T X A)$ 把最右边的 $A$ 搬到最左边，就变成 $\tr(A Z A\T X)$，立刻把变量 $X$ 干净地剥出来！
+  \item \textbf{两个常用矩阵梯度}（在对称矩阵标准内积 $\ip{U}{V}=\tr(UV)$ 下）：
+  \[
+    \nabla_X \tr(WX) = W \quad (W\in\Sn), \qquad
+    \nabla_X \log\det X = X^{-1} \quad (X\in\Snpp).
+  \]
+  （对比一维导数 $(wx)'=w$ 和 $(\log x)'=1/x$，是不是一秒记住！）
+\end{enumerate}
+\end{bridgebox}
+
+\begin{exambox}[2023/2025 习题课压轴 — 行列式优化（广义不等式约束）的对偶推导]
+\label{past:p18}
+考虑如下带有矩阵半定广义不等式约束的凸优化问题（定义域为 $\mathcal{D} = \Snpp$）：
+\[
+\begin{aligned}
+  \min_{X \in \Snpp} \quad & \log\det X^{-1} \\
+  \st \quad & A_i\T X A_i \preceq B_i, \qquad i = 1, \dots, m,
+\end{aligned}
+\]
+其中 $A_i \in \R^{n \times k_i}$，$B_i \in \Smat_{++}^{k_i}$（$i = 1, \dots, m$）。推导该问题的拉格朗日对偶函数与拉格朗日对偶问题（须严格论证对偶函数的有效定义域约束），并简要说明强对偶性是否成立。
+
+\cuehead
+先记一个常识：$\log\det X^{-1} = -\log\det X$。约束 $A_i\T X A_i - B_i \preceq 0$ 是半正定锥约束，因为半正定锥自对偶，给每条配一个对称半正定乘子 $Z_i\succeq 0$。
+本题最拉分的得分点在第二步：\textbf{千万别以为令梯度为零就完事了！} 只有当 $W = \sum A_i Z_i A_i\T$ 严格正定（$W\succ 0$）时才能求逆得到 $X\opt = W^{-1}$；如果 $W$ 不严格正定（有零特征值），必须显式构造一条射线 $X(t) = I_n + t v v\T \to +\infty$ 严格证明下确界是 $-\infty$！
+
+\anshead
+\textbf{第一步：构造拉格朗日函数并用迹的循环性整理。}
+半正定锥 $\Smat_+^{k_i}$ 自对偶，引入乘子 $Z_i \in \Smat_+^{k_i}$（$i=1,\dots,m$），在标准内积 $\tr(UV)$ 下：
+\[
+  L(X,Z_1,\dots,Z_m) = -\log\det X + \sum_{i=1}^m \tr\bigl(Z_i(A_i\T X A_i - B_i)\bigr).
+\]
+用迹的循环性 $\tr(Z_i A_i\T X A_i) = \tr(A_i Z_i A_i\T X)$ 把 $X$ 合并出来，记 $W \coloneqq \sum_{i=1}^m A_i Z_i A_i\T$（因每个 $Z_i\succeq 0$，必有 $W\in\Snp$）：
+\[
+  L(X,Z_1,\dots,Z_m) = -\log\det X + \tr(WX) - \sum_{i=1}^m \tr(Z_i B_i).
+\]
+
+\medskip
+\noindent\textbf{第二步：分两种情况在 $\Snpp$ 上求下确界。}
+\begin{itemize}
+  \item \textbf{情形 1：$W \succ 0$（严格正定）。}
+  在开凸集 $\Snpp$ 上，$X\mapsto -\log\det X + \tr(WX)$ 光滑严格凸。利用小补丁里的矩阵梯度公式，令梯度为零：
+  \[
+    \nabla_X L = -X^{-1} + W = 0 \implies X\opt = W^{-1} \in \Snpp.
+  \]
+  把 $X\opt = W^{-1}$ 代回 $L$（注意 $-\log\det(W^{-1}) = \log\det W$ 且 $\tr(W W^{-1}) = \tr(I_n) = n$）：
+  \[
+    g(Z_1,\dots,Z_m) = \log\det\!\left(\sum_{i=1}^m A_i Z_i A_i\T\right) - \sum_{i=1}^m \tr(Z_i B_i) + n.
+  \]
+
+  \item \textbf{情形 2：$W \not\succ 0$（因为 $W\succeq 0$，说明 $W$ 至少有一个零特征值）。}
+  取单位特征向量 $v\in\Rn$（$\norm{v}_2=1$）满足 $Wv = 0$，构造一条停留在 $\Snpp$ 里的正定矩阵射线：
+  \[
+    X(t) = I_n + t v v\T \in \Snpp, \qquad t > 0.
+  \]
+  算它的行列式和迹：
+  \begin{itemize}
+    \item $X(t)$ 沿着 $v$ 方向的特征值是 $1+t$，沿着与 $v$ 垂直的 $n-1$ 个方向特征值全是 $1$，所以 $\det X(t) = (1+t)\cdot 1^{n-1} = 1+t$；
+    \item $\tr(W X(t)) = \tr(W) + t\,\tr(W v v\T) = \tr(W) + t\, v\T W v = \tr(W)$（是个常数！）。
+  \end{itemize}
+  当 $t\to +\infty$ 时，$L(X(t),Z_1,\dots,Z_m) = -\log(1+t) + \tr(W) - \sum_{i=1}^m\tr(Z_i B_i) \to -\infty$！故此时 $g(Z_1,\dots,Z_m) = -\infty$。
+\end{itemize}
+
+\medskip
+\noindent\textbf{第三步：写出对偶问题并验证强对偶性。}
+综上，拉格朗日对偶函数为：
+\[
+  g(Z_1,\dots,Z_m) =
+  \begin{cases}
+    \log\det\!\left(\sum_{i=1}^m A_i Z_i A_i\T\right) - \sum_{i=1}^m \tr(Z_i B_i) + n, & \sum_{i=1}^m A_i Z_i A_i\T \succ 0, \\[6pt]
+    -\infty, & \text{其他情形.}
+  \end{cases}
+\]
+拉格朗日对偶问题为：
+\[
+\begin{aligned}
+  \max_{Z_1\in\Smat^{k_1},\,\dots,\,Z_m\in\Smat^{k_m}} \quad & \log\det\!\left(\sum_{i=1}^m A_i Z_i A_i\T\right) - \sum_{i=1}^m \tr(Z_i B_i) + n \\
+  \st \quad & Z_i \succeq 0, \qquad i=1,\dots,m,
+\end{aligned}
+\]
+其中 $\sum_{i=1}^m A_i Z_i A_i\T \succ 0$ 是 $\log\det$ 的隐式定义域约束。
+
+\textbf{强对偶性检验}：原问题是凸问题（$-\log\det X$ 凸，约束关于 $X$ 仿射）。因为每个 $B_i \succ 0$ 严格正定，取 $X = \varepsilon I_n \in \Snpp$，只要 $\varepsilon > 0$ 足够小，就能同时保证 $\varepsilon A_i\T A_i \prec B_i$ 对所有 $i$ 严格成立！广义 Slater 条件满足，所以\textbf{强对偶性必然成立}！
+\end{exambox}
+
+\begin{exambox}[2024 HW3 Problem 6 — 借助等价重构与共轭函数四行推 SVM 对偶]
+\label{past:p19}
+考虑带 Hinge 损失与 $\ell_2$ 正则化的软间隔线性支持向量机（SVM）训练问题：
+\[
+  \min_{w \in \R^d,\, b \in \R}\; \sum_{i=1}^{n} \max\bigl(0,\, 1 - y_i(w\T x_i + b)\bigr) + \frac{\lambda}{2} \norm{w}_2^2,
+\]
+其中样本 $(x_i, y_i) \in \R^d \times \{-1, +1\}$（$i = 1, \dots, n$），正则化参数 $\lambda > 0$。
+\begin{enumerate}[label=(\arabic*)]
+  \item 引入辅助变量 $u_i = y_i(w\T x_i + b)$（$i = 1, \dots, n$），将原无约束不可微问题等价重构为仅含线性等式约束的凸优化问题。
+  \item 借助 Hinge 损失函数 $\ell(t) = \max(0, 1 - t)$ 的共轭函数 $\ell^*(z)$（参见往年精选~\ref{past:p10}），简洁推导出上述重构问题的拉格朗日对偶问题，并说明令 $\alpha_i = -\nu_i$ 后即恢复经典 SVM 对偶形式。
+  \item 写出该重构问题的次微分版 KKT 最优性条件，并解释其与支持向量（support vectors）的对应关系。
+\end{enumerate}
+
+\cuehead
+这题完美示范了第~\ref{sec:09-3}~节的\textbf{“戏法一：拆变量 $+$ 共轭函数”}！传统教材推 SVM 对偶要引进松弛变量 $\xi_i$ 和两组不等式乘子写满满一页；这里用 $u_i = y_i(w\T x_i + b)$ 把不可微的 $\ell(u_i)$ 剥离出来，再调用 $\inf_u(\ell(u)-\nu u) = -\ell^*(\nu)$，四行直接出答案！
+
+\anshead
+\textbf{(1) 等价重构：}
+记 Hinge 损失 $\ell(t) = \max(0, 1-t)$，引入 $u=(u_1,\dots,u_n)\T\in\Rn$，等价写为：
+\[
+\begin{aligned}
+  \min_{w\in\R^d,\, b\in\R,\, u\in\Rn} \quad & \sum_{i=1}^n \ell(u_i) + \frac{\lambda}{2}\norm{w}_2^2 \\
+  \st \quad & u_i = y_i(w\T x_i + b), \qquad i=1,\dots,n.
+\end{aligned}
+\]
+目标凸、约束全为线性等式，标准凸优化问题！
+
+\medskip
+\noindent\textbf{(2) 借助共轭函数四步推对偶：}
+先快速核验 $\ell(t)=\max(0,1-t)$ 的共轭函数 $\ell^*(z) = \sup_{t\in\R}(zt - \max(0,1-t))$：
+\begin{itemize}
+  \item 若 $z > 0$，令 $t\to +\infty$ 得 $zt - 0 \to +\infty$；
+  \item 若 $z < -1$，令 $t\to -\infty$ 得 $zt - (1-t) = (z+1)t - 1 \to +\infty$；
+  \item 若 $-1 \le z \le 0$，当 $t\ge 1$ 时 $zt \le z$，当 $t\le 1$ 时 $(z+1)t - 1 \le (z+1)\cdot 1 - 1 = z$，恰好都在 $t=1$ 处拿到最大值 $z$！
+\end{itemize}
+所以 $\ell^*(z) = z$（当 $-1\le z\le 0$），否则为 $+\infty$。
+
+引入等式乘子 $\nu=(\nu_1,\dots,\nu_n)\T\in\Rn$，写拉格朗日函数并按 $u,b,w$ 彻底分家：
+\[
+  L(w,b,u,\nu) = \sum_{i=1}^n \bigl(\ell(u_i) - \nu_i u_i\bigr)
+  + b\sum_{i=1}^n \nu_i y_i
+  + \left(\frac{\lambda}{2}\norm{w}_2^2 + w\T\sum_{i=1}^n \nu_i y_i x_i\right).
+\]
+分别求无约束下确界：
+\begin{itemize}
+  \item \textbf{对 $u_i$}：$\inf_{u_i}(\ell(u_i)-\nu_i u_i) = -\ell^*(\nu_i)$，即当 $-1\le \nu_i\le 0$ 时等于 $-\nu_i$，否则 $-\infty$；
+  \item \textbf{对 $b$}：当 $\sum_{i=1}^n \nu_i y_i = 0$ 时为 $0$，否则 $-\infty$；
+  \item \textbf{对 $w$}：令梯度 $\lambda w + \sum_{i=1}^n \nu_i y_i x_i = 0$ 得 $w(\nu) = -\frac{1}{\lambda}\sum_{i=1}^n \nu_i y_i x_i$，代回得最小值为 $-\dfrac{1}{2\lambda}\norm{\sum_{i=1}^n \nu_i y_i x_i}_2^2$。
+\end{itemize}
+把三项拼起来，立得对偶问题：
+\[
+  \max_{\nu\in\Rn}\; -\sum_{i=1}^n \nu_i - \frac{1}{2\lambda}\norm{\sum_{i=1}^n \nu_i y_i x_i}_2^2
+  \qquad \st\quad -1 \le \nu_i \le 0\;(i=1,\dots,n),\quad \sum_{i=1}^n \nu_i y_i = 0.
+\]
+最后把符号翻过来，令 $\alpha_i = -\nu_i$，瞬间恢复最经典的软间隔 SVM 对偶问题：
+\[
+  \max_{\alpha\in\Rn}\; \sum_{i=1}^n \alpha_i - \frac{1}{2\lambda}\norm{\sum_{i=1}^n \alpha_i y_i x_i}_2^2
+  \qquad \st\quad 0 \le \alpha_i \le 1\;(i=1,\dots,n),\quad \sum_{i=1}^n \alpha_i y_i = 0.
+\]
+
+\medskip
+\noindent\textbf{(3) 次微分版 KKT 与支持向量三类角色：}
+因重构问题只含线性等式约束且可行集非空，精细 Slater 成立，强对偶成立。不可微折线 $\ell(t)=\max(0,1-t)$ 在 $t<1$ 时斜率为 $-1$，在 $t>1$ 时斜率为 $0$，在折点 $t=1$ 处所有斜率 $[-1,0]$ 都是它的次梯度（第 11 章会细讲）：
+\[
+  \partial\ell(t) = \begin{cases}
+    \{-1\}, & t < 1, \\
+    [-1,0], & t = 1, \\
+    \{0\}, & t > 1.
+  \end{cases}
+\]
+原--对偶最优的充要条件（次微分 KKT）为：
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{原可行}：$u_i\opt = y_i(w^{\star\T} x_i + b\opt)$；
+  \item \textbf{对偶可行}：$-1\le\nu_i\opt\le 0$（即 $0\le\alpha_i\opt\le 1$）且 $\sum_{i=1}^n \nu_i\opt y_i = 0$；
+  \item \textbf{平稳性}：$w\opt = -\frac{1}{\lambda}\sum_{i=1}^n \nu_i\opt y_i x_i = \frac{1}{\lambda}\sum_{i=1}^n \alpha_i\opt y_i x_i$，$\sum_{i=1}^n \nu_i\opt y_i = 0$，以及 $\nu_i\opt \in \partial\ell(u_i\opt)$（即 $\alpha_i\opt \in -\partial\ell(u_i\opt)$）。
+\end{enumerate}
+把最后一条 $\alpha_i\opt \in -\partial\ell(u_i\opt)$ 翻译成样本几何位置，支持向量的分层结构一目了然：
+\begin{itemize}
+  \item $y_i(w^{\star\T} x_i + b\opt) > 1$（安全落在间隔外）$\implies \alpha_i\opt = 0$（非支持向量，对法向量 $w\opt$ 零贡献）；
+  \item $y_i(w^{\star\T} x_i + b\opt) = 1$（正好踩在间隔边界上）$\implies \alpha_i\opt \in [0,1]$（自由支持向量，用任意 $0<\alpha_i\opt<1$ 可反解 $b\opt = y_i - w^{\star\T} x_i$）；
+  \item $y_i(w^{\star\T} x_i + b\opt) < 1$（闯入间隔或被错分）$\implies \alpha_i\opt = 1$（违约边界支持向量）。
+\end{itemize}
+\end{exambox}
+
+% ============================================================================
+\begin{summarybox}[本章一分钟复习清单]
+\begin{itemize}
+  \item \textbf{鞍点与博弈}：$p\opt = \inf_x\sup_{\lambda\succeq 0} L$，$d\opt = \sup_{\lambda\succeq 0}\inf_x L$；弱对偶 $=$ 后手优势，强对偶 $=$ 存在鞍点（纳什均衡）。
+  \item \textbf{次优性证书}：任意原可行 $x$ 与对偶可行 $(\lambda,\nu)$ 把 $p\opt,d\opt$ 夹在 $[g(\lambda,\nu), f_0(x)]$ 内，间隙为 $0$ 即精确最优。
+  \item \textbf{互补松弛与 KKT}：记住“原可行、对偶可行、互补松弛、平稳性”四件套！非凸强对偶下\textbf{必要}，凸问题\textbf{始终充分}，凸 $+$ Slater 下\textbf{充要}。注意 $\lambda_i\opt=0$ 与 $f_i(x\opt)=0$ 可以同时发生！
+  \item \textbf{Dual $\to$ Primal（26 新增！）}：强对偶下先解对偶得 $(\lambda\opt,\nu\opt)$，再求 $x\opt = \argmin_x L(x,\lambda\opt,\nu\opt)$，如果唯一且原可行，就一定是原唯一最优解！
+  \item \textbf{等价改写与广义不等式}：添变量引共轭、换目标消约束、藏约束降维度；广义不等式乘子住在对偶锥 $K_i^*$ 里，矩阵互补松弛 $\tr(Z_i F_i)=0$ 允许两者同时非零！
+\end{itemize}
+\end{summarybox}

@@ -1,0 +1,240 @@
+% ============================================================================
+% 第 0 章：零基础预热工具箱（15 分钟扫清阅读凸优化的全部线代、高数与符号障碍）
+% ============================================================================
+
+\warmupbanner{零基础预热工具箱：读凸优化前必知的 5 把钥匙}
+  {Zero-Barrier Warm-Up Toolbox: 5 Essential Keys Before Convex Optimization}
+  {凸优化其实一点都不玄乎！大多数同学读到第三章觉得“读不下去”，根本不是脑子不够用，而是被五个大一线代/高数留下的小盲区绊住了脚：向量点积与超平面、正定矩阵的“碗”形状、多维梯度与 Hessian、满屏的花括号集合符号，以及优化黑话简写。花 15 分钟把这五把钥匙装进口袋，后面十二章你会读得像看科普一样丝滑！}
+\label{ch:00}
+
+% ============================================================================
+\section{第一把钥匙：向量点积 \texorpdfstring{$a\T x$}{a^T x} 就是“加权打分”与“投影尺子”}
+\label{sec:00-1}
+% ============================================================================
+
+翻开凸优化课件，出现频率最高的式子不是别的，正是 $a\T x$（两个 $n$ 维列向量的内积，有时也写成 $\ip{a}{x}$）。看到 $a\T x \le b$ 就犯怵？咱们一秒钟把它翻译成人话！
+
+\begin{analogybox}[大白话理解：买菜结账与“拿手电筒照影子”]
+\begin{enumerate}
+  \item \textbf{代数视角（买菜结账 / 加权打分）}：假设你要买 $x_1$ 斤苹果、$x_2$ 斤香蕉、$x_3$ 斤橘子，记成列向量 $x = (x_1, x_2, x_3)\T$；它们的单价分别是 $a_1, a_2, a_3$，记成 $a = (a_1, a_2, a_3)\T$。那么总花销就是：
+  \[
+    a\T x = a_1 x_1 + a_2 x_2 + a_3 x_3.
+  \]
+  所以约束 $a\T x \le b$ 说白了就是\textbf{“总花销不超过预算 $b$ 元”}！
+  \item \textbf{几何视角（量影子长短）}：在二维或三维空间里，高中数学告诉我们：
+  \[
+    a\T x = \norm{a}_2 \norm{x}_2 \cos\theta,
+  \]
+  其中 $\theta$ 是两个箭头 $a$ 和 $x$ 的夹角，$\norm{x}_2 = \sqrt{x_1^2 + \dots + x_n^2}$ 是箭头长度。把 $a$ 固定不动当成一根“基准方向杆”，$a\T x$ 的大小完全取决于\textbf{箭头 $x$ 往 $a$ 方向投影出来的影子有多长}！
+  \begin{itemize}
+    \item $a\T x > 0 \iff$ 夹角是\textbf{锐角}（方向大致相同，往前走）；
+    \item $a\T x = 0 \iff$ 夹角是\textbf{直角 $90^\circ$}（互相垂直 / 正交）；
+    \item $a\T x < 0 \iff$ 夹角是\textbf{钝角}（方向大致相反，往回走）。
+  \end{itemize}
+\end{enumerate}
+\end{analogybox}
+
+抓住上面这三条，你瞬间就看懂了第 3 章里最吓人的两个词——\textbf{超平面（hyperplane）}和\textbf{半空间（halfspace）}！
+\begin{itemize}
+  \item 方程 $a\T x = b$（$a \neq 0$）其实只说了一件事：\textbf{“所有在 $a$ 方向上影子一样长的点”}！在二维里，这是一条垂直于箭头 $a$ 的\textbf{直线}；在三维里，是一张垂直于 $a$ 的\textbf{平玻璃板}；到了 $n$ 维，物理上画不出来了，数学家就给这张平玻璃板起了个威风的名字——\textbf{超平面}！而箭头 $a$ 永远垂直戳出这块板子，叫做\textbf{法向量}。
+  \item 不等式 $a\T x \le b$ 就是玻璃板\textbf{法向量反方向那一侧的全部空间}（包括玻璃板本身），叫做\textbf{半空间}。顺着 $a$ 走，$a\T x$ 变大；逆着 $a$ 走，$a\T x$ 变小！
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    % 左图：二维点积与超平面/半空间
+    \begin{scope}[shift={(0,0)}]
+      % 半空间阴影 a^T x <= b (设法向量 a=(1, 0.6), 线经过 (1.2, 0.8))
+      \fill[bgmint] (-2.1,-1.4) -- (2.1,-1.4) -- (0.35, 2.2) -- (-2.1, 2.2) -- cycle;
+      \draw[axisstyle] (-2.2,0) -- (2.6,0) node[right, font=\small, text=ink] {$x_1$};
+      \draw[axisstyle] (0,-1.5) -- (0,2.3) node[above, font=\small, text=ink] {$x_2$};
+      % 超平面直线: 经过 (1.2,0.5) 方向 (-0.6, 1) -> 斜率 -5/3
+      \draw[ink, line width=1.5pt] (2.1,-1.0) -- (0.35, 1.92)
+        node[above right, font=\footnotesize\bfseries, text=ink] {超平面 $a\T x = b$};
+      % 法向量 a
+      \coordinate (P0) at (1.25, 0.42);
+      \fill[crimson] (P0) circle (2.2pt);
+      \draw[vecarrow, crimson, line width=1.4pt] (P0) -- ++(1.0, 0.6)
+        node[above right, font=\footnotesize\bfseries, text=crimson] {法向量 $a$};
+      % 直角记号
+      \draw[slate, thin] ($(P0)+(0.20,0.12)$) -- ++(-0.12,0.20) -- ++(-0.20,-0.12);
+      \node[tealaccent, font=\footnotesize\bfseries, align=center] at (-0.85, 1.2) {半空间\\$a\T x \le b$};
+      \node[slate, font=\scriptsize] at (0.1, -1.9) {(a) 超平面是垂直于 $a$ 的直线/平板};
+    \end{scope}
+
+    % 右图：万能放缩神器 Cauchy-Schwarz
+    \begin{scope}[shift={(6.4, 0.2)}]
+      \node[
+        draw=ink!35, fill=bgice, rounded corners=4pt, inner sep=9pt,
+        text width=7.2cm, align=left, font=\small, text=ink
+      ] at (3.4, 0.2) {%
+        \textbf{\color{tealaccent}全书最常用来证明不等式的“瑞士军刀”：}\\[4pt]
+        \textbf{柯西--施瓦茨不等式（Cauchy--Schwarz）}：
+        \[
+          \abs{a\T x} \le \norm{a}_2 \norm{x}_2
+        \]
+        \textbf{大白话理由}：因为 $\abs{\cos\theta} \le 1$，所以两个向量的点积绝不可能超过它们长度的乘积！\\[3pt]
+        \textbf{什么时候取等号？} 只有当 $x$ 与 $a$ \textbf{完全平行（同向或反向）}时，即 $x = t a$！\\[4pt]
+        \textbf{实用推论}：在单位圆盘 $\norm{x}_2 \le 1$ 里想让 $a\T x$ 越大越好，直接把 $x$ 朝 $a$ 的正方向伸到最长，即取 $x = a/\norm{a}_2$，最大值立刻等于 $\norm{a}_2$！
+      };
+    \end{scope}
+  \end{tikzpicture}
+  \caption{点积 $a\T x$ 的几何意义：超平面 $a\T x = b$ 永远垂直于法向量 $a$，而柯西--施瓦茨不等式本质上只是 $\abs{\cos\theta}\le 1$。}
+  \label{fig:00-dot}
+\end{figure}
+
+% ============================================================================
+\section{第二把钥匙：二次型 \texorpdfstring{$x\T P x$}{x^T P x} 与正定矩阵 \texorpdfstring{$P \succ 0$}{P > 0}（就是“开口朝上的碗”！）}
+\label{sec:00-2}
+% ============================================================================
+
+在微积分里，判断一元函数 $f(x) = a x^2$ 像不像一个“能盛水的碗”（凸函数），你只需要看系数 $a$ 是不是 $\ge 0$。到了多维空间 $\Rn$，最基本的弯曲函数叫\textbf{二次型（quadratic form）} $f(x) = x\T P x$（这里 $P$ 是一个 $n\times n$ 对称矩阵，即 $P\T = P$，记作 $P \in \Sn$）。
+
+\begin{analogybox}[大白话理解：别被 $P \succeq 0$ 吓到，它就是多维世界的“$a \ge 0$”！]
+拿最简单的二维对角矩阵试试水！设 $x = (x_1, x_2)\T$：
+\begin{itemize}
+  \item 若 $P = \begin{bmatrix} 2 & 0 \\ 0 & 3 \end{bmatrix}$，算出来 $x\T P x = 2x_1^2 + 3x_2^2$。不管你往哪个方向走（只要 $x \neq 0$），函数值永远\textbf{严格大于 $0$}——画在三维空间里，这是一个标准的\textbf{开口朝上的圆底大碗}！这种矩阵叫\textbf{正定矩阵}，记作 $P \succ 0$（等价于 $P \in \Snpp$）。
+  \item 若 $P = \begin{bmatrix} 2 & 0 \\ 0 & 0 \end{bmatrix}$，算出来 $x\T P x = 2x_1^2 \ge 0$。它像一条\textbf{开口朝上的半圆形排水槽}（沿 $x_2$ 方向平平的，不会往下掉）。这种“永远 $\ge 0$、绝不往下凹”的矩阵叫\textbf{半正定矩阵}，记作 $P \succeq 0$（等价于 $P \in \Snp$）。
+  \item 若 $P = \begin{bmatrix} 2 & 0 \\ 0 & -3 \end{bmatrix}$，算出来 $x\T P x = 2x_1^2 - 3x_2^2$。沿 $x_1$ 方向往上翘，沿 $x_2$ 方向往下掉——这就是一块\textbf{薯片 / 马鞍}，既非正定也非负定（叫不定矩阵）。
+\end{itemize}
+\end{analogybox}
+
+\begin{lawbox}[正定与半正定矩阵的四条“秒杀判定口诀”]
+对于对称矩阵 $P \in \Sn$，以下说法\textbf{完全等价}（做题时哪个好算就用哪个！）：
+\begin{enumerate}
+  \item \textbf{定义法（最通用！）}：对任意向量 $v \in \Rn$ 都有 $v\T P v \ge 0 \iff P \succeq 0$；对任意\textbf{非零}向量 $v \neq 0$ 都有 $v\T P v > 0 \iff P \succ 0$。
+  \item \textbf{特征值法}：$P$ 的全部特征值 $\lambda_i \ge 0 \iff P \succeq 0$；全部 $\lambda_i > 0 \iff P \succ 0$。
+  \item \textbf{平方和法（作业里最高频！）}：只要能把 $P$ 写成 $A\T A$ 或 $\sum_i w_i a_i a_i\T$（$w_i \ge 0$）的形式，那么 $v\T P v = \norm{Av}_2^2 \ge 0$ 或 $\sum_i w_i (a_i\T v)^2 \ge 0$，\textbf{一秒钟证出 $P \succeq 0$}！如果 $A$ 还是列满秩的，立刻得到 $A\T A \succ 0$！
+  \item \textbf{二阶矩阵快捷公式}：对 $P = \begin{bmatrix} a & b \\ b & c \end{bmatrix}$，$P \succ 0 \iff a > 0$ 且 $ac - b^2 > 0$；$P \succeq 0 \iff a \ge 0,\, c \ge 0$ 且 $ac - b^2 \ge 0$。
+\end{enumerate}
+\end{lawbox}
+
+\begin{pitfallbox}[做题小贴士：$P \succeq Q$ 是什么意思？]
+在矩阵的世界里，写 $P \succeq Q$ 绝对\textbf{不是}说“$P$ 的每个元素都 $\ge Q$ 的对应元素”！它的唯一意思是：\textbf{差矩阵 $P - Q$ 是半正定的}（即对任意向量 $v$ 都有 $v\T P v \ge v\T Q v$）。举个反例：$\begin{bmatrix} 1 & 2 \\ 2 & 1 \end{bmatrix}$ 所有元素都 $> 0$，但行列式 $1-4 = -3 < 0$，所以它\textbf{并不是}半正定矩阵！这在闭卷判断题里特别爱考！
+\end{pitfallbox}
+
+% ============================================================================
+\section{第三把钥匙：梯度 \texorpdfstring{$\nabla f$}{grad f} 与 Hessian \texorpdfstring{$\nabla^2 f$}{Hess f}（就是高中的 \texorpdfstring{$f'$}{f'} 和 \texorpdfstring{$f''$}{f''}！）}
+\label{sec:00-3}
+% ============================================================================
+
+一元函数 $f(x)$ 有两个老朋友：一阶导数 $f'(x)$（斜率）和二阶导数 $f''(x)$（凹凸性）。到了 $n$ 维函数 $f(x_1, \dots, x_n)$，无非是把它们升级成了向量和矩阵，本质一模一样：
+\begin{itemize}
+  \item \textbf{梯度（gradient）$\nabla f(x) \in \Rn$}：就是把 $f$ 对每个变量求偏导，竖着排成一列：
+  \[
+    \nabla f(x) = \begin{bmatrix} \dfrac{\partial f}{\partial x_1} \\[6pt] \vdots \\[4pt] \dfrac{\partial f}{\partial x_n} \end{bmatrix}.
+  \]
+  \textbf{大白话画面}：想象你站在一座山坡的 $x$ 位置，脚下画着等高线。\textbf{梯度 $\nabla f(x)$ 永远垂直于等高线，指向“最陡的上坡方向”}；而\textbf{负梯度 $-\nabla f(x)$ 指向“最陡的下坡方向”}！这就是第 12 章梯度下降法为什么要顺着 $-\nabla f(x)$ 走的根本原因！
+  \item \textbf{海森矩阵（Hessian）$\nabla^2 f(x) \in \Sn$}：把所有二阶混合偏导排成一个 $n\times n$ 对称方阵，第 $(i,j)$ 个位置就是 $\dfrac{\partial^2 f}{\partial x_i \partial x_j}$。它决定山坡在各个方向上是往上弯（碗，$\nabla^2 f \succeq 0$）还是往下弯（山包，$\nabla^2 f \preceq 0$）。
+\end{itemize}
+
+\begin{lawbox}[全书 95\% 的求导题，只用背这 4 条“向量求导口诀”！]
+设 $a, b, x \in \Rn$，$P \in \Sn$（对称矩阵），$A \in \Rmn$：
+\begin{enumerate}
+  \item \textbf{线性函数（买菜总价）}：$f(x) = a\T x + b \implies \nabla f(x) = a,\quad \nabla^2 f(x) = 0$。\\
+  （对照一元函数 $(ax+b)' = a$，一模一样！）
+  \item \textbf{二次函数（开口碗）}：$f(x) = \frac{1}{2}x\T P x + q\T x + r \implies \nabla f(x) = P x + q,\quad \nabla^2 f(x) = P$。\\
+  （对照一元函数 $(\frac{1}{2}px^2 + qx + r)' = px + q$，连系数 $\frac{1}{2}$ 消掉都一模一样！如果没写 $\frac{1}{2}$，即 $x\T P x$，求导就是 $2Px$。）
+  \item \textbf{欧氏距离平方（最小二乘）}：$f(x) = \frac{1}{2}\norm{Ax - b}_2^2 = \frac{1}{2}x\T (A\T A)x - (A\T b)\T x + \frac{1}{2}\norm{b}_2^2$，直接套第 2 条：
+  \[
+    \nabla f(x) = A\T(Ax - b), \qquad \nabla^2 f(x) = A\T A \succeq 0.
+  \]
+  \item \textbf{仿射复合链式法则}：若 $g(x) = f(Ax + b)$，则
+  \[
+    \nabla g(x) = A\T \nabla f(Ax + b), \qquad \nabla^2 g(x) = A\T \nabla^2 f(Ax + b) A.
+  \]
+  （对照一元链式法则 $[f(ax+b)]' = a f'(ax+b)$，$[f(ax+b)]'' = a^2 f''(ax+b)$，只是把 $a$ 换成了 $A\T$ 和 $A$！）
+\end{enumerate}
+\end{lawbox}
+
+% ============================================================================
+\section{第四把钥匙：5 分钟扫盲集合花括号与拓扑词（开集、闭集、内部、边界）}
+\label{sec:00-4}
+% ============================================================================
+
+很多同学被第 3 章劝退，其实是因为满屏出现 $\set{x \in \Rn \given \dots}$、$\intr C$、$\cl C$、$\bd C$、$\sup$、$\inf$。把它们全画在一张二维图上，一分钟全记住：
+
+\begin{analogybox}[大白话理解：把集合 $C$ 想象成校园里的一块草坪]
+\begin{itemize}
+  \item \textbf{集合描述 $\{x \in \Rn \mid \text{条件}\}$}：竖线“$\mid$”读作\textbf{“满足”}，整句话读作“所有满足后面条件的点 $x$ 凑成的草坪”。
+  \item \textbf{内部 $\intr C$}：草坪\textbf{正中间}那些点——你站在那儿，哪怕原地转圈迈出极小的一步（画个小圆圈 $B(x,\epsilon)$），依然稳稳踩在草坪里！
+  \item \textbf{边界 $\bd C$}：草坪最外围的那圈\textbf{栅栏线}——迈一小步，可能踩进草坪，也可能踩出草坪。
+  \item \textbf{开集 vs 闭集}：\textbf{开集}就是“不含栅栏”（像开区间 $(0,1)$，要求严格不等式 $<$）；\textbf{闭集}就是“把栅栏也算进来”（像闭区间 $[0,1]$，对应非严格不等式 $\le$）。把栅栏补齐后的集合叫\textbf{闭包 $\cl C$}。
+  \item \textbf{上确界 $\sup$ 与下确界 $\inf$}：就是“升级版的 $\max$ 和 $\min$”！为什么非要发明新词？因为像开区间 $(0, 1)$ \textbf{根本没有最大值}（你给 $0.999$，我总能给 $0.9999$），但它有一个“死死压在头顶的最低天花板”$1$，这个天花板就叫\textbf{上确界 $\sup(0,1) = 1$}！同理，最低的地板叫\textbf{下确界 $\inf(0,1) = 0$}。如果最大值/最小值能取到，那 $\sup = \max$、$\inf = \min$！
+\end{itemize}
+\end{analogybox}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    % 左：草坪的内部、边界与小圆盘
+    \begin{scope}[shift={(0,0)}]
+      \fill[bgmint] (0,0) ellipse (2.1cm and 1.35cm);
+      \draw[ink, line width=1.4pt] (0,0) ellipse (2.1cm and 1.35cm);
+      % 内部点与 epsilon 球
+      \fill[tealaccent] (-0.5, 0.25) circle (2.2pt);
+      \draw[tealaccent, dashed, line width=0.9pt] (-0.5, 0.25) circle (0.42cm);
+      \node[below, font=\scriptsize\bfseries, text=tealaccent] at (-0.5, -0.22) {内点（小圆全在里面）};
+      % 边界点
+      \fill[crimson] (1.68, 0.81) circle (2.2pt);
+      \draw[crimson, dashed, line width=0.9pt] (1.68, 0.81) circle (0.36cm);
+      \node[above right, font=\scriptsize\bfseries, text=crimson] at (1.85, 0.92) {边界点};
+      % 外部点
+      \fill[slate] (-2.6, -0.95) circle (2pt) node[below, font=\scriptsize, text=slate] {外部点};
+      \node[font=\small\bfseries, text=ink] at (0.3, -0.85) {集合 $C$};
+      \node[font=\scriptsize, text=slate] at (0, -1.85) {(a) 内部 $\intr C$ 与边界 $\bd C$ 的直觉};
+    \end{scope}
+
+    % 右：max 拿不到但 sup 永远在
+    \begin{scope}[shift={(6.8, -0.2)}]
+      \draw[axisstyle] (-0.5, 0.5) -- (5.5, 0.5) node[right, font=\small, text=ink] {$x$};
+      \draw[tealaccent, line width=2.4pt] (0.8, 0.5) -- (4.2, 0.5);
+      \fill[white] (0.8, 0.5) circle (3pt);
+      \draw[tealaccent, line width=1.2pt] (0.8, 0.5) circle (3pt);
+      \fill[white] (4.2, 0.5) circle (3pt);
+      \draw[tealaccent, line width=1.2pt] (4.2, 0.5) circle (3pt);
+      \node[below=5pt, font=\footnotesize\bfseries, text=ink] at (0.8, 0.5) {$0 = \inf(0,1)$};
+      \node[below=5pt, font=\footnotesize\bfseries, text=crimson] at (4.2, 0.5) {$1 = \sup(0,1)$};
+      \node[above=7pt, font=\scriptsize, text=slate, align=center] at (2.5, 0.5) {开区间 $(0,1)$ 摸不到端点\\所以 $\max$ 不存在，但 $\sup = 1$！};
+      \node[font=\scriptsize, text=slate] at (2.5, -1.65) {(b) 为什么凸优化爱写 $\inf/\sup$ 而不是 $\min/\max$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{拓扑直觉与 $\inf/\sup$ 概念图解：理解这两幅图，第 3 章和第 8 章一半的符号立刻失去神秘感！}
+  \label{fig:00-topo}
+\end{figure}
+
+% ============================================================================
+\section{第五把钥匙：全书常用“凸优化黑话”一页速查卡}
+\label{sec:00-5}
+% ============================================================================
+
+最后，花 2 分钟扫一眼下面这张“黑话翻译表”。后面阅读过程中只要突然忘了某个符号是什么意思，随时翻回这一页瞄一眼即可！
+
+\begin{table}[htbp]
+\centering
+\caption{全书高频符号与“人话翻译”速查表}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{} >{\centering\arraybackslash}p{3.6cm} l X @{}}
+\toprule
+\textbf{\color{ink}书里写的符号} & \textbf{\color{ink}标准名称} & \textbf{\color{ink}一句大白话翻译} \\
+\midrule
+$\R,\, \Rn,\, \Rmn$ & 实数/向量/矩阵空间 & 一个数、一列 $n$ 个数、一张 $m$ 行 $n$ 列的数表 \\
+$\Rn_+,\, \Rn_{++}$ & 非负象限 / 正象限 & 每个分量都 $\ge 0$ / 每个分量都严格 $> 0$ \\
+$\Sn,\, \Snp,\, \Snpp$ & 对称 / 半正定 / 正定矩阵 & 对称方阵 / 开口不朝下的碗 / 严格开口朝上的碗 \\
+$\norm{x}_1,\, \norm{x}_2,\, \norm{x}_\infty$ & $\ell_1, \ell_2, \ell_\infty$ 范数 & 绝对值总和（街区距离）、直线距离、最大绝对分量 \\
+$\st$（subject to） & 受限于 / 约束条件 & “必须遵守以下规矩” \\
+$x\opt,\, p\opt,\, d\opt$ & 最优解、原最优值、对偶最优值 & 最佳方案、最小能达到的花销、对偶算出的下界天花板 \\
+$\dom f,\, \epi f$ & 定义域、上境图 & 函数合法的输入范围、函数曲线“上方的全部阴影区域” \\
+$f^*(y)$ & 共轭函数 & 拿斜率为 $y$ 的直线去贴 $f(x)$ 底部时量出的最大落差 \\
+$x \preceq_K y$ & 广义不等式 & 用锥 $K$ 定义的“多维大小比较”，意思是 $y - x \in K$ \\
+$K^*$ & 对偶锥 & 和锥 $K$ 里所有箭头都成锐角/直角（$x\T y \ge 0$）的箭头集合 \\
+$\Pi_C(y)$ & 欧氏投影 & 在草坪 $C$ 里找离点 $y$ 最近的落脚点 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{analogybox}[好了，热身完毕！带上这五把钥匙出发吧！]
+你现在已经掌握了读懂整本《最优化方法导论》的全部前置工具。接下来的阅读节奏非常简单：\textbf{遇到每一节，先看暖橙色「大白话理解」把画面装进脑子里，再匀速扫过深蓝色「核心概念」与青绿色「一步步推导」，最后用「作业/真题」练一遍手}。哪怕是第 3 章和第 8--9 章，你也会发现自己一路畅通无阻！
+\end{analogybox}
