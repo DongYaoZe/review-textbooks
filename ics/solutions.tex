@@ -1,47 +1,79 @@
-\documentclass[UTF8,zihao=5,fontset=none,oneside,openany]{ctexbook}
+% !TEX program = xelatex
+\documentclass[UTF8,zihao=-4,fontset=none,oneside,openany]{ctexbook}
 \usepackage{ics_style}
+
+\hypersetup{
+  pdftitle={计算机系统基础（ICS）课后习题与历年真题完全解答手册},
+  pdfauthor={南京大学计算机科学与技术系期末复习专用手册},
+  pdfsubject={教材第 1--9 章全部 153 道课后习题（含 7 次 54 道平时作业标注）与 7 套历年真题全解}
+}
 
 \begin{document}
 
 % ============================================================================
-% 独立习题与真题解答手册封面（专供刷题与开卷抄书）
+% 独立习题与真题解答手册封面（与主教材统一视觉体系）
 % ============================================================================
 \begin{titlepage}
 \thispagestyle{empty}
 \begin{tikzpicture}[remember picture, overlay]
-  \fill[icsTeal] (current page.north west) rectangle ([yshift=-8.4cm]current page.north east);
-  \fill[icsNavy] ([yshift=-8.4cm]current page.north west) rectangle ([yshift=-8.85cm]current page.north east);
-  \draw[white, opacity=0.08, line width=0.6pt]
-    ([xshift=1.5cm,yshift=-1cm]current page.north west) grid[step=1.2cm] ([xshift=-1.5cm,yshift=-7.2cm]current page.north east);
-  \fill[icsTeal] (current page.south west) rectangle ([yshift=1.0cm]current page.south east);
+  \shade[top color=icsTeal!88!black, bottom color=icsNavy]
+    (current page.north west) rectangle (current page.south east);
+
+  \fill[icsAmber!70!white, opacity=0.12]
+    ($(current page.north east)+(-2.2cm,-2.0cm)$) circle (6.8cm);
+  \fill[icsTeal, opacity=0.22]
+    ($(current page.south west)+(2.8cm,3.8cm)$) circle (7.6cm);
+
+  \fill[icsAmber!88!white]
+    (current page.north west) rectangle ($(current page.south west)+(1.05cm,0)$);
+  \fill[icsAmberLight]
+    ($(current page.north west)+(1.05cm,0)$) rectangle ($(current page.south west)+(1.24cm,0)$);
+
+  \node[anchor=north west, text=icsAmber!50!white, font=\sffamily\bfseries\normalsize]
+    at ($(current page.north west)+(2.4cm,-2.3cm)$)
+    {NANJING UNIVERSITY \enspace\textbar\enspace ICS SOLUTIONS MANUAL \enspace\textbar\enspace OPEN-BOOK EDITION};
+
+  \draw[icsAmber!88!white, line width=1.5pt]
+    ($(current page.north west)+(2.4cm,-3.12cm)$) -- ++(6.2cm,0);
+
+  \node[anchor=north west, text=white, font=\sffamily\bfseries\fontsize{31}{41}\selectfont, align=left]
+    at ($(current page.north west)+(2.4cm,-4.05cm)$)
+    {计算机系统基础（ICS）\\课后习题与历年真题全解};
+
+  \node[anchor=north west, text=white!88!icsNavyLight, font=\sffamily\Large\itshape, align=left]
+    at ($(current page.north west)+(2.4cm,-7.45cm)$)
+    {Complete Exercises, Homework Tags, Errata Audit \& Past Finals\\
+     153 Textbook Problems + 7 Past Exams with Copy-Ready Notes};
+
+  \node[
+    anchor=north west,
+    fill=white,
+    fill opacity=0.12,
+    text opacity=1,
+    draw=white!40,
+    rounded corners=5pt,
+    inner sep=12pt,
+    text width=14.6cm,
+    text=white
+  ] at ($(current page.north west)+(2.4cm,-9.95cm)$) {%
+    {\sffamily\bfseries\color{icsAmber!55!white}\large 开卷考试刷题与纸质教材摘抄专用手册}\par\vspace{6pt}
+    {\normalsize
+      \faCheckCircle\enspace \textbf{第一部分（教材第 1--9 章全部 153 题）}：严格按原教材题号完整转录，每题标注精确印刷页码，全部 7 次共 54 道平时作业以暖金徽章醒目标识。\par\vspace{4pt}
+      \faCheckCircle\enspace \textbf{官方参考答案批判性核对与勘误}：全部数值与反汇编推导均经独立程序验算，原参考答案中的笔误、跳步与错漏均以专门勘误栏指出。\par\vspace{4pt}
+      \faCheckCircle\enspace \textbf{抄书速记版 + 7 套历年真题全解}：重点计算题均附精炼“抄书速记版”，并完整收录 2013--2018 级、2023 级空白 A 卷及 \texttt{bubsort} 样卷全解。
+    }
+  };
+
+  \fill[black, opacity=0.25]
+    ($(current page.south west)+(1.24cm,0)$) rectangle ($(current page.south east)+(0,2.2cm)$);
+  \node[anchor=west, text=white!90!icsNavyLight, font=\sffamily\small, align=left, text width=13.0cm]
+    at ($(current page.south west)+(2.4cm,1.15cm)$)
+    {\textbf{配套主教材}：《计算机系统基础（ICS）零基础通俗精讲版》（\texttt{ICS\_Textbook\_2026.pdf}）\\
+     {\footnotesize 对照纸质书：《计算机系统：基于 x86+Linux 平台》（袁春风、朱光辉、余子濠，2024）}};
+  \node[anchor=east, text=icsAmber!75!white, font=\sffamily\bfseries\normalsize]
+    at ($(current page.south east)+(-1.1cm,1.15cm)$)
+    {2026--2027};
 \end{tikzpicture}
-
-\vspace*{0.6cm}
-\noindent{\sffamily\bfseries\large\color{icsTealLight} 南京大学《计算机系统基础（ICS）》期末复习与开卷抄书专用手册}\\[0.75cm]
-\noindent{\sffamily\bfseries\fontsize{30}{38}\selectfont\color{white} 课后习题与历年真题}\\[0.35cm]
-\noindent{\sffamily\bfseries\fontsize{22}{30}\selectfont\color{icsNavyLight} 全量转录、批判性勘误与完全解答手册}\\[0.5cm]
-\noindent{\sffamily\normalsize\color{white!90} Complete Exercises \& Past Exams Solutions Manual (2026)}
-
-\vspace{2.4cm}
-
-\begin{tcolorbox}[
-  enhanced, arc=4pt, colback=icsTealLight, colframe=icsTeal!60,
-  boxrule=0.7pt, leftrule=4pt, left=14pt, right=14pt, top=12pt, bottom=12pt
-]
-\sffamily\color{icsNavy}
-\textbf{\large 开卷考试刷题与“抄书”使用指南}\\[6pt]
-\normalfont\normalsize\color{black!85}
-\begin{itemize}[leftmargin=1.5em, itemsep=4pt]
-  \item \textbf{第一部分（教材第 1--9 章全部课后习题）}：严格按照《计算机系统：基于 x86+Linux 平台》印刷顺序与原题号 100\% 完整转录，每题右上角标明精确页码 \tbref{P.xxx}，方便你一页一页对照纸质书把思路与答案抄在书上。
-  \item \textbf{官方参考答案批判性勘误}：每道题均已对照老师下发的参考答案并用程序验算，所有官方答案的错漏、笔误与模糊处均用琥珀色\textbf{【参考答案批判性核对与勘误】}框醒目标出，绝不抄错！
-  \item \textbf{抄书速记版}：每道重点/计算题末尾提供青色\textbf{【抄书速记版】}浓缩条，字数极少、直击得分点，直接照抄到纸质教材空白处省时省空间。
-  \item \textbf{第二部分（7 套历年期末真题与经典样卷）}：包含 2013、2014、2015、2017、2018 级真题、\textbf{2023 级空白 A 卷完整补齐解答}以及 \code{bubsort} 样卷全解。
-\end{itemize}
-\end{tcolorbox}
-
-\vfill
-\noindent{\sffamily\color{icsSlate} 配套主教材：《计算机系统基础（ICS）零基础全景精讲教材》（\code{ICS\_Textbook\_2026.pdf}）\hfill 2026 年 12 月}
-\vspace{1.2cm}
 \end{titlepage}
 
 \frontmatter
