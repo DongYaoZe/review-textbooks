@@ -1,101 +1,148 @@
-\chapter{程序的机器级表示}\label{ch:ch04}
+% ============================================================================
+% 第 4 章  程序的机器级表示 —— 零基础匀速流畅阅读版
+% ============================================================================
 
-\begin{chapterlead}[本章导读与问题链]
-第 3 章我们认识了单条机器指令如何搬运数据、做算术运算和修改标志位，但真实程序不是一串平铺直叙的指令，而是由\textbf{函数调用}、\textbf{分支循环}、\textbf{数组结构体}编织而成的精密工程。本章是整门 ICS 课程\textbf{分值最重、综合度最高的五星必考章节} \stars{5}，全章紧扣四把钥匙展开：
+\chapterbanner{程序的机器级表示}{Machine-Level Representation of Programs}
+  {从单条机器指令跨入完整 C 程序的底层世界：沿着“过程调用与栈帧 $\to$ 分支循环与跳转表 $\to$ 数组结构体与内存对齐 $\to$ 越界访问与缓冲区溢出防护”四条主线，系统看清高级语言结构在 IA-32 与 x86-64 机器上的真实形态。}
+  {第 3 次作业：第 3、4、8、10、11、12、17、20、21、24、26 题（共 11 题）}
+  {\stars{5}（对应原教材 \tbref{P.122--183}，核心：IA-32/x86-64 过程调用与栈帧、分支循环与 switch 跳转表、数组结构体内存对齐、缓冲区溢出与防护）}
+\label{ch:ch04}
+
+在第 3 章，我们认识了单条机器指令如何搬运数据、完成算术运算和修改条件标志。然而，真实的 C 语言程序并不是一串平铺直叙的指令，而是由函数调用、分支循环、数组和结构体共同构成的完整工程。
+
+读完本章，你将能够清晰回答四个贯穿期末考试的核心问题：
 \begin{enumerate}
-  \item \textbf{过程调用与栈帧（\stars{5}）}：CPU 只有一套通用寄存器，函数 $P$ 调用函数 $Q$ 时，如何传递参数、如何保护调用者与被调用者的寄存器现场、返回后又如何准确恢复执行？为什么 \code{swap(a, b)} 无法交换实参而 \code{swap(\&a, \&b)} 可以？x86-64 又是如何通过寄存器传参降低栈访存开销的？\hfill \tbref{P.122--142}
-  \item \textbf{流程控制逆向（\stars{4}）}：\code{if-else}、\code{while}、\code{for} 在底层如何退化为“比较 + 条件跳转”？为什么 \code{switch} 能在 $O(1)$ 时间内一步跳进目标分支，而不必挨个做 \code{if} 判断？\hfill \tbref{P.143--150}
-  \item \textbf{复杂数据类型与内存对齐（\stars{5}）}：三维数组 \code{a[L][M][N]} 如何展平成一维地址？为什么调换结构体里两个成员的声明顺序，就能凭空省下三分之一的内存？\textbf{IA-32+Linux}、\textbf{Windows} 与 \textbf{x86-64+Linux} 的对齐规则有何致命区别？\hfill \tbref{P.150--163}
-  \item \textbf{越界访问与缓冲区溢出（\stars{4}）}：仅仅向一个 8 字节的字符数组多输入 19 个字符，凭什么能让 CPU 乖乖跳去执行黑客指定的函数？现代系统又靠哪“三板斧”（ASLR、栈金丝雀、NX）堵死这条漏洞链？\hfill \tbref{P.163--170}
+  \item \textbf{过程调用与栈帧}（\stars{5}，\tbref{P.122--142}）：\acr{CPU}{中央处理器}只有一套通用寄存器，函数 $P$ 调用函数 $Q$ 时，参数如何传递、寄存器现场如何保护、返回地址如何精准恢复？为什么 \code{swap(a, b)} 无法交换实参，而 \code{swap(\&a, \&b)} 可以？
+  \item \textbf{流程控制逆向}（\stars{4}，\tbref{P.143--150}）：\code{if-else}、\code{while} 和 \code{for} 在底层怎样转化为“比较与条件跳转”？为什么 \code{switch} 往往能在 $O(1)$ 时间内一步跳进目标分支？
+  \item \textbf{复杂数据类型与内存对齐}（\stars{5}，\tbref{P.150--163}）：多维数组怎样展平成一维地址？为什么调换结构体成员顺序就能节省可观的内存？不同平台的对齐规则有哪些关键差异？
+  \item \textbf{越界访问与缓冲区溢出}（\stars{4}，\tbref{P.163--170}）：向局部字符数组写入超长输入，为何能改写函数的返回地址？现代系统又靠哪几层防护机制拦截这类攻击？
 \end{enumerate}
-\textbf{开卷定位}：本章核心知识点对应《计算机系统：基于 x86+Linux 平台》第 4 章 \tbref{P.122--170}，全部 29 道课后习题及逐题精解见本章末尾 \tbref{P.171--183}。
-\end{chapterlead}
+
+本章正文对应原教材 \tbref{P.122--170}，全部 29 道课后习题与逐题精解收录在章末 \tbref{P.171--183}。下面我们从最核心的过程调用开始，循序渐进地拆解每一个机制。
 
 % ============================================================================
 \section{过程调用的机器级表示}\label{sec:ch04-proc}
 % ============================================================================
 
-在 C 语言中，我们写一句 \code{int sum = add(t1, t2);} 仿佛轻描淡写，但站在 CPU 的视角来看，背后暗藏着四个棘手的工程矛盾：
+在 C 语言中，写下一句 \code{int sum = add(t1, t2);} 看起来十分简洁。但站在 \acr{CPU}{中央处理器}硬件的视角，这一行代码背后需要同时协调四个工程问题：
 \begin{itemize}
-  \item \textbf{控制权交接}：CPU 跳去执行 \code{add} 之后，怎么记住该回到 \code{caller} 的哪一条指令继续往下走？
-  \item \textbf{数据交接}：\code{t1} 和 \code{t2} 放在哪里，\code{add} 才能准确找到？\code{add} 算出的结果又放在哪里交给 \code{caller}？
-  \item \textbf{现场保护}：全机器只有一套通用寄存器，如果 \code{add} 随手改写了寄存器，\code{caller} 之前暂存在里面的中间结果岂不是全毁了？
-  \item \textbf{局部存储管理}：函数被递归调用成百上千次时，每一层各自的局部变量存在哪里才不会互相覆盖，返回时又如何瞬间释放？
+  \item \textbf{控制权交接}：\acr{CPU}{中央处理器}跳去执行 \code{add} 之后，怎样记住返回后该回到调用者的哪一条指令继续运行？
+  \item \textbf{数据交接}：实参 \code{t1}、\code{t2} 放在哪里，\code{add} 才能准确取到？算出的结果又放在哪里交回调用者？
+  \item \textbf{现场保护}：全机只有一套通用寄存器，如果 \code{add} 直接改写寄存器，调用者原本暂存在其中的数据就会丢失。
+  \item \textbf{局部存储管理}：函数被嵌套或递归调用多层时，各层同名的局部变量应如何隔离存放，并在返回时迅速释放？
 \end{itemize}
 
-为解决这四个问题，硬件架构与操作系统共同制定了一套强制遵守的接口标准——\term{调用约定}{calling convention}，它隶属于\term{应用程序二进制接口}{Application Binary Interface, ABI} 规范（如 IA-32+Linux 遵循 \textbf{i386 System V ABI}，x86-64+Linux 遵循 \textbf{AMD64 System V ABI}）。无论是 GCC 编译器生成的代码，还是程序员手写的汇编，都必须严格服从 ABI，这样不同源文件编译出的目标模块才能无缝拼接调用。
+为解决这四个问题，硬件 \acr{ISA}{指令集体系结构} 与操作系统共同制定了一套强制遵守的二进制接口标准——\term{调用约定}{calling convention}。它隶属于\term{应用程序二进制接口}{Application Binary Interface, ABI} 规范。
+
+具体而言，\acr{IA-32}{32 位 x86 架构} 下的 Linux 平台遵循 \textbf{i386 System V \acr{ABI}{应用程序二进制接口}}，而 \acr{x86-64}{64 位 x86 架构} 下的 Linux 平台遵循 \textbf{AMD64 System V \acr{ABI}{应用程序二进制接口}}。只要不同源文件编译出的目标代码都遵守同一份 \acr{ABI}{应用程序二进制接口}，它们就能在链接后正确地互相调用。
 
 % ----------------------------------------------------------------------------
 \subsection{IA-32 过程调用约定与栈帧全景 \stars{5} \hfill \tbref{P.122--125}}
 
-\subsubsection*{1. 过程调用的六个标准步骤}
-假设外层过程 $P$（\term{调用者}{caller}）调用内层过程 $Q$（\term{被调用者}{callee}），整个调用过程像接力赛一样严格分为三个阶段、六个步骤：
+在正式跟踪汇编代码之前，我们先用一分钟补齐第 3 章里马上会用到的 AT\&T 语法与栈指令要点，确保阅读下方代码时不需要回翻前章。
+
+\begin{bridgebox}[随用随查：前置小补丁——AT\&T 语法与常见栈指令（衔接第 3 章）]
+\begin{itemize}
+  \item \textbf{方向与前缀}：AT\&T 格式始终\textbf{源在前、目的在后}（\code{op src, dst}）；寄存器带 \code{\%} 前缀（如 \reg{\%eax}），立即数带 \code{\$} 前缀（如 \code{\$24}）；后缀 \code{b/w/l/q} 分别表示 $1/2/4/8$ 字节宽度。
+  \item \textbf{内存寻址与 \instr{leal}}：\code{D(Rb, Ri, S)} 表示有效地址 $\text{Rb} + \text{Ri}\cdot S + D$。普通传送指令 \instr{movl} 会按该地址读写内存；而 \instr{leal} 只把算出的地址本身存入目的寄存器，\textbf{不访问内存}，因此常被编译器用来顺手做简单加法或取变量地址。
+  \item \textbf{五条核心栈与调用指令}（\acr{IA-32}{32 位 x86 架构}下每单元占 4 字节，\reg{\%esp} 指向栈顶）：
+    \begin{enumerate}
+      \item \instr{pushl S}：先将 \reg{\%esp} 减 4，再把 \code{S} 写入新栈顶 \code{M[R[esp]]}；
+      \item \instr{popl D}：先读出栈顶 \code{M[R[esp]]} 赋给 \code{D}，再将 \reg{\%esp} 加 4；
+      \item \instr{call addr}：将下一条指令地址（返回地址）压入栈中，并把 \acr{EIP}{32 位指令指针寄存器}改为 \code{addr}；
+      \item \instr{leave}：等价于 \instr{movl \%ebp, \%esp} 后接 \instr{popl \%ebp}，一键撤销当前栈帧；
+      \item \instr{ret}：从栈顶弹出 4 字节返回地址送入 \acr{EIP}{32 位指令指针寄存器}，恢复调用者执行。
+    \end{enumerate}
+\end{itemize}
+\end{bridgebox}
+
+\subsubsection*{1. 先看画面：共用盘子与叠放工作单}
+
+寄存器分配和栈帧组织听起来抽象，但换成两个日常场景就很容易理解。
+
+\begin{analogybox}[直观类比：厨房公用盘子（寄存器分工）与一叠工作单（栈帧）]
+\textbf{画面一：通用寄存器的分工}。把 \acr{CPU}{中央处理器}的通用寄存器想象成厨房里的一套公用盘子。妈妈（调用者 $P$）做到一半，请你（被调用者 $Q$）帮忙切一份配菜：
+\begin{itemize}
+  \item \textbf{调用者保存寄存器}（\reg{\%eax}、\reg{\%ecx}、\reg{\%edx}）就像妈妈提前腾空的三个临时小碟。你拿来直接使用即可，用完也无需还原；最后切好的成品放进 \reg{\%eax} 端给妈妈。因此，被调用函数应当\textbf{优先使用}这三个寄存器，从而省去压栈和弹栈的开销。
+  \item \textbf{被调用者保存寄存器}（\reg{\%ebx}、\reg{\%esi}、\reg{\%edi}）就像妈妈正在盛菜的三个大盘子。如果任务复杂、非要借用其中一个，你必须先把里面原本的菜倒进临时容器（栈）里暂存，做完后再原封不动倒回大盘子，保证妈妈接手时内容完好无损。
+\end{itemize}
+
+\textbf{画面二：栈帧的动态叠放}。再把函数调用想象成办公桌上的一叠工作单。每调用一个新函数，就在桌面上铺一张新工作单（一个新的\textbf{栈帧}），并在纸头记下两件事：“上一步做到哪一行（\textbf{返回地址}）”和“上一张单子压在哪里（\textbf{旧帧指针 \reg{\%ebp}}）”。新函数所有的草稿纸（局部变量）都写在这张单子内；一旦任务完成，把这张单子整页撕掉回收，照着纸头记录回到上一张单子继续处理即可。
+\end{analogybox}
+
+\subsubsection*{2. 过程调用的六个标准步骤}
+
+设外层过程 $P$（\term{调用者}{caller}）调用内层过程 $Q$（\term{被调用者}{callee}）。在 \acr{IA-32}{32 位 x86 架构} 下，一次完整调用严格按三个阶段、六个步骤展开：
 \begin{enumerate}
   \item \textbf{准备阶段（建立接口与现场）}：
     \begin{itemize}
-      \item \textbf{步骤 1（传参）}：$P$ 将入口参数（实参）放到 $Q$ 能访问到的约定位置（IA-32 中是压入或写入用户栈顶）；
-      \item \textbf{步骤 2（保存返址并跳转）}：$P$ 执行 \instr{call} 指令，将\textbf{返回地址}（\instr{call} 的下一条指令地址）压入栈中，并将指令指针 \reg{\%eip} 改为 $Q$ 的首地址；
-      \item \textbf{步骤 3（建立栈帧与保存现场）}：$Q$ 保存 $P$ 的栈帧底指针和需要保护的寄存器现场，并为自己的非静态局部变量在栈中开辟空间。
+      \item \textbf{步骤 1（传递实参）}：$P$ 将入口参数按约定放到 $Q$ 可访问的位置（在 \acr{IA-32}{32 位 x86 架构} 中写入当前栈顶附近）；
+      \item \textbf{步骤 2（保存返址并跳转）}：$P$ 执行 \instr{call} 指令，把\textbf{返回地址}（\instr{call} 的下一条指令地址）压栈，并将 \acr{EIP}{32 位指令指针寄存器}（即 \acr{PC}{程序计数器}）改为 $Q$ 的首地址；
+      \item \textbf{步骤 3（建立栈帧与保存现场）}：$Q$ 保存 $P$ 的帧指针与需要借用的被调用者保存寄存器，并为自己的非静态局部变量开辟栈空间。
     \end{itemize}
   \item \textbf{处理阶段（执行过程体）}：
     \begin{itemize}
-      \item \textbf{步骤 4}：执行 $Q$ 的函数体逻辑，并将返回值放入约定寄存器（整型/指针在 \reg{\%eax}，IA-32 x87 浮点在 \reg{ST(0)}）。
+      \item \textbf{步骤 4}：执行 $Q$ 的函数体逻辑，并将返回值存入约定寄存器（整型或指针放在 \reg{\%eax}，\acr{IA-32}{32 位 x86 架构} 的 x87 浮点返回值放在 \reg{ST(0)}）。
     \end{itemize}
   \item \textbf{结束阶段（还原现场并返回）}：
     \begin{itemize}
-      \item \textbf{步骤 5（恢复现场与退帧）}：$Q$ 恢复被保存的寄存器，释放自己的局部变量栈空间，恢复 $P$ 的栈帧指针；
-      \item \textbf{步骤 6（弹出返址）}：$Q$ 执行 \instr{ret} 指令，从栈顶弹出返回地址送入 \reg{\%eip}，把控制权精确交还给 $P$。
+      \item \textbf{步骤 5（恢复现场与退帧）}：$Q$ 恢复被保存的寄存器，释放局部变量空间，还原 $P$ 的帧指针；
+      \item \textbf{步骤 6（弹出返址）}：$Q$ 执行 \instr{ret} 指令，从栈顶弹出返回地址送入 \acr{EIP}{32 位指令指针寄存器}，控制权准确交还给 $P$。
     \end{itemize}
 \end{enumerate}
 
-\subsubsection*{2. 通用寄存器的分工：调用者保存 vs 被调用者保存}
-为了避免每次函数调用都把全部 8 个寄存器一股脑儿压栈备份，i386 System V ABI 将通用寄存器划分为两大阵营（表~\ref{tab:ch04-ia32-regs}）：
+按照上述分工，i386 System V \acr{ABI}{应用程序二进制接口} 对全部 8 个通用寄存器的使用规范汇总如表~\ref{tab:ch04-ia32-regs} 所示。
 
 \begin{table}[htbp]
 \centering
 \caption{IA-32（i386 System V ABI）通用寄存器调用约定分工}\label{tab:ch04-ia32-regs}
 \small
-\begin{tabularx}{\textwidth}{@{}llX@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{2.3cm} >{\raggedright\arraybackslash}p{3.0cm} X@{}}
 \toprule
-\textbf{类别} & \textbf{寄存器} & \textbf{约定规则与典型用途} \\
+类别 & \textbf{寄存器} & \textbf{约定规则与典型用途} \\
 \midrule
-\textbf{调用者保存} & \reg{\%eax}, \reg{\%ecx}, \reg{\%edx} & 被调用者 $Q$ 可直接自由修改，无需保存；若调用者 $P$ 在 \instr{call} 返回后仍需使用其中的旧值，必须由 $P$ 在 \instr{call} 之前自行压栈保存、返回后恢复。其中 \reg{\%eax} 还专门存放函数返回值。 \\
-\textbf{被调用者保存} & \reg{\%ebx}, \reg{\%esi}, \reg{\%edi} & $Q$ 如果要使用它们，必须在函数准备阶段先将原值压栈保存，并在返回前从栈中弹出恢复，保证返回给 $P$ 时其内容原封不动。 \\
-\textbf{栈帧控制专用} & \reg{\%ebp}, \reg{\%esp} & \reg{\%ebp}（帧指针寄存器）指向当前栈帧底部（也须由 $Q$ 保存与恢复）；\reg{\%esp}（栈指针寄存器）始终指向当前栈顶。 \\
+调用者保存 & \reg{\%eax}, \reg{\%ecx}, \reg{\%edx} & 被调用者 $Q$ 可直接自由修改，无需备份；若调用者 $P$ 在 \instr{call} 返回后仍需旧值，须由 $P$ 在调用前自行保存、返回后恢复。其中 \reg{\%eax} 兼作整型与指针返回值寄存器。 \\
+被调用者保存 & \reg{\%ebx}, \reg{\%esi}, \reg{\%edi} & 若 $Q$ 需要使用它们，必须在准备阶段将其原值压栈保存，并在返回前弹出恢复，确保返回 $P$ 时其内容不变。 \\
+栈帧控制专用 & \reg{\%ebp}, \reg{\%esp} & \reg{\%ebp}（帧指针寄存器）指向当前栈帧底部，也须由 $Q$ 保存与恢复；\reg{\%esp}（栈指针寄存器）始终指向当前栈顶。 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{intuition}[妈妈做菜共用盘子的直觉]
-把 CPU 的通用寄存器想象成厨房里的一套公用盘子：妈妈（调用者 $P$）做到一半喊你（被调用者 $Q$）切一盘葱姜蒜。
-\begin{itemize}
-  \item \textbf{调用者保存寄存器}（\reg{\%eax}, \reg{\%ecx}, \reg{\%edx}）就像妈妈\textbf{已经腾空}或自己提前倒进碗里的三个临时小碟，你拿来随便切、随便用，用完也不用洗，最后切好的成品装在 \reg{\%eax} 里端给妈妈。因此任何函数都应\textbf{优先使用}这三个寄存器，省去压栈弹栈的开销！
-  \item \textbf{被调用者保存寄存器}（\reg{\%ebx}, \reg{\%esi}, \reg{\%edi}）就像妈妈\textbf{还在盛菜}的三个大盘子。你如果非要借用其中一个，必须先把里面的菜倒到临时容器（栈）里收好，用完洗干净再把妈妈原来的菜原样倒回去。
-\end{itemize}
-\end{intuition}
+\subsubsection*{3. 用户栈与栈帧坐标规则}
 
-\subsubsection*{3. 用户栈与栈帧（Stack Frame）全景图}
-在 Linux 进程虚拟地址空间中，\term{用户栈}{user stack}位于高地址端（IA-32 下从 \hex{0xC0000000} 附近开始），并且\textbf{从高地址向低地址生长}：每执行一次 \instr{pushl}，\reg{\%esp} 先减 4 再写入；每执行一次 \instr{popl}，先读出数据再将 \reg{\%esp} 加 4。每个正在执行的函数都在栈上占据一段专属区域，称为该过程的\term{栈帧}{stack frame}（图~\ref{fig:ch04-ia32-stackframe}）。
+在 Linux 进程的虚拟地址空间中，\term{用户栈}{user stack}位于高地址端（\acr{IA-32}{32 位 x86 架构} 下靠近 \hex{0xC0000000}），并且\textbf{从高地址向低地址生长}。每次 \instr{pushl} 使 \reg{\%esp} 减小 4 字节，每次 \instr{popl} 使 \reg{\%esp} 增大 4 字节。每个活跃函数在栈上占据的专属区段称为该过程的\term{栈帧}{stack frame}，其动态演变如图~\ref{fig:ch04-ia32-stackframe} 所示。
 
 \icsfig[0.92\textwidth]{figures/sl_ch4_stack_ia32.png}{IA-32 过程调用过程中栈与栈帧的动态演变：（a）调用过程 $Q$ 前，实参自右向左入栈且 \instr{call} 压入返回地址；（b）过程 $Q$ 执行中，\reg{\%ebp} 与 \reg{\%esp} 界定当前栈帧；（c）退帧并执行 \instr{ret} 返回过程 $P$ 前。}{引自 2026 理论课课件第 4 章，对照教材图 4.1 \tbref{P.123}}{fig:ch04-ia32-stackframe}
 
-请务必熟记图~\ref{fig:ch04-ia32-stackframe} 中最核心的三个基准偏移坐标：
-\begin{enumerate}
-  \item \textbf{\code{0(\%ebp)} 存的是调用者的旧 \reg{\%ebp}}；
-  \item \textbf{\code{+4(\%ebp)} 存的是返回地址}；
-  \item \textbf{\code{+8(\%ebp)}、\code{+12(\%ebp)}、\code{+16(\%ebp)}\dots 依次存的是入口参数 1、2、3\dots}！哪怕某个参数是 1 字节的 \code{char} 或 2 字节的 \code{short}，i386 System V ABI 也规定\textbf{栈中每个基本类型入口参数至少占 4 字节}（按 4 字节边界对齐），参数从右向左入栈，因此最左侧参数在低地址 \code{+8(\%ebp)}，最右侧参数在高地址。
-\end{enumerate}
+读懂栈帧反汇编的关键，在于牢记相对于当前帧指针 \reg{\%ebp} 的固定坐标。
 
-\begin{pitfall}[三个极易丢分的栈帧认知误区]
-\begin{enumerate}
-  \item \textbf{入口参数归属于谁的栈帧？} 归属于\textbf{调用者 $P$ 的栈帧}（位于返回地址之上），而不是被调用者 $Q$ 的栈帧！这是期末选择题的经典陷阱（见课件第 31 页真题）。
-  \item \textbf{为什么 GCC 经常生成 \code{subl \$24, \%esp} 或 \code{subl \$40, \%esp}？} GCC 遵循 16 字节栈对齐约定：在执行下一条 \instr{call} 指令前，要求 \reg{\%esp} 是 16 的倍数。刚进入函数时，外层 \instr{call} 压入 4B 返址 + 函数开头 \instr{pushl \%ebp} 压入 4B 旧帧指针，已经用掉 8B，因此再减去 $N = 16k + 8$（如 $8, 24, 40, \dots$）就能使 \reg{\%esp} 恰好重新对齐到 16 字节边界！
-  \item \textbf{什么是\term{叶子过程}{leaf procedure}？} 内部不再调用任何其他函数的过程称为叶子过程。如果叶子过程没有用到栈上局部变量、也没用被调用者保存寄存器，它甚至可以省略 \instr{subl \$N, \%esp}，只保留短短的 \instr{pushl \%ebp; movl \%esp, \%ebp; ...; popl \%ebp; ret}（甚至开启优化后连 \reg{\%ebp} 都省掉）。
-\end{enumerate}
-\end{pitfall}
+\begin{lawbox}[核心规则：IA-32 栈帧基准偏移坐标与传参约定]
+只要被调用过程 $Q$ 开头执行了标准的两条建帧指令 \instr{pushl \%ebp} 与 \instr{movl \%esp, \%ebp}，栈上各关键槽位相对 \reg{\%ebp} 的偏移就完全固定：
+\begin{itemize}
+  \item \textbf{\code{0(\%ebp)}}：保存着调用者 $P$ 的\textbf{旧 \reg{\%ebp}}（占 4 字节）；
+  \item \textbf{\code{+4(\%ebp)}}：保存着 \instr{call} 压入的\textbf{返回地址}（占 4 字节）；
+  \item \textbf{\code{+8(\%ebp)}、\code{+12(\%ebp)}、\code{+16(\%ebp)}\dots}：自低地址向高地址依次存放\textbf{第 1、第 2、第 3 个入口参数}；
+  \item \textbf{\code{-4(\%ebp)}、\code{-8(\%ebp)}、\code{-12(\%ebp)}\dots}（负偏移）：存放 $Q$ 自己的\textbf{局部变量}、被保存的寄存器及为下层调用预留的参数区。
+\end{itemize}
+\textbf{传参对齐与入栈顺序}：调用者 $P$ 按\textbf{从右向左}的逻辑顺序将实参写入参数区（因此最左侧实参位于最低地址 \code{+8(\%ebp)}）；即使参数是 1 字节 \code{char} 或 2 字节 \code{short}，i386 System V \acr{ABI}{应用程序二进制接口} 也要求栈中每个基本类型入口参数至少占 \textbf{4 字节}（按 4 字节边界对齐）。\\
+\textbf{什么时候用}：遇到任何 \acr{IA-32}{32 位 x86 架构} 汇编题，凡看到正偏移 \code{+k(\%ebp)}（$k \ge 8$），立即识别为形参；凡看到负偏移 \code{-k(\%ebp)}，立即识别为当前函数的局部变量或临时保存槽。
+\end{lawbox}
 
-\begin{workedexample}[近邻例题 4.1：手算 \code{caller()} 调用 \code{add(t1, t2)} 的全流程 \tbref{P.124}]
-阅读以下 C 代码及 GCC 在 IA-32+Linux 下生成的汇编（改编自 2026 课件第 10--11 页）：
+在画栈帧图和做选择题时，有三个细节极易出错，建议提前留意。
+
+\begin{pitfallbox}[易错辨析：栈帧学习中的三个高频误区]
+\begin{enumerate}
+  \item \textbf{入口参数归属于谁的栈帧？} 入口参数位于返回地址之上，属于\textbf{调用者 $P$ 的栈帧}，而不属于被调用者 $Q$ 的栈帧。这是期末选择题中反复考察的概念界定（参见课件第 31 页真题）。
+  \item \textbf{为什么 \acr{GCC}{GNU 编译器套件} 常生成 \code{subl \$24, \%esp} 或 \code{subl \$40, \%esp}？} 编译器遵循 \textbf{16 字节栈对齐约定}：执行下一条 \instr{call} 前，要求 \reg{\%esp} 是 16 的整数倍。刚进入函数时，外层 \instr{call} 压入 4 字节返址、开头 \instr{pushl \%ebp} 压入 4 字节旧帧指针，合计已消耗 8 字节；因此再减去 $16k + 8$（如 $8, 24, 40, \dots$）即可让 \reg{\%esp} 重新对齐到 16 字节边界。
+  \item \textbf{什么是\term{叶子过程}{leaf procedure}？} 内部不再调用其他函数的过程称为叶子过程。若叶子过程既不需要在栈上存放局部变量，也没借用被调用者保存寄存器，便可省去 \instr{subl \$N, \%esp}，只需极短的 \instr{pushl \%ebp; movl \%esp, \%ebp; ...; popl \%ebp; ret}（开启优化后甚至可省略帧指针 \reg{\%ebp}）。
+\end{enumerate}
+\end{pitfallbox}
+
+下面我们通过一个完整例题，手把手演示怎样一步步追踪两个函数之间的栈帧偏移。
+
+\begin{examplebox}[近邻例题 4.1：追踪 caller() 调用 add(t1, t2) 的栈帧演变 \tbref{P.124}]
+阅读以下 C 代码及 \acr{GCC}{GNU 编译器套件} 在 \acr{IA-32}{32 位 x86 架构}+Linux 下生成的汇编（改编自 2026 课件第 10--11 页）：
 \begin{ccode}
 int add(int x, int y) { return x + y; }
 int caller(void) {
@@ -108,7 +155,7 @@ int caller(void) {
 caller:
     pushl  %ebp                  # 保存上层旧 %ebp
     movl   %esp, %ebp            # 建立 caller 帧底
-    subl   $24, %esp             # 开辟 24B 栈帧（对齐 16B）
+    subl   $24, %esp             # 开辟 24B 栈帧（使 %esp 对齐 16B）
     movl   $125, -12(%ebp)       # t1 = 125 存入 -12(%ebp)
     movl   $80, -8(%ebp)         # t2 = 80 存入 -8(%ebp)
     movl   -8(%ebp), %eax        # 取 t2
@@ -123,27 +170,60 @@ caller:
 add:
     pushl  %ebp                  # 保存 caller 的 %ebp
     movl   %esp, %ebp            # 建立 add 帧底（叶子过程，无需 subl）
-    movl   12(%ebp), %eax        # 取第 2 参数 y（正是 caller 的 4(%esp)!）
-    movl   8(%ebp), %edx         # 取第 1 参数 x（正是 caller 的 (%esp)!）
-    leal   (%edx,%eax,1), %eax   # 用 lea 巧妙算 x+y，结果放 %eax
+    movl   12(%ebp), %eax        # 取第 2 参数 y
+    movl   8(%ebp), %edx         # 取第 1 参数 x
+    leal   (%edx,%eax,1), %eax   # 用 leal 计算 x+y，结果放 %eax
     popl   %ebp                  # 恢复 caller 的 %ebp
     ret                          # 弹出返址回到 caller 第 12 行
 \end{asmcode}
-\textbf{关键追踪}：设进入 \code{caller} 时 \reg{\%esp} 为 $S$。执行 \code{pushl \%ebp; movl \%esp, \%ebp; subl \$24, \%esp} 后，\code{caller} 的 \reg{\%ebp} $= S-4$，\reg{\%esp} $= S-28$。此时 \code{t1} 在 $S-16$，\code{t2} 在 $S-12$，\code{sum} 在 $S-8$；传参区 \code{4(\%esp)} 在 $S-24$（放 80），\code{(\%esp)} 在 $S-28$（放 125）。执行 \code{call add} 后返址压入 $S-32$；进入 \code{add} 执行 \code{pushl \%ebp} 后旧 \reg{\%ebp} 压入 $S-36$，\code{add} 的 \reg{\%ebp} $= S-36$。于是 \code{add} 内 \code{8(\%ebp)} $= S-36+8 = S-28$（恰为 \code{x=125}！），\code{12(\%ebp)} $= S-36+12 = S-24$（恰为 \code{y=80}！），严丝合缝！
-\end{workedexample}
+\end{examplebox}
+
+\begin{stepbox}[一步步带你推导：为何 add 中的 8(\%ebp) 恰好命中 caller 的 (\%esp)？]
+设刚进入 \code{caller}、尚未执行第 2 行指令时，栈指针 \reg{\%esp} 的初始值为 $S$。我们按时间顺序逐地址定位：
+
+\textbf{第一步：建立 \code{caller} 栈帧并定位局部变量。}
+执行 \instr{pushl \%ebp} 后，栈顶下移 4 字节至 $S - 4$，这里存着上层函数的旧 \reg{\%ebp}。接着 \instr{movl \%esp, \%ebp} 令 \code{caller} 的帧指针 $\text{ebp}_{\text{caller}} = S - 4$；随后 \instr{subl \$24, \%esp} 令栈顶下移 24 字节至 $\text{esp}_{\text{caller}} = S - 28$。此时三个局部变量的地址依次为：
+\begin{align*}
+  \text{\code{t1}}  &\leftrightarrow -12(\text{ebp}_{\text{caller}}) = S - 16, \\
+  \text{\code{t2}}  &\leftrightarrow -8(\text{ebp}_{\text{caller}})  = S - 12, \\
+  \text{\code{sum}} &\leftrightarrow -4(\text{ebp}_{\text{caller}})  = S - 8.
+\end{align*}
+
+\textbf{第二步：写入入口参数并执行 \instr{call add}。}
+\code{caller} 利用栈顶的 8 字节参数区传递实参：第 2 参数 \code{y = 80} 写入 \code{4(\%esp)} $= S - 24$；第 1 参数 \code{x = 125} 写入 \code{(\%esp)} $= S - 28$。随后执行 \instr{call add}，硬件将返回地址（第 12 行指令地址）压入 $S - 32$，此时栈顶 \reg{\%esp} 变为 $S - 32$。
+
+\textbf{第三步：建立 \code{add} 栈帧并核对正偏移。}
+进入 \code{add} 后，\instr{pushl \%ebp} 把 $\text{ebp}_{\text{caller}}$ 压入 $S - 36$，\instr{movl \%esp, \%ebp} 确立 \code{add} 的帧指针 $\text{ebp}_{\text{add}} = S - 36$。由此核对 \code{add} 的两条取参指令：
+\begin{align*}
+  \text{\code{8(\%ebp)}}  &= (S - 36) + 8  = S - 28 \qquad (\text{正是 \code{x = 125}}), \\
+  \text{\code{12(\%ebp)}} &= (S - 36) + 12 = S - 24 \qquad (\text{正是 \code{y = 80}}).
+\end{align*}
+最后 \code{add} 用 \instr{leal (\%edx, \%eax, 1), \%eax} 算出 $x + y = 205$ 留在 \reg{\%eax}，经 \instr{popl \%ebp} 与 \instr{ret} 依次还原 $\text{ebp}_{\text{caller}}$ 并回到 \code{caller} 第 12 行，整个过程首尾严丝合缝。
+\end{stepbox}
 
 % ----------------------------------------------------------------------------
 \subsection{变量作用域、生存期与非静态局部变量分配 \hfill \tbref{P.125--127, P.133--136}}
 
-程序里同样叫 \code{int x;}，放在不同位置、加上不同修饰符，它们在内存中的“户口本”天差地别（表~\ref{tab:ch04-storage}）。记住这些地址特征，就能在反汇编与选择题里一眼认出变量藏在哪个区！
+在 C 程序中，同样写着 \code{int x;}，声明在函数外、声明在函数内、或是加上 \code{static} 修饰符，它们在内存中的存放区域与生存期截然不同。先回顾第 0 章的四区地址特征，就能在反汇编里一眼辨认每个变量的来历。
+
+\begin{bridgebox}[随用随查：前置小补丁——Linux 进程四区地址特征（衔接第 0 章）]
+在 \acr{IA-32}{32 位 x86 架构}+Linux 下，\acr{ELF}{可执行与可链接格式} 程序加载进 4\,GB 虚拟地址空间后，数据按地址由低到高清晰分层：
+\begin{itemize}
+  \item \textbf{\hex{0x08048xxx}}：只读代码段与常量区（\code{.text} 与 \acr{RODATA}{只读数据节}），存放指令与字符串字面量；
+  \item \textbf{\hex{0x08049xxx}}：可读写静态数据段（\code{.data} 与 \acr{BSS}{未初始化静态数据节}），存放全局变量与 \code{static} 变量；
+  \item \textbf{\hex{0x0804axxx} 以上}：动态分配的\textbf{堆区（Heap）}，由 \code{malloc} 申请，向高地址生长；
+  \item \textbf{\hex{0xbfffxxxx}}：\textbf{用户栈区（Stack）}，存放函数栈帧与非静态局部变量，从高地址向低地址生长。
+\end{itemize}
+\end{bridgebox}
+
+表~\ref{tab:ch04-storage} 系统对比了四类常见对象在内存中的存储属性与机器级访问方式。
 
 \begin{table}[htbp]
 \centering
 \caption{IA-32+Linux 进程虚拟地址空间中各类变量的存储区与地址特征}\label{tab:ch04-storage}
-\small
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{3.2cm} X@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{3.0cm} X@{}}
 \toprule
 \textbf{变量/对象类别} & \textbf{存储区} & \textbf{典型地址特征} & \textbf{生存期与初值} & \textbf{机器级访问特点} \\
 \midrule
@@ -155,24 +235,26 @@ add:
 \end{tabularx}
 \end{table}
 
-\begin{pitfall}[非静态局部变量的常见认知误区]
+关于非静态局部变量的分配规则，有两处容易引起困惑的细节值得特别澄清。
+
+\begin{pitfallbox}[易错辨析：未初始化局部变量的残留值与地址不可预测性]
 \begin{enumerate}
-  \item \textbf{未初始化局部变量的“幽灵乱码”与作用域遮蔽}：若全局有 \code{int x = 100;}，而 \code{main()} 内部又写了未赋初值的 \code{int x; printf("\%d", x);}，打印的不是 100 也不是 0，而是一个随机垃圾值！因为局部变量 \code{x} 遮蔽了全局变量 \code{x}，且它分配在栈帧中，栈内存不会被自动清零，读出的是上次残留在栈单元里的旧比特。若改为 \code{static int x;}，它移入 \code{.bss} 静态区并自动清零，才会稳定输出 0。
-  \item \textbf{局部变量地址大小不可预测}：C 标准\textbf{没有规定}编译器必须按声明顺序在栈中排布非静态局部变量（例如 VC、MinGW、GCC 的排布顺序各不相同），而且简单变量可能干脆被优化进通用寄存器、压根没有内存地址！因此，C 标准明确规定：\textbf{对两个不同变量的指针做除 \code{==} 和 \code{!=} 之外的关系比较（如 \code{\&var1 < \&var2}）属于未定义行为（Undefined Behavior）}，毫无意义。不过，\textbf{复杂数据类型}（数组、结构体、联合体）通常一定会分配在存储器中。
+  \item \textbf{未初始化局部变量的残留随机值与作用域遮蔽}：若全局已定义 \code{int x = 100;}，而 \code{main()} 内部又写了未赋初值的 \code{int x; printf("\%d", x);}，输出结果既不是 100 也不是 0，而是一个不确定的随机值。原因是局部 \code{x} 遮蔽了全局 \code{x}，且它分配在用户栈帧上；栈内存回收后不会被自动清零，读出的只是此前残留在该内存单元中的旧比特。若改为 \code{static int x;}，它便移入 \acr{BSS}{未初始化静态数据节} 并由系统自动清零，才会稳定输出 0。
+  \item \textbf{不同局部变量的地址顺序不可预测}：C 标准并未规定编译器必须按声明顺序在栈中排列非静态局部变量（例如 VC、MinGW 与 \acr{GCC}{GNU 编译器套件} 的排布次序各不相同），而且简单的标量变量往往会被直接优化进通用寄存器、根本不占内存地址。因此，C 标准明确规定：\textbf{对两个不同变量的指针执行除 \code{==} 和 \code{!=} 以外的大小比较（如 \code{\&var1 < \&var2}）属于未定义行为（Undefined Behavior）}。不过，数组、结构体和联合体等\textbf{复杂数据类型}通常一定会分配在存储器中。
 \end{enumerate}
-\end{pitfall}
+\end{pitfallbox}
 
 % ----------------------------------------------------------------------------
 \subsection{按值传递与按地址传递 \stars{4} \hfill \tbref{P.127--132}}
 
-学 C 语言时老师只说“\code{swap(a, b)} 换不了，要传指针 \code{swap(\&a, \&b)}”，现在站到栈帧视角，真相一目了然：
+初学 C 语言时，大家记住了一条经验结论：“\code{swap(a, b)} 无法交换实参，必须改传指针 \code{swap(\&a, \&b)}。”站在栈帧的底层视角，这一区别的原理非常直接：
 \begin{itemize}
-  \item \textbf{按值传递（Call by Value）}：调用者把实参 \code{a=15, b=22} 的\textbf{数值副本}写进参数区 \code{8(\%ebp)} 和 \code{12(\%ebp)}。被调用者 \code{swap} 就算把 \code{8(\%ebp)} 和 \code{12(\%ebp)} 里的内容互换了，改的也是\textbf{参数区里的副本}；\code{main} 栈帧里原本存放局部变量 \code{a} 和 \code{b} 的单元纹丝不动！
-  \item \textbf{按地址传递（Call by Address / Reference）}：调用者用 \instr{leal} 算出 \code{\&a} 和 \code{\&b} 的真实内存地址，存入参数区 \code{8(\%ebp)} 和 \code{12(\%ebp)}。被调用者 \code{swap} 先取出这两个地址，再用间接寻址 \code{(\%eax)} 直接\textbf{跨栈帧改写} \code{main} 栈帧中 \code{a} 和 \code{b} 的原始存储单元！
+  \item \textbf{按值传递（Call by Value）}：调用者把实参 \code{a = 15}、\code{b = 22} 的\textbf{数值副本}写入参数区 \code{8(\%ebp)} 和 \code{12(\%ebp)}。即使被调用者 \code{swap} 把这两个参数槽里的内容互相交换，改动的也只是\textbf{参数区中的副本}；\code{main} 栈帧里存放局部变量 \code{a} 和 \code{b} 的原始存储单元丝毫未变。
+  \item \textbf{按地址传递（Call by Address / Reference）}：调用者先用 \instr{leal} 算出 \code{\&a} 和 \code{\&b} 的内存地址，存入参数区 \code{8(\%ebp)} 和 \code{12(\%ebp)}。被调用者 \code{swap} 取出这两个地址后，再借助间接寻址 \code{(\%eax)} 直接\textbf{跨栈帧改写} \code{main} 栈帧中 \code{a} 与 \code{b} 对应的原始内存单元。
 \end{itemize}
 
-\begin{workedexample}[近邻例题 4.2：经典三层调用追踪 \tbref{P.130}]
-设过程 $P$ 调用 \code{caller(100, 200)}，后者再调用 \code{test(x, \&y)}（改编自课件第 17 页）：
+\begin{examplebox}[近邻例题 4.2：经典三层调用中的值传递与地址传递 \tbref{P.130}]
+设外层过程 $P$ 调用 \code{caller(100, 200)}，后者再调用 \code{test(x, \&y)}（改编自课件第 17 页）：
 \begin{ccode}
 void test(int x, int *ptr) {
     if (x > 0 && *ptr > 0) *ptr += x;
@@ -182,59 +264,89 @@ void caller(int a, int y) {
     test(x, &y);
 }
 \end{ccode}
-问：① \code{test} 修改的 \code{*ptr} 能否被 \code{caller} 看到？② \code{caller} 中被改写的形参 \code{y} 能否传回给过程 $P$？\\
-\textbf{解析}：① \textbf{能}。\code{y} 作为 \code{caller} 的第 2 个形参，存放在 $P$ 的参数区（\code{caller} 的 \code{12(\%ebp)}）中，初值 200。\code{caller} 把 \code{\&y}（即指向该参数区单元的地址）按地址传给 \code{test}，\code{test} 通过 \code{*ptr += x} 直接把这个单元改成了 300。当 \code{test} 退帧后，\code{caller} 再访问 \code{y} 读到的就是 300！\\
-② \textbf{不能}。$P$ 调用 \code{caller(100, 200)} 时是按值传递的，该单元只是 $P$ 为调用 \code{caller} 临时准备的实参副本，在 $P$ 内部并没有变量名与之绑定；当 \code{caller} 返回 $P$ 后，$P$ 无法再引用这个被改为 300 的单元。
-\end{workedexample}
+\textbf{问题}：① \code{test} 修改的 \code{*ptr} 能否被 \code{caller} 看到？② \code{caller} 中被改写的形参 \code{y} 能否传回给过程 $P$？
+
+\textbf{分步解析}：
+\begin{itemize}
+  \item \textbf{回答 ①：能看到。} \code{y} 是 \code{caller} 的第 2 个形参，存放在 $P$ 的参数区（即 \code{caller} 视角下的 \code{12(\%ebp)}），初值为 200。\code{caller} 将 \code{\&y}（指向该参数区单元的地址）按地址传给 \code{test}，\code{test} 执行 \code{*ptr += x} 后，直接把该单元改写为 $200 + 100 = 300$。当 \code{test} 返回后，\code{caller} 再次读取 \code{y} 时，看到的便是 300。
+  \item \textbf{回答 ②：不能传回。} 过程 $P$ 调用 \code{caller(100, 200)} 采用的是按值传递，\code{12(\%ebp)} 只是 $P$ 为本次调用临时准备的实参副本单元，在 $P$ 内部并未与任何变量名绑定。当 \code{caller} 退帧返回 $P$ 后，$P$ 无法再引用这个被修改为 300 的参数槽。
+\end{itemize}
+\end{examplebox}
 
 % ----------------------------------------------------------------------------
 \subsection{递归过程调用与栈溢出 \hfill \tbref{P.132--133}}
 
-递归函数在底层没有任何魔法——\textbf{递归调用和普通函数调用遵循完全相同的栈帧机制}。每次函数调用自己时，都会在栈上新压入一个独立栈帧（包含本层返回地址、旧 \reg{\%ebp}、被调用者保存寄存器和本层局部变量），因此各层同名局部变量互不干扰；同时，栈中保存的返回地址是相同的（都指向递归 \instr{call} 的下一条指令，除了最外层第一次调用指向外层调用者 $P$）。
+在机器级实现中，\textbf{递归调用与普通函数调用遵循完全相同的栈帧机制}，并不存在特殊硬件指令。每当函数调用自身，系统都会在用户栈上压入一个新的独立栈帧，用来保存本层的返回地址、旧 \reg{\%ebp}、被调用者保存寄存器和本层局部变量。
 
-以求 $0+1+\dots+n$ 的递归函数 \code{nn\_sum(n)} 为例 \tbref{P.132}：
+正因为每一层都拥有独立栈帧，各层同名的局部变量才能互不覆盖。同时，除最外层第一次调用保存的是外层调用者 $P$ 的返回地址外，后续各递归层栈帧中保存的返回地址都完全相同——全部指向递归 \instr{call} 的下一条指令。
+
+以教材中求 $0 + 1 + \dots + n$ 的递归函数 \code{nn\_sum(n)} 为例 \tbref{P.132}，可以定量看到递归的时空代价：
 \begin{itemize}
-  \item \textbf{空间开销}：每深入一层递归增加 16 字节栈帧，深度为 $n$ 时共占约 $16n + 12$ 字节；若操作系统默认栈上限为 2\,MB（$2^{21}$\,B），当 $n \approx 2^{17} = 131072$ 时，栈指针突破栈底界限，触发\term{栈溢出}{stack overflow}（段错误崩溃）。
-  \item \textbf{时间开销}：每次递归都要完整跑一遍准备阶段与结束阶段（约 16 条额外指令），深度为 $n$ 时至少多执行 $16n$ 条指令。相比之下，改用 \code{for} 循环只需一个 4 字节栈帧（甚至全部在寄存器里完成），时空效率天壤之别。
+  \item \textbf{空间开销与栈溢出}：每深入一层递归，栈上增加 16 字节栈帧，深度为 $n$ 时共占用约 $16n + 12$ 字节。若操作系统默认的用户栈上限为 2\,MB（即 $2^{21}$\,B），当 $n \approx 2^{17} = 131072$ 时，栈指针越过栈区边界，就会触发\term{栈溢出}{stack overflow}，程序因段错误（Segmentation Fault）而异常终止。
+  \item \textbf{时间开销}：每次递归调用都要完整执行准备阶段与结束阶段（约 16 条额外指令），深度为 $n$ 时至少多执行 $16n$ 条指令。若改用 \code{for} 循环实现，全过程只需单个 4 字节栈帧，甚至可完全在寄存器内完成，时空效率差异十分显著。
 \end{itemize}
 
 % ----------------------------------------------------------------------------
 \subsection{x86-64 过程调用与浮点参数传递 \stars{5} \hfill \tbref{P.136--142}}
 
-IA-32 的最大瓶颈在于只有 8 个通用寄存器，被迫频繁读写内存栈来传参。x86-64 将通用寄存器扩充至 \textbf{16 个 64 位寄存器}（原 8 个扩展为 \reg{\%rax}--\reg{\%rdi}，新增 \reg{\%r8}--\reg{\%r15}），同时配备 \textbf{16 个 128 位 SSE 寄存器} \reg{\%xmm0}--\reg{\%xmm15}，由此催生了高效得多的 \textbf{AMD64 System V ABI}（图~\ref{fig:ch04-ia32-vs-x64}）：
+\acr{IA-32}{32 位 x86 架构} 的主要性能瓶颈在于通用寄存器只有 8 个，几乎每次函数调用都必须频繁读写内存栈来传递实参。\acr{x86-64}{64 位 x86 架构} 将通用寄存器扩充至 \textbf{16 个 64 位寄存器}（原有 8 个扩展为 \reg{\%rax}--\reg{\%rdi}，新增 \reg{\%r8}--\reg{\%r15}），并配备 \textbf{16 个 128 位 \acr{SSE}{流式单指令多数据扩展} 寄存器} \reg{\%xmm0}--\reg{\%xmm15}。
 
-\begin{enumerate}
-  \item \textbf{整型/指针参数传递}：前 \textbf{6} 个整型或指针型入口参数直接通过通用寄存器传递，严格按顺序依次为：
-    \[
-      \text{第 1--6 参数：}\quad \reg{\%rdi}\;\to\;\reg{\%rsi}\;\to\;\reg{\%rdx}\;\to\;\reg{\%rcx}\;\to\;\reg{\%r8}\;\to\;\reg{\%r9}
-    \]
-    （根据参数宽度取对应的 64/32/16/8 位子寄存器，例如 1 字节参数依次用 \reg{\%dil}, \reg{\%sil}, \reg{\%dl}, \reg{\%cl}, \reg{\%r8b}, \reg{\%r9b}）。超过 6 个时，第 7 个及后续参数按从右向左顺序通过栈传递，且\textbf{栈中每个基本类型参数按 8 字节对齐分配}！
-  \item \textbf{浮点参数传递} \tbref{P.142}：前 \textbf{8} 个浮点型参数（\code{float}/\code{double}）依次通过 \reg{\%xmm0}--\reg{\%xmm7} 传递，超过 8 个通过栈传递（各占 8\,B）。浮点返回值固定存放在 \reg{\%xmm0} 中。\textbf{所有 XMM 寄存器均为调用者保存}。
-  \item \textbf{混合参数独立编号规则}：当参数表同时出现整型/指针与浮点型时，两套寄存器\textbf{各自独立按顺序分配}！例如对于原型 \code{double funct(int i, double x, long j, double y, double *yptr)}：
-    \begin{itemize}
-      \item 整型/指针序列 \code{i, j, yptr} $\longrightarrow$ \reg{\%edi}、\reg{\%rsi}、\reg{\%rdx}；
-      \item 浮点序列 \code{x, y} $\longrightarrow$ \reg{\%xmm0}、\reg{\%xmm1}；返回值放 \reg{\%xmm0}。
-    \end{itemize}
-  \item \textbf{x86-64 寄存器保存分工}：
-    \begin{itemize}
-      \item \textbf{被调用者保存}（共 6 个）：\reg{\%rbx}、\reg{\%rbp}、\reg{\%r12}、\reg{\%r13}、\reg{\%r14}、\reg{\%r15}（加上栈指针 \reg{\%rsp}）；
-      \item \textbf{调用者保存}（共 9 个通用 + 16 个 XMM）：\reg{\%rax}（返回值）、\reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}、\reg{\%rcx}、\reg{\%r8}、\reg{\%r9}、\reg{\%r10}、\reg{\%r11}，以及 \reg{\%xmm0}--\reg{\%xmm15}。
-    \end{itemize}
-  \item \textbf{栈帧极简化}：64 位地址占 8 字节，\instr{callq} 使 \code{R[rsp] $\leftarrow$ R[rsp] - 8}，\instr{ret} 使 \code{R[rsp] $\leftarrow$ R[rsp] + 8}。大多数叶子过程甚至无需建立 \reg{\%rbp} 栈帧（\reg{\%rbp} 可释放为普通被调用者保存寄存器），所有局部数据直接相对 \reg{\%rsp} 偏移访问！
-\end{enumerate}
+借助充足的寄存器资源，Linux 下的 \textbf{AMD64 System V \acr{ABI}{应用程序二进制接口}} 将大多数参数传递从内存栈搬进了寄存器（图~\ref{fig:ch04-ia32-vs-x64}），大幅降低了函数调用开销。
 
 \icsfig[0.56\textwidth]{figures/csapp_fig3_25_stack64.png}{x86-64（System V AMD64 ABI）运行时栈帧通用结构：前 6 个整型/指针参数优先通过寄存器传递，仅第 7 个及以上实参经调用者栈帧参数构造区压栈传递。}{引自 CSAPP Fig. 3.25，对照教材 4.1.6 节 \tbref{P.136--141}}{fig:ch04-ia32-vs-x64}
 
-\begin{intuition}[x86-64 前 6 个整型参数寄存器的记忆方法]
-念一句顺口溜：\textbf{“Di-Si-D-C-8-9”（底细电池八九）} $\longrightarrow$ \reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}、\reg{\%rcx}、\reg{\%r8}、\reg{\%r9}！尤其注意 \reg{\%rdx} 排在第 3、\reg{\%rcx} 排在第 4（不是按字母表 C 在 D 前，别背反！）。
-\end{intuition}
+为了在考试时能快速区分 32 位与 64 位调用约定，下面用核心规则盒将 \acr{x86-64}{64 位 x86 架构} 的全部传参、保存和栈帧要点逐条拆清。
 
-\begin{examtip}[经典跨平台反直觉陷阱：\code{double a = 10; printf("a = \%d\textbackslash n", a);}]
-这是南大课堂翻转与考试极爱考的跨平台 ABI 对比题（课件第 55--58 页）：把 \code{double a = 10.0}（IEEE 754 位模式 \hex{0x40240000\_00000000}）误用 \code{\%d} 打印，三个平台结果竟然不同！
+\begin{lawbox}[核心规则：x86-64（AMD64 System V ABI）调用约定与 IA-32 核心对照]
+\begin{enumerate}
+  \item \textbf{整型与指针参数传递}：前 \textbf{6} 个整型或指针型入口参数直接通过通用寄存器传递，严格顺序为：
+    \[
+      \text{第 1--6 参数：}\quad \text{\reg{\%rdi}} \;\to\; \text{\reg{\%rsi}} \;\to\; \text{\reg{\%rdx}} \;\to\; \text{\reg{\%rcx}} \;\to\; \text{\reg{\%r8}} \;\to\; \text{\reg{\%r9}}
+    \]
+    按数据宽度取对应的 64/32/16/8 位子寄存器（例如 1 字节参数依次用 \reg{\%dil}、\reg{\%sil}、\reg{\%dl}、\reg{\%cl}、\reg{\%r8b}、\reg{\%r9b}）。超过 6 个时，第 7 个及后续参数按从右向左顺序经栈传递，且\textbf{栈中每个基本类型参数按 8 字节对齐分配}。
+  \item \textbf{浮点参数传递} \tbref{P.142}：前 \textbf{8} 个浮点型参数（\code{float}/\code{double}）依次通过 \reg{\%xmm0}--\reg{\%xmm7} 传递，超过 8 个通过栈传递（各占 8 字节）。浮点返回值固定存放在 \reg{\%xmm0} 中，且\textbf{全部 16 个 XMM 寄存器均为调用者保存}。
+  \item \textbf{混合参数独立编号规则}：当形参表同时包含整型/指针与浮点型时，两套寄存器\textbf{各自独立顺次分配}。例如原型 \code{double funct(int i, double x, long j, double y, double *yptr)}：
+    \begin{itemize}
+      \item 整型/指针序列 \code{i}、\code{j}、\code{yptr} 依次分配至 \reg{\%edi}、\reg{\%rsi}、\reg{\%rdx}；
+      \item 浮点序列 \code{x}、\code{y} 依次分配至 \reg{\%xmm0}、\reg{\%xmm1}；返回值存于 \reg{\%xmm0}。
+    \end{itemize}
+  \item \textbf{寄存器保存分工}：
+    \begin{itemize}
+      \item \textbf{被调用者保存（6 个）}：\reg{\%rbx}、\reg{\%rbp}、\reg{\%r12}、\reg{\%r13}、\reg{\%r14}、\reg{\%r15}（外加栈指针 \reg{\%rsp}）；
+      \item \textbf{调用者保存（9 个通用 + 16 个 XMM）}：\reg{\%rax}（整型/指针返回值）、\reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}、\reg{\%rcx}、\reg{\%r8}、\reg{\%r9}、\reg{\%r10}、\reg{\%r11}，以及 \reg{\%xmm0}--\reg{\%xmm15}。
+    \end{itemize}
+  \item \textbf{栈帧极简化}：64 位地址占 8 字节，\instr{callq} 使 \code{R[rsp]} $\leftarrow$ \code{R[rsp] - 8} 并将返回地址压栈，\instr{ret} 弹出 8 字节返回地址送入 \acr{RIP}{64 位指令指针寄存器} 并使 \code{R[rsp]} $\leftarrow$ \code{R[rsp] + 8}。许多叶子过程不再建立 \reg{\%rbp} 栈帧（\reg{\%rbp} 可作普通被调用者保存寄存器使用），局部数据直接相对 \reg{\%rsp} 偏移访问。
+\end{enumerate}
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.5cm} >{\raggedright\arraybackslash}p{4.8cm} X@{}}
+\toprule
+比较项目 & \textbf{IA-32 + Linux（i386 ABI）} & \textbf{x86-64 + Linux（AMD64 ABI）} \\
+\midrule
+整型/指针传参 & 全部通过用户栈（每项 $\ge 4$\,B） & 前 6 个用 \reg{\%rdi}--\reg{\%r9}，第 7+ 个压栈（每项 8\,B） \\
+浮点传参/返回 & 压栈传参；返回值在 \reg{ST(0)} & 前 8 个用 \reg{\%xmm0}--\reg{\%xmm7}；返回值在 \reg{\%xmm0} \\
+返址与栈步长 & 4 字节（\acr{EIP}{32 位指令指针寄存器}） & 8 字节（\acr{RIP}{64 位指令指针寄存器}） \\
+被调用者保存 & \reg{\%ebx}, \reg{\%esi}, \reg{\%edi}, \reg{\%ebp} & \reg{\%rbx}, \reg{\%rbp}, \reg{\%r12}--\reg{\%r15} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{什么时候用}：只要题目出现 64 位寄存器（\reg{\%rdi}、\reg{\%rsi}、\reg{\%rax} 等）或要求将 \acr{IA-32}{32 位 x86 架构} 汇编改写为 \acr{x86-64}{64 位 x86 架构}，立即按本表核对参数寄存器顺序与 8 字节栈宽。
+\end{lawbox}
+
+\begin{analogybox}[直观记忆：怎样牢记前 6 个整型参数寄存器顺序？]
+前 6 个寄存器 \reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}、\reg{\%rcx}、\reg{\%r8}、\reg{\%r9} 可以用一句谐音口诀记住：\textbf{“Di-Si-D-C-8-9”（底细电池八九）}。需要特别留意的是 \reg{\%rdx} 排在第 3 位、\reg{\%rcx} 排在第 4 位，顺序恰好与英文字母表相反，答题时切勿写颠倒。
+\end{analogybox}
+
+理解了 \acr{ABI}{应用程序二进制接口} 差异后，下面这道课堂经典跨平台题的答案就水到渠成了。
+
+\begin{examtip}[开卷定位与命题要点：跨平台调用约定辨析 \code{double a = 10; printf("a = \%d\textbackslash n", a);}]
+这是南大课堂讨论与期末考试常考的跨平台 \acr{ABI}{应用程序二进制接口} 对比题（课件第 55--58 页）：把 \code{double a = 10.0}（\acr{IEEE 754}{浮点国际标准} 64 位编码为 \hex{0x40240000\_00000000}）误用整型格式符 \code{\%d} 打印，三个平台输出结果竟然不同：
 \begin{itemize}
-  \item \textbf{IA-32+Linux}：所有参数都压栈。小端模式下 \code{a} 的低 32 位 \hex{0x00000000} 存在低地址 \code{4(\%esp)}，高 32 位 \hex{0x40240000} 存在高地址 \code{8(\%esp)}。\code{printf} 看到 \code{\%d} 就只去 \code{4(\%esp)} 读 4 字节，因此\textbf{永远打印 \code{a = 0}}！
-  \item \textbf{x86-64+Linux（GCC）}：字符串地址放 \reg{\%rdi}，\code{double a} 放进浮点寄存器 \reg{\%xmm0}！但 \code{printf} 看到 \code{\%d} 却去通用寄存器 \reg{\%esi} 里取第 1 个整型参数——\reg{\%esi} 压根没装 \code{a}，因此\textbf{打印一个不确定的随机垃圾值}！
-  \item \textbf{x86-64+Windows（Win64 ABI）}：Win64 约定前 4 个参数位共用槽位（\reg{\%rcx}/\reg{\%xmm0}, \reg{\%rdx}/\reg{\%xmm1}, \reg{\%r8}/\reg{\%xmm2}, \reg{\%r9}/\reg{\%xmm3}），且对可变参数函数要求把浮点值同时镜像拷贝一份到对应的通用寄存器 \reg{\%rdx} 中，故 \reg{\%edx} 拿到低 32 位全 0，\textbf{打印 \code{a = 0}}！
+  \item \textbf{\acr{IA-32}{32 位 x86 架构}+Linux}：全部实参均压栈。小端模式下 \code{a} 的低 32 位 \hex{0x00000000} 存放在低地址 \code{4(\%esp)}，高 32 位 \hex{0x40240000} 存放在高地址 \code{8(\%esp)}。\code{printf} 见到 \code{\%d} 只去 \code{4(\%esp)} 读 4 字节，因此\textbf{稳定打印 \code{a = 0}}。
+  \item \textbf{\acr{x86-64}{64 位 x86 架构}+Linux（\acr{GCC}{GNU 编译器套件}）}：格式串地址放入 \reg{\%rdi}，而 \code{double a} 放入浮点寄存器 \reg{\%xmm0}。\code{printf} 见到 \code{\%d} 时，会按规则去通用寄存器 \reg{\%esi} 取第 1 个整型参数——但 \reg{\%esi} 中并未装入 \code{a}，因此\textbf{打印一个不确定的随机值}。
+  \item \textbf{\acr{x86-64}{64 位 x86 架构}+Windows（Win64 ABI）}：Win64 约定前 4 个参数位共用槽位（\reg{\%rcx}/\reg{\%xmm0}、\reg{\%rdx}/\reg{\%xmm1}、\reg{\%r8}/\reg{\%xmm2}、\reg{\%r9}/\reg{\%xmm3}），且对可变参数函数要求把浮点实参同时镜像拷贝一份到对应的通用寄存器 \reg{\%rdx} 中；于是 \reg{\%edx} 读到低 32 位全 0，\textbf{打印 \code{a = 0}}。
 \end{itemize}
 \end{examtip}
 
@@ -242,15 +354,26 @@ IA-32 的最大瓶颈在于只有 8 个通用寄存器，被迫频繁读写内�
 \section{流程控制语句的机器级表示}\label{sec:ch04-ctrl}
 % ============================================================================
 
-CPU 硬件里并没有 \code{if}、\code{switch}、\code{while} 或 \code{for} 这些高级词，它只认识三件事：\textbf{计算标志位（\instr{cmp}/\instr{test}）}、\textbf{条件跳转（\instr{jcc}）} 和 \textbf{无条件跳转（\instr{jmp}）}。读懂控制流汇编的核心，是把“跳跃的标号箭头”还原成人类熟悉的块结构。
+\acr{CPU}{中央处理器}硬件并不直接认识 \code{if}、\code{switch}、\code{while} 或 \code{for} 这些高级语言关键字。在机器级层面，一切流程控制都归结为三类基本动作：\textbf{比较与测试（设置条件标志）}、\textbf{条件跳转（\instr{jcc}）} 和 \textbf{无条件跳转（\instr{jmp}）}。
+
+在展开分支与循环的逆向方法前，我们先快速复习第 3 章的比较指令与四大标志位，免去来回翻页的停顿。
+
+\begin{bridgebox}[随用随查：前置小补丁——\instr{cmpl} 减法方向与四大条件标志（衔接第 3 章）]
+\begin{itemize}
+  \item \textbf{减法方向}：在 AT\&T 语法中，\instr{cmpl S2, S1} 实际计算的是 \textbf{\code{S1 - S2}}（右边操作数减去左边操作数），结果不写回，只更新条件码寄存器；\instr{testl S2, S1} 计算按位与 \code{S1 \& S2} 并更新标志（常见 \instr{testl \%eax, \%eax} 用于判断正负或是否为零）。
+  \item \textbf{四大标志位}：\acr{CF}{进位/借位标志}（判断无符号数借位与大小）、\acr{ZF}{零标志}（结果为 0 时置 1）、\acr{SF}{符号标志}（结果最高位为 1 时置 1）、\acr{OF}{溢出标志}（带符号运算溢出时置 1）。
+  \item \textbf{两套跳转后缀}：比较\textbf{带符号整数}使用 \code{g/ge/l/le}（greater / less，看 \acr{SF}{符号标志}、\acr{OF}{溢出标志} 与 \acr{ZF}{零标志}）；比较\textbf{无符号整数或内存地址}使用 \code{a/ae/b/be}（above / below，看 \acr{CF}{进位/借位标志} 与 \acr{ZF}{零标志}）。
+\end{itemize}
+\end{bridgebox}
 
 % ----------------------------------------------------------------------------
 \subsection{选择语句：\code{if-else} 与 \code{switch} 跳转表 \stars{4} \hfill \tbref{P.143--147}}
 
 \subsubsection*{1. \code{if-else} 语句与短路求值}
-标准双分支 \code{if (cond) S1; else S2;} 编译后通常呈现“\textbf{反条件跳向 else，顺序落入 then}”的模式：
+
+标准双分支 \code{if (cond) S1; else S2;} 经编译器翻译后，通常呈现“\textbf{反条件跳向 else、条件成立则顺序落入 then}”的经典结构：
 \begin{asmcode}
-    # 计算 cond 并设置标志位
+    # 计算 cond 并设置条件标志
     j(!cond)  .L_else      # 条件不成立则跳过 S1
     <S1 的指令序列>
     jmp       .L_done      # 执行完 S1 后跳过 S2
@@ -259,46 +382,71 @@ CPU 硬件里并没有 \code{if}、\code{switch}、\code{while} 或 \code{for} �
 .L_done:
 \end{asmcode}
 
-\begin{pitfall}[逆向 \code{if-else} 时两类常见错误]
+\begin{pitfallbox}[易错辨析：逆向 \code{if-else} 时的两个常见失误]
 \begin{enumerate}
-  \item \textbf{AT\&T 语法 \instr{cmp} 的减法方向是反的！} \code{cmpl S2, S1} 实际计算的是 \textbf{\code{S1 - S2}}（右边减左边！），后面的 \code{jg}/\code{jl}/\code{ja}/\code{jb} 判定的是 \code{S1 > S2}、\code{S1 < S2} 等关系。千万不要从左往右直觉读反！
-  \item \textbf{指针比较用无符号跳转，逻辑 \code{\&\&}/\code{||} 会拆成多条跳转}：内存地址是无符号数，因此 \code{if (p1 > p2)} 编译出的是无符号跳转 \instr{jbe}（而不是有符号 \instr{jle}，见课件第 49 页）。而 \code{if (A \&\& B)} 具有\textbf{短路求值}语义，编译器必须先判断 \code{A}，为假直接跳出，绝不继续求值 \code{B}，故会生成两条条件跳转指令。
+  \item \textbf{切勿读反 \instr{cmpl} 的左右顺序}：\code{cmpl S2, S1} 算的是 \code{S1 - S2}，紧随其后的 \instr{jg}/\instr{jl}/\instr{ja}/\instr{jb} 判定的分别是 \code{S1 > S2}、\code{S1 < S2} 等关系。读汇编时务必养成“从右往左念关系”的习惯。
+  \item \textbf{指针比较用无符号跳转，逻辑 \code{\&\&}/\code{||} 含短路求值}：内存地址是无符号数，因此 \code{if (p1 > p2)} 的反条件跳转会编译成无符号的 \instr{jbe}（而不是带符号的 \instr{jle}，见课件第 49 页）。对于 \code{if (A \&\& B)}，C 语言要求\textbf{短路求值}：先测 \code{A}，为假直接跳出，绝不求值 \code{B}，因此在汇编中会拆成两条先后排列的条件跳转指令。
 \end{enumerate}
-\end{pitfall}
+\end{pitfallbox}
 
-\subsubsection*{2. \code{switch} 语句与只读跳转表（Jump Table）}
-如果一个 \code{switch} 有 10 个稠密的 \code{case} 分支，挨个 \code{if-else} 比较最坏要测 10 次。GCC 的聪明做法是在只读数据节 \code{.rodata} 中构造一张\term{跳转表}{jump table}——本质上是一个\textbf{存放各分支代码首地址的指针数组}（图~\ref{fig:ch04-switch-jt}），只需 4 条指令就能一步直达目标分支：
-\begin{enumerate}
-  \item \textbf{平移归一化}：令索引 $i = x - \text{min\_case}$（如最小 \code{case} 为 10 则 \code{subl \$10, \%eax}；最小为 $-3$ 则 \code{addl \$3, \%eax}）；
-  \item \textbf{无符号越界检测}：用 \code{cmpl \$(max\_case - min\_case), \%eax} 配\textbf{无符号跳转} \code{ja .L\_default}！一石二鸟：若 $x > \text{max}$，显然 $i > \text{range}$；若 $x < \text{min}$，则 $i < 0$，其补码按无符号数解释是一个极大的正数（$\ge 2^{31}$），照样满足无符号大于，立刻跳入 \code{default}！
-  \item \textbf{间接查表跳转}：执行 \code{jmp *.L8(, \%eax, 4)}（x86-64 下比例因子为 8），注意星号 \code{*} 表示\textbf{间接跳转}——先从内存地址 \code{.L8 + 4*i} 取出目标分支的代码地址，再赋给 \reg{\%eip}！
-  \item \textbf{空洞补 \code{default}、共享标号与穿透（fall-through）}：区间内未出现的 \code{case} 值，其表项填 \code{default} 标号；多个 \code{case} 合并同一段代码时，对应表项填相同标号；若某个 \code{case} 末尾故意漏写 \code{break}，则汇编中不出现 \code{jmp .L\_done}，直接顺流落入下一标号！
-\end{enumerate}
+\subsubsection*{2. \code{switch} 语句与只读跳转表}
+
+当一个 \code{switch} 语句拥有十来个数值较稠密的 \code{case} 分支时，如果退化成一连串 \code{if-else} 逐个比较，最坏需要执行十多次判断。编译器采用了一种更高效的查表思路。
+
+\begin{analogybox}[直观类比：挨家敲门（\code{if-else} 链） vs 按编号直取信箱（跳转表）]
+假设邮递员要找编号 10 到 16 中的某一户人家。如果一条街一条街挨家核对门牌号（连续 \code{if-else}），运气差时要问完所有门牌。
+
+更好的办法是在大厅墙上挂一张\textbf{索引目录表}：把住户编号先减去起始编号 10（归一化成 $0 \sim 6$），检查编号是否落在 $0 \sim 6$ 范围内；只要合法，直接一眼瞄向目录表的第 $i$ 行，上面写着哪间房就直接走过去。无论分支有 6 个还是 60 个，查表的时间始终是常数 $O(1)$。
+\end{analogybox}
+
+\acr{GCC}{GNU 编译器套件} 正是照这个思路，在 \acr{ELF}{可执行与可链接格式} 目标文件的 \acr{RODATA}{只读数据节}（\code{.rodata}）中构造一张\term{跳转表}{jump table}——它本质上是一个\textbf{存放各分支代码首地址的指针数组}（图~\ref{fig:ch04-switch-jt}）。
 
 \icsfig[0.92\textwidth]{figures/tb_fig4_18_switch.png}{\code{switch} 语句（左）与对应的 IA-32 汇编及 \code{.rodata} 只读跳转表 \code{.L8}（右）：通过归一化、无符号越界检查与间接跳转 \code{jmp *.L8(,\%eax,4)} 实现 $O(1)$ 多分支分发。}{引自教材图 4.18，\tbref{P.146}}{fig:ch04-switch-jt}
+
+\begin{lawbox}[核心规则：switch 跳转表四步分发机制]
+假设 \code{switch(x)} 的有效 \code{case} 范围落在 $[\text{min}, \text{max}]$ 之间，机器级执行只需四步：
+\begin{enumerate}
+  \item \textbf{平移归一化}：令下标 $i = x - \text{min}$。例如最小 \code{case} 为 10 时执行 \code{subl \$10, \%eax}；最小为 $-3$ 时执行 \code{addl \$3, \%eax}。
+  \item \textbf{无符号越界检测}：执行 \code{cmpl \$(max - min), \%eax} 配\textbf{无符号跳转} \code{ja .L\_default}。这一招一举两得：当 $x > \text{max}$ 时显然 $i > \text{max} - \text{min}$；当 $x < \text{min}$ 时 $i < 0$，其补码按无符号数解释是一个极大的正数（$\ge 2^{31}$），同样满足无符号大于条件，立刻跳入 \code{default}。
+  \item \textbf{间接查表跳转}：执行 \code{jmp *.L8(, \%eax, 4)}（\acr{x86-64}{64 位 x86 架构} 下地址占 8 字节，比例因子为 8）。前缀星号 \code{*} 表示\textbf{间接跳转}——先从内存地址 \code{.L8} $+ 4i$ 读出目标分支的代码地址，再送入 \acr{EIP}{32 位指令指针寄存器}。
+  \item \textbf{空洞、合并与穿透处理}：
+    \begin{itemize}
+      \item 区间内未出现的 \code{case}（空洞）：对应表项直接填 \code{default} 标号；
+      \item 多个 \code{case} 共享同一段代码：对应表项填入相同的目标标号；
+      \item 某 \code{case} 省略 \code{break}（\textbf{穿透，fall-through}）：汇编块末尾不生成 \code{jmp .L\_done}，执行完直接顺序落入下一个标号。
+    \end{itemize}
+\end{enumerate}
+\textbf{什么时候用}：在汇编中看到 \code{ja} 紧跟带星号的 \code{jmp *.L\_tab(, \%reg, 4)}，立刻判定为 \code{switch} 跳转表，并同步去 \code{.rodata} 节核对表项顺序。
+\end{lawbox}
 
 % ----------------------------------------------------------------------------
 \subsection{循环语句：\code{do-while}、\code{while} 与 \code{for} \stars{4} \hfill \tbref{P.147--150}}
 
-三种 C 循环在机器级上的核心骨架高度统一，都是围绕“\textbf{底部的条件回跳}”展开的：
+C 语言的三种循环在机器级上共享同一副核心骨架——\textbf{位于底部的条件回跳}：
 \begin{enumerate}
-  \item \textbf{\code{do-while}（最原生）}：先顺序执行一次循环体，末尾测试条件，成立则用条件跳转回跳至循环首标号，\textbf{全程无需无条件跳转 \instr{jmp}}！
-  \item \textbf{\code{while}（保护式 do-while / 跳到中间）}：因为可能一次也不执行，编译器通常先在入口做一次“\textbf{反条件预检}”，若初值就不满足条件直接跳到 \code{.L\_done}；一旦进入循环，内部就退化为 \code{do-while}（末尾条件回跳）。另一种翻译方式是入口直接 \instr{jmp} 到末尾的条件检测处（jump-to-middle）。
-  \item \textbf{\code{for (init; cond; update) body}}：完全等价于先执行 \code{init}，再按 \code{while (cond) \{ body; update; \}} 翻译。
+  \item \textbf{\code{do-while}（最贴近底层）}：先顺序执行一次循环体，末尾测试条件；条件成立则条件回跳到循环首标号，\textbf{全程无需无条件跳转 \instr{jmp}}。
+  \item \textbf{\code{while}（保护式 do-while 或跳到中间）}：由于循环体可能一次也不执行，编译器常见两种翻译策略——其一是在入口先做一次\textbf{反条件预检}，初值不满足则直接跳过循环，进入后退化为 \code{do-while}；其二是入口直接 \instr{jmp} 跳到末尾的条件检测处（jump-to-middle）。
+  \item \textbf{\code{for (init; cond; update) body}}：在语义上完全等价于先执行 \code{init}，再按 \code{while (cond) \{ body; update; \}} 翻译。
 \end{enumerate}
 
-\begin{derivation}[汇编逆向还原循环的四步分析法（适用于汇编逆向还原题）]
-拿到一段循环汇编，按以下四步抽丝剥茧，100\% 不迷路：
-\begin{enumerate}
-  \item \textbf{找回跳标号定边界}：找到往上跳的条件跳转指令（如 \code{jne .L12}），标号 \code{.L12} 到该跳转之间就是循环体 + 更新语句；
-  \item \textbf{建寄存器—变量对照表}：看循环前从 \code{8(\%ebp)}/\reg{\%edi} 加载了哪些参数、初始化了哪些常量（如 \code{movl \$0, \%eax} 对应 \code{result = 0}）；
-  \item \textbf{拆循环控制三要素}：盯住回跳前的 \instr{cmp}/\instr{test} 确认循环继续条件；盯住递增/移位指令（如 \code{addl \$1, \%ecx} 或 \code{shrl \$1, \%edi}）确认更新表达式；
-  \item \textbf{逐行翻译循环体并核对返回值}：最后看退出循环后放进 \reg{\%eax} 的是什么表达式。
-\end{enumerate}
-\end{derivation}
+面对期末考试中的循环或 \code{switch} 汇编逆向大题，不必从第一行硬啃到最后一行，严格按下面四步拆解就能条理分明。
 
-\begin{workedexample}[近邻例题 4.3：逆向还原位反转循环函数 \tbref{P.149}]
-根据以下 IA-32 汇编补全 C 函数 \code{function\_test(unsigned x)}（改编自课件第 54 页）：
+\begin{stepbox}[一步步带你推导：逆向还原循环与 switch 汇编的四步法]
+\textbf{第一步：先找跳转骨架，划分代码块边界。}
+若看到向上回跳的条件跳转指令（如 \code{jne .L12}），则从标号 \code{.L12} 到该回跳指令之间的代码，就是完整的“循环体 + 更新语句”；若看到 \code{ja} 与 \code{jmp *.L8(, \%reg, 4)}，则先画出跳转表索引与各标号的对应关系，并检查每个分支末尾是否有 \instr{jmp} 跳出（以判断有无 \code{break}）。
+
+\textbf{第二步：建立“寄存器—C 变量”对照表。}
+查看进入循环或分支之前，代码从 \code{8(\%ebp)}（或 \reg{\%edi}/\reg{\%esi}）加载了哪些参数，以及对哪些寄存器赋了初值（例如 \code{movl \$0, \%eax} 通常对应 \code{result = 0}）。把对照关系写在草稿纸旁，后续不再靠脑子硬记。
+
+\textbf{第三步：拆解循环控制三要素。}
+紧盯回跳之前的 \instr{cmpl}/\instr{testl} 确定循环继续条件（注意右减左）；紧盯循环体底部的加减或移位指令（如 \code{addl \$1, \%ecx} 或 \code{shrl \%ebx}）确定迭代更新表达式。
+
+\textbf{第四步：逐行翻译核心计算并核对返回值。}
+按变量对照表把循环体内的每条运算指令还原为 C 语句，最后确认退出循环后留在 \reg{\%eax}（或 \reg{\%rax}）中的表达式即为函数返回值。
+\end{stepbox}
+
+\begin{examplebox}[近邻例题 4.3：按四步法逆向还原位反转循环函数 \tbref{P.149}]
+根据以下 \acr{IA-32}{32 位 x86 架构} 汇编，补全 C 函数 \code{function\_test(unsigned x)}（改编自课件第 54 页）：
 \begin{asmcode}[numbers=left, numbersep=8pt, xleftmargin=20pt]
     movl  8(%ebp), %ebx        # %ebx = x
     movl  $0, %eax             # %eax = result = 0
@@ -310,130 +458,186 @@ CPU 硬件里并没有 \code{if}、\code{switch}、\code{while} 或 \code{for} �
     orl   %edx, %eax           # %eax = (result << 1) | (x & 1)
     shrl  %ebx                 # x >>= 1 (无符号逻辑右移 1 位)
     addl  $1, %ecx             # i++
-    cmpl  $32, %ecx            # 比较 i 与 32
+    cmpl  $32, %ecx            # 计算 %ecx - 32，即比较 i 与 32
     jne   .L12                 # 若 i != 32 继续循环
 \end{asmcode}
-\textbf{还原结果}：循环头为 \code{for (i = 0; i != 32; i++)}（或 \code{i < 32}），循环体为 \code{result = (result << 1) | (x \& 1); x >>= 1;}。该函数的功能是将 32 位无符号整数 \code{x} 的二进制位\textbf{前后完全逆序翻转}！
-\end{workedexample}
+\textbf{按四步法还原}：
+\begin{itemize}
+  \item \textbf{定边界与建对照表}：\code{jne .L12} 向上回跳，锁定第 5--12 行为循环区；初值给出映射 \reg{\%ebx} $\leftrightarrow$ \code{x}、\reg{\%eax} $\leftrightarrow$ \code{result = 0}、\reg{\%ecx} $\leftrightarrow$ \code{i = 0}。
+  \item \textbf{拆控制三要素}：第 10--12 行对应 \code{i++} 且当 \code{i != 32} 时继续，故循环头为 \code{for (i = 0; i != 32; i++)}（或 \code{i < 32}）。
+  \item \textbf{还原循环体与功能}：第 5--8 行先用 \instr{leal (\%eax, \%eax), \%edx} 算出 \code{result << 1}，再提取 \code{x} 的最低位 \code{x \& 1} 并拼入 \code{result} 低位，随后第 9 行将无符号数 \code{x} 逻辑右移 1 位：\code{result = (result << 1) | (x \& 1); x >>= 1;}。循环执行 32 次后，返回值 \reg{\%eax} 恰好是 32 位无符号整数 \code{x} 二进制位的\textbf{完全逆序翻转}。
+\end{itemize}
+\end{examplebox}
 
 % ============================================================================
 \section{复杂数据类型的分配和访问}\label{sec:ch04-data}
 % ============================================================================
 
-C 语言的数组、结构体、联合体看似形态各异，但在机器级眼中，主存只是一维线性字节数组——编译器在编译阶段把一切高维逻辑坐标、结构体成员名，统统编译成了\textbf{“基址 + 偏移量”的简单整数算术}！
+C 语言为我们提供了数组、结构体和联合体三种复合数据结构。然而在主存硬件的视角下，内存始终只是一维连续的字节序列。编译器在编译阶段就把所有多维下标与成员名称，统一转换成了\textbf{“基址 + 偏移量”的整数地址算术}。
 
 % ----------------------------------------------------------------------------
 \subsection{数组的分配与访问 \stars{5} \hfill \tbref{P.150--155}}
 
-\subsubsection*{1. 一维数组与指针运算}
-声明数组 \code{T A[N];} 会在内存中连续开辟 $N \times L$ 字节（$L = \code{sizeof(T)}$），且无论分配在静态区还是栈上，\textbf{\code{A[0]} 始终在最低地址，\code{A[N-1]} 始终在最高地址}。第 $i$ 个元素的地址公式为：
-\[
-  \&A[i] = \text{SA} + L \cdot i
-\]
-x86 的比例变址寻址 \code{D(Rb, Ri, S)}（其中比例因子 $S \in \{1, 2, 4, 8\}$）简直就是为数组量身定做的：
+\begin{bridgebox}[随用随查：前置小补丁——比例变址寻址（衔接第 3 章）]
+x86 架构的比例变址寻址模式 \code{D(Rb, Ri, S)}（其中比例因子 $S \in \{1, 2, 4, 8\}$，恰对应 \code{char}、\code{short}、\code{int}、\code{double}/64 位指针的字节宽度）与数组访问尤为契合：
 \begin{itemize}
-  \item 取元素值 \code{A[i]}（需要访存）：\code{movl (\%edx, \%ecx, 4), \%eax}（假设 \code{int A[]} 首址在 \reg{\%edx}，$i$ 在 \reg{\%ecx}）；
-  \item 取元素地址 \code{\&A[i]}（不访存，只算地址）：\code{leal (\%edx, \%ecx, 4), \%eax}。
+  \item \textbf{读取元素值 \code{A[i]}（访问内存）}：\code{movl (\%edx, \%ecx, 4), \%eax}（设 \code{int A[]} 首址在 \reg{\%edx}、下标 $i$ 在 \reg{\%ecx}）；
+  \item \textbf{计算元素地址 \code{\&A[i]}（不访问内存）}：\code{leal (\%edx, \%ecx, 4), \%eax}。
 \end{itemize}
-\textbf{指针算术的缩放律}：若 \code{T *p} 指向数组元素，则 \code{p + k} 的实际字节地址是 \code{p + k * sizeof(T)}；两个同类型指针相减 \code{p1 - p2} 得到的是\textbf{相差的元素个数} \code{(字节差) / sizeof(T)}（类型为 \code{ptrdiff\_t}，IA-32 为 \code{int}，x86-64 为 \code{long}），而非字节数！
+\end{bridgebox}
 
-\subsubsection*{2. 多维数组（行优先）vs 指针数组}
-C 语言的多维数组按\textbf{行优先（Row-Major）}顺序连续展开成一维内存块：
+\subsubsection*{1. 一维数组与指针算术}
+
+声明数组 \code{T A[N];} 会在主存中连续分配 $N \times L$ 字节（其中 $L = \text{\code{sizeof(T)}}$）。无论数组分配在静态区还是栈上，\textbf{\code{A[0]} 始终位于最低地址，\code{A[N-1]} 始终位于最高地址}。第 $i$ 个元素的字节地址为：
+\[
+  \&A[i] = \text{SA} + L \cdot i.
+\]
+
+由此引出两条必须牢记的\textbf{指针算术缩放律}：
 \begin{itemize}
-  \item \textbf{二维数组 \code{T A[M][N]}}（$M$ 行 $N$ 列）：每行有 $N$ 个元素，故
+  \item \textbf{指针加减整数}：若 \code{T *p} 指向数组元素，则表达式 \code{p + k} 对应的实际字节地址为 \code{p} $+ k \cdot \text{\code{sizeof(T)}}$；
+  \item \textbf{同类型指针相减}：表达式 \code{p1 - p2} 得到的是\textbf{相差的元素个数} $(\text{字节地址差}) / \text{\code{sizeof(T)}}$（结果类型为 \code{ptrdiff\_t}，在 \acr{IA-32}{32 位 x86 架构} 下为 \code{int}，在 \acr{x86-64}{64 位 x86 架构} 下为 \code{long}），而非相差的字节数。
+\end{itemize}
+
+\subsubsection*{2. 多维数组（行优先展开）与指针数组}
+
+C 语言的多维数组按\textbf{行优先（Row-Major）}次序连续展平为一维字节块：
+\begin{itemize}
+  \item \textbf{二维数组 \code{T A[M][N]}}（$M$ 行 $N$ 列）：每行包含 $N$ 个元素，故第 $i$ 行第 $j$ 列元素地址为：
     \[
-      \&A[i][j] = A + \code{sizeof(T)} \cdot (N \cdot i + j)
+      \&A[i][j] = A + \text{\code{sizeof(T)}} \cdot (N \cdot i + j).
     \]
-    注意公式里出现的是列数 \textbf{$N$}，而\textbf{不是}行数 $M$！
-  \item \textbf{三维数组 \code{T A[L][M][N]}}：每个二维平面有 $M \cdot N$ 个元素，每行有 $N$ 个元素，故
+    注意公式里乘在行号 $i$ 前面的是\textbf{列数 $N$}，而不是行数 $M$。
+  \item \textbf{三维数组 \code{T A[L][M][N]}}：每个二维平面包含 $M \cdot N$ 个元素，每行包含 $N$ 个元素，故地址公式为：
     \[
-      \&A[i][j][k] = A + \code{sizeof(T)} \cdot (M \cdot N \cdot i + N \cdot j + k)
+      \&A[i][j][k] = A + \text{\code{sizeof(T)}} \cdot (M \cdot N \cdot i + N \cdot j + k).
     \]
-    \textbf{考试必记}：从系数 $M \cdot N$ 和 $N$ 反推维度时，$j$ 的系数直接就是最后一维 \textbf{$N$}，$i$ 的系数除以 $N$ 才是中间维 \textbf{$M$}（千万别把 $M$ 和 $N$ 搞反，连本章官方参考答案都在习题 4.17 栽在了这个坑上！）。
-  \item \textbf{指针数组 \code{short *pn[2]}}：数组里存的不是数据本身，而是指向各行首元素的\textbf{指针}（IA-32 下每个指针 4\,B，x86-64 下 8\,B）。访问 \code{pn[i][j]} 需要\textbf{两次访存}：第一次读出第 $i$ 行首址 \code{M[pn + P*i]}，第二次再以该地址为基址偏移 $2j$ 取出数据；而真正的二维数组 \code{short num[2][4]} 只需一次乘法地址计算 + \textbf{一次访存}。
+    \textbf{反推维度要点}：根据汇编系数反推维度时，下标 $j$ 的系数直接就是最后一维 \textbf{$N$}，而下标 $i$ 的系数除以 $N$ 才能得到中间维 \textbf{$M$}。答题时切勿把 $M$ 和 $N$ 写颠倒（原书参考答案在习题 4.17 中就曾在此处出现笔误，详见章末勘误）。
+  \item \textbf{指针数组 \code{short *pn[2]} vs 二维数组 \code{short num[2][4]}}：指针数组里存放的是指向各行首元素的\textbf{地址}（\acr{IA-32}{32 位 x86 架构} 下每个指针 4 字节，\acr{x86-64}{64 位 x86 架构} 下 8 字节）。访问 \code{pn[i][j]} 需要\textbf{两次访存}——第一次从指针表读出第 $i$ 行首址 \code{M[pn + P*i]}，第二次再以该地址为基址偏移 $2j$ 取出数据；而真正的二维数组 \code{num[i][j]} 只需一次地址计算加\textbf{一次访存}。
 \end{itemize}
 
 % ----------------------------------------------------------------------------
 \subsection{结构体与联合体的内存布局 \stars{4} \hfill \tbref{P.155--160}}
 
 \subsubsection*{1. 结构体（\code{struct}）}
+
+结构体的底层布局遵循三条清晰约束：
 \begin{itemize}
-  \item \textbf{严格按声明顺序存放}：与栈上自由重排的局部标量不同，C 标准强制要求结构体成员在内存中\textbf{必须按声明的先后顺序依次排列}，编译器无权擅自重排成员。
-  \item \textbf{编译期定死偏移量}：一旦结构体定义确定，每个成员相对于结构体首地址的字节偏移量在编译期就完全固定。运行时访问 \code{sptr->field} 只需一条基址加位移指令（如 \code{movl 20(\%edx), \%eax}）。
-  \item \textbf{传参建议按地址传递}：结构体按值传递会把全部成员逐字节拷贝进栈参数区，时空开销巨大且无法把修改带回调用者；工程中应优先传递结构体指针 \code{struct S *p}（见课件第 72--75 页 \code{stu\_phone1} vs \code{stu\_phone2}）。
+  \item \textbf{严格按声明顺序存放}：与栈上允许自由重排的局部标量不同，C 标准强制要求结构体成员必须按声明的先后顺序在内存中依次排列，编译器无权擅自调换成员次序。
+  \item \textbf{编译期固定偏移量}：只要结构体定义确定，各成员相对结构体首地址的字节偏移量在编译阶段便完全定死。运行时访问 \code{sptr->field} 只需一条基址加位移指令（例如 \code{movl 20(\%edx), \%eax}）。
+  \item \textbf{工程中优先按地址传参}：结构体若按值传递，调用者必须把全部成员逐字节拷贝到栈参数区，时空开销较大且修改无法带回调用者；因此工程实践与教材示例（参见课件第 72--75 页 \code{stu\_phone1} 与 \code{stu\_phone2} 对比）都建议优先传递结构体指针 \code{struct S *p}。
 \end{itemize}
 
 \subsubsection*{2. 联合体（\code{union}）}
-联合体的所有成员\textbf{共享同一段从偏移 0 开始的内存}：
-\begin{itemize}
-  \item 联合体总大小为\textbf{不小于最大成员大小、且是最宽基本对齐要求整数倍的最小值}。
-  \item \textbf{两大经典用途}：① 多个字段互斥使用时节省空间（如树/链表结点的不同变体）；② \textbf{按位重解释（Type Punning）}——例如把 \code{float f} 写入 \code{union \{ float f; unsigned u; \}} 再读出 \code{u}，得到的是该浮点数的 IEEE 754 原始 32 位比特串所对应的无符号整数（如 \code{10.0f} $\to$ \hex{0x41200000} $= 1092616192$），这深刻揭示了\textbf{机器级代码本身不区分数据类型，内存里一切皆是 0/1 序列}。
-\end{itemize}
+
+联合体的全部成员\textbf{共享同一段从偏移 0 开始的内存}。它的总大小等于\textbf{不小于最大成员尺寸、且是最宽基本对齐要求整数倍的最小值}。联合体在系统编程中有两大经典用途：
+\begin{enumerate}
+  \item \textbf{互斥字段节省空间}：例如二叉树结点在“内部结点”与“叶结点”状态下只需要各自字段，用 \code{union} 可避免内存浪费；
+  \item \textbf{按位重解释（Type Punning）}：把 \code{float f} 写入 \code{union \{ float f; unsigned u; \}} 后再读出 \code{u}，便可直接看到该浮点数的 \acr{IEEE 754}{浮点国际标准} 原始 32 位比特串所对应的无符号整数（例如 \code{10.0f} 对应 \hex{0x41200000} $= 1092616192$）。这再次印证了机器级代码的核心本质：内存本身不区分数据类型，一切都是 0 和 1 的位序列。
+\end{enumerate}
 
 % ----------------------------------------------------------------------------
 \subsection{数据的对齐：IA-32 Linux vs Windows vs x86-64 \stars{5} \hfill \tbref{P.160--163}}
 
-为什么一个 \code{char}（1\,B）后面紧跟一个 \code{int}（4\,B），总大小不是 5 字节而是 8 字节？这并不是编译器铺张浪费，而是\textbf{硬件内存总线物理结构}逼出来的权衡：现代主存通常采用多体交叉编址，一次总线读写固定抓取 8 字节（第 $8i \sim 8i+7$ 字节）或 4 字节对齐块。如果一个 4 字节的 \code{int} 跨界横躺在地址 6、7、8、9 上，CPU 就不得不发\textbf{两次内存访问}再把高低字节拼起来，性能瞬间腰斩！
+为什么在一个 1 字节的 \code{char} 后面紧跟一个 4 字节的 \code{int}，两者合起来不是 5 字节，而是占了 8 字节？这并非编译器刻意浪费，而是由主存硬件的物理读写方式决定的。
 
-\subsubsection*{1. 结构体/联合体对齐三条铁律}
-设平台规定各基本类型的对齐要求为 $\text{align}(T)$，则任何结构体遵循以下三条铁律：
+\begin{analogybox}[直观类比：仓库里的整托盘装卸（为什么要内存对齐？）]
+把主存想象成一座按\textbf{8 字节一个标准托盘}（编号 $0\text{--}7$、$8\text{--}15$、$16\text{--}23\dots$）分格的自动化仓库，叉车（内存总线）每次只能整托盘取货。
+
+如果你把一个 4 字节的 \code{int} 整齐地放在 $4\text{--}7$ 号格内，叉车跑\textbf{一趟}就能把 4 个字节全部运回 \acr{CPU}{中央处理器}。但如果不留空隙，让它横跨在 $6, 7, 8, 9$ 号格上，它的一半压在第 0 号托盘、另一半压在第 1 号托盘——叉车就必须跑\textbf{两趟}，回来后再把两截字节重新拼接起来，访存效率随之大幅下降。在结构体成员之间插入少量空白字节（填充），正是用极小的空间换取更少的访存次数。
+\end{analogybox}
+
+\icsfig[0.78\textwidth]{figures/sl_ch4_align.png}{数据的按边界对齐（上）与边界不对齐（下）内存布局对比：按边界对齐虽可能引入少量填充字节，但可确保多字节数据在最少访存周期内读出。}{引自 2026 理论课课件第 4 章，对照教材 4.3.4 节 \tbref{P.160--162}}{fig:ch04-struct-align}
+
+图~\ref{fig:ch04-struct-align} 直观展示了按边界对齐与不对齐的布局差异。无论在哪个平台上，计算结构体或联合体的大小与成员偏移都严格遵循下面三条基本规则。
+
+\begin{lawbox}[核心规则：结构体与联合体内存对齐三条基本定律]
+设目标平台规定各基本类型的对齐要求为 $\text{align}(T)$，则任何结构体均满足：
 \begin{enumerate}
-  \item \textbf{内部成员对齐（中间插空）}：每个成员的偏移量必须是其自身对齐要求 $\text{align}(T_k)$ 的整数倍，不足则在前方插入未使用的\textbf{填充字节（padding）}；
-  \item \textbf{整体边界对齐}：整个结构体的起始地址对齐要求 $A_{\text{struct}}$，等于其所有成员中\textbf{最严格（最大）的对齐要求} $A_{\text{struct}} = \max_k \text{align}(T_k)$（若嵌套子结构体/数组，递归取其最宽基本类型对齐要求）；
-  \item \textbf{总大小取整（尾部插空）}：结构体的总大小 \code{sizeof(struct)} 必须是 $A_{\text{struct}}$ 的整数倍！原因很朴素：\textbf{只有尾部补齐，定义结构体数组 \code{struct S a[10];} 时，\code{a[1]}、\code{a[2]}\dots 的起始地址才能自动满足 $A_{\text{struct}}$ 对齐！}
+  \item \textbf{内部成员对齐（中间填充）}：第 $k$ 个成员的起始偏移量必须是其自身对齐要求 $\text{align}(T_k)$ 的整数倍；若前一个成员结束处不满足条件，则在其前方插入若干未使用的\textbf{填充字节（padding）}。
+  \item \textbf{整体边界对齐}：整个结构体的对齐要求 $A_{\text{struct}}$，等于其全部成员中\textbf{最大的基本对齐要求}：
+    \[
+      A_{\text{struct}} = \max_k \text{align}(T_k).
+    \]
+    若内部嵌套了数组或子结构体，则递归展开，取其包含的最宽基本类型的对齐要求。
+  \item \textbf{总大小取整（尾部填充）}：结构体的总字节数 \code{sizeof(struct)} 必须是 $A_{\text{struct}}$ 的整数倍。之所以要在末尾补齐，是为了保证定义结构体数组 \code{struct S a[10];} 时，从 \code{a[1]}、\code{a[2]} 起的每一个元素起始地址都能自动满足 $A_{\text{struct}}$ 对齐。
 \end{enumerate}
+\textbf{什么时候用}：期末考试凡涉及 \code{sizeof(struct)}、成员偏移量或成员顺序优化题，务必先确认题目指定的平台，再逐一核对这三条定律。
+\end{lawbox}
 
-\subsubsection*{2. 四大平台数据类型大小与对齐全景对照表（开卷必查！）}
+不同架构与操作系统对基本类型的大小和对齐要求并不完全一致，其中 \textbf{\acr{IA-32}{32 位 x86 架构}+Linux 下 \code{double} 与 \code{long long} 仅按 4 字节对齐} 是期末最高频的区分考点。请结合表~\ref{tab:ch04-align-platforms} 对比掌握四大平台的精确规则。
 
 \begin{table}[htbp]
 \centering
 \caption{IA-32+Linux、Win32、x86-64+Linux 与 Win64 基本数据类型大小及对齐要求对比（单位：字节，格式“大小 / 对齐”）}\label{tab:ch04-align-platforms}
-\small
-\begin{tabularx}{\textwidth}{@{}lccccX@{}}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm} >{\centering\arraybackslash}p{1.85cm} >{\centering\arraybackslash}p{1.95cm} >{\centering\arraybackslash}p{1.85cm} >{\centering\arraybackslash}p{1.95cm} X@{}}
 \toprule
-\textbf{数据类型} & \textbf{IA-32+Linux} & \textbf{IA-32+Windows} & \textbf{x86-64+Linux} & \textbf{x86-64+Windows} & \textbf{易错重点提示} \\
+\textbf{数据类型} & \textbf{IA-32+Linux} & \textbf{IA-32+Win} & \textbf{x86-64+Linux} & \textbf{x86-64+Win} & \textbf{易错重点提示} \\
 \midrule
 \code{char} & 1 / 1 & 1 / 1 & 1 / 1 & 1 / 1 & 无对齐限制 \\
 \code{short} & 2 / 2 & 2 / 2 & 2 / 2 & 2 / 2 & 地址为偶数 \\
-\code{int} / \code{float} & 4 / 4 & 4 / 4 & 4 / 4 & 4 / 4 & 4 平台完全一致 \\
-\code{long} & 4 / 4 & 4 / 4 & \textbf{8 / 8} & \textbf{4 / 4} & LP64 vs LLP64 核心差异！ \\
-\code{long long} & 8 / \textbf{4} & 8 / \textbf{8} & 8 / 8 & 8 / 8 & IA-32+Linux 仅按 4\,B 对齐！ \\
-\code{double} & 8 / \textbf{4} & 8 / \textbf{8} & 8 / 8 & 8 / 8 & \textbf{期末最高频考点！} \\
+\code{int} / \code{float} & 4 / 4 & 4 / 4 & 4 / 4 & 4 / 4 & 四平台完全一致 \\
+\code{long} & 4 / 4 & 4 / 4 & \textbf{8 / 8} & \textbf{4 / 4} & LP64 与 LLP64 核心差异 \\
+\code{long long} & 8 / \textbf{4} & 8 / \textbf{8} & 8 / 8 & 8 / 8 & IA-32+Linux 仅按 4\,B 对齐 \\
+\code{double} & 8 / \textbf{4} & 8 / \textbf{8} & 8 / 8 & 8 / 8 & \textbf{期末最高频考点} \\
 \code{long double} & \textbf{12 / 4} & 8 / 8（MSVC） & \textbf{16 / 16} & 8 / 8（MSVC） & Linux 80 位扩展精度补齐 \\
-指针（\code{T *}） & 4 / 4 & 4 / 4 & \textbf{8 / 8} & \textbf{8 / 8} & 32 位 vs 64 位架构分水岭 \\
+指针（\code{T *}） & 4 / 4 & 4 / 4 & \textbf{8 / 8} & \textbf{8 / 8} & 32 位与 64 位架构分水岭 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\icsfig[0.78\textwidth]{figures/sl_ch4_align.png}{数据的按边界对齐（上）与边界不对齐（下）内存布局对比：按边界对齐虽可能引入少量填充字节，但可确保多字节数据在最少访存周期内读出。}{引自 2026 理论课课件第 4 章，对照教材 4.3.4 节 \tbref{P.160--162}}{fig:ch04-struct-align}
-
-\subsubsection*{3. 手动控制对齐的三个编译器指令（课件拓展考点）}
+除默认规则外，编译器还提供了三条手动控制对齐的常用指令（课件拓展考点）：
 \begin{itemize}
-  \item \code{\#pragma pack(n)}：将结构体成员的有效对齐上限钳位到 $n$，即每个成员实际按 $\min(\text{自然对齐}, n)$ 对齐，总大小按 $\min(\max \text{自然对齐}, n)$ 取整。\code{\#pragma pack()} 恢复默认。
-  \item \code{\_\_attribute\_\_((aligned(m)))}：强制要求结构体/变量的起始地址和总大小均为 $m$（2 的幂）的整数倍（如设为 \code{1024} 时，即使内部只有 20 字节，\code{sizeof} 也直接膨胀为 \code{1024}，见课件第 91 页）。
-  \item \code{\_\_attribute\_\_((packed))}：取消一切填充字节（紧凑方式，等效于按 1 字节对齐），常用于网络协议报头解析。
+  \item \code{\#pragma pack(n)}：将成员有效对齐上限设为 $n$，即每个成员实际按 $\min(\text{自然对齐}, n)$ 对齐，整体总大小按 $\min(A_{\text{struct}}, n)$ 取整；写 \code{\#pragma pack()} 可恢复默认设置。
+  \item \code{\_\_attribute\_\_((aligned(m)))}：强制要求结构体或变量的起始地址与总大小都是 $m$（2 的幂）的整数倍。例如设为 \code{1024} 时，即便内部数据仅有 20 字节，\code{sizeof} 也会扩展为 \code{1024}（见课件第 91 页）。
+  \item \code{\_\_attribute\_\_((packed))}：取消全部填充字节（等效于按 1 字节对齐），常用于按字节精确解析网络协议报头。
 \end{itemize}
 
-\begin{workedexample}[近邻例题 4.4：成员重排与 \code{\#pragma pack(2)} 速算]
-考虑结构体 \code{struct Rec \{ char a; int b; char c; short d; \};}，求数组 \code{struct Rec R[10];} 在默认对齐下的总字节数；如何重排成员使其最小？若改用 \code{\#pragma pack(2)} 呢？\\
-\textbf{解答}：
-\begin{itemize}
-  \item \textbf{原顺序默认对齐}：\code{a@0}(1B) + 3B 填充 + \code{b@4}(4B) + \code{c@8}(1B) + 1B 填充 + \code{d@10}(2B) $\Rightarrow$ 单结构体 12\,B（4\,B 对齐），\code{R[10]} 占 \textbf{120 字节}。
-  \item \textbf{优化排序}（按大小降序或紧凑凑整：\code{char a; char c; short d; int b;}）：\code{a@0}(1B) + \code{c@1}(1B) + \code{d@2}(2B) + \code{b@4}(4B) $\Rightarrow$ 单结构体 \textbf{8\,B}，\code{R[10]} 仅占 \textbf{80 字节}（立省 40\,B）！
-  \item \textbf{原顺序 + \code{\#pragma pack(2)}}：\code{int b} 有效对齐降为 $\min(4,2)=2$，故 \code{a@0}(1B) + 1B 填充 + \code{b@2}(4B) + \code{c@6}(1B) + 1B 填充 + \code{d@8}(2B) $\Rightarrow$ 单结构体 \textbf{10\,B}（2\,B 对齐），\code{R[10]} 占 100\,B。
-\end{itemize}
-\end{workedexample}
+下面我们把这套对齐规则固化成一套三步计算流程，并紧跟一道例题现场演练。
+
+\begin{stepbox}[一步步带你推导：计算结构体偏移量与总大小的标准三步法]
+\textbf{第一步：锁定目标平台，标出每个成员的“大小 / 有效对齐”。}
+先看题目说明的是 \acr{IA-32}{32 位 x86 架构}+Linux、Windows 还是 \acr{x86-64}{64 位 x86 架构}+Linux，查表~\ref{tab:ch04-align-platforms} 写出每个成员的 $(L_k, a_k)$；若存在 \code{\#pragma pack(n)}，把 $a_k$ 替换为 $\min(a_k, n)$。
+
+\textbf{第二步：从偏移 0 出发，逐成员确定起始地址与中间填充。}
+维护当前游标 $\text{cur} = 0$。对每个成员，将 $\text{cur}$ 向上凑整到 $a_k$ 的最小整数倍作为该成员偏移 $\text{off}_k$（差值即插入的填充字节数），然后更新 $\text{cur} \leftarrow \text{off}_k + L_k$。
+
+\textbf{第三步：按整体最大对齐要求做尾部补齐。}
+求出 $A = \max_k a_k$，将全部成员排完后的最终游标 $\text{cur}$ 向上凑整到 $A$ 的最小整数倍，即得最终的 \code{sizeof(struct)}。若题目问结构体数组 \code{S[K]} 的总字节数，再用单个结构体大小乘以 $K$ 即可。
+\end{stepbox}
+
+\begin{examplebox}[近邻例题 4.4：成员重排优化与 \code{\#pragma pack(2)} 速算]
+考虑结构体 \code{struct Rec \{ char a; int b; char c; short d; \};}，在默认对齐下求数组 \code{struct Rec R[10];} 的总字节数；如何调整成员声明顺序使其最小？若保持原顺序但启用 \code{\#pragma pack(2)}，总字节数又是多少？
+
+\textbf{按三步法求解}：
+\begin{enumerate}
+  \item \textbf{原顺序默认对齐}：各成员尺寸与对齐为 \code{a}(1/1)、\code{b}(4/4)、\code{c}(1/1)、\code{d}(2/2)，最大对齐 $A = 4$。
+    \begin{itemize}
+      \item \code{a} 放偏移 0（占 0），当前游标 1；
+      \item \code{b} 需 4 对齐，补 3 字节填充后放偏移 4（占 4--7），游标 8；
+      \item \code{c} 放偏移 8（占 8），游标 9；
+      \item \code{d} 需 2 对齐，补 1 字节填充后放偏移 10（占 10--11），游标 12；
+      \item 12 已是 $A=4$ 的倍数，无需尾部补齐。故单个结构体占 \textbf{12 字节}，\code{R[10]} 共占 \textbf{120 字节}。
+    \end{itemize}
+  \item \textbf{重排成员节省空间}：把对齐要求相同或能拼成整数倍的小成员放在一起（如 \code{char a; char c; short d; int b;}，或按大小降序排列），则 \code{a@0}(1B) + \code{c@1}(1B) + \code{d@2}(2B) + \code{b@4}(4B)，全程零填充，单个结构体仅 \textbf{8 字节}，\code{R[10]} 降至 \textbf{80 字节}（节省 40 字节）。
+  \item \textbf{原顺序 + \code{\#pragma pack(2)}}：\code{int b} 的有效对齐降为 $\min(4, 2) = 2$，整体最大对齐 $A = 2$。逐项排布得 \code{a@0}(1B) + 1B 填充 + \code{b@2}(4B) + \code{c@6}(1B) + 1B 填充 + \code{d@8}(2B)，游标 10 已是 2 的倍数，单个结构体占 \textbf{10 字节}，\code{R[10]} 占 \textbf{100 字节}。
+\end{enumerate}
+\end{examplebox}
 
 % ============================================================================
 \section{越界访问和缓冲区溢出}\label{sec:ch04-overflow}
 % ============================================================================
 
+前面三节让我们完整看清了用户栈帧与数组的真实内存布局。把这两块拼图叠在一起，就会看到系统安全领域最著名的一类底层漏洞——数组越界与栈缓冲区溢出。
+
 % ----------------------------------------------------------------------------
-\subsection{数组越界：当下标失控踩进隔壁内存 \hfill \tbref{P.163--165}}
+\subsection{数组越界：缺少边界检查带来的连锁影响 \hfill \tbref{P.163--165}}
 
-为了追求极致的运行性能，C 语言把数组完全视作裸指针偏移，\textbf{不做任何编译期或运行期的数组边界检查}。只要下标越界，读写操作就会悄无声息地踩踏栈帧上紧邻的其他局部变量、甚至更致命的\textbf{旧 \reg{\%ebp} 与返回地址}！
+为了保持尽可能高的运行效率，C 语言把数组直接编译为“基址加偏移”的裸指针运算，\textbf{既不做编译期也不做运行期的数组下标边界检查}。一旦下标越界，写操作就会越过数组末尾，顺着高地址方向改写栈帧中紧邻的其他局部变量，甚至改写保存着的\textbf{旧 \reg{\%ebp} 与返回地址}。
 
-教材第 163 页和课件第 20--21 页给出了一个极具启发性的实验案例：
+教材第 163 页与课件第 20--21 页给出了一个经典的验证实验：
 \begin{ccode}
 double fun(int i) {
     volatile double d[1] = {3.14};
@@ -442,72 +646,119 @@ double fun(int i) {
     return d[0];
 }
 \end{ccode}
-在栈上数组 \code{a[2]} 位于低地址、\code{d[1]} 紧挨在其上方高地址，再往上就是旧 \reg{\%ebp}。于是随着下标 \code{i} 越界递增：
+在 \acr{IA-32}{32 位 x86 架构} 的栈帧中，数组 \code{a[2]} 位于低地址，\code{d[1]} 紧邻其上方高地址，再往上则是调用者的旧 \reg{\%ebp}。当下标 \code{i} 逐渐越界递增时，程序表现出层层递进的破坏后果：
 \begin{itemize}
-  \item \code{i = 0, 1}：正常写入 \code{a[0]}, \code{a[1]}，返回 \code{3.14}；
-  \item \code{i = 2}：越界踩烂了 \code{d[0]} 的低 32 位（尾数低位），返回值微变为 \code{3.1399998664856}；
-  \item \code{i = 3}：越界踩烂了 \code{d[0]} 的高 32 位（符号+阶码变成 \hex{0x40000000}，恰好是 $2.0$ 的阶码！），返回 \code{2.00000061035156}；
-  \item \code{i = 4}：越界直接踩烂了调用者的旧 \reg{\%ebp}，虽然 \code{d[0]} 完好，但函数返回后主调方帧指针错乱，瞬间引发\textbf{存储保护错（Segmentation Fault）}！
+  \item \code{i = 0, 1}：合法写入 \code{a[0]}、\code{a[1]}，不影响 \code{d[0]}，正常返回 \code{3.14}；
+  \item \code{i = 2}：越界改写了 \code{d[0]} 的低 32 位（仅影响 \acr{IEEE 754}{浮点国际标准} 双精度数的尾数低位），返回值微变为 \code{3.1399998664856}；
+  \item \code{i = 3}：越界改写了 \code{d[0]} 的高 32 位（符号位与阶码区变为 \hex{0x40000000}，恰好对应浮点值 $2.0$ 的阶码），返回值跳变为 \code{2.00000061035156}；
+  \item \code{i = 4}：越界直接改写了保存的旧 \reg{\%ebp}。虽然 \code{d[0]} 未受损，但函数返回后主调方帧指针错乱，随后立刻引发\textbf{存储保护错（Segmentation Fault）}。
 \end{itemize}
 
 % ----------------------------------------------------------------------------
 \subsection{缓冲区溢出攻击原理 \stars{4} \hfill \tbref{P.165--167}}
 
-当栈上的字符数组（缓冲区）接收外部输入时，如果调用了\textbf{不检查长度上限}的危险库函数——如 \code{gets()}、\code{strcpy()}、\code{strcat()}、\code{sprintf()}、不限宽度的 \code{scanf("\%s")}——攻击者就可以精心构造超长字符串，制造\term{缓冲区溢出}{buffer overflow}：
+如果越界写入的数据并非固定常量，而是来自外部输入的字符串，后果就会从普通程序崩溃升级为可控的安全劫持。
+
+\begin{analogybox}[直观类比：超格填写的纸质表格（缓冲区溢出如何劫持控制流？）]
+想象一张印着连续方格的纸质审批表：上方第 1--16 格标着“申请人备注”，紧接着的第 17--20 格标着“上一级页码”，第 21--24 格标着“审批完成后寄回地址”。
+
+如果前台收表员（不检查长度的库函数）只管把申请人递来的整串字符按顺序一格格抄上去，而不检查是否超过 16 格，申请人只要故意写满前 20 格，并在第 21--24 格填上自己指定的伪造地址，审批员办完业务执行“按寄回地址投递”（\instr{ret}）时，就会把流程控制权精准交到伪造地址所指的位置。
+\end{analogybox}
+
+构造返回地址覆写数据时，需要立刻用到第 0 章学过的小端字节序规则，这里随手复习一遍。
+
+\begin{bridgebox}[随用随查：前置小补丁——小端字节序与地址拆字节（衔接第 0 章）]
+x86 架构采用\textbf{小端序（Little-Endian）}：\textbf{最低有效字节存放在最低内存地址，最高有效字节存放在最高内存地址}。
+
+因为字符串拷贝是从低地址向高地址顺次写入的，所以要向返回地址槽位写入 32 位目标入口地址 \hex{0x08048411} 时，在输入字节流中必须\textbf{按字节逆序}排列为 \code{\textbackslash x11}、\code{\textbackslash x84}、\code{\textbackslash x04}、\code{\textbackslash x08}（注意每个字节内部的两位十六进制顺序不变）。
+\end{bridgebox}
+
+当栈上的字符数组接收外部输入时，若程序调用了\textbf{不限制写入长度}的危险库函数——例如 \code{gets()}、\code{strcpy()}、\code{strcat()}、\code{sprintf()} 或未限定宽度的 \code{scanf("\%s")}——攻击者即可构造超长输入，引发\term{缓冲区溢出}{buffer overflow}：
 \begin{enumerate}
-  \item \textbf{第一段（填充物）}：填满缓冲区本身 + 缓冲区与返回地址之间的填充字节和旧 \reg{\%ebp}；
-  \item \textbf{第二段（劫持返址）}：将目标恶意代码（或程序中隐藏函数 \code{hacker()}）的首地址，按\textbf{小端序}精确覆写到 \code{+4(\%ebp)} 的返回地址槽位上！
-  \item \textbf{触发跳转}：函数执行到末尾的 \instr{ret} 指令时，CPU 浑然不知返回地址已被掉包，照常将其弹出送入 \reg{\%eip}，乖乖跳去执行攻击代码！
-\end{enumerate}
-
-\begin{workedexample}[近邻例题 4.5：精准计算劫持 \code{hacker()} 所需的溢出字节流 \tbref{P.166}]
-设 \code{outputs(char *str)} 中 \code{char buffer[16]} 首址位于 \code{-0x10(\%ebp)}，函数 \code{hacker()} 的入口地址为 \hex{0x08048411}（改编自课件第 102--106 页）。攻击者应构造怎样的字符串传给 \code{strcpy(buffer, str)}？\\
-\textbf{计算}：
-\begin{itemize}
-  \item \code{buffer[0..15]} 占 \code{-0x10(\%ebp)} $\sim$ \code{-0x01(\%ebp)}，共 \textbf{16 字节}；
-  \item 旧 \reg{\%ebp} 占 \code{0(\%ebp)} $\sim$ \code{+3(\%ebp)}，共 \textbf{4 字节}；
-  \item 返回地址占 \code{+4(\%ebp)} $\sim$ \code{+7(\%ebp)}，共 \textbf{4 字节}。
-\end{itemize}
-因此攻击串前 20 字节任填非零字符（如 \code{"0123456789ABCDEFXXXX"}，注意不能含 \code{'\textbackslash 0'} 否则 \code{strcpy} 提前截断），第 21--24 字节按\textbf{小端方式}写入 \hex{0x08048411} 的 4 个字节 \code{"\textbackslash x11\textbackslash x84\textbackslash x04\textbackslash x08"}，加上末尾 \code{'\textbackslash 0'} 共 25 字节！执行 \code{outputs} 的 \instr{ret} 后，CPU 即刻转入 \code{hacker()} 打印 \code{"being hacked"}（随后因 \code{hacker} 退帧时栈顶没有合法返回地址而报段错误）。
-\end{workedexample}
-
-% ----------------------------------------------------------------------------
-\subsection{缓冲区溢出攻击的防御体系 \stars{4} \hfill \tbref{P.167--170}}
-
-现代计算机系统从\textbf{程序员编码}和\textbf{编译器/操作系统}两个维度筑起了四道防线（图~\ref{fig:ch04-overflow-canary}）：
-\begin{enumerate}
-  \item \textbf{安全编程习惯（源头根治）}：严禁使用 \code{gets}、\code{strcpy}、\code{sprintf} 等无界函数，全面替换为带长度限制的 \code{fgets(buf, sizeof(buf), stdin)}、\code{strncpy}、\code{snprintf}，并在数组访问前显式校验边界。
-  \item \textbf{地址空间随机化（ASLR / 栈随机化）}：每次启动程序时，操作系统在用户栈、堆、共享库基址前插入随机偏移，使缓冲区在每次运行时的虚拟地址都不相同，让攻击者无法硬编码跳转目标地址。
-  \item \textbf{栈破坏检测（Stack Canary / 栈金丝雀）}：GCC（默认开启 \code{-fstack-protector}）在函数准备阶段从线程控制块（IA-32 的 \code{\%gs:0x14} 或 x86-64 的 \code{\%fs:0x28}）取出一个每次运行随机生成的\textbf{金丝雀值}，安插在局部缓冲区与旧 \reg{\%ebp} 之间；在函数返回前检查该值是否被篡改，只要溢出波及它，立即触发 \code{\_\_stack\_chk\_fail} 强行终止程序，在 \instr{ret} 执行前及时止损！
-  \item \textbf{限制可执行代码区域（NX / DEP 非可执行栈）}：通过硬件页表中的不可执行位（NX / XD bit），将栈区和堆区标记为“仅可读写、\textbf{不可执行}”。即便攻击者成功把恶意机器码（shellcode）注入栈缓冲区并劫持了 \reg{\%eip}，CPU 一旦试图从栈里取指就会立刻触发硬件异常而终止。
+  \item \textbf{第一段（填充区）}：用任意非零字符填满局部缓冲区本身，以及缓冲区与返回地址之间的填充字节和旧 \reg{\%ebp}；
+  \item \textbf{第二段（改写返址）}：将恶意代码或目标隐藏函数（如 \code{hacker()}）的首地址，按\textbf{小端序}准确写入 \code{+4(\%ebp)} 的返回地址槽位；
+  \item \textbf{触发劫持}：函数执行末尾的 \instr{ret} 指令时，\acr{CPU}{中央处理器}并未察觉返回地址已被替换，照常将其弹出送入 \acr{EIP}{32 位指令指针寄存器}，随之转向攻击者指定的地址继续执行。
 \end{enumerate}
 
 \icsfig[0.58\textwidth]{figures/tb_fig4_27_overflow.png}{缓冲区溢出攻击栈帧示意图：未检查边界的 \code{strcpy} 向局部数组 \code{buffer[16]} 写入超长数据，顺次覆盖旧 \reg{\%ebp} 与返回地址，劫持 \instr{ret} 控制流。}{引自教材图 4.27，\tbref{P.166}}{fig:ch04-overflow-canary}
 
-\begin{intuition}[为什么偏偏叫“金丝雀”？]
-早年矿工下井前都会提一笼金丝雀——这种小鸟对瓦斯毒气极其敏感，只要金丝雀先倒下，矿工就知道前面有危险、立刻撤离。栈里的随机守卫值放在缓冲区与返回地址的必经之路上：黑客要想从低地址的缓冲区一路向上覆写到高地址的返回地址，就\textbf{绝对绕不开先踩死这只“金丝雀”}！函数在执行 \instr{ret} 前回头看一眼金丝雀是否还活着，一旦不对劲当场拉响警报中止程序。
-\end{intuition}
+\begin{examplebox}[近邻例题 4.5：精确计算劫持 hacker() 所需的溢出字节流 \tbref{P.166}]
+设函数 \code{outputs(char *str)} 中局部数组 \code{char buffer[16]} 的首地址位于 \code{-0x10(\%ebp)}，程序内隐藏函数 \code{hacker()} 的入口地址为 \hex{0x08048411}（改编自课件第 102--106 页，对应图~\ref{fig:ch04-overflow-canary}）。攻击者应构造怎样的字符串传给 \code{strcpy(buffer, str)}？
+
+\textbf{分步计算}：
+\begin{enumerate}
+  \item \textbf{第一步：算清各槽位相对 \reg{\%ebp} 的字节区间。}
+    \begin{itemize}
+      \item \code{buffer[0..15]} 占 \code{-0x10(\%ebp)} 至 \code{-0x01(\%ebp)}，共 \textbf{16 字节}；
+      \item 保存的旧 \reg{\%ebp} 占 \code{0(\%ebp)} 至 \code{+3(\%ebp)}，共 \textbf{4 字节}；
+      \item 返回地址槽占 \code{+4(\%ebp)} 至 \code{+7(\%ebp)}，共 \textbf{4 字节}。
+    \end{itemize}
+  \item \textbf{第二步：构造前 20 字节非零填充串。}
+    从 \code{buffer[0]} 到旧 \reg{\%ebp} 末尾共 $16 + 4 = 20$ 字节，可填入任意 20 个\textbf{非零字符}（如 \code{"0123456789ABCDEFXXXX"}）。注意中间不能包含 \code{'\textbackslash 0'}，否则 \code{strcpy} 会提前终止拷贝。
+  \item \textbf{第三步：按小端序拼接目标返回地址。}
+    第 21--24 字节按小端序写入 \hex{0x08048411} 的四个字节 \code{"\textbackslash x11\textbackslash x84\textbackslash x04\textbackslash x08"}，末尾附带字符串结束符 \code{'\textbackslash 0'}，合计 25 字节。当 \code{outputs} 执行 \instr{ret} 后，\acr{CPU}{中央处理器}立即跳转至 \code{hacker()} 输出 \code{"being hacked"}（随后因 \code{hacker} 返回时栈顶缺乏合法返回地址而触发段错误）。
+\end{enumerate}
+\end{examplebox}
+
+% ----------------------------------------------------------------------------
+\subsection{缓冲区溢出攻击的防御体系 \stars{4} \hfill \tbref{P.167--170}}
+
+针对缓冲区溢出，现代计算机系统从\textbf{程序员安全编码}和\textbf{编译器/操作系统/硬件协同}两个层面，构建起四道相互补充的防线。在记住三条系统级机制的英文缩写之前，先看一个生动的小典故。
+
+\begin{analogybox}[直观类比：为什么栈保护值偏偏叫做“金丝雀”？]
+早年矿工下井作业时会随身提一笼金丝雀。由于金丝雀对井下有毒瓦斯极为敏感，只要它出现异常，矿工就能在危险波及自身前立刻撤离。
+
+栈保护中的\textbf{栈金丝雀（Stack Canary）}正是同一个原理：编译器在局部缓冲区与旧 \reg{\%ebp}、返回地址之间安插一个随机生成的守卫值。攻击者想从低地址的缓冲区一路向上覆写到高地址的返回地址，在物理路径上必然先经过并改写这只“金丝雀”。函数在执行 \instr{ret} 前只要复核一遍守卫值是否完好，一旦发现被篡改便立刻中止程序，从而阻断控制流劫持。
+\end{analogybox}
+
+\begin{lawbox}[核心规则：缓冲区溢出的四层防御体系（编码规范 + 三项系统级机制）]
+\begin{enumerate}
+  \item \textbf{安全编程习惯（源头消除漏洞）}：
+    \begin{itemize}
+      \item \textbf{具体做法}：禁用 \code{gets}、\code{strcpy}、\code{strcat}、\code{sprintf} 等无界函数，改用显式限定缓冲区长度的 \code{fgets(buf, sizeof(buf), stdin)}、\code{strncpy}、\code{snprintf}，并在数组读写前做显式边界检查。
+    \end{itemize}
+  \item \textbf{\acr{ASLR}{地址空间布局随机化}（含栈随机化）}：
+    \begin{itemize}
+      \item \textbf{实现机制}：程序每次启动时，操作系统在用户栈、堆以及共享库的起始位置前插入一段随机偏移量；
+      \item \textbf{防御作用}：同一缓冲区在每次运行时的虚拟地址都不同，使攻击者无法事先预测并硬编码目标跳转地址。
+    \end{itemize}
+  \item \textbf{栈破坏检测（Stack Canary / 栈金丝雀）}：
+    \begin{itemize}
+      \item \textbf{实现机制}：\acr{GCC}{GNU 编译器套件}（默认开启 \code{-fstack-protector}）在函数准备阶段，从线程控制块（\acr{IA-32}{32 位 x86 架构} 的 \code{\%gs:0x14} 或 \acr{x86-64}{64 位 x86 架构} 的 \code{\%fs:0x28}）读出一个每次运行随机生成的金丝雀值，安放在局部数组与旧 \reg{\%ebp} 之间；返回前将该值与原始值比对，一旦不一致便调用 \code{\_\_stack\_chk\_fail} 强制终止程序；
+      \item \textbf{防御作用}：在 \instr{ret} 执行前及时拦截对返回地址的连续覆盖。
+    \end{itemize}
+  \item \textbf{限制可执行代码区域（\acr{NX}{不可执行位} / \acr{XD}{禁止执行位} / \acr{DEP}{数据执行保护}）}：
+    \begin{itemize}
+      \item \textbf{实现机制}：借助硬件页表项中的不可执行权限位，操作系统将用户栈区和堆区标记为“可读写、\textbf{不可执行}”；
+      \item \textbf{防御作用}：即便攻击者把恶意机器指令（shellcode）写入栈缓冲区并成功改写了 \acr{EIP}{32 位指令指针寄存器}，\acr{CPU}{中央处理器}一旦试图从栈内存取指，硬件便立刻触发保护异常并终止进程。
+    \end{itemize}
+\end{enumerate}
+\textbf{什么时候用}：期末简答题或选择题问及“缓冲区溢出有哪些系统级防御措施，各自对应哪一层软硬件机制”时，按 \textbf{\acr{ASLR}{地址空间布局随机化}（操作系统）+ 栈金丝雀（编译器）+ \acr{NX}{不可执行位}（硬件与操作系统页表）} 分条作答即可得分完整。
+\end{lawbox}
 
 % ============================================================================
 \section{本章全景小结与开卷翻书地图}\label{sec:ch04-summary}
 % ============================================================================
 
-本章完成了从“单条指令”到“完整 C 程序”的惊险一跃：过程调用靠\textbf{调用约定 + 栈帧}实现模块化与递归，控制语句靠\textbf{标志位 + 跳转表}实现逻辑分支，数组结构体靠\textbf{基址变址 + 平台对齐规则}落位内存，而缺少边界检查的缓冲区则催生了经典的\textbf{溢出攻击与三层系统防御}。期末开卷考试遇到对应题型，请直接按表~\ref{tab:ch04-exam-map} 精准翻书定位！
+本章完成了从单条机器指令到完整 C 语言程序的重要跨越：过程调用依靠\textbf{调用约定与栈帧}支持模块化与递归，流程控制依靠\textbf{条件标志与跳转表}实现高效分支，复杂数据类型依靠\textbf{比例变址与平台对齐规则}落位主存，而缺少边界检查的局部缓冲区则引出了\textbf{溢出攻击与多层防御机制}。
+
+开卷考试中遇到第 4 章各类题型时，可直接按表~\ref{tab:ch04-exam-map} 快速核对教材页码与关键检查点。
 
 \begin{table}[htbp]
 \centering
 \caption{第 4 章期末高频考题类型与开卷快速翻书定位地图}\label{tab:ch04-exam-map}
-\small
-\begin{tabularx}{\textwidth}{@{}lclX@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} c >{\centering\arraybackslash}p{2.2cm} X@{}}
 \toprule
 \textbf{考试常见题型} & \textbf{星级} & \textbf{原教材定位} & \textbf{快速核查清单} \\
 \midrule
 IA-32 栈帧绘制与地址追踪 & \stars{5} & \tbref{P.122--132} & 高地址在上、低地址在下；\code{0(\%ebp)} 旧帧底、\code{+4(\%ebp)} 返址、\code{+8/+12} 实参；\instr{call} 减 4、\instr{leave} 复原。 \\
-x86-64 寄存器传参 / IA-32 转 x64 & \stars{5} & \tbref{P.136--142} & 整型前 6 个：\reg{\%rdi}, \reg{\%rsi}, \reg{\%rdx}, \reg{\%rcx}, \reg{\%r8}, \reg{\%r9}；浮点前 8 个：\reg{\%xmm0}--\reg{\%xmm7}；指针变 8\,B，结构体偏移会变！ \\
-\code{if-else} / \code{switch} / 循环逆向 & \stars{4} & \tbref{P.143--150} & \code{cmp S2, S1} 算 \code{S1-S2}；\code{switch} 查 \code{.L8} 表并看 \code{ja} 上下界；先找回跳标号定循环体。 \\
-多维数组维度反推与指针表达式 & \stars{5} & \tbref{P.150--155} & 二维 \code{a[M][N]} 步长 $N$；三维 \code{a[L][M][N]} 偏移 $MNi + Nj + k$（$j$ 的系数是 $N$！）；\code{long double} 在 Linux IA-32 为 12\,B、x64 为 16\,B。 \\
-结构体/联合体对齐与总大小计算 & \stars{5} & \tbref{P.155--163} & \textbf{先看平台！} IA-32+Linux 最大基本对齐 4\,B（\code{double} 按 4\,B）；Windows 与 x86-64 按自然大小（\code{double}/64 位指针按 8\,B）；别忘尾部对齐！ \\
-缓冲区溢出覆写计算与防御机制 & \stars{4} & \tbref{P.163--170} & 算清 \code{buf} 起始负偏移到 \code{+4(\%ebp)} 的精确字节距离；小端序拼 32 位地址；背熟 ASLR + Canary + NX 三板斧。 \\
+x86-64 寄存器传参 / 架构迁移 & \stars{5} & \tbref{P.136--142} & 整型前 6 个：\reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}、\reg{\%rcx}、\reg{\%r8}、\reg{\%r9}；浮点前 8 个：\reg{\%xmm0}--\reg{\%xmm7}；指针变 8\,B，结构体偏移随之改变。 \\
+\code{if-else} / \code{switch} / 循环逆向 & \stars{4} & \tbref{P.143--150} & \code{cmpl S2, S1} 算 \code{S1-S2}；\code{switch} 查 \code{.rodata} 表并看 \code{ja} 上下界；先找回跳标号定循环体。 \\
+多维数组维度反推与指针运算 & \stars{5} & \tbref{P.150--155} & 二维 \code{a[M][N]} 步长 $N$；三维 \code{a[L][M][N]} 偏移 $MNi + Nj + k$（$j$ 的系数为 $N$）；\code{long double} 在 Linux IA-32 为 12\,B、x86-64 为 16\,B。 \\
+结构体/联合体对齐与大小计算 & \stars{5} & \tbref{P.155--163} & \textbf{先看平台}：IA-32+Linux 最大基本对齐 4\,B（\code{double} 按 4\,B）；Windows 与 x86-64 按自然大小（\code{double}/64 位指针按 8\,B）；勿漏尾部对齐。 \\
+缓冲区溢出计算与防御机制 & \stars{4} & \tbref{P.163--170} & 算清缓冲区起始负偏移到 \code{+4(\%ebp)} 的精确字节距离；小端序拼接 32 位目标地址；分条答清 ASLR、栈金丝雀与 NX/XD 防护机制。 \\
 \bottomrule
 \end{tabularx}
 \end{table}

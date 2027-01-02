@@ -142,7 +142,7 @@ void sort()
 \end{itemize}
 
 \textbf{（2）代码 Cache 的总容量（4 分）：}\\
-因为采用\textbf{直写（Write Through）策略}，\textbf{不需要修改位（Dirty bit）}！每行包含 1 位有效位、20 位标记、$64 \times 8 = 512$ 位数据。对于 2 路组相联的 LRU 替换位，有两种均被认可的计算口径：
+因为采用\textbf{直写（Write Through）策略}，\textbf{不需要修改位（Dirty bit）}！每行包含 1 位有效位、20 位标记、$64 \times 8 = 512$ 位数据。对于 2 路组相联的 \acr{LRU}{最近最少使用} 替换位，有两种均被认可的计算口径：
 \begin{itemize}
   \item \textbf{口径 A（每行 1 位 LRU 位，教材通用公式 $\log_2 E = 1$）}：
   \[
@@ -194,17 +194,17 @@ void sort()
   \end{itemize}
 
   \item \textbf{查数据 TLB 与二级页表/缺页判断}：\\
-  MMU 用 $\text{VPN} = \hex{0x0804a}$ 查询数据 TLB：
+  \acr{MMU}{存储管理单元} 用 $\text{VPN} = \hex{0x0804a}$ 查询数据 TLB：
   \begin{itemize}
     \item 若 \textbf{TLB 命中}（有效位 $= 1$ 且标记匹配）：校验读权限后取出 20 位 PPN，与 \hex{0x064} 拼接成 32 位物理地址 PA；
-    \item 若 \textbf{TLB 缺失}：硬件从 \reg{CR3} 查第 32 项 PDE 得页表基址，再查第 74 项 PTE：若存在位 $\text{P} = 1$，读出 PPN 回填 TLB 并拼接得 PA；若 $\text{P} = 0$ 则触发\textbf{缺页异常}陷入内核，分配页框并从磁盘/交换区调页、更新 PTE 后返回重执该指令。（注：因第 8 行刚访问了同页的 \hex{0x0804a060}，实际上数据页此时已在主存且 PTE 已在 TLB 中。）
+    \item 若 \textbf{TLB 缺失}：硬件从 \reg{CR3} 查第 32 项 \acr{PDE}{页目录项} 得页表基址，再查第 74 项 \acr{PTE}{页表项}：若存在位 $\text{P} = 1$，读出 PPN 回填 TLB 并拼接得 PA；若 $\text{P} = 0$ 则触发\textbf{缺页异常}陷入内核，分配页框并从磁盘/交换区调页、更新 PTE 后返回重执该指令。（注：因第 8 行刚访问了同页的 \hex{0x0804a060}，实际上数据页此时已在主存且 PTE 已在 TLB 中。）
   \end{itemize}
 
   \item \textbf{查数据 Cache 与写回寄存器 \reg{EAX}}：\\
   以物理地址 PA 的组索引 $\text{CI} = 1$ 定位到 2 路组相联数据 Cache 的第 1 组，将该组 2 路的标记与有效位同 PA 的高 20 位 Tag 并行比较：
   \begin{itemize}
     \item 若 \textbf{Cache 命中}：从命中行块内偏移 $\text{CO} = 36$ 处取出 4 字节指针值（\code{rec\_idx[0].pdata}）送入 \reg{EAX} 寄存器（注：第 8 行访问 \hex{0x0804a060} 时已将同一 64B 块 \hex{0x0804a040}--\hex{0x0804a07f} 调入第 1 组，因此实际执行时会命中！）；
-    \item 若 \textbf{Cache 缺失}：CPU 根据 PA 从主存读出对应的 64B 主存块，按 LRU 策略装入第 1 组（直写策略淘汰旧行无需写回主存），填入 20 位 Tag 并置有效位为 1，同时将偏移 36 处的 4 字节送入 \reg{EAX}，指令执行结束。
+    \item 若 \textbf{Cache 缺失}：CPU 根据 PA 从主存读出对应的 64B 主存块，按 \acr{LRU}{最近最少使用} 策略装入第 1 组（直写策略淘汰旧行无需写回主存），填入 20 位 Tag 并置有效位为 1，同时将偏移 36 处的 4 字节送入 \reg{EAX}，指令执行结束。
   \end{itemize}
 \end{enumerate}
 
@@ -396,8 +396,8 @@ movzbl (%ecx,%eax,8), %edx     # 替代原 804854c 处的 movzbl 0x804a060(,%eax
   \code{rec\_idx} 有 256 个 \code{INDEX} 元素，每个占 8B，共占 $256 \times 8 = \mathbf{2048\text{ 字节}}$（1 分）。\\
   起始地址为 \hex{0x0804a060}，末字节地址为 $\hex{0x0804a060} + 2048 - 1 = \hex{0x0804a85f}$：
   \begin{align*}
-    \hex{0x0804a060} \text{ 低 12 位} &= \hex{060H} = \bin{\underline{0000\,01}\;10\,0000_2} \implies \text{首组号} = 1\text{（块内偏移 32，非块对齐！）} \\
-    \hex{0x0804a85f} \text{ 低 12 位} &= \hex{85fH} = \bin{\underline{1000\,01}\;01\,1111_2} \implies \text{末组号} = 33
+    \hex{0x0804a060} \text{ 低 12 位} &= \hex{060H} = \bin{\underline{0000\,01}\;10\,0000_2} \implies \text{首组号}=1\text{（偏移 32，非对齐）} \\
+    \hex{0x0804a85f} \text{ 低 12 位} &= \hex{85fH} = \bin{\underline{1000\,01}\;01\,1111_2} \implies \text{末组号}=33
   \end{align*}
   由于首地址不是 64B 对齐，2048B 跨越了 $2048/64 + 1 = \mathbf{33}$ 个主存块，映射到数据 Cache 的\textbf{第 1--33 组}（2 分）。
 
@@ -451,12 +451,12 @@ movzbl (%ecx,%eax,8), %edx     # 替代原 804854c 处的 movzbl 0x804a060(,%eax
 \textbf{（2）计算机系统实现 \code{fread} 功能的完整过程（9 分）：}
 \begin{enumerate}
   \item \textbf{库函数调用底层系统调用封装}：程序调用标准 C 库函数 \code{fread(rec\_idx, sizeof(INDEX), rec\_num, fp)}。当 \code{fp} 对应的用户态文件流缓冲区数据不足时，\code{fread} 调用底层系统调用封装函数 \textbf{\code{read(fd, buf, count)}}。
-  \item \textbf{参数装入与陷阱指令陷入内核态}：\code{read} 封装函数由若干 \instr{mov} 指令和一条自陷指令 \textbf{\instr{int \$0x80}} 等组成。先由 \instr{mov} 指令将系统调用号（\reg{EAX} $= 3$，对应 \code{sys\_read}）及参数（文件描述符 \reg{EBX} $= \text{fd}$、缓冲区地址 \reg{ECX} $= \text{buf}$、读取字节数 \reg{EDX} $= \text{count}$）存入相应寄存器；执行到 \instr{int \$0x80} 时触发陷阱异常，CPU 将特权级从用户态（CPL $= 3$）切换至内核态（CPL $= 0$），通过 TSS 切换至内核栈，保存用户态上下文并查 IDT 第 \hex{0x80} 项跳转到 \code{system\_call}，进而按系统调用号 \code{3} 跳转至内核服务例程 \textbf{\code{sys\_read}}。
+  \item \textbf{参数装入与陷阱指令陷入内核态}：\code{read} 封装函数由若干 \instr{mov} 指令和一条自陷指令 \textbf{\instr{int \$0x80}} 等组成。先由 \instr{mov} 指令将系统调用号（\reg{EAX} $= 3$，对应 \code{sys\_read}）及参数（文件描述符 \reg{EBX} $= \text{fd}$、缓冲区地址 \reg{ECX} $= \text{buf}$、读取字节数 \reg{EDX} $= \text{count}$）存入相应寄存器；执行到 \instr{int \$0x80} 时触发陷阱异常，CPU 将特权级从用户态（CPL $= 3$）切换至内核态（CPL $= 0$），通过 \acr{TSS}{任务状态段} 切换至内核栈，保存用户态上下文并查 \acr{IDT}{中断描述符表} 第 \hex{0x80} 项跳转到 \code{system\_call}，进而按系统调用号 \code{3} 跳转至内核服务例程 \textbf{\code{sys\_read}}。
   \item \textbf{内核三层 I/O 软件协作读取磁盘并返回}：\code{sys\_read} 服务例程主要由三部分协同完成磁盘文件读取：
   \begin{itemize}
     \item \textbf{设备无关软件层（VFS / 文件系统层）}：根据进程打开文件表定位文件元数据及目标逻辑块号，先查内核页缓存，若未命中则向下发出块设备读请求并阻塞当前进程；
-    \item \textbf{设备驱动程序（磁盘驱动）}：将逻辑块号转换为磁盘物理扇区地址，向磁盘控制器寄存器写入读命令与 DMA 参数，启动 DMA 将磁盘数据直接批量读入内核缓冲区；
-    \item \textbf{中断服务程序（ISR）}：DMA 传输完成后磁盘控制器向 CPU 发磁盘完成中断，ISR 响应中断并唤醒等待的 \code{bubsort} 进程；内核随后将数据从内核缓冲区拷贝到用户空间的 \code{rec\_idx} 数组中，恢复现场并执行 \instr{iret} 返回用户态，\code{fread} 返回成功读取的记录数。
+    \item \textbf{设备驱动程序（磁盘驱动）}：将逻辑块号转换为磁盘物理扇区地址，向磁盘控制器寄存器写入读命令与 \acr{DMA}{直接存储器访问} 参数，启动 DMA 将磁盘数据直接批量读入内核缓冲区；
+    \item \textbf{中断服务程序（ISR）}：DMA 传输完成后磁盘控制器向 CPU 发磁盘完成中断，\acr{ISR}{中断服务程序} 响应中断并唤醒等待的 \code{bubsort} 进程；内核随后将数据从内核缓冲区拷贝到用户空间的 \code{rec\_idx} 数组中，恢复现场并执行 \instr{iret} 返回用户态，\code{fread} 返回成功读取的记录数。
   \end{itemize}
 \end{enumerate}
 

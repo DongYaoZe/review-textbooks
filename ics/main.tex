@@ -1,74 +1,135 @@
-\documentclass[UTF8,zihao=5,fontset=none,oneside,openany]{ctexbook}
+% !TEX program = xelatex
+\documentclass[UTF8,zihao=-4,fontset=none,oneside,openany]{ctexbook}
 \usepackage{ics_style}
+
+\hypersetup{
+  pdftitle={计算机系统基础（ICS）· 零基础通俗精讲版（2026）},
+  pdfauthor={南京大学计算机科学与技术系期末复习独立教材},
+  pdfsubject={基于 x86+Linux 平台的第 0 章预热 + 第 1--9 章精讲 + 全量习题与 7 套历年真题 + 缩写词典},
+  pdfkeywords={计算机系统基础, ICS, x86, Linux, 零基础, 汇编, 栈帧, ELF, Cache, 虚拟存储器, 异常控制流, I/O}
+}
 
 \begin{document}
 
 % ============================================================================
-% 封面页（现代出版级几何排版封面）
+% 封面页（仿 modern-physics-intro 通透蓝青渐变全幅排版）
 % ============================================================================
 \begin{titlepage}
 \thispagestyle{empty}
 \begin{tikzpicture}[remember picture, overlay]
-  % 顶部深海蓝装饰块
-  \fill[icsNavy] (current page.north west) rectangle ([yshift=-8.8cm]current page.north east);
-  % 青碧色几何斜带
-  \fill[icsTeal] ([yshift=-8.8cm]current page.north west) rectangle ([yshift=-9.25cm]current page.north east);
-  % 装饰性半透明几何网格
-  \draw[white, opacity=0.07, line width=0.6pt]
-    ([xshift=1.5cm,yshift=-1cm]current page.north west) grid[step=1.2cm] ([xshift=-1.5cm,yshift=-7.8cm]current page.north east);
-  % 右上角小装饰圆环
-  \draw[icsTeal!60, line width=2pt, opacity=0.35] ([xshift=-3.2cm,yshift=-3.8cm]current page.north east) circle (2.6cm);
-  \draw[white, line width=1pt, opacity=0.22] ([xshift=-3.2cm,yshift=-3.8cm]current page.north east) circle (1.8cm);
-  % 底部细条
-  \fill[icsNavy] (current page.south west) rectangle ([yshift=1.1cm]current page.south east);
+  % 温和明亮的蓝青渐变背景
+  \shade[top color=icsNavy, bottom color=icsTeal!78!black]
+    (current page.north west) rectangle (current page.south east);
+
+  % 柔和光晕层次
+  \fill[icsAmber!70!white, opacity=0.13]
+    ($(current page.north east)+(-2.2cm,-1.8cm)$) circle (7.0cm);
+  \fill[icsNavyMid, opacity=0.25]
+    ($(current page.south west)+(2.8cm,3.8cm)$) circle (7.8cm);
+
+  % 左侧暖橙+暖米装饰条
+  \fill[icsAmber!88!white]
+    (current page.north west) rectangle ($(current page.south west)+(1.05cm,0)$);
+  \fill[icsAmberLight]
+    ($(current page.north west)+(1.05cm,0)$) rectangle ($(current page.south west)+(1.24cm,0)$);
+
+  % 右上角轻量计算机系统分层抽象装饰图案（极简纯几何，不抢文字）
+  \begin{scope}[shift={($(current page.north east)+(-4.8cm,-4.2cm)$)}, opacity=0.18, white]
+    \foreach \y/\w in {1.6/3.4, 0.8/4.0, 0.0/4.6, -0.8/5.2, -1.6/5.8} {
+      \draw[line width=1.1pt, rounded corners=3pt] (-\w/2, \y-0.25) rectangle (\w/2, \y+0.25);
+    }
+    \draw[icsAmber!90!white, opacity=0.95, line width=1.3pt, -{Stealth[length=4pt]}] (0, 2.05) -- (0, -2.05);
+  \end{scope}
+
+  % 底部简洁二进制脉冲时钟波形装饰
+  \begin{scope}[shift={($(current page.south west)+(1.24cm,2.95cm)$)}, opacity=0.22]
+    \draw[white, line width=0.6pt] (0,0) -- (19.7cm,0);
+    \draw[icsAmberLight, line width=1.2pt]
+      (0,0) -- (1.2,0) -- (1.2,0.55) -- (2.4,0.55) -- (2.4,0) -- (3.0,0) -- (3.0,0.55) -- (4.8,0.55)
+      -- (4.8,0) -- (6.0,0) -- (6.0,0.55) -- (6.9,0.55) -- (6.9,0) -- (8.4,0) -- (8.4,0.55)
+      -- (10.2,0.55) -- (10.2,0) -- (11.1,0) -- (11.1,0.55) -- (12.6,0.55) -- (12.6,0) -- (14.4,0)
+      -- (14.4,0.55) -- (15.6,0.55) -- (15.6,0) -- (17.1,0) -- (17.1,0.55) -- (18.4,0.55) -- (18.4,0) -- (19.6,0);
+  \end{scope}
+
+  % 顶部系列标识
+  \node[anchor=north west, text=icsAmber!45!white, font=\sffamily\bfseries\normalsize]
+    at ($(current page.north west)+(2.4cm,-2.3cm)$)
+    {NANJING UNIVERSITY \enspace\textbar\enspace ICS (x86 + LINUX) \enspace\textbar\enspace EASY-READ EDITION};
+
+  \draw[icsAmber!88!white, line width=1.5pt]
+    ($(current page.north west)+(2.4cm,-3.12cm)$) -- ++(6.2cm,0);
+
+  % 中文主书名
+  \node[anchor=north west, text=white, font=\sffamily\bfseries\fontsize{33}{43}\selectfont, align=left]
+    at ($(current page.north west)+(2.4cm,-4.05cm)$)
+    {计算机系统基础（ICS）\\零基础通俗精讲版};
+
+  % 英文主副标题
+  \node[anchor=north west, text=white!88!icsNavyLight, font=\sffamily\Large\itshape, align=left]
+    at ($(current page.north west)+(2.4cm,-7.55cm)$)
+    {A Smooth, Zero-Prerequisite Guide to x86 \& Linux Systems\\
+     Warm-Up Toolbox, Full Derivations, Exercises \& Past Finals};
+
+  % 核心特色卡片
+  \node[
+    anchor=north west,
+    fill=white,
+    fill opacity=0.12,
+    text opacity=1,
+    draw=white!40,
+    rounded corners=5pt,
+    inner sep=12pt,
+    text width=14.6cm,
+    text=white
+  ] at ($(current page.north west)+(2.4cm,-9.95cm)$) {%
+    {\sffamily\bfseries\color{icsAmber!55!white}\large 专为“从零起步、期末匀速通读”打造的独立自学教材}\par\vspace{6pt}
+    {\normalsize
+      \faCheckCircle\enspace \textbf{独创第 0 章预热工具箱}：15 分钟补齐二进制/十六进制、指针与小端序、\texttt{objdump} 反汇编读法、内存四区与高频缩写，扫清阅读卡点。\par\vspace{4pt}
+      \faCheckCircle\enspace \textbf{匀速流畅阅读 + 随文缩写释义}：先建立直观类比，再写核心规则与无跳步推导；全书随文反复附注英文缩写中文含义，并配「前置小补丁」与书末缩写词典。\par\vspace{4pt}
+      \faCheckCircle\enspace \textbf{原书页码锚定 + 完整习题与真题}：逐节锚定开卷纸质教材页码，精选 36 幅教材/课件/CSAPP 高清原图，收录全部 153 道课后习题（标明 7 次 54 道平时作业）与 7 套历年真题。
+    }
+  };
+
+  % 章节导览条
+  \node[anchor=north west, text=white!84!icsNavyLight, font=\sffamily\small, text width=15.0cm]
+    at ($(current page.north west)+(2.4cm,-17.35cm)$)
+    {\textbf{全书内容（预热 + 理论 + 实战 + 速查）：}\enspace
+     Ch.\,0 预热工具箱 \textbullet\ Ch.\,1 系统概述 \textbullet\ Ch.\,2 数据表示 \textbullet\ Ch.\,3 指令系统 \textbullet\
+     Ch.\,4 机器级程序 \textbullet\ Ch.\,5 链接加载 \textbullet\ Ch.\,6 存储层次 \textbullet\ Ch.\,7 虚拟存储器 \textbullet\
+     Ch.\,8 进程与异常 \textbullet\ Ch.\,9 I/O 实现 \textbullet\ Ch.\,10 历年真题 \textbullet\ 附录 A--C 缩写与公式速查};
+
+  % 底部栏
+  \fill[black, opacity=0.25]
+    ($(current page.south west)+(1.24cm,0)$) rectangle ($(current page.south east)+(0,2.2cm)$);
+  \node[anchor=west, text=white!90!icsNavyLight, font=\sffamily\small, align=left, text width=13.0cm]
+    at ($(current page.south west)+(2.4cm,1.15cm)$)
+    {\textbf{零基础通俗精讲版（第 2 版）} \enspace\textbar\enspace 配套《课后习题与历年真题完全解答手册》\\
+     {\footnotesize 核心底本：袁春风等《计算机系统：基于 x86+Linux 平台》（2024）\textbullet\ CSAPP 3e \textbullet\ 2026 理论课课件 \textbullet\ 7 套历年真题}};
+  \node[anchor=east, text=icsAmber!75!white, font=\sffamily\bfseries\normalsize]
+    at ($(current page.south east)+(-1.1cm,1.15cm)$)
+    {2026--2027};
 \end{tikzpicture}
-
-\vspace*{0.65cm}
-\noindent{\sffamily\bfseries\large\color{icsTealLight} 南京大学计算机科学与技术系\quad 零基础自学与期末复习独立教材}\\[0.75cm]
-\noindent{\sffamily\bfseries\fontsize{34}{42}\selectfont\color{white} 计算机系统基础}\\[0.4cm]
-\noindent{\sffamily\bfseries\fontsize{19}{26}\selectfont\color{icsNavyLight} 基于 x86+Linux 平台的全景精讲、全量习题与真题解析}\\[0.55cm]
-\noindent{\sffamily\normalsize\color{icsNavyLight!90} Introduction to Computer Systems (ICS): Standalone Self-Study Edition}
-
-\vspace{2.6cm}
-
-\begin{tcolorbox}[
-  enhanced, arc=4pt, colback=icsNavyLight!70, colframe=icsNavyMid!45,
-  boxrule=0.7pt, leftrule=4pt, left=14pt, right=14pt, top=12pt, bottom=12pt
-]
-\sffamily\color{icsNavy}
-\textbf{\large 本书特色与覆盖范围}\\[6pt]
-\normalfont\normalsize\color{black!85}
-\begin{itemize}[leftmargin=1.5em, itemsep=4pt]
-  \item \textbf{真正零基础独立可读}：以“问题引导 + 严谨推导 + 直观阐释”重写第 1--9 章全部核心理论，无需先通读原教材。
-  \item \textbf{精准锚定开卷教材}：逐节、逐题标注《计算机系统：基于 x86+Linux 平台》（袁春风等，2024）精确印刷页码 \tbref{P.xxx} 与期末星级权重。
-  \item \textbf{图文并茂矢量重绘}：精选 CSAPP 350\,DPI 高清经典架构图，并全书统一配色原生重绘数十幅栈帧、位域、ELF、Cache、虚存与异常控制流矢量图。
-  \item \textbf{全量课后习题 + 批判性勘误}：100\% 逐题转录第 1--9 章全部教材习题，逐项核对官方参考答案、程序验算并标明所有勘误，附“抄书速记版”。
-  \item \textbf{7 套历年真题与样卷全解}：完整转录 2013--2018 级、2023 级空白 A 卷及经典样卷，补齐全部缺失解答。
-\end{itemize}
-\end{tcolorbox}
-
-\vfill
-\noindent\small\begin{tabularx}{\textwidth}{@{}l@{\hspace{1.4em}}X@{}}
-\sffamily\bfseries\color{icsNavy} 核心对照教材 & 《计算机系统：基于 x86+Linux 平台》（袁春风、朱光辉、余子濠，机械工业出版社，2024） \\
-\sffamily\bfseries\color{icsNavy} 融合参考资料 & CSAPP（第 3 版）、2026 理论课课件、官方习题参考答案、历年期末卷、ICS 课程笔记 \\
-\sffamily\bfseries\color{icsNavy} 配套同步手册 & 《计算机系统基础（ICS）课后习题与往年真题完全解答手册》（专供刷题与抄书） \\
-\sffamily\bfseries\color{icsNavy} 整理与编译 & 2026 年 12 月（XeLaTeX 高清矢量精排版）
-\end{tabularx}
-\vspace{1.2cm}
 \end{titlepage}
 
 % ============================================================================
 % 前置目录与前言
 % ============================================================================
 \frontmatter
-\tableofcontents
-\clearpage
 \input{chapters/ch00_preface}
 
+\clearpage
+\tableofcontents
+
 % ============================================================================
-% 正文 10 章（第 1-9 章理论+课后习题，第 10 章历年真题）
+% 第 0 章：零基础预热工具箱
 % ============================================================================
 \mainmatter
+\input{chapters/ch00_warmup}
+
+% ============================================================================
+% 正文第 1--10 章（第 1--9 章理论与课后习题全解，第 10 章历年真题）
+% ============================================================================
+\setcounter{chapter}{0}
 \input{chapters/ch01}
 \input{chapters/ch02}
 \input{chapters/ch03}
@@ -79,5 +140,10 @@
 \input{chapters/ch08}
 \input{chapters/ch09}
 \input{chapters/ch10_exams}
+
+% ============================================================================
+% 书末速查附录 A--C（缩写词典、公式速查卡、作业与真题索引）
+% ============================================================================
+\input{chapters/appendices}
 
 \end{document}

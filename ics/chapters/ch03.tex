@@ -1,49 +1,74 @@
-\chapter{程序转换与指令系统}\label{ch:ch03}
+% !TEX root = ../ICS_Textbook_2026.tex
+% ============================================================================
+% 第 3 章  程序转换与指令系统（零基础匀速精讲版）
+% ============================================================================
 
-\begin{chapterlead}[本章导读与问题链]
-在上一章，我们弄清楚了计算机内部怎样用 0 和 1 表示整数与浮点数。但内存里光躺着数据还不够，程序必须“动起来”。当你写下一行看似平淡无奇的 C 语言循环 \code{for (i = 0; i <= len - 1; i++)} 时，为什么仅仅把参数 \code{len} 的类型从 \code{int} 改成 \code{unsigned}，程序在 \code{len = 0} 时就会立刻死循环并崩溃？为什么编译器算 \code{5 * x + 8} 时既不用乘法指令也不用加法指令，反而祭出一条看似“取地址”的 \instr{leal} 指令？CPU 内部只有一套加减法器，它凭什么对同一条 \instr{cmpl} 指令的减法结果，既能正确判断无符号数大小，又能正确判断带符号数大小？
+\chapterbanner{程序转换与指令系统}{Program Translation \& Instruction Set Architecture}
+  {理清 C 语言源码如何逐步转换为处理器能够直接执行的机器指令，系统掌握 AT\&T 汇编语法、通用寄存器位宽嵌套与比例变址寻址，并从底层加减法电路出发吃透数据传送、定点运算、四大条件标志与条件跳转的完整逻辑。}
+  {第 2 次作业：第 3、4、5、7、8、10 题（共 6 题）}
+  {\stars{5}（对应原教材 \tbref{P.72--121}，核心：AT\&T 汇编语法、通用寄存器嵌套、比例变址寻址、条件码 CF/ZF/SF/OF 与条件跳转目标地址）}
+\label{ch:ch03}
 
-本章就是揭开“高级语言如何变成 CPU 真正执行的机器指令”的第一道大门，也是读懂第 4 章函数调用栈帧、第 5 章链接重定位与期末反汇编大题的\textbf{核心基石}。
+在第 2 章中，我们弄清楚了计算机内部怎样用 0 和 1 表示整数与浮点数。但内存里只静静躺着数据还不够，程序必须沿着指令一步步运转起来。翻开本章之前，不妨先带着三个具体的小疑问出发：
 
-\begin{itemize}
-  \item \textbf{3.1 程序转换概述} \tbref{P.72--82}\ \stars{3}：理清机器指令与汇编指令、ISA 软硬件契约、CISC 与 RISC 风格差异，以及 GCC 四步编译流程与常见汇编指示符。
-  \item \textbf{3.2 IA-32 与 x86-64 指令系统架构} \tbref{P.82--95}\ \stars{5}：\textbf{极高频考点}。熟练掌握 AT\&T 语法、操作数后缀、16 个通用寄存器的位宽嵌套与 32 位写入自动清零法则、比例变址寻址 \code{Imm(Eb, Ei, s)} 以及变长机器码的小端编码。
-  \item \textbf{3.3 常用指令类型与程序控制流} \tbref{P.95--118}\ \stars{5}：\textbf{全章灵魂}。逐类打通数据传送（含 \instr{movs}/\instr{movz}/\instr{lea}）、定点算术（\instr{sub}/\instr{imul}/\instr{idiv}/\instr{cltd}）、位运算与移位，以及核心中的核心——\instr{cmp}/\instr{test} 如何设置四大条件标志（\code{CF/ZF/SF/OF}）、无符号与带符号条件跳转的严格数学推导、PC 相对跳转目标地址计算。文末附半页“浮点与 SIMD 指令速读指南”，助你从容看懂往年真题中的浮点反汇编。
-\end{itemize}
-\end{chapterlead}
+\begin{enumerate}
+  \item 在看似普通的 C 语言循环 \code{for (i = 0; i <= len - 1; i++)} 中，为什么仅仅把参数 \code{len} 从 \code{int} 改成 \code{unsigned}，程序在 \code{len = 0} 时就会越界崩溃？
+  \item 为什么编译器计算表达式 \code{5 * x + 8} 时，既不用乘法指令也不用加法指令，反而使用一条表面上用于“取地址”的 \instr{leal} 指令？
+  \item \acr{CPU}{中央处理器} 内部只有一套整数加减法电路，它凭什么对同一条 \instr{cmpl} 比较指令的减法结果，既能准确判断无符号数的大小，又能准确判断带符号数的大小？
+\end{enumerate}
+
+本章将按由宏观到微观的顺序逐一解开这些疑问：第~\ref{sec:ch03-overview}~节介绍程序转换与指令系统全景（\tbref{P.72--82}，\stars{3}）；第~\ref{sec:ch03-isa}~节梳理 IA-32/x86-64 寄存器、寻址方式与机器码格式（\tbref{P.82--95}，\stars{5}）；第~\ref{sec:ch03-instr}~节逐类拆解常用指令、条件标志与控制流跳转（\tbref{P.95--118}，\stars{5}），为第 4 章函数调用栈帧与第 5 章链接重定位打下扎实基础。
 
 % ============================================================================
 \section{程序转换概述：从 C 源码到 0/1 机器指令}\label{sec:ch03-overview}
 % ============================================================================
 
-一台计算机的 CPU 本质上只是一大堆高速开关，它完全看不懂 \code{if}、\code{while} 或 \code{int sum = a + b;}。把人类能读懂的 C 语言代码翻译成 CPU 能直接驱动电路执行的二进制比特流，中间究竟跨越了哪些抽象层次？软件程序员和硬件工程师之间，又靠什么约定才能各自独立工作而保持接口语义一致？
+一台计算机的 \acr{CPU}{中央处理器} 本质上是大量高速开关的组合，它读不懂 \code{if}、\code{while} 或 \code{int sum = a + b;}。要把人类编写的高级语言代码变成驱动电路执行的二进制比特流，中间跨越了哪些抽象层次？软件程序员与硬件工程师之间，又靠什么契约才能各自独立演进而互不干扰？
 
 \subsection{机器指令、汇编指令与寄存器传送语言}\label{sec:ch03-rtl}
 
-\tbref{P.72--73} 在计算机系统中，提到“指令”一词时，实际存在四个由底层到高层的概念，切勿混为一谈：
+\tbref{P.72--73} 在计算机系统中，日常口头常说的“指令”其实对应着由底层到高层的四个不同概念。先把它们分清楚，后续阅读才不会混淆：
+
 \begin{enumerate}
-  \item \term{微指令}{microinstruction}：微程序控制器内部用来直接发给运算器、总线开关的微命令，属于纯硬件实现范畴，程序员不可见。
-  \item \term{机器指令}{machine instruction}：由一串 0/1 比特组成的二进制编码，处于硬件与软件的交界面。CPU 每次从内存取出并译码执行的就是机器指令；由机器指令组成的程序即\textbf{机器语言程序}。本书未加限定时，“指令”均指机器指令。
-  \item \term{汇编指令}{assembly instruction}：机器指令的符号化（助记符）表示，与机器指令\textbf{一一对应}。两者都强依赖于具体机器结构，统称为\term{机器级代码}{machine-level code}。
-  \item \term{伪指令}{pseudo-instruction}（宏指令）：为了书写方便而定义的一条符号语句，由汇编器自动展开为一条或多条真正的机器指令，属于软件范畴（如 RISC-V 中的 \code{mv a4, a5} 实际展开为 \code{addi a4, a5, 0}）。
+  \item \term{微指令}{microinstruction}：微程序控制器内部用来直接发给运算器、总线开关的底层控制信号，属于纯硬件实现细节，对程序员不可见。
+  \item \term{机器指令}{machine instruction}：由一串 0 和 1 组成的二进制编码，位于硬件与软件的交界面。\acr{CPU}{中央处理器} 每次从主存取出并译码执行的就是机器指令；由机器指令组成的程序即\textbf{机器语言程序}。本书未加限定时，“指令”均指机器指令。
+  \item \term{汇编指令}{assembly instruction}：机器指令的符号化助记符表示，与机器指令\textbf{一一对应}。两者都强依赖于特定硬件结构，统称为\term{机器级代码}{machine-level code}。
+  \item \term{伪指令}{pseudo-instruction}（又称宏指令）：为了方便编写汇编而定义的符号语句，由汇编器自动展开为一条或多条真正的机器指令，属于软件范畴（例如 RISC-V 中的 \code{mv a4, a5} 实际展开为 \code{addi a4, a5, 0}）。
 \end{enumerate}
 
-为了用一种清晰、无歧义的数学记号精准描述每条指令干了什么，教材与课程广泛采用\term{寄存器传送语言}{Register Transfer Language, RTL}：
-\begin{itemize}
-  \item \code{R[r]} 表示寄存器 \code{r} 中存放的值；
-  \item \code{M[addr]} 表示主存地址为 \code{addr} 的存储单元中的值；
-  \item 左箭头 $\leftarrow$ 表示数据传送方向，\textbf{右端是源，左端是目的}。
-\end{itemize}
-例如，表达式 $\code{M[R[bx] + R[di] - 6]} \leftarrow \code{R[cl]}$ 的含义是：将寄存器 \reg{BX} 与 \reg{DI} 中的值相加再减去 6，把算出的结果当作内存地址，然后将寄存器 \reg{CL} 中的 1 字节数据写入该内存单元。
+为了用简明、无歧义的数学符号准确写出每条指令的执行效果，教材与课程统一采用 \term{寄存器传送语言}{Register Transfer Language, RTL}。熟悉下面三个记号，就能读懂全书的指令语义：
 
-同一条 x86 机器指令，写成汇编语言存在两种常见格式：\textbf{Intel 格式}（Intel 官方手册与 Windows 工具链常用）和 \textbf{AT\&T 格式}（Linux 下 GCC 编译器、\code{objdump} 反汇编器与本课程统一采用）。初学者容易混淆操作数顺序，务必先对照掌握表~\ref{tab:ch03-att-intel} 中的关键差异。
+\begin{itemize}
+  \item \code{R[r]} 表示寄存器 \code{r} 中存放的数值；
+  \item \code{M[addr]} 表示主存地址为 \code{addr} 的存储单元中的数值；
+  \item 左箭头 $\leftarrow$ 表示数据传送方向，\textbf{右端为源，左端为目的}。
+\end{itemize}
+
+例如，一条 \acr{RTL}{寄存器传送语言} 表达式 $\code{M[R[bx] + R[di] - 6]} \leftarrow \code{R[cl]}$，读成自然语言就是：把寄存器 \reg{BX} 与 \reg{DI} 中的值相加再减去 6，以这个结果作为内存地址，然后将寄存器 \reg{CL} 中的 1 字节数据写入该内存单元。
+
+同一条 x86 机器指令，写成汇编语言存在两种主流风格：\textbf{Intel 格式}（Intel 官方手册与 Windows 工具链常用）和 \textbf{AT\&T 格式}（Linux 下 \acr{GCC}{GNU 编译器套件}、\code{objdump} 反汇编工具及本课程统一采用）。在正式阅读汇编代码前，先记住 AT\&T 语法的五条基本规则。
+
+\begin{lawbox}[核心规则：AT\&T 汇编语法的五条基本约定]
+\textbf{规则逐项解读}：
+\begin{enumerate}
+  \item \textbf{操作数顺序 \code{op src, dst}}：源操作数（\code{src}）写在左边，目的操作数（\code{dst}）写在右边，数据流向从左向右。
+  \item \textbf{寄存器前缀 \code{\%}}：所有寄存器名前必须加百分号，如 \reg{\%eax}、\reg{\%rbp}。
+  \item \textbf{立即数前缀 \code{\$}}：所有常数操作数前必须加美元符号，如 \code{\$0x20}、\code{\$10}；不加 \code{\$} 的数字（如 \code{0x804a800}）表示直接访问该内存地址。
+  \item \textbf{操作数宽度后缀 \code{b/w/l/q}}：在指令助记符末尾附带单字母后缀，明确指出处理的是 1 字节（\code{b}）、2 字节（\code{w}）、4 字节（\code{l}）还是 8 字节（\code{q}）。
+  \item \textbf{内存寻址用圆括号 \code{Imm(Eb, Ei, s)}}：圆括号相当于“取内存单元内容”，等价于按 \code{Imm + Eb + Ei * s} 算出地址后再访存。
+\end{enumerate}
+\textbf{什么时候用}：阅读 \code{gcc -S} 生成的 \code{.s} 文件、\code{objdump -d} 反汇编清单，以及完成本课程所有作业与期末汇编大题时，一律按 AT\&T 格式解读。
+\end{lawbox}
+
+表~\ref{tab:ch03-att-intel} 将 AT\&T 格式与 Intel 格式逐项并排对比，方便查资料时快速换算。
 
 \begin{table}[htbp]
 \centering
 \caption{AT\&T 格式与 Intel 格式汇编语法核心对照表（本课程统一采用 AT\&T 格式）}
 \label{tab:ch03-att-intel}
-\small
-\begin{tabularx}{\textwidth}{>{\bfseries}lXX}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
 \toprule
 比较维度 & AT\&T 格式（GCC / Linux / 本课程） & Intel 格式（Intel 官方手册） \\
 \midrule
@@ -54,91 +79,111 @@
 内存寻址写法 & 圆括号：\code{Imm(Eb, Ei, s)} & 方括号：\code{[Eb + Ei*s + Imm]} \\
 \midrule
 同一条指令示例 & \code{addl 0x20(\%ebx, \%ecx, 4), \%eax} & \code{add eax, dword ptr [ebx + ecx*4 + 20h]} \\
-对应 RTL 语义 & \multicolumn{2}{l}{$\code{R[eax]} \leftarrow \code{R[eax]} + \code{M[R[ebx] + R[ecx]} \times 4 + \hex{0x20}\code{]}$} \\
+对应 RTL 语义 & \multicolumn{2}{>{\hsize=\dimexpr2\hsize+2\tabcolsep\relax\raggedright\arraybackslash}X}{$\code{R[eax]} \leftarrow \code{R[eax]} + \code{M[R[ebx] + R[ecx]} \times 4 + \hex{0x20}\code{]}$} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{pitfall}[AT\&T 语法操作数顺序辨析：始终从左向右]
-看到 \instr{movl} \reg{\%eax}, \reg{\%edx} 时，切勿按 C 语言赋值 \code{a = b} 的习惯误读为“将 \reg{\%edx} 赋给 \reg{\%eax}”。在 AT\&T 语法中，数据始终\textbf{从左向右}流动：左边为源操作数，右边为目的操作数，故其等价于 \code{edx = eax}。减法与比较指令同样需要注意方向——\instr{subl} \code{S, D} 计算 \code{D - S}，而 \instr{cmpl} \code{S1, S2} 计算 \code{S2 - S1}。我们将在 3.3 节进一步结合实例加以巩固。
-\end{pitfall}
+\begin{pitfallbox}[易错辨析：AT\&T 语法的数据流向始终从左向右]
+初学者看到 \instr{movl} \reg{\%eax}, \reg{\%edx} 时，常会按照 C 语言赋值语句 \code{a = b} 的习惯误读为“把右边的 \reg{\%edx} 赋给左边的 \reg{\%eax}”。
+
+请牢记：在 AT\&T 语法中，数据传送方向永远是\textbf{从左向右}，因此 \instr{movl} \reg{\%eax}, \reg{\%edx} 等价于 \code{edx = eax}。减法与比较指令尤其容易看反：\instr{subl} \code{S, D} 计算的是 \textbf{\code{D - S}}（右减左），而 \instr{cmpl} \code{S1, S2} 计算的是 \textbf{\code{S2 - S1}}（同样是右减左）。第~\ref{sec:ch03-instr}~节中我们将结合具体算例反复巩固这一方向约定。
+\end{pitfallbox}
 
 \subsection{指令集体系结构（ISA）与指令的基本组成}\label{sec:ch03-isa-concept}
 
-\tbref{P.73--75} 为什么 1995 年编译好的 32 位程序，今天依然能在最新款 Intel Core 或 AMD Ryzen 处理器上丝滑运行？靠的就是\term{指令集体系结构}{Instruction Set Architecture, ISA}。
+\tbref{P.73--75} 一个值得思考的工程现象是：1995 年编译好的 32 位可执行程序，今天依然能在最新一代 Intel Core 或 AMD Ryzen 处理器上稳定运行。硬件内部电路早已翻天覆地，软件却无需重新编译，这背后依靠的就是 \term{指令集体系结构}{Instruction Set Architecture, ISA}。
 
-\begin{intuition}[ISA 就是软硬件之间的“法定接口合同”]
-如果把 CPU 比作一家餐厅的后厨，编译器和程序员就是点菜的前台。ISA 就是那份白纸黑字的\textbf{菜单}：只要菜单上的菜名、配料规格和上菜标准不变，后厨爱把土灶换成电磁炉还是全自动炒菜机（微架构升级、流水线、超标量、乱序执行），前台的代码一个字都不用改！
-\end{intuition}
+\begin{analogybox}[直观类比：ISA 就是餐厅前厅与后厨之间的“标准菜单”]
+可以把处理器想象成一家餐厅的后厨，把编译器和应用程序想象成负责点单的前厅，而 \acr{ISA}{指令集体系结构} 就是双方共同遵守的那份\textbf{标准菜单}。
 
-更严格地说，ISA 位于软件与硬件的交界面，它必须明确规定以下 7 项核心规范：
+只要菜单上规定的菜名（指令编码）、配料规格（数据类型与寄存器）和上菜标准（执行语义）保持不变，后厨完全可以自由升级自己的内部微架构——比如把单灶台换成多灶台并行（超标量）、把串行做菜改成流水线（指令流水）甚至按食材就绪顺序先炒后面的菜（乱序执行）。无论后厨怎样提速，前厅递进去的旧点菜单（老软件）照样能准确出菜。
+\end{analogybox}
+
+严格来说，\acr{ISA}{指令集体系结构} 位于软件与硬件的交界面，它定义了程序员与编译器所能看到的计算机硬件抽象模型，具体规定了以下 7 项核心规范：
+
 \begin{enumerate}
-  \item 可执行指令的集合，包括每条指令的二进制格式、操作种类与操作数约束；
-  \item 指令支持的操作数数据类型与宽度；
-  \item 程序员可见的寄存器组织（名称、编号、位宽与约定用途）；
-  \item 主存（虚拟地址空间）的大小与编址方式（现代通用机均按字节编址）；
-  \item 多字节数据在主存中的字节序（大端或小端）；
-  \item 指令定位操作数的方法，即\textbf{寻址方式}；
-  \item 程序执行流的控制机制（程序计数器 PC、条件标志定义以及异常/中断机制）。
+  \item \textbf{指令集合与格式}：可执行指令的种类、每条指令的二进制编码格式及操作数约束；
+  \item \textbf{数据类型与宽度}：指令支持的整数、浮点等数据类型及字长；
+  \item \textbf{寄存器组织}：程序员可见寄存器的名称、编号、位宽及约定用途；
+  \item \textbf{主存编址方式}：虚拟地址空间的大小与编址单位（现代通用计算机均按字节编址）；
+  \item \textbf{字节序约定}：多字节数据在主存中按大端还是小端顺序存放；
+  \item \textbf{寻址方式}：指令如何定位并计算出操作数所在的寄存器或主存地址；
+  \item \textbf{控制流与异常机制}：\acr{PC}{程序计数器} 的更新规则、条件标志位定义以及异常与中断的响应机制。
 \end{enumerate}
 
-依据冯·诺依曼结构，指令和数据一样以二进制形式存放在主存中。任何一条机器指令都必须\textbf{显式或隐式}地给出四项信息：\textcircled{\scriptsize 1} \textbf{操作码（Opcode）}，说明要做什么运算；\textcircled{\scriptsize 2} \textbf{源操作数位置}（立即数、寄存器、主存或 I/O 端口）；\textcircled{\scriptsize 3} \textbf{目的操作数位置}；\textcircled{\scriptsize 4} \textbf{下一条指令地址}（顺序执行时隐含为 $\text{PC} + \text{指令长度}$，跳转时由指令给出）。
+依据冯·诺依曼存储程序思想，指令和数据一样以二进制比特形式存放在主存中。任何一条机器指令都必须\textbf{显式或隐式}地提供四项基本信息：
+\begin{itemize}
+  \item \textcircled{\scriptsize 1} \textbf{操作码（Opcode）}：指明要执行哪一种运算或控制操作；
+  \item \textcircled{\scriptsize 2} \textbf{源操作数位置}：操作数来自立即数、寄存器、主存单元还是 \acr{I/O}{输入输出} 端口；
+  \item \textcircled{\scriptsize 3} \textbf{目的操作数位置}：运算结果应写回哪个寄存器或主存单元；
+  \item \textcircled{\scriptsize 4} \textbf{下一条指令地址}：顺序执行时隐含为 $\text{PC} + \text{指令长度}$（由 \acr{PC}{程序计数器} 自动递增），分支或调用时则由跳转指令给出目标地址。
+\end{itemize}
 
 \subsection{指令系统设计风格：操作数位置与 CISC vs RISC}\label{sec:ch03-cisc-risc}
 
-\tbref{P.75--77} 纵观计算机发展史，ISA 的设计风格主要从两个维度划分：
+\tbref{P.75--77} 纵观计算机体系结构发展史，\acr{ISA}{指令集体系结构} 的设计风格主要沿两个维度分化：一是按\textbf{操作数存放位置}划分，二是按\textbf{指令复杂度}划分。
 
-\textbf{维度一：按操作数存放位置划分}。以计算 $C = A + B$（假设 $A, B, C$ 均在主存中）为例，四类架构的指令序列差异一目了然（表~\ref{tab:ch03-styles}）。1975 年以后，寄存器型架构全面胜出，因为寄存器访问速度远快于主存，大量通用寄存器可以大幅减少昂贵的访存次数，且编译表达式时不受栈顶顺序束缚。
+\textbf{维度一：按操作数存放位置划分。} 以执行赋值语句 $C = A + B$（假设 $A, B, C$ 均位于主存）为例，四类经典架构的指令序列差异清晰可见（表~\ref{tab:ch03-styles}）。20 世纪 70 年代中期以后，以通用寄存器为核心的架构全面胜出：寄存器访问速度远高于主存，较多数量的 \acr{GPR}{通用寄存器} 能显著减少访存次数，且编译器排布表达式时不再受栈顶次序的束缚。
 
 \begin{table}[htbp]
 \centering
 \caption{按操作数指定风格划分的四类典型指令系统对比（以执行 $C = A + B$ 为例）}
 \label{tab:ch03-styles}
-\small
-\begin{tabularx}{\textwidth}{>{\bfseries}l l X l}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}X >{\ttfamily\raggedright\arraybackslash}p{4.8cm}}
 \toprule
-架构风格 & 典型代表 & 核心特征 & $C = A + B$ 指令序列 \\
+架构风格 & 典型代表 & 核心特征 & \normalfont\bfseries $C = A + B$ 指令序列 \\
 \midrule
-栈型（0 地址） & JVM 字节码 & 运算数默认在栈顶，指令短但访存多 & \code{Push A; Push B; Add; Pop C} \\
-累加器型（1 地址） & 早期大型机 & 隐含一个累加器 \code{acc}，表达式复杂时频繁搬运 & \code{Load A; Add B; Store C} \\
-寄存器-存储器型 & x86（IA-32/x64） & ALU 指令允许一个操作数直接来自主存（2 地址为主） & \code{Load R1,A; Add R1,B; Store C,R1} \\
-装入/存储型（Load/Store） & MIPS、RISC-V、ARM & \textbf{只有 Load/Store 访存}，运算全在寄存器间（3 地址） & \code{Load R1,A; Load R2,B; Add R3,R1,R2; Store C,R3} \\
+栈型（0 地址） & JVM 字节码 & 运算数默认位于栈顶，指令短但访存频繁 & Push A; Push B; Add; Pop C \\
+累加器型（1 地址） & 早期大型机 & 隐含唯一累加器 \code{acc}，复杂表达式需频繁搬运 & Load A; Add B; Store C \\
+寄存器-存储器型 & x86（IA-32/x64） & \acr{ALU}{算术逻辑部件} 指令允许一个操作数直接取自主存（2 地址为主） & Load R1,A; Add R1,B; Store C,R1 \\
+装入/存储型（Load/Store） & MIPS、RISC-V、ARM & \textbf{仅 Load/Store 访问主存}，运算全在寄存器间进行（3 地址） & Load R1,A; Load R2,B; Add R3,R1,R2; Store C,R3 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{维度二：按指令复杂度划分——CISC 与 RISC}。早期硬件昂贵、内存极小，设计师力求一条指令干完复杂工作（如 VAX-11/780 拥有 303 条指令、16 种寻址方式），形成了\term{复杂指令集计算机}{Complex Instruction Set Computer, CISC}。但 20 世纪 70 年代末的实测数据揭示了显著的\textbf{“80/20 规律”}：程序运行中 80\% 的时间都在执行最简单的 20\% 指令（如 load、条件分支、比较、store、add），而那些极少用到的复杂指令却占用了 80\% 的微程序控制存储器，反而拖慢了整体时钟周期。由此诞生了\term{精简指令集计算机}{Reduced Instruction Set Computer, RISC}。
+\textbf{维度二：按指令复杂度划分——\acr{CISC}{复杂指令集} 与 \acr{RISC}{精简指令集}。} 在列出两者的对比表之前，我们先借助一个日常工具的画面理解两种设计哲学背后的权衡。
+
+\begin{analogybox}[直观类比：多功能瑞士军刀（CISC）与标准单件工具箱（RISC）]
+20 世纪 60--70 年代，内存容量极小、价格昂贵，工程师希望“用尽可能少的指令字节干完尽量多的事”，就像出门只带一把集剪刀、锯子、开瓶器于一身的\textbf{多功能瑞士军刀}——这就是 \acr{CISC}{复杂指令集} 的思路（如 VAX-11/780 拥有 303 条指令与 16 种寻址方式）。
+
+然而 70 年代末的程序实测发现了著名的\textbf{“80/20 规律”}：程序运行中 80\% 的时间只反复用到最简单的 20\% 指令（加载、存储、加减、比较、条件跳转）；而其余极少使用的复杂指令却占用了 80\% 的硬件控制电路，反而拉慢了整体时钟频率。于是设计师转向另一套思路——配备一套大小统一、单件极顺手的\textbf{标准工具箱}（\acr{RISC}{精简指令集}）：每条指令只做一件简单的事、长度固定，硬件就能轻松搭建高速流水线，让 \acr{CPI}{每条指令平均时钟周期数} 逼近 1。
+\end{analogybox}
+
+表~\ref{tab:ch03-cisc-risc} 汇总了 \term{复杂指令集计算机}{Complex Instruction Set Computer, CISC} 与 \term{精简指令集计算机}{Reduced Instruction Set Computer, RISC} 的核心差异。
 
 \begin{table}[htbp]
 \centering
 \caption{CISC 与 RISC 指令系统设计风格核心对比 \tbref{P.76--77}}
 \label{tab:ch03-cisc-risc}
-\small
-\begin{tabularx}{\textwidth}{>{\bfseries}lXX}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
 \toprule
-比较项目 & CISC（如早期 x86、VAX） & RISC（如 MIPS、RISC-V、ARM） \\
+比较项目 & \acr{CISC}{复杂指令集}（如早期 x86、VAX） & \acr{RISC}{精简指令集}（如 MIPS、RISC-V、ARM） \\
 \midrule
 指令条数与格式 & 指令多、格式多、\textbf{变长指令字}、变长操作码 & 指令少、格式规整、\textbf{定长指令字}（如 32 位） \\
-寻址方式 & 丰富复杂（内存直接参与算术运算） & 极简（\textbf{Load/Store 架构}，运算只做 RR 型） \\
-通用寄存器 & 数量较少，且常带有专用角色 & 数量多（如 32 个），高度通用，减少访存 \\
-控制部件实现 & 以微程序控制为主，复杂指令需多周期 & 以硬布线组合逻辑为主，易于深度流水线（$\text{CPI} \approx 1$） \\
-编译优化难度 & 难（同一功能有多种指令写法，难选最优） & 易（规整正交，高度依赖优化编译器发挥性能） \\
+寻址方式 & 丰富复杂（主存操作数可直接参与算术运算） & 极简（\textbf{Load/Store 架构}，运算仅限寄存器间） \\
+通用寄存器 & 数量较少，且部分寄存器带有专用角色 & 数量多（如 32 个），高度通用，显著减少访存 \\
+控制部件实现 & 以微程序控制为主，复杂指令需多时钟周期 & 以硬布线组合逻辑为主，易于深度流水（$\text{CPI} \approx 1$） \\
+编译优化难度 & 较高（同一功能存在多种指令组合，较难择优） & 较低（规整正交，但高度依赖优化编译器发挥性能） \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{intuition}[现代 x86 的“外 CISC、内 RISC”变形术]
-x86 为了数十年来庞大的软件生态兼容性，对外死守 CISC 指令集；但从 Pentium Pro 至今，现代 x86 CPU 内部在译码阶段就会把变长 CISC 机器码拆分成定长的类 RISC 微操作（$\mu\text{op}$）再送入流水线执行。所以现代 x86 是“披着 CISC 外衣的 RISC 猛兽”。
-\end{intuition}
+值得注意的是，现代 x86 处理器实际上融合了两者的优点。为了维护数十年积累的软件生态兼容，x86 对外继续提供 \acr{CISC}{复杂指令集} 接口；但自 Pentium Pro 起，处理器内部在译码阶段就会把变长的 x86 机器指令拆解为定长的类 \acr{RISC}{精简指令集} 微操作（$\mu\text{op}$），再送入深度超标量流水线并行执行。因此，现代 x86 常被概括为“外部保持 CISC 兼容、内部采用 RISC 核”。
 
 \subsection{机器代码的生成过程与汇编指示符}\label{sec:ch03-gcc}
 
-\tbref{P.77--82} 在 Linux 环境下，当我们执行 \code{gcc -O1 test.c -o test} 时，GCC 驱动器会在幕后串联四个阶段（图~\ref{fig:ch03-gcc-flow}）：
+\tbref{P.77--82} 在 Linux 环境下，当我们在终端输入 \code{gcc -O1 test.c -o test} 时，\acr{GCC}{GNU 编译器套件} 会在后台依次串联四个处理阶段（图~\ref{fig:ch03-gcc-flow}）：
+
 \begin{enumerate}
-  \item \textbf{预处理（\code{gcc -E test.c -o test.i}）}：展开所有 \code{\#include} 头文件、替换 \code{\#define} 宏并去掉注释，输出仍是 C 文本文件 \code{.i}。
-  \item \textbf{编译（\code{gcc -S test.i -o test.s}）}：进行词法/语法/语义分析与代码优化，生成与目标 ISA 对应的\textbf{汇编语言源程序 \code{.s}}（文本文件）。
-  \item \textbf{汇编（\code{gcc -c test.s -o test.o}）}：由汇编程序将每条汇编指令逐一翻译成二进制机器码，生成\term{可重定位目标文件}{relocatable object file} \code{.o}（二进制文件，此时函数和全局变量尚未分配最终虚拟地址，代码偏移从 \hex{0x0} 开始）。
-  \item \textbf{链接（\code{gcc test.o -o test}）}：由链接器合并多个 \code{.o} 文件与标准库（如 \code{printf}），完成符号解析与地址重定位，生成最终的\term{可执行目标文件}{executable object file}（IA-32 Linux 下代码段通常从 \hex{0x08048000} 附近开始映射）。
+  \item \textbf{预处理（\code{gcc -E test.c -o test.i}）}：展开所有 \code{\#include} 头文件、替换 \code{\#define} 宏并删除注释，输出仍是 C 语言文本文件 \code{.i}。
+  \item \textbf{编译（\code{gcc -S test.i -o test.s}）}：完成词法、语法、语义分析与中间代码优化，生成与目标 \acr{ISA}{指令集体系结构} 对应的\textbf{汇编语言源程序 \code{.s}}（文本文件）。
+  \item \textbf{汇编（\code{gcc -c test.s -o test.o}）}：由汇编器将每条汇编指令逐一翻译为二进制机器码，生成 \term{可重定位目标文件}{relocatable object file} \code{.o}（二进制文件；此时函数与全局变量尚未分配最终虚拟地址，代码段偏移暂从 \hex{0x0} 起算）。
+  \item \textbf{链接（\code{gcc test.o -o test}）}：由链接器合并多个 \code{.o} 文件与标准库（如 \code{printf}），完成符号解析与地址重定位，生成最终的 \term{可执行目标文件}{executable object file}（IA-32 Linux 下代码段通常映射在 \hex{0x08048000} 附近）。
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -167,24 +212,27 @@ x86 为了数十年来庞大的软件生态兼容性，对外死守 CISC 指令�
 \label{fig:ch03-gcc-flow}
 \end{figure}
 
-阅读 \code{gcc -S} 输出的 \code{.s} 文件时，以点号“\code{.}”开头的行（如 \code{.text}、\code{.data}、\code{.rodata}、\code{.globl}、\code{.align 4}、\code{.long}）称为\term{汇编指示符}{assembler directive}，用于指导汇编器组织节区和对齐，不直接生成机器指令；而使用 \code{objdump -d} 对目标文件反汇编，则可并排查看每条指令的虚拟地址、十六进制机器码与对应汇编助记符。
+阅读 \code{gcc -S} 输出的 \code{.s} 文件时，会见到许多以点号“\code{.}”开头的行，例如 \code{.text}、\code{.data}、\code{.rodata}、\code{.globl}、\code{.align 4}、\code{.long}。它们称为 \term{汇编指示符}{assembler directive}，用于告诉汇编器如何划分节区、导出符号或按字节对齐，本身并不生成机器指令。而在查看二进制文件 \code{.o} 或可执行文件时，可以使用 \code{objdump -d} 工具进行反汇编，并排显示每条指令的虚拟地址、十六进制机器码与对应汇编语句。
 
 % ============================================================================
 \section{IA-32/x86-64 指令系统架构 \stars{5}}\label{sec:ch03-isa}
 % ============================================================================
 
-\noindent\tbref{P.82--95} 读懂历年期末试卷上的反汇编代码，必须掌握 IA-32（32 位）与 x86-64（64 位）的操作数宽度约定、寄存器组织、寻址方式以及机器指令编码结构。
+\noindent\tbref{P.82--95} 读懂期末试卷上的反汇编清单，必须先打通本节的四个基础构件：操作数宽度后缀、寄存器组织与位宽嵌套、比例变址寻址，以及变长机器指令的字节编码结构。
 
 \subsection{操作数类型与 AT\&T 长度后缀}\label{sec:ch03-operands}
 
-由于 Intel x86 沿用早期 16 位 8086 的命名习惯，将 16 位称为“字（word）”，因此在 AT\&T 汇编语法中，每条指令助记符末尾通常附带一个单字母后缀以显式指明操作数宽度（表~\ref{tab:ch03-suffix}）：
+早期 16 位处理器 8086 将 16 位数据称为一个“字（word）”。尽管后来架构依次扩展到 32 位（IA-32）和 64 位（x86-64），Intel 仍然沿用了这一历史命名：32 位称为“双字（double word）”，64 位称为“四字（quad word）”。
+
+在 AT\&T 汇编语法中，每条数据传送或算术逻辑指令的助记符末尾通常附带一个单字母后缀，明确标出操作数宽度（表~\ref{tab:ch03-suffix}）。看反汇编时，一眼扫过后缀就能反推出对应的 C 语言数据类型。
 
 \begin{table}[htbp]
 \centering
-\caption{IA-32/x86-64 数据宽度术语与 AT\&T 指令后缀对照表（教材 P.83--84）}
+\caption{IA-32/x86-64 数据宽度术语与 AT\&T 指令后缀对照表 \tbref{P.83--84}}
 \label{tab:ch03-suffix}
-\small
-\begin{tabular}{@{} c c c c l @{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm} >{\centering\arraybackslash}p{2.9cm} >{\centering\arraybackslash}p{1.9cm} >{\centering\arraybackslash}p{1.7cm} >{\raggedright\arraybackslash}X}
 \toprule
 \textbf{C 语言典型类型} & \textbf{Intel 术语} & \textbf{字节数} & \textbf{AT\&T 后缀} & \textbf{常见指令示例} \\
 \midrule
@@ -193,202 +241,282 @@ x86 为了数十年来庞大的软件生态兼容性，对外死守 CISC 指令�
 \code{int} / 32 位指针 / \code{float} & 双字（Double Word） & 4\,B（32 位） & \code{l} & \instr{movl}, \instr{addl}, \instr{cmpl} \\
 \code{long}（x86-64）/ 64 位指针 / \code{double} & 四字（Quad Word） & 8\,B（64 位） & \code{q} & \instr{movq}, \instr{leaq}, \instr{cmpq} \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \subsection{寄存器组织与位宽嵌套}\label{sec:ch03-regs}
 
-\noindent\tbref{P.85--89} x86 通用寄存器的命名体现了从 16 位 8086 $\to$ 32 位 IA-32 $\to$ 64 位 x86-64 的三代向后兼容演进（图~\ref{fig:ch03-regs}）：
+\noindent\tbref{P.85--89} x86 的 \acr{GPR}{通用寄存器} 采用“同体嵌套”设计：更窄的寄存器并不是独立的新硬件，而是宽寄存器的低位切片。这种设计完整记录了从 16 位 8086 到 32 位 IA-32、再到 64 位 x86-64 的三代演进（图~\ref{fig:ch03-regs}）：
+
 \begin{itemize}
-  \item \textbf{IA-32（32 位）}：包含 8 个 32 位通用寄存器，即 \reg{\%eax}、\reg{\%ebx}、\reg{\%ecx}、\reg{\%edx}、\reg{\%esi}、\reg{\%edi}、\reg{\%ebp}（栈帧基址指针）与 \reg{\%esp}（栈顶指针）。其中前 4 个寄存器（\reg{EAX}--\reg{EDX}）的低 16 位（\reg{AX}--\reg{DX}）还可进一步拆分为高 8 位（\reg{AH}--\reg{DH}）与低 8 位（\reg{AL}--\reg{DL}）独立访问；
-  \item \textbf{x86-64（64 位）}：将原有 8 个通用寄存器扩展为 64 位（前缀 \code{e} 改为 \code{r}，如 \reg{\%rax}--\reg{\%rsp}），同时新增 8 个 64 位通用寄存器 \reg{\%r8}--\reg{\%r15}（其低 32/16/8 位分别加后缀 \code{d/w/b}，如 \reg{\%r8d}、\reg{\%r8w}、\reg{\%r8b}），且全部 16 个寄存器均支持低 8 位访问；浮点与 SIMD 运算则使用 16 个 128/256 位媒体寄存器 \reg{\%xmm0}--\reg{\%xmm15}。
+  \item \textbf{IA-32（32 位）}：拥有 8 个 32 位通用寄存器，分别是 \reg{\%eax}、\reg{\%ebx}、\reg{\%ecx}、\reg{\%edx}、\reg{\%esi}、\reg{\%edi}、\reg{\%ebp}（栈帧基址指针）与 \reg{\%esp}（栈顶指针）。其中前 4 个寄存器（\reg{EAX}--\reg{EDX}）的低 16 位（\reg{AX}--\reg{DX}）还可进一步拆分为高 8 位（\reg{AH}--\reg{DH}）与低 8 位（\reg{AL}--\reg{DL}）独立访问；而后 4 个寄存器（\reg{SI}、\reg{DI}、\reg{BP}、\reg{SP}）没有高 8 位切片。
+  \item \textbf{x86-64（64 位）}：一方面将原有 8 个寄存器扩展到 64 位（前缀 \code{e} 改为 \code{r}，如 \reg{\%rax}--\reg{\%rsp}），另一方面新增 8 个 64 位通用寄存器 \reg{\%r8}--\reg{\%r15}（其低 32、16、8 位分别加后缀 \code{d}、\code{w}、\code{b}，例如 \reg{\%r8d}、\reg{\%r8w}、\reg{\%r8b}），且全部 16 个寄存器均支持低 8 位独立访问。浮点与 \acr{SIMD}{单指令多数据} 运算则使用 16 个 128/256 位媒体寄存器 \reg{\%xmm0}--\reg{\%xmm15}。
 \end{itemize}
 
 \icsfig[0.74\textwidth]{figures/csapp_fig3_2_regs.png}{x86-64 与 IA-32 的 16 个通用整数寄存器组织与位宽嵌套关系（前 8 个 32 位寄存器 \reg{\%eax}--\reg{\%esp} 为 IA-32 架构所共有；写 32 位寄存器自动将高 32 位清零）。}{引自 CSAPP Fig. 3.2，对照教材图 3.2--3.5 \tbref{P.86--88}}{fig:ch03-regs}
 
-\begin{pitfall}[为什么 x86-64 没有 \code{movzlq} 指令？]
-你在教材里能找到 \instr{movzbl}（8$\to$32 零扩展）、\instr{movzwl}（16$\to$32 零扩展）、\instr{movzbq}（8$\to$64 零扩展），甚至 \instr{movslq}（32$\to$64 符号扩展），唯独找不到 \code{movzlq}（32$\to$64 零扩展）！不是 Intel 忘了设计，而是\textbf{任何以 32 位寄存器为目的的 \instr{movl} 指令，都会自动把高 32 位全部清零}，天然就是“零扩展到 64 位”！所以遇到 \code{unsigned int} 转 \code{unsigned long}，直接一句 \code{movl \%eax, \%eax} 就搞定了。
-\end{pitfall}
+当一条指令只改写某个 64 位寄存器的低 8 位、低 16 位或低 32 位时，寄存器剩下的高位比特会发生什么变化？这是 x86-64 的一条高频考点规则。
 
-除通用寄存器外，必须掌握的还有两个专用寄存器：
+\begin{lawbox}[核心规则：x86-64 窄位宽写寄存器的“高位处理原则”]
+\begin{enumerate}
+  \item \textbf{写入 1 字节（8 位）或 2 字节（16 位）寄存器}（如 \reg{\%al}、\reg{\%ax}、\reg{\%r8b}）：\textbf{其余高位保持原值不变}。
+  \item \textbf{写入 4 字节（32 位）寄存器}（如 \reg{\%eax}、\reg{\%r8d}）：\textbf{硬件自动把高 32 位全部清零}。
+\end{enumerate}
+\textbf{什么时候用}：追踪 x86-64 汇编片段的寄存器十六进制值变化，以及理解 32 位无符号整数零扩展为 64 位整数时。
+\end{lawbox}
+
+\begin{pitfallbox}[易错辨析：为什么 x86-64 没有 \code{movzlq} 指令？]
+翻看指令表时，你会发现 \instr{movzbl}（8 位到 32 位零扩展）、\instr{movzwl}（16 位到 32 位零扩展）、\instr{movzbq}（8 位到 64 位零扩展）以及 \instr{movslq}（32 位到 64 位符号扩展）一应俱全，却偏偏没有 \code{movzlq}（32 位到 64 位零扩展）。
+
+原因就在于上面那条高位处理原则：\textbf{凡是以 32 位寄存器为目的操作数的 \instr{movl} 指令，硬件都会自动将高 32 位全部清零}，它本身就是 32 位到 64 位的零扩展。因此，将 \code{unsigned int} 转换为 \code{unsigned long} 时，编译器只需一条 \code{movl \%eax, \%eax} 即可完成。
+\end{pitfallbox}
+
+除通用寄存器外，还必须熟知两个专用控制寄存器：
 \begin{itemize}
-  \item \textbf{指令指针寄存器 \reg{EIP}（x86-64 为 \reg{RIP}）}：即程序计数器 PC，存放\textbf{下一条将要执行的指令地址}。程序员不能用 \instr{mov} 直接改写它，只能通过跳转、调用、返回或异常间接改变它。
-  \item \textbf{标志寄存器 \reg{EFLAGS}（x86-64 为 \reg{RFLAGS}，高 32 位保留为 0）}：可视为 32 个独立的布尔位。对我们最重要的就是\textbf{四大条件标志（条件码）}：\code{CF}（第 0 位，无符号进位/借位）、\code{ZF}（第 6 位，结果为零）、\code{SF}（第 7 位，结果符号位为负）、\code{OF}（第 11 位，带符号补码溢出）。其余如 \code{PF}（奇偶标志）、\code{AF}（BCD 辅助进位）及系统控制位 \code{DF}（串操作方向）、\code{IF}（可屏蔽中断允许）、\code{TF}（单步调试陷阱）了解即可。
+  \item \textbf{指令指针寄存器 \acr{EIP}{32 位指令指针}（x86-64 为 \acr{RIP}{64 位指令指针}）}：即 \acr{PC}{程序计数器}，始终存放\textbf{下一条将要执行的指令地址}。程序员不能用 \instr{mov} 直接改写它，只能通过跳转、过程调用、返回或异常机制间接修改。
+  \item \textbf{标志寄存器 \reg{EFLAGS}（x86-64 为 \reg{RFLAGS}，高 32 位保留为 0）}：可视为 32 个独立的 1 比特开关。本章最核心的是\textbf{四大条件标志（条件码）}：\acr{CF}{进位/借位标志}（第 0 位，反映无符号运算进位或借位）、\acr{ZF}{零标志}（第 6 位，结果为零置 1）、\acr{SF}{符号标志}（第 7 位，结果符号位为 1 则置 1）和 \acr{OF}{溢出标志}（第 11 位，反映带符号补码溢出）。其余标志位——如 \code{PF}（奇偶标志）、\code{AF}（\acr{BCD}{二进制编码十进制} 辅助进位标志）以及系统控制位 \code{DF}（串操作方向）、\code{IF}（可屏蔽中断允许）、\code{TF}（单步调试陷阱）——了解其名称含义即可。
 \end{itemize}
 
 \subsection{寻址方式与比例变址有效地址计算}\label{sec:ch03-addressing}
 
-\tbref{P.89--92} 一条指令的操作数可以来自三个地方：\textcircled{\scriptsize 1} 直接嵌在指令编码里（\textbf{立即寻址}，无须访存）；\textcircled{\scriptsize 2} 就在 CPU 寄存器里（\textbf{寄存器寻址}，极快）；\textcircled{\scriptsize 3} 存放在主存单元中（\textbf{存储器操作数}）。对于存储器操作数，指令必须给出计算其所在存储单元地址——即\term{有效地址}{Effective Address, EA}——的方法，这就是\term{寻址方式}{addressing mode}。
+\tbref{P.89--92} 一条指令的操作数可以来自三个地方：\textcircled{\scriptsize 1} 直接写在指令机器码里（\textbf{立即寻址}，无需访存）；\textcircled{\scriptsize 2} 存放在 \acr{CPU}{中央处理器} 内部寄存器中（\textbf{寄存器寻址}，速度最快）；\textcircled{\scriptsize 3} 存放在主存单元中（\textbf{存储器操作数}）。对于存储器操作数，指令必须给出计算其主存字节地址——即 \term{有效地址}{Effective Address, EA}——的规则，这种规则称为 \term{寻址方式}{addressing mode}。
 
-x86 最具代表性的寻址方式，是把基址、变址、比例缩放和常数偏移四合一的\textbf{带比例因子的基址加变址偏移寻址}：
-\[
-\text{AT\&T 写法：}\code{Imm(Eb, Ei, s)} \qquad\Longleftrightarrow\qquad \mathrm{EA} = \mathrm{Imm} + R[E_b] + R[E_i] \times s
-\]
-其中 $\mathrm{Imm}$ 是带符号常数位移量（displacement），$E_b$ 是基址寄存器，$E_i$ 是变址寄存器（不能是 \reg{\%esp}/\reg{\%rsp}），$s \in \{1, 2, 4, 8\}$ 是比例因子（恰好对应 C 语言中 \code{char}、\code{short}、\code{int/float}、\code{double/long} 元素的字节长度！）。几乎所有存储器寻址方式，都是这个总公式省略某些成分后的特例（表~\ref{tab:ch03-addr-modes}）。
+x86 最具代表性的寻址方式被称为“带比例因子的基址加变址偏移寻址”，写法初看似乎有点复杂。我们先借助一个日常定位场景把它拆开看。
+
+\begin{analogybox}[直观类比：用“教学楼—楼层—门牌”看懂比例变址寻址]
+假设我们要在一栋结构体数组对应的“内存大楼”里找到某个字段 \code{a[i].field}。你其实只需要提供四个定位信息：
+\begin{enumerate}
+  \item \textbf{基址 $R[E_b]$}：数组首元素所在的起始位置（哪一栋楼的入口）；
+  \item \textbf{变址 $R[E_i]$}：目标元素的下标 \code{i}（要上到第几层）；
+  \item \textbf{比例因子 $s$}：每个元素占用的字节数（每一层有几间房，取值为 1、2、4 或 8）；
+  \item \textbf{常数位移 $\mathrm{Imm}$}：字段在结构体内部的固定偏移（到了那一层后，再往前走几间房）。
+\end{enumerate}
+把这四部分合起来相加，一步就能算出目标字节的精确门牌号——这就是 \acr{EA}{有效地址} 的由来。
+\end{analogybox}
+
+将上面的直观画面写成规范的 AT\&T 语法和数学公式，就是全章使用频率最高的地址计算规则。
+
+\begin{lawbox}[核心规则：比例变址有效地址通式 \code{Imm(Eb, Ei, s)}]
+\begin{equation*}
+  \text{AT\&T 写法：}\code{Imm(Eb, Ei, s)} \qquad\Longleftrightarrow\qquad \mathrm{EA} = \mathrm{Imm} + R[E_b] + R[E_i] \times s
+\end{equation*}
+\textbf{符号全解读}：
+\begin{itemize}
+  \item $\mathrm{Imm}$：带符号常数位移量（displacement），可正可负，省略时默认为 0；
+  \item $E_b$：基址寄存器（base register），可以是任意通用寄存器，省略时该项为 0；
+  \item $E_i$：变址寄存器（index register），可以是除 \reg{\%esp}/\reg{\%rsp} 之外的任意通用寄存器，省略时该项为 0；
+  \item $s$：比例因子（scale），\textbf{只能取 $1, 2, 4, 8$}，恰好对应 C 语言中 \code{char}（1\,B）、\code{short}（2\,B）、\code{int/float}（4\,B）、\code{double/long}（8\,B）四种基本数组元素的字节宽度。
+\end{itemize}
+\textbf{什么时候用}：解析数组元素 \code{a[i]}、结构体成员 \code{p->x}、栈帧局部变量 \code{-4(\%ebp)}，以及计算 \instr{lea} 指令的算术结果时。
+\end{lawbox}
+
+几乎所有存储器寻址方式，都是把上述通式中的某些成分省略后得到的特例（表~\ref{tab:ch03-addr-modes}）。
 
 \begin{table}[htbp]
 \centering
 \caption{IA-32/x86-64 AT\&T 格式全部常用寻址方式速查表 \tbref{P.90--91}}
 \label{tab:ch03-addr-modes}
-\small
-\begin{tabularx}{\textwidth}{>{\bfseries}l l l X}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.1cm} >{\ttfamily\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X}
 \toprule
-寻址方式名称 & AT\&T 形式 & 操作数值（RTL） & 典型高级语言场景 \\
+\normalfont\bfseries 寻址方式名称 & \normalfont\bfseries AT\&T 形式 & \normalfont\bfseries 操作数值（RTL） & \normalfont\bfseries 典型高级语言场景 \\
 \midrule
-立即寻址 & \code{\$Imm} & $\mathrm{Imm}$ & 程序常数（如 \code{x + 10}） \\
-寄存器寻址 & \code{Ea} & $R[E_a]$ & 局部高频变量、临时计算结果 \\
-直接（绝对）寻址 & \code{Imm} & $M[\mathrm{Imm}]$ & 访问静态/全局变量（如 \code{0x804a800}） \\
-寄存器间接 / 基址寻址 & \code{(Eb)} & $M[R[E_b]]$ & 指针解引用 \code{*p} \\
-基址 + 偏移寻址 & \code{Imm(Eb)} & $M[\mathrm{Imm} + R[E_b]]$ & 栈帧局部变量 \code{-4(\%ebp)}、结构体成员 \code{p->x} \\
-基址 + 变址（非比例变址） & \code{(Eb, Ei)} & $M[R[E_b] + R[E_i]]$ & 字节数组访问 \code{char a[i]} \\
-基址 + 变址 + 偏移 & \code{Imm(Eb, Ei)} & $M[\mathrm{Imm} + R[E_b] + R[E_i]]$ & 结构体内的字节数组 \\
-比例变址 & \code{(, Ei, s)} & $M[R[E_i] \times s]$ & 起始地址为 0 的表项偏移 \\
-比例变址 + 偏移 & \code{Imm(, Ei, s)} & $M[\mathrm{Imm} + R[E_i] \times s]$ & 全局数组 \code{a[i]}（\code{Imm} 为数组首址） \\
-基址 + 比例变址 & \code{(Eb, Ei, s)} & $M[R[E_b] + R[E_i] \times s]$ & 指针数组 \code{p[i]} \\
-基址 + 比例变址 + 偏移 & \code{Imm(Eb, Ei, s)} & $M[\mathrm{Imm} + R[E_b] + R[E_i] \times s]$ & 二维数组 \code{b[i][j]}、结构体数组成员 \code{a[i].field} \\
+立即寻址 & \$Imm & $\mathrm{Imm}$ & 程序常数（如 \code{x + 10}） \\
+寄存器寻址 & Ea & $R[E_a]$ & 局部高频变量、临时计算结果 \\
+直接（绝对）寻址 & Imm & $M[\mathrm{Imm}]$ & 访问静态或全局变量（如 \code{0x804a800}） \\
+寄存器间接 / 基址寻址 & (Eb) & $M[R[E_b]]$ & 指针解引用 \code{*p} \\
+基址 + 偏移寻址 & Imm(Eb) & $M[\mathrm{Imm} + R[E_b]]$ & 栈帧局部变量 \code{-4(\%ebp)}、结构体成员 \code{p->x} \\
+基址 + 变址（非比例） & (Eb, Ei) & $M[R[E_b] + R[E_i]]$ & 字节数组访问 \code{char a[i]} \\
+基址 + 变址 + 偏移 & Imm(Eb, Ei) & $M[\mathrm{Imm} + R[E_b] + R[E_i]]$ & 结构体内的字节数组 \\
+比例变址 & (, Ei, s) & $M[R[E_i] \times s]$ & 起始地址为 0 的表项偏移 \\
+比例变址 + 偏移 & Imm(, Ei, s) & $M[\mathrm{Imm} + R[E_i] \times s]$ & 全局数组 \code{a[i]}（\code{Imm} 为数组首址） \\
+基址 + 比例变址 & (Eb, Ei, s) & $M[R[E_b] + R[E_i] \times s]$ & 指针数组 \code{p[i]} \\
+基址 + 比例变址 + 偏移 & Imm(Eb, Ei, s) & $M[\mathrm{Imm} + R[E_b] + R[E_i] \times s]$ & 二维数组 \code{b[i][j]}、结构体数组成员 \code{a[i].field} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-此外，控制转移指令（\instr{jmp}、\instr{jcc}、\instr{call}）广泛使用\textbf{相对寻址}：目标地址 $= \text{PC} + \text{偏移量}$，其最大优势是代码位置无关，天然利于程序重定位。顺便区分 x86 的两种工作模式：\textbf{实地址模式}（开机复位时为兼容 8086，仅 1 MB 空间，20 位物理地址 $= \text{段寄存器} \ll 4 + \text{16 位偏移}$）与现代操作系统运行的\textbf{保护模式}（通过段页式虚拟存储管理实现多进程隔离保护，详见第 6 章）。
+除操作数寻址外，控制转移指令（\instr{jmp}、\instr{jcc}、\instr{call}）还广泛使用\textbf{相对寻址}：目标地址 $= \text{PC} + \text{偏移量}$。相对寻址的最大优势是代码与绝对装载地址无关，天然利于程序重定位与共享库加载。
+
+顺便区分一下 x86 的两种地址工作模式：\textbf{实地址模式}是开机复位后为兼容早期 8086 所处的模式，仅支持 1\,MB 物理空间，20 位物理地址按 $\text{段寄存器} \ll 4 + \text{16 位偏移}$ 算出；现代操作系统启动后则切换至\textbf{保护模式}，借助段页式虚拟存储管理实现多进程地址空间隔离与权限保护（第 7 章将详细展开）。
 
 \subsection{机器指令格式与小端编码剖析}\label{sec:ch03-format}
 
-\tbref{P.92--95} 因为是 CISC 架构，x86 机器指令采用\textbf{变长编码}，最短仅 1 字节（如 \code{ret} 编码为 \hex{c3}、\code{push \%ebp} 编码为 \hex{55}），最长可达 15 字节。理解它的字节结构，就能看穿 \code{objdump} 里那一串神秘的十六进制字节。图~\ref{fig:ch03-ea-format} 同时呈现了比例变址的有效地址数据通路与变长机器指令的字节解剖。
+\tbref{P.92--95} 作为 \acr{CISC}{复杂指令集} 架构的代表，x86 机器指令采用\textbf{变长编码}：最短仅 1 字节（如 \code{ret} 编码为 \hex{c3}，\code{push \%ebp} 编码为 \hex{55}），最长可达 15 字节。每条指令在主存中按字节依次排列，其中的多字节位移量和立即数同样遵循 x86 的小端存储约定。
+
+\begin{bridgebox}[随用随查：前置小补丁——小端序（Little-Endian）读数法]
+回忆第 0 章与第 2 章的小端序规则：在 x86 平台上，任何多字节数据都把\textbf{最低有效字节存放在最低内存地址}（也就是 \code{objdump} 从左到右列出的最左侧位置）。
+
+因此，当你在机器码字节序列中读出一个 4 字节或 8 字节的立即数或位移量时，只需\textbf{把字节按从右向左的顺序重新拼在一起}（注意：每个字节内部的两个十六进制位不颠倒）。例如，字节序列 \hex{88 77 66 55} 重组后的 32 位数值为 \hex{0x55667788}。
+\end{bridgebox}
+
+图~\ref{fig:ch03-ea-format} 展示了 IA-32 变长机器指令的完整字节布局：最前面是 0--4 字节的可选前缀，接着是 1--3 字节的操作码（OP），随后按需附带 \acr{ModR/M}{寻址方式字节}、\acr{SIB}{比例变址字节}、位移量与立即数字段。
 
 \icsfig[0.82\textwidth]{figures/tb_fig3_7_format.png}{IA-32 架构的变长机器指令格式：由可选前缀（0--4 字节）、操作码（OP）、寻址方式字节（ModR/M）、比例变址字节（SIB）、位移量与立即数字段组成。}{引自教材图 3.7，\tbref{P.93}}{fig:ch03-ea-format}
 
-对于 x86-64 而言，要在不推翻 IA-32 编码的前提下，把操作数扩到 64 位、把 3 位寄存器编号（只能编 8 个寄存器）扩到 4 位（编 16 个寄存器），只需在操作码前插入一个可选的 1 字节 \textbf{REX 前缀} \bin{0100\,W\,R\,X\,B}：
+当架构从 IA-32 演进到 x86-64 时，设计师需要解决两个扩展需求：一是把操作数宽度扩充到 64 位，二是把原本只能编号 8 个寄存器的 3 位编号扩充到 4 位（以寻址全部 16 个通用寄存器）。为了不推翻原有编码体系，x86-64 在操作码之前引入了可选的 1 字节 \textbf{REX 前缀} \bin{0100\,W\,R\,X\,B}：
+
 \begin{itemize}
-  \item 高 4 位固定为 \bin{0100}（在 IA-32 中只有单字节 \instr{inc}/\instr{dec} 占用了 \hex{40}\textasciitilde\hex{4F}，x86-64 回收了这 16 个编码作为 REX 前缀）；
-  \item \textbf{W 位}：\code{W=1} 表示 64 位操作数长度；
-  \item \textbf{R / X / B 位}：分别作为 ModR/M 的 \code{reg}、SIB 的 \code{index}、ModR/M 的 \code{r/m}（或 SIB \code{base}、操作码低 3 位）的第 4 个高位扩展比特，从而选出 \reg{\%r8}\textasciitilde\reg{\%r15}。
+  \item \textbf{高 4 位固定为 \bin{0100}}：x86-64 回收了 IA-32 中原本分给单字节 \instr{inc}/\instr{dec} 的 \hex{40}\textasciitilde\hex{4F} 这 16 个字节编码，专门用作 REX 前缀标识；
+  \item \textbf{W 位}：\code{W=1} 表示采用 64 位操作数长度；
+  \item \textbf{R / X / B 位}：分别充当 \acr{ModR/M}{寻址方式字节} 的 \code{reg} 字段、\acr{SIB}{比例变址字节} 的 \code{index} 字段，以及 \code{ModR/M} 的 \code{r/m}（或 \code{SIB.base}、操作码低 3 位）的第 4 个高位扩展比特，从而选中 \reg{\%r8}\textasciitilde\reg{\%r15}。
 \end{itemize}
 
-\begin{workedexample}[近邻例题 3.1：徒手破译 x86-64 的 10 字节 \instr{movabsq} 机器码]
-\textbf{题目}：已知某条 x86-64 机器指令的字节序列为 \hex{48 B8 88 77 66 55 44 33 22 11}，其中操作码 \hex{B8}\textasciitilde\hex{BF} 的低 3 位为目的寄存器编号（\bin{000} 表示 RAX），请问该指令的汇编形式与功能是什么？
+下面我们一步步手工破译一条完整的 10 字节 x86-64 机器指令，把 REX 前缀、操作码与小端立即数串起来。
 
-\textbf{解答}：
-\begin{enumerate}
-  \item \textbf{拆解 REX 前缀}：首字节 \hex{48} $= \bin{0100\,1000}_2$，高 4 位是 \bin{0100}（确认为 REX 前缀），低 4 位 $\code{WRXB} = \bin{1000}$，即 \code{W=1}（64 位操作数）、\code{B=0}。
-  \item \textbf{拆解操作码}：次字节 \hex{B8} $= \bin{10111\,000}_2$，操作码 \bin{10111} 表示将立即数送入通用寄存器，将 \code{B=0} 拼到低 3 位 \bin{000} 前面得 4 位编号 \bin{0000}，即目的寄存器为 \reg{\%rax}。
-  \item \textbf{按小端重组 64 位立即数}：后 8 字节 \hex{88 77 66 55 44 33 22 11} 中低地址存低字节，从右往左拼出 64 位常数为 \hex{0x1122334455667788}。
-\end{enumerate}
-因此该指令即 \code{movabsq \$0x1122334455667788, \%rax}，功能为 $\code{R[rax]} \leftarrow \hex{0x1122334455667788}$。注意：普通的 \instr{movq} 最多只接受 32 位带符号立即数（符号扩展至 64 位），\textbf{只有 \instr{movabsq} 能直接把完整 64 位立即数装入 64 位寄存器}！
-\end{workedexample}
+\begin{stepbox}[一步步带你推导：手拆 x86-64 的 10 字节 \instr{movabsq} 机器码（例题 3.1）]
+\textbf{题目}：已知某条 x86-64 机器指令的字节序列为 \hex{48 B8 88 77 66 55 44 33 22 11}，其中操作码 \hex{B8}\textasciitilde\hex{BF} 的高 5 位 \bin{10111} 表示“立即数送入通用寄存器”，低 3 位为目的寄存器编号（\bin{000} 表示 RAX）。请问该指令的汇编形式与功能是什么？
+
+\textbf{第一步：拆解首字节 REX 前缀。}
+首字节 \hex{48} 展开为二进制是 $\bin{0100\,1000}_2$。其高 4 位为 \bin{0100}，确认这是一个 REX 前缀；低 4 位依次对应 $\code{WRXB} = \bin{1000}$，即 \code{W=1}（64 位操作数宽度）、\code{B=0}（寄存器编号最高扩展位为 0）。
+
+\textbf{第二步：拆解操作码并确定目的寄存器。}
+次字节 \hex{B8} 展开为二进制是 $\bin{10111\,000}_2$。高 5 位 \bin{10111} 指明操作为“立即数送入通用寄存器”；将 REX 前缀的 \code{B=0} 拼接到低 3 位 \bin{000} 之前，得到 4 位寄存器编号 \bin{0000}，对应的 64 位目的寄存器正是 \reg{\%rax}。
+
+\textbf{第三步：按小端序重组 64 位立即数。}
+剩余 8 个字节 \hex{88 77 66 55 44 33 22 11} 存放着 64 位立即数。按照小端序“低地址存低字节”的规则，从右向左逐字节拼接，得到完整 64 位常数为 \hex{0x1122334455667788}。
+
+\textbf{结论}：该指令的汇编形式为 \code{movabsq \$0x1122334455667788, \%rax}，其 \acr{RTL}{寄存器传送语言} 语义为 $\code{R[rax]} \leftarrow \hex{0x1122334455667788}$。顺便提示：普通的 \instr{movq} 最多只接受 32 位带符号立即数（硬件自动符号扩展至 64 位），\textbf{只有 \instr{movabsq} 能将完整的 64 位立即数直接装入 64 位寄存器}。
+\end{stepbox}
 
 % ============================================================================
 \section{IA-32/x86-64 常用指令类型与底层语义}\label{sec:ch03-instr}
 % ============================================================================
 
-掌握了寄存器和寻址方式，接下来就可以按四大功能家族系统梳理最常考的 x86 指令。阅读本节时切忌死背指令表，而要紧盯每一类指令的三个核心问题：\textcircled{\scriptsize 1} 它的操作数方向与位宽限制是什么？\textcircled{\scriptsize 2} 它有没有隐含操作数？\textcircled{\scriptsize 3} 它改不改标志位？
+掌握了寄存器、寻址方式和编码格式之后，我们便可以按四大功能家族系统梳理常用 x86 指令。阅读本节时不必逐条机械背诵指令表，只需对每一类指令紧盯三个问题：\textcircled{\scriptsize 1} 它的操作数方向与位宽限制是什么？\textcircled{\scriptsize 2} 它有没有隐含操作数？\textcircled{\scriptsize 3} 它是否会修改条件标志位？
 
 \subsection{数据传送与地址加载指令}\label{sec:ch03-mov}
 
-\tbref{P.95--99} 数据传送指令负责在寄存器、主存与立即数之间搬运比特，\textbf{所有数据传送指令（含 \instr{lea}）都不会改变条件标志位}。
+\tbref{P.95--99} 数据传送指令负责在寄存器、主存与立即数之间搬运比特。下面将这一家族的四类核心指令整理为统一规则卡。
 
+\begin{lawbox}[核心规则：数据传送与地址加载四大家族]
+\textbf{总原则}：所有数据传送指令（包括 \instr{lea}）\textbf{均不改变任何条件标志位}。
 \begin{enumerate}
-  \item \textbf{一般传送 \instr{mov}（\instr{movb}/\instr{movw}/\instr{movl}/\instr{movq}）与 \instr{movabsq}}：完成 $\code{D} \leftarrow \code{S}$。铁律：\textbf{源和目的绝不能同时是存储器操作数}（要在两块内存间拷贝，必须借道寄存器中转，分两条 \instr{mov} 完成）；且目的操作数不能是立即数。
-  \item \textbf{扩展传送 \instr{movs} 与 \instr{movz}}：将较窄的数据扩展到较宽的寄存器中，助记符后带\textbf{两个}长度后缀——前一个指源宽度，后一个指目的宽度：
+  \item \textbf{一般传送 \instr{mov}（\instr{movb}/\instr{movw}/\instr{movl}/\instr{movq}）与 \instr{movabsq}}：执行 $\code{D} \leftarrow \code{S}$。两条硬约束：\textbf{源和目的绝不能同时是存储器操作数}（两块内存之间复制必须借寄存器中转，拆为两条 \instr{mov}）；目的操作数不能是立即数。
+  \item \textbf{扩展传送 \instr{movs} 与 \instr{movz}}：将较窄数据扩宽送入较宽寄存器，助记符后带\textbf{两个}长度后缀——前一个指源宽度，后一个指目的宽度：
     \begin{itemize}
       \item \textbf{符号扩展传送}：\instr{movsbw}、\instr{movsbl}、\instr{movswl}、\instr{movsbq}、\instr{movswq}、\instr{movslq}（高位补源操作数的符号位，用于\textbf{带符号数}扩宽）；
-      \item \textbf{零扩展传送}：\instr{movzbw}、\instr{movzbl}、\instr{movzwl}、\instr{movzbq}、\instr{movzwq}（高位补 0，用于\textbf{无符号数}扩宽；32$\to$64 位零扩展直接用 \instr{movl}）。
+      \item \textbf{零扩展传送}：\instr{movzbw}、\instr{movzbl}、\instr{movzwl}、\instr{movzbq}、\instr{movzwq}（高位补 0，用于\textbf{无符号数}扩宽；32 位到 64 位零扩展直接用 \instr{movl}）。
     \end{itemize}
-  \item \textbf{入栈 \instr{push} 与出栈 \instr{pop}}：x86 的运行栈从\textbf{高地址向低地址增长}，\reg{\%esp}/\reg{\%rsp} 始终指向当前栈顶元素。因此（以 IA-32 的 4 字节为例，x86-64 把 4 换 8、\reg{\%esp} 换 \reg{\%rsp}）：
+  \item \textbf{入栈 \instr{push} 与出栈 \instr{pop}}：x86 运行栈从\textbf{高地址向低地址增长}，\reg{\%esp}（或 \reg{\%rsp}）始终指向当前栈顶元素。以 IA-32 的 4 字节为例（x86-64 将 4 改为 8、\reg{\%esp} 改为 \reg{\%rsp}）：
     \[
-    \instr{pushl}\ \code{S} \;\equiv\; \begin{cases} R[\text{esp}] \leftarrow R[\text{esp}] - 4 \\ M[R[\text{esp}]] \leftarrow \text{S} \end{cases}
-    \qquad\qquad
-    \instr{popl}\ \code{D} \;\equiv\; \begin{cases} \text{D} \leftarrow M[R[\text{esp}]] \\ R[\text{esp}] \leftarrow R[\text{esp}] + 4 \end{cases}
+      \instr{pushl}\ \code{S} \;\equiv\; \begin{cases} R[\text{esp}] \leftarrow R[\text{esp}] - 4 \\ M[R[\text{esp}]] \leftarrow \text{S} \end{cases}
+      \qquad\qquad
+      \instr{popl}\ \code{D} \;\equiv\; \begin{cases} \text{D} \leftarrow M[R[\text{esp}]] \\ R[\text{esp}] \leftarrow R[\text{esp}] + 4 \end{cases}
     \]
   \item \textbf{加载有效地址 \instr{lea}（\instr{leal}/\instr{leaq}）}：全称 Load Effective Address，语义为 $\code{D} \leftarrow \mathrm{EA}(\code{S})$，其中目的操作数 \code{D} 必须是通用寄存器。
 \end{enumerate}
+\end{lawbox}
 
-\begin{intuition}[\instr{lea}：披着内存寻址外衣的“单周期超级计算器”]
-看对比：\instr{movl} \code{8(\%ebx, \%esi, 4), \%eax} 是算出地址 $\text{EBX} + 4\cdot\text{ESI} + 8$ 后，再去内存里把那个单元的数据取出来放进 \reg{\%eax}；而 \instr{leal} \code{8(\%ebx, \%esi, 4), \%eax} 算完 $\text{EBX} + 4\cdot\text{ESI} + 8$ 就\textbf{直接收工}，把这个算式的值本身放进 \reg{\%eax}，根本不碰内存！正因如此，GCC 编译器酷爱用 \instr{lea} 替代慢吞吞的乘法和连续加法，比如用一条 \code{leal (\%eax, \%eax, 2), \%eax} 在一个时钟周期内算完 $3x$，且丝毫不污染条件码！
-\end{intuition}
+为什么编译器经常用 \instr{lea} 来计算普通整数算术式，比如章首提到的 \code{5 * x + 8}？我们用一个生活中的小对比就能一眼看穿 \instr{lea} 与 \instr{mov} 的本质差别。
 
-\begin{pitfall}[C 语言跨符号扩宽的经典陷阱：\code{char} 转 \code{unsigned} 用 \instr{movsbl} 还是 \instr{movzbl}？]
-期末考场无数人在这里栽跟头！设有 \code{char x = -1; unsigned y = (unsigned)x;}。按照 C 语言标准，把较窄类型转换为较宽类型时，\textbf{第一步必须先按源类型的符号属性做位宽扩展，第二步再按目标类型重新解释比特}！因为 Linux 下 \code{char} 默认带符号，所以必须先符号扩展为 32 位 \hex{0xFFFFFFFF}，再用无符号解释为 $2^{32}-1$——对应的汇编指令是 \textbf{\instr{movsbl} \reg{\%al}, \reg{\%eax}}，绝对不是 \instr{movzbl}！口诀：\textbf{“扩宽看源类型（源带符号用 \instr{movs}，源无符号用 \instr{movz}），截断直接取低位”}。
-\end{pitfall}
+\begin{analogybox}[直观类比：“算柜号”的 \instr{lea} 与“取包裹”的 \instr{mov}]
+对比下面两条长相几乎一模一样的指令：
+\begin{itemize}
+  \item \instr{movl} \code{8(\%ebx, \%esi, 4), \%eax}：先算出快递柜编号 $\text{EBX} + 4\cdot\text{ESI} + 8$，再走过去\textbf{打开柜门，把里面的包裹取出来}放进 \reg{\%eax}（发生实际访存）。
+  \item \instr{leal} \code{8(\%ebx, \%esi, 4), \%eax}：同样算出快递柜编号 $\text{EBX} + 4\cdot\text{ESI} + 8$，但算完就止步，直接\textbf{把柜号这个数字本身写进 \reg{\%eax}}，根本不打开柜门、不访问主存。
+\end{itemize}
+硬件本来就要为内存寻址配备专用的高速地址加法器，\acr{GCC}{GNU 编译器套件} 便顺手借用 \instr{lea} 来做简洁的线性运算：例如用一条 \code{leal (\%eax, \%eax, 2), \%eax} 在单周期内算出 $3x$，或者用 \code{leal 8(\%eax, \%eax, 4), \%eax} 一步算出 $5x + 8$，既省去了耗时的乘法指令，又完全不会改动条件标志位。这就解答了章首的第二个疑问。
+\end{analogybox}
+
+\begin{pitfallbox}[易错辨析：\code{char} 转 \code{unsigned} 究竟用 \instr{movsbl} 还是 \instr{movzbl}？]
+设有两行 C 代码：\code{char x = -1; unsigned y = (unsigned)x;}。很多同学看到目标类型是 \code{unsigned}，便直觉选了零扩展 \instr{movzbl}，这是期末考场极高频的失分点。
+
+按照 C 语言标准，将较窄类型转换为较宽类型时，\textbf{第一步必须先依据源类型的符号属性完成位宽扩展，第二步再按目标类型重新解释这串比特}。在 Linux x86 平台上 \code{char} 默认带符号，因此必须先符号扩展为 32 位 \hex{0xFFFFFFFF}，再按无符号解释为 $2^{32}-1$——对应的汇编指令是 \textbf{\instr{movsbl} \reg{\%al}, \reg{\%eax}}，而非 \instr{movzbl}。
+
+请记住这条简洁口诀：\textbf{“扩宽看源类型（源带符号用 \instr{movs}，源无符号用 \instr{movz}），截断直接取低位。”}
+\end{pitfallbox}
 
 \subsection{定点算术运算指令}\label{sec:ch03-arith}
 
-\tbref{P.99--103} 补码编码最大的奇迹在于：加法与减法在硬件上不区分带符号与无符号（二进制比特运算完全一致），但乘法（保留 $2n$ 位积）和除法必须严格区分带符号与无符号。表~\ref{tab:ch03-arith} 汇总了全部高频定点算术指令。
+\tbref{P.99--103} 在阅读定点算术指令表之前，我们先花 10 秒钟随手温习第 2 章的三条补码性质，这样每一条硬件设计都会顺理成章。
+
+\begin{bridgebox}[随用随查：前置小补丁——补码运算与溢出的三条底层性质]
+回忆第 2 章的整数运算结论：
+\begin{enumerate}
+  \item \textbf{加减法硬件共用}：无符号数与带符号补码数的加法、减法在二进制位级运算上完全相同，\acr{ALU}{算术逻辑部件} 只需一套加减法电路。
+  \item \textbf{溢出由不同标志区分}：无符号运算溢出由 \acr{CF}{进位/借位标志} 反映；带符号补码运算溢出由 \acr{OF}{溢出标志} 反映（同号相加得异号，或异号相减得错号）。
+  \item \textbf{乘积低 $n$ 位一致}：两个 $n$ 位二进制数相乘，无论解释为无符号还是带符号补码，乘积的\textbf{低 $n$ 位比特完全一致}；只有保留完整 $2n$ 位乘积时，高 $n$ 位才会出现分化。
+\end{enumerate}
+\end{bridgebox}
+
+表~\ref{tab:ch03-arith} 汇总了 IA-32/x86-64 最常考的定点算术指令及其对条件标志的影响。
 
 \begin{table}[htbp]
 \centering
 \caption{IA-32/x86-64 常用定点算术运算指令速查表（AT\&T 格式）\tbref{P.100}}
 \label{tab:ch03-arith}
-\small
-\begin{tabularx}{\textwidth}{>{\ttfamily\bfseries}l l X l}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{>{\ttfamily\bfseries\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.2cm}}
 \toprule
-\normalfont\bfseries 指令示例 & RTL 语义 & 关键说明 & 影响的标志位 \\
+\normalfont\bfseries 指令示例 & \normalfont\bfseries RTL 语义 & \normalfont\bfseries 关键说明 & \normalfont\bfseries 影响的标志位 \\
 \midrule
 addl S, D & $D \leftarrow D + S$ & 无/带符号通用加法 & OF, SF, ZF, CF \\
-subl S, D & $D \leftarrow D - S$ & \textbf{注意是目的减源（$D - S$）！} & OF, SF, ZF, CF \\
-incl D / decl D & $D \leftarrow D \pm 1$ & 自增 1 / 自减 1 & \textbf{OF, SF, ZF（不改 CF!）} \\
+subl S, D & $D \leftarrow D - S$ & \textbf{注意是目的减源（$D - S$）} & OF, SF, ZF, CF \\
+incl D / decl D & $D \leftarrow D \pm 1$ & 自增 1 / 自减 1 & \textbf{OF, SF, ZF（不改 CF）} \\
 negl D & $D \leftarrow -D$ & 取补码相反数（$D=0$ 时 CF=0，否则 CF=1） & OF, SF, ZF, CF \\
 \midrule
 mull S & $\text{EDX:EAX} \leftarrow \text{EAX} \times_u S$ & 单操作数无符号全乘（$32\times 32\to 64$） & OF, CF（SF/ZF 未定义） \\
 imull S & $\text{EDX:EAX} \leftarrow \text{EAX} \times_s S$ & 单操作数带符号全乘（$32\times 32\to 64$） & OF, CF（SF/ZF 未定义） \\
-imull S, D & $D \leftarrow D \times_s S$ & 双操作数带符号截断乘（$D$ 须为寄存器） & OF, CF（SF/ZF 未定义） \\
-imull \$k, S, D & $D \leftarrow S \times_s k$ & 三操作数带符号截断乘（$D$ 须为寄存器） & OF, CF（SF/ZF 未定义） \\
+imull S, D & $D \leftarrow D \times_s S$ & 双操作数截断乘（$D$ 须为寄存器） & OF, CF（SF/ZF 未定义） \\
+imull \$k, S, D & $D \leftarrow S \times_s k$ & 三操作数截断乘（$D$ 须为寄存器） & OF, CF（SF/ZF 未定义） \\
 \midrule
 cltd (cdq) & $\text{EDX:EAX} \leftarrow \text{SEXT}(\text{EAX})$ & IA-32 \instr{idivl} 前必做：32$\to$64 符号扩展 & 无 \\
 cqto (cqo) & $\text{RDX:RAX} \leftarrow \text{SEXT}(\text{RAX})$ & x86-64 \instr{idivq} 前必做：64$\to$128 符号扩展 & 无 \\
-divl S & $\text{EAX}\leftarrow q,\ \text{EDX}\leftarrow r$ & 无符号除：$\text{EDX:EAX} \div_u S$（先清零 EDX!） & 全部未定义 \\
-idivl S & $\text{EAX}\leftarrow q,\ \text{EDX}\leftarrow r$ & 带符号除：$\text{EDX:EAX} \div_s S$（先 \instr{cltd}!） & 全部未定义 \\
+divl S & $\text{EAX}\leftarrow q,\ \text{EDX}\leftarrow r$ & 无符号除：$\text{EDX:EAX} \div_u S$（先清零 EDX） & 全部未定义 \\
+idivl S & $\text{EAX}\leftarrow q,\ \text{EDX}\leftarrow r$ & 带符号除：$\text{EDX:EAX} \div_s S$（先 \instr{cltd}） & 全部未定义 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-关于乘除法，有两个需要重点掌握的底层细节：
+关于乘除法指令，有两个关键的底层细节需要单独留意：
+
 \begin{enumerate}
-  \item \textbf{为什么截断乘只有 \instr{imul} 而没有双操作数的 \code{mul}？} 因为由第 2 章补码模算术性质可知，两个 $n$ 位二进制数相乘，\textbf{无论按无符号还是补码带符号解释，乘积的低 $n$ 位比特是完全一模一样的}！只有保留完整 $2n$ 位乘积（单操作数形式）时，高 $n$ 位才会不同，因此单操作数才分 \instr{mul} 与 \instr{imul}。至于乘法的溢出标志：当乘积放不下低 $n$ 位时置 $\code{OF}=\code{CF}=1$，否则置 $0$（无符号 \instr{mul} 判断高 $n$ 位是否非零；带符号 \instr{imul} 判断高 $n$ 位是否并非低 $n$ 位最高位的符号扩展）。
-  \item \textbf{单操作数乘除法的隐含寄存器宽度表}：8 位乘除用 \reg{AL} 与 \reg{AX}（商在 \reg{AL}、余数在 \reg{AH}）；16 位用 \reg{AX} 与 \reg{DX:AX}；32 位用 \reg{EAX} 与 \reg{EDX:EAX}；64 位用 \reg{RAX} 与 \reg{RDX:RAX}。做 32 位带符号除法 \code{x / y} 时，编译器必生成经典两连击：\code{cltd; idivl \%ecx}；而做无符号除法时，则必须先清零高位：\code{movl \$0, \%edx; divl \%ecx}（除数为 0 或商溢出时触发除法错误异常）。
+  \item \textbf{为什么截断乘法只有 \instr{imul} 而没有双操作数 \code{mul}？} 正如前面的前置补丁所回顾的，两个 $n$ 位数相乘后的低 $n$ 位比特不区分有无符号，所以双操作数和三操作数截断乘只需统一用 \instr{imul} 即可；只有保留完整 $2n$ 位积的单操作数形式，才需要分设无符号 \instr{mul} 与带符号 \instr{imul}。乘法的溢出判定也很规整：只要真实乘积放不进低 $n$ 位，硬件便同时置 $\code{OF}=\code{CF}=1$，否则置 $0$（无符号 \instr{mul} 检查高 $n$ 位是否非零；带符号 \instr{imul} 检查高 $n$ 位是否并非低 $n$ 位最高位的符号扩展）。
+  \item \textbf{单操作数乘除法的隐含寄存器配对}：8 位乘除使用 \reg{AL} 与 \reg{AX}（商在 \reg{AL}、余数在 \reg{AH}）；16 位使用 \reg{AX} 与 \reg{DX:AX}；32 位使用 \reg{EAX} 与 \reg{EDX:EAX}；64 位使用 \reg{RAX} 与 \reg{RDX:RAX}。执行 32 位带符号除法 \code{x / y} 时，编译器总会先将 \reg{\%eax} 符号扩展至 \reg{EDX:EAX}：\code{cltd; idivl \%ecx}；执行无符号除法时，则必须先将高位清零：\code{movl \$0, \%edx; divl \%ecx}。若除数为 0 或商超出结果寄存器范围，处理器将触发除法错误异常。
 \end{enumerate}
 
-\begin{workedexample}[近邻例题 3.2：同一套电路的加法标志，与 \instr{mulb}/\instr{imulb} 高位分化]
+\begin{examplebox}[近邻例题 3.2：同一套电路的加法标志，与 \instr{mulb}/\instr{imulb} 高位分化]
 \textbf{(1) 加法与双视角验证}：设 $R[\text{ax}] = \hex{0xFFFA}$，$R[\text{bx}] = \hex{0xFFF0}$，执行 \code{addw \%bx, \%ax} 后，\reg{\%ax} 的值及四大标志位是多少？
 
-\textbf{解}：$\hex{0xFFFA} + \hex{0xFFF0} = \hex{0x1FFEA}$，截断 16 位得 $R[\text{ax}] = \hex{0xFFEA}$（\reg{\%bx} 不变）。
+\textbf{解答}：按 16 位无符号相加得 $\hex{0xFFFA} + \hex{0xFFF0} = \hex{0x1FFEA}$，保留低 16 位得 $R[\text{ax}] = \hex{0xFFEA}$（\reg{\%bx} 保持不变）。逐项检查标志位：
 \begin{itemize}
-  \item 最高位产生进位 $\implies \code{CF}=1$；结果非零 $\implies \code{ZF}=0$；结果最高位（bit 15）为 1 $\implies \code{SF}=1$；两负数相加仍得负数 $\implies \code{OF}=0$。
-  \item \textbf{无符号验证}：$65530 + 65520 = 131050 \ne 65514$，确实发生无符号溢出（与 $\code{CF}=1$ 吻合）！
-  \item \textbf{带符号验证}：$(-6) + (-16) = -22$，\hex{0xFFEA} 的真值恰为 $-22$，无带符号溢出（与 $\code{OF}=0$ 吻合）！
+  \item 最高位产生进位 $\implies$ \acr{CF}{进位/借位标志} $= 1$；结果非零 $\implies$ \acr{ZF}{零标志} $= 0$；结果最高位（bit 15）为 1 $\implies$ \acr{SF}{符号标志} $= 1$；两负数相加结果仍为负 $\implies$ \acr{OF}{溢出标志} $= 0$。
+  \item \textbf{无符号验证}：$65530 + 65520 = 131050 \ne 65514$，确已发生无符号溢出，与 $\code{CF}=1$ 吻合。
+  \item \textbf{带符号验证}：$(-6) + (-16) = -22$，而 \hex{0xFFEA} 的 16 位补码真值恰为 $-22$，未发生带符号溢出，与 $\code{OF}=0$ 吻合。
 \end{itemize}
 
-\textbf{(2) 无符号乘 vs 带符号乘}：设 $R[\text{al}] = \hex{0xB4}$，$R[\text{bl}] = \hex{0x11}$，分别执行 \code{mulb \%bl} 与 \code{imulb \%bl}，\reg{\%ax} 的结果有何异同？
+\textbf{(2) 无符号全乘 vs 带符号全乘}：设 $R[\text{al}] = \hex{0xB4}$，$R[\text{bl}] = \hex{0x11}$，分别执行 \code{mulb \%bl} 与 \code{imulb \%bl}，\reg{\%ax} 的结果有何异同？
 
-\textbf{解}：\hex{0xB4} 无符号真值为 $180$，带符号真值为 $-76$；\hex{0x11} 均为 $17$。
+\textbf{解答}：\hex{0xB4} 的无符号真值为 $180$，带符号真值为 $-76$；\hex{0x11} 在两种视角下均为 $17$。
 \begin{itemize}
-  \item \code{mulb \%bl}：$180 \times 17 = 3060 = \hex{0x0BF4}$，故 $R[\text{ax}] = \hex{0x0BF4}$（\reg{AH}=\hex{0x0B}, \reg{AL}=\hex{0xF4}）；
-  \item \code{imulb \%bl}：$(-76) \times 17 = -1292$，16 位补码为 $2^{16}-1292 = 64244 = \hex{0xFAF4}$，故 $R[\text{ax}] = \hex{0xFAF4}$（\reg{AH}=\hex{0xFA}, \reg{AL}=\hex{0xF4}）。
+  \item \code{mulb \%bl}：$180 \times 17 = 3060 = \hex{0x0BF4}$，故 $R[\text{ax}] = \hex{0x0BF4}$（\reg{AH}=\hex{0x0B}，\reg{AL}=\hex{0xF4}）。
+  \item \code{imulb \%bl}：$(-76) \times 17 = -1292$，16 位补码为 $2^{16}-1292 = 64244 = \hex{0xFAF4}$，故 $R[\text{ax}] = \hex{0xFAF4}$（\reg{AH}=\hex{0xFA}，\reg{AL}=\hex{0xF4}）。
 \end{itemize}
-印证了核心定理：低 8 位 \reg{AL} 完全相同（均为 \hex{0xF4}），差异全在高 8 位 \reg{AH}！
-\end{workedexample}
+可以看到，低 8 位 \reg{AL} 完全相同（均为 \hex{0xF4}），差异全部出现在高 8 位 \reg{AH}，正好印证了前面的性质。
+\end{examplebox}
 
 \subsection{按位逻辑与移位运算指令}\label{sec:ch03-bitwise}
 
-\tbref{P.103--105} 按位运算指令包含逻辑运算与移位运算两大类，是编译器优化乘除法、测试位掩码与清零寄存器的利器：
+\tbref{P.103--105} 按位运算指令分为按位逻辑指令和移位指令两大类，编译器常借助它们完成乘除法优化、位掩码测试以及寄存器清零。
 
+\textbf{一、按位逻辑指令（\instr{and}、\instr{or}、\instr{xor}、\instr{not}、\instr{test}）。}
 \begin{itemize}
-  \item \textbf{按位逻辑（\instr{and}、\instr{or}、\instr{xor}、\instr{not}、\instr{test}）}：
-    \begin{itemize}
-      \item \instr{not}（按位取反）\textbf{不影响任何标志位}；
-      \item 其余四条指令（\instr{and}、\instr{or}、\instr{xor}、\instr{test}）的标志位生成规则高度统一：\textbf{永远将 $\code{OF}=0, \code{CF}=0$ 清零}，并根据运算结果设置 \code{ZF}（全 0 则 1）与 \code{SF}（最高位为 1 则 1）。
-      \item 两大高频惯用法：\textcircled{\scriptsize 1} \code{xorl \%eax, \%eax} 将 \reg{\%eax} 清零（机器码仅 2 字节 \hex{31 c0}，比 5 字节的 \code{movl \$0, \%eax} 更短更快！）；\textcircled{\scriptsize 2} \code{testl \%eax, \%eax} 只做按位与设标志位而不改写 \reg{\%eax}，用来快速判断 \reg{\%eax} 是零（$\code{ZF}=1$）、正数（$\code{ZF}=0 \land \code{SF}=0$）还是负数（$\code{SF}=1$）。
-    \end{itemize}
-  \item \textbf{移位指令（\instr{sal}/\instr{shl}、\instr{sar}、\instr{shr}）}：移位位数 \code{k} 只能是立即数或 8 位寄存器 \reg{\%cl}（硬件自动对位宽取模，如 32 位移位仅看 \code{k} 的低 5 位）。
-    \begin{itemize}
-      \item \textbf{左移 \instr{sal} / \instr{shl}}：两者在机器码上完全等价——低位补 0，最后移出的最高位送入 \code{CF}。移位 1 位时，若移位前后符号位改变则 $\code{OF}=1$（发生带符号溢出），否则 $\code{OF}=0$。
-      \item \textbf{算术右移 \instr{sar}}：高位\textbf{补符号位}，用于\textbf{带符号整数}除以 $2^k$（注意向负无穷舍入），最后移出的最低位送 \code{CF}；移位 1 位时恒置 $\code{OF}=0$。
-      \item \textbf{逻辑右移 \instr{shr}}：高位\textbf{补 0}，用于\textbf{无符号整数}除以 $2^k$，最后移出的最低位送 \code{CF}；移位 1 位时 \code{OF} 置为原操作数的最高位。
-      \item 此外还有循环移位 \instr{rol}/\instr{ror} 与带进位循环移位 \instr{rcl}/\instr{rcr}（将 \code{CF} 串入移位环中），了解即可。
-    \end{itemize}
+  \item \textbf{标志位规律}：\instr{not}（按位取反）\textbf{不影响任何标志位}；其余四条指令（\instr{and}、\instr{or}、\instr{xor}、\instr{test}）的规则完全统一——\textbf{永远将 \acr{OF}{溢出标志} 与 \acr{CF}{进位/借位标志} 清零}，并根据运算结果更新 \acr{ZF}{零标志}（全 0 置 1）和 \acr{SF}{符号标志}（最高位为 1 置 1）。
+  \item \textbf{两条高频惯用法}：\textcircled{\scriptsize 1} \code{xorl \%eax, \%eax} 用于把 \reg{\%eax} 清零——它的机器码仅有 2 字节（\hex{31 c0}），比 5 字节的 \code{movl \$0, \%eax} 更短也更省译码带宽；\textcircled{\scriptsize 2} \code{testl \%eax, \%eax} 只做按位与来设置标志位而不改写 \reg{\%eax}，常紧接条件跳转以判断 \reg{\%eax} 是零（$\code{ZF}=1$）、正数（$\code{ZF}=0 \land \code{SF}=0$）还是负数（$\code{SF}=1$）。
 \end{itemize}
 
-\begin{workedexample}[近邻例题 3.3：从移位指令逆向还原算术表达式]
+\textbf{二、移位指令（\instr{sal}/\instr{shl}、\instr{sar}、\instr{shr}）。} 移位位数 \code{k} 只能由立即数或 8 位寄存器 \reg{\%cl} 指定，硬件会自动按操作数位宽对 \code{k} 取模（例如 32 位移位只取 \code{k} 的低 5 位）。
+\begin{itemize}
+  \item \textbf{左移 \instr{sal} / \instr{shl}}：两者在机器码上完全等价，低位补 0，最后移出的最高位送入 \acr{CF}{进位/借位标志}。当移位 1 位时，若移位前后符号位改变则置 $\code{OF}=1$（发生带符号溢出），否则置 $\code{OF}=0$。
+  \item \textbf{算术右移 \instr{sar}}：高位\textbf{复制原符号位}，用于\textbf{带符号整数}除以 $2^k$（注意结果为向负无穷方向舍入），最后移出的最低位送入 \code{CF}；移位 1 位时恒置 $\code{OF}=0$。
+  \item \textbf{逻辑右移 \instr{shr}}：高位\textbf{补 0}，用于\textbf{无符号整数}除以 $2^k$，最后移出的最低位送入 \code{CF}；移位 1 位时 \code{OF} 置为原操作数的最高位。
+  \item 此外，指令集还提供循环移位 \instr{rol}/\instr{ror} 与带进位循环移位 \instr{rcl}/\instr{rcr}（将 \code{CF} 串入循环移位环中），了解其功能即可。
+\end{itemize}
+
+\begin{examplebox}[近邻例题 3.3：从移位指令逆向还原算术表达式]
 \textbf{题目}：设 \code{short} 变量 $x$ 存放在 \reg{\%ax} 中，初始值为 $R[\text{ax}] = \hex{0xFF80}$。分析下面四条指令的功能，并求出执行后 \reg{\%ax} 的十六进制值与带符号真值：
 \begin{asmcode}
 movw %ax, %dx       # dx = x
@@ -396,65 +524,92 @@ salw $2, %ax        # ax = x << 2 = 4*x
 addw %dx, %ax       # ax = 4*x + x = 5*x
 sarw $1, %ax        # ax = (5*x) >> 1 = 5*x / 2
 \end{asmcode}
-\textbf{解答}：从指令语义一眼看出，编译器正在用“移位+加法”实现无乘除法的快速计算 $\lfloor 5x / 2 \rfloor$！逐行验证：
+\textbf{解答}：从指令语义可以看出，编译器正在用“移位加加法”替代乘除法，计算 $\lfloor 5x / 2 \rfloor$。下面逐行核对数值：
 \begin{enumerate}
-  \item 初始 $x = \hex{0xFF80} = \bin{1111\,1111\,1000\,0000}_2 = -128$，\reg{\%dx} 备份为 \hex{0xFF80}；
-  \item \code{salw \$2, \%ax}：左移 2 位得 $\bin{1111\,1110\,0000\,0000}_2 = \hex{0xFE00} = -512$（无溢出）；
-  \item \code{addw \%dx, \%ax}：$\hex{0xFE00} + \hex{0xFF80} = \hex{0xFD80}$（$-512 + (-128) = -640$）；
+  \item 初始值 $x = \hex{0xFF80} = \bin{1111\,1111\,1000\,0000}_2 = -128$，\reg{\%dx} 同步备份为 \hex{0xFF80}；
+  \item \code{salw \$2, \%ax}：左移 2 位得 $\bin{1111\,1110\,0000\,0000}_2 = \hex{0xFE00} = -512$（未溢出）；
+  \item \code{addw \%dx, \%ax}：$\hex{0xFE00} + \hex{0xFF80} = \hex{0xFD80}$，对应真值 $-512 + (-128) = -640$；
   \item \code{sarw \$1, \%ax}：算术右移 1 位（高位补符号位 1）得 $\bin{1111\,1110\,1100\,0000}_2 = \hex{0xFEC0} = -320$。
 \end{enumerate}
-验算：$5 \times (-128) / 2 = -320$，完全吻合！
-\end{workedexample}
+直接验算：$5 \times (-128) / 2 = -320$，结果完全吻合。
+\end{examplebox}
 
 \subsection{程序执行流控制指令：标志位、条件跳转与相对寻址}\label{sec:ch03-control}
 
-\tbref{P.105--110} \stars{5} 这是整章考试\textbf{分值最高、最易出错、也最能体现计算机系统底层美学}的核心一节。让我们直接从开章的悬念切入：CPU 里只有一套做减法的电路，它是怎样靠四个 1 比特标志，把无符号大小比较与带符号大小比较区分得丝毫不差的？
+\tbref{P.105--110} \stars{5} 本节是全章考试分值最高、也是最能体现计算机系统底层设计巧思的核心部分。回到章首的第一个与第三个疑问：\acr{CPU}{中央处理器} 里只有一套整数减法电路，它是怎样仅凭四个 1 比特标志，把无符号大小比较与带符号大小比较清晰区分开来的？
+
+\begin{analogybox}[直观类比：同一枚圆形表盘，两套刻度读法]
+把一个 $n$ 位二进制整数想象成一块首尾相接的圆形里程表（以 4 位为例，顺时针排列着 \bin{0000} 到 \bin{1111}）。执行比较指令 \code{cmp B, A} 时，硬件减法器只是把指针从 $A$ 倒拨 $B$ 格，并如实记录下四个机械信号：
+\begin{itemize}
+  \item 指针是否刚好停在 \bin{0000}？（\acr{ZF}{零标志}）
+  \item 倒拨过程中是否跨过了无符号零点 \bin{0000} 借位？（\acr{CF}{进位/借位标志}）
+  \item 指针最终落点的最高位是不是 1？（\acr{SF}{符号标志}）
+  \item 倒拨过程中是否跨过了补码正负交界缝 $+7 / -8$？（\acr{OF}{溢出标志}）
+\end{itemize}
+减法器本身根本不关心 $A, B$ 原本是 \code{unsigned} 还是 \code{int}；决定“按哪套刻度读数”的，是紧跟在后面的条件跳转指令——无符号跳转（Above/Below）只读 \code{CF} 和 \code{ZF}，带符号跳转（Greater/Less）则联合读取 \code{SF}、\code{OF} 和 \code{ZF}。
+\end{analogybox}
 
 \subsubsection{第一步：\instr{cmp} 如何通过减法生成四大标志位}
 
-比较指令 \code{cmp S1, S2} 的底层操作与 \code{sub S1, S2} 完全相同——计算 \textbf{$R = S_2 - S_1$}，唯一区别是 \instr{cmp} \textbf{丢弃差值 $R$、不修改任何通用寄存器}，只根据 $R$ 更新 \code{CF, ZF, SF, OF}：
+在展开推导之前，先用一个简短的前置补丁回顾减法器中进位信号的电路定义。
 
-\begin{derivation}[无跳步推导：减法 $A - B$（即 \code{cmp B, A}）的四大标志位公式]
-在 $n$ 位补码硬件加法器中，计算减法 $R = A - B$ 是通过把 $B$ 按位取反加 1 后送入加法器完成的，即 $A + \overline{B} + 1$（此时控制信号 $\text{Sub}=1$），设加法器最高位产生的进位输出为 $C_{\text{out}}$，次高位向最高位的进位为 $C_{n-1}$：
-\begin{enumerate}
-  \item \textbf{零标志 \code{ZF}}：$\code{ZF} = 1 \iff R = 0 \iff A = B$。
-  \item \textbf{符号标志 \code{SF}}：$\code{SF} = R_{n-1}$（结果的最高有效位）。
-  \item \textbf{借位标志 \code{CF}}：对于减法，硬件公式为 $\code{CF} = C_{\text{out}} \oplus \text{Sub} = C_{\text{out}} \oplus 1$。它的物理意义极其直白：把 $A, B$ 当作无符号整数看时，\textbf{减不过要向更高位借位 $\iff A <_u B \iff \code{CF} = 1$}！
-  \item \textbf{溢出标志 \code{OF}}：硬件公式为 $\code{OF} = C_{\text{out}} \oplus C_{n-1}$。把 $A, B$ 当作带符号补码数看时，\textbf{当且仅当 $A$ 与 $B$ 异号、且结果 $R$ 的符号与 $A$ 相反时，$\code{OF} = 1$}（正减负变负，或负减正变正）。
-\end{enumerate}
-\end{derivation}
-
-\subsubsection{第二步：无符号比较 vs 带符号比较的严密证明}
-
-为什么无符号小于跳是 \code{jb}（看 $\code{CF}=1$），而带符号小于跳 \code{jl} 却不能只看 $\code{SF}=1$，必须看 \textbf{$\code{SF} \ne \code{OF}$}（即 $\code{SF} \oplus \code{OF} = 1$）？
-
-\begin{derivation}[无跳步证明：为什么带符号数 $A <_s B \iff \code{SF} \oplus \code{OF} = 1$？]
-对任意 $n$ 位带符号补码整数 $A, B$，令真实数学差值 $\Delta = A - B$，硬件截断结果 $R = (A - B) \bmod 2^n$，分两种情况穷尽验证：
+\begin{bridgebox}[随用随查：前置小补丁——减法电路中的进位输出与溢出]
+回忆第 2 章的补码加减法器：硬件计算 $n$ 位减法 $R = A - B$ 时，实际上把 $B$ 按位取反并令最低位进位输入为 1，送入加法器计算 $A + \overline{B} + 1$（减法控制信号 $\text{Sub} = 1$）。记最高位向外的进位输出为 $C_{\text{out}}$，次高位向最高位的进位为 $C_{n-1}$，则：
 \begin{itemize}
-  \item \textbf{情形 1：没有发生补码溢出（$\code{OF} = 0$）}。此时截断结果 $R$ 的符号位就是真实差值 $\Delta$ 的符号！因此：
-    \[
-    A <_s B \iff \Delta < 0 \iff \code{SF} = 1 \iff \code{SF} \ne \code{OF}\ (\text{即 } 1 \ne 0)\text{。}
-    \]
-  \item \textbf{情形 2：发生了补码溢出（$\code{OF} = 1$）}。溢出只会在两种极端异号相减时出现，结果符号恰好与真实差值\textbf{反着来}：
-    \begin{itemize}
-      \item \emph{负溢}（如 4 位补码 $(-7) - 6 = -13$）：真实上 $A < 0 < B$，必有 $A <_s B$；但 $-13$ 回绕成 $+3 = \bin{0011}_2$，导致 $\code{SF} = 0$！此时恰有 $\code{SF} = 0 \ne 1 = \code{OF}$！
-      \item \emph{正溢}（如 4 位补码 $6 - (-7) = +13$）：真实上 $A > 0 > B$，必有 $A >_s B$；但 $+13$ 回绕成 $-3 = \bin{1101}_2$，导致 $\code{SF} = 1$！此时恰有 $\code{SF} = 1 = \code{OF}$！
-    \end{itemize}
+  \item 减法借位标志：$\code{CF} = C_{\text{out}} \oplus \text{Sub} = C_{\text{out}} \oplus 1$（$A <_u B$ 时无进位 $C_{\text{out}}=0$，故 $\code{CF}=1$）；
+  \item 补码溢出标志：$\code{OF} = C_{\text{out}} \oplus C_{n-1}$（当且仅当最高位进位与次高位进位不同时溢出）。
 \end{itemize}
-合并两种情形，无论溢出与否，\textbf{永远恒有 $A <_s B \iff \code{SF} \ne \code{OF}$}！同理立刻推出：
-\begin{align*}
-  A \le_s B &\iff (A <_s B) \lor (A = B) \iff (\code{SF} \ne \code{OF}) \lor (\code{ZF} = 1), \\
-  A \ge_s B &\iff \neg(A <_s B) \iff \code{SF} = \code{OF}, \\
-  A >_s B   &\iff (A \ge_s B) \land (A \ne B) \iff (\code{SF} = \code{OF}) \land (\code{ZF} = 0)\text{。}
-\end{align*}
-至于无符号数更直接：$\code{CF}=1$ 本身就是 $A <_u B$（相等时必有 $\code{CF}=0$），因此 $A \le_u B \iff \code{CF}=1 \lor \code{ZF}=1$，$A \ge_u B \iff \code{CF}=0$，$A >_u B \iff \code{CF}=0 \land \code{ZF}=0$！
-\end{derivation}
+\end{bridgebox}
 
-图~\ref{fig:ch03-cmp-branch} 把上述整套逻辑整理为一张清晰的条件跳转判定决策图。
+比较指令 \code{cmp S1, S2} 的硬件操作与 \code{sub S1, S2} 完全一致，唯一区别是 \instr{cmp} \textbf{丢弃差值 $R$、不修改任何通用寄存器}，只根据 $R$ 更新四大条件码。
+
+\begin{lawbox}[核心规则：\code{cmp S1, S2} 的减法方向与四大标志位语义]
+在 AT\&T 语法中，\code{cmp S1, S2} 计算 $R = S_2 - S_1$（右减左），并按以下规则刷新标志寄存器：
+\begin{enumerate}
+  \item \textbf{\acr{ZF}{零标志}}：$\code{ZF} = 1 \iff R = 0 \iff S_2 = S_1$。
+  \item \textbf{\acr{SF}{符号标志}}：$\code{SF} = R_{n-1}$（差值 $R$ 的 \acr{MSB}{最高有效位}，为 1 表示截断结果看起来是负数）。
+  \item \textbf{\acr{CF}{进位/借位标志}}：$\code{CF} = C_{\text{out}} \oplus 1$。在无符号视角下，\textbf{减不过需要借位 $\iff S_2 <_u S_1 \iff \code{CF} = 1$}。
+  \item \textbf{\acr{OF}{溢出标志}}：$\code{OF} = C_{\text{out}} \oplus C_{n-1}$。在带符号补码视角下，\textbf{当且仅当 $S_2$ 与 $S_1$ 异号、且结果 $R$ 的符号与 $S_2$ 相反时，$\code{OF} = 1$}（正减负变负，或负减正变正）。
+\end{enumerate}
+\textbf{什么时候用}：分析任何 \instr{cmp}（或 \instr{sub}）之后紧跟的 \instr{jcc}、\instr{setcc}、\instr{cmovcc} 指令时，第一步永远是写出 $S_2 - S_1$ 并标出四个标志位。
+\end{lawbox}
+
+\subsubsection{第二步：无符号比较与带符号比较的严密推导}
+
+无符号小于跳转 \instr{jb} 只看 $\code{CF}=1$，这非常直观；但为什么带符号小于跳转 \instr{jl} 不能只看 $\code{SF}=1$，而必须判断 $\code{SF} \ne \code{OF}$（即 $\code{SF} \oplus \code{OF} = 1$）？我们分三步彻底推清楚。
+
+\begin{stepbox}[一步步带你推导：为什么带符号数 $A <_s B \iff \code{SF} \neq \code{OF}$？]
+对任意两个 $n$ 位带符号补码整数 $A, B$（对应指令 \code{cmp B, A}），令真实数学差值为 $\Delta = A - B$，硬件截断结果为 $R = (A - B) \bmod 2^n$。
+
+\textbf{第一步：考察未发生补码溢出的情形（$\code{OF} = 0$）。}
+既然没有溢出，截断结果 $R$ 与真实差值 $\Delta$ 完全相等，因此 $R$ 的符号位 \code{SF} 就是 $\Delta$ 的真实符号：
+\[
+  A <_s B \iff \Delta < 0 \iff \code{SF} = 1 \iff \code{SF} \neq \code{OF}\quad (\text{即 } 1 \neq 0).
+\]
+
+\textbf{第二步：考察发生补码溢出的情形（$\code{OF} = 1$）。}
+减法溢出只会出现在异号相减且结果越界回绕时，此时截断结果 $R$ 的符号位恰好与真实差值 $\Delta$ \textbf{相反}：
+\begin{itemize}
+  \item \emph{负溢示例}（4 位补码 $(-7) - 6 = -13$）：真实大小必有 $A < 0 < B$，即 $A <_s B$；但 $-13$ 截断回绕为 $+3 = \bin{0011}_2$，使 $\code{SF} = 0$。此时恰满足 $\code{SF} = 0 \neq 1 = \code{OF}$。
+  \item \emph{正溢示例}（4 位补码 $6 - (-7) = +13$）：真实大小必有 $A > 0 > B$，即 $A >_s B$；但 $+13$ 截断回绕为 $-3 = \bin{1101}_2$，使 $\code{SF} = 1$。此时恰满足 $\code{SF} = 1 = \code{OF}$。
+\end{itemize}
+可见，在 $\code{OF}=1$ 时，$A <_s B$ 依然等价于 $\code{SF} \neq \code{OF}$。
+
+\textbf{第三步：合并情形，写出全部带符号与无符号判定式。}
+无论是否溢出，带符号数永远满足 $A <_s B \iff \code{SF} \neq \code{OF}$。由此立刻推出全套带符号比较条件：
+\begin{align*}
+  A \le_s B &\iff (A <_s B) \lor (A = B) \iff (\code{SF} \neq \code{OF}) \lor (\code{ZF} = 1), \\
+  A \ge_s B &\iff \neg(A <_s B) \iff \code{SF} = \code{OF}, \\
+  A >_s B   &\iff (A \ge_s B) \land (A \neq B) \iff (\code{SF} = \code{OF}) \land (\code{ZF} = 0).
+\end{align*}
+同理，无符号数直接由借位标志 $\code{CF} = 1 \iff A <_u B$（相等时必有 $\code{CF} = 0$）推出全套条件：$A \le_u B \iff \code{CF}=1 \lor \code{ZF}=1$，$A \ge_u B \iff \code{CF}=0$，$A >_u B \iff \code{CF}=0 \land \code{ZF}=0$。
+\end{stepbox}
+
+图~\ref{fig:ch03-cmp-branch} 把从 \code{cmp S1, S2} 到四大条件标志，再到全部条件跳转指令的映射关系浓缩为一张完整的决策图。
 
 \begin{figure}[htbp]
 \centering
-\resizebox{\textwidth}{!}{%
+\resizebox{0.98\textwidth}{!}{%
 \begin{tikzpicture}[
   stage/.style={draw=icsNavy, thick, rounded corners=3pt, fill=icsNavyLight, font=\sffamily\footnotesize\bfseries, align=center, inner sep=5pt},
   flag/.style={draw=icsNavyMid, thick, rounded corners=2pt, fill=white, font=\sffamily\scriptsize, align=center, minimum width=2.60cm, minimum height=0.90cm, inner sep=3pt},
@@ -467,9 +622,9 @@ sarw $1, %ax        # ax = (5*x) >> 1 = 5*x / 2
     {\code{cmp S1, S2}（AT\&T 顺序：硬件执行减法 $R = S_2 - S_1$，丢弃 $R$，仅更新标志）};
 
   % 4 Flags row (cleanly aligned over target groups)
-  \node[flag] (zf) at (2.20, 3.85) {\textcolor{icsAmber}{\bfseries ZF（零标志）}\\$R = 0$ 时为 1};
-  \node[flag] (cf) at (6.55, 3.85) {\textcolor{icsTeal}{\bfseries CF（借位标志）}\\$C_{\text{out}}\oplus 1$（$S_2 <_u S_1$）};
-  \node[flag] (sf) at (10.65, 3.85) {\textcolor{icsCrimson}{\bfseries SF（符号标志）}\\$R$ 最高位为 1 时为 1};
+  \node[flag] (zf) at (2.20, 3.85) {\textcolor{icsAmber}{\bfseries ZF（零标志）}\\ $R = 0$ 时为 1};
+  \node[flag] (cf) at (6.55, 3.85) {\textcolor{icsTeal}{\bfseries CF（借位标志）}\\ $C_{\text{out}}\oplus 1$（$S_2 <_u S_1$）};
+  \node[flag] (sf) at (10.65, 3.85) {\textcolor{icsCrimson}{\bfseries SF（符号标志）}\\ $R$ 最高位为 1 时为 1};
   \node[flag] (of) at (13.95, 3.85) {\textcolor{icsCrimson}{\bfseries OF（溢出标志）}\\带符号减法溢出为 1};
 
   \draw[icsarrow] (cmp.south) -- ++(0,-0.32) -| (zf.north);
@@ -509,16 +664,18 @@ sarw $1, %ax        # ax = (5*x) >> 1 = 5*x / 2
     \instr{jle / jng}：$S_2 \le_s S_1 \iff (\code{SF}\ne\code{OF}) \lor \code{ZF}=1$
   };
 
-  % Footer memory trick (positioned relatively below b2!)
+  % Footer memory trick
   \node[draw=icsNavy!50, rounded corners=2pt, fill=icsCodeBg, font=\sffamily\scriptsize, text=icsNavy, text width=15.1cm, align=center, inner sep=5pt, anchor=north] at ($(b1.south)+(0.25, -0.35)$) {%
-    \textbf{速记口诀}：英文助记符 \textbf{A/B}（Above/Below）永远给\textcolor{icsTeal}{\bfseries 无符号}，\textbf{G/L}（Greater/Less）永远给\textcolor{icsCrimson}{\bfseries 带符号}；条件设置 \instr{setcc}（写 8 位寄存器 0/1）与条件传送 \instr{cmovcc} 共享完全相同的条件后缀！
+    \textbf{速记口诀}：英文助记符 \textbf{A/B}（Above/Below）永远用于\textcolor{icsTeal}{\bfseries 无符号}比较，\textbf{G/L}（Greater/Less）永远用于\textcolor{icsCrimson}{\bfseries 带符号}比较；条件设置 \instr{setcc}（写 8 位寄存器 0/1）与条件传送 \instr{cmovcc} 共享完全相同的条件后缀。
   };
 \end{tikzpicture}}
 \caption{\texttt{cmp S1, S2} 到四大条件标志与无符号/带符号条件跳转的完整判定决策图 \tbref{P.106--109}}
 \label{fig:ch03-cmp-branch}
 \end{figure}
 
-\begin{workedexample}[近邻例题 3.4：回顾开章问题——为何 \code{unsigned len = 0} 会导致循环越界？]
+现在，我们可以完整解答章首留下的第一个疑问了。
+
+\begin{examplebox}[近邻例题 3.4：解答章首疑问——为何 \code{unsigned len = 0} 会导致循环越界？]
 考虑如下 C 函数（教材与课件经典案例）：
 \begin{ccode}
 int sum(int a[], unsigned len) {
@@ -528,65 +685,96 @@ int sum(int a[], unsigned len) {
     return sum;
 }
 \end{ccode}
-GCC 编译出的循环条件判断片段如下（\reg{\%eax} 存 \code{i}，\reg{\%edx} 存 \code{len}）：
+\acr{GCC}{GNU 编译器套件} 为循环条件生成的汇编片段如下（\reg{\%eax} 存 \code{i}，\reg{\%edx} 存 \code{len}）：
 \begin{asmcode}
 subl  $1, %edx        # edx = len - 1
-cmpl  %edx, %eax      # 计算 i - (len - 1) 并设标志位
-jbe   .L3             # 因为 len 是 unsigned，C 语言隐式把 i 也提升为无符号，故用 jbe！
+cmpl  %edx, %eax      # 计算 i - (len - 1) 并设置四大标志位
+jbe   .L3             # len 为 unsigned，C 语言将 i 隐式转为无符号比较，故选用 jbe
 \end{asmcode}
-\textbf{当 \code{len = 0, i = 0} 时一步步跟踪硬件}：
+\textbf{当 \code{len = 0, i = 0} 时逐步追踪硬件状态}：
 \begin{enumerate}
-  \item \code{subl \$1, \%edx}：$0 - 1 = \hex{0xFFFFFFFF}$（作为无符号数是 $4\,294\,967\,295$！）；
-  \item \code{cmpl \%edx, \%eax}：计算 $0 - \hex{0xFFFFFFFF} = \hex{0x00000001}$，产生无符号借位 $\code{CF}=1$，结果非零 $\code{ZF}=0$，最高位为 0 $\code{SF}=0$，且 $0 - (-1) = +1$ 无带符号溢出 $\code{OF}=0$；
-  \item \textbf{致命分岔}：
+  \item \code{subl \$1, \%edx}：计算 $0 - 1 = \hex{0xFFFFFFFF}$（作为无符号数等于 $4\,294\,967\,295$）；
+  \item \code{cmpl \%edx, \%eax}：计算 $0 - \hex{0xFFFFFFFF} = \hex{0x00000001}$。该减法产生无符号借位（\acr{CF}{进位/借位标志} $= 1$），结果非零（\acr{ZF}{零标志} $= 0$），最高位为 0（\acr{SF}{符号标志} $= 0$），且 $0 - (-1) = +1$ 无带符号溢出（\acr{OF}{溢出标志} $= 0$）；
+  \item \textbf{关键分岔}：
     \begin{itemize}
-      \item 原代码用无符号 \code{jbe .L3}：判定 $\code{CF}=1 \lor \code{ZF}=1$ 为\textbf{真}！于是循环持续执行 $2^{32}$ 次，迅速越界访问触发段错误（Segmentation Fault）！
-      \item 若将 \code{len} 改为 \code{int}，编译器会生成带符号 \code{jle .L3}：此时面对\textbf{完全相同的四标志位}（$\code{CF}=1, \code{ZF}=0, \code{SF}=0, \code{OF}=0$），判定 $(\code{SF}\ne\code{OF}) \lor \code{ZF}=1$ 为\textbf{假}！循环体一次不进，安全返回 0！
+      \item 原函数使用无符号跳转 \code{jbe .L3}：检查 $\code{CF}=1 \lor \code{ZF}=1$，结果为\textbf{真}。循环体被反复执行，直至数组访问越界并触发段错误（Segmentation Fault）。
+      \item 若把参数 \code{len} 的类型改为 \code{int}，编译器会生成带符号跳转 \code{jle .L3}：面对\textbf{完全相同的四个标志位}（$\code{CF}=1, \code{ZF}=0, \code{SF}=0, \code{OF}=0$），它检查 $(\code{SF}\ne\code{OF}) \lor \code{ZF}=1$，结果为\textbf{假}，循环体一次也不进入，安全返回 0。
     \end{itemize}
 \end{enumerate}
-同一套硬件减法电路，一模一样的四个标志位，仅凭最后一条跳转指令是 \code{jbe} 还是 \code{jle}，就决定了程序的生死！
-\end{workedexample}
+同一套硬件减法电路、一模一样的四个标志位，仅凭末尾跳转指令选用 \code{jbe} 还是 \code{jle}，便直接决定了程序的正确与否。
+\end{examplebox}
 
 \subsubsection{第三步：其他控制流指令与 PC 相对跳转目标地址计算}
 
-除条件跳转 \instr{jcc} 外，控制转移指令还包括：
+除条件跳转 \instr{jcc} 之外，x86 还提供以下常用控制流指令：
 \begin{itemize}
-  \item \textbf{无条件跳转 \instr{jmp}}：直接修改 \reg{EIP}/\reg{RIP}；
-  \item \textbf{条件设置 \instr{setcc D}}：根据条件码将 8 位目的操作数（如 \reg{\%al}）置 1 或 0（不改高 24/56 位，常紧跟 \instr{movzbl} 扩展到 32 位）；
-  \item \textbf{条件传送 \instr{cmovcc S, D}}：条件满足才传送，可避免分支预测失败惩罚（目的必须是 16/32/64 位寄存器）；
-  \item \textbf{过程调用 \instr{call} 与返回 \instr{ret}}：\instr{call} = “先把下一条指令地址（返回地址 RA）压栈，再无条件跳转到目标函数”；\instr{ret} = “从栈顶弹出返回地址送入 \reg{EIP}/\reg{RIP}”；
-  \item \textbf{陷阱指令 \instr{int \$n}（或 x86-64 \instr{syscall}）}：陷入操作系统内核执行系统调用（如 IA-32 Linux 的 \code{int \$0x80}，详见第 8 章）。
+  \item \textbf{无条件跳转 \instr{jmp}}：直接改写 \acr{EIP}{32 位指令指针} 或 \acr{RIP}{64 位指令指针}，转移到目标地址执行；
+  \item \textbf{条件设置 \instr{setcc D}}：根据条件码将 8 位目的操作数（如 \reg{\%al}）置 1 或 0（不修改高位，常紧跟 \instr{movzbl} 零扩展至 32 位）；
+  \item \textbf{条件传送 \instr{cmovcc S, D}}：条件满足时才执行数据传送，可避免流水线分支预测失败带来的开销（目的操作数须为 16/32/64 位寄存器）；
+  \item \textbf{过程调用 \instr{call} 与返回 \instr{ret}}：\instr{call} 先将下一条指令地址（返回地址）压栈，再无条件跳转到目标函数入口；\instr{ret} 从栈顶弹出返回地址送入 \acr{PC}{程序计数器}；
+  \item \textbf{陷阱指令 \instr{int \$n}（x86-64 为 \instr{syscall}）}：主动陷入操作系统内核执行系统调用（例如 IA-32 Linux 的 \code{int \$0x80}，第 8 章将详细分析）。
 \end{itemize}
 
-\begin{examtip}[期末必考计算：PC 相对跳转目标地址万能公式 \tbref{P.109}]
-在反汇编机器码中，条件跳转 \instr{jcc}、段内直接 \instr{jmp} 与 \instr{call} 均采用\textbf{相对寻址}，其跳转目标地址满足唯一铁律：
-\[
-\mathrm{Target} = \mathrm{NextPC} + \mathrm{sign\_ext}(\mathrm{rel}) = (\mathrm{CurrentPC} + \mathrm{InstLen}) + \mathrm{sign\_ext}(\mathrm{rel})
-\]
-考场上只要守住\textbf{三步检查清单}，此类大题一分不丢：
+在期末反汇编大题中，根据机器码手工计算条件跳转、无条件跳转或函数调用的目标地址属于必考题型。我们先明确唯一的计算公式。
+
+\begin{lawbox}[核心规则：PC 相对跳转目标地址公式 \tbref{P.109}]
+在反汇编机器码中，条件跳转 \instr{jcc}、段内直接 \instr{jmp} 与 \instr{call} 均采用基于 \acr{PC}{程序计数器} 的\textbf{相对寻址}，其跳转目标地址满足：
+\begin{equation*}
+  \mathrm{Target} = \mathrm{NextPC} + \mathrm{sign\_ext}(\mathrm{rel}) = (\mathrm{CurrentPC} + \mathrm{InstLen}) + \mathrm{sign\_ext}(\mathrm{rel})
+\end{equation*}
+\textbf{符号全解读}：
+\begin{itemize}
+  \item $\mathrm{CurrentPC}$：当前跳转指令自身的起始虚拟地址；
+  \item $\mathrm{InstLen}$：当前跳转指令占用的总字节数；
+  \item $\mathrm{NextPC}$：紧邻当前指令之后的\textbf{下一条指令地址}（等于 $\mathrm{CurrentPC} + \mathrm{InstLen}$）；
+  \item $\mathrm{rel}$：指令机器码中给出的\textbf{带符号补码相对偏移量}（通常为 1 字节或 4 字节，多字节按小端序存储）；$\mathrm{sign\_ext}(\mathrm{rel})$ 表示将其符号扩展至地址位宽。
+\end{itemize}
+\textbf{什么时候用}：已知反汇编中的指令地址和机器码求跳转目标地址，或已知目标地址反推机器码偏移字段时。
+\end{lawbox}
+
+下面我们分别对“1 字节短偏移”和“4 字节长偏移”两种常见情形，按三步法完成无跳步演示。
+
+\begin{stepbox}[一步步带你推导：如何从机器码算出 PC 相对跳转目标地址？]
+\textbf{示例 A（1 字节短偏移）}：已知地址 \hex{0x08048414} 处的机器码为 \hex{72 f6}（对应 \code{jb} 指令，长 2 字节），求其跳转目标地址。
+\begin{itemize}
+  \item \textbf{第一步：算出 \code{NextPC}}。当前指令起址 \hex{0x08048414}，长度 2 字节，故 $\mathrm{NextPC} = \hex{0x08048414} + 2 = \hex{0x08048416}$。
+  \item \textbf{第二步：按补码解读 \code{rel}}。偏移字段为 1 字节 \hex{0xf6}。最高位为 1，按 8 位补码求真值：$246 - 256 = -10 = -\hex{0x0a}$；符号扩展为 32 位是 \hex{0xfffffff6}。
+  \item \textbf{第三步：相加并截断至地址位宽}。$\mathrm{Target} = \hex{0x08048416} + (-\hex{0x0a}) = \hex{0x0804840c}$（等价于模 $2^{32}$ 十六进制加法 $\hex{0x08048416} + \hex{0xfffffff6} = \hex{0x10804840c}$，舍弃最高位进位得 \hex{0x0804840c}）。
+\end{itemize}
+
+\textbf{示例 B（4 字节小端偏移）}：已知地址 \hex{0x08048500} 处的机器码为 \hex{e9 00 ff ff ff}（对应 \code{jmp} 指令，长 5 字节），求其跳转目标地址。
+\begin{itemize}
+  \item \textbf{第一步：算出 \code{NextPC}}。$\mathrm{NextPC} = \hex{0x08048500} + 5 = \hex{0x08048505}$。
+  \item \textbf{第二步：按小端序重组并求补码真值}。后 4 字节 \hex{00 ff ff ff} 从右向左拼为 32 位补码 \hex{0xffffff00}，其真值为 $-256 = -\hex{0x100}$。
+  \item \textbf{第三步：相加得目标地址}。$\mathrm{Target} = \hex{0x08048505} - \hex{0x100} = \hex{0x08048405}$。
+\end{itemize}
+\end{stepbox}
+
+\begin{examtip}[开卷定位与考场核对清单 \tbref{P.109}]
+考场上计算相对跳转目标地址时，只要依次核对下面三点，便可稳妥得分：
 \begin{enumerate}
-  \item \textbf{抓准 \code{NextPC}}：一定要用\textbf{下一条指令的地址}（等于当前指令地址 $+$ 当前指令字节数），绝不能用当前指令地址！
-  \item \textbf{小端拼出 \code{rel}}：1 字节偏移（如 \code{72 f6} 中的 \hex{f6}）直接取；4 字节偏移（如 \code{e9 00 ff ff ff}）必须按小端倒序拼成 \hex{0xffffff00}！
-  \item \textbf{带符号扩展再相加}：\code{rel} 是\textbf{补码带符号数}！\hex{f6} 不是 $+246$，而是 8 位补码 $-10$（\hex{-0x0a}）；\hex{0xffffff00} 是 $-256$（\hex{-0x100}）。若结果超出 32 位，直接舍弃最高位进位（模 $2^{32}$）。
+  \item \textbf{基准必取 \code{NextPC}}：一定要用下一条指令的地址（$\mathrm{CurrentPC} + \mathrm{InstLen}$），切勿直接用当前指令地址相加。
+  \item \textbf{多字节偏移先倒序}：4 字节偏移必须按小端序从右向左重组（如 \hex{00 ff ff ff} $\to$ \hex{0xffffff00}）。
+  \item \textbf{偏移按带符号补码相加}：不要把 \hex{0xf6} 误当成无符号 $+246$；相加若超出 32 位，直接舍弃最高位进位（模 $2^{32}$）。
 \end{enumerate}
 \end{examtip}
 
 \subsection{*浮点与 SIMD 指令速读指南（选读，助读往年真题）}\label{sec:ch03-float}
 
-\tbref{P.110--118} \stars{2} 教学大纲明确说明：\textbf{x87 浮点指令与 MMX/SSE/AVX 多媒体指令不要求深入编程或死记}。但往年期末真题的反汇编代码里偶尔会出现几条浮点指令，只要花两分钟记住下面两套“路标”，考场遇到就能秒懂：
+\tbref{P.110--118} \stars{2} 课程教学大纲明确说明：\textbf{x87 浮点指令与 MMX/SSE/AVX 多媒体指令不要求深入编程或死记}。不过，往年期末真题的反汇编代码里偶尔会出现几条浮点指令。记住下面两套简明的“识别路标”，遇到时便能从容读懂：
 
 \begin{enumerate}
-  \item \textbf{IA-32 的 x87 FPU 栈指令（8 个 80 位寄存器栈 \reg{ST(0)}\textasciitilde\reg{ST(7)}，栈顶为 \reg{ST(0)}）}：
+  \item \textbf{IA-32 的 x87 FPU 栈指令（8 个 80 位浮点寄存器栈 \reg{ST(0)}\textasciitilde\reg{ST(7)}，栈顶为 \reg{ST(0)}）}：
     \begin{itemize}
-      \item 凡以 \code{f} 开头即浮点指令；中间带 \code{i} 表示先把内存整数转浮点（如 \instr{fildl}、\instr{fidivl}）；末尾带 \code{p} 表示操作完后弹出栈顶；长度后缀 \code{s} 为 \code{float}、\code{l} 为 \code{double}。
-      \item 高频四金刚：\instr{fldl} \code{addr}（把内存 \code{double} 压入 \reg{ST(0)}）、\instr{fstpl} \code{addr}（把 \reg{ST(0)} 转成 64 位 \code{double} 存回内存并弹栈）、\instr{faddp}/\instr{fmulp}（栈顶两元素相加/乘并弹栈）、\instr{fld1}/\instr{fldz}（压入常数 1.0/0.0）。
-      \item \textbf{经典真题现象}：x87 内部精度是 80 位，而内存 \code{double} 只有 64 位。当老版本 GCC 编译 \code{a = f(10); b = f(10); return a == b;}（其中 \code{f(10) = 0.1}）时，\code{a} 被 \instr{fstpl} 存到内存做了一次 80$\to$64 位舍入，而 \code{b} 留在 80 位寄存器 \reg{ST(0)} 里没舍入，导致竟然算出 \code{a == b} 为\textbf{假（0）}！
+      \item \textbf{命名规律}：以 \code{f} 开头表示浮点指令；中间带 \code{i} 表示先将内存整数转换为浮点数（如 \instr{fildl}、\instr{fidivl}）；末尾带 \code{p} 表示运算结束后弹出栈顶；长度后缀 \code{s} 对应 \code{float}、\code{l} 对应 \code{double}。
+      \item \textbf{常见指令}：\instr{fldl} \code{addr}（将内存 \code{double} 压入 \reg{ST(0)}）、\instr{fstpl} \code{addr}（将 \reg{ST(0)} 舍入为 64 位 \code{double} 存回内存并弹栈）、\instr{faddp}/\instr{fmulp}（栈顶两元素相加或相乘并弹栈）、\instr{fld1}/\instr{fldz}（压入常数 1.0 或 0.0）。
+      \item \textbf{经典真题现象}：x87 寄存器内部精度高达 80 位，而内存中的 \code{double} 仅占 64 位。当旧版本 \acr{GCC}{GNU 编译器套件} 编译 \code{a = f(10); b = f(10); return a == b;}（其中 \code{f(10)} 返回 \code{0.1}）时，\code{a} 经 \instr{fstpl} 存回内存经历了一次 80 位到 64 位的舍入，而 \code{b} 留在 80 位寄存器 \reg{ST(0)} 中未做截断，从而导致 \code{a == b} 的比较结果竟然为\textbf{假（0）}。
     \end{itemize}
-  \item \textbf{x86-64 的 SSE/AVX 标量与 SIMD 向量指令（16 个 128 位 \reg{\%xmm0}\textasciitilde\reg{\%xmm15}，AVX 扩为 256 位 \reg{\%ymm}）}：
+  \item \textbf{x86-64 的 SSE/AVX 标量与 \acr{SIMD}{单指令多数据} 向量指令（16 个 128 位 \reg{\%xmm0}\textasciitilde\reg{\%xmm15}，AVX 扩展为 256 位 \reg{\%ymm}）}：
     \begin{itemize}
-      \item \term{单指令多数据}{Single Instruction Multiple Data, SIMD}（如 MMX/SSE/AVX）一条指令能同时对 16 个字节或 4 个 \code{float} 并行运算，实现数据级并行（\code{v} 开头为 AVX 三操作数版本）。
-      \item \textbf{拆字诀读懂标量浮点指令}：看助记符最后两个字母——第一个字母 \code{s}=\textbf{标量（scalar）}、\code{p}=\textbf{打包向量（packed）}；第二个字母 \code{s}=\textbf{单精度 \code{float}}、\code{d}=\textbf{双精度 \code{double}}。
-      \item 因此一眼秒懂：\instr{movss}/\instr{movsd}（传送单个 \code{float}/\code{double}）、\instr{addsd}/\instr{subsd}/\instr{mulsd}/\instr{divsd}（双精度加减乘除，结果存右操作数）、\instr{cvtsi2sd}（32 位 \code{int} 转 \code{double}）、\instr{cvttsd2si}（\code{double} 向零截断转 \code{int}，第二个 \code{t} 即 truncation）。
+      \item \term{单指令多数据}{Single Instruction Multiple Data, SIMD}（如 MMX/SSE/AVX）允许一条指令同时对 16 个字节或 4 个 \code{float} 执行并行运算，实现数据级并行（以 \code{v} 开头的助记符为 AVX 三操作数版本）。
+      \item \textbf{看末尾两字母读懂浮点指令}：倒数第二个字母 \code{s} 表示\textbf{标量（scalar）}、\code{p} 表示\textbf{打包向量（packed）}；最后一个字母 \code{s} 表示\textbf{单精度 \code{float}}、\code{d} 表示\textbf{双精度 \code{double}}。
+      \item 按此规律即可迅速读懂：\instr{movss}、\instr{movsd}（传送单个 \code{float}/\code{double}），\instr{addsd}、\instr{subsd}、\instr{mulsd}、\instr{divsd}（双精度加减乘除，结果写入右操作数），\instr{cvtsi2sd}（32 位 \code{int} 转 \code{double}），\instr{cvttsd2si}（\code{double} 向零截断转 \code{int}，第二个 \code{t} 表示 truncation）。
     \end{itemize}
 \end{enumerate}
 
@@ -594,21 +782,22 @@ jbe   .L3             # 因为 len 是 unsigned，C 语言隐式把 i 也提升�
 \section{本章全景小结与开卷翻书地图}\label{sec:ch03-summary}
 % ============================================================================
 
-本章完成了从高级语言到 IA-32/x86-64 机器级代码的完整桥梁搭建。开卷考试遇到本章高频题型时，可按表~\ref{tab:ch03-exam-map} 在 5 秒内精准定位原教材对应页码与核心铁律。
+至此，我们完成了从 C 语言源码到 IA-32/x86-64 机器级代码的完整桥梁搭建，也逐一解开了章首提出的三个核心问题。开卷考试遇到本章高频题型时，可参照表~\ref{tab:ch03-exam-map} 在数秒内定位原教材对应页码与核对规则。
 
 \begin{table}[htbp]
 \centering
-\caption{第 3 章期末开卷速查地图与黄金铁律}
+\caption{第 3 章期末开卷速查地图与核心核对规则}
 \label{tab:ch03-exam-map}
-\small
-\begin{tabularx}{\textwidth}{>{\bfseries}l c X}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.4cm} >{\centering\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}X}
 \toprule
-考场题型 & 原书定位 & 一句话铁律 \\
+考场题型 & 原书定位 & 一句话核对规则 \\
 \midrule
-判断指令后缀与语法查错 & \tbref{P.84--91} & 字节 \code{b}/字 \code{w}/双字 \code{l}/四字 \code{q}；禁双访存、禁立即数作目的、禁 8 位寄存器寻址、禁比例因子无变址。 \\
-寄存器嵌套与位宽改写 & \tbref{P.85--88} & x64 写 32 位清零高 32 位；写 16/8 位高位不变；\code{SI/DI/BP/SP} 无高 8 位。 \\
-有效地址与 \instr{lea} 算术 & \tbref{P.90, 98} & $\mathrm{EA} = \mathrm{Imm} + R[E_b] + R[E_i]\times s$（$s\in\{1,2,4,8\}$）；\instr{lea} 只算 EA 不访存、不改标志。 \\
-类型转换写 \instr{movs}/\instr{movz} & \tbref{P.96--97} & 扩宽看\textbf{源类型}符号（\code{char} $\to$ \code{unsigned} 用 \instr{movsbl}！），截断直接取低位。 \\
+判断指令后缀与语法查错 & \tbref{P.84--91} & 字节 \code{b}/字 \code{w}/双字 \code{l}/四字 \code{q}；禁双访存、禁立即数作目的、禁 8 位寄存器寻址、禁无变址的比例因子。 \\
+寄存器嵌套与位宽改写 & \tbref{P.85--88} & x86-64 写 32 位寄存器自动清零高 32 位；写 16/8 位高位不变；\code{SI/DI/BP/SP} 无高 8 位。 \\
+有效地址与 \instr{lea} 算术 & \tbref{P.90, 98} & $\mathrm{EA} = \mathrm{Imm} + R[E_b] + R[E_i]\times s$（$s\in\{1,2,4,8\}$）；\instr{lea} 只算 \acr{EA}{有效地址} 不访存、不改标志。 \\
+类型转换写 \instr{movs}/\instr{movz} & \tbref{P.96--97} & 扩宽看\textbf{源类型}符号（\code{char} $\to$ \code{unsigned} 用 \instr{movsbl}），截断直接取低位。 \\
 算术/逻辑标志位追踪 & \tbref{P.100--105} & \instr{sub} 算 $D-S$；\instr{inc}/\instr{dec} 不改 \code{CF}；\instr{not} 不改标志；逻辑运算恒置 $\code{OF}=\code{CF}=0$。 \\
 条件跳转与反汇编地址 & \tbref{P.106--110} & \code{cmp S1,S2} 算 $S_2-S_1$；无符号 \code{a/b} 看 \code{CF}，带符号 \code{g/l} 看 \code{SF} 与 \code{OF}；$\mathrm{Target}=\mathrm{NextPC}+\mathrm{sign\_ext}(\mathrm{rel})$。 \\
 \bottomrule

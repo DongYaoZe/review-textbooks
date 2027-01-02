@@ -1,0 +1,227 @@
+% ============================================================================
+% 书末速查附录 A—C（全书英文缩写词典、考前 10 分钟速查卡、作业与真题总索引）
+% ============================================================================
+
+\appendix
+
+% ----------------------------------------------------------------------------
+% 附录 A：全书高频英文缩写速查词典（按字母顺序）
+% ----------------------------------------------------------------------------
+\appendixbanner{全书英文缩写速查词典（A--Z）}{Master Glossary of ICS Acronyms \& Abbreviations}
+\label{app:acronyms}
+
+在阅读反汇编、存储层次、虚拟存储器与异常控制流时，如果忘记了某个英文缩写的确切含义，可以直接在本附录按字母顺序瞬间查到它的英文全称、中文译名、一句话核心作用以及主要所在章节。
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{longtable}{@{}>{\sffamily\bfseries\color{icsNavy}}l >{\raggedright\arraybackslash}p{4.1cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{6.0cm} c@{}}
+\caption{ICS 全书高频英文缩写速查总表（按首字母 A--Z 排序）}\label{tab:app-acronyms}\\
+\toprule
+\textrm{\sffamily\bfseries 缩写} & \textbf{英文全称} & \textbf{中文名称} & \textbf{一句话核心作用} & \textbf{章节} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{l}{\footnotesize\sffamily\color{icsSlate}（续表~\thetable：ICS 全书高频英文缩写速查总表）}\\
+\toprule
+\textrm{\sffamily\bfseries 缩写} & \textbf{英文全称} & \textbf{中文名称} & \textbf{一句话核心作用} & \textbf{章节} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{r}{\footnotesize\color{icsMuted}接下页}\\
+\endfoot
+\bottomrule
+\endlastfoot
+ABI & Application Binary Interface & 应用程序二进制接口 & 规定机器级调用约定、数据类型对齐、系统调用号与目标文件格式 & 1, 4 \\
+ALU & Arithmetic Logic Unit & 算术逻辑部件 & CPU 内执行加减、与或非、移位并输出标志位的核心电路 & 1, 2 \\
+AMAT & Average Memory Access Time & 平均访存时间 & 命中时间 $+$ 缺失率 $\times$ 缺失代价，衡量缓存系统性能 & 6 \\
+API & Application Programming Interface & 应用程序编程接口 & 源代码级的库函数与系统调用接口规范（如 POSIX、C 标准库） & 1, 9 \\
+ASID & Address Space Identifier & 地址空间标识 & 区分不同进程 TLB 表项的进程编号，避免切换进程时清空 TLB & 7 \\
+ASLR & Address Space Layout Randomization & 地址空间布局随机化 & 每次运行随机化栈/堆/共享库基址，防范缓冲区溢出攻击 & 4, 5 \\
+BCD & Binary-Coded Decimal & 二进制编码十进制 & 用 4 位二进制（如 8421 码）直接编码一位十进制数 0--9 & 2 \\
+BSS & Block Started by Symbol & 未初始化静态数据节 & 存放未初始化或初值为 0 的全局/静态变量，不占磁盘空间 & 5 \\
+CF & Carry Flag & 进位/借位标志 & 无符号加法产生进位或无符号减法产生借位时置 1 & 2, 3 \\
+CISC & Complex Instruction Set Computer & 复杂指令集计算机 & 指令丰富、变长编码、允许访存运算的架构风格（如 x86） & 3 \\
+COM & Common (Symbol) & 公共伪节符号 & 未初始化非 \code{static} 全局变量在 \code{.o} 中的暂存弱属性归属 & 5 \\
+COW & Copy-on-Write & 写时拷贝 & 父子进程最初共享只读物理页，任一方写入触发故障后再拷贝 & 7, 8 \\
+CPI & Cycles Per Instruction & 每条指令平均周期数 & 执行程序总时钟周期数除以总指令数，衡量处理器执行效率 & 1, 6 \\
+CPL & Current Privilege Level & 当前特权级 & \reg{\%cs} 寄存器最低 2 位：0 为内核态，3 为用户态 & 8 \\
+CR2 & Control Register 2 & 页故障线性地址寄存器 & 发生缺页/页保护故障时，硬件自动将出错虚拟地址存入 CR2 & 7, 8 \\
+CR3 & Control Register 3 & 页目录基址寄存器 & 存放当前进程页目录表（一级页表）的物理基址，进程切换时更新 & 7, 8 \\
+CU & Control Unit & 控制部件（控制器） & 译码当前指令操作码并按时钟节拍向全机发出控制信号 & 1 \\
+DMA & Direct Memory Access & 直接存储器访问 & 由 DMA 控制器直接在外设与主存间成块搬运数据，大幅解放 CPU & 9 \\
+DPL & Descriptor Privilege Level & 描述符特权级 & 段/门描述符要求的最低访问特权级（控制用户态能否触发该门） & 8 \\
+DRAM & Dynamic RAM & 动态随机存储器 & 单管单电容结构，容量大成本低，需定期刷新且破坏性读出（主存） & 6 \\
+EA & Effective Address & 有效地址 & 寻址方式计算出的操作数逻辑地址（如 $\mathrm{Imm}+E_b+E_i\cdot s$） & 3 \\
+ECF & Exceptional Control Flow & 异常控制流 & 因中断、异常、进程切换或信号引起的非正常程序控制流跳转 & 8 \\
+ELF & Executable and Linkable Format & 可执行与可链接格式 & Linux 下 \code{.o}、可执行文件与 \code{.so} 共享库的统一文件格式 & 5 \\
+FD & File Descriptor & 文件描述符 & 进程内代表打开文件的非负整数（0:stdin, 1:stdout, 2:stderr） & 9 \\
+FIFO & First-In First-Out & 先进先出 & 按进入顺序淘汰最早装入块的替换算法 & 6, 7 \\
+GDT & Global Descriptor Table & 全局描述符表 & 存放内核/用户代码段、数据段及 TSS 段描述符的系统表 & 7, 8 \\
+GOT & Global Offset Table & 全局偏移表 & 位于数据段，存放共享库全局符号或外部函数在运行时的真实地址 & 5 \\
+GPR & General Purpose Register & 通用寄存器 & CPU 内部高速暂存数据的寄存器组（IA-32 有 8 个，x86-64 有 16 个） & 1, 3 \\
+IDT & Interrupt Descriptor Table & 中断描述符表 & 以异常/中断向量号为下标的 256 项入口表，指向内核处理程序 & 8 \\
+IDTR & IDT Register & 中断描述符表寄存器 & 存放 IDT 起始地址与界限的 CPU 系统寄存器 & 8 \\
+IR & Instruction Register & 指令寄存器 & 存放刚从主存取出的当前正在执行的那条机器指令 & 1 \\
+IRQ & Interrupt Request & 中断请求 & 外部 I/O 设备向中断控制器/CPU 发出的异步硬件通知信号 & 8, 9 \\
+ISA & Instruction Set Architecture & 指令集体系结构 & 软硬件交界面的完整规范（指令集、寄存器、寻址、字节序等） & 1, 3 \\
+ISR & Interrupt Service Routine & 中断服务程序 & 内核中响应外部硬件中断并完成设备数据/状态处理的例程 & 8, 9 \\
+LRU & Least Recently Used & 最近最少使用 & 淘汰最长时间未被访问的数据块，充分利用时间局部性 & 6, 7 \\
+LSB & Least Significant Bit / Byte & 最低有效位 / 字节 & 权值最小（$2^0$）的一位或最低权值的字节 & 2 \\
+MAR & Memory Address Register & 主存地址寄存器 & CPU 访存前暂存目标主存地址并送往地址总线的寄存器 & 1, 6 \\
+MDR & Memory Data Register & 主存数据寄存器 & CPU 访存时暂存读出或待写入主存数据的收发寄存器 & 1, 6 \\
+MMIO & Memory-Mapped I/O & 存储器映射 I/O & 将外设端口编入主存地址空间，用普通 \instr{mov} 指令访问外设 & 9 \\
+MMU & Memory Management Unit & 存储管理单元 & CPU 内部负责虚实地址转换与权限检查的专用硬件部件 & 7 \\
+MSB & Most Significant Bit / Byte & 最高有效位 / 字节 & 权值最大（补码中为符号位）的一位或最高权值字节 & 2 \\
+NaN & Not a Number & 非数 & IEEE 754 中阶码全 1 且尾数非 0，表示 $0/0$、$\sqrt{-1}$ 等无效结果 & 2 \\
+NX / XD & No-Execute / Execute Disable & 不可执行保护位 & 页表项权限位，禁止在栈/堆等数据页上执行机器指令，防注入攻击 & 4, 7 \\
+OF & Overflow Flag & 溢出标志 & 带符号补码加减运算结果超出可表示范围时置 1 & 2, 3 \\
+PA & Physical Address & 物理地址 & 实际发送到物理主存条和 L2/L3 Cache 的内存地址 & 7 \\
+PC & Program Counter & 程序计数器 & 始终指向下一条待执行指令的地址（IA-32 为 \reg{\%eip}，x64 为 \reg{\%rip}） & 1, 3 \\
+PCB & Process Control Block & 进程控制块 & 内核管理进程的全部元数据结构体（Linux 中为 \code{task\_struct}） & 8 \\
+PCD & Page-Level Cache Disable & 页面禁止缓存位 & 页表项控制位，置 1 禁止该页入 Cache（常用于 MMIO 设备映射页） & 7, 9 \\
+PDE & Page Directory Entry & 页目录项 & 多级页表中一级页目录表的表项，指向对应的二级页表 & 7 \\
+PIC & Position-Independent Code & 位置无关代码 & 无需修改代码段即可加载到任意虚拟地址运行的共享库代码（\code{-fPIC}） & 5 \\
+PID & Process Identifier & 进程号 & 操作系统赋予每个进程的唯一正整数编号 & 8 \\
+PIE & Position-Independent Executable & 位置无关可执行文件 & 代码段本身也支持随机化加载地址的可执行程序 & 5 \\
+PIPT & Physically Indexed, Physically Tagged & 实索引实标记 & Cache 的组索引与标记均使用物理地址，避免别名问题 & 7 \\
+PLT & Procedure Linkage Table & 过程链接表 & 位于代码段的短跳转桩数组，配合 GOT 实现动态库函数延迟绑定 & 5 \\
+PMIO & Port-Mapped I/O & 端口独立编址 I/O & I/O 端口独立于主存地址空间，需用专用 \instr{in}/\instr{out} 指令访问 & 9 \\
+PPN / PPO & Physical Page Number / Offset & 物理页框号 / 页内偏移 & 物理地址的高位页框编号与低位页内偏移（$\mathrm{PPO}=\mathrm{VPO}$） & 7 \\
+PTE & Page Table Entry & 页表项 & 页表中记录某虚拟页的装入位、脏位、权限与物理页框号的条目 & 7 \\
+RISC & Reduced Instruction Set Computer & 精简指令集计算机 & 定长指令、Load/Store 架构、大量通用寄存器（如 RISC-V、ARM） & 3 \\
+RPM & Revolutions Per Minute & 每分钟转速 & 机械硬盘盘片转速，用于计算平均旋转等待时间 $\frac{1}{2}\cdot\frac{60}{\text{RPM}}$ & 6 \\
+RTL & Register Transfer Language & 寄存器传送语言 & 用 \code{R[r]}、\code{M[addr]} 与 $\leftarrow$ 精确描述指令语义的记号 & 1, 3 \\
+SF & Sign Flag & 符号标志 & 运算结果最高位为 1（按补码视为负）时置 1 & 2, 3 \\
+SIB & Scale-Index-Base & 比例变址字节 & x86 机器码中编码比例因子 $s$、变址寄存器与基址寄存器的字节 & 3 \\
+SIGSEGV & Segmentation Violation Signal & 段故障信号 & 进程访问未分配页或越权写只读页时，内核发送的终止信号（11 号） & 7, 8 \\
+SRAM & Static RAM & 静态随机存储器 & 六管触发器结构，速度快、功耗高、无需刷新（用于片内 Cache） & 6 \\
+TLB & Translation Lookaside Buffer & 快表 & MMU 内缓存最近使用页表项的高速相联缓存，极大加速地址转换 & 7 \\
+TLBI / TLBT & TLB Index / TLB Tag & 快表组索引 / 快表标记 & 将虚拟页号 VPN 切分为低位组索引与高位标记以查找组相联 TLB & 7 \\
+TR & Task Register & 任务寄存器 & 指向当前进程 TSS 段描述符的 CPU 系统寄存器 & 8 \\
+TSS & Task State Segment & 任务状态段 & 保存当前进程特权级 0 内核栈指针（\reg{SS0}/\reg{ESP0}）等现场的内核结构 & 8 \\
+VA & Virtual Address & 虚拟地址 & CPU 生成的进程逻辑地址（由 MMU 转换为物理地址 PA） & 7 \\
+VFS & Virtual File System & 虚拟文件系统 & Linux 内核中屏蔽不同文件系统差异、实现“一切皆文件”的抽象层 & 9 \\
+VIPT & Virtually Indexed, Physically Tagged & 虚索引实标记 & 用虚拟地址页内低位同时索引 L1 Cache 与查 TLB，并行隐藏延迟 & 7 \\
+VPN / VPO & Virtual Page Number / Offset & 虚拟页号 / 页内偏移 & 虚拟地址按页大小 $2^p$ 切分出的高位页号与低位页内偏移 & 7 \\
+ZF & Zero Flag & 零标志 & 算术或逻辑运算结果所有位全为 0 时置 1 & 2, 3 \\
+\end{longtable}
+}
+
+% ----------------------------------------------------------------------------
+% 附录 B：第 1--9 章考前 10 分钟核心公式、架构与反汇编速查卡
+% ----------------------------------------------------------------------------
+\appendixbanner{第 1--9 章考前 10 分钟核心公式与架构速查卡}{10-Minute Master Reference Sheet (Ch.\,1--9)}
+\label{app:formulas}
+
+下表将全书九章最高频的定量公式、架构约定与反汇编套路浓缩为两页，考前可快速通览，也可挑自己最易忘的条款工整摘抄至纸质教材对应章节页眉。
+
+\begin{table}[htbp]
+\centering
+\caption{全书核心规则与公式速查（上篇：第 1--5 章）}
+\label{tab:app-formulas-1}
+\small
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\linewidth}{@{}c X@{}}
+\toprule
+\textbf{章节} & \textbf{核心公式、规则与考场口诀} \\
+\midrule
+\textbf{第 1 章} &
+  \textbf{区分指令与数据}：同存于主存（皆为 \bin{0}/\bin{1}），靠\textbf{访问阶段}区分（取指用 PC 进 IR，取数用地址码进寄存器/ALU）。\newline
+  \textbf{微操作四模板}：取指 $\text{MAR}\leftarrow\text{PC}, \text{Read}, \text{IR}\leftarrow\text{MDR}$；取数 $\text{MAR}\leftarrow\text{addr}, \text{Read}, R[0]\leftarrow\text{MDR}$；存数 $\text{MAR}\leftarrow\text{addr}, \text{MDR}\leftarrow R[0], \text{Write}$。 \\
+\midrule
+\textbf{第 2 章} &
+  \textbf{补码}：$n$ 位范围 $[-2^{n-1},\,2^{n-1}-1]$，真值 $x = -b_{n-1}2^{n-1}+\sum_{i=0}^{n-2}b_i 2^i$；求负：各位取反末位加 1。\newline
+  \textbf{C 整数转换}：等宽有/无符号互转\textbf{比特不变}；混合运算一律转无符号；跨宽转换\textbf{先按源符号扩/截，再重解释}。\newline
+  \textbf{IEEE 754}：\code{float} $(1+8+23,\;\text{Bias}=127)$；\code{double} $(1+11+52,\;\text{Bias}=1023)$。\newline
+  规格化 $(0<E<E_{\max})$：$(-1)^S(1.F)_2\cdot 2^{E-\text{Bias}}$；非规格化 $(E=0, F\ne 0)$：$(-1)^S(0.F)_2\cdot 2^{1-\text{Bias}}$；$E$ 全 1：$F=0$ 为 $\pm\infty$，$F\ne 0$ 为 $\mathrm{NaN}$。\newline
+  \textbf{精度对比}：\code{float}(24位) $<$ \code{int}(31位) $<$ \code{double}(53位)；x86 为\textbf{小端序}（低字节存低地址）。 \\
+\midrule
+\textbf{第 3 章} &
+  \textbf{AT\&T 方向}：源在左、目的在右；\instr{sub S, D} 算 $D-S$；\instr{cmp S1, S2} 算 $S_2-S_1$；寻址 \code{Imm(Eb,Ei,s)} $\implies \mathrm{EA}=\mathrm{Imm}+E_b+E_i\cdot s$。\newline
+  \textbf{四条件标志}（以 $D-S$ 为例）：$\mathrm{ZF}=1\iff$ 结果为 0；$\mathrm{SF}=$ 结果最高位；$\mathrm{CF}=1\iff D <_{\text{u}} S$（无符号借位）；$\mathrm{OF}=1\iff$ 带符号溢出（$C_n\oplus C_{n-1}$）。\newline
+  \textbf{跳转判定}：无符号看 \code{CF/ZF}（\instr{ja/jb}）；带符号看 \code{SF/OF/ZF}（\instr{jg/jl}：\instr{jl} 为 $\mathrm{SF}\oplus\mathrm{OF}=1$）；PC 相对目标地址 $=$ \textbf{下条指令地址} $+$ 有符号偏移。 \\
+\midrule
+\textbf{第 4 章} &
+  \textbf{IA-32 调用约定}：实参自右向左入栈；\code{0(\%ebp)} 旧 \reg{\%ebp}、\code{+4(\%ebp)} 返址、\code{+8/+12/...(\%ebp)} 形参 1, 2...；返回值放 \reg{\%eax}；调用者保存 \reg{\%eax, \%ecx, \%edx}，被调用者保存 \reg{\%ebx, \%esi, \%edi}。\newline
+  \textbf{x86-64 调用约定}：前 6 整型参数 \reg{\%rdi, \%rsi, \%rdx, \%rcx, \%r8, \%r9}，浮点 \reg{\%xmm0}--\reg{\%xmm7}；写 32 位寄存器自动将高 32 位清零。\newline
+  \textbf{对齐规律}：IA-32+Linux 最大按 4\,B 对齐；Windows 与 x86-64+Linux 按成员自身宽度（\code{double}/指针按 8\,B）对齐；结构体总大小为最大成员对齐模数的整数倍。 \\
+\midrule
+\textbf{第 5 章} &
+  \textbf{符号解析三原则}：强强冲突报错；强配弱/COM 选强；多 COM 取最大尺寸；局部 \code{auto} 变量不入 \code{.symtab}。\newline
+  \textbf{静态库扫描}：自左向右维护集合 $E/U/D$，被依赖的 \code{.a} 库必须写在调用者 \code{.o} 的\textbf{右侧}。\newline
+  \textbf{IA-32 重定位}：\code{R\_386\_32} 填 $S+A$（绝对地址）；\code{R\_386\_PC32} 填 $S+A-P = \text{目标地址}-\text{下条指令地址}$（因初始占位 $A=-4$）；填入机器码务必按\textbf{小端序逆序写 4 字节}！ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{全书核心规则与公式速查（下篇：第 6--9 章）}
+\label{tab:app-formulas-2}
+\small
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\linewidth}{@{}c X@{}}
+\toprule
+\textbf{章节} & \textbf{核心公式、规则与考场口诀} \\
+\midrule
+\textbf{第 6 章} &
+  \textbf{Cache 地址切分}：设数据容量 $C$、块长 $B=2^b$、$E$ 路组相联 $\implies$ 组数 $S = C/(B\cdot E) = 2^s$；$m$ 位主存地址拆为\textbf{标记 $t=m-s-b$ | 组索引 $s$ | 块偏移 $b$}。\newline
+  \textbf{Cache 总位数}：$S\times E\times(1\text{有效位} + [1\text{脏位}] + [\text{LRU位}] + t\text{标记位} + 8B\text{数据位})$（注意写回法才有脏位）。\newline
+  \textbf{磁盘平均存取时间}：$T_{\text{avg}} = T_{\text{寻道}} + \dfrac{1}{2}\cdot\dfrac{60\,\text{s}}{\text{RPM}} + \dfrac{\text{扇区大小}}{\text{传输率}}$（内存/Cache 用 $2^{10}$，磁盘容量与速率用 $10^3$）。 \\
+\midrule
+\textbf{第 7 章} &
+  \textbf{虚实地址切分}：页大小 $P=2^p$ $\implies$ 页内偏移 $p$ 位（$\mathrm{VPO}=\mathrm{PPO}$），$\mathrm{VPN}=n-p$ 位，$\mathrm{PPN}=m-p$ 位。\newline
+  \textbf{TLB 切分}：$S_{\text{TLB}}=2^{t_i}$ 组 $\implies$ 将 VPN 拆为高位标记 $\mathrm{TLBT}$ 与低位组索引 $\mathrm{TLBI}$（$t_i$ 位）。\newline
+  \textbf{表 7.1 黄金 8 组合}：由包含铁律 $\text{TLB}\subseteq\text{Page}$、$\text{Cache}\subseteq\text{Page}$ 直接筛出：凡“页缺失”时 TLB 和 Cache 均不可能命中（3 种不可能，5 种可能）。\newline
+  \textbf{VIPT 并行加速}：若 Cache 索引+偏移满足 $s+b \le p$（IA-32 4\,KB 页即 $s+b \le 12$），可直接用 VA 低位索引 Cache 并与 TLB 并行！ \\
+\midrule
+\textbf{第 8 章} &
+  \textbf{四类异常/中断}：外部中断（异步，返下条）、陷阱（同步，\instr{int \$0x80}，返下条）、故障（同步，缺页/保护错/除零，修复重执当前指令或终止）、终止（同步，硬件致命错）。\newline
+  \textbf{硬软协同 8 步}：检向量号 $\to$ 查 IDTR/IDT 核对 CPL/DPL $\to$ 查 GDT 得内核段 $\to$ 读 TR/TSS 切内核栈 $\to$ 压入 \reg{SS3/ESP3/EFLAGS/CS/EIP}（及出错码） $\to$ 跳 ISR $\to$ 保存通用寄存器处理 $\to$ \instr{iret} 弹出恢复。\newline
+  \textbf{进程控制}：\code{fork()} 一次调用两次返回（父得子 PID，子得 0）；并发判定看时间区间是否重叠；信号以 \code{pending/blocked} 位向量实现故\textbf{不排队}。 \\
+\midrule
+\textbf{第 9 章} &
+  \textbf{系统调用链表}：\code{printf} $\to$ \code{write}（\reg{\%eax}=4, \reg{\%ebx}=fd, \reg{\%ecx}=buf, \reg{\%edx}=n） $\to$ \instr{int \$0x80} $\to$ \code{system\_call} $\to$ \code{sys\_write}。\newline
+  \textbf{内核三张表}：每进程私有\textbf{描述符表} $\to$ 系统共享\textbf{打开文件表}（含偏移 \code{file pos} 与 \code{refcnt}） $\to$ 系统共享\textbf{v-node/inode 表}。\code{fork}/\code{dup2} 共享打开文件表项（共享读写偏移）。\newline
+  \textbf{缓冲与 I/O 方式}：\code{stderr} 无缓冲，\code{stdout} 连终端行缓冲、重定向文件全缓冲；CPU 占用率由高到低：程序查询（轮询）$>$ 中断驱动 $>$ DMA（成块直传，仅首尾介入）。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ----------------------------------------------------------------------------
+% 附录 C：平时作业 54 题与历年 7 套真题双向速查索引
+% ----------------------------------------------------------------------------
+\appendixbanner{平时作业与历年 7 套真题双向检索表}{Master Index of 54 Homework Problems \& 7 Past Finals}
+\label{app:index}
+
+\begin{table}[htbp]
+\centering
+\caption{全书 153 道课后习题、54 道平时作业与 7 套历年真题定位总表}
+\label{tab:app-index}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{}l c c c X@{}}
+\toprule
+\textbf{模块} & \textbf{原教材页码} & \textbf{习题总数} & \textbf{作业批次与题号} & \textbf{本书对应位置与核心覆盖主题} \\
+\midrule
+第 1 章 & \tbref{P.17--18} & 5 题 & — & 第~\ref{sec:ch01-exercises}~节：冯·诺依曼模型机追踪、微操作、ISA/ABI/API \\
+第 2 章 & \tbref{P.63--71} & 41 题 & \textbf{作业 1}（11 题）：13--18, 21, 30, 31, 34, 35 & 第~\ref{sec:ch02-exercises}~节：补码、C 隐式转换、IEEE 754、大小端、ALU 标志 \\
+第 3 章 & \tbref{P.118--121} & 10 题 & \textbf{作业 2}（6 题）：3, 4, 5, 7, 8, 10 & 第~\ref{sec:ch03-exercises}~节：AT\&T 寻址、指令解码、条件码与跳转目标计算 \\
+第 4 章 & \tbref{P.171--183} & 29 题 & \textbf{作业 3}（11 题）：3, 4, 8, 10--12, 17, 20, 21, 24, 26 & 第~\ref{sec:ch04-exercises}~节：IA-32/x64 栈帧、循环/\code{switch} 逆向、数组与对齐 \\
+第 5 章 & \tbref{P.228--232} & 11 题 & \textbf{作业 4}（7 题）：3, 4, 5, 6(3), 8, 9, 11 & 第~\ref{sec:ch05-exercises}~节：ELF 结构、强弱符号解析、静态库、\code{R\_386\_32/PC32} \\
+第 6 章 & \tbref{P.275--278} & 19 题 & \textbf{作业 5}（7 题）：3, 4, 5, 8, 12, 13, 19 & 第~\ref{sec:ch06-exercises}~节：局部性、DRAM 扩展、磁盘访问时间、Cache 映射与缺失 \\
+第 7 章 & \tbref{P.323--326} & 10 题 & \textbf{作业 6}（3 题）：3, 4, 6 & 第~\ref{sec:ch07-exercises}~节：多级页表、TLB 切分、TLB+Page+Cache 协同分析 \\
+第 8 章 & \tbref{P.365--369} & 11 题 & \textbf{作业 7}（3 题）：3, 4, 5 & 第~\ref{sec:ch08-exercises}~节：异常分类、IDT/TSS 响应流程、\code{fork} 与信号 \\
+第 9 章 & \tbref{P.418--423} & 17 题 & \textbf{作业 7}（6 题）：4, 5, 6, 12, 13, 16 & 第~\ref{sec:ch09-exercises}~节：系统调用封装、三张文件表、缓冲策略与 DMA 计算 \\
+\midrule
+2013 级 & 往年卷 & 全套 & 综合反汇编 + 选择题 & 第~\ref{sec:exam-2013}~节：数据表示、栈帧、链接、Cache 与虚存综合 \\
+2014 级 & 往年卷 & 全套 & 综合反汇编 + 选择题 & 第~\ref{sec:exam-2014}~节：寻址与条件码、数组对齐、重定位与异常处理 \\
+2015 级 & 往年卷 & 全套 & 综合反汇编 + 选择题 & 第~\ref{sec:exam-2015}~节：栈帧与浮点、符号解析、TLB/Cache 协同 \\
+2017 级 & 往年卷 & 全套 & 综合反汇编 + 选择题 & 第~\ref{sec:exam-2017}~节：C 类型转换、动态链接、页故障与 I/O 链路 \\
+2018 级 & 往年卷 & 全套 & 扫描卷逐字转录全解 & 第~\ref{sec:exam-2018}~节：全流程 C+反汇编串题、虚存与段故障详答 \\
+2023 级 & A 卷 & 全套 & \textbf{空白卷完整补齐} & 第~\ref{sec:exam-2023}~节：最新命题风格、全套程序验算与详解 \\
+综合样卷 & 例卷 & 全套 & \code{bubsort} 经典样卷 & 第~\ref{sec:exam-sample}~节：冒泡排序贯穿全书各章经典范本 \\
+\bottomrule
+\end{tabularx}
+\end{table}

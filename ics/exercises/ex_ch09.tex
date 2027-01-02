@@ -31,7 +31,7 @@ I/O 硬件 & I/O 软件 & 用户空间 I/O 软件 & 内核空间 I/O 软件 \\
 本大题涵盖第 9 章全部 42 个核心术语（官方参考答案未收录本题，下面按教材定义逐一精准解释，方便开卷考速查）：
 
 \begin{enumerate}[leftmargin=2.2em, itemsep=2pt]
-  \item \textbf{I/O 硬件}：实现外设与主机之间数据交换的物理部件总称，包括各类外设、连接电缆、设备控制器（I/O 接口）、DMA 控制器、中断控制器以及 I/O 总线和芯片组桥接器。
+  \item \textbf{I/O 硬件}：实现外设与主机之间数据交换的物理部件总称，包括各类外设、连接电缆、设备控制器（I/O 接口）、\acr{DMA}{直接存储器访问} 控制器、中断控制器以及 I/O 总线和芯片组桥接器。
   \item \textbf{I/O 软件}：组织和管理 I/O 操作的所有程序，按层次分为用户空间 I/O 软件、与设备无关的操作系统软件、设备驱动程序和中断服务程序四层。
   \item \textbf{用户空间 I/O 软件}：运行在用户态的 I/O 相关软件，包括高级语言标准 I/O 库函数（如 \code{printf}、\code{fread}）以及操作系统提供的系统调用封装函数（如 \code{read}、\code{write}）。
   \item \textbf{内核空间 I/O 软件}：运行在内核态的操作系统 I/O 软件，包含设备无关 I/O 软件层、设备驱动程序和中断服务程序三部分，负责屏蔽硬件复杂性并管理共享异步外设。
@@ -53,7 +53,7 @@ I/O 硬件 & I/O 软件 & 用户空间 I/O 软件 & 内核空间 I/O 软件 \\
   \item \textbf{I/O 控制方式}：主机（CPU、主存）与外设之间控制数据交换的工作模式，主要分为程序直接控制（轮询）、中断控制和 DMA 控制三种方式。
   \item \textbf{程序直接控制 I/O（程序查询方式）}：完全由 CPU 执行查询程序循环检测设备状态端口，待设备就绪后由 CPU 逐字/字节传送数据的 I/O 方式，CPU 与外设串行工作、效率低。
   \item \textbf{就绪状态（Ready）}：外设或设备控制器已准备好进行下一次数据交换的状态（输入时表示数据已存入数据缓冲寄存器等待 CPU 取走；输出时表示数据缓冲寄存器已空，可以接收 CPU 送来的下一个数据）。
-  \item \textbf{中断控制 I/O}：CPU 启动外设后即切去执行其他任务（当前进程阻塞），待外设准备好数据并向 CPU 发中断请求后，CPU 暂停现行程序转入 ISR 经寄存器完成单个字符/字的数据传送，实现 CPU 与外设并行工作。
+  \item \textbf{中断控制 I/O}：CPU 启动外设后即切去执行其他任务（当前进程阻塞），待外设准备好数据并向 CPU 发中断请求后，CPU 暂停现行程序转入 \acr{ISR}{中断服务程序} 经寄存器完成单个字符/字的数据传送，实现 CPU 与外设并行工作。
   \item \textbf{中断屏蔽字}：存放在中断控制器屏蔽字寄存器中的二进制位串，每一位对应一个中断源，用于动态设定哪些中断被屏蔽（教材约定 \code{0} 屏蔽）或开放（\code{1} 开放），从而灵活调整中断处理优先级。
   \item \textbf{多重中断}：又称中断嵌套，指 CPU 正在执行某级中断服务程序的过程中，若出现处理优先级更高的未屏蔽中断请求，CPU 立即中止当前 ISR，转去处理更高优先级中断，完成后再返回原 ISR 继续执行。
   \item \textbf{中断嵌套}：与“多重中断”同义，强调高优先级 ISR 嵌套在低优先级 ISR 内部执行，返回顺序严格遵循后进先出（LIFO）栈规则。
@@ -103,11 +103,11 @@ I/O 硬件 & I/O 软件 & 用户空间 I/O 软件 & 内核空间 I/O 软件 \\
 \begin{enumerate}[label=（\arabic*）]
   \item \textbf{I/O 子系统的层次结构}：从高到低（离用户程序由近及远、离硬件由远及近）分为四个软件层加最底层硬件：1）\textbf{用户空间 I/O 软件}（标准 I/O 库函数与系统调用封装函数）；2）\textbf{与设备无关的操作系统 I/O 软件}（系统调用入口、VFS、磁盘高速缓存、通用块层）；3）\textbf{设备驱动程序}；4）\textbf{中断服务程序}；最底层为 \textbf{I/O 硬件}（设备控制器/I/O 端口、总线与物理外设）。前一层在用户态，后三层在内核态。
   \item \textbf{系统调用封装函数的机器级代码结构}：结构高度统一——前面是若干条\textbf{数据传送指令}（用于保存被调用者保存寄存器，并将系统调用号和各实参装入约定寄存器，如 IA-32 的 \reg{\%eax/\,\%ebx/\,\%ecx/\,\%edx}），紧接着是一条\textbf{陷阱（软中断）指令}（如 \instr{int \$0x80} 或 \instr{syscall}）用于陷入内核执行；内核返回后接返回值检错代码（检查是否返回负错误号并设置 \code{errno}）和返回指令 \instr{ret}。
-  \item \textbf{系统调用开销很大的原因}：1）陷阱指令需执行特权级检查与切换（查 IDTR/IDT、GDT、TR/TSS，将用户栈切换为内核栈并保存 \code{SS/ESP/EFLAGS/CS/EIP}）；2）进入内核入口后还需软件保存/恢复全部通用寄存器上下文；3）内核内部需经过 VFS、文件系统、缓存、块层、驱动等数十层函数调用，且在用户空间与内核空间之间复制数据；4）模式切换破坏流水线、Cache 与 TLB 局部性，且可能触发进程阻塞与上下文切换。
+  \item \textbf{系统调用开销很大的原因}：1）陷阱指令需执行特权级检查与切换（查 IDTR/IDT、GDT、TR/TSS，将用户栈切换为内核栈并保存 \code{SS/ESP/EFLAGS/CS/EIP}）；2）进入内核入口后还需软件保存/恢复全部通用寄存器上下文；3）内核内部需经过 \acr{VFS}{虚拟文件系统}、文件系统、缓存、块层、驱动等数十层函数调用，且在用户空间与内核空间之间复制数据；4）模式切换破坏流水线、Cache 与 \acr{TLB}{快表} 局部性，且可能触发进程阻塞与上下文切换。
   \item \textbf{C 标准 I/O 库函数}在\textbf{用户态}执行（它运行在用户空间，直到刷新或填充缓冲区时才调用底层系统调用封装函数陷入内核）。
   \item \textbf{与 I/O 相关的系统调用封装函数}同样在\textbf{用户态}执行（只有当其内部的陷阱指令 \instr{int \$0x80} 被执行时，CPU 才从用户态切换进入内核态去执行内核中的系统调用处理程序与服务例程）。
   \item \textbf{程序直接控制 I/O（程序查询）方式}：完全由 CPU 通过执行程序控制外设与主机间的数据交换。工作原理：CPU 先向控制端口发启动命令，随后反复循环读取状态端口并检测“就绪”位（忙等待）；一旦检测到外设就绪，CPU 通过数据端口读入或写出一个字节/字，修改主存地址和计数器，如此循环直至全部数据传完。特点是接口简单，但 CPU 与外设完全串行，效率极低。
-  \item \textbf{中断控制 I/O 方式}：由外设在准备好数据时主动发中断通知 CPU 进行数据交换的方式。工作原理：驱动程序启动外设后即阻塞当前进程并调用调度程序切换去执行其他进程，使 CPU 与外设\textbf{并行工作}；外设每准备好一个字节/字便向 CPU 发中断请求，CPU 在当前指令结束后响应中断，转入 ISR 经由 CPU 寄存器完成该数据的读写并再次启动外设，然后返回被中断程序继续执行；当全部数据传完时，ISR 唤醒原阻塞进程进入就绪队列。
+  \item \textbf{中断控制 I/O 方式}：由外设在准备好数据时主动发中断通知 CPU 进行数据交换的方式。工作原理：驱动程序启动外设后即阻塞当前进程并调用调度程序切换去执行其他进程，使 CPU 与外设\textbf{并行工作}；外设每准备好一个字节/字便向 CPU 发中断请求，CPU 在当前指令结束后响应中断，转入 \acr{ISR}{中断服务程序} 经由 CPU 寄存器完成该数据的读写并再次启动外设，然后返回被中断程序继续执行；当全部数据传完时，ISR 唤醒原阻塞进程进入就绪队列。
   \item \textbf{保护和恢复现场时必须关中断的原因}：保护现场（将多个通用寄存器和旧屏蔽字压栈）与恢复现场（出栈恢复）需要多条指令完成，属于不可分割的临界操作。如果在此期间不关中断，新到达的中断会打断尚未完成的保存或恢复过程，冲毁寄存器的原始状态或导致堆栈错乱，使系统无法正确返回原断点。
   \item \textbf{DMA 提高成批数据交换效率的主要原因}：1）由专门的 DMA 控制器直接接管总线，在高速外设与主存之间建立\textbf{直接数据通路}，无需经过 CPU 寄存器中转，彻底省去了每传一个字节/字就中断一次 CPU（保护/恢复现场、执行数十条 ISR 指令）的巨大软件开销；2）CPU 只需在整块传送前初始化一次、整块传完后处理一次“DMA 结束”中断，绝大部分时间与 DMA 并行运行其他进程。
   \item \textbf{DMA 控制器发出中断请求的时机}：当 DMA 控制器中的\textbf{传送字节/字计数器减为 0}（即预定的整块数据全部传送完毕），或在 DMA 传送过程中检测到不可恢复的传输错误时，DMA 控制器向 CPU 发出“DMA 结束”中断请求信号。
@@ -156,7 +156,7 @@ int main() {
 \begin{solution}
 （官方参考答案未收录本题；本题暗藏两个极易踩中的核心知识点，务必逐行拆解！）
 
-\textbf{先做一处原题印刷勘误说明}：Linux 系统的路径分隔符应为正斜杠 \code{/}（即 \code{"/home/test.txt"}），且 C 语言字符串字面量中的 \code{\textbackslash t} 会被转义为制表符、\code{\textbackslash h} 为非法转义。显然教材印刷时误将路径斜杠印成了反斜杠。下面按命题本意——成功打开该 10 字节文件（文件内容为 10 个 ASCII 字符 \code{\textbackslash home\textbackslash test}，或正斜杠写法 \code{/home/test}）——追踪每一步执行（另注：标准 C 调用 \code{exit(0)} 还需包含 \code{<stdlib.h>}）：
+\textbf{先做一处原题印刷勘误说明}：Linux 系统的路径分隔符应为正斜杠 \code{/}（例如路径 \code{"/home/test.txt"}），且 C 语言字符串字面量中的 \code{\textbackslash t} 会被转义为制表符、\code{\textbackslash h} 为非法转义。显然教材印刷时误将路径斜杠印成了反斜杠。下面按命题本意——成功打开该 10 字节文件（文件内容为 10 个 ASCII 字符 \code{\textbackslash home\textbackslash test}，或正斜杠写法 \code{/home/test}）——追踪每一步执行（另注：标准 C 调用 \code{exit(0)} 还需包含 \code{<stdlib.h>}）：
 
 \begin{enumerate}
   \item \textbf{最小未用文件描述符分配规则（第 9--12 行）}：
@@ -395,7 +395,7 @@ int main() {
     \begin{itemize}
       \item \textbf{预处理（\code{cpp}）}：处理所有以 \code{\#} 开头的指令（展开 \code{\#include <stdio.h>}、宏替换、删注释），生成扩展后的源程序 \code{hello.i}；
       \item \textbf{编译（\code{cc1}）}：对 \code{hello.i} 进行词法/语法/语义分析与优化，翻译为 IA-32 汇编语言程序 \code{hello.s}；
-      \item \textbf{汇编（\code{as}）}：将汇编代码 \code{hello.s} 翻译成机器语言指令，打包生成 ELF 格式的可重定位目标文件 \code{hello.o}；
+      \item \textbf{汇编（\code{as}）}：将汇编代码 \code{hello.s} 翻译成机器语言指令，打包生成 \acr{ELF}{可执行与可链接格式} 格式的可重定位目标文件 \code{hello.o}；
       \item \textbf{链接（\code{ld}）}：合并 \code{hello.o}、C 启动代码（\code{crt*.o}）及标准库中的目标模块（如 \code{printf.o}），完成符号解析与地址重定位，生成可执行目标文件 \code{hello}；
       \item \textbf{加载与运行}：在 shell 中输入 \code{./hello} 后，shell 调用 \code{fork()} 创建子进程，子进程调用 \code{execve()} 启动加载器将 \code{hello} 映射到进程虚拟地址空间（动态链接时同时映射动态加载器与共享库），最后跳转到 \code{\_start} $\to$ \code{\_\_libc\_start\_main} $\to$ \code{main()} 开始执行。
     \end{itemize}
@@ -505,22 +505,22 @@ int main() {
 \begin{enumerate}
   \item \textbf{前端总线（FSB）带宽}：
     FSB 采用 Quad-Pumped 技术，每个时钟周期传 4 次数据，工作频率即每秒传输次数 $f_{\text{工作}} = 1333\,\text{MT/s}$（标称精确值为 $333.\overline{3}\times 4 = \frac{4000}{3}\,\text{MT/s}$）。故总线带宽为：
-    \[
-      B_{\text{FSB}} = 8\,\text{B} \times 1333\,\text{MT/s} = 10664\,\text{MB/s} \approx \mathbf{10.66\,\text{GB/s}}
-      \quad\text{（按精确标称 }\tfrac{4000}{3}\,\text{MT/s 算为 } 10.67\,\text{GB/s）}
-    \]
+    \begin{align*}
+      B_{\text{FSB}} &= 8\,\text{B} \times 1333\,\text{MT/s} = 10664\,\text{MB/s} \approx \mathbf{10.66\,\text{GB/s}} \\
+      &\quad\text{（按精确标称 }\tfrac{4000}{3}\,\text{MT/s 算为 } 10.67\,\text{GB/s）}
+    \end{align*}
   \item \textbf{三通道 DDR3-1333 存储器总线总带宽}：
     DDR3-1333 的等效工作频率为 $1333.\overline{3}\,\text{MT/s}$，单通道 64 位带宽 $= 8\,\text{B} \times 1333.\overline{3}\,\text{MT/s} \approx 10.67\,\text{GB/s}$。三通道并行总带宽为：
-    \[
-      B_{\text{DDR3-1333}} = 3 \times 8\,\text{B} \times \frac{4000}{3}\,\text{MT/s} = \mathbf{32\,\text{GB/s}}
-      \quad\text{（直接用 }1333\text{ 计算为 }31.992\,\text{GB/s}\approx 32\,\text{GB/s）}
-    \]
+    \begin{align*}
+      B_{\text{DDR3-1333}} &= 3 \times 8\,\text{B} \times \frac{4000}{3}\,\text{MT/s} = \mathbf{32\,\text{GB/s}} \\
+      &\quad\text{（直接用 }1333\text{ 计算为 }31.992\,\text{GB/s}\approx 32\,\text{GB/s）}
+    \end{align*}
   \item \textbf{三通道 DDR3-1066 存储器总线总带宽}：
     DDR3-1066 的等效工作频率为 $1066.\overline{6}\,\text{MT/s} = \frac{3200}{3}\,\text{MT/s}$，单通道 64 位带宽 $= 8\,\text{B} \times 1066\,\text{MT/s} = 8.528\,\text{GB/s} \approx 8.53\,\text{GB/s}$（课件约记为 $8.5\,\text{GB/s}$）。三通道总带宽为：
-    \[
-      B_{\text{DDR3-1066}} = 3 \times 8\,\text{B} \times \frac{3200}{3}\,\text{MT/s} = \mathbf{25.6\,\text{GB/s}}
-      \quad\text{（直接用 }1066\text{ 计算为 }25.584\,\text{GB/s}\approx 25.6\,\text{GB/s）}
-    \]
+    \begin{align*}
+      B_{\text{DDR3-1066}} &= 3 \times 8\,\text{B} \times \frac{3200}{3}\,\text{MT/s} = \mathbf{25.6\,\text{GB/s}} \\
+      &\quad\text{（直接用 }1066\text{ 计算为 }25.584\,\text{GB/s}\approx 25.6\,\text{GB/s）}
+    \end{align*}
 \end{enumerate}
 
 \begin{copytip}
@@ -781,12 +781,13 @@ PCI-e 1.0 速算：8b/10b 除以 10，双向乘 2 $\implies$ 单通路 $0.5\,\te
 
 \begin{enumerate}[label=（\arabic*）]
   \item \textbf{各级中断处理程序的中断屏蔽字}：
-    规则：每级 ISR 必须屏蔽\textbf{自身}以及所有\textbf{处理优先级低于自身}的中断源（置 \code{0}），仅开放\textbf{处理优先级高于自身}的中断源（置 \code{1}）。按处理优先级 $1 > 4 > 5 > 2 > 3$ 逐行填表：
+    规则：每级 \acr{ISR}{中断服务程序} 必须屏蔽\textbf{自身}以及所有\textbf{处理优先级低于自身}的中断源（置 \code{0}），仅开放\textbf{处理优先级高于自身}的中断源（置 \code{1}）。按处理优先级 $1 > 4 > 5 > 2 > 3$ 逐行填表：
     \begin{center}
-    \small
-    \begin{tabular}{@{}l c c c c c l@{}}
+    \footnotesize
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabularx}{\linewidth}{@{}l c c c c c X@{}}
     \toprule
-    \textbf{中断处理程序} & \textbf{第 1 级} & \textbf{第 2 级} & \textbf{第 3 级} & \textbf{第 4 级} & \textbf{第 5 级} & \textbf{开放的对象（处理优先级更高者）} \\
+    \textbf{中断处理程序} & \textbf{1级} & \textbf{2级} & \textbf{3级} & \textbf{4级} & \textbf{5级} & \textbf{开放的对象（处理优先级更高者）} \\
     \midrule
     主程序（参考） & 1 & 1 & 1 & 1 & 1 & 全部开放 \\
     第 1 级 ISR & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{0} & 无（最高级，全屏蔽） \\
@@ -795,7 +796,7 @@ PCI-e 1.0 速算：8b/10b 除以 10，双向乘 2 $\implies$ 单通路 $0.5\,\te
     第 4 级 ISR & \textbf{1} & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{0} & 仅开放 1；屏蔽 2、3、4、5 \\
     第 5 级 ISR & \textbf{1} & \textbf{0} & \textbf{0} & \textbf{1} & \textbf{0} & 开放 1、4；屏蔽 2、3、5 \\
     \bottomrule
-    \end{tabular}
+    \end{tabularx}
     \end{center}
 
   \item \textbf{程序运行过程逐拍追踪与示意图}：
@@ -894,7 +895,7 @@ PCI-e 1.0 速算：8b/10b 除以 10，双向乘 2 $\implies$ 单通路 $0.5\,\te
     \end{itemize}
 
   \item \textbf{主存周期空闲百分比（无 CPU 访存时）}：
-    存储器总线宽度 16 位 $= 2\,\text{B}$，主存周期 $500\,\text{ns}$（校验带宽：$2\,\text{B}/500\,\text{ns} = 4\,\text{MB/s}$，与题设吻合！）。磁盘以 $1\,\text{MB/s}$ 传送时，DMA 控制器每隔
+    存储器总线宽度 16 位 $= 2\,\text{B}$，主存周期 $500\,\text{ns}$（校验带宽：$2\,\text{B}/500\,\text{ns} = 4\,\text{MB/s}$，与题设吻合！）。磁盘以 $1\,\text{MB/s}$ 传送时，\acr{DMA}{直接存储器访问} 控制器每隔
     \[
       T_{\text{DMA}} = \frac{2\,\text{B}}{1\,\text{MB/s}} = 2\,\mu\text{s} = 2000\,\text{ns}
     \]

@@ -66,7 +66,7 @@ int sum()
 \begin{enumerate}
   \item \textbf{预处理阶段（Preprocessing，由预处理器 \code{cpp} 完成）}：分别读取 \code{main.c} 和 \code{test.c}，处理所有以 \code{\#} 开头的预处理命令，生成修改后的 C 源程序 \code{main.i} 和 \code{test.i}（纯文本）。具体到本程序：将 \code{main.c} 中的 \code{\#include <stdio.h>} 替换为标准头文件内容（引入 \code{printf} 原型声明），将 \code{test.c} 中的宏 \code{\#define N 4} 展开（把第 7 行的 \code{N} 替换为 \code{4}），并删除注释。
   \item \textbf{编译阶段（Compilation，由编译器 \code{cc1} 完成）}：对 \code{main.i} 和 \code{test.i} 进行词法分析、语法分析、语义检查、中间代码优化与目标代码生成，将其翻译为 IA-32 汇编语言源文件 \code{main.s} 和 \code{test.s}（纯文本）。
-  \item \textbf{汇编阶段（Assembly，由汇编器 \code{as} 完成）}：将汇编代码 \code{main.s} 和 \code{test.s} 逐条翻译为机器语言指令，并按照 ELF 格式打包成可重定位目标文件 \code{main.o} 和 \code{test.o}（二进制文件），同时生成符号表（\code{.symtab}）和重定位表（\code{.rel.text} 等）。
+  \item \textbf{汇编阶段（Assembly，由汇编器 \code{as} 完成）}：将汇编代码 \code{main.s} 和 \code{test.s} 逐条翻译为机器语言指令，并按照 \acr{ELF}{可执行与可链接格式} 格式打包成可重定位目标文件 \code{main.o} 和 \code{test.o}（二进制文件），同时生成符号表（\code{.symtab}）和重定位表（\code{.rel.text} 等）。
   \item \textbf{链接阶段（Linking，由链接器 \code{ld} 完成）}：将 \code{main.o}、\code{test.o} 以及所需的标准库目标文件（如 \code{libc} 中的 \code{printf} 相关代码和启动例程 \code{crt*.o}）合并，执行\textbf{符号解析}（将 \code{test.o} 对 \code{a} 的引用绑定到 \code{main.o}，将 \code{main.o} 对 \code{sum}、\code{val} 的引用绑定到 \code{test.o}，绑定 \code{printf}）与\textbf{重定位}（合并同类节、分配运行时虚拟地址并修正所有符号引用处的地址/偏移），最终生成 ELF 可执行目标文件 \code{test}。
 \end{enumerate}
 
@@ -311,7 +311,7 @@ int sum()
   \end{itemize}
 
   \item \textbf{查询快表（TLB）及 TLB 缺失判断}：\\
-  MMU 将 20 位 VPN（\hex{0x08049}）划分为 TLB 标记（TLBT）和 TLB 组索引（TLBI），到数据 TLB 中对应组内并行比较各表项的标记和有效位：
+  \acr{MMU}{存储管理单元} 将 20 位 VPN（\hex{0x08049}）划分为 TLB 标记（TLBT）和 TLB 组索引（TLBI），到数据 TLB 中对应组内并行比较各表项的标记和有效位：
   \begin{itemize}
     \item \textbf{TLB 命中}：若存在表项满足有效位 $=1$ 且 $\text{TLBT}$ 相等，检查读权限无误后，直接取出 20 位物理页框号（PPN），跳过主存页表查询，直接与低 12 位 \hex{0x6dc} 拼接得到 32 位物理地址 PA；
     \item \textbf{TLB 缺失}：若该组所有有效表项的标记均不匹配，则判定为 \textbf{TLB 缺失}，转入步骤 4 查询主存中的二级页表。
@@ -323,7 +323,7 @@ int sum()
     \item 读取第 32 项页目录项（PDE，物理地址 $\text{CR3} + 32 \times 4$），检查其存在位（Present 位）及权限；若存在位 $=1$，从中取出对应二级页表的物理基址；
     \item 读取该页表中的第 73 项页表项（PTE，物理地址 $\text{PT\_Base} + 73 \times 4$），检查其存在位（P 位）：
       \begin{itemize}
-        \item 若 $\text{P} = 1$（页命中）：检查该页权限（\code{a} 位于可读写数据段，可读），取出 20 位 PPN，将其写入 TLB（若对应组满则按替换算法淘汰旧项），并与 \hex{0x6dc} 拼接得物理地址 PA；
+        \item 若 $\text{P} = 1$（页命中）：检查该页权限（\code{a} 位于可读写数据段，可读），取出 20 位 \acr{PPN}{物理页框号}，将其写入 TLB（若对应组满则按替换算法淘汰旧项），并与 \hex{0x6dc} 拼接得物理地址 PA；
         \item 若 $\text{P} = 0$（\textbf{缺页异常}）：硬件触发 14 号缺页故障（Page Fault），CPU 陷入内核态执行 Linux 缺页异常处理程序。内核检查 \hex{0x080496dc} 是否落在进程合法虚拟内存区域（\code{vm\_area\_struct}，此处属于可读写数据段，合法；否则发送 \code{SIGSEGV} 终止进程）；若合法，则从主存分配一个空闲物理页框（若无空闲页框则运行页面替换算法换出一页，若被换出页脏位 $=1$ 则先写回磁盘），通过磁盘 I/O 将可执行文件 \code{test} 中 \code{a} 所在的页面调入该页框，更新 PTE（填入新 PPN、置 $\text{P}=1$）并刷新 TLB，随后从异常返回用户态\textbf{重新执行} \hex{0x804845a} 处的 \instr{mov} 指令。
       \end{itemize}
   \end{itemize}
@@ -603,7 +603,7 @@ Disassembly of section .text:
   \end{itemize}
 
   \item \textbf{从内核态返回用户态}：\\
-  \code{sys\_write} 将实际写入的字节数 \code{8} 放入返回寄存器 \reg{EAX}，内核恢复现场寄存器并执行 \instr{iret} 指令，从内核栈依次弹出用户态 \reg{EIP}、\reg{CS}、\reg{EFLAGS}、\reg{ESP}、\reg{SS}，特权级切回 CPL $= 3$，继续执行 \code{write} 封装函数及 \code{main} 中 \instr{call 0x8048300} 之后的指令，直至程序结束。
+  \code{sys\_write} 将实际写入的字节数 \code{8} 放入返回寄存器 \reg{EAX}，内核恢复现场寄存器并执行 \instr{iret} 指令，从内核栈依次弹出用户态 \reg{EIP}、\reg{CS}、\reg{EFLAGS}、\reg{ESP}、\reg{SS}，特权级切回 \acr{CPL}{当前特权级} $= 3$，继续执行 \code{write} 封装函数及 \code{main} 中 \instr{call 0x8048300} 之后的指令，直至程序结束。
 \end{enumerate}
 
 \begin{erratanote}

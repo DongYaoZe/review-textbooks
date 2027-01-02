@@ -1,77 +1,96 @@
-\chapter{进程与异常控制流}\label{ch:ch08}
+% ============================================================================
+% 第 8 章  进程与异常控制流 (Processes & Exceptional Control Flow) —— 零基础匀速精讲版
+% ============================================================================
 
-\begin{chapterlead}[本章导读与问题链]
-\textbf{本章的核心价值}：前七章假定程序在理想环境下独占处理器顺序执行，控制流仅因 \instr{jmp}/\instr{call}/\instr{ret} 发生平滑跳转。而实际运行环境中，程序既可能因越界访存触发 \code{Segmentation fault}、被用户按 \code{Ctrl+C} 终止，也需要与多个进程并发共享同一颗 CPU。理解这些系统行为的关键，正是异常控制流机制。
+\chapterbanner{进程与异常控制流}{Processes \& Exceptional Control Flow}
+  {打破单一程序顺序独占处理器的理想假设，系统剖析进程抽象与上下文切换、异常与中断四分类、IA-32/x86-64 与 Linux 硬软协同响应机制及系统调用，并掌握基于 \code{fork}/\code{waitpid}/\code{execve} 的进程控制、信号位向量与非本地跳转。}
+  {第 7 次作业（第 8 章部分）：第 3、4、5 题（共 3 题）}
+  {\stars{5}（对应原教材 \tbref{P.327--369}，核心：逻辑控制流与并发、异常/中断四分类、IA-32 IDT/TSS 硬软协同响应 8 步与系统调用、\code{fork} 进程图与信号）}
+\label{ch:ch08}
 
-本章打破“单一程序顺利跑到头”的幻想，直面系统层最核心的机制——\textbf{异常控制流（ECF）}，并贯通\textbf{硬件（IA-32/x86-64 CPU、MMU、IDT/GDT、TSS）与软件（Linux 内核、页故障处理、系统调用、进程与信号）}之间的协同机制。在南大 ICS 期末考试中，本章是\textbf{ 10--16 分压轴硬软协同简答题}（段故障、缺页故障、系统调用 \code{int \$0x80} 全过程）与\textbf{进程图/\code{fork} 输出追踪题}的核心发源地！
+在前七章的学习中，我们始终做了一个理想化假设：计算机里只运行一个程序，它独占整颗处理器与整片内存，指令按地址顺序推进，只在遇到 \instr{jmp}、\instr{call}、\instr{ret} 等转移指令时才改变走向。然而在实际的 Linux 系统中，程序既可能因数组越界触发 \code{Segmentation fault}、被用户在终端按下 \code{Ctrl+C} 提前终止，也需要与数十个其他程序并发共享同一颗 \acr{CPU}{中央处理器}。
 
-\medskip
-\noindent\textbf{核心问题链：}
-\begin{enumerate}[leftmargin=1.8em]
-  \item 一个 CPU 一次只能执行一条指令，操作系统怎么让几十个程序“看起来同时运行”，还互相不串味？
-  \item 当你的代码写越界触发段错误，或除以 0 弹出“浮点异常”时，CPU 硬件和 Linux 内核究竟接力干了哪几件事？
-  \item 用户程序想打印一行字，明明没权限碰硬件，为什么一条 \code{int \$0x80}（或 \code{syscall}）就能体面地“请内核代劳”？
-  \item 为什么 \code{fork()} 调用一次却返回两次？怎样用一张“进程图”系统地枚举所有合法输出，并彻底消灭僵尸进程？
-  \item 信号为什么“不排队”？\code{sigsetjmp}/\code{siglongjmp} 又是怎么让人从信号处理程序里“瞬间穿越”回主函数的？
-\end{enumerate}
-
-\medskip
-\noindent\textbf{考点星级与原教材页码锚点} \tbref{P.327--369}：
-\begin{itemize}[leftmargin=1.6em]
-  \item \textbf{8.1 进程与进程的上下文切换} \tbref{P.327--331} \stars{4}：逻辑控制流追踪、并发判定、上下文构成与切换、用户态/内核态。
-  \item \textbf{8.2 异常和中断} \tbref{P.331--339} \stars{5}：异常三分类（故障/陷阱/终止）与外部中断的本质辨析、同步与异步、断点位置。
-  \item \textbf{8.3 IA-32/x86-64+Linux 异常、中断与系统调用} \tbref{P.339--348} \stars{5}：\textbf{全章最高频 16 分简答题核心}！必背中断号、IDT 五类门描述符、硬软协同响应 8 步、\code{iret} 返回 4 步、\code{int \$0x80} 与 \code{syscall}。
-  \item \textbf{8.4 Linux 进程控制} \tbref{P.348--357} \stars{4}：\code{fork()} 进程图与拓扑排序、僵尸/孤儿进程、\code{wait}/\code{waitpid} 回收、\code{execve()} 加载与栈布局。
-  \item \textbf{8.5 信号与非本地跳转} \tbref{P.357--363} \stars{3}：\code{pending}/\code{blocked} 位向量、信号不排队、\code{signal()} 与 \code{sigsetjmp}/\code{siglongjmp}。
-\end{itemize}
-\end{chapterlead}
+为了解释这些真实运行中的系统行为，本章引入贯通硬件与 \acr{OS}{操作系统} 的核心机制——\acr{ECF}{异常控制流}，并依次回答五个递进问题：单核处理器一次只能执行一条指令，操作系统如何让多个程序并发运行且彼此隔离？当程序发生缺页、越界访存或除零错误时，处理器硬件与 Linux 内核分别承担哪些接力步骤？没有硬件权限的用户程序如何通过系统调用安全地请求内核代劳？为什么 \code{fork()} 调用一次却返回两次，又如何借助进程图与 \code{waitpid()} 规范管理子进程？软件层的信号为何不排队，\code{sigsetjmp}/\code{siglongjmp} 又如何实现跨函数返回？
 
 % ============================================================================
 \section{进程与进程的上下文切换}\label{sec:ch08-process}
 % ============================================================================
 
-\subsection{程序与进程：静态“菜谱”与动态“做菜现场”}\label{sec:ch08-prog-proc}
+在深入异常和中断的硬件细节之前，我们先建立操作系统管理程序运行的最基本单位——\textbf{进程}，并弄清单核处理器如何在多个进程之间平稳切换 \tbref{P.327--331}。
 
-你在 Linux 终端敲下 \code{./hello} 时，硬盘上那个叫 \code{hello} 的可执行文件并没有自己长腿跑起来——操作系统给它搭了一套专属舞台、配了一整套内存和寄存器状态，然后把它推上 CPU 开始演戏。同一个 \code{word} 程序，你双击两次就能同时编辑两份不同的文档，彼此绝不会把文字写串行。这背后就是\textbf{程序}与\textbf{进程}的根本区别 \tbref{P.327}：
+% ----------------------------------------------------------------------------
+\subsection{程序与进程：静态文件与动态运行实例}\label{sec:ch08-prog-proc}
+% ----------------------------------------------------------------------------
 
+在 Linux 终端输入 \code{./hello} 时，磁盘上名为 \code{hello} 的可执行文件并不会自行运行。操作系统必须先为它分配虚拟地址空间、建立页表、准备初始寄存器状态，然后把它交由处理器执行。同一个文本编辑器程序，你启动两次就能同时编辑两份不同的文档，彼此互不干扰。这背后体现的是\textbf{程序}与\textbf{进程}的本质差异。
+
+\begin{analogybox}[直观类比：菜谱与烹饪现场]
+可以把\textbf{程序}想象成放在书架上的一本\textbf{菜谱}，而把\textbf{进程}想象成厨房里正在进行的\textbf{一次烹饪过程}：
 \begin{itemize}
-  \item \term{程序}{program}：按一定格式存放在磁盘上的\textbf{代码和数据集合}（如第 5 章学过的 ELF 可执行目标文件）。它是\textbf{静态的}，只要不删文件，它就永远躺在磁盘上。
-  \item \term{进程}{process}：具有独立功能的一个程序关于某个数据集合的\textbf{一次运行过程}，是操作系统对正在运行的程序的抽象。它是\textbf{动态的}，有自己的生命周期：因任务启动而创建，随任务完成或异常终止而消亡，资源也随之归还系统。
+  \item \textbf{菜谱是静态的}：只要不把它丢弃，纸上的文字就会一直静静躺在书架上，本身不会消耗食材或炉火。
+  \item \textbf{烹饪过程是动态的}：厨师翻到第几步、锅里的温度是多少、案板上切好了哪些配料，都在随时间不断变化；菜品出锅后，这次烹饪过程宣告结束，厨具与台面随即归还厨房。
+  \item \textbf{一份菜谱可以对应多个烹饪现场}：两位厨师可以照着同一份菜谱在两口灶台上各自做菜，各自的进度与食材彼此独立，互不影响。
+\end{itemize}
+\end{analogybox}
+
+借助这一画面，原教材对两者的正式定义就一目了然 \tbref{P.327}：
+\begin{itemize}
+  \item \term{程序}{program}：按一定格式存放在磁盘上的\textbf{代码与数据集合}（例如第 5 章介绍的 \acr{ELF}{可执行与可链接格式} 可执行目标文件）。它是\textbf{静态的}，只要不被删除，便长期存在于外部存储器中。
+  \item \term{进程}{process}：具有独立功能的一个程序关于某个数据集合的\textbf{一次运行过程}，是操作系统对正在运行的程序的抽象。它是\textbf{动态的}，拥有完整的生命周期：随任务启动而创建，随任务正常完成或异常终止而消亡，其占用的系统资源也随之回收。
 \end{itemize}
 
-一个程序可以被同时加载运行多次，对应\textbf{多个不同的进程}。在 Linux 内核源码里，进程也常被称为\textbf{任务（task）}：内核为每个进程维护一个称为\term{进程描述符}{process descriptor}的 C 结构体 \code{task\_struct}，里面塞满了一个进程的全部家当（进程号 PID、状态、打开文件表、指向虚拟内存描述符 \code{mm\_struct} 的指针等），而系统中所有进程的 \code{task\_struct} 通过一个双向循环链表串起来，称为\term{任务列表}{task list} \tbref{P.328}。
+一个程序可以被同时加载运行多次，从而对应\textbf{多个彼此独立的进程}。在 Linux 内核源码中，进程常被称为\textbf{任务（task）}。内核为每个进程维护一个称为\term{进程描述符}{process descriptor}（教材中也统称为 \acr{PCB}{进程控制块}）的 C 结构体 \code{task\_struct}，集中记录该进程的全部管理信息，包括唯一标识 \acr{PID}{进程号}、当前状态、打开文件表以及指向虚拟内存描述符 \code{mm\_struct} 的指针等。系统中所有进程的 \code{task\_struct} 通过一个双向循环链表连接起来，称为\term{任务列表}{task list} \tbref{P.328}。
 
-\begin{intuition}[进程的两种核心抽象]
-写 C 语言的时候，你从来不用操心“此刻别人也在用 \reg{\%eax} 寄存器怎么办”，也不用操心“我的全局变量地址 \hex{0x080497d0} 会不会跟微信冲突”。这是因为操作系统借着“进程”概念，给每个应用程序编织了两大极其成功的假象 \tbref{P.327--328}：
-\begin{enumerate}[leftmargin=1.6em]
-  \item \textbf{独占处理器的假象}：每个进程仿佛拥有一条\textbf{独立的逻辑控制流}，从头到尾顺畅执行，完全意识不到中间被别人插队打断过。
-  \item \textbf{独占存储器的假象}：每个进程仿佛拥有一整片\textbf{私有的虚拟地址空间}（IA-32+Linux 下均为 4\,GB，其中低 3\,GB 用户空间供程序自由折腾），代码段总从 \hex{0x08048000} 起步，互不踩踏。
+编写 C 程序时，我们从未担心过“此刻别的程序也在使用 \reg{\%eax} 寄存器怎么办”，也不必担心“我的代码段地址 \hex{0x08048000} 会不会和其他软件冲突”。这是因为操作系统通过进程抽象，为每个应用程序构造了两大核心假象 \tbref{P.327--328}。
+
+\begin{lawbox}[核心规则：进程提供的两大关键抽象]
+操作系统通过进程机制，为每个正在运行的程序提供以下两项透明抽象 \tbref{P.327--328}：
+\begin{enumerate}
+  \item \textbf{独占处理器的假象}：每个进程仿佛拥有一条\textbf{独立的逻辑控制流}，从入口顺序执行到结束，完全感知不到中间曾被其他进程交替打断。
+  \item \textbf{独占存储器的假象}：每个进程仿佛拥有一整片\textbf{私有的连续虚拟地址空间}（IA-32+Linux 下均为 4\,GB，其中低 3\,GB 用户空间供应用程序使用），不同进程的代码段均可从固定地址 \hex{0x08048000} 起步，互不踩踏。
 \end{enumerate}
-这两大假象彻底简化了编程、编译、链接、共享与加载全链路——编译器只需按固定虚拟地址布局生成代码，完全不用管运行时内存里还住着谁！
-\end{intuition}
+\textbf{工程意义}：这两大抽象极大简化了编程、编译、链接、共享与加载全流程。编译器与链接器只需面向固定、统一的虚拟地址布局生成目标代码，无需关心运行时内存中同时驻留着哪些其他进程。
+\end{lawbox}
 
+% ----------------------------------------------------------------------------
 \subsection{逻辑控制流、并发与并行}\label{sec:ch08-lcf}
+% ----------------------------------------------------------------------------
 
-CPU 从上电到关机，不停地“取指令 $\to$ 译码 $\to$ 执行”。它所执行的一连串指令地址序列（即程序计数器 PC / \reg{\%eip} 的取值序列）称为\term{CPU 的控制流}{control flow} \tbref{P.327}。
+处理器从加电启动到关闭电源，始终重复执行“取指令 $\to$ 译码 $\to$ 执行”的基本循环。它在这一过程中依次执行的指令地址序列——即 \acr{PC}{程序计数器}（IA-32 中为 \acr{EIP}{32 位指令指针} \reg{\%eip}，x86-64 中为 \acr{RIP}{64 位指令指针} \reg{\%rip}）的取值序列——称为\term{CPU 的控制流}{control flow} \tbref{P.327}。
 
+按指令地址的变化成因，控制流分为两类：
 \begin{itemize}
-  \item \term{正常控制流}{normal control flow}：指令地址只通过两种方式变化——（1）顺序执行下一条相邻指令；（2）通过 \instr{jmp}、\instr{jcc}、\instr{call}、\instr{ret} 等程序内转移指令跳到目标地址。
-  \item \term{异常控制流}{Exceptional Control Flow, ECF}：由于内部异常、外部中断、进程上下文切换或进程间信号等特殊事件，导致程序正常执行被打断，控制流突然拐进操作系统内核或信号处理程序，这种“计划外”的地址跳变序列统称为异常控制流 \tbref{P.327, P.331}。
+  \item \term{正常控制流}{normal control flow}：指令地址仅通过两种预期方式改变，一是顺序递增指向相邻的下一条指令，二是通过 \instr{jmp}、\instr{jcc}、\instr{call}、\instr{ret} 等程序内部的转移指令跳转到目标地址。
+  \item \term{异常控制流}{Exceptional Control Flow, ECF}：由于内部异常、外部中断、进程上下文切换或进程间信号等特殊事件打断程序正常执行，导致控制流突然转入操作系统内核或信号处理程序，这种计划之外的地址跳转序列统称为 \acr{ECF}{异常控制流} \tbref{P.327, P.331}。
 \end{itemize}
 
-把镜头聚焦到\textbf{单个进程}上：只要输入数据确定，该进程自身执行过的指令虚拟地址序列就是唯一确定的，称为该进程的\term{逻辑控制流}{logical control flow} \tbref{P.328}。而在单核 CPU 上，所有进程轮流上台执行，CPU 实际跑出来的那一条把多个进程指令混编在一起的地址总序列，称为\term{物理控制流}{physical control flow}。
+如果将观察视角收缩到\textbf{单个进程}，只要输入数据确定，该进程自身执行过的指令虚拟地址序列就是唯一确定的，称为该进程的\term{逻辑控制流}{logical control flow} \tbref{P.328}。而在单核处理器上，多个进程轮流上台运行，处理器在物理时间上实际执行的那一条混编了多个进程指令的地址总序列，则称为\term{物理控制流}{physical control flow}。
 
-\begin{derivation}[如何判定两个进程是否并发执行？]
-设进程 $P_i$ 从开始运行到彻底结束的时间区间为 $[s_i, e_i]$（注意：看的是整个生命周期的起止时刻，而不是某一瞬是否同时占着 CPU 核！）。
+\begin{analogybox}[直观类比：一位柜员交替办业务与两位柜员同时办业务]
+想象银行窗口办理业务的两个场景，可以立即区分\textbf{并发}与\textbf{并行}：
 \begin{itemize}
-  \item \term{并发}{concurrency}：两个进程的逻辑控制流在时间上\textbf{交错或重叠}，即区间 $[s_1, e_1]$ 与 $[s_2, e_2]$ 有交集（满足 $\max(s_1, s_2) < \min(e_1, e_2)$，或者其中一个在另一个结束前就已经开始）。单核 CPU 通过把处理器时间切成许多\term{时间片}{time slice}，让多个进程轮流执行（称为\term{多任务}{multitasking}），就能实现并发！
-  \item \term{并行}{parallelism}：并发的一个真子集——只有在\textbf{多核/多处理器}系统上，两个进程在\textbf{同一物理时刻}分别在不同核上真正同时跑指令，才叫并行。
+  \item \textbf{并发（单核多任务）}：大厅里只有一位柜员，但同时来了甲、乙两位客户。柜员先帮甲填写三分钟表单，趁甲核对信息时转去帮乙复印证件，随后再回来继续办甲的业务。在宏观时间段内，甲、乙两项业务交替推进、起止时间相互重叠，这便是\textbf{并发}。
+  \item \textbf{并行（多核同时执行）}：大厅开了两个窗口，两位柜员在\textbf{同一秒钟}分别为甲和乙办理业务。两项业务不仅起止时间重叠，而且在同一物理瞬间都在推进，这便是\textbf{并行}。
 \end{itemize}
-\textbf{一句话判定法则}：把每个进程的起止时刻画在时间轴上，只要两根线段有重合区间，这两个进程就是\textbf{并发运行}的；只有当一个彻底结束之后另一个才开始，才\textbf{不并发}！
-\end{derivation}
+\end{analogybox}
 
-\begin{workedexample}[近邻例题：如何从反汇编中追踪进程的逻辑控制流？ \tbref{P.328}]
-已知某可执行文件经 \code{objdump -d} 反汇编后的片段如下（\code{main} 调用 \code{swap}）：
+将上述直观画面写成严格的时间区间规则，便得到考试中判定并发的标准方法：
+
+\begin{lawbox}[核心规则：并发与并行的严格判定法则]
+设进程 $P_i$ 从开始执行第一条指令到彻底终止的时间区间为 $[s_i, e_i]$（注意：考察的是整个生命周期的起止区间，而非某一瞬间是否同时占用处理器核心）。
+\begin{itemize}
+  \item \term{并发}{concurrency}：两个进程的逻辑控制流在时间上\textbf{交错或重叠}，即区间 $[s_1, e_1]$ 与 $[s_2, e_2]$ 存在非空交集，等价于满足
+  \[
+    \max(s_1, s_2) < \min(e_1, e_2).
+  \]
+  单核 \acr{CPU}{中央处理器} 将处理器时间切分为许多短暂的\term{时间片}{time slice}，让多个进程轮流执行（称为\term{多任务}{multitasking}），即可实现并发。
+  \item \term{并行}{parallelism}：并发的真子集。只有在\textbf{多核或多处理器}系统中，两个进程在\textbf{同一物理时刻}分别在不同处理器核心上同时执行指令，才称为并行。
+\end{itemize}
+\textbf{判定口诀}：将各进程的生存区间画在同一条时间轴上，只要两根线段存在重合部分，两进程即\textbf{并发运行}；只有当一个进程彻底结束之后另一个进程才启动，两者才\textbf{不并发}。
+\end{lawbox}
+
+\begin{examplebox}[近邻例题：从反汇编代码追踪进程的逻辑控制流 \tbref{P.328}]
+已知某可执行文件经 \code{objdump -d} 反汇编后的部分指令如下（\code{main} 调用 \code{swap}）：
 \begin{asmcode}
 08048380 <main>:
  8048380: 55               push   %ebp
@@ -87,138 +106,241 @@ CPU 从上电到关机，不停地“取指令 $\to$ 译码 $\to$ 执行”。�
  80483c7: c9               leave
  80483c8: c3               ret
 \end{asmcode}
-\textbf{逻辑控制流追踪步骤}：
-\begin{enumerate}[leftmargin=1.8em]
-  \item 从 \code{main} 入口依次顺序取指：\hex{0x08048380} $\to$ \hex{0x08048381} $\to$ \hex{0x08048383} $\to$ \hex{0x08048386}；
-  \item 执行 \hex{0x08048386} 处的 \instr{call}：把返回地址 \hex{0x0804838b} 压入用户栈，并将 \reg{\%eip} 设为目标地址 \hex{0x08048394}；
-  \item 依次执行 \code{swap} 函数体内所有指令：\hex{0x08048394} $\to \cdots \to$ \hex{0x080483c7} $\to$ \hex{0x080483c8}；
-  \item 执行 \hex{0x080483c8} 处的 \instr{ret}：从栈顶弹出 \hex{0x0804838b} 装入 \reg{\%eip}，继续执行 \hex{0x0804838b} $\to$ \hex{0x08048390} $\to$ \hex{0x08048391}。
-\end{enumerate}
-\textbf{核心结论}：即使在执行 \hex{0x08048394} 时发生了时钟中断导致 CPU 切去跑了另一个进程 10\,ms，该进程的\textbf{逻辑控制流}地址序列依然严格是上述固定序列，不会多一条、也不会少一条！
-\end{workedexample}
+\textbf{逐步追踪过程}：
+\begin{itemize}
+  \item \textbf{第一步（顺序进入 \code{main}）}：处理器从 \code{main} 入口依次顺序取指，\acr{PC}{程序计数器}（\reg{\%eip}）依次经过 \hex{0x08048380} $\to$ \hex{0x08048381} $\to$ \hex{0x08048383} $\to$ \hex{0x08048386}。
+  \item \textbf{第二步（调用 \code{swap}）}：执行 \hex{0x08048386} 处的 \instr{call} 指令，将返回地址 \hex{0x0804838b} 压入用户栈，并将 \reg{\%eip} 更新为目标入口 \hex{0x08048394}。
+  \item \textbf{第三步（执行 \code{swap} 函数体）}：顺次执行 \code{swap} 内全部指令：\hex{0x08048394} $\to \cdots \to$ \hex{0x080483c7} $\to$ \hex{0x080483c8}。
+  \item \textbf{第四步（返回 \code{main}）}：执行 \hex{0x080483c8} 处的 \instr{ret} 指令，从用户栈顶弹出 \hex{0x0804838b} 装入 \reg{\%eip}，接着顺序执行 \hex{0x0804838b} $\to$ \hex{0x08048390} $\to$ \hex{0x08048391}。
+\end{itemize}
+\textbf{核心结论}：即便在执行到 \hex{0x08048394} 时发生时钟中断，操作系统将 \acr{CPU}{中央处理器} 切换给其他进程运行了 10\,ms，该进程自身的\textbf{逻辑控制流}地址序列仍然严格保持上述固定序列，不会多出一条，也不会漏掉一条。
+\end{examplebox}
 
+% ----------------------------------------------------------------------------
 \subsection{进程上下文、上下文切换与用户态/内核态}\label{sec:ch08-ctx-switch}
+% ----------------------------------------------------------------------------
 
-既然单核 CPU 要在进程 A 和进程 B 之间来回切，怎么保证进程 A 被赶下台歇一会儿、再重新上台时，\reg{\%eax} 里的中间结果不会变成进程 B 算到一半的垃圾数？全靠\textbf{上下文保存与恢复}机制 \tbref{P.329--331}！
+单核处理器在多个进程之间轮换执行时，必须保证一个进程被暂停后再次恢复执行时，所有寄存器中的中间计算结果和内存数据都与暂停前完全一致。在展开具体机制前，我们先随手复习第 5 章和第 7 章中与进程地址空间相关的两条前置知识。
 
-一个进程的物理实体（代码与数据）和支持它运行的全部环境合称\term{进程的上下文}{process context}，在教材中严格划分为三大块 \tbref{P.329}：
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{用户级上下文}：位于虚拟地址空间的\textbf{用户空间}（IA-32+Linux 为 \hex{0x00000000}--\hex{0xBFFFFFFF}，共 3\,GB），包含只读代码段（\code{.text}/\code{.rodata}）、可读写数据段（\code{.data}/\code{.bss}）、运行时堆（向高地址增长）、共享库映射区、用户栈（从 \hex{0xBFFFFFFF} 向下增长）。
-  \item \textbf{系统级上下文}：位于虚拟地址空间的\textbf{内核空间}（IA-32+Linux 为 \hex{0xC0000000}--\hex{0xFFFFFFFF}，共 1\,GB），包含进程标识信息（PID 等）、进程控制信息（\code{task\_struct}、\code{mm\_struct}、页表与页目录）、\textbf{进程现场信息}（切下 CPU 时保存的寄存器副本，如 TSS 段中的内容）以及该进程专属的\textbf{系统内核栈}。
-  \item \textbf{寄存器上下文（硬件上下文）}：进程正在 CPU 上执行时，CPU 内部各寄存器（通用寄存器、\reg{\%eip}、\reg{\%eflags}、段寄存器、页目录基址寄存器 \reg{CR3} 等）的当前内容。
+\begin{bridgebox}[随用随查：前置小补丁——IA-32 虚拟地址空间与页目录基址 CR3]
+\begin{enumerate}
+  \item \textbf{用户空间与内核空间划分（第 5、7 章）}：在 32 位 IA-32+Linux 系统中，每个进程的 4\,GB 虚拟地址空间固定一分为二：低 3\,GB（\hex{0x00000000}--\hex{0xBFFFFFFF}）为\textbf{用户空间}，存放代码段、数据段、运行时堆、共享库与用户栈；高 1\,GB（\hex{0xC0000000}--\hex{0xFFFFFFFF}）为\textbf{内核空间}，存放操作系统内核代码、数据结构与页表。
+  \item \textbf{地址空间切换开关（第 7 章）}：每个进程拥有自己独立的页目录与页表，而控制寄存器 \acr{CR3}{页目录基址寄存器} 存放当前正在运行进程的页目录物理基址。只要操作系统修改 \reg{CR3} 的值，\acr{MMU}{存储管理单元} 的虚实地址映射表就会整体切换到目标进程。
+\end{enumerate}
+\end{bridgebox}
+
+现在，用一个日常画面来理解“进程上下文”与“上下文切换”的含义。
+
+\begin{analogybox}[直观类比：共用一张书桌的交接流程]
+假设甲、乙两位同学只能共用阅览室里的一张书桌（相当于一颗单核 \acr{CPU}{中央处理器}）：
+\begin{itemize}
+  \item 甲学习到一半时，需要去书库等待调取参考书（相当于等待磁盘 \acr{I/O}{输入输出}）。在离开书桌前，甲先在便签上记下自己读到第几页、草稿纸算到哪一步，并把这些便签连同书本一起收进贴有“甲”字标签的文件夹（\textbf{保存上下文}）。
+  \item 接着，乙打开自己的文件夹，把上次暂停时的参考书、草稿和页码摆回桌面（\textbf{恢复上下文}），立即从上次中断的那一行继续演算。
+\end{itemize}
+正是因为两位同学离开前完整存档、回来时原样复原，两人的学习内容既互不混淆，又能平滑衔接。
+\end{analogybox}
+
+一个进程的物理实体（代码与数据）以及支持其运行的全部环境信息，合称为\term{进程的上下文}{process context}。教材将其严谨地划分为三大部分 \tbref{P.329}：
+\begin{enumerate}
+  \item \textbf{用户级上下文}：位于虚拟地址空间的\textbf{用户空间}（IA-32+Linux 为 \hex{0x00000000}--\hex{0xBFFFFFFF}，共 3\,GB），包含只读代码段（\code{.text}/\code{.rodata}）、可读写数据段（\code{.data}/\code{.bss}）、向上生长的运行时堆、共享库映射区以及从高地址向下生长的用户栈。
+  \item \textbf{系统级上下文}：位于虚拟地址空间的\textbf{内核空间}（IA-32+Linux 为 \hex{0xC0000000}--\hex{0xFFFFFFFF}，共 1\,GB），包含进程标识信息（\acr{PID}{进程号} 等）、进程控制信息（\code{task\_struct}、\code{mm\_struct}、页目录与页表）、\textbf{进程现场信息}（切下处理器时保存的寄存器副本，如 \acr{TSS}{任务状态段} 或内核现场区中的内容）以及该进程专属的\textbf{系统内核栈}。
+  \item \textbf{寄存器上下文（硬件上下文）}：进程正在处理器上执行时，\acr{CPU}{中央处理器} 内部各寄存器——包括通用寄存器、\reg{\%eip}、\reg{\%eflags}、段寄存器以及 \acr{CR3}{页目录基址寄存器}——中保存的当前内容。
 \end{enumerate}
 
-当操作系统内核决定让进程 A 暂停、改由进程 B 运行时，执行\term{上下文切换}{context switching}，严格完成三件事 \tbref{P.329}：
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{保存当前进程上下文}：把进程 A 的寄存器上下文（含 \reg{\%eip}、\reg{\%esp}、\reg{\%eflags}、通用寄存器、\reg{CR3} 等）保存到进程 A 的系统级上下文（内核现场区/内核栈）中；
-  \item \textbf{恢复目标进程上下文}：从进程 B 的系统级上下文中取出上次保存的寄存器上下文并装入 CPU（尤其把 \reg{CR3} 切换成进程 B 的页目录基址，瞬间换掉整个虚拟地址空间！）；
-  \item \textbf{移交控制权}：跳转到进程 B 上次被打断时的断点 \reg{\%eip}，让进程 B 在用户态无缝继续执行。
-\end{enumerate}
+当操作系统内核调度器决定暂停进程 A、改由进程 B 上台运行时，便执行\term{上下文切换}{context switching} \tbref{P.329}：
+
+\begin{stepbox}[一步步带你推导：进程上下文切换的标准三步]
+\textbf{第一步：保存当前进程 A 的寄存器上下文。}
+内核将进程 A 当前占用处理器时的全部硬件上下文（包括通用寄存器、\reg{\%eip}、\reg{\%esp}、\reg{\%eflags}、\acr{CR3}{页目录基址寄存器} 等）写入进程 A 位于内核空间的系统级上下文（内核现场区与内核栈）中妥善存档。
+
+\textbf{第二步：恢复目标进程 B 的寄存器上下文。}
+内核从进程 B 的系统级上下文中取出其上次被暂停时保存的寄存器副本，逐一装回处理器各寄存器。其中，将 \reg{CR3} 更新为进程 B 的页目录物理基址，从而将整个虚拟地址空间无缝切换至进程 B。
+
+\textbf{第三步：移交处理器控制权。}
+内核将控制流跳转到进程 B 上次被打断时的指令断点 \reg{\%eip}，使进程 B 在用户态无缝接着往下执行。
+\end{stepbox}
+
+图~\ref{fig:ch08-context-switch} 直观展示了进程 A 因磁盘读操作陷入内核并让出处理器、待磁盘完成后再切回进程 A 的完整上下文切换轨迹。
 
 \icsfig[0.78\textwidth]{figures/csapp_fig8_14_ctx.png}{进程上下文切换解剖图：进程 A 执行 \code{read} 陷入内核等待磁盘时，内核调度器保存进程 A 上下文并切换至进程 B 运行；磁盘完成发出中断后，内核再次切换回进程 A 继续执行。}{引自 CSAPP Fig. 8.14，对照教材 8.1.3 节 \tbref{P.329--331}}{fig:ch08-context-switch}
 
-为了防止用户程序乱改页表、乱动硬件或偷看别的进程，处理器把运行特权严格分成两种模式 \tbref{P.329--330}：
-\begin{itemize}
-  \item \textbf{内核态（核心态 / 管态 / 系统态）}：IA-32 中当前特权级 $\text{CPL}=0$（位于 \reg{\%cs} 最低两位 \bin{00}）。此时 CPU 可以执行全部特权指令（如停机、改 \reg{CR3}、开关中断 \instr{cli}/\instr{sti}、读写 I/O 端口），并能访问全部 4\,GB 虚拟地址空间（包括高 1\,GB 内核空间）。
-  \item \textbf{用户态（目态）}：IA-32 中 $\text{CPL}=3$（\reg{\%cs} 最低两位 \bin{11}）。此时 CPU 不能执行特权指令，也不能直接访问高 1\,GB 内核空间——胆敢强闯，硬件立刻翻脸触发保护异常！
-\end{itemize}
+若允许普通应用程序随意修改页表、读写任意磁盘扇区或访问其他进程的数据，整个系统将毫无安全性可言。因此，处理器在硬件层面通过特权级位将运行模式严格区分为两种 \tbref{P.329--330}：
 
-\begin{pitfall}[用户时间、系统时间与“挂钟时间”别混为一谈！]
-用 Linux 的 \code{time ./prog} 测量程序耗时，会输出三个数：
+\begin{lawbox}[核心规则：内核态与用户态的硬件隔离]
+在 IA-32 架构中，代码段寄存器 \reg{\%cs} 的最低 2 位存放\acr{CPL}{当前特权级}（取值 $0\sim 3$，数字越小权限越高）。Linux 仅使用其中的 0 级与 3 级：
 \begin{itemize}
-  \item \code{user}（用户时间）：该进程在\textbf{用户态}跑代码消耗的 CPU 时间（例如跑 \code{for} 循环、执行 \code{printf} 格式化字符串）；
-  \item \code{sys}（系统时间）：内核替该进程在\textbf{内核态}干活消耗的 CPU 时间（例如执行 \code{sys\_write}、处理缺页）；
-  \item \code{real}（实际/挂钟时间）：从启动到结束墙上时钟走过的真实时间。
+  \item \textbf{内核态（核心态 / 管态 / 系统态）}：$\text{CPL} = 0$（\reg{\%cs} 最低两位为 \bin{00}）。处理器可以执行全部\textbf{特权指令}（如停机、修改 \acr{CR3}{页目录基址寄存器}、开关中断 \instr{cli}/\instr{sti}、读写 \acr{I/O}{输入输出} 端口），并能访问全部 4\,GB 虚拟地址空间（含高 1\,GB 内核空间）。
+  \item \textbf{用户态（目态）}：$\text{CPL} = 3$（\reg{\%cs} 最低两位为 \bin{11}）。处理器禁止执行特权指令，也禁止直接访问高 1\,GB 内核空间。任何越权尝试都会被硬件直接拦截并触发保护异常。
 \end{itemize}
-\textbf{注意}：$\text{CPU 时间} = \text{user} + \text{sys}$，但 \code{real} \textbf{不一定等于} $\text{user}+\text{sys}$。单核上如果进程等待磁盘 I/O 或被调度挂起，\code{real} 会远大于 $\text{user}+\text{sys}$；多核上多线程并行时，\code{user}+\code{sys} 又可能大于 \code{real}。
-\end{pitfall}
+\textbf{转换入口}：运行在用户态的进程\textbf{只能}通过异常、中断或系统调用这三条受控的 \acr{ECF}{异常控制流} 通道进入内核态，绝不能自行修改 \reg{\%cs} 提升特权级。
+\end{lawbox}
+
+\begin{pitfallbox}[易错辨析：用户时间、系统时间与挂钟时间]
+在 Linux 中使用 \code{time ./prog} 测量程序耗时，终端会输出三项时间指标：
+\begin{itemize}
+  \item \code{user}（用户时间）：该进程在\textbf{用户态}执行自身代码（如循环计算、\code{printf} 格式化字符串）消耗的 \acr{CPU}{中央处理器} 时间；
+  \item \code{sys}（系统时间）：内核代表该进程在\textbf{内核态}执行服务（如 \code{sys\_write}、缺页处理）消耗的处理器时间；
+  \item \code{real}（实际时间 / 挂钟时间）：从程序启动到结束，真实墙上时钟流逝的总时间。
+\end{itemize}
+\textbf{易错提醒}：进程消耗的总处理器时间为 $\text{CPU 时间} = \text{user} + \text{sys}$，但 \code{real} \textbf{不一定等于} $\text{user} + \text{sys}$。在单核机器上，如果进程频繁等待磁盘 \acr{I/O}{输入输出} 或被调度器挂起，\code{real} 会明显大于 $\text{user} + \text{sys}$；在多核机器上多线程并行计算时，各核消耗的处理器时间累加后，$\text{user} + \text{sys}$ 反而可能大于 \code{real}。
+\end{pitfallbox}
 
 % ============================================================================
 \section{异常和中断}\label{sec:ch08-exc-int}
 % ============================================================================
 
-\subsection{异常控制流的四大成因与“内核控制路径”}\label{sec:ch08-ecf-cause}
+明白了进程与用户态/内核态的边界后，本节系统梳理“哪些事件会打破正常控制流”，以及处理器在通用层面如何分类并响应这些事件 \tbref{P.331--339}。
 
-如果说正常控制流是按剧本演戏，那么哪些事件能突然喊“卡”，把 CPU 拉进异常控制流？按所在层次恰好有\textbf{四类} \tbref{P.331--332}：
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{硬件层——内部异常（Exception）}：CPU 执行当前指令时在其内部检测到的意外或预设事件（如缺页、越界/越权、整除 0、非法操作码、断点、系统调用）。
-  \item \textbf{硬件层——外部中断（Interrupt）}：来自 CPU 外部 I/O 设备的异步请求信号（如按下 \code{Ctrl+C}、时钟滴答、硬盘 DMA 传送完成、网卡收到数据包）。
-  \item \textbf{操作系统层——进程上下文切换}：内核调度器决定换另一个进程上台执行。
-  \item \textbf{应用软件层——进程间信号（Signal）与非本地跳转}：一个进程或内核向目标进程发信号，或用 \code{setjmp}/\code{longjmp} 跨函数跳转。
+% ----------------------------------------------------------------------------
+\subsection{异常控制流的四大成因与“内核控制路径”}\label{sec:ch08-ecf-cause}
+% ----------------------------------------------------------------------------
+
+按事件所处的系统层次划分，引发 \acr{ECF}{异常控制流} 的成因共有四类 \tbref{P.331--332}：
+\begin{enumerate}
+  \item \textbf{硬件层——内部异常（Exception）}：处理器在执行当前指令的过程中，于 \acr{CPU}{中央处理器} 内部检测到的意外错误或预设事件，例如缺页、访存越界/越权、整数除零、非法操作码、调试断点以及系统调用。
+  \item \textbf{硬件层——外部中断（Interrupt）}：来自处理器外部 \acr{I/O}{输入输出} 设备的异步电信号请求，例如用户按下键盘 \code{Ctrl+C}、定时器时钟滴答、磁盘 \acr{DMA}{直接存储器访问} 传送完成或网卡收到数据包。
+  \item \textbf{操作系统层——进程上下文切换}：内核调度器在时间片用尽或进程阻塞时，暂停当前进程并切换到另一进程运行。
+  \item \textbf{应用软件层——进程间信号（Signal）与非本地跳转}：内核或其他进程向目标进程发送异步通知信号，或应用程序调用 \code{setjmp}/\code{longjmp} 跨越函数调用栈直接跳转。
 \end{enumerate}
 
-\begin{pitfall}[高频辨析：“异常处理”是不是进程上下文切换？]
-\textbf{不是！}当用户进程 P 执行某条指令触发异常或收到外部中断而陷入内核时，CPU 确实从用户态切到了内核态，但此时内核执行的不是一个“新进程”，而是一段称为\term{内核控制路径}{kernel control path}的独立内核指令序列——它\textbf{仍代表当前进程 P} 在内核态干活（不需要切换页表 \reg{CR3}，上下文开销比完整进程切换小得多），处理完通常直接返回进程 P！只有当内核决定换上\textbf{另一个用户进程 Q} 时，才叫进程上下文切换 \tbref{P.332}。
-\end{pitfall}
+\begin{pitfallbox}[易错辨析：异常/中断处理是否等同于进程上下文切换？]
+\textbf{两者并不相同。} 当用户进程 $P$ 执行指令触发异常或收到外部中断而进入内核时，处理器确实从用户态切换到了内核态，但此时内核并未切换到另一个用户进程，而只是执行一段称为\term{内核控制路径}{kernel control path}的独立内核指令序列 \tbref{P.332}。
 
+该内核控制路径\textbf{仍代表当前进程 $P$} 在内核态工作，不需要切换 \acr{CR3}{页目录基址寄存器}，保存和恢复的现场开销也远小于完整的进程切换；处理完成后通常直接返回进程 $P$ 继续执行。只有当内核调度器决定换上\textbf{另一个用户进程 $Q$} 时，才构成进程上下文切换。
+\end{pitfallbox}
+
+% ----------------------------------------------------------------------------
 \subsection{异常三分类与外部中断：四分类系统对照}\label{sec:ch08-exc-class}
+% ----------------------------------------------------------------------------
 
-不同教材对“异常”和“中断”的叫法略有差异：CSAPP 把中断归为异常的四类之一，而南大《计算机系统：基于 x86+Linux 平台》与 Intel 手册将\textbf{同步发生的内部事件}称为\textbf{异常}（分为\textbf{故障、陷阱、终止}三类），将\textbf{异步发生的外部 I/O 事件}单独称为\textbf{中断}（分为\textbf{可屏蔽中断}与\textbf{不可屏蔽中断}）\tbref{P.333--337}。无论怎么归类，期末考试核心考的都是\textbf{表 \ref{tab:ch08-four-classes}} 里的四个维度：
+在进入术语与表格之前，先通过一个阅读场景将四类事件的区别建立直观印象。
+
+\begin{analogybox}[直观类比：阅读一本书时的四种“被打断”情形]
+设想你正逐页顺读一本专业教材（相当于程序执行指令序列），中途可能遇到四种截然不同的打断：
+\begin{itemize}
+  \item \textbf{故障（Fault）}：读到某一页时发现该页缺页或字迹污损。若能立刻从资料室复印补全（类比缺页调页），补好后应回到\textbf{这一页重新读}；若书页本身彻底损坏无法修复（类比越界或除零），只好中止阅读。
+  \item \textbf{陷阱（Trap）}：你在第 50 页特意贴了一张便签，提醒自己读到这里时去资料室借阅补充手册（类比主动调用系统调用或设置调试断点）。办完手续回到座位后，自然接着读\textbf{第 51 页（下一页）}。
+  \item \textbf{终止（Abort）}：阅览室突然供电故障、照明彻底熄灭（类比内存硬件校验错或双重故障）。此时既无法修复也无法确认停在具体哪一行，只能直接离场检修。
+  \item \textbf{外部中断（Interrupt）}：你正专注阅读，门外忽然有人敲门（与当前页的文字内容完全无关，随时可能发生）。你读完当前这一句，起身处理门外事务，回来后从\textbf{下一句}继续往下读。
+\end{itemize}
+\end{analogybox}
+
+不同参考书对“异常”与“中断”的口径略有差异：CSAPP 将外部中断归作广义异常的四类之一；而原教材《计算机系统：基于 x86+Linux 平台》及 Intel 官方手册将\textbf{与当前指令同步发生的内部事件}称为\textbf{异常}（细分为\textbf{故障、陷阱、终止}三类），将\textbf{与当前指令异步发生的外部 \acr{I/O}{输入输出} 事件}单列为\textbf{中断}（细分为\textbf{可屏蔽中断}与\textbf{不可屏蔽中断}）\tbref{P.333--337}。无论采用哪种称呼，判断与对比的核心始终是表~\ref{tab:ch08-four-classes} 给出的四个维度。
 
 \begin{table}[htbp]
 \centering
 \caption{异常三类与外部中断的四分类系统对照表 \tbref{P.333--337}}
 \label{tab:ch08-four-classes}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\bfseries}l c >{\raggedright\arraybackslash}p{2.7cm} c >{\raggedright\arraybackslash}p{2.2cm} X@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{1.65cm} c >{\raggedright\arraybackslash}p{2.55cm} c >{\raggedright\arraybackslash}p{2.15cm} X@{}}
 \toprule
 类别 & 同步/异步 & 触发原因 & 能否恢复 & 返回断点 & 典型例子 \\
 \midrule
-故障（Fault） & 同步 & 执行当前指令时发生错误 & \textbf{可能可恢复} & \textbf{当前故障指令}（或终止） & 缺页（可恢复）；整除 0、段错（越界/越权/越级）、非法操作码（不可恢复） \\
-陷阱（Trap） & 同步 & 刻意执行陷阱指令（预先“埋雷”） & \textbf{总是返回} & \textbf{下一条指令} & 系统调用（\code{int \$0x80}/\code{syscall}）、断点（\code{int 3}）、单步跟踪（\code{TF=1}） \\
-终止（Abort） & 同步 & 不可挽回的严重硬件致命错误 & \textbf{不可恢复} & \textbf{不返回}（直接终止/重启） & DRAM/SRAM 校验错、双重故障（\code{\#DF}）、机器检查错（\code{\#MC}） \\
-中断（Interrupt） & \textbf{异步} & 外部 I/O 引脚信号（\code{INTR}/\code{NMI}） & \textbf{总是返回} & \textbf{下一条指令} & 时钟中断、键盘 \code{Ctrl+C}、磁盘 DMA 结束、电源掉电（\code{NMI}） \\
+故障（Fault） & 同步 & 执行当前指令时发生错误 & \textbf{可能可恢复} & \textbf{当前故障指令}（或终止） & 缺页（可恢复）；整除 0、段故障（越界/越权/越级）、非法操作码（不可恢复） \\
+陷阱（Trap） & 同步 & 刻意执行陷阱指令（预先安排） & \textbf{总是返回} & \textbf{下一条指令} & 系统调用（\code{int \$0x80}/\code{syscall}）、断点（\code{int 3}）、单步跟踪（\code{TF=1}） \\
+终止（Abort） & 同步 & 不可挽回的严重硬件致命错误 & \textbf{不可恢复} & \textbf{不返回}（直接终止/重启） & \acr{DRAM}{动态随机存储器}/\acr{SRAM}{静态随机存储器} 校验错、双重故障（\code{\#DF}）、机器检查错（\code{\#MC}） \\
+中断（Interrupt） & \textbf{异步} & 外部 \acr{I/O}{输入输出} 引脚信号（\code{INTR}/\code{NMI}） & \textbf{总是返回} & \textbf{下一条指令} & 时钟中断、键盘 \code{Ctrl+C}、磁盘 \acr{DMA}{直接存储器访问} 结束、电源掉电（\code{NMI}） \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{pitfall}[期末选择题五大常见易错点]
-\begin{enumerate}[leftmargin=1.6em]
-  \item \textbf{Cache 缺失是不是异常？} \textbf{绝对不是！} Cache 命中与缺失完全由硬件电路透明完成，CPU 只需停顿等待主存块搬进 Cache，\textbf{不会}转入操作系统内核，绝不产生异常控制流！（对比：\textbf{缺页}才是 14 号异常 \code{\#PF}，需要 OS 调页！）
-  \item \textbf{断点（\code{int 3}）与单步跟踪（\code{TF=1}）是 Fault 还是 Trap？} 是\textbf{陷阱（Trap）}！它们是调试器刻意安排的编程异常（比如 GDB 把某指令首字节改成 \hex{0xCC} 即 \code{int 3}）。注意特例：若单步跟踪的指令本身是转移指令（如 \instr{jmp}），处理完应返回\textbf{转移目标指令}，而非顺序下一条指令 \tbref{P.335--336}。
-  \item \textbf{整数除 0 和有符号最小负整数除以 $-1$（如 \code{0x80000000 / -1}）发生什么异常？} 在 IA-32 上 \instr{div}/\instr{idiv} 指令触发 \textbf{0 号故障 \code{\#DE}（除法错）}，Linux 内核向当前进程发送 \code{SIGFPE} 信号（编号 8），默认信号处理程序在屏幕上打印令人迷惑的 \code{"Floating point exception"} 并终止进程！注意：若代码中直接写常量 \code{a / -1}，编译器可能优化成取负指令 \instr{neg}，此时反而不会触发 \code{\#DE} \tbref{P.344--345}！
-  \item \textbf{浮点数除以 0（如 \code{1.0 / 0.0}）会崩溃吗？} 按 IEEE 754 默认规则，浮点除 0 通常产生特殊值 $\pm\infty$ 或 \code{NaN} 并继续执行下一条指令，不会默认终止进程 \tbref{P.333}。
-  \item \textbf{可屏蔽中断 vs 不可屏蔽中断}：外部中断分两类——通过 \code{INTR} 引脚申请的\textbf{可屏蔽中断}（普通 I/O 外设，可通过关中断 \code{IF=0} 或中断控制器屏蔽字屏蔽）；通过 \code{NMI} 引脚申请的\textbf{不可屏蔽中断}（类型号 2，如电源掉电、硬件线路故障，任何时候都\textbf{不能屏蔽}）\tbref{P.336--337}。
+\begin{lawbox}[核心规则：四类事件的返回断点速记法]
+做选择题与综合简答题时，抓住两条核心判断原则即可准确区分四类事件：
+\begin{enumerate}
+  \item \textbf{看同步还是异步}：由当前正在执行的指令引发的是\textbf{同步内部异常}（故障、陷阱、终止）；由处理器外部硬件引脚触发、与当前指令无关的是\textbf{异步外部中断}。
+  \item \textbf{看处理完毕后回到哪一条指令}：\textbf{故障}若可恢复，必须返回\textbf{当前故障指令}重新执行（因为刚才那条指令没有做完）；\textbf{陷阱}和\textbf{外部中断}在进入处理前当前指令已经执行完毕，因此总是返回\textbf{下一条指令}；\textbf{终止}无法恢复，直接结束进程或系统。
 \end{enumerate}
-\end{pitfall}
+\end{lawbox}
 
+\begin{pitfallbox}[易错辨析：异常与中断分类的五个高频考点]
+\begin{enumerate}
+  \item \textbf{Cache 缺失是不是异常？} \textbf{不是。} \acr{Cache}{高速缓存} 命中与缺失完全由硬件电路透明完成，处理器只需停顿等待主存块装入 Cache，\textbf{不会}陷入操作系统内核，也不产生 \acr{ECF}{异常控制流}。与之相对，\textbf{缺页}才是 14 号异常（\code{\#PF}），必须交由操作系统调页处理。
+  \item \textbf{断点（\code{int 3}）与单步跟踪（\code{TF=1}）属于故障还是陷阱？} 属于\textbf{陷阱（Trap）}。它们是调试器刻意设置的编程异常（例如 GDB 将目标指令的首字节临时替换为 \hex{0xCC}，即 \code{int 3}）。需要留意一处细节：如果单步跟踪的那条指令本身是转移指令（如 \instr{jmp}），处理完毕后应返回\textbf{转移目标指令}，而非地址上的顺序下一条指令 \tbref{P.335--336}。
+  \item \textbf{整数除 0 与最小有符号负数除以 $-1$（如 \code{0x80000000 / -1}）会触发什么？} 在 IA-32 上，\instr{div}/\instr{idiv} 指令会触发 \textbf{0 号故障 \code{\#DE}（除法出错）}。Linux 内核随后向当前进程发送 \code{SIGFPE} 信号（编号 8），默认处理程序在终端输出容易引起误解的提示 \code{"Floating point exception"} 并终止进程。此外，若代码中直接写常量除法 \code{a / -1}，编译器可能将其优化为取负指令 \instr{neg}，从而不再触发 \code{\#DE} \tbref{P.344--345}。
+  \item \textbf{浮点数除以 0（如 \code{1.0 / 0.0}）会导致进程崩溃吗？} 按 \acr{IEEE 754}{浮点国际标准} 默认规则，浮点除 0 产生特殊值 $\pm\infty$ 或 \acr{NaN}{非数} 后继续执行下一条指令，默认不会终止进程 \tbref{P.333}。
+  \item \textbf{可屏蔽中断与不可屏蔽中断}：外部中断细分为两类——通过 \code{INTR} 引脚申请的\textbf{可屏蔽中断}（普通 \acr{I/O}{输入输出} 设备，可通过关中断 \code{IF=0} 或中断控制器屏蔽字予以屏蔽）；通过 \code{NMI} 引脚申请的\textbf{不可屏蔽中断}（IA-32 类型号 2，如电源掉电或严重硬件线路故障，任何时刻均\textbf{不能屏蔽}）\tbref{P.336--337}。
+\end{enumerate}
+\end{pitfallbox}
+
+% ----------------------------------------------------------------------------
 \subsection{异常与中断的通用响应三步曲}\label{sec:ch08-resp-3step}
+% ----------------------------------------------------------------------------
 
-不管是哪款处理器，一旦硬件在指令执行中检测到异常，或在指令执行结束时采样到有效的外部中断请求，CPU 在取下一条指令之前都会进入\textbf{异常/中断响应阶段}，完成三件最核心的事 \tbref{P.337--339}：
+无论采用哪一种指令集架构，只要硬件在指令执行过程中检测到内部异常，或在指令执行完毕时采样到有效的外部中断请求，处理器在取下一条指令之前都会进入\textbf{异常/中断响应阶段}，自动完成三项基础工作 \tbref{P.337--339}：
 
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{保护断点与程序状态}：把返回地址（\term{断点}{breakpoint}：故障是当前指令地址，陷阱和中断是下一条指令地址）和\term{程序状态字}{Program Status Word, PSW}（存放在程序状态字寄存器 PSWR 中，IA-32 即 \reg{\%eflags}）保存到栈中（支持嵌套，如 IA-32）或专用寄存器中（如 MIPS 的 \code{EPC}，开销更小但软件需自行处理嵌套）。
-  \item \textbf{关中断}：将中断允许位（IA-32 的 \code{EFLAGS.IF}）清 0，禁止响应新的可屏蔽中断，避免在保存现场时又来一个中断把现场冲垮。（注：IA-32 通过\textbf{中断门}进入时硬件自动清 \code{IF=0}；通过\textbf{陷阱门}进入时不修改 \code{IF}；内核软件也可用特权指令 \instr{cli}/\instr{sti} 手动关/开中断。）
-  \item \textbf{识别异常/中断事件并跳转处理程序}：主流架构有两条路线——
-    \begin{itemize}
-      \item \textbf{软件识别（查询方式，如 MIPS）}：硬件把异常原因写进专门的原因寄存器（如 \code{Cause}），所有异常统一跳进同一个固定入口（如 \hex{0x80000180}），由软件编写的\textbf{异常/中断查询程序}按优先级逐一排查再分支。
-      \item \textbf{硬件识别（\term{向量中断方式}{vectored interrupt}，如 IA-32/x86-64）}：每个异常或中断分配唯一编号——\textbf{中断类型号}（向量号），硬件直接以它为下标，查表取出对应处理程序的首地址（\textbf{中断向量}）一键跳转！
-    \end{itemize}
-\end{enumerate}
+\begin{stepbox}[一步步带你推导：通用处理器异常与中断响应三步曲]
+\textbf{第一步：保护断点与程序状态。}
+硬件将处理完毕后需要返回的指令地址——称为\term{断点}{breakpoint}（故障为当前指令地址，陷阱与中断为下一条指令地址）——以及反映当前机器运行状态的\term{程序状态字}{Program Status Word, PSW}（存放在 \acr{PSWR}{程序状态字寄存器} 中，IA-32 下即标志寄存器 \reg{\%eflags}）保存起来。保存方式有两种常见设计：压入栈中（如 IA-32，天然支持异常/中断嵌套）或存入专用寄存器（如 MIPS 的 \code{EPC}，速度更快但需软件自行处理嵌套）。
+
+\textbf{第二步：关中断。}
+将中断允许标志位（IA-32 中为 \code{EFLAGS.IF}）清 0，暂时禁止处理器响应新的可屏蔽外部中断，以免现场尚未保存完毕便被新中断打断。说明：IA-32 通过\textbf{中断门}进入时硬件自动清 \code{IF=0}，通过\textbf{陷阱门}进入时不修改 \code{IF}；内核软件也可借助特权指令 \instr{cli}/\instr{sti} 手动关/开中断。
+
+\textbf{第三步：识别事件来源并跳转至处理程序。}
+不同体系结构在“如何找到对应处理程序”上分为两条技术路线：
+\begin{itemize}
+  \item \textbf{软件识别（查询方式，如 MIPS）}：硬件把异常原因编码写入专门的原因寄存器（如 \code{Cause}），所有异常统一跳转到同一个固定入口地址（如 \hex{0x80000180}），再由内核编写的\textbf{异常/中断查询程序}按优先级逐项排查并分支处理。
+  \item \textbf{硬件识别（\term{向量中断方式}{vectored interrupt}，如 IA-32/x86-64）}：为每一种异常和中断分配唯一编号——\textbf{中断类型号}（又称向量号），硬件直接以类型号为下标查表取出对应处理程序的首地址（\textbf{中断向量}）并直接跳转。
+\end{itemize}
+\end{stepbox}
 
 % ============================================================================
 \section{IA-32/x86-64+Linux 的异常、中断与系统调用机制}\label{sec:ch08-ia32-linux}
 % ============================================================================
 
-本节是\textbf{本教材期末考查分值最高的核心章节之一} \stars{5}。所有 10--16 分“请详细说明某条指令触发段错误 / 缺页 / 系统调用时，硬件和操作系统是如何协同处理的”大题，标准得分点全部藏在这里！
+本节是全章分值最高、软硬件衔接最紧密的核心内容 \stars{5}。期末考试中常见的 10--16 分综合简答题——要求详细阐述某条访存指令引发缺页或段故障、或者执行 \code{int \$0x80} 发起系统调用时，硬件与操作系统如何接力协作——其完整逻辑与全部得分点均建立在本节之上。
 
+为了确保后续阅读顺畅无阻，我们先用一个小补丁集中回忆前面第 4 章和第 7 章里即将用到的三个底层概念。
+
+\begin{bridgebox}[随用随查：前置小补丁——栈操作、平坦分段与页故障检测]
+\begin{enumerate}
+  \item \textbf{栈的压入与弹出（第 4 章）}：IA-32 栈向低地址生长，\instr{push} 先将栈指针 \reg{\%esp} 减 4 再写入数据，\instr{pop} 先读取栈顶再将 \reg{\%esp} 加 4。每个进程既有用户态的\textbf{用户栈}，也有内核态专属的\textbf{内核栈}，二者物理隔离。
+  \item \textbf{平坦模式与特权级检查（第 7 章）}：IA-32 硬件通过段选择符索引 \acr{GDT}{全局描述符表} 获取段描述符。Linux 采用平坦模式，将代码段与数据段基址均设为 0、限界设为 4\,GB，但仍依赖段描述符中的 \acr{DPL}{描述符特权级} 与 \reg{\%cs} 最低两位的 \acr{CPL}{当前特权级}（0 为内核，3 为用户）实施隔离。
+  \item \textbf{页故障触发与 \reg{CR2}（第 7 章）}：\acr{MMU}{存储管理单元} 查页表转换地址时，若发现 \acr{PTE}{页表项} 存在位 $P=0$（缺页），或发现越界、读写权限不符、用户态访问内核页（保护违例），均触发 14 号页故障异常（\code{\#PF}），并由硬件自动把出错的线性地址写入 \acr{CR2}{页故障线性地址寄存器}。
+\end{enumerate}
+\end{bridgebox}
+
+% ----------------------------------------------------------------------------
 \subsection{中断向量表（IVT）与中断描述符表（IDT）}\label{sec:ch08-idt}
+% ----------------------------------------------------------------------------
 
-IA-32/x86-64 采用\textbf{向量中断方式}，共支持 \textbf{256} 种异常和中断（类型号 $0\sim 255$）：其中 $0\sim 31$ 为 CPU 保留，$32\sim 255$ 留给操作系统自定义（外部可屏蔽中断与软中断 \code{INT n}）\tbref{P.339--340}。
+IA-32/x86-64 采用向量中断方式，共支持 \textbf{256} 种异常和中断（类型号 $0\sim 255$）：其中 $0\sim 31$ 由 \acr{CPU}{中央处理器} 保留给内部异常与不可屏蔽中断，$32\sim 255$ 留给操作系统自定义，用于外部可屏蔽中断与软中断指令 \code{INT n} \tbref{P.339--340}。
 
+在展开保护模式下的查表与权限检查细节前，先借助一个办公大楼安检的画面，把 \acr{IDT}{中断描述符表}、\acr{GDT}{全局描述符表}、\acr{CPL}{当前特权级} 与 \acr{DPL}{描述符特权级} 的关系理顺。
+
+\begin{analogybox}[直观类比：办公大楼的总机目录与门禁安检]
+可以把操作系统内核看作一座严格分区的办公大楼，256 种异常和中断对应楼内的 256 个专用处理窗口：
 \begin{itemize}
-  \item \textbf{实地址模式（开机 BIOS 阶段）}：无分页，寻址 1\,MB（物理地址 $= \text{CS}\ll 4 + \text{IP}$）。使用\term{中断向量表}{Interrupt Vector Table, IVT}，固定放在物理内存 \hex{00000H}--\hex{003FFH}，共 256 项，每项 4 字节（16 位段地址 CS + 16 位偏移 IP），总计 $256\times 4\,\text{B} = 1\,\text{KB}$。类型号 $i$ 的入口放在偏移 $4i$ 处。开机时主板 ROM 中的 BIOS 建立 IVT 并通过 \code{int 0x19} 等把引导程序加载进内存；一旦切入保护模式就不再使用 BIOS 和 IVT \tbref{P.339}。
-  \item \textbf{保护模式（Linux 正常运行阶段）}：使用\term{中断描述符表}{Interrupt Descriptor Table, IDT}，存放在内核内存中，其线性首地址由专用寄存器 \reg{IDTR} 指出。IDT 共有 256 项，每项是一个 8 字节的\textbf{门描述符}（x86-64 下扩展为 16 字节），IA-32 下总计 $256\times 8\,\text{B} = 2\,\text{KB}$ \tbref{P.340--341}。
+  \item \textbf{总机目录（\acr{IDT}{中断描述符表}）}：前台放着一本编号 $0\sim 255$ 的应急目录，目录摆放在内存何处由专用寄存器 \acr{IDTR}{中断描述符表寄存器} 指明。发生第 $i$ 号事件时，硬件直接翻到目录第 $i$ 行，读出两项定位信息：一是目标部门编号（段选择符，指向 \acr{GDT}{全局描述符表} 中的内核代码段），二是具体窗口门牌号（处理程序偏移地址）。
+  \item \textbf{访客证件与准入门槛（\acr{CPL}{当前特权级} 与 \acr{DPL}{描述符特权级}）}：程序随身佩戴的证件级别是 \acr{CPL}{当前特权级}（普通用户为 3 级，内核管理员为 0 级，数字越小权限越高），而目录每一行都标注了准入门槛 $\text{DPL}_{\text{gate}}$。
+  \item \textbf{为何需要这道安检}：假设一个恶意用户程序（$\text{CPL}=3$）故意执行指令 \code{int \$14}，企图冒充缺页异常闯入内核。硬件在面对\textbf{编程异常（\code{INT n} 等陷阱指令）}时，会强制检查 $\text{CPL} \le \text{DPL}_{\text{gate}}$。因为 14 号表项是陷阱门（$\text{DPL}_{\text{gate}}=0$），$3 \le 0$ 不成立，门卫当场拦截并触发 13 号一般保护错（\code{\#GP}）。相反，真实的硬件缺页无需经过编程异常门检；而合法系统调用 \code{int \$0x80} 对应系统门（$\text{DPL}_{\text{gate}}=3$），满足 $3 \le 3$，顺利放行进入内核。
 \end{itemize}
+\end{analogybox}
+
+随着处理器从加电自检切换到现代操作系统运行，存放中断入口的表格也分为两个阶段 \tbref{P.339--341}：
+\begin{itemize}
+  \item \textbf{实地址模式（开机 BIOS 阶段）}：此时尚未开启分页，可寻址 1\,MB 物理内存（物理地址 $= (\text{CS}\ll 4) + \text{IP}$）。处理器使用\term{中断向量表}{Interrupt Vector Table, IVT}，固定位于物理内存 \hex{00000H}--\hex{003FFH}，共 256 项，每项占 4 字节（16 位段地址 CS + 16 位偏移 IP），总计 $256 \times 4\,\text{B} = 1\,\text{KB}$；类型号 $i$ 的入口位于偏移 $4i$ 处。开机时主板 ROM 中的 BIOS 负责初始化 IVT，并借助 \code{int 0x19} 等中断将磁盘引导程序加载进内存；一旦操作系统切入保护模式，便不再使用 BIOS 与 IVT \tbref{P.339}。
+  \item \textbf{保护模式（Linux 正常运行阶段）}：处理器改用\term{中断描述符表}{Interrupt Descriptor Table, IDT}，存放在内核内存中，其线性基址由专用寄存器 \acr{IDTR}{中断描述符表寄存器} 指出。IDT 同样包含 256 项，IA-32 下每项是一个 8 字节的\textbf{门描述符}，总计 $256 \times 8\,\text{B} = 2\,\text{KB}$（x86-64 下每项扩展为 16 字节）\tbref{P.340--341}。
+\end{itemize}
+
+为了看懂后续的查表流程，只需认清每个 8 字节 IA-32 门描述符内的五个关键字段：
+\begin{itemize}
+  \item \textbf{段选择符（16 位）}：给出目标处理程序所在代码段在 \acr{GDT}{全局描述符表} 中的位置（Linux 中除任务门外一律为 \hex{0x60}，其 \acr{RPL}{请求特权级} 为 0）；
+  \item \textbf{偏移地址（共 32 位，拆分为高 16 位 \code{A31--A16} 与低 16 位 \code{A15--A0}）}：给出异常/中断处理程序第一条指令在内核代码段内的偏移量；
+  \item \textbf{存在位 \code{P}（1 位）}：标志该门描述符是否有效，Linux 统一置 \code{P=1}；
+  \item \textbf{\acr{DPL}{描述符特权级}（2 位）}：访问该门所需的最低特权级（0 或 3），专用于防范用户态程序通过 \code{INT n} 伪造异常闯入内核；
+  \item \textbf{门类型 \code{TYPE}（4 位）}：标识门描述符的硬件类型，\bin{1110B} 为中断门，\bin{1111B} 为陷阱门，\bin{0101B} 为任务门。
+\end{itemize}
+
+表~\ref{tab:ch08-idt-vectors} 汇总了 IA-32+Linux 中考试高频涉及的中断类型号、异常类别、Linux 信号及触发场景，方便查阅与记忆。
 
 \begin{table}[htbp]
 \centering
-\caption{IA-32/Linux 常用中断类型号、处理程序与对应信号速查表（教材 P.339--340, P.344）}
+\caption{IA-32/Linux 常用中断类型号、处理程序与对应信号速查表 \tbref{P.339--340, P.344}}
 \label{tab:ch08-idt-vectors}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}c c c l >{\raggedright\arraybackslash}p{2.3cm} X@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}c c >{\raggedright\arraybackslash}p{1.25cm} >{\raggedright\arraybackslash}p{1.7cm} >{\raggedright\arraybackslash}p{2.25cm} X@{}}
 \toprule
 \textbf{类型号} & \textbf{助记符} & \textbf{类别} & \textbf{含义} & \textbf{Linux 信号} & \textbf{典型触发源与期末考点} \\
 \midrule
@@ -237,268 +359,422 @@ IA-32/x86-64 采用\textbf{向量中断方式}，共支持 \textbf{256} 种异�
 \end{tabularx}
 \end{table}
 
-\textbf{Linux 如何巧设五种门描述符防黑客？} \tbref{P.341--343}
-IA-32 硬件格式上只有三种门描述符：中断门（\code{TYPE=1110B}，进入时硬件自动清 \code{IF=0} 关中断）、陷阱门（\code{TYPE=1111B}，不改 \code{IF}）、任务门（\code{TYPE=0101B}，含 TSS 段选择符 \hex{0xF8}）。Linux 在此基础上结合 \code{DPL} 字段（0 或 3）构造了\textbf{五种逻辑门描述符}（所有项均设存在位 \code{P=1}；除任务门外，段选择符一律为 \hex{0x60}，指向 GDT 中基址 0、限界 \hex{0xFFFFF}、\code{G=1, S=1, TYPE=1010B, DPL=0, D=1, P=1} 的内核代码段）：
+在硬件提供的三种基本门描述符（中断门、陷阱门、任务门）基础上，Linux 巧妙组合 \code{DPL} 字段（0 或 3），构造了\textbf{五种逻辑门描述符}用于初始化 \acr{IDT}{中断描述符表} \tbref{P.341--343}。
+
+\begin{lawbox}[核心规则：Linux 初始化 IDT 的五类门描述符设置原则]
+\begin{enumerate}
+  \item \textbf{硬件三种门的行为差异}：\textbf{中断门}（\code{TYPE=1110B}）进入时硬件自动将 \code{EFLAGS.IF} 清 0（关中断）；\textbf{陷阱门}（\code{TYPE=1111B}）进入时不修改 \code{IF}；\textbf{任务门}（\code{TYPE=0101B}）通过指定 \acr{TSS}{任务状态段} 选择符（\hex{0xF8}）完成硬件任务切换。
+  \item \textbf{统一内核代码段选择符}：Linux 将所有门描述符的存在位均置为 \code{P=1}；除任务门外，段选择符一律填为 \hex{0x60}，指向 \acr{GDT}{全局描述符表} 中基址为 0、限界为 \hex{0xFFFFF}、属性为 \code{G=1, S=1, TYPE=1010B, DPL=0, D=1, P=1} 的内核代码段。
+  \item \textbf{权限隔离的 \code{DPL} 划分}：仅向必须允许用户态主动触发的 4 个向量开放 \code{DPL=3}——即 \textbf{3 号断点}（系统中断门）以及 \textbf{4、5、128 号}（系统门）；其余所有异常和外部中断均设为 \code{DPL=0}，彻底封堵用户态非法 \code{INT n} 通道。
+\end{enumerate}
+\end{lawbox}
+
+表~\ref{tab:ch08-five-gates} 完整列出了这五类门描述符的字段取值与用途，便于考场速查。
 
 \begin{table}[htbp]
 \centering
 \caption{Linux 初始化 IDT 使用的五类门描述符 \tbref{P.342--343}}
 \label{tab:ch08-five-gates}
-\small
-\begin{tabularx}{\textwidth}{>{\bfseries}l c c c X}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{2.9cm} c c c X@{}}
 \toprule
 门描述符名称 & DPL & TYPE & 段选择符 & 用途与防恶意调用设计意图 \\
 \midrule
 中断门（interrupt gate） & 0 & \bin{1110B} & \hex{0x60} & 激活所有外部中断；进入自动关中断（\code{IF=0}） \\
 系统中断门（system interrupt gate） & \textbf{3} & \bin{1110B} & \hex{0x60} & 激活 \textbf{3 号中断（\code{int 3} 断点）}；\code{DPL=3} 允许用户态调试 \\
-陷阱门（trap gate） & 0 & \bin{1111B} & \hex{0x60} & 激活大部分内部异常；\code{DPL=0} 阻止用户用 \code{INT n} 伪造异常闯内核 \\
+陷阱门（trap gate） & 0 & \bin{1111B} & \hex{0x60} & 激活大部分内部异常；\code{DPL=0} 阻止用户用 \code{INT n} 伪造异常闯入内核 \\
 系统门（system gate） & \textbf{3} & \bin{1111B} & \hex{0x60} & 激活 \textbf{4（\code{into}）、5（\code{bound}）、128（\code{int \$0x80}）}；允许用户态陷入 \\
 任务门（task gate） & 0 & \bin{0101B} & \hex{0xF8} & 仅用于激活 \textbf{8 号双重故障（\code{\#DF}）}，指向 GDT 索引 \hex{0x1F} 的 TSS \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{intuition}[为什么要给门描述符单独设一个 \code{DPL}？]
-试想一个恶意程序在用户态（$\text{CPL}=3$）故意写一句 \code{int \$14}，企图冒充缺页异常闯进内核捣乱！CPU 硬件在面对\textbf{编程异常（\code{INT n} 等陷阱指令）}时，会多做一道安检：要求 $\text{CPL} \le \text{DPL}_{\text{gate}}$。因为 14 号表项是陷阱门（$\text{DPL}_{\text{gate}}=0$），恶意程序的 $3 \le 0$ 不成立，立刻被门卫一脚踹成 13 号一般保护错（\code{\#GP}）！而真正的硬件缺页不需要过这道门卫检查；合法的系统调用 \code{int \$0x80} 对应系统门（$\text{DPL}_{\text{gate}}=3$），$3 \le 3$ 顺利放行！
-\end{intuition}
-
+% ----------------------------------------------------------------------------
 \subsection{异常与中断的检测、响应、处理与返回全过程}\label{sec:ch08-full-flow}
+% ----------------------------------------------------------------------------
 
-这是本章的\textbf{绝对王牌考点}。务必彻底分清：\textbf{哪些步骤是 CPU 硬件自动做的，哪些步骤是 Linux 内核软件做的！} \tbref{P.341--345}
+从异常或中断发生到最终恢复原程序运行，整个过程由处理器硬件与 Linux 内核软件分\textbf{四个阶段}严密接力完成 \tbref{P.341--345}：
+\begin{itemize}
+  \item \textbf{第一阶段（硬件检测）}与\textbf{第二阶段（硬件响应 8 步）}：完全由 \acr{CPU}{中央处理器} 硬件电路自动执行，不运行任何软件指令；
+  \item \textbf{第三阶段（内核处理 3 阶段）}：完全由 Linux 内核软件（汇编入口与 C 处理函数）执行；
+  \item \textbf{第四阶段（硬件返回 4 步）}：内核软件最后执行一条 \instr{iret} 指令，由处理器硬件自动完成出栈与特权级恢复。
+\end{itemize}
 
-\begin{derivation}[IA-32+Linux 异常与中断响应全流程（硬软件无缝接力）]
-\textbf{第一阶段：检测（纯硬件）}
-CPU 在每条指令执行过程中检测内部异常（如 MMU 查页表发现缺页/越权，ALU 发现除数为 0）；在每条指令执行结束时采样 \code{INTR}/\code{NMI} 引脚检测外部中断。若发生 \code{\#PF} 页故障，硬件自动把导致故障的\textbf{线性地址写入控制寄存器 \reg{CR2}}。
+下面我们放慢节奏，逐阶段、逐步骤拆解每一次查表、换栈、压栈与弹栈动作。
 
-\medskip
-\noindent\textbf{第二阶段：异常/中断响应（纯硬件，8 步标准动作 \tbref{P.341--342}）}
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{查 IDT}：确定中断类型号 $i$，从 \reg{IDTR} 指向的 IDT 中取出第 $i$ 项门描述符 $\text{IDT}_i$。
-  \item \textbf{查 GDT}：按 $\text{IDT}_i$ 中的段选择符（Linux 中断/陷阱门均为 \hex{0x60}），从 \reg{GDTR} 指向的 GDT 中取出对应段描述符，得到目标内核代码段的基址（0）和特权级 $\text{DPL}_{\text{seg}}$（0）。
-  \item \textbf{特权级安检}：若 $\text{CPL} < \text{DPL}_{\text{seg}}$（Linux 下 $\text{DPL}_{\text{seg}}=0$ 恒不触发），或属于编程异常且 $\text{DPL}_{\text{gate}} < \text{CPL}$，则触发 13 号异常（\code{\#GP}）拒绝进入。
-  \item \textbf{特权级切换与换内核栈}：比较 $\text{CPL}$ 与 $\text{DPL}_{\text{seg}}$。若不同（即从用户态 $\text{CPL}=3$ 切入内核态 $\text{DPL}=0$），则必须从用户栈切换到内核栈：
-    \begin{itemize}
-      \item 读任务寄存器 \reg{TR}，访问当前进程的 TSS（任务状态段）；
-      \item 将 TSS 中保存的内核栈段选择符和栈指针分别装入 \reg{\%ss} 和 \reg{\%esp}，随后\textbf{在内核栈中压入原来的用户栈 \reg{\%ss} 和 \reg{\%esp}}。
-    \end{itemize}
-    （若原本就在内核态 $\text{CPL}=\text{DPL}=0$，则无需换栈。）
-  \item \textbf{确定返回断点}：若是\textbf{故障（Fault）}，将发生故障的那条指令的逻辑地址写入 \reg{\%cs}:\reg{\%eip}（确保恢复后重执该指令）；若是\textbf{陷阱或中断}，\reg{\%cs}:\reg{\%eip} 保持为下一条指令地址不变。
-  \item \textbf{压栈保存断点与程序状态}：在当前栈（内核栈）中依次压入 \reg{\%eflags}、\reg{\%cs}、\reg{\%eip}。若是中断门，硬件自动将 \code{EFLAGS.IF} 清 0（关中断）。
-  \item \textbf{压入硬件出错码}：若该异常会产生硬件出错码（如 \code{\#PF} 的读写/用户态/缺页位、\code{\#GP} 等），硬件将其压入内核栈（陷阱如 \code{int \$0x80} 无硬件出错码）。
-  \item \textbf{跳转处理程序入口}：将 $\text{IDT}_i$ 中的段选择符（\hex{0x60}，其低两位 \bin{00} 正式把 CPL 设为 0）装入 \reg{\%cs}，偏移地址装入 \reg{\%eip}。从下一个时钟周期开始，CPU 就在内核态执行异常/中断处理程序第一条指令！
-\end{enumerate}
+\paragraph{第一阶段：硬件检测（纯硬件）}
+处理器在每条指令执行过程中实时检测内部异常——例如 \acr{MMU}{存储管理单元} 查页表时发现缺页或权限违例，或者 \acr{ALU}{算术逻辑部件} 执行除法时发现除数为 0；在每条指令执行完毕时，处理器采样 \code{INTR} 和 \code{NMI} 引脚以检测外部中断。特别地，若检测到 14 号页故障异常（\code{\#PF}），硬件会自动把引发故障的\textbf{线性地址写入 \acr{CR2}{页故障线性地址寄存器}}，留待后续内核软件读取。
 
-\medskip
-\noindent\textbf{第三阶段：异常/中断处理（纯软件——Linux 内核三阶段 \tbref{P.343--344}）}
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{准备阶段（汇编）}：在内核栈中保存全部通用寄存器（\reg{\%eax}--\reg{\%edi} 等现场信息）以及异常号/出错码（外部中断还需向 PIC 发送应答信号）。
-  \item \textbf{处理阶段（C 函数 \code{do\_xxx()}）}：
-    \begin{itemize}
-      \item \textbf{可恢复故障（如真正的缺页）}：\code{do\_page\_fault()} 读取 \reg{CR2} 中的故障虚拟地址，查 \code{vm\_area\_struct} 确认地址合法且权限匹配 $\to$ 分配物理页框、从磁盘调入所缺页面（若是 \code{.bss} 则分配零页）、更新页表项（置存在位 $P=1$）与 TLB。
-      \item \textbf{不可恢复故障（如越界/越权/除零/非法指令）}：内核记录出错码与类型号，向当前进程发送对应信号（越界/越权/越级发 \code{SIGSEGV}，除零发 \code{SIGFPE}，非法指令发 \code{SIGILL}），尽快结束内核态处理以防异常嵌套。
-      \item \textbf{系统调用（\code{int \$0x80}）}：\code{system\_call} 根据 \reg{\%eax} 中的系统调用号查系统调用跳转表 \code{sys\_call\_table}，调用对应服务例程（如 \code{sys\_write}），返回值存入栈中保存的 \reg{\%eax} 槽位。
-      \item \textbf{外部中断}：按 \code{IRQ}$i$（类型号 $32+i$）执行对应中断服务例程 ISR（不向当前进程发信号，因为外设中断往往与当前进程无关）。
-    \end{itemize}
-  \item \textbf{恢复阶段}：从内核栈弹出恢复通用寄存器；返回用户态前内核检查当前进程是否有未阻塞的待处理信号（若有且无自定义信号处理函数，则执行默认动作如终止进程并打印 \code{Segmentation fault}）；最后执行 \instr{iret} 指令交回硬件！
-\end{enumerate}
+\paragraph{第二阶段：异常与中断响应（纯硬件，8 步标准动作 \tbref{P.341--342}）}
 
-\medskip
-\noindent\textbf{第四阶段：返回原进程（纯硬件，\instr{iret} 指令 4 步 \tbref{P.342}）}
-\begin{enumerate}[leftmargin=1.8em]
-  \item 从内核栈依次弹出（硬件出错码已由软件清栈后）\reg{\%eip}、\reg{\%cs}、\reg{\%eflags}；
-  \item 比较当前内核 CPL（0）与弹出的 \reg{\%cs} 最低两位：若相同说明始终在内核态，\instr{iret} 结束；否则（恢复到用户态 3）继续下一步；
-  \item 从内核栈弹出原先保存的用户栈 \reg{\%esp} 和 \reg{\%ss}，切回用户栈；
-  \item 检查 \reg{\%ds}/\reg{\%es}/\reg{\%fs}/\reg{\%gs}：凡是指向描述符的 $\text{DPL} < \text{CPL}$ 的数据段寄存器一律清 0（防止用户程序借内核遗留的段选择符偷窥内核空间）。
-\end{enumerate}
-\end{derivation}
+\begin{stepbox}[一步步带你推导：IA-32 处理器硬件响应 8 步标准动作]
+\textbf{第一步：查 \acr{IDT}{中断描述符表}，取门描述符。}
+处理器确定当前事件的中断类型号 $i$，以 $i$ 为下标，从 \acr{IDTR}{中断描述符表寄存器} 指向的 \acr{IDT}{中断描述符表} 中取出第 $i$ 项门描述符 $\text{IDT}_i$。
+
+\textbf{第二步：查 \acr{GDT}{全局描述符表}，取目标代码段描述符。}
+根据门描述符 $\text{IDT}_i$ 中给出的段选择符（Linux 中断门和陷阱门均为 \hex{0x60}），硬件访问 \acr{GDTR}{全局描述符表寄存器} 指向的 \acr{GDT}{全局描述符表}，取出对应的内核代码段描述符，得到其段基址（0）和段特权级 $\text{DPL}_{\text{seg}}$（0）。
+
+\textbf{第三步：特权级安全检查。}
+硬件检验两条边界条件：若 $\text{CPL} < \text{DPL}_{\text{seg}}$（Linux 中 $\text{DPL}_{\text{seg}}=0$，故不会触发），或者当前属于编程异常（如 \code{INT n}）且 $\text{DPL}_{\text{gate}} < \text{CPL}$，则检查失败，硬件立即触发 13 号一般保护错（\code{\#GP}）拒绝进入。
+
+\textbf{第四步：特权级变化时切换到内核栈。}
+硬件比较 \acr{CPL}{当前特权级} 与目标段特权级 $\text{DPL}_{\text{seg}}$。若两者不同（即从用户态 $\text{CPL}=3$ 进入内核态 $\text{DPL}_{\text{seg}}=0$），为防止用户栈被篡改或溢出影响内核，必须切换至当前进程专属的内核栈：
+\begin{itemize}
+  \item 读取 \acr{TR}{任务寄存器}，定位并访问当前进程的 \acr{TSS}{任务状态段}；
+  \item 从 \acr{TSS}{任务状态段} 中取出内核栈的段选择符（\code{SS0}）与栈顶指针（\code{ESP0}），分别装入 \reg{\%ss} 和 \reg{\%esp}；
+  \item 紧接着在刚切换好的\textbf{内核栈}中，依次压入原来的用户态栈段寄存器 \reg{\%ss} 和用户态栈指针 \reg{\%esp}（相当于保存用户栈现场）。
+\end{itemize}
+（说明：如果异常/中断发生时处理器本就处于内核态，即 $\text{CPL} = \text{DPL}_{\text{seg}} = 0$，则无需更换栈，也不压入旧的 \reg{\%ss}/\reg{\%esp}。）
+
+\textbf{第五步：确定返回断点。}
+若当前事件属于\textbf{故障（Fault）}，硬件将发生故障的那条指令的逻辑地址写入 \reg{\%cs}:\reg{\%eip}，确保恢复后能够重新执行该指令；若属于\textbf{陷阱或外部中断}，则保持 \reg{\%cs}:\reg{\%eip} 指向下一条指令不变。
+
+\textbf{第六步：压栈保存程序状态与断点。}
+硬件在当前栈（内核栈）中依次压入标志寄存器 \reg{\%eflags}、代码段寄存器 \reg{\%cs} 以及指令指针 \reg{\%eip}。若是通过\textbf{中断门}进入，硬件同时自动将 \code{EFLAGS.IF} 清 0（关中断）。
+
+\textbf{第七步：按需压入硬件出错码。}
+如果该异常会产生硬件出错码（例如 \code{\#PF} 的缺页/读写/用户态标志位，或 \code{\#GP} 的出错码），硬件将其压入内核栈顶；对于没有硬件出错码的事件（例如陷阱指令 \code{int \$0x80} 或外部中断），此步跳过。
+
+\textbf{第八步：装入入口地址，正式进入内核态。}
+硬件将门描述符 $\text{IDT}_i$ 中的段选择符（\hex{0x60}，其最低两位 \bin{00} 正式将 \acr{CPL}{当前特权级} 更新为 0）装入 \reg{\%cs}，将门描述符中的 32 位偏移地址装入 \reg{\%eip}。从下一个时钟周期起，处理器就在内核态开始取指执行对应异常/中断处理程序的第一条指令。
+\end{stepbox}
+
+图~\ref{fig:ch08-exception-flow} 概括了上述第一步与第八步中“以类型号查表生成内核处理例程入口地址”的硬件路径。
 
 \icsfig[0.78\textwidth]{figures/csapp_fig8_3_exctab.png}{异常处理程序入口地址的硬件生成机制：CPU 将异常/中断类型号 $k$ 乘以表项长度后与异常表基址寄存器（IA-32 中为 \reg{IDTR}）相加，查异常表（IDT）获得对应内核处理例程首址。}{引自 CSAPP Fig. 8.3，对照教材 8.3.1 节 \tbref{P.339--342}}{fig:ch08-exception-flow}
 
-\begin{examtip}[异常与中断综合简答题的三段式分析框架]
-南大期末考最爱给一条具体的汇编指令（比如数组越界写 \code{movl \$4, 0x8052c40}、首次访问合法数据页、或 \code{int \$0x80}），让你用 10--16 分的篇幅“详细说明硬件和操作系统是如何协同处理的”。\textbf{直接照抄以下“检测 $\to$ 响应 $\to$ 处理与返回”三段式，稳拿满分}：
-\begin{enumerate}[leftmargin=1.8em]
+\paragraph{第三阶段：异常与中断处理（纯软件——Linux 内核三阶段 \tbref{P.343--344}）}
+硬件把控制权交到内核入口后，接下来由 Linux 内核软件接手，固定走完“准备 $\to$ 处理 $\to$ 恢复”三步。
+
+\begin{stepbox}[一步步带你推导：Linux 内核软件处理三阶段]
+\textbf{第一步：准备阶段（内核汇编代码）。}
+硬件在响应阶段只保存了栈指针、标志位与断点，尚未保存通用寄存器。因此内核入口汇编首先将全部通用寄存器（\reg{\%eax}--\reg{\%edi} 等现场信息）以及异常号/出错码压入内核栈；若当前为外部中断，还需向可编程中断控制器（PIC）发送应答信号。
+
+\textbf{第二步：处理阶段（C 语言处理函数 \code{do\_xxx()}）。}
+内核根据事件性质分派至对应的 C 处理函数，形成四条典型路径：
+\begin{itemize}
+  \item \textbf{可恢复故障（合法缺页）}：\code{do\_page\_fault()} 读取 \acr{CR2}{页故障线性地址寄存器} 中的故障虚拟地址，查询当前进程的虚存区域链表 \code{vm\_area\_struct}，确认地址合法且访问权限匹配；随后分配空闲物理页框、从磁盘调入所缺页面（若是 \code{.bss} 或匿名映射则分配清零页），并更新 \acr{PTE}{页表项}（置存在位 $P=1$）与 \acr{TLB}{快表}。
+  \item \textbf{不可恢复故障（越界、越权、越级、除零、非法指令）}：内核记录出错码与异常类型号，向当前进程发送对应的异常信号（越界/越权/越级发 \acr{SIGSEGV}{段故障信号}，除零发 \code{SIGFPE}，非法指令发 \code{SIGILL}），随后尽快结束内核态处理以避免嵌套异常。
+  \item \textbf{系统调用（\code{int \$0x80}）}：统一处理程序 \code{system\_call} 以 \reg{\%eax} 中的系统调用号为下标，查内核系统调用跳转表 \code{sys\_call\_table} 并调用具体服务例程（如 \code{sys\_write}），执行完毕后将返回值写回内核栈中保存的 \reg{\%eax} 槽位。
+  \item \textbf{外部中断}：根据外部 \acr{IRQ}{中断请求} 编号 $i$（对应类型号 $32+i$）执行相应的 \acr{ISR}{中断服务程序}。由于外设中断往往与当前正占用处理器的进程无关，因此不会向当前进程发送异常信号。
+\end{itemize}
+
+\textbf{第三步：恢复阶段（内核汇编收尾）。}
+内核从内核栈依次弹出并恢复先前保存的全部通用寄存器，并将硬件出错码（若有）清出栈顶。在真正离开内核态前，内核检查当前进程是否存在未阻塞的待处理信号；若有且采用默认动作（例如收到 \acr{SIGSEGV}{段故障信号}），则执行默认处理——终止当前进程并向终端输出 \code{Segmentation fault}。若进程可继续运行，内核最后执行一条 \instr{iret} 指令，把收尾工作交回硬件。
+\end{stepbox}
+
+\paragraph{第四阶段：返回原进程（纯硬件，\instr{iret} 指令 4 步 \tbref{P.342}）}
+
+\begin{stepbox}[一步步带你推导：\instr{iret} 指令硬件返回 4 步标准动作]
+\textbf{第一步：弹出断点与标志寄存器。}
+在内核软件已清理掉硬件出错码的前提下，\instr{iret} 指令从内核栈顶依次弹出 \reg{\%eip}、\reg{\%cs} 和 \reg{\%eflags}，装回对应寄存器（同时恢复中断允许位 \code{IF} 等标志）。
+
+\textbf{第二步：判断是否需要降回用户态。}
+硬件比较当前内核态 \acr{CPL}{当前特权级}（0）与刚弹出的 \reg{\%cs} 最低两位：如果仍为 0，说明此次是从内核态返回内核态，\instr{iret} 至此直接结束；如果变为 3，说明需要返回用户态，则继续第三步。
+
+\textbf{第三步：恢复用户栈。}
+从内核栈继续弹出当初进入内核时压入的用户态 \reg{\%esp} 和 \reg{\%ss}，使栈指针重新指向原进程的用户栈。
+
+\textbf{第四步：清理高特权数据段寄存器。}
+硬件逐一检查数据段寄存器 \reg{\%ds}、\reg{\%es}、\reg{\%fs}、\reg{\%gs}：凡是指向描述符的 $\text{DPL} < \text{CPL}$ 的寄存器一律清 0，彻底防止用户态程序利用内核遗留的段选择符访问内核数据空间。至此，处理器在用户态从断点 \reg{\%cs}:\reg{\%eip} 恢复执行。
+\end{stepbox}
+
+\begin{examtip}[开卷定位与命题要点：异常与中断综合简答题的三段式作答框架]
+期末综合简答题常给出一句具体汇编指令（如数组越界写 \code{movl \$4, 0x8052c40}、首次访问合法数据页或执行 \code{int \$0x80}），要求分步说明硬件与操作系统如何协同处理。答题时按以下“检测 $\to$ 响应 $\to$ 处理与返回”三段式组织，可确保不遗漏任何采分点：
+\begin{enumerate}
   \item \textbf{第一段：硬件检测与事件定性}
     \begin{itemize}
-      \item \emph{若为缺页 / 段故障}：执行访存指令时，MMU 查页表进行地址转换，检测到页表项存在位 $P=0$（或地址越界、读写越权、用户态越级访问内核），触发 \textbf{14 号页故障异常（\code{\#PF}，故障类）}，硬件将出错线性地址存入 \reg{CR2}。
-      \item \emph{若为系统调用}：用户程序（CPL=3）在寄存器传参后执行陷阱指令 \code{int \$0x80}，触发 \textbf{128 号编程异常（陷阱类）}。
+      \item \emph{缺页或段故障}：执行访存指令时，\acr{MMU}{存储管理单元} 查页表转换地址，检测到页表项存在位 $P=0$（或越界、读写越权、用户态越级访问内核），触发 \textbf{14 号页故障异常（\code{\#PF}，故障类）}，硬件将故障线性地址存入 \acr{CR2}{页故障线性地址寄存器}。
+      \item \emph{系统调用}：用户态程序（$\text{CPL}=3$）按约定在寄存器传参后执行陷阱指令 \code{int \$0x80}，触发 \textbf{128 号编程异常（陷阱类）}。
     \end{itemize}
-  \item \textbf{第二段：硬件异常响应（查表 $\to$ 检权 $\to$ 换栈 $\to$ 压现场 $\to$ 跳转）}
+  \item \textbf{第二段：硬件响应（查表 $\to$ 检权 $\to$ 换栈 $\to$ 压现场 $\to$ 跳转）}
     \begin{itemize}
-      \item 根据类型号 $i$（14 或 128）从 \reg{IDTR} 指向的 IDT 取出 $\text{IDT}_i$（\code{\#PF} 为陷阱门 \code{DPL=0}；\code{int \$0x80} 为系统门 \code{DPL=3}），由其中的段选择符 \hex{0x60} 查 GDT 获得内核代码段（基址 0、\code{DPL=0}）；
-      \item 特权级检验通过（\code{int \$0x80} 还需检验 $\text{CPL}=3 \le \text{DPL}_{\text{gate}}=3$）；因 $\text{CPL}=3 \ne \text{DPL}_{\text{seg}}=0$，CPU 查 \reg{TR} 访问 TSS，切换 \reg{\%ss}:\reg{\%esp} 为内核栈并在内核栈压入用户态 \reg{\%ss}、\reg{\%esp}；
-      \item 若为故障则保持/回退 \reg{\%cs}:\reg{\%eip} 指向\textbf{当前故障指令}（若为陷阱则指向\textbf{下一条指令}），依次在内核栈压入 \reg{\%eflags}、\reg{\%cs}、\reg{\%eip}（\code{\#PF} 还压入硬件出错码）；
-      \item 将 \hex{0x60} 装入 \reg{\%cs}（CPL 变为 0 进入内核态）、将 $\text{IDT}_i$ 偏移装入 \reg{\%eip}，下一时钟周期开始执行内核处理程序。
+      \item 按类型号 $i$（14 或 128）查 \acr{IDTR}{中断描述符表寄存器} 指向的 \acr{IDT}{中断描述符表}，取得 $\text{IDT}_i$（\code{\#PF} 为陷阱门 \code{DPL=0}；\code{int \$0x80} 为系统门 \code{DPL=3}），由段选择符 \hex{0x60} 查 \acr{GDT}{全局描述符表} 得到内核代码段（基址 0、\code{DPL=0}）；
+      \item 特权级检查通过（\code{int \$0x80} 还需检验 $\text{CPL}=3 \le \text{DPL}_{\text{gate}}=3$）；因 $\text{CPL}=3 \neq \text{DPL}_{\text{seg}}=0$，硬件读 \acr{TR}{任务寄存器} 访问 \acr{TSS}{任务状态段}，切换 \reg{\%ss}:\reg{\%esp} 为内核栈，并在内核栈压入用户态 \reg{\%ss} 与 \reg{\%esp}；
+      \item 故障类将 \reg{\%cs}:\reg{\%eip} 指向\textbf{当前故障指令}（陷阱类指向\textbf{下一条指令}），在内核栈依次压入 \reg{\%eflags}、\reg{\%cs}、\reg{\%eip}（\code{\#PF} 还压入硬件出错码）；
+      \item 将 \hex{0x60} 装入 \reg{\%cs}（\acr{CPL}{当前特权级} 变为 0 进入内核态）、偏移装入 \reg{\%eip}，转入内核处理程序入口。
     \end{itemize}
   \item \textbf{第三段：软件内核处理与 \instr{iret} 返回}
     \begin{itemize}
-      \item 内核汇编先在内核栈压入全部通用寄存器保存现场，再调用 C 处理函数：
-      \item \emph{若是合法缺页}：\code{do\_page\_fault()} 查 \reg{CR2} 与进程虚存区域链表 \code{vm\_area\_struct}，确认未越界/越权，从磁盘调入所缺页框并修改页表；恢复通用寄存器后执行 \instr{iret} 弹栈切回用户态，\textbf{重新执行发生缺页的指令}。
-      \item \emph{若是越界/越权/越级（段故障）}：\code{do\_page\_fault()} 判定为不可恢复保护违例，向当前进程发送 \code{SIGSEGV} 信号；返回用户态时接收该信号，执行默认信号处理程序打印 \code{Segmentation fault} 并终止进程。
-      \item \emph{若是系统调用}：\code{system\_call} 根据 \reg{\%eax} 中的调用号查系统调用跳转表，调用对应服务例程（如 \code{sys\_write}），返回值写回 \reg{\%eax}；恢复现场后执行 \instr{iret} 切回用户态，继续执行 \code{int \$0x80} 的\textbf{下一条指令}。
+      \item 内核汇编先在内核栈压入通用寄存器保存现场，再调用 C 处理函数：
+      \item \emph{合法缺页}：\code{do\_page\_fault()} 读 \reg{CR2} 并核对 \code{vm\_area\_struct}，确认合法后分配页框、从磁盘调页并更新页表与 \acr{TLB}{快表}；恢复通用寄存器后执行 \instr{iret} 弹栈切回用户态，\textbf{重新执行发生缺页的指令}。
+      \item \emph{越界/越权/越级（段故障）}：\code{do\_page\_fault()} 判定为不可恢复保护违例，向当前进程发送 \acr{SIGSEGV}{段故障信号}；返回用户态前接收该信号，执行默认动作输出 \code{Segmentation fault} 并终止进程。
+      \item \emph{系统调用}：\code{system\_call} 根据 \reg{\%eax} 中的调用号查 \code{sys\_call\_table} 调用对应服务例程（如 \code{sys\_write}），将返回值写入栈中 \reg{\%eax} 槽位；恢复现场后执行 \instr{iret} 切回用户态，继续执行 \code{int \$0x80} 的\textbf{下一条指令}。
     \end{itemize}
 \end{enumerate}
 \end{examtip}
 
+% ----------------------------------------------------------------------------
 \subsection{系统调用机制：\code{int \$0x80}、\code{sysenter} 与 x86-64 \code{syscall}}\label{sec:ch08-syscall}
+% ----------------------------------------------------------------------------
 
-用户程序想读文件、写屏幕、创建进程，必须穿过用户态/内核态的铁丝网向操作系统求助，这套“长得像普通函数调用、底子却是陷阱异常”的接口就是\term{系统调用}{system call} \tbref{P.345--348}。
+用户态程序无法直接操作磁盘、终端或进程表。每当程序需要读文件、向屏幕输出或创建子进程时，都必须通过一套受内核严格审核的规范接口向操作系统提出请求——这套外观看似普通函数、底层实为陷阱异常的机制称为\term{系统调用}{system call} \tbref{P.345--348}。
 
-Linux 给每个内核服务编一个整数——\term{系统调用号}{system call number}，作为内核\textbf{系统调用跳转表}的下标（IA-32 常见必记：\code{1=exit}、\code{2=fork}、\code{3=read}、\code{4=write}、\code{5=open}、\code{6=close}、\code{11=execve}、\code{20=getpid}、\code{37=kill} \tbref{P.345--346}）。标准 C 库把它们包装成用户能直接调用的\textbf{封装函数（系统级函数）}，其机器级代码具有高度统一的模板：\textbf{若干条寄存器传参指令 + 一条陷阱指令}！
+Linux 为每项内核服务分配唯一的整数编号，称为\term{系统调用号}{system call number}，用作内核\textbf{系统调用跳转表}（\code{sys\_call\_table}）的数组下标。IA-32 平台常见系统调用号包括：\code{1=exit}、\code{2=fork}、\code{3=read}、\code{4=write}、\code{5=open}、\code{6=close}、\code{11=execve}、\code{20=getpid}、\code{37=kill} \tbref{P.345--346}。标准 C 库将这些内核服务封装为供应用程序直接调用的\textbf{封装函数（系统级函数）}，其机器级实现遵循高度统一的模式：\textbf{若干条寄存器传参指令 + 一条陷阱指令}。
 
-\begin{itemize}
-  \item \textbf{IA-32 软中断方式（\code{int \$0x80}）}：用寄存器传参（不走用户栈！），顺序为 \reg{\%eax}（系统调用号）、\reg{\%ebx}、\reg{\%ecx}、\reg{\%edx}、\reg{\%esi}、\reg{\%edi}、\reg{\%ebp}（最多 6 个参数），返回值放在 \reg{\%eax} 中（$\ge 0$ 成功，负数通常 $-1$ 失败且设置全局变量 \code{errno}）。随后执行 \code{int \$0x80} 进入系统门 128 指向的统一入口 \code{system\_call}，再查表转入 \code{sys\_write} 等服务例程，最后 \instr{iret} 返回 \tbref{P.346--347}。
-  \item \textbf{IA-32 快速系统调用（\code{sysenter}/\code{sysexit}）}：因 \code{int \$0x80} 每次都要查 IDT/GDT 做一连串安检较慢，Pentium II 起引入 \instr{sysenter}/\instr{sysexit}，直接把三个特权 MSR 寄存器（教材记作 \code{SYSTEM\_CS\_MSR}、\code{SYSTEM\_EIP\_MSR}、\code{SYSTEM\_ESP\_MSR}，Intel 手册称 \code{SYSENTER\_*\_MSR}）一步装入 \reg{\%cs}、\reg{\%eip}、\reg{\%esp}（并将 $\text{CS}+8$ 装入 \reg{\%ss}），光速进内核 \tbref{P.347}。
-  \item \textbf{x86-64 快速系统调用（\code{syscall}/\code{sysret}）}：64 位 Linux 默认使用 \instr{syscall} 指令，调用号放 \reg{\%rax}（注意 64 位调用号与 32 位不同，如 64 位下 \code{0=read}、\code{1=write}、\code{60=exit}），前 6 个参数依次放 \reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}、\reg{\%r10}、\reg{\%r8}、\reg{\%r9}（注意第 4 参是 \reg{\%r10} 而非普通函数的 \reg{\%rcx}，因为 \instr{syscall} 硬件会把返回地址 \reg{\%rip} 暂存在 \reg{\%rcx} 中！），返回值放 \reg{\%rax}。
-\end{itemize}
+\begin{lawbox}[核心规则：Linux 三代系统调用接口与寄存器约定]
+与普通函数调用依赖用户栈传参不同，Linux 系统调用统一采用\textbf{寄存器传参}，以兼顾执行效率并避免跨栈读取复杂性 \tbref{P.346--347}：
+\begin{enumerate}
+  \item \textbf{IA-32 软中断方式（\code{int \$0x80}）}：系统调用号放入 \reg{\%eax}，最多 6 个参数依次放入 \reg{\%ebx}、\reg{\%ecx}、\reg{\%edx}、\reg{\%esi}、\reg{\%edi}、\reg{\%ebp}。执行 \code{int \$0x80} 经由 128 号系统门进入统一入口 \code{system\_call}，查表调用具体服务例程后由 \instr{iret} 返回。返回值放在 \reg{\%eax} 中（$\ge 0$ 表示成功，出错时内核返回负错误码，封装函数将其转为 $-1$ 并设置全局变量 \code{errno}）。
+  \item \textbf{IA-32 快速系统调用（\instr{sysenter}/\instr{sysexit}）}：由于 \code{int \$0x80} 每次都要查 \acr{IDT}{中断描述符表}、\acr{GDT}{全局描述符表} 并执行特权检查，开销较大，Pentium II 起引入了快速指令 \instr{sysenter}/\instr{sysexit}。该指令直接将三个特权专用寄存器（教材记作 \code{SYSTEM\_CS\_MSR}、\code{SYSTEM\_EIP\_MSR}、\code{SYSTEM\_ESP\_MSR}，Intel 手册称 \code{SYSENTER\_*\_MSR}）的内容一次性装入 \reg{\%cs}、\reg{\%eip} 和 \reg{\%esp}（同时将 $\text{CS}+8$ 装入 \reg{\%ss}），大幅缩短陷入内核的延迟 \tbref{P.347}。
+  \item \textbf{x86-64 快速系统调用（\instr{syscall}/\instr{sysret}）}：64 位 Linux 默认采用 \instr{syscall} 指令，系统调用号放入 \reg{\%rax}（注意 64 位调用号与 32 位不同，例如 \code{0=read}、\code{1=write}、\code{60=exit}），前 6 个参数依次放入 \reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}、\reg{\%r10}、\reg{\%r8}、\reg{\%r9}，返回值仍放在 \reg{\%rax}。需特别留意第 4 个参数使用的是 \reg{\%r10} 而非普通 64 位函数 \acr{ABI}{应用程序二进制接口} 中的 \reg{\%rcx}——因为 \instr{syscall} 硬件会自动把返回地址 \reg{\%rip} 暂存到 \reg{\%rcx} 中。
+\end{enumerate}
 
-\begin{workedexample}[近邻例题：追踪 \code{printf("hello, world!\textbackslash n")} 穿越用户态与内核态]
-设用户在 IA-32+Linux 中调用 \code{printf("hello, world!\textbackslash n")}，其底层调用标准库封装函数 \code{write(1, "hello, world!\textbackslash n", 14)}。
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\raggedright\arraybackslash}p{2.5cm} c >{\raggedright\arraybackslash}p{4.3cm} c X@{}}
+\toprule
+机制与架构 & 调用号 & 前 6 个参数寄存器顺序 & 返回值 & 陷入与返回指令 \\
+\midrule
+IA-32 软中断 & \reg{\%eax} & \reg{\%ebx}, \reg{\%ecx}, \reg{\%edx}, \reg{\%esi}, \reg{\%edi}, \reg{\%ebp} & \reg{\%eax} & \code{int \$0x80} / \instr{iret} \\
+IA-32 快速通道 & \reg{\%eax} & 同上（由封装库约定） & \reg{\%eax} & \instr{sysenter} / \instr{sysexit} \\
+x86-64 快速通道 & \reg{\%rax} & \reg{\%rdi}, \reg{\%rsi}, \reg{\%rdx}, \textbf{\reg{\%r10}}, \reg{\%r8}, \reg{\%r9} & \reg{\%rax} & \instr{syscall} / \instr{sysret} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{lawbox}
+
+\begin{examplebox}[近邻例题：追踪 \code{printf("hello, world!\textbackslash n")} 穿越用户态与内核态]
+设用户在 IA-32+Linux 平台上调用 \code{printf("hello, world!\textbackslash n")}，标准库底层最终调用系统调用封装函数 \code{write(1, "hello, world!\textbackslash n", 14)}，其关键汇编片段如下：
 \begin{asmcode}[morecomment={[l]{//}}]
-movl  $4, %eax        // 系统调用号 4 (write) 送 EAX
-movl  $1, %ebx        // 文件描述符 1 (stdout) 送 EBX
-movl  $string, %ecx   // 字符串首地址送 ECX
-movl  $14, %edx       // 输出字节数 14 送 EDX
+movl  $4, %eax        // 系统调用号 4 (write) 送入 EAX
+movl  $1, %ebx        // 文件描述符 1 (stdout) 送入 EBX
+movl  $string, %ecx   // 字符串首地址送入 ECX
+movl  $14, %edx       // 输出字节数 14 送入 EDX
 int   $0x80           // 陷阱指令，触发 128 号系统门陷入内核
 \end{asmcode}
-\textbf{全链路追踪}：
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{用户态（CPL=3）}：\code{main()} $\xrightarrow{\text{CALL}}$ 标准 I/O 库 \code{printf()} $\xrightarrow{\text{CALL}}$ 系统调用封装函数 \code{write()}，把 4、1、首址、14 依次装入 \reg{\%eax}--\reg{\%edx}；
-  \item \textbf{用户态 $\to$ 内核态切换}：执行 \code{int \$0x80}，CPU 查 IDT[128]（系统门，\code{DPL=3, TYPE=1111B}）$\to$ 查 GDT 内核代码段（\hex{0x60}，\code{DPL=0}）$\to$ 查 TSS 切内核栈并压入用户 \code{SS, ESP, EFLAGS, CS, EIP}（指向 \code{int \$0x80} 下一条指令）$\to$ 跳入内核 \code{system\_call}；
-  \item \textbf{内核态（CPL=0）}：\code{system\_call} 保存通用寄存器，以 \reg{\%eax}=4 索引 \code{sys\_call\_table[4]} 调用 \code{sys\_write()}，将 14 字节输出到标准输出，返回值 14 写入栈中 \reg{\%eax} 槽位；
-  \item \textbf{内核态 $\to$ 用户态返回}：恢复通用寄存器，执行 \instr{iret} 弹栈切回用户态，继续执行 \code{write()} 中 \code{int \$0x80} 的下一条指令，最终 \instr{ret} 返回 \code{printf()} 与 \code{main()}。
-\end{enumerate}
-\end{workedexample}
+\textbf{全链路四步追踪}：
+\begin{itemize}
+  \item \textbf{第一步（用户态传参，$\text{CPL}=3$）}：\code{main()} 调用标准库 \code{printf()}，后者再调用系统调用封装函数 \code{write()}，依次将 4、1、字符串首址、14 装入 \reg{\%eax}--\reg{\%edx}。
+  \item \textbf{第二步（用户态 $\to$ 内核态切换）}：执行 \code{int \$0x80}，硬件查 \acr{IDT}{中断描述符表} 第 128 项（系统门，\code{DPL=3, TYPE=1111B}），校验 $\text{CPL}=3 \le 3$ 通过；再查 \acr{GDT}{全局描述符表} 取得内核代码段（\hex{0x60}，\code{DPL=0}），经 \acr{TSS}{任务状态段} 切换至内核栈，压入用户态 \code{SS, ESP, EFLAGS, CS, EIP}（\reg{\%eip} 指向 \code{int \$0x80} 的下一条指令），随后跳转至内核入口 \code{system\_call}。
+  \item \textbf{第三步（内核态执行服务，$\text{CPL}=0$）}：\code{system\_call} 在内核栈保存全部通用寄存器，以 \reg{\%eax}=4 为下标索引 \code{sys\_call\_table[4]} 并调用 \code{sys\_write()}，将 14 字节写入标准输出，最后把返回值 14 写回内核栈中保存的 \reg{\%eax} 槽位。
+  \item \textbf{第四步（内核态 $\to$ 用户态返回）}：内核弹出恢复通用寄存器后执行 \instr{iret}，硬件弹栈恢复用户态寄存器与用户栈，继续执行 \code{write()} 中 \code{int \$0x80} 的下一条指令，并逐层 \instr{ret} 返回 \code{printf()} 与 \code{main()}。
+\end{itemize}
+\end{examplebox}
 
 % ============================================================================
 \section{Linux 中的进程控制：\code{fork}、\code{waitpid} 与 \code{execve}}\label{sec:ch08-proc-ctrl}
 % ============================================================================
 
-学会了内核怎么响应异常后，我们回到程序员视角：怎样在 C 代码里“生孩子”（创建子进程）、“收尸”（回收子进程）以及“夺舍重生”（加载运行新程序）？\tbref{P.348--357}
+理解了内核如何响应异常与系统调用之后，我们将视角切换回应用程序员：在 Linux 的 C 语言环境中，如何编写代码完成\textbf{创建子进程（\code{fork}）}、\textbf{回收已终止子进程（\code{waitpid}）}以及\textbf{加载运行新程序（\code{execve}）}三项核心进程控制操作 \tbref{P.348--357}？
 
+% ----------------------------------------------------------------------------
 \subsection{进程三态、\code{fork()} 创建与僵尸/孤儿进程}\label{sec:ch08-fork}
+% ----------------------------------------------------------------------------
 
-从程序员角度看，进程只有三种状态 \tbref{P.348}：\textbf{运行状态}（正在 CPU 上跑或就绪等待调度）、\textbf{挂起状态}（被 \code{SIGSTOP}/\code{SIGTSTP} 等暂停，直到收到 \code{SIGCONT} 才恢复）、\textbf{终止状态}（三种原因：收到默认终止信号、从 \code{main} 返回、调用 \code{exit(status)}）。
-
-核心系统级函数：
-\begin{itemize}
-  \item \code{pid\_t fork(void);}（\code{<unistd.h>}）：\textbf{调用一次，返回两次！}
-    \begin{itemize}
-      \item 在\textbf{父进程}中返回新创建子进程的 PID（$>0$）；
-      \item 在\textbf{子进程}中返回 \code{0}；（出错返回 $-1$，教材常用带错误检查的封装函数 \code{Fork()}。）
-    \end{itemize}
-    子进程获得父进程用户级虚拟地址空间的\textbf{完全相同但相互独立}的副本（底层通过第 7 章学过的\textbf{写时拷贝 COW} 实现，所以子进程改变量 \code{x} 绝不影响父进程的 \code{x}！），并继承父进程的打开文件描述符表（共享屏幕 \code{stdout} 等），但拥有\textbf{不同的 PID} \tbref{P.349}。
-  \item \code{unsigned int sleep(unsigned int s);}：休眠 \code{s} 秒，睡满返回 0；若被信号提前吵醒，返回剩余未睡秒数 \tbref{P.350}。
-  \item \code{int pause(void);}：让调用进程无限休眠，直到收到一个信号为止 \tbref{P.350}。
-  \item \textbf{僵尸进程 vs 孤儿进程} \tbref{P.351}：
-    \begin{itemize}
-      \item \term{僵尸进程}{zombie process}：子进程已经终止，但父进程还没调用 \code{wait}/\code{waitpid} 回收它。它虽不再运行，但在内核中仍占着 PID 和退出状态等残留数据结构！
-      \item \term{孤儿进程}{orphan process}：父进程比子进程先去世，留下的子进程称为孤儿进程，内核会自动把它们过继给 PID=1 的祖先进程 \code{init}（永远不终止），由 \code{init} 负责最终回收。
-    \end{itemize}
-\end{itemize}
-
-\begin{intuition}[分析 \code{fork()} 并发输出的有效工具：进程图与拓扑排序]
-每当你看到代码里出现两三个 \code{Fork()} 套来套去，千万别用脑子硬想！按三步画\term{进程图}{process graph}，直接降维打击：
-\begin{enumerate}[leftmargin=1.6em]
-  \item \textbf{每条水平线代表一个进程}，箭头向右代表时间流逝；
-  \item \textbf{每遇到一个 \code{Fork()}}，从当前节点竖直分出一条新水平线作为子进程（若连续无条件调用 $k$ 次 \code{Fork()}，总进程数翻倍为 $2^k$ 个！）；
-  \item \textbf{判断某输出序列是否合法}：只要它构成该有向无环图（DAG）的一个\textbf{拓扑排序}（即同一条水平线上的先后顺序绝不能颠倒，且分叉后的动作不能跑到 \code{Fork()} 之前），就是合法输出；否则非法！
+从应用程序员视角来看，一个进程在其生命周期中始终处于三种基本状态之一 \tbref{P.348}：
+\begin{enumerate}
+  \item \textbf{运行状态}：进程正在处理器上执行，或者已经就绪并等待操作系统调度器分配时间片；
+  \item \textbf{挂起状态}：进程的执行被暂时停止且不被调度（例如收到 \code{SIGSTOP} 或 \code{SIGTSTP} 信号），直到收到 \code{SIGCONT} 信号后才重新恢复运行状态；
+  \item \textbf{终止状态}：进程永久停止运行，触发原因有三种——收到默认行为为终止的信号、从 \code{main} 函数正常返回，或者显式调用 \code{exit(status)}。
 \end{enumerate}
-\end{intuition}
+
+在所有进程控制函数中，初学者最容易感到困惑的是 \code{fork()}——为什么一个 C 函数可以“调用一次，却返回两次”？我们先用一个工作台复制的画面将其讲透。
+
+\begin{analogybox}[直观类比：克隆工作台与“调用一次，返回两次”]
+想象一条流水线上的工人（父进程）正在逐行核对操作清单。当他做到第 5 行“呼叫 \code{fork()}”时，车间主管瞬间在隔壁搭建了一张一模一样的备用工作台，把第 5 行之前的所有笔记、材料和清单进度原封不动复制过去，并安排一位新工人（子进程）坐到新工作台前。
+
+从第 6 行开始，两位工人各自独立往下工作。为了让他们分清自己的身份，主管给原工人递了一张写着新工人工号（子进程 \acr{PID}{进程号}，大于 0）的纸条，而给新工人递了一张写着 \code{0} 的纸条。于是，在两位工人各自看来，刚才那一次 \code{fork()} 调用分别返回了不同的结果——这就是“调用一次，返回两次”。
+\end{analogybox}
+
+你可能会问：如果父进程此时正占用 500\,MB 内存，每次 \code{fork()} 都要把 500\,MB 数据完整拷贝一份给子进程，开销岂不是极其高昂？回忆第 7 章学过的写时拷贝机制，就能立即消除这个疑问。
+
+\begin{bridgebox}[随用随查：前置小补丁——第 7 章的写时拷贝（COW）]
+执行 \code{fork()} 时，内核并不急于复制父进程的全部物理内存页，而是采用第 7 章介绍的 \acr{COW}{写时拷贝} 策略：父、子进程各自拥有独立的页表，但最初指向同一批物理页框，并将这些私有可写页全部标为\textbf{只读}。只要双方只读不写，就共享同一份物理内存；一旦某一方试图修改变量，硬件触发写保护异常，内核才只为被修改的那一页分配新物理页框并复制内容。因此，\code{fork()} 既高效，又严格保证父、子进程的地址空间相互独立。
+\end{bridgebox}
+
+下面将进程创建、休眠以及僵尸/孤儿进程的核心规则整理为一览表 \tbref{P.349--351}：
+
+\begin{lawbox}[核心规则：\code{fork()}、\code{sleep()}、\code{pause()} 与僵尸/孤儿进程]
+\begin{enumerate}
+  \item \textbf{\code{pid\_t fork(void);}（头文件 \code{<unistd.h>}）}：\textbf{调用一次，返回两次} \tbref{P.349}。
+    \begin{itemize}
+      \item 在\textbf{父进程}中返回新创建子进程的 \acr{PID}{进程号}（$>0$）；
+      \item 在\textbf{子进程}中返回 \code{0}；创建失败时返回 $-1$（教材示例中常使用自带出错检查的封装函数 \code{Fork()}）。
+      \item \textbf{空间与文件关系}：子进程获得父进程用户级虚拟地址空间的一份\textbf{相同但相互独立}的副本（借助 \acr{COW}{写时拷贝}，子进程修改局部变量或全局变量 \code{x} 绝不影响父进程的 \code{x}），并继承父进程的打开文件描述符表（因此两者共享标准输出 \code{stdout} 等打开文件），但拥有\textbf{不同的 \acr{PID}{进程号}}。
+    \end{itemize}
+  \item \textbf{\code{unsigned int sleep(unsigned int s);}}：使进程休眠 \code{s} 秒；若完整睡满则返回 \code{0}，若中途被信号唤醒，则返回尚未睡满的剩余秒数 \tbref{P.350}。
+  \item \textbf{\code{int pause(void);}}：使调用进程持续休眠，直到接收到一个信号为止 \tbref{P.350}。
+  \item \textbf{僵尸进程与孤儿进程辨析} \tbref{P.351}：
+    \begin{itemize}
+      \item \term{僵尸进程}{zombie process}：子进程已经终止，但父进程尚未调用 \code{wait}/\code{waitpid} 对其回收。虽然它不再消耗处理器时间，但在内核中仍占据 \acr{PID}{进程号} 与退出状态等数据结构资源。
+      \item \term{孤儿进程}{orphan process}：父进程先于子进程终止后遗留下来的子进程。内核会自动将其过继给 \acr{PID}{进程号} 恒为 1、永不终止的系统祖先进程 \code{init}，由 \code{init} 负责在孤儿进程结束后完成回收。
+    \end{itemize}
+\end{enumerate}
+\end{lawbox}
+
+期末考试常给出包含多层 \code{fork()} 调用与 \code{printf()} 输出的 C 代码，要求判断某种输出序列是否合法，或计算一共输出了多少行。切忌凭空在脑中推演，按照以下三步绘制\term{进程图}{process graph}，即可把并发问题转化为严谨的图论判定：
+
+\begin{stepbox}[一步步带你推导：用进程图与拓扑排序分析 \code{fork()} 并发输出]
+\textbf{第一步：画主干时间线。}
+用一条向右延伸的水平有向线段表示初始父进程，箭头方向代表程序执行的时间顺序；将每次 \code{printf}、\code{waitpid}、\code{exit} 等关键操作标为线段上的顶点。
+
+\textbf{第二步：遇 \code{fork()} 即向下分叉。}
+每遇到一次 \code{fork()} 调用，从当前节点向下引出一条垂直有向边，开启一条新的平行水平线代表新诞生的子进程，子进程从 \code{fork()} 之后的下一条语句继续向右执行。若程序无条件连续调用 $k$ 次 \code{fork()}，且每次均成功，最终总进程数将翻倍至 $2^k$ 个。
+
+\textbf{第三步：用拓扑排序检验输出序列。}
+整张进程图是一张有向无环图（DAG）。判定某一输出序列是否合法的\textbf{充要条件}是：该序列构成图中各输出顶点的一个合法\textbf{拓扑排序}——换言之，只要沿着所有有向箭头方向，同一条时间线上的先后顺序没有颠倒，且子进程的任何动作都没有排在创建它的 \code{fork()} 节点之前，该输出就是合法的；否则非法。
+\end{stepbox}
+
+图~\ref{fig:ch08-fork-graph} 展示了嵌套 \code{fork()} 对应的进程图结构，直观体现了并发控制流的分叉规律。
 
 \icsfig[0.82\textwidth]{figures/csapp_fig8_17_fork.png}{嵌套 \code{fork()} 调用对应的进程图（Process Graph）示例：每次 \code{fork()} 将控制流一分为二，图中任意一条拓扑排序均对应一种合法的并发输出顺序。}{引自 CSAPP Fig. 8.17，对照教材 8.4.1 节 \tbref{P.349--351}}{fig:ch08-fork-graph}
 
+% ----------------------------------------------------------------------------
 \subsection{进程 ID 获取与 \code{wait}/\code{waitpid} 子进程回收}\label{sec:ch08-waitpid}
+% ----------------------------------------------------------------------------
 
-进程用 \code{getpid()} 获取自身 PID，用 \code{getppid()} 获取父进程 PID（均在 \code{<unistd.h>}，\code{pid\_t} 定义于 \code{<sys/types.h>}）。为了避免子进程变成僵尸进程，父进程调用 \code{waitpid()}（\code{<sys/wait.h>}）等待并回收子进程 \tbref{P.351--353}：
+进程可以调用 \code{getpid()} 获取自身的 \acr{PID}{进程号}，调用 \code{getppid()} 获取父进程的 \acr{PID}{进程号}（函数原型均在 \code{<unistd.h>} 中，类型 \code{pid\_t} 定义于 \code{<sys/types.h>}）。为了避免已终止的子进程长期滞留为僵尸进程，父进程应当调用 \code{waitpid()} 或 \code{wait()}（头文件 \code{<sys/wait.h>}）等待并回收子进程 \tbref{P.351--353}。
+
+\begin{lawbox}[核心规则：\code{waitpid()} 与 \code{wait()} 回收接口详解]
 \begin{ccode}[numbers=none]
 pid_t waitpid(pid_t pid, int *wstatusp, int options);
 pid_t wait(int *wstatusp);   // 等价于 waitpid(-1, wstatusp, 0)
 \end{ccode}
-\begin{itemize}
-  \item \textbf{等待集参数 \code{pid}}：\code{pid > 0} 仅等待指定 PID 的单个子进程；\code{pid == -1} 等待调用进程的\textbf{所有子进程}；\code{pid == 0} 等待同进程组的所有子进程；\code{pid < -1} 等待进程组 ID 为 $|\text{pid}|$ 中的所有子进程。
-  \item \textbf{行为选项 \code{options}}：\code{0} 为默认阻塞等待（直到等待集中有子进程终止才返回其 PID；若已没有子进程，返回 $-1$ 并设 \code{errno = ECHILD}）；\code{WNOHANG} 表示非阻塞（无已终止子进程立刻返回 0）；\code{WUNTRACED} 表示也监听被挂起的子进程。
-  \item \textbf{解析退出状态 \code{wstatus} 的常用宏}：\code{WIFEXITED(wstatus)}（正常通过 \code{exit}/\code{return} 终止为真）、\code{WEXITSTATUS(wstatus)}（取正常退出码，仅当 \code{WIFEXITED} 为真有效）、\code{WIFSIGNALED(wstatus)}（因未捕获信号终止为真）、\code{WTERMSIG(wstatus)}（导致终止的信号号）、\code{WIFSTOPPED(wstatus)} 与 \code{WSTOPSIG(wstatus)}（被信号挂起及其信号号）、\code{WIFCONTINUED(wstatus)}（收到 \code{SIGCONT} 恢复）。
-\end{itemize}
+\begin{enumerate}
+  \item \textbf{等待集参数 \code{pid}}：\code{pid > 0} 仅等待指定 \acr{PID}{进程号} 的单个子进程；\code{pid == -1} 等待调用进程的\textbf{所有子进程}；\code{pid == 0} 等待与调用进程同属一个进程组的所有子进程；\code{pid < -1} 等待进程组 ID 等于 $|\text{pid}|$ 的所有子进程。
+  \item \textbf{行为选项 \code{options}}：\code{0} 为默认阻塞等待，直到等待集中有子进程终止才返回其 \acr{PID}{进程号}（若当前已无任何子进程，则返回 $-1$ 并设置 \code{errno = ECHILD}）；\code{WNOHANG} 表示非阻塞检查（若等待集中尚无已终止子进程，立即返回 \code{0}）；\code{WUNTRACED} 表示除已终止子进程外，也返回已挂起的子进程。
+  \item \textbf{解析退出状态 \code{wstatus} 的标准宏}：
+    \begin{itemize}
+      \item \code{WIFEXITED(wstatus)}：若子进程通过 \code{exit} 或 \code{return} 正常终止则为真；此时可用 \code{WEXITSTATUS(wstatus)} 提取其退出状态码。
+      \item \code{WIFSIGNALED(wstatus)}：若子进程因未捕获的信号而终止则为真；此时可用 \code{WTERMSIG(wstatus)} 提取导致终止的信号编号。
+      \item \code{WIFSTOPPED(wstatus)} 与 \code{WSTOPSIG(wstatus)}：判断子进程当前是否处于挂起状态，并提取使其挂起的信号编号。
+      \item \code{WIFCONTINUED(wstatus)}：判断子进程是否因收到 \code{SIGCONT} 信号而恢复运行。
+    \end{itemize}
+\end{enumerate}
+\end{lawbox}
 
-\begin{pitfall}[注意 \code{wait()} 回收多个子进程的顺序是\textbf{不确定}的！]
-若父进程创建了多个子进程且调用 \code{while ((pid = wait(\&status)) > 0)} 循环回收，POSIX 标准\textbf{不保证}内核按创建顺序回收它们（除非父进程用 \code{waitpid(child\_pid[k], ...)} 显式指定顺序）！另外写循环时千万别漏掉括号——\code{while (pid = wait(\&status) != -1)} 会因 \code{!=} 优先级高于 \code{=} 而把布尔值 \code{1}/\code{0} 赋给 \code{pid}！（本书习题 8.9 就有这个极易忽略的运算符优先级错误！）
-\end{pitfall}
+\begin{pitfallbox}[易错辨析：回收顺序的不确定性与赋值运算符优先级]
+\begin{enumerate}
+  \item \textbf{多个子进程的回收顺序是不确定的}：当父进程创建多个子进程并以 \code{while ((pid = wait(\&status)) > 0)} 循环回收时，POSIX 标准\textbf{不保证}内核按创建顺序依次回收它们；若业务需要严格按序回收，父进程必须把子进程号存入数组并显式调用 \code{waitpid(child\_pid[k], ...)}。
+  \item \textbf{切勿遗漏赋值括号}：若将循环条件误写为 \code{while (pid = wait(\&status) != -1)}，由于关系运算符 \code{!=} 的优先级高于赋值运算符 \code{=}，表达式会被解释为 \code{pid = (wait(\&status) != -1)}，从而把逻辑值 \code{1} 或 \code{0} 赋给 \code{pid}，导致进程号全部错误（本书课后习题 8.9 专门考查了这一隐藏错误）。
+\end{enumerate}
+\end{pitfallbox}
 
+% ----------------------------------------------------------------------------
 \subsection{\code{execve()} 加载与运行新程序}\label{sec:ch08-execve}
+% ----------------------------------------------------------------------------
 
-\code{fork()} 只能克隆一个和父进程一模一样的副本；要想让子进程去跑一个全新的可执行文件（如 \code{shell} 帮我们运行 \code{./hello}），就靠 \code{execve()} \tbref{P.354--356}：
+\code{fork()} 只能复制出一份与父进程执行相同代码的新进程；当 shell 需要帮我们运行一个全新的程序（如 \code{./hello} 或 \code{ls}）时，它先通过 \code{fork()} 创建子进程，再由子进程调用 \code{execve()} 加载并运行目标可执行文件 \tbref{P.354--356}：
 \begin{ccode}[numbers=none]
 int execve(const char *filename, char *const argv[], char *const envp[]);
 \end{ccode}
-\textbf{与 \code{fork()} 形成鲜明对比}：\code{execve()}\textbf{调用一次，从不返回}（仅当出错如找不到文件时返回 $-1$）！它\textbf{不创建新进程}，而是直接在当前进程的上下文里“腾笼换鸟”：
-\begin{enumerate}[leftmargin=1.8em]
-  \item 回收当前进程用户空间旧的 \code{vm\_area\_struct} 区域链表与旧页表；
-  \item 按新可执行文件 \code{filename} 的 ELF 程序头表重建代码、数据、\code{.bss}、堆、栈等虚拟内存区域映射（懒加载，此时还不把磁盘代码真正拷贝进物理内存，等首次取指缺页再调入！）；
-  \item 在新用户栈顶布置好命令行参数串、环境变量串、\code{envp[]} 与 \code{argv[]} 指针数组以及 \code{main(int argc, char *argv[], char *envp[])} 的三个参数（其中 \code{argv[0]} 总是命令名自身，\code{argv[argc]==NULL}，例如 \code{ld -o test main.o test.o} 的 \code{argc = 5}）；
-  \item 将控制权转交新程序的入口（经动态链接器与启动例程最终进入 \code{main}）。
-\end{enumerate}
+
+与 \code{fork()} 恰好相反，\code{execve()} 具有\textbf{“调用一次，成功从不返回”}的特点（仅当加载失败，例如找不到文件或无执行权限时，才返回 $-1$）。它\textbf{不会创建新进程}，保持当前进程的 \acr{PID}{进程号} 与打开文件表不变，而是直接在当前进程上下文中替换为新程序的存储器映像：
+
+\begin{stepbox}[一步步带你推导：\code{execve()} 替换并加载新程序的四步流程]
+\textbf{第一步：回收旧的用户空间映射。}
+内核释放当前进程用户空间中原有的虚拟内存区域链表 \code{vm\_area\_struct} 与旧页表，为新程序腾出干净的 3\,GB（或 128\,TB）用户虚拟空间。
+
+\textbf{第二步：按新 \acr{ELF}{可执行与可链接格式} 文件建立存储器映射。}
+内核读取 \code{filename} 对应可执行文件的程序头表，重建代码段、数据段、\code{.bss} 节、运行时堆和用户栈对应的 \code{vm\_area\_struct} 映射记录。注意此步仍采用第 7 章学过的\textbf{按需调页}策略，此时并未把磁盘上的指令字节真正读入物理内存，而是等待首次取指触发缺页后再按页调入。
+
+\textbf{第三步：布置新用户栈与 \code{main} 函数参数。}
+内核在新用户栈顶部自高地址向低地址依次安放环境变量字符串、命令行参数字符串、\code{envp[]} 指针数组、\code{argv[]} 指针数组以及传递给 \code{main(int argc, char *argv[], char *envp[])} 的三个参数。约定 \code{argv[0]} 总是命令名本身且 \code{argv[argc] == NULL}（例如执行 \code{ld -o test main.o test.o} 时，\code{argc = 5}）。
+
+\textbf{第四步：转交控制权至新程序入口。}
+内核设置初始程序计数器与用户栈指针，将控制权移交给新程序的入口点（经动态链接器与启动例程 \code{\_start} 初始化后，最终调用新程序的 \code{main()} 函数）。
+\end{stepbox}
 
 % ============================================================================
 \section{Linux 中的信号与非本地跳转}\label{sec:ch08-signals}
 % ============================================================================
 
+前两节讨论的异常与中断由硬件和内核主导，而本节介绍位于应用软件层的两种 \acr{ECF}{异常控制流} 机制：\textbf{信号}与\textbf{非本地跳转} \tbref{P.357--363}。
+
+% ----------------------------------------------------------------------------
 \subsection{信号的发送、位向量机制与捕获处理}\label{sec:ch08-sig-mech}
+% ----------------------------------------------------------------------------
 
-\term{信号}{signal}是 Linux 在软件层实现的一种轻量级异步通知机制：内核（检测到硬件异常或外部事件）或另一个进程向目标进程发送一个小整数编号，用来告知“某件事发生了” \tbref{P.357--362}。
+\term{信号}{signal}是 Linux 在软件层实现的一种轻量级异步通知机制：内核（检测到硬件异常或外部事件后）或其他进程向目标进程发送一个小整数编号，用以通知“某一特定事件已经发生” \tbref{P.357--362}。
+
+在查看内核位向量数据结构之前，先用一个指示灯面板的比喻，弄清为什么标准信号“不会排队”。
+
+\begin{analogybox}[直观类比：每类信号一盏指示灯与“静音开关”]
+可以把内核为每个进程维护的信号管理机制想象成一块挂在进程身旁的\textbf{状态指示板}：
+\begin{itemize}
+  \item \textbf{待处理信号位向量 \code{pending}（指示灯排）}：每种标准信号 $k$ 只对应\textbf{一盏指示灯}（1 个二进制位），而\textbf{不是计数器}。当信号 $k$ 到达时，内核把第 $k$ 盏灯点亮（置 \bin{1}）。如果在这盏灯被处理熄灭前，又连续发来 4 个同类型的信号 $k$，灯依然只是亮着，多余的信号不会排队计数，而是直接被忽略丢弃。
+  \item \textbf{阻塞信号位向量 \code{blocked}（静音开关排）}：每种信号还配有 1 个静音开关。若第 $k$ 个开关拨到开启位置（置 \bin{1}），即使第 $k$ 盏指示灯亮了，进程也暂时不响应它，直到把开关拨回关闭状态。
+  \item \textbf{集中巡检时机}：每当内核处理完异常、中断或完成上下文切换，准备从内核态返回该进程的用户态时，内核会扫一眼指示板，挑出所有\textbf{“灯亮着且没静音”}的信号中编号最小的那一个交给进程处理，同时把该灯熄灭（清 \bin{0}）。
+\end{itemize}
+\end{analogybox}
+
+理解了接收原理后，我们按“进程组与作业 $\to$ 三种发送途径 $\to$ 位向量接收规则 $\to$ 捕获处理”的顺序，梳理完整知识点 \tbref{P.357--362}：
 
 \begin{itemize}
-  \item \textbf{前台/后台作业与进程组}：每个进程隶属于一个进程组（\code{getpgrp()} 获取，\code{setpgid(pid, pgid)} 修改）。在 shell 里敲一条命令（如 \code{ls | sort}）构成的进程集合称为一个\textbf{作业}，直接占用终端接收键盘输入的是\textbf{前台作业}，命令末尾加 \code{\&} 的是\textbf{后台作业}。
-  \item \textbf{三种发送信号机制} \tbref{P.358--360}：
-    \begin{enumerate}[leftmargin=1.6em]
-      \item \textbf{调用系统级函数}：\code{kill(pid, sig)}（\code{pid>0} 发给指定进程；\code{pid==0} 发给同组所有进程；\code{pid<0} 发给进程组 $|\text{pid}|$ 中所有进程）以及 \code{alarm(seconds)}（定时发送 \code{SIGALRM}，一个进程最多一个闹钟，重复调用会覆盖并返回旧闹钟剩余秒数）；
-      \item \textbf{使用 \code{/bin/kill} 命令}：如 \code{/bin/kill -9 20232} 发 \code{SIGKILL} 给进程 20232，\code{-9 -20232} 发给进程组 20232；
-      \item \textbf{从键盘发送}：\code{Ctrl+C} 向前台进程组发送 \code{SIGINT}（编号 2，默认终止）；\code{Ctrl+Z} 发送 \code{SIGTSTP}（编号 20，默认挂起直到收到 \code{SIGCONT}）。
+  \item \textbf{进程组与前/后台作业}：每个进程都隶属于某一个进程组（用 \code{getpgrp()} 获取，用 \code{setpgid(pid, pgid)} 修改）。在 shell 中输入一条命令行（如 \code{ls | sort}）所创建的全部相关进程构成一个\textbf{作业}。直接控制终端、接收键盘输入的称为\textbf{前台作业}；在命令行末尾加上 \code{\&} 启动、不阻塞 shell 接收下一条命令的称为\textbf{后台作业}。
+  \item \textbf{发送信号的三种途径} \tbref{P.358--360}：
+    \begin{enumerate}
+      \item \textbf{调用系统级函数}：调用 \code{kill(pid, sig)} 向指定目标发送信号（\code{pid > 0} 发给进程 \code{pid}；\code{pid == 0} 发给与调用者同进程组的所有进程；\code{pid < 0} 发给进程组 $|\text{pid}|$ 中的所有进程）；调用 \code{alarm(seconds)} 设定定时器，到期后内核向本进程发送 \code{SIGALRM}（每个进程最多只有一个闹钟，重复调用将覆盖旧定时并返回旧闹钟剩余秒数）。
+      \item \textbf{使用 \code{/bin/kill} 命令}：例如 \code{/bin/kill -9 20232} 向进程 20232 发送 9 号信号 \code{SIGKILL}；\code{/bin/kill -9 -20232} 则向进程组 20232 内的全部进程发送 \code{SIGKILL}。
+      \item \textbf{通过键盘触发}：在终端按下 \code{Ctrl+C}，内核向前台进程组中所有进程发送 \code{SIGINT}（编号 2，默认行为为终止）；按下 \code{Ctrl+Z} 则发送 \code{SIGTSTP}（编号 20，默认行为为挂起，直到收到 \code{SIGCONT} 才恢复）。
     \end{enumerate}
-  \item \textbf{信号如何被接收？——\code{pending} 与 \code{blocked} 位向量} \tbref{P.358, P.360--361}：
-    内核为每个进程维护两个位向量（每个标准信号占 1 位）：
-    \begin{itemize}
-      \item \textbf{待处理信号位向量 \code{pending}}：内核发送信号 $k$ 时，将 \code{pending} 的第 $k$ 位置 1；目标进程接收信号 $k$ 时，将该位清 0。
-      \item \textbf{阻塞信号位向量 \code{blocked}}：若第 $k$ 位为 1，表示进程暂时屏蔽信号 $k$，即使它到达也只能待在 \code{pending} 里等着，直到解除阻塞。
-    \end{itemize}
-    每当内核处理完异常/中断或完成上下文切换、准备从内核态返回进程 $p$ 的用户态时，内核计算 $\text{pnb} = \text{pending} \mathbin{\&} (\sim\text{blocked})$：若为 0，直接回用户态断点；若非 0，则强制进程 $p$ 接收其中\textbf{编号最小}的信号 $k$，随后再返回原断点。
-  \item \textbf{捕获与修改默认行为}：用 \code{signal(int signum, sighandler\_t handler)} 将信号绑定为 \code{SIG\_IGN}（忽略）、\code{SIG\_DFL}（恢复默认）或自定义函数地址（称为\textbf{信号捕获}）。
 \end{itemize}
 
-\begin{pitfall}[Linux 信号机制的三条核心性质]
-\begin{enumerate}[leftmargin=1.6em]
-  \item \textbf{同类标准信号绝不排队！} 因为 \code{pending} 里每个信号只有 1 个 bit，任何时刻同一进程每种标准信号最多只能有 1 个待处理信号，后续发来的同种标准信号会被\textbf{直接丢弃}！（所以如果 5 个子进程几乎同时结束并发来 5 个 \code{SIGCHLD}，信号处理程序可能只被调用 1--2 次，必须用 \code{while (waitpid(-1, NULL, WNOHANG) > 0)} 循环回收！）
-  \item \textbf{\code{SIGKILL}（9）与 \code{SIGSTOP}（19）不可忽略、不可捕获、不可阻塞}——这是操作系统留给管理员的不可屏蔽的最高控制手段。
-  \item \textbf{信号发送后不一定立刻被接收，甚至可能永远不被接收}：可能被进程阻塞在 \code{blocked} 中、被设为 \code{SIG\_IGN} 忽略、因已有同类待处理信号而被丢弃，或在接收前目标进程就已先终止。
+\begin{lawbox}[核心规则：位向量信号接收机制与 \code{signal()} 行为定制]
+\begin{enumerate}
+  \item \textbf{待处理位向量 \code{pending} 与阻塞位向量 \code{blocked}} \tbref{P.358, P.360--361}：内核发送信号 $k$ 时，将 \code{pending} 的第 $k$ 位置 1；目标进程接收信号 $k$ 时，内核将该位清 0。若 \code{blocked} 的第 $k$ 位为 1，则信号 $k$ 处于阻塞状态，只能暂留在 \code{pending} 中等待解除阻塞。
+  \item \textbf{返回用户态前的统一判定}：每当内核准备从内核态返回进程 $p$ 的用户态时，计算未阻塞的待处理信号集合：
+  \[
+    \text{pnb} = \text{pending} \mathbin{\&} (\sim\text{blocked}).
+  \]
+  若 $\text{pnb} = 0$，直接回到进程 $p$ 的原用户态断点继续执行；若 $\text{pnb} \neq 0$，内核选取其中\textbf{编号最小}的信号 $k$，清零 \code{pending} 第 $k$ 位并强制进程 $p$ 接收该信号，待信号处理完毕后再回到原断点。
+  \item \textbf{修改信号处理行为}：调用 \code{signal(int signum, sighandler\_t handler)}，可将信号 \code{signum} 的响应方式设定为 \code{SIG\_IGN}（忽略）、\code{SIG\_DFL}（恢复系统默认动作）或用户自定义函数地址（称为\textbf{信号捕获}）。
 \end{enumerate}
-\end{pitfall}
+\end{lawbox}
 
+\begin{pitfallbox}[易错辨析：Linux 信号机制的三条铁律]
+\begin{enumerate}
+  \item \textbf{同类标准信号绝不排队}：由于 \code{pending} 位向量中每种标准信号仅占 1 位，任意时刻同一进程对每种标准信号最多只能记录 1 个待处理信号，后续抵达的同类信号将被\textbf{直接丢弃}。典型后果是：若 5 个子进程几乎同时终止并发出 5 个 \code{SIGCHLD}，父进程的信号处理程序可能只被调用 1--2 次；因此回收处理函数内\textbf{必须}使用 \code{while (waitpid(-1, NULL, WNOHANG) > 0)} 循环尽可能多地回收已终止子进程，切勿只调用一次 \code{waitpid}。
+  \item \textbf{\code{SIGKILL}（编号 9）与 \code{SIGSTOP}（编号 19）不可忽略、不可捕获、不可阻塞}：这是操作系统为管理员保留的最高强制控制手段，任何用户程序均无法绕过。
+  \item \textbf{已发送的信号未必立刻被接收，甚至可能永远不被接收}：信号可能被目标进程在 \code{blocked} 中长期阻塞、被设为 \code{SIG\_IGN} 忽略、因已有同类待处理信号而被丢弃，或者在送达接收前目标进程已先一步终止。
+\end{enumerate}
+\end{pitfallbox}
+
+% ----------------------------------------------------------------------------
 \subsection{非本地跳转：\code{setjmp}/\code{longjmp} 与 \code{sigsetjmp}/\code{siglongjmp}}\label{sec:ch08-nonlocal}
+% ----------------------------------------------------------------------------
 
-普通函数返回只能一级一级按调用栈 \instr{ret} 退回去；C 语言在 \code{<setjmp.h>} 中提供了\term{非本地跳转}{nonlocal jump}，允许直接从深层嵌套函数或信号处理程序里“瞬移”回外层某个保存点，属于用户级异常控制流 \tbref{P.362--363}：
-\begin{itemize}
-  \item \code{int setjmp(jmp\_buf env)}：把当前调用环境（栈指针、帧指针、程序计数器、被调用者保存寄存器等）存入 \code{env}，\textbf{直接调用返回 0}。
-  \item \code{void longjmp(jmp\_buf env, int retval)}：恢复 \code{env} 中的上下文，让程序仿佛\textbf{再次从最近一次 \code{setjmp(env)} 返回}，且这次返回值变为非 0 的 \code{retval}（若传 0 则自动改为 1）！\code{setjmp} 一次调用、多次返回；\code{longjmp} 调用一次、从不返回。
-  \item \textbf{两大典型应用场景}：（1）从深层嵌套函数检测到严重错误时，直接跳回顶层错误处理代码（类似高级语言的 \code{try/catch}）；（2）在信号处理程序中配合信号安全版 \code{sigsetjmp(sigjmp\_buf env, int savesigs)} 与 \code{siglongjmp(env, retval)}，在捕获到异常信号（如 \code{SIGINT} 或 \code{SIGFPE}）时跳回主程序指定位置（同时通过 \code{savesigs!=0} 恢复被自动屏蔽的信号掩码），而不是回到出错指令处死循环！
-\end{itemize}
+在常规 C 程序中，函数返回必须沿着调用栈通过 \instr{ret} 一层一层向外退栈。C 标准库在 \code{<setjmp.h>} 中提供了\term{非本地跳转}{nonlocal jump}机制，允许控制流绕过正常的逐层返回路径，直接从深层嵌套函数或信号处理程序跳转回外层预先保存的执行点，属于用户级 \acr{ECF}{异常控制流} \tbref{P.362--363}。
+
+\begin{lawbox}[核心规则：非本地跳转接口与两大典型场景]
+\begin{enumerate}
+  \item \textbf{基本接口 \code{setjmp} 与 \code{longjmp}}：
+    \begin{itemize}
+      \item \code{int setjmp(jmp\_buf env)}：将当前调用环境（栈指针、帧指针、\acr{PC}{程序计数器} 以及被调用者保存寄存器等）保存到缓冲区 \code{env} 中，\textbf{直接调用时返回 \code{0}}。
+      \item \code{void longjmp(jmp\_buf env, int retval)}：从 \code{env} 中恢复先前保存的调用环境，使程序仿佛\textbf{再次从最近一次 \code{setjmp(env)} 调用处返回}，且本次返回值为非零整数 \code{retval}（若传入 \code{0}，库函数会自动改作 \code{1}）。因此，\code{setjmp} \textbf{调用一次、可返回多次}；而 \code{longjmp} \textbf{调用一次、从不返回}。
+    \end{itemize}
+  \item \textbf{两大工程应用场景}：
+    \begin{itemize}
+      \item \textbf{深层错误快速退出}：当多层嵌套的函数调用在最内层检测到严重错误时，可直接借助 \code{longjmp} 跳回顶层统一的错误处理逻辑（功能类似高级语言的 \code{try/catch}），免去逐层传递错误码的繁琐步骤。
+      \item \textbf{从信号处理程序安全跳回主流程}：在信号处理程序中应改用信号安全版本 \code{sigsetjmp(sigjmp\_buf env, int savesigs)} 与 \code{siglongjmp(env, retval)}。当捕获到 \code{SIGINT} 或 \code{SIGFPE} 等异常信号时，跳回主程序指定安全位置继续运行（并在 \code{savesigs != 0} 时同步保存与恢复被内核自动屏蔽的信号掩码），避免直接返回出错指令处引发无限死循环。
+    \end{itemize}
+\end{enumerate}
+\end{lawbox}
 
 % ============================================================================
 \section{本章全景小结与开卷翻书地图}\label{sec:ch08-summary}
 % ============================================================================
 
+回顾整章，我们沿着“进程抽象与切换 $\to$ 异常与中断四分类 $\to$ IA-32/Linux 硬软协同 8 步响应与系统调用 $\to$ 进程控制与信号”这条主线，打通了硬件中断引脚、内核数据结构与应用程序接口之间的完整链条。表~\ref{tab:ch08-map} 汇总了全部高频考点及其在原教材中的精确页码定位，方便复习与开卷速查。
+
 \begin{table}[htbp]
 \centering
 \caption{第 8 章核心考点与原教材开卷翻书速查地图 \tbref{P.327--369}}
 \label{tab:ch08-map}
-\small
-\begin{tabularx}{\textwidth}{>{\bfseries}l c X}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{4.1cm} c X@{}}
 \toprule
 核心考题类型 & 原教材页码 & 考场直达关键信息 \\
 \midrule
 进程概念、逻辑控制流、并发与上下文 & \tbref{P.327--331} & 两大假象；并发看时间区间交集；上下文三层与切换三步 \\
-异常三类 + 中断分类、例 8.1 页故障 & \tbref{P.333--337} & 故障/陷阱/终止/中断对比；缺页可恢复 vs 段错不可恢复（\code{SIGSEGV}） \\
-通用响应三步曲（软识别 vs 向量中断） & \tbref{P.337--339} & 保护断点+PSW、关中断、MIPS 软件查 \code{Cause} vs IA-32 向量中断 \\
+异常三类 + 中断分类、例 8.1 页故障 & \tbref{P.333--337} & 故障/陷阱/终止/中断对比；缺页可恢复 vs 段故障不可恢复（\code{SIGSEGV}） \\
+通用响应三步曲（软识别 vs 向量中断） & \tbref{P.337--339} & 保护断点 + PSW、关中断、MIPS 软件查 \code{Cause} vs IA-32 向量中断 \\
 IA-32 中断类型表 8.1 与 IDT 门格式 & \tbref{P.339--341} & 0 \code{\#DE}、3 \code{\#BP}、6 \code{\#UD}、8 \code{\#DF}、13 \code{\#GP}、14 \code{\#PF}、128 系统调用 \\
-\textbf{硬件响应 8 步 + \instr{iret} 4 步 + 五类门} & \tbref{P.341--343} & \textbf{16 分综合简答题必翻页！} 查 IDT/GDT $\to$ 检权 $\to$ 查 TSS 切内核栈 $\to$ 压现场 \\
+\textbf{硬件响应 8 步 + \instr{iret} 4 步 + 五类门} & \tbref{P.341--343} & \textbf{16 分综合简答题核心定位页}：查 IDT/GDT $\to$ 检权 $\to$ 查 TSS 切内核栈 $\to$ 压现场 \\
 Linux 异常处理三阶段与信号表 8.2 & \tbref{P.343--345} & 准备/处理/恢复；例 8.2 解释 \code{0x80000000/-1} 为何报 \code{Floating point exception} \\
 系统调用表 8.3、\code{int \$0x80} 与 \code{sysenter} & \tbref{P.345--348} & \reg{\%eax} 调用号，\reg{\%ebx}--\reg{\%ebp} 传 6 参；\code{Fork()} 错误封装（例 8.3） \\
 \code{fork}/\code{sleep}/\code{waitpid}/\code{execve} 与栈图 & \tbref{P.348--357} & 僵尸与孤儿进程；\code{WIFEXITED}/\code{WEXITSTATUS}；\code{main} 启动时用户栈布局 \\

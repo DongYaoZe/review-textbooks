@@ -80,7 +80,7 @@ int main()
 第 7 行指令的源操作数和目的操作数各采用什么寻址方式？其中 EAX 寄存器中存放的是什么信息？目的操作数存在虚拟地址空间的哪个区域？第 7 行指令实现什么功能？对应 \code{test1.c} 中哪条语句？对应汇编指令中立即数是什么？机器指令中最后 4 个字节分别是什么（用十六进制表示）？（10 分）
 \end{exerciseitem}
 \begin{solution}
-第 7 行指令为 \code{804842f: c7 44 85 f8 -- -- -- --  movl \$0x--------,-0x8(\%ebp,\%eax,4)}：
+第 7 行指令为：\code{804842f: c7 44 85 f8 -- -- -- --}，对应汇编 \instr{movl} \code{\$0x--------, -0x8(\%ebp,\%eax,4)}：
 \begin{enumerate}
   \item \textbf{源操作数寻址方式}：立即寻址（\code{\$0x--------}）。（1 分）
   \item \textbf{目的操作数寻址方式}：基址 + 比例变址 + 位移量寻址（即 \code{-0x8(\%ebp,\%eax,4)}，有效地址 $\text{EA} = R[\text{ebp}] + R[\text{eax}] \times 4 - 8$）。（2 分）
@@ -201,8 +201,8 @@ Segmentation fault
 
 \textbf{二、硬件检测、异常响应与内核处理全过程（14 分，三步得分点）}：
 \begin{enumerate}
-  \item \textbf{第一步：检测到发生“段故障”}。IA-32 采用段页式虚拟地址管理方式：CPU 从 \code{ret} 跳转后的新 \reg{EIP}（\hex{0xfffffc04}）取指时，先通过查询段描述符表将 48 位逻辑地址转换为 32 位线性地址；然后通过 MMU 查询 TLB / 页表将线性地址转换为物理地址。在地址转换与权限检查过程中，MMU 发现用户进程（用户态）试图访问不该访问的页面（内核空间或未映射页）或进行了与访问权限不相符的访问，硬件检测到存储保护错，从而产生异常（按教材口径为 13 号中断，即段故障）。
-  \item \textbf{第二步：硬件响应“段故障”异常}。CPU 根据中断类型号（13）索引中断描述符表（IDT）中的第 13 个表项；硬件自动将用户栈指针（\reg{SS:ESP}）切换并保存到内核栈中，并将当前断点（\reg{CS:EIP}）、机器状态（\reg{EFLAGS}）及出错码压入内核栈顶，将发生故障的线性地址保存到控制寄存器 \reg{CR2} 中，最后将 IDT 门描述符中的段选择符和偏移地址分别装入 \reg{CS} 和 \reg{EIP}，同时切换至内核态（$\text{CPL}=0$），转到内核异常处理程序执行。
+  \item \textbf{第一步：检测到发生“段故障”}。IA-32 采用段页式虚拟地址管理方式：CPU 从 \code{ret} 跳转后的新 \reg{EIP}（\hex{0xfffffc04}）取指时，先通过查询段描述符表将 48 位逻辑地址转换为 32 位线性地址；然后通过 \acr{MMU}{存储管理单元} 查询 \acr{TLB}{快表} / 页表将线性地址转换为物理地址。在地址转换与权限检查过程中，MMU 发现用户进程（用户态）试图访问不该访问的页面（内核空间或未映射页）或进行了与访问权限不相符的访问，硬件检测到存储保护错，从而产生异常（按教材口径为 13 号中断，即段故障）。
+  \item \textbf{第二步：硬件响应“段故障”异常}。CPU 根据中断类型号（13）索引中断描述符表（IDT）中的第 13 个表项；硬件自动将用户栈指针（\reg{SS:ESP}）切换并保存到内核栈中，并将当前断点（\reg{CS:EIP}）、机器状态（\reg{EFLAGS}）及出错码压入内核栈顶，将发生故障的线性地址保存到控制寄存器 \reg{CR2} 中，最后将 \acr{IDT}{中断描述符表} 门描述符中的段选择符和偏移地址分别装入 \reg{CS} 和 \reg{EIP}，同时切换至内核态（$\text{CPL}=0$），转到内核异常处理程序执行。
   \item \textbf{第三步：操作系统处理“段故障”异常}。Linux 采用信号机制处理此类异常：在内核异常处理程序（教材口径为 \code{general\_protection}；实际分页模型中为 \code{do\_page\_fault}）中，内核确认该访问违例属于段错误，向当前用户进程发送一个 \code{SIGSEGV} 信号，随后返回用户进程。用户进程在恢复执行前接收到 \code{SIGSEGV} 信号，转入 \code{SIGSEGV} 对应的默认信号处理动作，在终端输出“\code{Segmentation fault}”后强制终止程序执行。
 \end{enumerate}
 
@@ -269,6 +269,7 @@ IA-32 采用小端字节序（低字节在低地址），因此后 4 个字节�
   虚拟地址为 32 位，页大小为 $4\text{ KB} = 2^{12}\text{ B} \implies$ \textbf{页内地址占 12 位}，\textbf{虚页号占 $32 - 12 = 20$ 位}。
 
   \begin{center}
+  \resizebox{0.98\linewidth}{!}{%
   \begin{tikzpicture}
     % 第一行：虚拟地址划分
     \node[bitbox, minimum width=6.4cm, fill=icsNavyLight] (vpn) {虚页号 VPN（20 位，bit 31--12）};
@@ -279,7 +280,8 @@ IA-32 采用小端字节序（低字节在低地址），因此后 4 个字节�
     \node[bitbox, minimum width=3.2cm, right=0pt of tag, fill=icsCrimsonLight] (set) {组索引（6 位）};
     \node[bitbox, minimum width=3.2cm, right=0pt of set, fill=icsBlueLight] (boff) {块内地址（6 位）};
     \node[left=6pt of tag, font=\sffamily\footnotesize\bfseries, color=icsNavy] {物理地址：};
-  \end{tikzpicture}
+  \end{tikzpicture}%
+  }
   \end{center}
   \textit{洞察}：因为页内偏移恰好 12 位，而组索引 + 块内地址 $= 6 + 6 = 12$ 位，页内偏移在虚实地址转换中保持不变，所以可以直接用虚拟地址低 12 位的高 6 位确定 Cache 组号！
 
@@ -298,9 +300,11 @@ IA-32 采用小端字节序（低字节在低地址），因此后 4 个字节�
 
   \item \textbf{\code{j=0} 调用 \code{fun(j)} 前 \code{main} 的逻辑控制流（4 分）}：
   从 \code{main} 入口开始，初始化 \code{j=0} 后先由第 16 行 \code{jmp} 跳至循环条件检查（第 26--27 行），满足 $0 \le 4$ 再由第 27 行 \code{jle} 跳回循环体（第 17--19 行）调用 \code{fun}，因此控制流指令地址序列为：
-  \[
-    \hex{0x0804843c}\sim\hex{0x0804844e} \;\to\; \hex{0x08048478}\sim\hex{0x0804847e} \;\to\; \hex{0x0804844f}\sim\hex{0x0804845a}
-  \]
+  \begin{align*}
+    \hex{0x0804843c}\sim\hex{0x0804844e}
+    &\;\to\; \hex{0x08048478}\sim\hex{0x0804847e} \\
+    &\;\to\; \hex{0x0804844f}\sim\hex{0x0804845a}
+  \end{align*}
   然后跳转到 \code{fun} 的起始地址 \hex{0x0804841d} 执行。（4 分）
 
   \item \textbf{\code{j=0} 时执行 \code{fun} 过程中是否发生代码 Cache 缺失？为什么？（4 分）}：
@@ -318,9 +322,9 @@ IA-32 采用小端字节序（低字节在低地址），因此后 4 个字节�
 \begin{solution}
 \begin{enumerate}
   \item \textbf{第 1 次执行 \code{printf} 函数的过程}：
-  程序执行 \code{call printf@plt} 进入过程链接表（PLT）对应表项；由于采用\textbf{延迟绑定（Lazy Binding）}机制，初次调用时全局偏移表（GOT）中对应表项尚未填入 \code{printf} 真实地址，而是跳回 PLT0 并调用动态链接器进行重定位解析，查出 \code{printf} 在共享库（\code{libc.so}）中的实际虚拟地址并将其写回对应的 GOT 表项，然后跳转到 \code{printf} 函数体执行。在 \code{printf} 内部完成格式化输出后，最终会调用 \code{write} 系统调用封装函数，将系统调用号 \code{4}（IA-32 Linux 中 \code{sys\_write} 的编号）和参数存入相应寄存器并执行 \code{int \$0x80} 陷阱指令陷入内核态；内核进入系统调用处理程序 \code{system\_call}，根据系统调用号 4 跳转至 \code{sys\_write} 服务例程，依次经由设备无关软件层、设备驱动程序层驱动显示终端完成输出，最后返回用户态。
+  程序执行 \code{call printf@plt} 进入过程链接表（PLT）对应表项；由于采用\textbf{延迟绑定（Lazy Binding）}机制，初次调用时全局偏移表（GOT）中对应表项尚未填入 \code{printf} 真实地址，而是跳回 PLT0 并调用动态链接器进行重定位解析，查出 \code{printf} 在共享库（\code{libc.so}）中的实际虚拟地址并将其写回对应的 \acr{GOT}{全局偏移表} 表项，然后跳转到 \code{printf} 函数体执行。在 \code{printf} 内部完成格式化输出后，最终会调用 \code{write} 系统调用封装函数，将系统调用号 \code{4}（IA-32 Linux 中 \code{sys\_write} 的编号）和参数存入相应寄存器并执行 \code{int \$0x80} 陷阱指令陷入内核态；内核进入系统调用处理程序 \code{system\_call}，根据系统调用号 4 跳转至 \code{sys\_write} 服务例程，依次经由设备无关软件层、设备驱动程序层驱动显示终端完成输出，最后返回用户态。
   \item \textbf{第 2 次及以后执行的不同之处}：
-  由于第 1 次调用已将 \code{printf} 的真实入口地址回填至 GOT 表项中，第 2 次及以后调用 \code{printf@plt} 时，PLT 表项中的间接跳转指令直接通过 GOT 跳至 \code{printf} 函数执行，\textbf{无需再调用动态链接器进行重定位（符号解析与回填）}。
+  由于第 1 次调用已将 \code{printf} 的真实入口地址回填至 GOT 表项中，第 2 次及以后调用 \code{printf@plt} 时，\acr{PLT}{过程链接表} 表项中的间接跳转指令直接通过 GOT 跳至 \code{printf} 函数执行，\textbf{无需再调用动态链接器进行重定位（符号解析与回填）}。
 \end{enumerate}
 \end{solution}
 

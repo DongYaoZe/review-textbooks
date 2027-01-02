@@ -57,7 +57,7 @@ void test() {
   \item \textbf{预处理阶段（预处理器 \code{cpp}）}：分别处理 \code{main.c} 和 \code{test.c} 中的 \code{\#} 预处理指令（如将 \code{<stdio.h>} 头文件内容展开插入 \code{main.c}，删除注释、展开宏），生成预处理后的文本文件 \code{main.i} 和 \code{test.i}。（1 分）
   \item \textbf{编译阶段（编译器 \code{cc1}）}：对 \code{main.i} 和 \code{test.i} 进行词法分析、语法分析、语义分析、中间代码优化与目标代码生成，分别翻译成 IA-32 汇编语言源文件 \code{main.s} 和 \code{test.s}。（1 分）
   \item \textbf{汇编阶段（汇编器 \code{as}）}：将汇编文件 \code{main.s} 和 \code{test.s} 分别汇编为包含机器指令与重定位/符号表信息的二进制\textbf{可重定位目标文件} \code{main.o} 和 \code{test.o}。（1 分）
-  \item \textbf{链接阶段（链接器 \code{ld}）}：将 \code{main.o}、\code{test.o} 以及所需标准库（如 \code{libc} 和启动目标文件 \code{crt*.o}）合并，依次完成\textbf{符号解析}（将 \code{main.o} 与 \code{test.o} 中的 \code{ar}、\code{test}、\code{printf} 引用与定义绑定）、\textbf{节合并与虚拟地址分配}、\textbf{重定位}（修改代码和数据中的符号引用偏移），最终生成 ELF 格式的\textbf{可执行目标文件 \code{test}}。（1 分）
+  \item \textbf{链接阶段（链接器 \code{ld}）}：将 \code{main.o}、\code{test.o} 以及所需标准库（如 \code{libc} 和启动目标文件 \code{crt*.o}）合并，依次完成\textbf{符号解析}（将 \code{main.o} 与 \code{test.o} 中的 \code{ar}、\code{test}、\code{printf} 引用与定义绑定）、\textbf{节合并与虚拟地址分配}、\textbf{重定位}（修改代码和数据中的符号引用偏移），最终生成 \acr{ELF}{可执行与可链接格式} 格式的\textbf{可执行目标文件 \code{test}}。（1 分）
 \end{enumerate}
 \end{solution}
 
@@ -541,7 +541,7 @@ void test() {
   而数据 Cache 的组索引（5 位）加块内偏移（6 位）共 11 位，映射周期为 $32 \text{ 组} \times 64\text{ B} = 2048\text{ B} = \hex{0x800}\text{ B}$。因为步长 $4096\text{ B} = 2 \times 2048\text{ B}$ 恰好是映射周期的整数倍，\textbf{固定列号 \code{j} 时，内循环访问的全部 1024 个不同主存块（$i=0,1,\dots,1023$）的组索引位完全相同，全部映射到同一个 8 路 Cache 组中}（组号 $s = \lfloor j/16 \rfloor \bmod 32$）！\\
   每轮迭代中，写 \code{ar[i][j].n1} 必然缺失（该组仅有 8 路，容不下 1024 个不同块，此前该块即便调入也早已被踢出），写分配调入该 64B 块后，紧接着写同块的 \code{ar[i][j].n2} 命中。因此内循环 1024 次迭代共产生 \textbf{1024 次缺失}：
   \begin{itemize}
-    \item \textbf{当该组初次被访问时}（即 Cache 该组初始为空，对应 $j = 0, 16, 32, \dots, 496$ 共 32 列，包括第 1 轮 $j=0$）：前 8 次缺失（$i=0\sim 7$）直接填入 8 个空闲 Cache 行，不发生替换；从 $i=8$ 到 $1023$ 每次缺失均触发 LRU 替换，共发生 $\mathbf{1024 - 8 = 1016\text{ 次}}$ Cache 替换；
+    \item \textbf{当该组初次被访问时}（即 Cache 该组初始为空，对应 $j = 0, 16, 32, \dots, 496$ 共 32 列，包括第 1 轮 $j=0$）：前 8 次缺失（$i=0\sim 7$）直接填入 8 个空闲 Cache 行，不发生替换；从 $i=8$ 到 $1023$ 每次缺失均触发 \acr{LRU}{最近最少使用} 替换，共发生 $\mathbf{1024 - 8 = 1016\text{ 次}}$ Cache 替换；
     \item \textbf{当该组已被之前列填满后}（对应其余 $1024 - 32 = 992$ 个 $j$ 值，如 $j=1\sim 15,\ 17\sim 31,\dots$）：进入内循环时该组 8 行中驻留的是前一列尾部 $i=1016\sim 1023$ 的主存块，不含当前 $i=0\sim 7$ 的块，故从 $i=0$ 到 $1023$ 每次缺失都需替换旧块，共发生 $\mathbf{1024\text{ 次}}$ Cache 替换。
   \end{itemize}
   （Python 完整仿真验算：整个 \code{test()} 全程共发生 $32 \times 1016 + 992 \times 1024 = 1\,048\,320$ 次替换。考试中同时写明“初次访问空组时 $1016$ 次，该组已满的稳态下 $1024$ 次”最为严密，可覆盖一切阅卷口径！）
@@ -572,13 +572,13 @@ void test() {
 
 \begin{enumerate}
   \item \textbf{异常检测阶段（硬件 MMU 地址转换与权限检查，3 分）}：\\
-  当 \code{test()} 执行写越界数组元素 \code{ar[i][j]} 的机器指令时，CPU 在段页式地址转换过程中，先经段机制将逻辑地址转换为 32 位线性地址，再由 MMU 查询 TLB 及主存中的页目录/页表将线性地址转换为物理地址。MMU 检查对应页表项时，发现该越界线性地址所在虚页的页表项有效位（存在位）$P=0$（未映射到物理页框）或读写/特权级权限不符，硬件立即检测到存储保护/页故障异常（在 Linux IA-32 平坦分页模型下实际触发 \textbf{14 号缺页异常 \code{\#PF}}，并将出错线性地址自动装入控制寄存器 \reg{CR2}；按教材“段故障”广义口径若为段保护违例则对应 \textbf{13 号通用保护异常 \code{\#GP}}）。
+  当 \code{test()} 执行写越界数组元素 \code{ar[i][j]} 的机器指令时，CPU 在段页式地址转换过程中，先经段机制将逻辑地址转换为 32 位线性地址，再由 \acr{MMU}{存储管理单元} 查询 \acr{TLB}{快表} 及主存中的页目录/页表将线性地址转换为物理地址。MMU 检查对应页表项时，发现该越界线性地址所在虚页的页表项有效位（存在位）$P=0$（未映射到物理页框）或读写/特权级权限不符，硬件立即检测到存储保护/页故障异常（在 Linux IA-32 平坦分页模型下实际触发 \textbf{14 号缺页异常 \code{\#PF}}，并将出错线性地址自动装入控制寄存器 \reg{CR2}；按教材“段故障”广义口径若为段保护违例则对应 \textbf{13 号通用保护异常 \code{\#GP}}）。
 
   \item \textbf{异常响应阶段（硬件保护断点、切换特权级与查 IDT，3 分）}：\\
   CPU 暂停当前指令流，因异常发生在用户态（$\text{CPL}=3$），硬件从当前任务状态段（TSS）取出内核栈指针并切换至内核栈，依次将用户态栈指针（旧 \reg{SS:ESP}）、标志寄存器 \reg{EFLAGS}、断点地址（\reg{CS:EIP}）及出错码压入内核栈保护起来；随后根据异常类型号（14 或 13）索引内存中的中断描述符表（IDT，基址在 \reg{IDTR}），取出对应门描述符中的段选择符与偏移量装入 \reg{CS} 和 \reg{EIP}，将特权级置为内核态（$\text{CPL}=0$），转入内核异常处理程序执行。
 
   \item \textbf{异常处理阶段（Linux 内核判定与 \code{SIGSEGV} 信号机制，4 分）}：\\
-  Linux 内核进入对应的异常处理程序（对 14 号异常为 \code{do\_page\_fault}，对 13 号异常为 \code{general\_protection}）。内核读取 \reg{CR2} 中的故障地址，检索当前进程虚拟地址空间区域描述符链表（\code{vm\_area\_struct}），确认该越界地址不属于任何合法的虚拟内存区域（非法访问，无法通过调页修复）。内核随即判定发生段故障，通过信号机制向当前用户进程发送 \textbf{\code{SIGSEGV}} 信号并置位进程 PCB 的待处理信号位图，然后从内核态返回用户态。进程在返回用户态交付信号时，捕获到未屏蔽的 \code{SIGSEGV}，转去执行其默认信号处理程序：在终端输出“\code{Segmentation fault}”并强行终止该进程。
+  Linux 内核进入对应的异常处理程序（对 14 号异常为 \code{do\_page\_fault}，对 13 号异常为 \code{general\_protection}）。内核读取 \reg{CR2} 中的故障地址，检索当前进程虚拟地址空间区域描述符链表（\code{vm\_area\_struct}），确认该越界地址不属于任何合法的虚拟内存区域（非法访问，无法通过调页修复）。内核随即判定发生段故障，通过信号机制向当前用户进程发送 \textbf{\code{SIGSEGV}} 信号并置位进程 \acr{PCB}{进程控制块} 的待处理信号位图，然后从内核态返回用户态。进程在返回用户态交付信号时，捕获到未屏蔽的 \code{SIGSEGV}，转去执行其默认信号处理程序：在终端输出“\code{Segmentation fault}”并强行终止该进程。
 \end{enumerate}
 \end{solution}
 
@@ -657,7 +657,7 @@ A. 16 和 4\qquad B. 16 和 1\qquad C. 12 和 4\qquad D. 64 和 1
 \end{exerciseitem}
 \begin{solution}
 \textbf{答案：C}。\\
-DRAM 芯片采用\textbf{行列地址分时复用}引脚技术以减少封装引脚数：
+\acr{DRAM}{动态随机存储器} 芯片采用\textbf{行列地址分时复用}引脚技术以减少封装引脚数：
 \begin{itemize}
   \item 存储单元数 $16\text{M} = 2^{24}$，共需 24 位地址，拆分为 12 位行地址与 12 位列地址分时输入 $\implies$ \textbf{地址引脚数 $= 12$}；
   \item 每个单元数据位宽为 4 位 $\implies$ \textbf{数据引脚数 $= 4$}。
@@ -672,7 +672,7 @@ A. 10\qquad B. 12\qquad C. 14\qquad D. 16
 \end{exerciseitem}
 \begin{solution}
 \textbf{答案：D}。\\
-TLB 总共有 128 个页表项，8 路组相联，因此 TLB 组数为：
+\acr{TLB}{快表} 总共有 128 个页表项，8 路组相联，因此 TLB 组数为：
 \[
   \frac{128}{8} = 16 = 2^4\text{ 组} \implies \text{TLB 组索引占 } 4\text{ 位}
 \]

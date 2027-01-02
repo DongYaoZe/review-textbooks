@@ -107,13 +107,13 @@ ret_type i_max(unsigned inval) {
 \textbf{（3）从按下“Ctrl+C”到程序终止的处理过程（5 分）：}\\
 \begin{enumerate}
   \item \textbf{硬件发中断请求}：键盘按下“Ctrl+C”后，键盘控制器将扫描码存入数据缓冲端口，并向中断控制器（PIC/APIC）发送键盘中断请求信号（IRQ1）；中断控制器经优先级判优后向 CPU 的 INTR 引脚发出中断请求并传送中断类型号。
-  \item \textbf{CPU 响应中断并切入内核态}：CPU 在当前指令执行结束时采样 INTR 引脚（关中断以防嵌套破坏现场），将特权级由用户态（CPL $= 3$）切换到内核态（CPL $= 0$），通过 TSS 切换至内核栈，依次将用户态 \reg{SS}、\reg{ESP}、\reg{EFLAGS}、\reg{CS}、\reg{EIP} 压入内核栈，依据中断类型号查中断描述符表（IDT）跳转到键盘中断服务程序（ISR）。
-  \item \textbf{内核驱动识别并发送 \code{SIGINT} 信号}：键盘 ISR 保存通用寄存器，读取键盘端口扫描码并交由终端驱动程序识别为中断控制字符“Ctrl+C”；内核于是向前台进程组中正在死循环的 \code{test} 进程发送 \textbf{\code{SIGINT}} 信号（在其进程控制块 PCB 的待处理信号位图中置位）。
+  \item \textbf{CPU 响应中断并切入内核态}：CPU 在当前指令执行结束时采样 INTR 引脚（关中断以防嵌套破坏现场），将特权级由用户态（CPL $= 3$）切换到内核态（CPL $= 0$），通过 \acr{TSS}{任务状态段} 切换至内核栈，依次将用户态 \reg{SS}、\reg{ESP}、\reg{EFLAGS}、\reg{CS}、\reg{EIP} 压入内核栈，依据中断类型号查中断描述符表（IDT）跳转到键盘中断服务程序（ISR）。
+  \item \textbf{内核驱动识别并发送 \code{SIGINT} 信号}：键盘 \acr{ISR}{中断服务程序} 保存通用寄存器，读取键盘端口扫描码并交由终端驱动程序识别为中断控制字符“Ctrl+C”；内核于是向前台进程组中正在死循环的 \code{test} 进程发送 \textbf{\code{SIGINT}} 信号（在其进程控制块 PCB 的待处理信号位图中置位）。
   \item \textbf{信号递送与进程终止}：在中断返回用户态前，内核检测到 \code{test} 进程存在未阻塞的待处理信号 \code{SIGINT}，而该进程未自定义信号处理函数，故执行默认动作——终止 \code{test} 进程，回收其虚拟地址空间、打开文件等内核资源，并通知父进程（Shell）恢复命令提示符。
 \end{enumerate}
 
 \begin{erratanote}
-原参考答案对占 5 分的“中断处理过程”仅写了“（略）”，上文已按“硬件 IRQ $\to$ CPU 响应与切栈查 IDT $\to$ 键盘 ISR 识码发 \code{SIGINT} $\to$ 信号默认动作终止进程”完整补齐，约 200 字精炼踩满全部得分点。
+原参考答案对占 5 分的“中断处理过程”仅写了“（略）”，上文已按“硬件 \acr{IRQ}{中断请求} $\to$ CPU 响应与切栈查 \acr{IDT}{中断描述符表} $\to$ 键盘 ISR 识码发 \code{SIGINT} $\to$ 信号默认动作终止进程”完整补齐，约 200 字精炼踩满全部得分点。
 \end{erratanote}
 \end{solution}
 
@@ -330,7 +330,7 @@ IEEE 754 单精度 \code{float} 类型仅有 23 位显式尾数 + 1 位隐含前
 \textbf{（2）源操作数访问与 IA-32/Linux 地址转换全流程（15 分 + 10 分附加满分范文）：}
 \begin{enumerate}
   \item \textbf{有效地址计算与分段转换}：\\
-  CPU 计算出有效地址 $\text{EA} = \hex{0xbfffeffc}$（位于用户栈区，对应局部变量 \code{sum}）。由于基址寄存器为 \reg{EBP}，默认选用堆栈段寄存器 \reg{SS} 的段选择符索引 GDT 获取堆栈段描述符；在 Linux 的 IA-32 平坦模式下，用户段基址为 0、界限为 4GB，越界与读权限检查通过后得到 32 位线性（虚拟）地址：
+  CPU 计算出有效地址 $\text{EA} = \hex{0xbfffeffc}$（位于用户栈区，对应局部变量 \code{sum}）。由于基址寄存器为 \reg{EBP}，默认选用堆栈段寄存器 \reg{SS} 的段选择符索引 \acr{GDT}{全局描述符表} 获取堆栈段描述符；在 Linux 的 IA-32 平坦模式下，用户段基址为 0、界限为 4GB，越界与读权限检查通过后得到 32 位线性（虚拟）地址：
   \[
     \text{VA} = 0 + \hex{0xbfffeffc} = \hex{0xbfffeffc}
   \]
@@ -343,7 +343,7 @@ IEEE 754 单精度 \code{float} 类型仅有 23 位显式尾数 + 1 位隐含前
   \end{itemize}
 
   \item \textbf{查询数据 TLB 与 TLB 缺失判断}：\\
-  MMU 将 20 位 $\text{VPN} = \hex{0xbfffe}$ 拆分为 TLB 标记（TLBT）与 TLB 组索引（TLBI），到数据 TLB 对应组内并行比较各表项的标记和有效位：
+  \acr{MMU}{存储管理单元} 将 20 位 $\text{VPN} = \hex{0xbfffe}$ 拆分为 TLB 标记（TLBT）与 TLB 组索引（TLBI），到数据 TLB 对应组内并行比较各表项的标记和有效位：
   \begin{itemize}
     \item 若某项有效位 $= 1$ 且标记相等（\textbf{TLB 命中}），校验读权限后直接读出 20 位物理页框号 PPN，与 $\text{VPO} = \hex{0xffc}$ 拼接成 32 位物理地址 PA；
     \item 若该组所有有效表项标记均不匹配，则发生 \textbf{TLB 缺失}，硬件转去遍历主存二级页表。
@@ -384,13 +384,13 @@ IEEE 754 单精度 \code{float} 类型仅有 23 位显式尾数 + 1 位隐含前
 \end{itemize}
 
 \textbf{（2）代码 Cache 的总容量（4 分）：}\\
-每组 8 路，按每行使用 $\log_2 8 = 3$ 位 LRU 替换控制位、1 位修改位（回写策略）、1 位有效位、20 位标记、$64 \times 8 = 512$ 位数据计算，每行共 $3 + 1 + 1 + 20 + 512 = 537$ 位，总容量为：
+每组 8 路，按每行使用 $\log_2 8 = 3$ 位 \acr{LRU}{最近最少使用} 替换控制位、1 位修改位（回写策略）、1 位有效位、20 位标记、$64 \times 8 = 512$ 位数据计算，每行共 $3 + 1 + 1 + 20 + 512 = 537$ 位，总容量为：
 \[
   512 \times (3 + 1 + 1 + 20 + 64 \times 8) = 512 \times 537 = \mathbf{274\,944\text{ 位}} \quad\text{（}= 34\,368\text{ 字节）}
 \]
 （注：实际处理器中纯指令 Cache 为只读无需修改位，但因本题明确给出了“采用回写（Write Back）策略”的假设条件，故严格计入 1 位修改位，与官方答案一致。）
 
-\textbf{（3）VPO 与 CI、CO 的关系（2 分）：}\\
+\textbf{（3）\acr{VPO}{虚拟页内偏移} 与 CI、CO 的关系（2 分）：}\\
 页大小为 $4\text{KB} = 2^{12}\text{B}$，故页内偏移（VPO / PPO）占低 12 位，且虚拟地址与物理地址的低 12 位完全相同。又因为 $\text{CI（6 位）} + \text{CO（6 位）} = 12$ 位，恰好等于 VPO 宽度！因此：\textbf{VPO 的高 6 位即为 Cache 组索引 CI，VPO 的低 6 位即为 Cache 块内偏移 CO}（这使得访问 TLB 查页框号与按 CI 索引 Cache 组可以完全并行，即 VIPT 无别名优化！）。
 
 \begin{center}
@@ -455,7 +455,7 @@ IEEE 754 单精度 \code{float} 类型仅有 23 位显式尾数 + 1 位隐含前
 在 IA-32/Linux 平台上，计算机系统实现 \code{printf} 屏幕显示的完整流程如下：
 \begin{enumerate}
   \item \textbf{用户态格式化与调用封装函数}：程序通过 \instr{call} 调用标准 C 库函数 \code{printf}。\code{printf} 将格式串与实参格式化为待输出的 ASCII 字符串并写入 \code{stdout}（文件描述符 \code{1}）对应的用户态行缓冲区；当遇到换行符 \code{'\textbackslash n'}（或缓冲区满、程序退出）时，刷新缓冲区并调用对应的底层系统调用封装函数 \textbf{\code{write(1, buf, len)}}。
-  \item \textbf{通过陷阱指令从用户态陷入内核态}：\code{write} 封装函数用若干 \instr{mov} 指令将系统调用号（\reg{EAX} $= 4$，对应 \code{sys\_write}）及参数（\reg{EBX} $= 1$、\reg{ECX} $= \text{buf}$、\reg{EDX} $= \text{len}$）装入通用寄存器，随后执行自陷指令 \textbf{\instr{int \$0x80}}。CPU 触发同步陷阱异常：将特权级由用户态（CPL $= 3$）切换到内核态（CPL $= 0$），通过 TSS 切换至内核栈，保存用户态 \reg{SS}、\reg{ESP}、\reg{EFLAGS}、\reg{CS}、\reg{EIP}，并查找 IDT 第 \hex{0x80} 项陷阱门跳转到内核系统调用入口 \code{system\_call}。
+  \item \textbf{通过陷阱指令从用户态陷入内核态}：\code{write} 封装函数用若干 \instr{mov} 指令将系统调用号（\reg{EAX} $= 4$，对应 \code{sys\_write}）及参数（\reg{EBX} $= 1$、\reg{ECX} $= \text{buf}$、\reg{EDX} $= \text{len}$）装入通用寄存器，随后执行自陷指令 \textbf{\instr{int \$0x80}}。CPU 触发同步陷阱异常：将特权级由用户态（CPL $= 3$）切换到内核态（CPL $= 0$），通过 \acr{TSS}{任务状态段} 切换至内核栈，保存用户态 \reg{SS}、\reg{ESP}、\reg{EFLAGS}、\reg{CS}、\reg{EIP}，并查找 \acr{IDT}{中断描述符表} 第 \hex{0x80} 项陷阱门跳转到内核系统调用入口 \code{system\_call}。
   \item \textbf{内核 I/O 处理与返回}：\code{system\_call} 保存现场寄存器后，依据 \reg{EAX} $= 4$ 索引系统调用表转入内核服务例程 \textbf{\code{sys\_write}}。内核依次经由\textbf{设备无关软件层}（VFS 依据文件描述符 \code{1} 定位终端设备并将字符串拷入内核空间）、\textbf{设备驱动程序}（终端/显示驱动将字符字模写入显存或向显示控制器发送控制命令与数据）以及必要时的\textbf{中断服务程序}，最终由显示硬件将字符串呈现在屏幕上；完成后将写入字节数置入 \reg{EAX}，恢复现场并执行 \instr{iret} 返回用户态继续执行。
 \end{enumerate}
 

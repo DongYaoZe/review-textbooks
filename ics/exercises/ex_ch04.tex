@@ -608,14 +608,15 @@ jmp   *.L8( , %eax, 4)
   \item 入口参数 \code{x} 读入 \reg{\%eax} 后执行 \code{addl \$3, \%eax}，得到跳转表下标 $i = x + 3$。第 3--4 行 \code{cmpl \$7, \%eax; ja .L7} 做\textbf{无符号比较}：只要无符号意义下 $x + 3 > 7$（等价于带符号的 $x > 4$ 或 $x < -3$），就直接跳转到 \code{.L7}（即 \code{default} 分支）；当 $0 \le x + 3 \le 7$（即 $-3 \le x \le 4$）时，按跳转表 \code{.L8} 的 8 个表项间接跳转：
 
 \begin{center}
-\small
-\begin{tabular}{@{}ccccccccc@{}}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccccc@{}}
 \toprule
-跳转表下标 $i = x+3$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\
+下标 $i = x+3$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\
 \midrule
-对应的 $x$ 取值 & $-3$ & $-2$ & $-1$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
-跳转目标标号 & \code{.L7} & \code{.L2} & \code{.L2} & \code{.L3} & \code{.L4} & \code{.L5} & \code{.L7} & \code{.L6} \\
-所属分支 & \code{default} & \code{case -2/-1} & \code{case -2/-1} & \code{case 0} & \code{case 1} & \code{case 2} & \code{default} & \code{case 4} \\
+对应 $x$ 取值 & $-3$ & $-2$ & $-1$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
+目标标号 & \code{.L7} & \code{.L2} & \code{.L2} & \code{.L3} & \code{.L4} & \code{.L5} & \code{.L7} & \code{.L6} \\
+所属分支 & \code{default} & \code{-2/-1} & \code{-2/-1} & \code{case 0} & \code{case 1} & \code{case 2} & \code{default} & \code{case 4} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1737,11 +1738,11 @@ void proc(int i, str_type *sptr) {
       \item 第 8--9 行：\reg{\%edx} $= 8i - i = 7i$；
       \item 第 10 行：\code{add 0x4(\%ecx, \%ebx, 1), \%edx} 读取的是 $\code{M[sptr + 28*i + 4]} = \code{M[xptr + 0]}$，并将其加到 $7i$ 上，说明 \textbf{\code{idx} 位于 \code{line\_struct} 偏移 0 处}（占 4 字节，\code{int} 类型），此时 $\reg{\%edx} = 7i + \code{xptr->idx}$；
       \item 第 13 行写入 \code{val} 的目标地址为：
-        \[
+        \begin{align*}
           \code{sptr} + 8 + 4 \cdot (7i + \code{xptr->idx})
-          = (\code{sptr} + 4 + 28i) + 4 + 4 \cdot \code{xptr->idx}
-          = \code{xptr} + 4 + 4 \cdot \code{xptr->idx}
-        \]
+          &= (\code{sptr} + 4 + 28i) + 4 + 4 \cdot \code{xptr->idx} \\
+          &= \code{xptr} + 4 + 4 \cdot \code{xptr->idx}
+        \end{align*}
         这严格证明了数组 \code{a} 起始于 \code{line\_struct} 的\textbf{偏移 4} 处，且每个元素占 \textbf{4 字节}（与 \code{unsigned val} 一致，类型为 \code{unsigned} 或 \code{int}）！剩余空间 $28 - 4 = 24$ 字节可容纳 $24 / 4 = \mathbf{6}$ 个元素！
     \end{itemize}
 \end{enumerate}

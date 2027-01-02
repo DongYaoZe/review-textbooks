@@ -79,11 +79,11 @@ init 进程 & 加载程序 & 前台进程 & 后台进程 & 信号处理程序 \\
   \item \textbf{系统调用服务例程}：内核中实现某项具体系统调用功能的函数（如 \code{sys\_write}、\code{sys\_fork}）。
   \item \textbf{进程 ID（PID）}：操作系统分配给每个进程的唯一正整数标识符。
   \item \textbf{进程运行}：进程处于正在 CPU 上执行或就绪等待操作系统调度上 CPU 执行的状态。
-  \item \textbf{进程挂起}：进程的执行被暂时停止且不能被调度运行的状态（如收到 \code{SIGSTOP}/\code{SIGTSTP}），直到收到 \code{SIGCONT} 信号才恢复运行状态。
+  \item \textbf{进程挂起}：进程的执行被暂时停止且不能被调度运行的状态（如收到 \code{SIGSTOP} 或 \code{SIGTSTP}），直到收到 \code{SIGCONT} 信号才恢复运行状态。
   \item \textbf{进程终止}：进程因收到默认行为为终止的信号、从 \code{main} 返回或调用 \code{exit()} 而永久停止运行的状态。
   \item \textbf{僵尸进程}：已经终止但尚未被父进程调用 \code{wait}/\code{waitpid} 回收、内核中仍残留其退出状态等资源的子进程。
   \item \textbf{孤儿进程}：父进程先于子进程消亡后留下的子进程，将由 \code{init} 进程（PID=1）自动领养并负责回收。
-  \item \textbf{init 进程}：系统启动时由内核创建的第一个用户态祖先进程，PID 恒为 1、永不终止，负责领养并回收所有孤儿进程。
+  \item \textbf{init 进程}：系统启动时由内核创建的第一个用户态祖先进程，\acr{PID}{进程号} 恒为 1、永不终止，负责领养并回收所有孤儿进程。
   \item \textbf{加载程序（加载器）}：操作系统中负责把可执行目标文件的代码与数据映像装入进程虚拟地址空间、建立页表和用户栈并跳转到入口运行的系统程序（在 Linux 中由 \code{execve()} 启动）。
   \item \textbf{前台进程}：当前控制标准输入/输出（终端）、能直接接收用户键盘输入与终端信号的进程。
   \item \textbf{后台进程}：不占用终端交互、在后台运行的进程（shell 中命令行末尾加 \code{\&} 启动），不阻塞 shell 继续接收新命令。
@@ -347,25 +347,27 @@ int   $0x80           // 系统调用
 执行完第 5 行软中断指令 \code{int \$0x80} 后的\textbf{下一个时钟周期}，系统已完成异常响应并将内核代码段选择符 \hex{0x60}（最低两位 \bin{00}）装入 \reg{\%cs}、将 \code{system\_call} 入口偏移装入 \reg{\%eip}，因此系统切换至\textbf{内核态（CPL=0）}开始执行内核系统调用处理程序。
 
 \medskip
-\noindent\textbf{（2）门描述符与 GDT 段描述符字段核查}
+\noindent\textbf{（2）门描述符与 \acr{GDT}{全局描述符表} 段描述符字段核查}
 \begin{itemize}[leftmargin=1.8em]
   \item \textbf{是否属于陷阱指令}：\textbf{是}，\code{int \$0x80} 属于陷阱指令（编程异常/软中断指令）。
   \item \textbf{门描述符类型}：\textbf{系统门（system gate）}描述符。
   \item \textbf{中断类型号}：\textbf{128}（即 \hex{0x80}）。
   \item \textbf{IDT[128] 系统门描述符各字段}：
-    \[
-      P = 1\text{（存在）},\qquad \text{DPL} = 3\text{（允许用户态调用）},\qquad \text{TYPE} = \bin{1111B}\text{（32 位陷阱门格式）}
-    \]
+    \begin{align*}
+      P &= 1\text{（存在）},\qquad \text{DPL} = 3\text{（允许用户态调用）}, \\
+      \text{TYPE} &= \bin{1111B}\text{（32 位陷阱门格式）}
+    \end{align*}
   \item \textbf{对应 GDT 段描述符各字段}：系统门中段选择符为 \hex{0x60}（\code{\_\_KERNEL\_CS}，对应 GDT 索引 $12$，指向 Linux \textbf{内核代码段}，参见教材表 7.2）：
     \begin{center}
-    \small
-    \begin{tabular}{ccccccccc}
+    \footnotesize
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabularx}{\linewidth}{@{}X c c c c c c c c@{}}
     \toprule
     目标段 & 基地址 & 限界 & G & S & TYPE（含 A） & DPL & D & P \\
     \midrule
-    内核代码段（\hex{0x60}） & \hex{0x00000000}（0） & \hex{0xFFFFF} & 1 & 1 & \bin{1010B}（十进制 10） & 0 & 1 & 1 \\
+    内核代码段（\hex{0x60}） & \hex{0x00000000} & \hex{0xFFFFF} & 1 & 1 & \bin{1010B}（10） & 0 & 1 & 1 \\
     \bottomrule
-    \end{tabular}
+    \end{tabularx}
     \end{center}
     （注：代码段 \code{TYPE} 的 4 位依次为 \code{1-C-R-A}，初始 \bin{1010B} 表示“代码段、非一致、可读、未访问 \code{A=0}”；若被 CPU 访问后硬件把访问位 \code{A} 置 1，则为 \bin{1011B}，按教材表 7.2 初始化设定填 \bin{1010B} / 10。）
 \end{itemize}
@@ -382,7 +384,7 @@ int   $0x80           // 系统调用
     \end{itemize}
   \item \textbf{特权级变化与切换内核栈}：因 $\text{CPL}=3 \ne \text{DPL}_{\text{seg}}=0$，需要从用户栈切换到内核栈：
     \begin{itemize}
-      \item 读 \reg{TR} 寄存器，访问当前运行进程的 TSS 段；
+      \item 读 \reg{TR} 寄存器，访问当前运行进程的 \acr{TSS}{任务状态段} 段；
       \item 将 TSS 中保存的内核栈段选择符和栈指针装入 \reg{\%ss} 和 \reg{\%esp}，随后\textbf{在内核栈中压入原用户栈的 \reg{\%ss} 和 \reg{\%esp}}。
     \end{itemize}
   \item \textbf{确定返回断点}：因 \code{int \$0x80} 是陷阱指令（非故障），\reg{\%cs}:\reg{\%eip} 保持指向第 5 行指令的\textbf{下一条指令}（无需回退），保证系统调用结束后从下一条指令继续执行。

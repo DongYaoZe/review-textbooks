@@ -1,0 +1,247 @@
+% ============================================================================
+% 第 0 章：零基础预热工具箱（15 分钟扫清阅读 ICS 的全部前置小障碍）
+% ============================================================================
+
+\warmupbanner{零基础预热工具箱：读前必知的 5 件事}
+  {Zero-Barrier Warm-Up Toolbox: 5 Essential Skills Before Reading ICS}
+  {《计算机系统基础》真正难的并不是某一个单独的概念，而是正文里默认你已经熟练的五项小技能：二进制与十六进制互转、内存指针与小端字节序、反汇编的读法、程序内存四区地址特征，以及反复出现的一串英文缩写。先花 15 分钟把这五把钥匙收进口袋，后面九章读起来就会像平路一样顺滑。}
+\label{ch:00}
+
+% ============================================================================
+\section{第一把钥匙：二进制、十六进制与 \texorpdfstring{$2$}{2} 的幂次速算}
+\label{sec:00-1}
+% ============================================================================
+
+从第 1 章到第 9 章，你会反复看到形如 \hex{0x0804841d} 的地址、\code{4\,KB = $2^{12}$\,B} 的页面大小，以及按位与（\code{\&}）、移位（\code{<<}）操作。如果每次碰到都要掏笔慢慢算，阅读节奏很快就会被打断。其实只要记住下面两张极小的表，全书 90\% 的换算都能一眼看出来。
+
+\begin{analogybox}[直观类比：为什么计算机书里满眼都是“\code{0x} 开头的十六进制”？]
+计算机硬件内部只认二进制的 \bin{0} 和 \bin{1}。但一个 32 位内存地址如果直接写成二进制，会长成 \bin{00001000000001001000010000011101}——光数清楚里面有几个零就够眼花。
+
+因为 $16 = 2^4$，\textbf{每 4 位二进制恰好唯一对应 1 位十六进制}。于是把上面 32 位每 4 位切一刀，立刻压缩成短短 8 个字符：\hex{0x0804841d}（前缀 \code{0x} 或后缀 \code{H} 只是提醒你“这是十六进制，不是十进制”）。记住一点：\textbf{十六进制不是新编码，只是二进制的“4 合 1 速记版”}。
+\end{analogybox}
+
+\begin{lawbox}[ICS 全书高频换算表（4 位二进制 $\leftrightarrow$ 十六进制，与 $2$ 的幂次）]
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}ccc|ccc|ccc|ccc@{}}
+\toprule
+\textbf{Hex} & \textbf{Bin} & \textbf{Dec} & \textbf{Hex} & \textbf{Bin} & \textbf{Dec} & \textbf{Hex} & \textbf{Bin} & \textbf{Dec} & \textbf{Hex} & \textbf{Bin} & \textbf{Dec} \\
+\midrule
+\hex{0} & \bin{0000} & 0 & \hex{4} & \bin{0100} & 4 & \hex{8} & \bin{1000} & 8  & \hex{C} & \bin{1100} & 12 \\
+\hex{1} & \bin{0001} & 1 & \hex{5} & \bin{0101} & 5 & \hex{9} & \bin{1001} & 9  & \hex{D} & \bin{1101} & 13 \\
+\hex{2} & \bin{0010} & 2 & \hex{6} & \bin{0110} & 6 & \hex{A} & \bin{1010} & 10 & \hex{E} & \bin{1110} & 14 \\
+\hex{3} & \bin{0011} & 3 & \hex{7} & \bin{0111} & 7 & \hex{B} & \bin{1011} & 11 & \hex{F} & \bin{1111} & 15 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\smallskip
+\textbf{记忆窍门}：只需记住四个锚点——\hex{8}=\bin{1000}（最高位为 1）、\hex{A}=10=\bin{1010}、\hex{C}=12=\bin{1100}、\hex{F}=15=\bin{1111}，其余上下加减 1 即可秒推。
+
+\medskip
+\textbf{第 6--7 章 Cache 与虚拟存储器天天要用的 $2$ 的幂次}：
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$2^4=16$ & $2^5=32$ & $2^6=64$ & $2^8=256$ & $2^{10}=1\text{K}$ & $2^{12}=4\text{K}$ & $2^{20}=1\text{M}$ & $2^{30}=1\text{G}$ & $2^{32}=4\text{G}$ \\
+\midrule
+1 位 Hex & 常见块长 & 典型块长 & 1 字节值 & 1\,KB & \textbf{标准页} & 1\,MB & 1\,GB & 32 位空间 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{拆位黄金规律}：容量 $2^k$ 字节需要恰好 \textbf{$k$ 位二进制}来编址。因为 $4$ 位二进制等于 $1$ 位十六进制，所以：
+\begin{itemize}[itemsep=1.5pt]
+  \item $4\,\text{KB} = 2^{12}\,\text{B}$ 的页内偏移占 $12$ 位二进制 $=$ 十六进制地址的\textbf{最后 3 位}（例如 \hex{0x08048\underline{41d}} 的页内偏移就是 \hex{0x41d}，虚页号就是前面剩下的 \hex{0x08048}！）；
+  \item $256\,\text{B} = 2^8\,\text{B}$ 对应十六进制最后 2 位；$16\,\text{B} = 2^4\,\text{B}$ 对应最后 1 位。
+\end{itemize}
+\end{lawbox}
+
+此外，C 语言里有四个按位运算符号在掩码与硬件位域里高频出场，四句话记住即可：
+\begin{itemize}
+  \item \textbf{按位与 \code{\&}}：同为 \bin{1} 才得 \bin{1}——用来\textbf{提取或清零特定位}（与 \bin{1} 保留原位，与 \bin{0} 强制清零，如 \code{x \& 0xFFF} 保留低 12 位）；
+  \item \textbf{按位或 \code{|}}：有 \bin{1} 就得 \bin{1}——用来\textbf{把特定位置 \bin{1}}；
+  \item \textbf{按位异或 \code{\^}}：不同得 \bin{1}、相同得 \bin{0}——用来\textbf{翻转特定位}或判断两串比特是否相同（任何数与自己异或必为 \code{0}，所以汇编常用 \instr{xorl \%eax, \%eax} 给寄存器清零）；
+  \item \textbf{左移 \code{<<} 与右移 \code{>>}}：左移 $k$ 位等价于乘以 $2^k$（低位补 \bin{0}）；右移 $k$ 位大致等价于除以 $2^k$（无符号数高位补 \bin{0}，带符号数高位补符号位）。
+\end{itemize}
+
+\begin{examplebox}[热身小练：5 秒读懂三道 ICS 高频位切分]
+\begin{enumerate}
+  \item \textbf{把十六进制 \hex{0xC14C} 展开为 16 位二进制}：逐位查表拼接——\hex{C}=\bin{1100}、\hex{1}=\bin{0001}、\hex{4}=\bin{0100}、\hex{C}=\bin{1100}，合并即得 \bin{1100\,0001\,0100\,1100}。
+  \item \textbf{已知系统按字节编址、每页 4\,KB，求虚拟地址 \hex{0x08049f0c} 的虚拟页号与页内偏移}：因 $4\,\text{KB}=2^{12}\,\text{B}$，低 12 位恰好是最后 3 位十六进制，故页内偏移为 \hex{0xf0c}，高 20 位虚拟页号为 \hex{0x08049}。
+  \item \textbf{64 字节（$2^6$\,B）的 Cache 块，地址 \hex{0x000012A5} 的块内偏移是多少？}：只需展开最后两位 \hex{A5}=\bin{1010\,0101}，取低 6 位 \bin{10\,0101} $= 32 + 4 + 1 = 37$（即 \hex{0x25}）。
+\end{enumerate}
+\end{examplebox}
+
+% ============================================================================
+\section{第二把钥匙：内存地址、指针与小端字节序}
+\label{sec:00-2}
+% ============================================================================
+
+在 C 语言里，指针总让初学者望而生畏；到了计算机系统课，你还会反复遇到一个叫\textbf{小端序（Little-Endian）}的规则——机器码里的字节明明写着 \hex{fc ff ff ff}，老师却说它代表整数 \code{-4}。其实只要换成“储物柜”画面，指针和小端序一分钟就能彻底想通。
+
+\begin{analogybox}[直观类比：内存就是一排按字节编号的储物柜]
+把主存想象成图书馆里一整排极其整齐的小储物柜：
+\begin{itemize}
+  \item \textbf{每个格子恰好装 1 个字节（8 位，即 2 位十六进制数）}，这叫\textbf{按字节编址}；
+  \item 每个格子门口贴着唯一的整数门牌号，如 \hex{0x100}、\hex{0x101}、\hex{0x102}、\hex{0x103}，这叫\textbf{内存地址}；
+  \item 一个 4 字节的 \code{int} 变量放不下单个格子，就连续占用 4 个相邻格子（比如 \hex{0x100}--\hex{0x103}），并以\textbf{最小门牌号 \hex{0x100}} 作为整个变量的地址；
+  \item \textbf{指针就是“写着门牌号的纸条”}：\code{\&x} 表示“查看变量 \code{x} 的起始门牌号”；\code{*p} 表示“照着纸条 \code{p} 上写的门牌号，去打开对应储物柜取出里面的东西”。
+\end{itemize}
+\end{analogybox}
+
+现在问题来了：假设我们要把 4 字节整数 \hex{0x12345678} 存进 \hex{0x100}--\hex{0x103} 这 4 个格子里。最高有效字节是 \hex{12}，最低有效字节是 \hex{78}，应该先放哪一头？历史上形成了两种截然相反的习惯：
+
+\begin{lawbox}[大端序（Big-Endian） vs 小端序（Little-Endian）]
+以 32 位整数 \hex{0x12345678} 存放在地址 \hex{0x100}--\hex{0x103} 为例：
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}Xcccc@{}}
+\toprule
+\textbf{存放方式} & \hex{0x100}（低地址） & \hex{0x101} & \hex{0x102} & \hex{0x103}（高地址） \\
+\midrule
+\textbf{大端序}（网络字节序等） & \hex{12}（高字节） & \hex{34} & \hex{56} & \hex{78}（低字节） \\
+\rowcolor{bgwarm}
+\textbf{小端序（x86 / Linux）} & \hex{78}（低字节） & \hex{56} & \hex{34} & \hex{12}（高字节） \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{一句话口诀}：\textbf{“小端低对低”}——x86 处理器一律把\textbf{最低有效字节}放进\textbf{最低地址}。反过来，你在反汇编机器码里看到连续 4 个字节 \hex{b0 b1 b2 b3} 时，还原成真实整数/地址只需\textbf{整字节倒过来读}：\hex{0x\,b3\,b2\,b1\,b0}！（注意：每个字节内部两位十六进制的左右顺序\textbf{不变}！）
+\end{lawbox}
+
+\begin{stepbox}[一步步带你读懂：机器码里常见的两个“倒着写的 4 字节”]
+\begin{enumerate}
+  \item \textbf{例 1（重定位常见占位符）}：在 \code{objdump -d} 里看到 4 字节 \hex{fc ff ff ff}。\\
+  \textbf{第一步}：按字节从右向左倒序拼回 32 位十六进制 $\to$ \hex{0xfffffffc}。\\
+  \textbf{第二步}：判断数值——全 \hex{F}（\hex{0xffffffff}）是补码 $-1$，末位 \hex{c} 比 \hex{f} 小 $3$，故 \hex{0xfffffffc} 正是带符号整数 \code{-4}！
+  \item \textbf{例 2（全局变量地址）}：看到指令机器码后 4 字节为 \hex{d0 97 04 08}。\\
+  按字节倒序拼回 $\to$ \hex{0x080497d0}，一眼就能认出这是 Linux 数据段里一个全局变量的地址！
+\end{enumerate}
+\end{stepbox}
+
+\begin{pitfallbox}[易错提醒：字符串按顺序存放，不受大小端影响！]
+大小端只针对\textbf{单个多字节数值}（如 \code{short}、\code{int}、\code{float}、\code{double}、指针地址）内部的字节排列。对于字符数组 \code{"ABCD"}，每个字符本身只占 1 字节，永远按元素下标顺序依次放在低地址到高地址（\hex{0x100} 存 \code{'A'}，\hex{0x101} 存 \code{'B'}，\dots），无论大端机还是小端机都完全一致。
+\end{pitfallbox}
+
+% ============================================================================
+\section{第三把钥匙：一分钟看懂 \code{objdump} 反汇编与 AT\&T 汇编}
+\label{sec:00-3}
+% ============================================================================
+
+南大 ICS 期末试卷最常见的形式，就是直接贴出一段 \code{objdump -d} 的反汇编代码，让你逐问分析。零基础同学第一次看到满屏 \code{\%eax}、\code{-12(\%ebp)} 往往会下意识停顿。其实只要认清反汇编的“三列结构”和 AT\&T 语法的四条死规矩，你立刻就能把汇编当成普通赋值语句来读！
+
+先看一段真实的 5 行 IA-32 反汇编片段：
+\begin{termcode}
+08048394 <add>:
+ 8048394: 55               push   %ebp
+ 8048395: 89 e5            mov    %esp,%ebp
+ 8048397: 8b 45 0c         mov    0xc(%ebp),%eax
+ 804839a: 03 45 08         add    0x8(%ebp),%eax
+ 804839d: 5d               pop    %ebp
+ 804839e: c3               ret
+\end{termcode}
+
+每一行严格分成\textbf{三列}：
+\begin{enumerate}
+  \item \textbf{左列（如 \code{8048397:}）}：这条指令第一个字节所在的\textbf{虚拟内存地址}（十六进制，省略了开头的 \code{0x0}）。把下一行地址减去本行地址，就是本条指令占的字节数（例如 \hex{804839a - 8048397 = 3} 字节）。
+  \item \textbf{中列（如 \code{8b 45 0c}）}：这条指令在内存里真正的\textbf{机器码字节}（按低地址到高地址排列，共 3 字节）。
+  \item \textbf{右列（如 \code{mov 0xc(\%ebp),\%eax}）}：反汇编器帮你翻译出的\textbf{AT\&T 格式汇编指令}。
+\end{enumerate}
+
+\begin{lawbox}[AT\&T 汇编格式必须牢记的四条规矩（本课程全书统一）]
+\begin{enumerate}
+  \item \textbf{方向永远从左到右（源在前，目的在后）}：\\
+  \code{movl \%esp, \%ebp} 的意思是 \code{ebp = esp}（把左边的放进右边）；\\
+  \code{addl S, D} 的意思是 \code{D = D + S}；\code{subl S, D} 的意思是 \code{D = D - S}（\textbf{右边减左边！}）。
+  \item \textbf{三种操作数一眼分清}：
+  \begin{itemize}[itemsep=1.5pt]
+    \item 带 \code{\$} 符号（如 \code{\$125}、\code{\$0x10}）：\textbf{立即数（常量）}，就是数字本身；
+    \item 带 \code{\%} 符号（如 \reg{\%eax}、\reg{\%ebp}、\reg{\%esp}）：\textbf{CPU 内部寄存器}（极快的小格子）；
+    \item 带圆括号 \code{(...)}（如 \code{8(\%ebp)}、\code{-4(\%ebp)}）：\textbf{访问内存！}圆括号相当于 C 语言的解引用 \code{*}，\code{8(\%ebp)} 就是“先算 \code{\%ebp + 8} 得到内存地址，再去内存取里面的值”。
+  \end{itemize}
+  \item \textbf{指令末尾字母表示数据宽度}：\code{b} = 1 字节（\code{char}）、\code{w} = 2 字节（\code{short}）、\code{l} = 4 字节（\code{int}）、\code{q} = 8 字节（64 位 \code{long} / 指针）。
+  \item \textbf{唯一不真正访问内存的括号指令：\instr{lea}}：例如 \code{leal 8(\%ebp), \%eax} 只把括号算出来的地址值 \code{\%ebp + 8} 放进 \reg{\%eax}，不去读内存，常被编译器顺手拿来做整数加法/乘法。
+\end{enumerate}
+\end{lawbox}
+
+\begin{examplebox}[热身小练：逐行读懂上面那段 \code{add} 函数]
+对照上面四条规矩，刚刚那 6 行汇编一下子就变成白话了：
+\begin{itemize}[itemsep=2pt]
+  \item \code{mov 0xc(\%ebp), \%eax}：从内存地址 \code{\%ebp + 12} 读出 4 字节整数（第 2 个形参 \code{y}），放进寄存器 \reg{\%eax}；
+  \item \code{add 0x8(\%ebp), \%eax}：从内存地址 \code{\%ebp + 8} 读出第 1 个形参 \code{x}，加到 \reg{\%eax} 上，结果留在 \reg{\%eax}（按约定，\reg{\%eax} 正是函数返回值所在位置！）；
+  \item \code{ret}：返回到调用它的函数继续执行。
+\end{itemize}
+\end{examplebox}
+
+% ============================================================================
+\section{第四把钥匙：Linux 程序的 4 块内存地盘（一眼认出地址归属）}
+\label{sec:00-4}
+% ============================================================================
+
+在整门课的习题和真题里，题目经常直接丢给你一个地址——比如 \hex{0x08048420}、\hex{0x080497d0} 或 \hex{0xbffff2c8}——然后问你：“这个变量存在哪个区？可读可写吗？能执行指令吗？”其实只要记住下面这栋“5 层楼房”的门牌号区间，全书第 4、5、7、8 章都会瞬间贯通。
+
+\begin{analogybox}[直观类比：IA-32 Linux 进程的 4\,GB 虚拟地址空间就像一栋 5 层大楼]
+每个运行的 32 位 Linux 程序都以为自己独占从 \hex{0x00000000} 到 \hex{0xFFFFFFFF} 的 4\,GB 地址空间，由低地址到高地址整齐划为五个楼层：
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\linewidth}{@{}l l c X@{}}
+\toprule
+\textbf{区域名称} & \textbf{典型地址特征} & \textbf{读写执行权限} & \textbf{里面住着谁？} \\
+\midrule
+\textbf{内核虚拟空间} & \hex{0xC0000000} 以上（高 1\,GB） & 仅内核可访 & 操作系统内核代码、页表、进程控制块；用户程序碰它立刻报段故障 \\
+\textbf{用户栈（Stack）} & \hex{0xbfffxxxx}（向下生长） & 可读可写（\code{rw-}） & 函数局部变量、形参、返回地址；函数返回即自动释放 \\
+\textbf{共享库映射区} & 中间区域 & 按段分权 & 动态链接库（如 \code{libc.so} 中的 \code{printf}） \\
+\textbf{运行时堆（Heap）} & 紧接数据段（向上生长） & 可读可写（\code{rw-}） & \code{malloc}/\code{new} 动态申请的内存，需 \code{free} 释放 \\
+\textbf{可读写数据段} & \hex{0x08049xxx}--\hex{0x0804axxx} & 可读可写（\code{rw-}） & 全局变量与 \code{static} 静态变量（已初始化在 \code{.data}，未初始化在 \code{.bss}） \\
+\textbf{只读代码段} & \hex{0x08048xxx} 起 & 只读可执行（\code{r-x}） & 机器指令（\code{.text}）与字符串常量/\code{switch} 表（\code{.rodata}）；试图写入立刻报段故障 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+（注：地址 \hex{0x00000000}--\hex{0x08047FFF} 是故意留空的“未分配禁区”，用来捕获空指针 \code{NULL} 解引用错误；在 64 位 x86-64 系统中，非随机化代码段则从 \hex{0x00400000} 起步。）
+\end{analogybox}
+
+% ============================================================================
+\section{第五把钥匙：全书高频英文缩写“第一眼识别地图”}
+\label{sec:00-5}
+% ============================================================================
+
+计算机系统课程最容易让人在浏览时停顿的原因之一，就是各章密集出现的英文缩写——前两章刚混个脸熟，过三章再看到又忘了是什么意思。下面先挑出全书出镜率最高的 32 个核心缩写分成四组让你混个眼熟。\textbf{完全不必现在死背}：本书正文在后文再次出现这些缩写时，都会用柔和灰字随文复现中文意思（如 \acr{TLB}{快表}），书末\textbf{附录 A}（第~\pageref{app:acronyms}~页）还提供按字母序排列的完整 60+ 词典供随时检索。
+
+\begin{table}[htbp]
+\centering
+\caption{ICS 全书最高频 32 个英文缩写“第一眼识别地图”}
+\label{tab:ch00-acronyms-map}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}l X | l X@{}}
+\toprule
+\textbf{缩写} & \textbf{一句话意思（所属模块）} & \textbf{缩写} & \textbf{一句话意思（所属模块）} \\
+\midrule
+\multicolumn{4}{l}{\textit{\color{icsNavy}（一）硬件核心与指令标志（第 1--3 章）}} \\
+\textbf{ALU} & 算术逻辑部件（做加减与逻辑运算） & \textbf{PC} & 程序计数器（下一条指令地址，x86 叫 \reg{\%eip}） \\
+\textbf{IR} & 指令寄存器（存放当前正在执行的指令） & \textbf{MAR/MDR} & 主存地址寄存器 / 主存数据寄存器 \\
+\textbf{ISA} & 指令集体系结构（软硬件之间的法定接口） & \textbf{ABI} & 应用程序二进制接口（调用约定/文件格式等） \\
+\textbf{MSB/LSB} & 最高有效位 / 最低有效位 & \textbf{CF/ZF} & 无符号进借位标志 / 结果为零标志 \\
+\textbf{SF/OF} & 结果符号标志（负为 1）/ 带符号溢出标志 & \textbf{EA} & 有效地址（寻址方式算出的内存地址） \\
+\midrule
+\multicolumn{4}{l}{\textit{\color{icsTeal}（二）程序表示、链接与存储层次（第 4--6 章）}} \\
+\textbf{ELF} & Linux 标准目标文件格式（可执行与可链接） & \textbf{BSS} & 未初始化静态数据节（不占磁盘空间） \\
+\textbf{PIC/PIE} & 位置无关代码 / 位置无关可执行文件 & \textbf{PLT/GOT} & 过程链接表 / 全局偏移表（动态延迟绑定） \\
+\textbf{ASLR} & 地址空间布局随机化（防缓冲区溢出） & \textbf{NX/XD} & 不可执行保护位（防栈上注入代码执行） \\
+\textbf{SRAM} & 静态随机存储器（快、贵，用于 Cache） & \textbf{DRAM} & 动态随机存储器（需刷新、便宜，用于主存） \\
+\textbf{LRU} & 最近最少使用（经典 Cache 替换算法） & \textbf{AMAT} & 平均访存时间（命中时间 + 缺失率 $\times$ 缺失代价） \\
+\midrule
+\multicolumn{4}{l}{\textit{\color{icsIndigo}（三）虚拟存储器、异常控制流与 I/O（第 7--9 章）}} \\
+\textbf{MMU} & 存储管理单元（负责虚实地址转换的硬件） & \textbf{VA/PA} & 虚拟地址 / 物理地址 \\
+\textbf{VPN/PPN} & 虚拟页号 / 物理页框号（虚实转换核心） & \textbf{VPO/PPO} & 虚拟页内偏移 / 物理页内偏移（二者恒相等） \\
+\textbf{PTE/PDE} & 页表项 / 页目录项 & \textbf{TLB} & 快表（MMU 内部缓存最近页表项的高速缓存） \\
+\textbf{COW} & 写时拷贝（共享只读页，写入时再复制） & \textbf{ECF} & 异常控制流（中断、异常、切换、信号） \\
+\textbf{PCB} & 进程控制块（Linux 中为 \code{task\_struct}） & \textbf{CPL/DPL} & 当前特权级（0 内核/3 用户）/ 描述符特权级 \\
+\textbf{IDT/TSS} & 中断描述符表 / 任务状态段（切内核栈用） & \textbf{DMA/MMIO} & 直接存储器访问 / 存储器映射 I/O \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent 到这里，阅读全书所需的五把基础钥匙已经全部配齐。接下来我们从第 1 章出发，循着一条 C 语句如何一步步变成电信号执行的主线，轻松走完整个计算机系统。

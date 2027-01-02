@@ -1,152 +1,223 @@
-\chapter{I/O 操作的实现}\label{ch:ch09}
+% !TEX root = ../main.tex
+% ============================================================================
+% 第 9 章  I/O 操作的实现 —— 零停顿匀速流畅精讲版
+% ============================================================================
 
-\begin{chapterlead}[本章导读与问题链 \hfill \stars{3}\quad\tbref{P.370--423}]
-写下人生第一行 C 代码 \code{printf("Hello, world.\textbackslash n");} 时，你有没有停下来想过一个近乎魔法的问题：一个运行在内存里的普通用户程序，既不知道显示器连在哪根数据线上，也没有权限直接触碰硬件端口，它到底是怎么把这 14 个字节一路送到屏幕上亮起来的？
+\chapterbanner{I/O 操作的实现}{Implementation of I/O Operations}
+  {从一行 \code{printf} 出发，自顶向下打通用户态缓冲、系统调用与内核三张打开文件表，再深入设备无关层、驱动程序、中断服务与总线、端口、DMA 硬件机制，最后以 \code{hello} 程序的完整执行过程串联全书九章。}
+  {第 7 次作业（第 9 章部分）：第 4、5、6、12、13、16 题（共 6 题）}
+  {\stars{4}（对应原教材 \tbref{P.370--423}，核心：系统调用封装与 \instr{int \$0x80}、内核三张打开文件表、标准库缓冲与 \code{fork} 陷阱、轮询/中断/DMA 三种 I/O 方式与 \code{hello} 全链路综述）}
+\label{ch:ch09}
 
-更让人困惑的是几个看似反直觉的真实 bug：
+写下第一行 C 代码 \code{printf("Hello, world.\textbackslash n");} 时，一个值得仔细追问的问题是：普通用户程序运行在自己的虚拟地址空间中，既不知道显示器连接在哪条总线上，也没有权限直接读写硬件寄存器，它究竟是怎样把这 14 个字节一路送到屏幕上显示的？
+
+在实际编程与系统调试中，还有几类看似反直觉的现象同样源于 \acr{I/O}{输入输出} 子系统的底层设计：
 \begin{enumerate}
-  \item 明明先写了 \code{fprintf(stdout, "hello ");} 再写了 \code{fprintf(stderr, "world!");}，为什么屏幕上反而先蹦出 \code{world!}，最后才冒出 \code{hello }？
-  \item 在 \code{printf("hello");} 后面调用 \code{fork()}，输出到屏幕只打印一次，把输出重定向到文件（\code{./a.out > out.txt}）怎么突然打印了\textbf{两次}？
-  \item 同样是复制一个 1\,MB 的文件，用标准库 \code{getc/putc} 毫秒级完成，用系统调用 \code{read/write} 逐字节读写为什么慢上百倍？
-  \item 当磁盘以每秒几兆甚至几百兆字节的速度狂飙时，CPU 用“轮询”或“中断”去一个字节一个字节搬运为什么会直接崩盘，非得请出 DMA 控制器不可？
-  \item \textbf{全书贯通问题}：当你在终端里敲下 \code{./hello} 并按下回车，从键盘按下那一刻到屏幕上出现 \code{Hello, world!} 再回到提示符，第 1--9 章学过的数据编码、栈帧、ELF、动态链接、Cache、页表、缺页、进程调度、中断与 I/O 是如何严丝合缝咬合在一起的？
+  \item 先执行 \code{fprintf(stdout, "hello ");} 再执行 \code{fprintf(stderr, "world!");}，终端上却先显示 \code{world!}，程序退出时才出现 \code{hello }；
+  \item 在 \code{printf("hello\textbackslash n");} 之后调用 \code{fork()}，输出到屏幕只打印一次，而重定向到文件（\code{./a.out > out.txt}）时却会打印\textbf{两次}；
+  \item 复制同一个 1\,MB 的文件，调用标准库 \code{getc/putc} 只需几毫秒，而用系统调用 \code{read/write} 逐字节读写却会慢上百倍；
+  \item 当磁盘以每秒数兆乃至数百兆字节的速度连续传输数据时，若让 \acr{CPU}{中央处理器} 通过轮询或中断逐字节搬运，系统算力会被迅速耗尽，因此高速外设普遍依赖 \acr{DMA}{直接存储器访问} 控制器；
+  \item \textbf{全书贯通问题}：在终端输入 \code{./hello} 并按下回车，到屏幕打印 \code{Hello, world!} 再重新出现提示符，第 1--9 章学过的数据编码、栈帧、可执行文件加载、动态链接、高速缓存、页表、缺页、进程调度、中断与 I/O 究竟是如何依次协同工作的？
 \end{enumerate}
 
-\textbf{本章考点分布与翻书坐标}：本章整体权重 \stars{3}，其中 \textbf{9.2 用户空间 I/O 软件}（\code{printf} $\to$ \code{write} $\to$ \instr{int \$0x80} $\to$ \code{sys\_write} 链路、内核三张文件表、用户态缓冲策略）与 \textbf{9.5 \code{hello} 全链路综述} 为高价值综合压轴素材（\stars{4}，\tbref{P.372--385, P.409--417}）；\textbf{9.4 硬件接口与三种 I/O 控制方式}（总线带宽、独立编址 vs MMIO、中断嵌套、轮询/中断/DMA 的 CPU 开销占比计算）为高频计算与简答题源头（\stars{3}，\tbref{P.398--409}）。
-\end{chapterlead}
+本章内容中，\textbf{第 9.2 节（用户空间 I/O 软件）}与\textbf{第 9.5 节（\code{hello} 全链路综述）}综合性强、与编程实践联系最紧密（\stars{4}，\tbref{P.372--385, P.409--417}）；\textbf{第 9.4 节（硬件接口与三种 I/O 控制方式）}则是总线带宽、端口编址与 \acr{CPU}{中央处理器} 开销占比计算题的核心来源（\stars{3}，\tbref{P.398--409}）。下面我们从整体分层架构开始，一层一层向下展开。
 
 % ============================================================================
 \section{I/O 子系统概述}\label{sec:ch09-overview}
 % ============================================================================
 
-前面八章里，CPU 与存储器（Cache、主存、虚拟存储器）构成了一个高度自治的“计算大脑”。但如果计算机不能通过键盘、鼠标、网卡接收外界输入，也不能通过显示器、打印机、磁盘把结果输出或持久化保存，它就只是一台发烫的石头。\tbref{P.370}
+在前八章中，\acr{CPU}{中央处理器} 与存储层次（\acr{Cache}{高速缓存}、主存和虚拟存储器）已经构成了一个完整的计算核心。但是，计算机若无法通过键盘、鼠标、网卡接收外部数据，也无法通过显示器、打印机或磁盘输出与持久保存结果，就无法完成任何实际任务。\tbref{P.370}
 
-把信息从外设读入主机、或从主机送到外设的过程，称为\term{输入/输出操作}{Input/Output, I/O}。不过，现代计算机绝对\textbf{不允许}普通用户程序直接向硬盘、显示器发硬件命令。原因由 I/O 系统的三大本质特征决定：\tbref{P.370--372}
+把信息从外部设备读入主机，或者从主机传送到外部设备的过程，统称为\term{输入/输出操作}{Input/Output, I/O}。现代计算机系统明确禁止普通用户程序直接向硬盘、网卡或显示器发送硬件命令。这一限制由 \acr{I/O}{输入输出} 系统的三大本质特征决定：\tbref{P.370--372}
 
 \begin{itemize}
-  \item \textbf{共享性（Sharing）}：几十个进程同时运行，共享同一块硬盘、同一块网卡和同一个终端。必须由操作系统统一仲裁权限与调度，防止恶意或出错程序把别人的数据擦掉。
-  \item \textbf{复杂性（Complexity）}：不同厂商、不同型号的外设寄存器布局、时序和机械特性千差万别。必须由操作系统通过专门的驱动程序隐藏硬件细节，向上暴露极简统一的接口。
-  \item \textbf{异步性（Asynchrony）}：CPU 纳秒级执行指令，而键盘敲击以百毫秒计、磁盘寻道以毫秒计，两者速度相差百万倍。外设完成工作后只能以异步\textbf{外部中断}通知 CPU，而中断处理必须由特权级为 0 的操作系统内核接管。
+  \item \textbf{共享性（Sharing）}：多个进程同时运行，共同使用同一块磁盘、同一块网卡和同一个终端。必须由 \acr{OS}{操作系统} 统一进行权限仲裁与请求调度，避免某个程序的误操作破坏其他进程的数据。
+  \item \textbf{复杂性（Complexity）}：不同厂商、不同型号外设的寄存器布局、时序规范和物理特性差异极大。必须由 \acr{OS}{操作系统} 借助设备驱动程序隐藏硬件差异，向上提供简洁、统一的编程接口。
+  \item \textbf{异步性（Asynchrony）}：\acr{CPU}{中央处理器} 执行一条指令只需纳秒级时间，而键盘按键间隔在百毫秒级、机械磁盘寻道在毫秒级，两者速度相差数个数量级。外设完成工作后只能通过异步的\textbf{外部中断}通知处理器，而中断响应与处理必须由特权级最高的操作系统内核接管。
 \end{itemize}
 
-为了同时兼顾易用性、安全性与硬件无关性，Linux 将整个 I/O 子系统按“\textbf{离用户越近越抽象、离硬件越近越具体}”的原则划分为\textbf{四个软件层次}（外加底层的 I/O 硬件接口与物理外设），如\autoref{fig:ch09-io-arch} 所示。\tbref{P.371}
+为了同时兼顾易用性、安全性与硬件无关性，Linux 将整个 \acr{I/O}{输入输出} 子系统按照“离用户越近越抽象、离硬件越近越具体”的原则，划分为\textbf{四个软件层次}，并在其下方衔接硬件接口与物理设备。在查看分层结构图之前，我们先用一个日常场景建立整体画面。
+
+\begin{analogybox}[直观类比：把四层 I/O 软件栈想象成“寄快递”]
+设想你在房间里（\textbf{用户态}）准备寄出一箱苹果，整个寄件过程恰好对应 Linux 的四层 I/O 软件：
+\begin{enumerate}
+  \item \textbf{用户空间 I/O 软件（打包与按门铃）}：你先在屋里用纸箱把零散的苹果凑齐一整箱（\textbf{用户态流缓冲区}，减少出门次数）；凑满后走到门口按门铃，把包裹交给快递员（调用系统调用封装函数 \code{write()}，通过陷阱指令 \instr{int \$0x80} 请求内核介入）。
+  \item \textbf{设备无关 I/O 软件层（分拣中心）}：分拣中心不关心箱子里装的是苹果还是书籍，统一登记面单（\acr{VFS}{虚拟文件系统} 统一文件抽象）、暂存中转仓（内核高速缓存）并合并顺路订单（通用块层 I/O 调度）。
+  \item \textbf{设备驱动程序层（司机操作手册）}：具体由货车运输还是航空运输，需要对应司机按照车辆或飞机的操作规范来执行（驱动直接读写具体设备控制器的寄存器）。
+  \item \textbf{中断服务程序层（签收通知）}：包裹送达后系统发回一条签收通知（外设发出中断请求，\acr{ISR}{中断服务程序} 唤醒正在等待的发件人）。
+\end{enumerate}
+这条流程中有一条清晰的安全边界：\textbf{普通住户不能自己进入分拣中心或直接驾驶货车，唯一合法的交互入口就是按门铃发起系统调用。}
+\end{analogybox}
+
+带着这幅画面，再来看 Linux 的四层 \acr{I/O}{输入输出} 软件架构，每一层的职责就十分清楚了（如图~\ref{fig:ch09-io-arch} 所示）。\tbref{P.371}
 
 \icsfig[0.52\textwidth]{figures/tb_fig9_2_io_arch.png}{Linux 的 I/O 子系统分层架构：自顶向下依次跨越用户层（标准 I/O 库与系统调用封装函数）、系统调用接口（\instr{int \$0x80}/\instr{syscall}）、内核层（虚拟文件系统、页缓存、文件系统、通用块层、设备驱动与中断服务程序）及底层硬件控制器。}{引自教材图 9.2，\tbref{P.371}}{fig:ch09-io-arch}
-
-\begin{intuition}[把 I/O 子系统想象成“寄快递”]
-你在屋里（\textbf{用户态}）想寄一箱苹果：\code{printf()} 像是在自己屋里用泡沫箱打包凑齐整箱（\textbf{用户态流缓冲区}）；凑满后你走到门口按门铃把包裹交给顺丰小哥（\textbf{系统调用封装函数} \code{write()} 执行 \instr{int \$0x80}）；顺丰分拣中心不管里面装的是苹果还是书，统一贴面单、暂存仓库、规划路线（\textbf{设备无关层 VFS + 内核缓存 + 块调度}）；具体开货车还是开飞机送货由对应司机的操作手册决定（\textbf{设备驱动程序}）；货送到后对方回发一条签收短信（\textbf{中断服务程序}），你这才知道送达。最关键的一条铁律：\textbf{普通住户永远不能自己跑去开货车，唯一合法通道就是按门铃（系统调用陷阱）！}
-\end{intuition}
 
 % ============================================================================
 \section{用户空间 I/O 软件}\label{sec:ch09-user-io}
 % ============================================================================
 
-本节是第 9 章与程序员和期末试卷贴合最紧密的黄金核心 \stars{4} \tbref{P.372--385}。它解决三个直击灵魂的问题：用户程序怎样合法陷入内核？Linux 为什么说“一切皆文件”且内核用哪三张表支撑它？C 标准库缓冲为什么既能提速百倍又会制造诡异的输出错乱？
+本节是第 9 章与日常 C 语言编程及期末考查结合最紧密的核心部分（\stars{4}，\tbref{P.372--385}）。我们将依次弄清三个核心问题：用户程序如何通过系统调用封装函数进入内核？Linux“一切皆文件”的抽象依靠哪三张内核表来支撑？C 标准库缓冲为什么既能大幅提速，又会在特定场景下引发输出顺序异常或重复打印？
 
 \subsection{用户程序中的 I/O 函数与 \code{printf} $\to$ \code{sys\_write} 桥梁}\label{sec:ch09-user-funcs}
 
-在 Linux 上，用户程序提出 I/O 请求共有两种层次的函数，二者都在\textbf{用户态}执行：\tbref{P.372--375}
+在 Linux 环境中，用户程序可以调用两个层次的 \acr{I/O}{输入输出} 函数，但两者都运行在\textbf{用户态}（普通特权级）：\tbref{P.372--375}
 \begin{enumerate}
-  \item \textbf{C 标准 I/O 库函数}（抽象层次高）：如 \code{printf}/\code{scanf}/\code{fopen}/\code{fread}/\code{fwrite}/\code{fclose}。优点是跨平台移植性极佳（只要有 C 环境就能编译运行），且自带用户态缓冲区减少系统调用次数。
-  \item \textbf{系统级 I/O 函数（系统调用封装函数）}（抽象层次低）：如 Linux 中的 \code{open}/\code{read}/\code{write}/\code{close}/\code{lseek}/\code{stat}（Windows 中对应 \code{CreateFile}/\code{ReadFile} 等 Win32 API）。它们是标准 C 库（\code{libc.a}/\code{libc.so}）中对操作系统系统调用的薄封装。
+  \item \textbf{C 标准 I/O 库函数}（抽象层次更高）：如 \code{printf}、\code{scanf}、\code{fopen}、\code{fread}、\code{fwrite}、\code{fclose}。它们的优点是跨平台移植性好，只要目标平台提供标准 C 运行库即可编译运行，而且自带用户态缓冲区以减少进入内核的次数。
+  \item \textbf{系统级 I/O 函数（系统调用封装函数）}（抽象层次更低）：如遵循 \acr{POSIX}{可移植操作系统接口} 规范的 Linux 函数 \code{open}、\code{read}、\code{write}、\code{close}、\code{lseek}、\code{stat}（在 Windows 中对应 \code{CreateFile}、\code{ReadFile} 等 Win32 \acr{API}{应用程序编程接口}）。它们位于标准 C 库（\code{libc.a}/\code{libc.so}）中，是对操作系统底层系统调用的一层轻薄封装。
 \end{enumerate}
 
-所有 C 标准 I/O 库函数归根结底都建立在系统调用封装函数之上。以 \code{printf("Hello, world.\textbackslash n");} 为例，从用户代码到内核服务例程的完整接力棒是：
+所有 C 标准 \acr{I/O}{输入输出} 库函数最终都要借助系统调用封装函数才能真正完成读写。以 \code{printf("Hello, world.\textbackslash n");} 为例，一次输出请求跨越用户空间与内核空间的完整调用链如下：
 \[
-  \underbrace{\code{main()} \longrightarrow \code{printf()} \longrightarrow \code{write()}}_{\text{用户空间、运行在用户态（Ring 3）}}
+  \underbrace{\code{main()} \longrightarrow \code{printf()} \longrightarrow \code{write()}}_{\text{用户空间，运行在用户态（Ring 3）}}
   \;\xrightarrow{\;\instr{int \$0x80}\;}\;
-  \underbrace{\code{system\_call()} \longrightarrow \code{sys\_write()}}_{\text{内核空间、运行在内核态（Ring 0）}}
+  \underbrace{\code{system\_call()} \longrightarrow \code{sys\_write()}}_{\text{内核空间，运行在内核态（Ring 0）}}
 \]
 
-\textbf{系统调用封装函数的机器级结构具有高度一致的规范结构}：\tbref{P.373--374}
-\textbf{若干条数据传送指令（把系统调用号和实参装入约定寄存器） + 一条陷阱指令（陷入内核） + 返回值检错逻辑}。
+无论封装的是哪一个系统调用，它在机器级都遵循统一的三段式结构：\tbref{P.373--374}
+\textbf{先用若干条数据传送指令把系统调用号和实参装入约定寄存器 $\to$ 再执行一条陷阱指令陷入内核 $\to$ 内核返回后对返回值进行出错检查。} 这一套寄存器传递规范属于系统级 \acr{ABI}{应用程序二进制接口} 的重要组成部分。
 
-\begin{derivation}[逐指令拆解 IA-32 Linux 下的 \code{write()} 系统调用封装函数]
-在 IA-32 + Linux 中，系统调用不用栈传参，而是固定使用寄存器传参：\reg{\%eax} 放\textbf{系统调用号}（\code{sys\_write} 为 4，\code{sys\_exit} 为 1，\code{sys\_read} 为 3），第 1--6 个参数依次放 \reg{\%ebx}、\reg{\%ecx}、\reg{\%edx}、\reg{\%esi}、\reg{\%edi}、\reg{\%ebp}。
+\begin{lawbox}[核心规则：IA-32 与 x86-64 Linux 系统调用寄存器约定]
+系统调用不像普通 IA-32 函数那样把参数留在用户栈上供内核读取，而是直接通过\textbf{通用寄存器}向内核传参，原因在于陷入内核后会切换堆栈，用寄存器传递更加高效统一（\tbref{P.373--374}）：
+\begin{itemize}
+  \item \textbf{IA-32（32 位 Linux）}：陷阱指令为 \instr{int \$0x80}；系统调用号放入 \reg{\%eax}（常见编号：\code{sys\_exit} 为 \code{1}，\code{sys\_read} 为 \code{3}，\code{sys\_write} 为 \code{4}）；第 1--6 个实参依次放入 \reg{\%ebx}、\reg{\%ecx}、\reg{\%edx}、\reg{\%esi}、\reg{\%edi}、\reg{\%ebp}；返回值存放在 \reg{\%eax}。
+  \item \textbf{x86-64（64 位 Linux）}：采用专用的快速陷阱指令 \instr{syscall} 替代较慢的 \instr{int \$0x80}；系统调用号放入 \reg{\%rax}（\code{sys\_read} 为 \code{0}，\code{sys\_write} 为 \code{1}，\code{sys\_exit} 为 \code{60}）；第 1--6 个实参依次放入 \reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}、\reg{\%r10}、\reg{\%r8}、\reg{\%r9}；返回值存放在 \reg{\%rax}。
+\end{itemize}
+\textbf{何时使用}：凡是需要读懂反汇编中的系统调用封装函数、判断调用了哪个内核服务或核对实参来源时，直接对照上述寄存器映射即可。
+\end{lawbox}
 
-函数原型为 \code{ssize\_t write(int fd, const void *buf, size\_t n);}。当调用者（如 \code{main} 或 \code{printf}）按 IA-32 的 cdecl 约定将 \code{n}、\code{buf}、\code{fd} 自右向左压栈并执行 \instr{call write} 后，返回地址压栈；进入 \code{write} 封装函数后的典型汇编如下（\tbref{P.374, P.421}）：
+下面我们逐行读懂 IA-32 Linux 下 \code{write()} 封装函数的反汇编。阅读之前，先补齐两处来自第 2 章与第 4 章的常用细节，避免读到栈偏移和检错指令时卡顿。
+
+\begin{bridgebox}[随用随查：前置小补丁——IA-32 栈帧实参偏移与无符号比较]
+\begin{itemize}
+  \item \textbf{第 4 章栈帧约定（cdecl）}：调用 \code{write(fd, buf, n)} 时，调用者将参数\textbf{自右向左}压栈（先压 \code{n}，再压 \code{buf}，最后压 \code{fd}），紧接着 \instr{call write} 会把 4 字节的返回地址压入栈顶。若进入被调用函数后又执行一条 \instr{pushl \%ebx}（保护被调用者保存寄存器），栈指针 \reg{\%esp} 会再次下移 4 字节，因此各元素相对当前 \reg{\%esp} 的偏移依次增加 4 字节。
+  \item \textbf{第 2--3 章补码与 \instr{jae}}：32 位补码中，\code{-1} 表示为 \hex{0xffffffff}，\code{-4095} 表示为 \hex{0xfffff001}。指令 \instr{cmpl S, D} 计算 $D - S$ 并设置标志位，随后的 \instr{jae}（无符号大于或等于时跳转）按\textbf{无符号整数}解释比较结果。
+\end{itemize}
+\end{bridgebox}
+
+\begin{stepbox}[一步步带你推导：逐指令拆解 IA-32 下的 \code{write()} 封装函数]
+函数原型为 \code{ssize\_t write(int fd, const void *buf, size\_t n);}。在 IA-32 Linux 中，其典型封装汇编如下（\tbref{P.374, P.421}）：
 \begin{asmcode}
 write:
-    pushl  %ebx                 # 1. 保存被调用者保存寄存器 %ebx (此时 %esp 下移 4B)
-    movl   16(%esp), %edx       # 2. 参数 3: 字节数 n -> %edx (0x10(%esp))
-    movl   12(%esp), %ecx       # 3. 参数 2: 缓冲区首址 buf -> %ecx (0xc(%esp))
-    movl   8(%esp),  %ebx       # 4. 参数 1: 文件描述符 fd -> %ebx (0x8(%esp))
-    movl   $4,       %eax       # 5. 系统调用号 4 (SYS_write) -> %eax
-    int    $0x80                # 6. 陷阱指令！触发 0x80 号自陷，切换内核态
-    popl   %ebx                 # 7. 内核返回后恢复 %ebx，结果已在 %eax 中
+    pushl  %ebx                 # 1. 保存被调用者保存寄存器 %ebx（%esp 减 4）
+    movl   16(%esp), %edx       # 2. 参数 3：字节数 n -> %edx（0x10(%esp)）
+    movl   12(%esp), %ecx       # 3. 参数 2：缓冲区首址 buf -> %ecx（0xc(%esp)）
+    movl   8(%esp),  %ebx       # 4. 参数 1：文件描述符 fd -> %ebx（0x8(%esp)）
+    movl   $4,       %eax       # 5. 系统调用号 4（SYS_write）-> %eax
+    int    $0x80                # 6. 陷阱指令：触发 0x80 号自陷，切换至内核态
+    popl   %ebx                 # 7. 内核返回后恢复 %ebx，返回值已在 %eax 中
     cmpl   $0xfffff001, %eax    # 8. 检错：计算 %eax - 0xfffff001
-    jae    __syscall_error      # 9. 无符号大于等于 0xfffff001 即 [-4095, -1]，转出错处理
+    jae    __syscall_error      # 9. 若按无符号数 >= 0xfffff001，转出错处理
     ret                         # 10. 正常返回，%eax 为实际写入字节数
 \end{asmcode}
-\textbf{为什么偏移是 \code{8(\%esp)}、\code{12(\%esp)}、\code{16(\%esp)}？}
-因为调用者把 \code{fd} 放在栈顶，\instr{call} 压入 4 字节返回地址，\instr{pushl \%ebx} 又压入 4 字节旧 \reg{\%ebx}，所以从当前 \reg{\%esp} 往上数：\code{0(\%esp)} 是旧 \reg{\%ebx}，\code{4(\%esp)} 是返回地址，\code{8(\%esp)} 是 \code{fd}，\code{12(\%esp)} 是 \code{buf}，\code{16(\%esp)} 是 \code{n}！
 
-\textbf{为什么用 \code{cmpl \$0xfffff001, \%eax} 配合无符号跳转 \instr{jae}？}
-内核正常返回时，\reg{\%eax} 存放非负的实际写入字节数（最高位为 0）；出错时内核返回错误号的\textbf{负数} \code{-errno}（在 Linux 中错误号 $1 \le \text{errno} \le 4095$，对应 32 位补码 \hex{0xffffffff} 到 \hex{0xfffff001}，有些旧版本如课件示例为 $1\sim 124$ 对应 \code{-125}）。按无符号数比较，所有合法非负结果都小于 \hex{0xfffff001}，而任何落在 $[\hex{0xfffff001},\,\hex{0xffffffff}]$ 的负数都满足无符号 $\ge \hex{0xfffff001}$，于是跳往 \code{\_\_syscall\_error} 将 \reg{\%eax} 取负存入全局变量 \code{errno}，并把 \reg{\%eax} 改置为 \code{-1} 返回给用户！
+\textbf{第一步：核对栈偏移 \code{8(\%esp)}、\code{12(\%esp)}、\code{16(\%esp)} 的由来。}
+执行完第 1 行 \instr{pushl \%ebx} 后，从当前栈顶 \reg{\%esp} 向高地址依次排列着：
+\begin{itemize}
+  \item \code{0(\%esp)}：刚压入的旧 \reg{\%ebx}（4 字节）；
+  \item \code{4(\%esp)}：\instr{call write} 压入的返回地址（4 字节）；
+  \item \code{8(\%esp)}：第 1 个实参 \code{fd}（\acr{FD}{文件描述符}），被装入 \reg{\%ebx}；
+  \item \code{12(\%esp)}：第 2 个实参 \code{buf}（缓冲区首地址），被装入 \reg{\%ecx}；
+  \item \code{16(\%esp)}：第 3 个实参 \code{n}（拟写入字节数），被装入 \reg{\%edx}。
+\end{itemize}
 
-\textbf{补充（x86-64 对比）}：64 位 Linux 用专用快速陷阱指令 \instr{syscall} 替代较慢的 \instr{int \$0x80}；调用号放 \reg{\%rax}（\code{sys\_write} 在 64 位中为 \code{1}，\code{sys\_read} 为 \code{0}，\code{sys\_exit} 为 \code{60}），6 个参数依次放 \reg{\%rdi}、\reg{\%rsi}、\reg{\%rdx}、\reg{\%r10}、\reg{\%r8}、\reg{\%r9}。
-\end{derivation}
+\textbf{第二步：装入调用号并陷入内核。}
+第 5 行把 \code{SYS\_write} 的系统调用号 \code{4} 写入 \reg{\%eax}，第 6 行执行 \instr{int \$0x80}。此时 \acr{CPU}{中央处理器} 硬件切换至内核态并跳转至系统调用入口，由内核执行 \code{sys\_write()}。完成后内核把结果写入 \reg{\%eax} 并返回到第 7 行，先用 \instr{popl \%ebx} 恢复调用前的寄存器现场。
 
-\begin{pitfall}[系统调用的开销为什么“非常大”？]
-千万别把 \code{write()} 当成普通函数调用！一次 \instr{int \$0x80} 动辄消耗数千个时钟周期，远高于普通函数调用（仅需几到几十个周期），原因有四：
+\textbf{第三步：理解 \code{cmpl \$0xfffff001, \%eax} 与 \instr{jae} 如何一举区分成功与失败。}
+\begin{itemize}
+  \item 若内核调用成功，\reg{\%eax} 中是非负的实际写入字节数（最高位为 0），作为无符号数必然小于 \hex{0xfffff001}；
+  \item 若内核调用失败，Linux 内核返回错误编号的\textbf{负数} \code{-errno}。Linux 定义的标准错误号范围为 $1 \le \text{errno} \le 4095$，取负后的 32 位补码恰好落在区间 $[\hex{0xfffff001},\,\hex{0xffffffff}]$ 内（部分较早期内核或课件示例中错误号范围为 $1 \sim 124$，对应比较立即数 \code{-125}）。
+\end{itemize}
+因此，只要一条无符号比较 \instr{cmpl \$0xfffff001, \%eax} 配 \instr{jae}，就能精准捕获所有负数错误码：跳转至 \code{\_\_syscall\_error} 后，将 \reg{\%eax} 取负写入全局变量 \code{errno}，再把 \reg{\%eax} 改为 \code{-1} 返回给调用者；若未跳转，则直接执行 \instr{ret} 返回成功字节数。
+\end{stepbox}
+
+读完上面的汇编后，一个很自然的疑问是：\code{write()} 看起来只有 10 条指令，调用它的代价和调用一个普通 C 函数一样便宜吗？答案是否定的。在拆解系统调用的开销之前，我们先快速回忆第 8 章关于特权级切换的几个关键硬件部件。
+
+\begin{bridgebox}[随用随查：前置小补丁——第 8 章特权级切换涉及的硬件表与寄存器]
+当用户程序（特权级 Ring 3）通过 \instr{int \$0x80} 请求进入内核（特权级 Ring 0）时，硬件必须验证合法性并把堆栈切换到安全的内核栈。这一步会用到四组硬件结构：
+\begin{itemize}
+  \item \acr{IDTR}{中断描述符表寄存器} 与 \acr{IDT}{中断描述符表}：存放各类异常、陷阱和中断的入口描述符；
+  \item \acr{GDT}{全局描述符表}：存放内核代码段、数据段及任务状态段的段描述符；
+  \item \acr{CPL}{当前特权级} 与 \acr{DPL}{描述符特权级}：用于硬件核对当前程序是否有权限访问目标陷阱门与内核段；
+  \item \acr{TR}{任务寄存器} 与 \acr{TSS}{任务状态段}：内核预先把当前进程的内核栈段选择符（\reg{SS0}）与内核栈顶指针（\reg{ESP0}）保存在 TSS 中，供硬件自动切换堆栈。
+\end{itemize}
+\end{bridgebox}
+
+\begin{pitfallbox}[易错辨析：系统调用的开销为什么远高于普通函数调用？]
+普通函数调用通常只需几到几十个时钟周期，而一次 \instr{int \$0x80} 系统调用往往消耗数千个时钟周期，核心原因有四个：
 \begin{enumerate}
-  \item \textbf{硬件特权级切换与安全检查}：查 IDTR/IDT 表项、查 GDT 内核段描述符、核对 CPL/DPL、读 TR/TSS 切换内核栈，并向内核栈压入 \reg{SS3}、\reg{ESP3}、\reg{EFLAGS}、\reg{CS}、\reg{EIP}。
-  \item \textbf{软件上下文保存与分发}：入口程序 \code{system\_call} 要保存全部通用寄存器，再按调用号查跳转表 \code{sys\_call\_table}。
-  \item \textbf{深层内核路径与数据拷贝}：在 Linux 内核内部单向调用往往超过 20 层（VFS $\to$ 文件系统 $\to$ 缓存 $\to$ 块层 $\to$ 驱动），且需在用户缓冲区和内核缓冲区之间拷贝数据。
-  \item \textbf{微架构污染与可能的进程阻塞}：进出内核会冲刷流水线、污染 Cache/TLB 局部性，甚至引发进程阻塞和上下文切换！
+  \item \textbf{硬件特权级切换与堆栈保护}：硬件需依次完成四件事——（a）读取 \acr{IDTR}{中断描述符表寄存器} 定位 \acr{IDT}{中断描述符表}，取出 \hex{0x80} 号陷阱门描述符；（b）查 \acr{GDT}{全局描述符表} 获取内核代码段描述符，并核对 \acr{CPL}{当前特权级} 与 \acr{DPL}{描述符特权级}；（c）读取 \acr{TR}{任务寄存器} 找到 \acr{TSS}{任务状态段}，取出内核栈位置替换用户栈；（d）把用户栈段与栈指针（\reg{SS3}、\reg{ESP3}）、标志寄存器（\reg{EFLAGS}）及返回断点（\reg{CS}、\reg{EIP}）依次压入内核栈。
+  \item \textbf{软件上下文保存与分派}：内核入口例程 \code{system\_call} 必须先将用户态的全部通用寄存器压栈保存，再按 \reg{\%eax} 中的调用号检索系统调用跳转表 \code{sys\_call\_table}。
+  \item \textbf{深层内核调用路径与数据拷贝}：在 Linux 内核内部，一次读写请求往往要穿过超过 20 层函数（\acr{VFS}{虚拟文件系统} $\to$ 具体文件系统 $\to$ 内核页缓存 $\to$ 通用块层 $\to$ 设备驱动），并且通常需要在用户缓冲区与内核缓冲区之间拷贝数据。
+  \item \textbf{微架构局部性下降与可能的进程阻塞}：进出内核会打断指令流水线，并使 \acr{Cache}{高速缓存} 和 \acr{TLB}{快表} 中原本属于用户程序的活跃条目被替换；若数据尚未就绪，当前进程还会被阻塞并触发上下文切换。
 \end{enumerate}
-正因如此，\textbf{减少系统调用次数}是 I/O 性能优化的第一铁律！
-\end{pitfall}
+因此，\textbf{尽量减少系统调用的触发次数}，是优化 \acr{I/O}{输入输出} 性能的首要原则。
+\end{pitfallbox}
 
 \subsection{文件的基本概念与内核三张表}\label{sec:ch09-file-tables}
 
-为什么 \code{printf} 写屏幕、\code{fprintf} 写磁盘、\code{send} 发网络包，最终居然可以全部归结为同一个 \code{write()} 系统调用？答案在于 Unix/Linux 最伟大的哲学设计：\textbf{一切皆文件（Everything is a file）}。\tbref{P.375--377}
+为什么 \code{printf} 写屏幕、\code{fprintf} 写磁盘、\code{send} 发送网络数据，在底层最终都可以统一成同一个 \code{write()} 系统调用？这得益于 Unix/Linux 的一项核心设计思想：\textbf{一切皆文件（Everything is a file）}。\tbref{P.375--377}
 
-在 Linux 中，\term{文件}{file}在逻辑上就是一个纯粹的\textbf{字节序列}（\term{字节流}{byte stream}）：
+在 Linux 中，\term{文件}{file}在逻辑上被抽象为一个纯粹的\textbf{字节序列}（\term{字节流}{byte stream}），常见类型包括三类：
 \begin{itemize}
-  \item \textbf{普通文件（Regular file）}：存放在磁盘/SSD 等外存上的数据，按内容可读性分为 \textbf{ASCII 文本文件}（每字节一个 ASCII 字符，如 \code{.c}、\code{.txt}）和\textbf{二进制文件}（如 \code{.o}、可执行文件 \code{hello}、图片）。对内核而言，两者并无本质区别，全都是字节序列。
-  \item \textbf{目录文件（Directory file）}：存放一组\term{目录项}{directory entry}的特殊文件，每个目录项将“文件名”映射到对应的\term{索引节点号}{inode number}。
-  \item \textbf{设备文件（Device file）}：将物理外设抽象成 \code{/dev} 下的文件名（如终端 \code{/dev/tty}、磁盘 \code{/dev/sda}），分为\textbf{字符设备文件}（终端、打印机、键盘等，按字符流读写）和\textbf{块设备文件}（磁盘、SSD、光盘等，按固定数据块读写）。
+  \item \textbf{普通文件（Regular file）}：存放在磁盘或固态硬盘等外存上的数据。按内容可读性常分为 \acr{ASCII}{美国信息交换标准代码} 文本文件（每字节对应一个字符，如 \code{.c}、\code{.txt}）和二进制文件（如 \code{.o}、可执行文件 \code{hello}、图像文件）。对操作系统内核而言，两者并无本质差别，都是字节流。
+  \item \textbf{目录文件（Directory file）}：存放一组\term{目录项}{directory entry}的特殊文件，每个目录项负责把“文件名”映射到对应的\term{索引节点号}{inode number}。
+  \item \textbf{设备文件（Device file）}：把物理外设映射为 \code{/dev} 目录下的文件名（如终端 \code{/dev/tty}、磁盘 \code{/dev/sda}），进一步分为\textbf{字符设备文件}（如键盘、终端、打印机，按字节流顺序访问）和\textbf{块设备文件}（如磁盘、光盘，按固定大小的数据块随机访问）。
 \end{itemize}
 
-每个 Linux 进程启动时，内核默认自动为其打开三个文件，分别占用最小的三个非负整数\term{文件描述符}{file descriptor, fd}：
+每个 Linux 进程启动时，内核都会自动为其打开三个标准文件，并分配最小的三个非负整数\term{文件描述符}{file descriptor, fd}（\acr{FD}{文件描述符}）：
 \begin{center}
-\small
-\begin{tabular}{@{}c l l l@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}c l l X@{}}
 \toprule
-\textbf{文件描述符 \code{fd}} & \textbf{POSIX 常量} & \textbf{C 标准流指针} & \textbf{默认关联设备与缓冲属性} \\
+\textbf{\code{fd}} & \textbf{\acr{POSIX}{可移植操作系统接口} 常量} & \textbf{C 标准流指针} & \textbf{默认关联设备与缓冲属性} \\
 \midrule
 \code{0} & \code{STDIN\_FILENO} & \code{stdin} & 终端键盘（标准输入） \\
-\code{1} & \code{STDOUT\_FILENO} & \code{stdout} & 终端显示器（标准输出，连接终端时\textbf{行缓冲}） \\
-\code{2} & \code{STDERR\_FILENO} & \code{stderr} & 终端显示器（标准错误，\textbf{无缓冲}） \\
+\code{1} & \code{STDOUT\_FILENO} & \code{stdout} & 终端显示器（标准输出，连接终端时默认\textbf{行缓冲}） \\
+\code{2} & \code{STDERR\_FILENO} & \code{stderr} & 终端显示器（标准错误，默认\textbf{无缓冲}） \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{center}
 
-那么，当进程拿着一个整数 \code{fd} 去调用 \code{read(fd, ...)} 或 \code{write(fd, ...)} 时，Linux 内核到底是如何找到对应文件、记住当前读到第几个字节、并在多个进程间共享文件的？答案就是操作系统课和 ICS 期末考的绝对常客——\textbf{内核表示打开文件的三张核心表}（\autoref{fig:ch09-csapp-open-files}）。\tbref{P.376, P.387}
+接下来是一个很关键的底层问题：当用户程序只把一个很小的整数 \code{fd} 传给 \code{read(fd, ...)} 或 \code{write(fd, ...)} 时，内核怎样找到对应的物理文件、怎样记住当前读写到了第几个字节，又怎样在父子进程之间安全地共享打开状态？先看一个校园图书馆类比，再对照结构图就一目了然。
+
+\begin{analogybox}[直观类比：用“学生证—借阅登记表—图书总目录”理解内核三张打开文件表]
+把整个 Linux 系统看作一座大学图书馆，里面存放着三张用途完全不同的登记表：
+\begin{enumerate}
+  \item \textbf{每位同学自己的借书卡（进程描述符表）}：每个进程私有。卡上只有简洁的栏位编号 \code{0, 1, 2, 3, ...}（也就是 \code{fd}），每个栏位里写着一条指向图书馆“当前借阅登记表”的编号。
+  \item \textbf{图书馆柜台的借阅登记表（系统打开文件表）}：全系统共享。每办理一次借阅（调用一次 \code{open()}），柜台就新建一行记录，写明\textbf{当前读到了第几页（文件偏移量 \code{file pos}）}、借阅权限（只读/可写）以及\textbf{目前有几张借书卡指向这条记录（引用计数 \code{refcnt}）}。
+  \item \textbf{图书总目录卡片（v-node / inode 表）}：全系统共享。每本物理图书在总目录里只有唯一一张卡片，记录书的总页数、作者、分类权限以及放在哪一排书架（文件的静态元数据与磁盘块位置）。
+\end{enumerate}
+有了中间那张“借阅登记表”，三种常见情况瞬间清晰：同一个人借两本相同的书（两次 \code{open}），柜台建两条独立记录，书签互不干扰；父进程把借书卡复印一份给子进程（\code{fork}），两张卡指向\textbf{同一条柜台记录}，于是共用同一个书签位置；把 1 号栏位改成指向 4 号栏位的记录（\code{dup2}），就完成了输出重定向。
+\end{analogybox}
+
+对照上面的类比，再来看 Linux 内核表示打开文件的三张核心数据结构（如图~\ref{fig:ch09-csapp-open-files} 所示）。\tbref{P.376, P.387}
 
 \icsfig[0.84\textwidth]{figures/csapp_fig10_12_open_files.png}{Linux 内核表示打开文件的三级数据结构：每进程私有的描述符表、全系统共享的打开文件表与 v-node（inode）表}{改编自 CSAPP Fig.\,10.12，对应教材 P.376--387}{fig:ch09-csapp-open-files}
 
-请务必牢记这三张表的\textbf{作用域}与\textbf{存放内容}：
+\begin{lawbox}[核心规则：内核三张打开文件表的作用域与三种共享机制]
+\textbf{一、三张表的定位与内容}：
 \begin{enumerate}
-  \item \textbf{打开文件描述符表（Descriptor Table）}：\textbf{每个进程私有}一份（位于该进程的 PCB 中）。以整数 \code{fd} 为下标索引，每个有效表项存放一个指向“系统打开文件表”某一项的指针。
-  \item \textbf{系统打开文件表（Open File Table）}：\textbf{全系统所有进程共享}一张。每个表项对应一次成功的 \code{open()} 操作，记录文件的\textbf{动态访问状态}：当前读写偏移量（\code{file pos}）、打开模式（只读/只写/追加等）、\textbf{引用计数（\code{refcnt}）}，以及指向 v-node 表的指针。只有当 \code{refcnt} 降为 0 时，内核才会删除该表项！
-  \item \textbf{v-node / inode 表（v-node / inode Table）}：\textbf{全系统所有进程共享}一张。每个表项对应一个真实的文件，记录文件的\textbf{静态元数据（metadata）}：文件大小、类型、访问权限、所有者，以及磁盘数据块的寻址信息（若是设备文件，则记录主设备号和次设备号以定位驱动）。
+  \item \textbf{打开文件描述符表（Descriptor Table）}：\textbf{每个进程私有}一份，保存在该进程的 \acr{PCB}{进程控制块} 中。以整数 \code{fd} 为下标，每个有效表项存放指向“系统打开文件表”某一表项的指针。
+  \item \textbf{系统打开文件表（Open File Table）}：\textbf{全系统所有进程共享}。每次成功的 \code{open()} 都会新建一个表项，记录文件的\textbf{动态访问状态}：当前读写偏移量（\code{file pos}）、打开模式（只读、只写、追加等）、\textbf{引用计数（\code{refcnt}）}，以及指向 v-node 表的指针。只有当 \code{refcnt} 减为 0 时，内核才会回收该表项。
+  \item \textbf{v-node / inode 表（v-node / inode Table）}：\textbf{全系统所有进程共享}。每个表项对应一个真实文件，保存文件的\textbf{静态元数据（metadata）}：文件大小、类型、访问权限、所有者及磁盘数据块寻址信息（若是设备文件，则记录主设备号与次设备号以定位驱动程序）。
 \end{enumerate}
 
-\textbf{为什么非要搞三张表，不直接让描述符指向 inode？}
-因为同一个磁盘文件完全可以被打开两次，甚至在父子进程之间共享！用“系统打开文件表”做中间层，一举优雅支持了三种截然不同的场景（见\autoref{fig:ch09-fork-dup2}）：
+\textbf{二、三张表支撑的三种经典场景（对照图~\ref{fig:ch09-fork-dup2}）}：
 \begin{itemize}
-  \item \textbf{场景 A：同一进程对同一文件调用两次 \code{open()}} $\implies$ 系统打开文件表中创建\textbf{两个独立表项}（各自维护独立的 \code{file pos}），两者指向同一个 inode 表项。两次读/写互不干扰！
-  \item \textbf{场景 B：调用 \code{fork()} 创建子进程} $\implies$ 子进程原样复制父进程的描述符表，\textbf{不新建}打开文件表项！父子进程的同一个 \code{fd} 指向\textbf{同一个打开文件表项}（\code{refcnt} 加 1 变为 2），因此\textbf{父子进程共享同一个当前文件读写偏移量}！父进程读走 1 个字节，子进程紧接着读到的是第 2 个字节！
-  \item \textbf{场景 C：调用 \code{dup2(oldfd, newfd)} 实现 I/O 重定向} $\implies$ 先关闭 \code{newfd}（若原本已打开），再把 \code{oldfd} 的描述符表项指针复制到 \code{newfd}，使两个描述符指向\textbf{同一个打开文件表项}（\code{refcnt} 加 1）。Shell 执行 \code{./hello > out.txt} 时，就是先打开 \code{out.txt} 得到 \code{fd=4}，再执行 \code{dup2(4, 1)} 让 \code{fd=1}（\code{stdout}）指向 \code{out.txt}！
+  \item \textbf{同一文件被调用两次 \code{open()}}：在系统打开文件表中创建\textbf{两个独立表项}，各自维护独立的 \code{file pos}，但指向同一个 inode 表项，两次读写互不干扰。
+  \item \textbf{调用 \code{fork()} 派生子进程}：子进程原样复制父进程的描述符表，\textbf{不新建}系统打开文件表项。父子进程的同一个 \code{fd} 指向\textbf{同一个打开文件表项}（\code{refcnt} 增至 2），因此\textbf{父子进程共享同一个读写偏移量}。父进程读走第 1 个字节后，子进程紧接着读到的是第 2 个字节。
+  \item \textbf{调用 \code{dup2(oldfd, newfd)} 实现重定向}：先关闭原本打开的 \code{newfd}，再将 \code{oldfd} 的描述符表项指针复制到 \code{newfd}，令两者指向同一个打开文件表项（\code{refcnt} 加 1）。Shell 执行 \code{./hello > out.txt} 时，正是先打开 \code{out.txt} 获得 \code{fd=4}，再执行 \code{dup2(4, 1)} 让标准输出 \code{fd=1} 转向 \code{out.txt}。
 \end{itemize}
+\end{lawbox}
 
 \icsfig[0.92\textwidth]{figures/csapp_fig10_14_15_fork_dup2.png}{内核打开文件三张表在进程派生与重定向下的指针共享对比：左图为 \code{fork()} 后父子进程共享同一打开文件表项（引用计数 \code{refcnt=2}，共享读写偏移）；右图为 \code{dup2(4, 1)} 将标准输出重定向至文件 B 后的描述符指向。}{整合自 CSAPP Fig. 10.14 与 Fig. 10.15，对照教材 9.2.2--9.2.3 节 \tbref{P.375--379}}{fig:ch09-fork-dup2}
 
 \subsection{系统级 I/O 函数}\label{sec:ch09-sys-io}
 
-掌握了内核三张表，Linux 的核心系统级 I/O 函数就一目了然了（\tbref{P.377--380}）：
+理解了内核三张表之后，Linux 提供的常用系统级 \acr{I/O}{输入输出} 函数的功能与边界条件便非常容易记忆。表~\ref{tab:ch09-sysio} 汇总了期末高频出现的 7 个函数及其关键语义。\tbref{P.377--380}
 
 \begin{table}[htbp]
 \centering
@@ -154,23 +225,23 @@ write:
 \label{tab:ch09-sysio}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}p{3.0cm} X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{2.9cm} X@{}}
 \toprule
 \textbf{函数原型} & \textbf{返回值} & \textbf{核心行为与高频考点} \\
 \midrule
-\code{int open(char *name, int flags, mode\_t perms);} & 成功返回最小未用 \code{fd}；失败 \code{-1} & 打开或创建文件。常用 \code{flags}：\code{O\_RDONLY}、\code{O\_WRONLY}、\code{O\_RDWR}、\code{O\_CREAT}、\code{O\_APPEND}。仅带 \code{O\_CREAT} 时 \code{perms} 有效，否则传 \code{0}。 \\
-\code{int close(int fd);} & 成功 \code{0}；失败 \code{-1} & 释放进程描述符表的 \code{fd} 项，并将打开文件表对应项的 \code{refcnt} 减 1；减至 0 时释放表项。 \\
-\code{ssize\_t read(int fd, void *buf, size\_t n);} & 实际读字节数；\code{0} 表 EOF；\code{-1} 错 & 从当前位置 $k$ 读最多 $n$ 字节到 \code{buf}，偏移更新为 $k+m$。注意\textbf{不足值（short count）}：磁盘文件除遇 EOF 外不会少读，但终端、管道、网络套接字经常返回小于 $n$ 的值。 \\
-\code{ssize\_t write(int fd, const void *buf, size\_t n);} & 实际写字节数；失败 \code{-1} & 将 \code{buf} 中 $n$ 字节写入 \code{fd}。\textbf{若 \code{fd} 以 \code{O\_RDONLY} 打开，写操作必失败返回 \code{-1}}，文件内容不变！ \\
+\code{int open(char *name, int flags, mode\_t perms);} & 成功返回最小未用 \code{fd}；失败 \code{-1} & 打开或创建文件。常用 \code{flags}：\code{O\_RDONLY}、\code{O\_WRONLY}、\code{O\_RDWR}、\code{O\_CREAT}、\code{O\_APPEND}。仅带 \code{O\_CREAT} 时 \code{perms} 生效，否则填 \code{0}。 \\
+\code{int close(int fd);} & 成功 \code{0}；失败 \code{-1} & 释放进程描述符表的 \code{fd} 槽位，并将对应打开文件表项的 \code{refcnt} 减 1；当 \code{refcnt} 减至 0 时释放该表项。 \\
+\code{ssize\_t read(int fd, void *buf, size\_t n);} & 实际读字节数；\code{0} 表 \acr{EOF}{文件结束符}；\code{-1} 错 & 从当前位置 $k$ 读至多 $n$ 字节到 \code{buf}，偏移更新为 $k+m$。注意\textbf{不足值（short count）}：磁盘文件除遇文件尾外通常不会少读，但终端、管道和网络套接字经常返回小于 $n$ 的值。 \\
+\code{ssize\_t write(int fd, const void *buf, size\_t n);} & 实际写字节数；失败 \code{-1} & 将 \code{buf} 中 $n$ 字节写入 \code{fd}。\textbf{若 \code{fd} 以 \code{O\_RDONLY} 只读打开，写操作必定失败并返回 \code{-1}}，原文件内容不变。 \\
 \code{off\_t lseek(int fd, off\_t off, int origin);} & 新偏移值；失败 \code{-1} & 修改打开文件表中的当前位置。\code{origin}：\code{0}（\code{SEEK\_SET} 开头）、\code{1}（\code{SEEK\_CUR} 当前）、\code{2}（\code{SEEK\_END} 末尾）。 \\
-\code{int stat/fstat(..., struct stat *buf);} & 成功 \code{0}；失败 \code{-1} & 读取 inode 中的\textbf{文件元数据}（大小、类型、权限、时间戳等）；\code{stat} 按文件名，\code{fstat} 按 \code{fd}。 \\
-\code{int dup2(int oldfd, int newfd);} & 成功返回 \code{newfd}；失败 \code{-1} & 复制描述符表项实现重定向，如 \code{dup2(fd, 1)} 将标准输出重定向到 \code{fd}。 \\
+\code{int stat/fstat(..., struct stat *buf);} & 成功 \code{0}；失败 \code{-1} & 读取 inode 中的\textbf{文件静态元数据}（大小、类型、权限、时间戳等）；\code{stat} 按文件名查找，\code{fstat} 按 \code{fd} 查找。 \\
+\code{int dup2(int oldfd, int newfd);} & 成功返回 \code{newfd}；失败 \code{-1} & 复制描述符表项实现重定向，例如 \code{dup2(fd, 1)} 将标准输出重定向到 \code{fd}。 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{workedexample}[内核三张表综合例题：\code{open}/\code{close}/\code{fork}/\code{dup2} 输出追踪]
-假设磁盘文件 \code{foobar.txt} 的内容为 6 个 ASCII 字符 \code{"foobar"}。分析下列两段程序的输出结果：
+\begin{examplebox}[近邻例题：内核三张表综合追踪（open / close / fork / dup2）]
+假设磁盘文件 \code{foobar.txt} 中保存着 6 个 \acr{ASCII}{美国信息交换标准代码} 字符 \code{"foobar"}。请逐步分析下列两段程序的输出结果：
 \begin{ccode}
 // 片段 A: fork() 共享偏移                 // 片段 B: 两次 open() 独立偏移 + close 复用 fd
 int fd = open("foobar.txt", O_RDONLY, 0);   int fd1 = open("foobar.txt", O_RDONLY, 0);
@@ -182,35 +253,62 @@ wait(NULL);                                 int fd3 = open("foobar.txt", O_RDONL
 read(fd, &c, 1);                            printf("c1=%c, c2=%c, fd3=%d\n", c1, c2, fd3);
 printf("c = %c\n", c);
 \end{ccode}
-\textbf{解析}：
+
+\textbf{片段 A 逐步推导}：
 \begin{itemize}
-  \item \textbf{片段 A}：\code{fork()} 后父子进程共享同一个打开文件表项。父进程 \code{wait(NULL)} 保证子进程先执行 \code{read(fd, \&c, 1)}，读走 \code{'f'} 并把共享偏移量 \code{file pos} 从 0 推进到 1；随后父进程再执行 \code{read}，从偏移 1 读到 \code{'o'}！故输出：\code{c = o}。
-  \item \textbf{片段 B}：两次 \code{open} 各自返回最小未用描述符 \code{fd1=3}、\code{fd2=4}，并在系统打开文件表中创建\textbf{两个独立表项}，偏移量均为 0，因此 \code{c1='f'}、\code{c2='f'}。接着 \code{close(fd1)} 释放了槽位 3；第三次 \code{open} 按“\textbf{永远分配最小未用非负整数}”原则，重新分得 \code{fd3=3}！故输出：\code{c1=f, c2=f, fd3=3}。
+  \item \textbf{第一步（打开并派生）}：父进程打开 \code{foobar.txt} 获得 \code{fd=3}，系统打开文件表中新建一项，初始 \code{file pos = 0}、\code{refcnt = 1}。随后调用 \code{fork()}，子进程复制父进程描述符表，父子进程的 \code{fd=3} 指向\textbf{同一个打开文件表项}（\code{refcnt} 变为 2）。
+  \item \textbf{第二步（子进程先读）}：父进程调用 \code{wait(NULL)} 阻塞等待，确保子进程先执行 \code{read(fd, \&c, 1)}。子进程读走偏移 0 处的 \code{'f'}，并把共享的 \code{file pos} 推进到 \code{1}，随后退出（\code{refcnt} 降回 1）。
+  \item \textbf{第三步（父进程续读）}：父进程被唤醒后执行 \code{read(fd, \&c, 1)}，从当前偏移 \code{1} 处读出字符 \code{'o'}。故片段 A 输出：\code{c = o}。
 \end{itemize}
-\end{workedexample}
+
+\textbf{片段 B 逐步推导}：
+\begin{itemize}
+  \item \textbf{第一步（两次独立打开）}：默认 \code{0, 1, 2} 已被占用，因此两次 \code{open()} 依次分配最小未用描述符 \code{fd1=3} 和 \code{fd2=4}，并在系统打开文件表中建立\textbf{两个独立表项}，各自的 \code{file pos} 均为 0。
+  \item \textbf{第二步（各自读取首字符）}：由于表项独立，两次 \code{read()} 互不影响，都读出偏移 0 处的字符，因此 \code{c1='f'}、\code{c2='f'}。
+  \item \textbf{第三步（关闭并复用最小描述符）}：\code{close(fd1)} 释放了描述符槽位 \code{3}；第三次调用 \code{open()} 时，内核遵循“\textbf{始终分配当前最小的未用非负整数}”规则，重新将槽位 \code{3} 分给 \code{fd3}。故片段 B 输出：\code{c1=f, c2=f, fd3=3}。
+\end{itemize}
+\end{examplebox}
 
 \subsection{C 标准 I/O 库函数与用户态缓冲策略}\label{sec:ch09-stdio}
 
-既然已经有了 \code{read}/\code{write}，C 语言为什么还要再包一层 \code{fopen}/\code{getc}/\code{putc}/\code{printf}？让我们做一道最直观的账：\tbref{P.380--385}
+既然操作系统已经提供了 \code{read}/\code{write} 等系统调用，为什么 C 语言还要在其上再设计 \code{fopen}/\code{getc}/\code{putc}/\code{printf} 这一层标准库？先看一个生活中的搬运类比，立刻就能明白缓冲的价值与隐患。\tbref{P.380--385}
 
-假设要复制一个长度为 $n$ 字节的文件：
+\begin{analogybox}[直观类比：用推车批量过安检，以及“复制房间”引发的 \code{fork} 重复输出]
+\begin{enumerate}
+  \item \textbf{为什么需要用户态缓冲区？} 把每一次系统调用（\instr{int \$0x80}）想象成穿过一道耗时很长的安全检查门。如果你想把 100 万块砖搬过安检门，每次手里只拿 1 块砖来回跑，需要过 200 万次安检；如果先在门外用小推车装满 1024 块砖再推过去，过检次数立刻缩小为原来的 $\frac{1}{1024}$。C 标准库为用户态维护的缓冲区，扮演的正是这辆“小推车”。
+  \item \textbf{为什么 \code{stderr} 会先于 \code{stdout} 显示？} 普通货物（\code{stdout}）要等装满推车或凑齐一整行才发货；而紧急火警通知（\code{stderr}）绝不能在推车里排队，必须立刻送出安检门，因此往往先到达终点。
+  \item \textbf{为什么重定向后调用 \code{fork()} 会打印两次？} 当一箱待发货物还留在自己房间的小推车里（缓冲区未刷新），此时执行 \code{fork()} 就相当于把整个房间连同推车里的货物一模一样复印出第二间。程序结束时，两个房间各自把推车里的货物发出去，最终目的地就收到了两份完全相同的数据。
+\end{enumerate}
+\end{analogybox}
+
+我们用定量数字核对一下这笔性能账。假设要复制一个长度为 $n$ 字节的磁盘文件：
 \begin{itemize}
-  \item \textbf{无缓冲逐字节系统调用}（\code{while (read(fd1, \&c, 1) != 0) write(fd2, \&c, 1);}）：每搬 1 个字节就要陷入内核 2 次，总共需要\textbf{$2n$ 次系统调用}！复制 1\,MB 文件要陷入内核 200 万次！
-  \item \textbf{C 标准 I/O 库}（\code{while ((c = getc(infp)) != EOF) putc(c, outfp);}）：C 库在用户空间为每个打开的文件维护一个 \code{FILE} 结构体，内含一块大小通常为 \code{BUFSIZ}（教材经典示例为 1024 字节，现代 glibc 为 4096 字节）的\term{流缓冲区}{stream buffer}。第一次 \code{getc()} 时，底层调用 \code{\_fillbuf()} 用一次 \code{read()} 批量读入 1024 字节，随后 1023 次 \code{getc()} 全部在用户态内存里挪指针完成，\textbf{一次内核都不进}！写操作同理，攒满 1024 字节才调用一次 \code{\_flushbuf()} 触发 \code{write()}。按 \code{BUFSIZ=1024} 计，总系统调用次数大幅降低至约 $2 \times \frac{n}{1024} = \mathbf{\frac{n}{512}}$ 次——整整减少了 1024 倍！
+  \item \textbf{无缓冲逐字节系统调用}（\code{while (read(fd1, \&c, 1) != 0) write(fd2, \&c, 1);}）：每搬运 1 字节就要陷入内核 2 次，总共需要 \textbf{$2n$ 次系统调用}。复制一个 1\,MB（约 $10^6$ 字节）的文件，需要执行约 200 万次系统调用。
+  \item \textbf{C 标准 I/O 库}（\code{while ((c = getc(infp)) != EOF) putc(c, outfp);}）：C 库在用户空间为每个打开的文件维护一个 \code{FILE} 结构体，内含一块大小通常为 \code{BUFSIZ}（原教材经典示例取 1024 字节，现代 glibc 通常取 4096 字节）的\term{流缓冲区}{stream buffer}。首次调用 \code{getc()} 时，底层通过 \code{\_fillbuf()} 发起一次 \code{read()} 批量读入 1024 字节，随后 1023 次 \code{getc()} 全部在用户态内存里移动指针即可完成，不再进入内核；写操作同样攒满 1024 字节才调用一次 \code{\_flushbuf()} 触发 \code{write()}。按 \code{BUFSIZ = 1024} 计算，总系统调用次数降至约 $2 \times \frac{n}{1024} = \mathbf{\frac{n}{512}}$ 次，减少了 1024 倍。
 \end{itemize}
 
-C 标准库（\code{stdio.h}）将打开的文件抽象为\textbf{流（Stream）}，用结构体 \code{FILE} 描述（\tbref{P.381}）：
+C 标准库（\code{stdio.h}）将打开的文件抽象为\textbf{流（Stream）}，用结构体 \code{FILE} 加以描述：\tbref{P.381}
 \begin{ccode}
 typedef struct _iobuf {
-    int   cnt;    /* 缓冲区中剩余可读/可写字节数 */
-    char *ptr;    /* 指向下一个可读/可写字符的指针 */
-    char *base;   /* 流缓冲区的起始地址 */
-    int   flag;   /* 存取模式标志位 (_READ, _WRITE, _UNBUF, _EOF, _ERR) */
-    int   fd;     /* 底层对应的 Linux 文件描述符 (0, 1, 2, 3, ...) */
+    int   cnt;    /* 缓冲区中剩余可读或可写的字节数 */
+    char *ptr;    /* 指向下一个待读或待写字符的指针 */
+    char *base;   /* 流缓冲区的起始内存地址 */
+    int   flag;   /* 存取模式标志位（_READ, _WRITE, _UNBUF, _EOF, _ERR） */
+    int   fd;     /* 底层关联的 Linux 文件描述符（0, 1, 2, 3, ...） */
 } FILE;
 \end{ccode}
 
-而用户态输出流共有\textbf{三种刷新（Flush）缓冲策略}，这正是解开本章导读前两个反直觉 bug 的唯一钥匙：\tbref{P.382}
+用户态输出流共有\textbf{三种刷新（Flush）缓冲策略}，它们直接决定了何时真正调用底层的 \code{write()} 将缓冲区数据送入内核。\tbref{P.382}
+
+\begin{lawbox}[核心规则：C 标准输出流的三种缓冲策略]
+\begin{itemize}
+  \item \textbf{全缓冲（\code{\_IOFBF}）}：仅在缓冲区写满、显式调用 \code{fflush()} 或进程正常退出（\code{exit()}）时才调用 \code{write()} 刷新；遇到换行符 \code{\textbackslash n} 不会立即刷出。默认用于普通磁盘文件以及\textbf{被重定向到磁盘文件的 \code{stdout}}。
+  \item \textbf{行缓冲（\code{\_IOLBF}）}：除缓冲区满、\code{fflush()} 与正常退出外，只要遇到换行符 \code{\textbackslash n} 就会立刻刷新。默认用于连接到交互式终端的 \code{stdout}。
+  \item \textbf{无缓冲（\code{\_IONBF}）}：不经过用户态缓冲，每次输出立刻调用 \code{write()}。默认用于标准错误流 \code{stderr}，确保报错信息在程序崩溃前第一时间送出。
+\end{itemize}
+\end{lawbox}
+
+表~\ref{tab:ch09-buffering} 汇总了三种策略的触发条件与常见考查陷阱，便于复习与检索。
 
 \begin{table}[htbp]
 \centering
@@ -218,301 +316,416 @@ typedef struct _iobuf {
 \label{tab:ch09-buffering}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{3.6cm} X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{3.4cm} X@{}}
 \toprule
 \textbf{缓冲策略} & \textbf{典型默认对象} & \textbf{触发 \code{write()} 刷新条件} & \textbf{经典考场陷阱现象} \\
 \midrule
-\textbf{全缓冲}（\code{\_IOFBF}） & 普通磁盘文件、\textbf{重定向到文件的 \code{stdout}} & 缓冲区写满、显式 \code{fflush()}、或进程正常 \code{exit()} & 遇到 \code{\textbackslash n} \textbf{不会}立刻写入磁盘！若紧接 \code{fork()}，缓冲区内容会被父子进程各复制一份并在退出时\textbf{重复输出两次}！ \\
-\textbf{行缓冲}（\code{\_IOLBF}） & 连接终端显示器的 \code{stdout} & 遇到换行符 \code{\textbackslash n}、缓冲区满、\code{fflush()} 或正常 \code{exit()} & 若输出不带 \code{\textbackslash n}，内容暂留在用户缓冲区；一旦遇到 \code{fork()} 或异常终止（\code{\_exit} / 段故障），也会出现重复或丢失！ \\
-\textbf{无缓冲}（\code{\_IONBF}） & 标准错误流 \code{stderr} & 立即调用 \code{write()}，不经缓冲 & 保证报错信息第一时间出现在屏幕上，即使程序下一纳秒崩溃也不会丢失报错！ \\
+\textbf{全缓冲}（\code{\_IOFBF}） & 普通磁盘文件、\textbf{重定向到文件的 \code{stdout}} & 缓冲区写满、显式 \code{fflush()} 或进程正常 \code{exit()} & 遇到 \code{\textbackslash n} \textbf{不会}立刻写入磁盘；若紧接 \code{fork()}，未刷新的缓冲区会被父子进程各复制一份，退出时\textbf{重复输出两次}。 \\
+\textbf{行缓冲}（\code{\_IOLBF}） & 连接终端显示器的 \code{stdout} & 遇到换行符 \code{\textbackslash n}、缓冲区满、\code{fflush()} 或正常 \code{exit()} & 若输出不带 \code{\textbackslash n}，内容暂留在用户缓冲区；遇到 \code{fork()} 会重复输出，遇到异常终止（如 \code{\_exit} 或段故障）则会丢失。 \\
+\textbf{无缓冲}（\code{\_IONBF}） & 标准错误流 \code{stderr} & 立即调用 \code{write()}，不经过用户缓冲区 & 保证出错提示第一时间输出到屏幕，即使程序紧接着崩溃也不会遗失错误信息。 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{pitfall}[两类典型反直觉输出行为解析]
-\textbf{现象 1：为什么 \code{stderr} 会“插队”跑到 \code{stdout} 前面？}
+现在回到本章开头提出的前两个问题，我们用上述规则给出严谨解释。
+
+\begin{pitfallbox}[易错辨析：两类典型的缓冲反直觉输出行为]
+\textbf{现象 1：为什么 \code{stderr} 会先于 \code{stdout} 出现在屏幕上？}
 \begin{ccode}
-fprintf(stdout, "hello ");   // stdout 连终端为行缓冲：无 '\n'，暂存用户缓冲区，未调 write()！
-fprintf(stderr, "world!");   // stderr 无缓冲：立刻调 write(2, "world!", 6) 上屏！
-return 0;                    // 进程退出前由 C 运行时刷新 stdout，才打印 "hello "！
+fprintf(stdout, "hello ");   // stdout 连终端为行缓冲：无 '\n'，暂存用户缓冲区，未调 write()
+fprintf(stderr, "world!");   // stderr 为无缓冲：立刻调 write(2, "world!", 6) 输出至终端
+return 0;                    // 进程正常退出前由 C 运行库刷新 stdout，才写出 "hello "
 \end{ccode}
-于是屏幕上赫然显示：\code{world!hello }！只要把第 1 行改成 \code{"hello \textbackslash n"}，\code{stdout} 遇换行立刻刷新，就会恢复正常顺序。
+结果屏幕上先出现 \code{world!}，紧接着才是 \code{hello }（合并显示为 \code{world!hello }）。只要把第 1 行改为 \code{"hello \textbackslash n"}，\code{stdout} 遇到换行符立刻刷新，输出顺序便恢复正常。
 
 \textbf{现象 2：为什么 \code{printf("hello\textbackslash n"); fork();} 输出到终端打印 1 次，重定向到文件却打印 2 次？}
 \begin{itemize}
-  \item \textbf{输出到终端}：\code{stdout} 是\textbf{行缓冲}，\code{"hello\textbackslash n"} 里的 \code{\textbackslash n} 在 \code{fork()} 之前就已把缓冲区刷空写到屏幕；子进程继承的是一个\textbf{空缓冲区}，所以总共只输出 1 次。
-  \item \textbf{重定向到文件（\code{./a.out > out.txt}）}：内核检测到 \code{fd=1} 不再是终端而是普通磁盘文件，C 库自动把 \code{stdout} 切换为\textbf{全缓冲}！\code{"hello\textbackslash n"} 没写满 4\,KB，继续留在用户态缓冲区里；紧接着 \code{fork()} 把整个用户地址空间（含这个未刷新的缓冲区！）拷贝了一份给子进程；最后父子进程各自退出时分别刷新自己的缓冲区，于是 \code{out.txt} 里惊现两行 \code{hello}！
-  \item \textbf{重要原则}：在 \code{fork()} 或混用 \code{printf}/\code{write} 之前，务必调用 \code{fflush(stdout);} 清空用户态缓冲区！
+  \item \textbf{直接输出到终端}：\code{stdout} 处于\textbf{行缓冲}模式，字符串末尾的 \code{\textbackslash n} 在 \code{fork()} 执行前已经触发 \code{write()} 将缓冲区清空；子进程继承的是一个空缓冲区，因此总共只输出 1 次。
+  \item \textbf{重定向到磁盘文件（\code{./a.out > out.txt}）}：C 标准库检测到 \code{fd=1} 不再连接终端而是普通文件，自动把 \code{stdout} 切换为\textbf{全缓冲}模式。此时 \code{"hello\textbackslash n"} 远未填满缓冲区，仍滞留在用户态内存中；紧接着 \code{fork()} 把整个用户地址空间（连同这块未刷新的缓冲区）复制一份给子进程；最后父子进程各自正常退出时分别刷新缓冲区，于是 \code{out.txt} 中就出现了两行 \code{hello}。
+  \item \textbf{工程规范}：在调用 \code{fork()} 之前，或在混用标准 I/O（如 \code{printf}）与系统级 I/O（如 \code{write}）之前，应当先调用 \code{fflush(stdout);} 清空用户态缓冲区。
 \end{itemize}
-\end{pitfall}
+\end{pitfallbox}
 
-\begin{examtip}[标准 I/O 的四大局限性与选用原则 \tbref{P.373}]
-选择题常考“既然标准 I/O 移植性好又带缓冲，为什么还要系统级 I/O？”，记住四个标准答案要点：
-1）标准 I/O 不保证多进程并发访问的文件安全性（缺乏文件锁控制）；
-2）所有标准 I/O 均为同步阻塞方式；
-3）无法实现部分底层功能（如读取文件元数据必须用 \code{stat}/\code{fstat}）；
-4）\textbf{严禁将标准 I/O 用于网络套接字编程}（输入输出流切换需显式 \code{fflush}/\code{fseek}，而套接字不支持 \code{lseek}，且易引发缓冲死锁或溢出风险）。
+\begin{examtip}[开卷定位与命题要点：标准 I/O 的四大局限性与选用原则]
+选择题与简答题常问：“既然 C 标准 \acr{I/O}{输入输出} 移植性好又带缓冲加速，为什么仍然需要系统级 I/O？”对应教材 \tbref{P.373} 的四条核心要点：
+\begin{enumerate}
+  \item 标准 I/O 不保证多进程并发读写同一文件时的数据一致性（缺乏细粒度的文件锁控制）；
+  \item 标准 I/O 全部采用同步阻塞方式，难以满足非阻塞或异步事件驱动场景；
+  \item 无法直接完成部分底层操作，例如查询文件元数据必须使用系统级函数 \code{stat}/\code{fstat}；
+  \item \textbf{不宜将标准 I/O 直接用于网络套接字编程}：标准流在输入与输出之间切换要求显式调用 \code{fflush} 或 \code{fseek}，而套接字不支持定位操作 \code{lseek}，强行套用容易引发缓冲死锁或数据滞留。
+\end{enumerate}
 \end{examtip}
 
 % ============================================================================
 \section{内核空间 I/O 软件}\label{sec:ch09-kernel-io}
 % ============================================================================
 
-执行 \instr{int \$0x80} 跨过那条红色虚线之后，CPU 进入特权级 Ring 0，开始执行\textbf{内核空间 I/O 软件}。正如\autoref{fig:ch09-io-arch} 所示，内核 I/O 分为三层：\textbf{设备无关 I/O 软件层}、\textbf{设备驱动程序层}和\textbf{中断服务程序层}。\tbref{P.385--398}
+执行 \instr{int \$0x80} 跨过用户态与内核态的边界之后，\acr{CPU}{中央处理器} 进入特权级 Ring 0，开始运行\textbf{内核空间 I/O 软件}。如图~\ref{fig:ch09-io-arch} 所示，内核 I/O 进一步细分为三层：\textbf{设备无关 I/O 软件层}、\textbf{设备驱动程序层}和\textbf{中断服务程序层}。\tbref{P.385--398}
 
 \subsection{与设备无关的 I/O 软件层：VFS、磁盘高速缓存与通用块层}\label{sec:ch09-dev-indep}
 
-无论下面挂的是机械硬盘、NVMe SSD、U 盘、串口还是显示器，大量公共管理工作都不应该让每个驱动程序员重复造轮子，而是抽离到\textbf{设备无关 I/O 软件层}统一完成（\tbref{P.385--389}）：
+无论系统下层连接的是机械硬盘、固态硬盘、U 盘、串口还是显示器，大量公共管理逻辑并不依赖具体硬件细节。操作系统把这些公共任务抽取出来，统一放入\textbf{与设备无关的 I/O 软件层}完成：\tbref{P.385--389}
+
 \begin{enumerate}
-  \item \textbf{设备驱动程序统一接口与设备命名}：把所有设备映射为统一的文件接口；设备文件的 inode 中记录\textbf{主设备号}（唯一标识设备类型与对应驱动程序）和\textbf{次设备号}（传给驱动程序的参数，区分同类设备中的具体某一台，如第 1/2 块硬盘）。
-  \item \textbf{虚拟文件系统（\term{虚拟文件系统}{Virtual File System, VFS}）}：磁盘上的逻辑文件系统五花八门（Ext4、NTFS、FAT32 等），VFS 在它们之上提供了一层统一的内存抽象对象——\textbf{超级块（Superblock}，记录文件系统类型与全局元数据）、\textbf{目录项（Dentry}，用于路径解析将文件名映射到 inode 号）、\textbf{索引节点（Inode}，记录文件静态元数据及数据块寻址信息）和\textbf{打开文件对象}（构成系统打开文件表）。
-  \item \textbf{内核缓冲处理（\term{磁盘高速缓存}{Disk Cache / Page Cache}）}：操作系统在内核空间的主存里划出一块缓存区，利用局部性原理暂存最近读写过的文件数据，通常采用\textbf{写回（Write-back）}策略定期刷盘。\tbref{P.388}
-  \item \textbf{统一错误报告}：编程级错误（如向 \code{O\_RDONLY} 文件调用 \code{write}、传入非法缓冲区指针、访问不存在的设备）在设备无关层直接拦截并返回负错误号；硬件级错误（如磁盘坏扇区、打印机缺纸）由驱动检测后上报给设备无关层，再统一返回用户进程。
-  \item \textbf{通用块设备 I/O 层与 I/O 调度}：屏蔽机械硬盘扇区（512\,B）、光盘扇区（2\,KB）、SSD 页等物理块尺寸差异，向上呈现统一的\textbf{逻辑块大小}；同时内置 \textbf{I/O 请求调度器}，把来自多个进程的相邻块请求合并、按磁道顺序重排（电梯算法等），大幅减少机械磁盘的寻道和旋转等待时间！\tbref{P.389}
+  \item \textbf{设备驱动程序统一接口与设备命名}：将各类外设映射为统一的文件访问方式。设备文件的 inode 中保存着\textbf{主设备号}（唯一标识设备类型及对应的驱动程序）和\textbf{次设备号}（传递给驱动程序的参数，用于区分同类设备中的具体某一台，例如第 1 块或第 2 块磁盘）。
+  \item \textbf{\term{虚拟文件系统}{Virtual File System, VFS}}：不同外存分区可能采用不同的逻辑文件系统（如 Ext4、NTFS、FAT32）。\acr{VFS}{虚拟文件系统} 在它们之上建立了一套统一的内存对象模型，包括\textbf{超级块（Superblock}，记录文件系统类型与全局元数据）、\textbf{目录项（Dentry}，用于路径解析、将文件名映射到索引节点号）、\textbf{索引节点（Inode}，记录文件静态元数据及数据块位置）和\textbf{打开文件对象}（构成系统打开文件表）。
+  \item \textbf{内核缓冲处理（\term{磁盘高速缓存}{Disk Cache / Page Cache}）}：操作系统在内核空间的物理主存中划出高速缓存区，利用程序访问的局部性原理暂存近期读写过的文件数据，一般采用\textbf{写回（Write-back）}策略定期刷写到磁盘。\tbref{P.388}
+  \item \textbf{统一错误报告}：编程错误（例如向 \code{O\_RDONLY} 文件执行 \code{write}、传入非法缓冲区指针、访问不存在的设备）在设备无关层直接拦截并返回负错误码；硬件错误（例如磁盘坏扇区、打印机缺纸）由驱动程序检测到后上报给设备无关层，再统一返回给用户进程。
+  \item \textbf{通用块设备 I/O 层与 I/O 调度}：屏蔽机械硬盘扇区（512\,B）、光盘扇区（2\,KB）与固态硬盘页等物理块尺寸差异，向上提供统一的\textbf{逻辑块大小}；同时内置 \textbf{I/O 请求调度器}，将来自多个进程的相邻块请求合并，并按磁道次序重排（如电梯调度算法），显著降低机械磁盘的寻道与旋转等待延迟。\tbref{P.389}
 \end{enumerate}
 
-\begin{intuition}[为什么除了用户态流缓冲，内核里还要再搞一个磁盘高速缓存？]
-初学者常会产生疑问：C 库的 \code{FILE} 已经有缓冲区了，内核搞个磁盘高速缓存不是多此一举吗？绝非如此！它有三个用户态缓冲无法替代的核心优势：
+\begin{analogybox}[直观类比：用户态已有流缓冲，内核为什么还要建磁盘高速缓存？]
+既然 C 标准库的 \code{FILE} 已经自带流缓冲区，内核里的磁盘高速缓存是否重复建设？其实它承担着三项用户态缓冲区无法替代的关键职责：
 \begin{enumerate}
-  \item \textbf{跨进程共享加速}：进程 A 刚读完一个配置文件，进程 B 马上再读，直接命中内核 Page Cache，零磁盘 I/O！
-  \item \textbf{防止“换出死锁”}：普通用户进程的缓冲区在用户虚拟地址空间里，当进程等待磁盘 I/O 被阻塞挂起期间，它的用户态页面可能会被操作系统的页面置换算法\textbf{换出到磁盘}！若磁盘 DMA 控制器直接往用户态地址写数据，就会写飞！而内核高速缓存常驻物理主存、永不换出，安全无虞！
-  \item \textbf{支撑 \code{mmap()} 零拷贝映射}：常规 \code{read()}/\code{write()} 需要在“磁盘 $\leftrightarrow$ 内核缓存”和“内核缓存 $\leftrightarrow$ 用户缓冲区”之间拷贝\textbf{两次}；而用 \code{mmap()} 直接把文件映射到用户虚拟地址空间后，进程通过普通内存读写直接操作同一物理页框，省去了内核到用户的第二次拷贝！\tbref{P.388}
+  \item \textbf{跨进程共享加速}：用户态缓冲区属于各自进程私有；而内核页缓存全系统共享。进程 A 刚读取完一份公共配置文件，进程 B 随即读取同一文件时可直接命中内核高速缓存，无需再次访问慢速磁盘。
+  \item \textbf{避免“换出冲突”}：用户态缓冲区位于虚拟地址空间中。当进程因等待磁盘 I/O 被阻塞挂起时，其用户态内存页有可能被操作系统的页面置换算法\textbf{换出到磁盘}。如果 \acr{DMA}{直接存储器访问} 控制器直接往用户态地址写数据，目标物理页可能已被挪作他用；而内核高速缓存常驻物理主存且不会被换出，读写过程安全可控。
+  \item \textbf{支撑 \code{mmap()} 减少拷贝}：常规的 \code{read()}/\code{write()} 需要在“磁盘 $\leftrightarrow$ 内核高速缓存”和“内核高速缓存 $\leftrightarrow$ 用户缓冲区”之间经历\textbf{两次数据拷贝}；而通过 \code{mmap()} 将文件直接映射到进程虚拟地址空间后，进程用普通访存指令即可直接读写内核高速缓存所在的同一物理页框，省去了内核态与用户态之间的第二次拷贝。\tbref{P.388}
 \end{enumerate}
-\end{intuition}
+\end{analogybox}
 
 \subsection{设备驱动程序}\label{sec:ch09-driver}
 
-当请求无法在内核高速缓存中命中（或必须直接与终端/外设交互）时，内核就要调用与具体硬件强绑定的\term{设备驱动程序}{device driver}。\tbref{P.389--396}
+当 I/O 请求无法在内核高速缓存中命中，或者必须直接与终端、串口、网卡等外设交互时，设备无关层就会向下调用与特定硬件紧密关联的\term{设备驱动程序}{device driver}。\tbref{P.389--396}
 
-驱动程序程序员无需了解硬盘磁头怎么机械摆动，但必须熟知\textbf{设备控制器}里有哪些可访问的寄存器（I/O 端口）、状态/控制寄存器的每一位分别代表什么含义。驱动程序通过执行\textbf{特权 I/O 指令}（如 x86 的 \instr{in}/\instr{out}，或 RISC/MMIO 下的访存指令）向控制端口发启动命令、从状态端口读就绪位、在数据端口收发数据。
+驱动程序开发者不必关心硬盘磁头的机械结构，但必须熟知对应\textbf{设备控制器}内部有哪些可供 \acr{CPU}{中央处理器} 访问的寄存器（即 I/O 端口），以及状态寄存器、控制寄存器中每一位的含义。驱动程序在内核态通过\textbf{特权 I/O 指令}（如 x86 的 \instr{in}/\instr{out}）或 \acr{MMIO}{存储器映射 I/O} 的普通访存指令，向控制端口写入启动命令、从状态端口查询外设就绪状态，并通过数据端口收发数据。
 
-\textbf{最关键的架构差异在于：驱动程序的写法完全取决于外设采用的 I/O 控制方式}（详见 9.4.5 节）：
+值得注意的是，\textbf{设备驱动程序的执行流程直接取决于外设所采用的 I/O 控制方式}（将在第~\ref{sec:ch09-io-modes}~节定量对比）：
 \begin{itemize}
-  \item \textbf{程序直接控制（轮询）方式}：驱动程序就是一个死循环（\code{while (status != READY);}），CPU 在内核态一直代表当前进程干等，直到整批数据全部传完才返回用户态。当前进程\textbf{不会被阻塞}，也不会调用调度程序，完全霸占 CPU！
-  \item \textbf{中断控制方式}：驱动程序启动第 1 个字符/字传送后，\textbf{立刻阻塞当前进程}并调用调度程序 \code{scheduler()} 切换去运行其他就绪进程 Q！等外设干完活发出中断，剩下的字符改由中断服务程序逐个续传。
-  \item \textbf{DMA 控制方式}：驱动程序把主存缓冲区首址、磁盘块号、传送字节数、传送方向等参数写入 DMA 控制器，发出“启动 DMA 传送”命令，随即\textbf{阻塞当前进程并调度其他进程 Q 运行}。直到整块数据全部由 DMA 硬件自动搬完，才触发一次“DMA 结束”中断。
+  \item \textbf{程序直接控制（轮询）方式}：驱动程序通过循环不断读取设备状态寄存器（\code{while (status != READY);}），\acr{CPU}{中央处理器} 在内核态代表当前进程持续等待，直到整批数据传送完毕才返回用户态。在此期间当前进程\textbf{不会被阻塞}，也不会发生进程调度，处理器完全处于忙等状态。
+  \item \textbf{中断控制方式}：驱动程序向控制器写入第 1 个字符或字的传送命令后，\textbf{立即阻塞当前进程}，并调用调度程序 \code{scheduler()} 切换去执行其他就绪进程 Q。待外设完成这一步并发出中断后，剩余字符由中断服务程序逐个续传。
+  \item \textbf{DMA 控制方式}：驱动程序只需把主存缓冲区首址、磁盘块号、传送字节数与传送方向等参数写入 \acr{DMA}{直接存储器访问} 控制器，发出启动命令后，同样\textbf{立即阻塞当前进程并调度其他进程 Q 运行}。此后整块数据的搬运由 DMA 硬件独立完成，全部结束后才触发一次“DMA 结束”中断。
 \end{itemize}
 
 \subsection{中断服务程序与多重中断嵌套}\label{sec:ch09-isr}
 
-在中断控制与 DMA 方式下，外设完成一次操作后会向 CPU 的 \code{INTR} 引脚发出外部中断请求。回忆第 8 章，CPU 在每条指令执行完毕时采样中断引脚，当同时满足三个条件——\textbf{1）CPU 处于开中断状态（\code{IF=1}）；2）当前指令执行结束；3）至少存在一个未被屏蔽的中断请求}——硬件立即执行\textbf{中断响应}（“中断隐指令”）：\tbref{P.396--398}
-\[
-  \text{硬件自动关中断（\code{IF}$\leftarrow 0$）} \to \text{保存断点（PC）与程序状态字（PSW）} \to \text{读入中断类型号并跳至 ISR 入口}
-\]
+在中断控制方式和 \acr{DMA}{直接存储器访问} 方式下，外设每完成一次指定操作，都会通过硬件中断线向 \acr{CPU}{中央处理器} 发送外部中断信号。我们先快速回顾第 8 章关于外部中断响应的硬件动作，再进入软件侧的服务程序结构。
 
-随后进入软件执行的\term{中断服务程序}{Interrupt Service Routine, ISR}。对于只允许单重中断的系统，整个 ISR 执行期间始终关中断直到返回前才开中断；而在现代支持\term{多重中断}{multiple interrupts}（即\term{中断嵌套}{interrupt nesting}，高处理优先级中断可以打断正在执行的低优先级中断）的系统中，一个标准的 ISR 严格划分为\textbf{三个阶段}：\tbref{P.397}
+\begin{bridgebox}[随用随查：前置小补丁——第 8 章外部中断响应的三项硬件条件]
+\acr{CPU}{中央处理器} 在每条指令执行完毕时采样外部中断请求引脚 \code{INTR}。只有同时满足三个条件——（1）处理器处于开中断状态（标志位 \code{IF=1}）；（2）当前指令已经执行结束；（3）至少存在一个未被屏蔽的 \acr{IRQ}{中断请求}——硬件才会自动执行\textbf{中断响应}（教材中亦称“中断隐指令”）：\tbref{P.396--398}
+\begin{align*}
+  \text{硬件自动关中断（\code{IF} $\leftarrow 0$）}
+  &\;\longrightarrow\; \text{保存断点（PC）与程序状态字（PSW）} \\
+  &\;\longrightarrow\; \text{读入中断类型号并跳至 ISR 入口}
+\end{align*}
+\end{bridgebox}
 
+中断响应完成后，控制权移交给软件编写的\term{中断服务程序}{Interrupt Service Routine, ISR}。在只允许单重中断的简单系统中，整个 \acr{ISR}{中断服务程序} 执行期间始终保持关中断，直到返回前才重新开中断；而在现代支持\term{多重中断}{multiple interrupts}（即\term{中断嵌套}{interrupt nesting}，处理优先级更高的中断可以打断正在执行的低优先级中断）的系统中，标准 ISR 严格划分为三个阶段：\tbref{P.397}
+
+\begin{lawbox}[核心规则：支持多重中断嵌套的 ISR 三阶段结构]
 \begin{enumerate}
-  \item \textbf{先行段（准备阶段，全程关中断！）}：
-    保存现场（将 ISR 会用到的通用寄存器压栈）与\textbf{旧中断屏蔽字} $\to$ 查明中断源（若非向量中断） $\to$ 写入本级的\textbf{新中断屏蔽字} $\to$ \textbf{开中断（\instr{sti}）}。
-  \item \textbf{本体段（具体处理阶段，处于开中断状态！）}：
-    执行实际 I/O 读写或后处理（中断方式下读写下一个字符并重新启动外设，若全部传完则唤醒阻塞进程；DMA 方式下做校验并唤醒阻塞进程）。此阶段允许被\textbf{更高处理优先级}的中断源打断嵌套！
-  \item \textbf{结束段（恢复阶段，全程关中断！）}：
-    \textbf{关中断（\instr{cli}）} $\to$ 恢复现场与\textbf{旧中断屏蔽字} $\to$ 向中断控制器发中断回答（EOI）清除本次中断请求 $\to$ \textbf{开中断}并执行中断返回指令（IA-32 的 \instr{iret}）。
+  \item \textbf{先行段（准备阶段，全程关中断）}：保护现场（把 \acr{ISR}{中断服务程序} 将修改的通用寄存器压栈保存）并保存\textbf{旧中断屏蔽字} $\to$ 查明中断源（若系统未采用向量中断） $\to$ 写入本级中断对应的\textbf{新中断屏蔽字} $\to$ 执行\textbf{开中断（\instr{sti}）}。
+  \item \textbf{本体段（具体处理阶段，处于开中断状态）}：执行实质的 I/O 读写或后处理工作。在中断方式下，读取或写入下一个字符并重新启动外设，若整批数据已传完则唤醒阻塞进程；在 \acr{DMA}{直接存储器访问} 方式下，进行传送校验并唤醒阻塞进程。因为此时已经开中断，任何\textbf{处理优先级更高}的新中断都可以打断当前执行，实现嵌套。
+  \item \textbf{结束段（恢复阶段，全程关中断）}：执行\textbf{关中断（\instr{cli}）} $\to$ 恢复通用寄存器现场与\textbf{旧中断屏蔽字} $\to$ 向中断控制器发送中断结束应答（EOI）以清除本次中断请求 $\to$ \textbf{开中断}并执行中断返回指令（IA-32 中为 \instr{iret}）。
 \end{enumerate}
+\end{lawbox}
 
-\begin{pitfall}[必考概念辨析：为什么保护/恢复现场必须关中断？“响应优先级”与“处理优先级”有何区别？]
+\begin{pitfallbox}[易错辨析：保护/恢复现场为何必须关中断？响应优先级与处理优先级有何区别？]
 \begin{itemize}
-  \item \textbf{为什么保护/恢复现场必须关中断？} 因为断点、现场寄存器和屏蔽字的保存/恢复需要多条指令完成。若中途被新中断打断，新中断会把尚未存完的寄存器或正在恢复的现场覆盖掉，导致返回后原程序彻底崩溃！
-  \item \textbf{中断响应优先级 vs 中断处理优先级}（教材习题 9.14 核心！\tbref{P.409}）：
+  \item \textbf{保护与恢复现场为什么必须关中断？} 现场寄存器和旧中断屏蔽字的压栈或弹栈需要连续执行多条指令。如果中途被新的中断打断，新中断的服务程序可能覆盖尚未保存完或正在恢复中的寄存器与屏蔽字，导致返回后原程序状态遭到破坏。
+  \item \textbf{中断响应优先级 vs 中断处理优先级}（教材习题 9.14 核心考点 \tbref{P.409}）：
     \begin{itemize}
-      \item \textbf{中断响应优先级}：由中断控制器硬件判优电路（或固定查询顺序）决定，\textbf{固定不变}，决定了\textbf{多个未屏蔽中断同时到达时 CPU 先响应哪一个}。
-      \item \textbf{中断处理优先级}：由各 ISR 设置的\textbf{中断屏蔽字}动态决定，决定了\textbf{执行某级中断期间哪些中断可以打断它（嵌套）}。屏蔽字中屏蔽自己和所有处理优先级更低的中断，只开放处理优先级更高的中断！
+      \item \textbf{中断响应优先级}：由中断控制器的硬件判优电路（或固定的软件查询次序）决定，\textbf{固定不变}，用于裁决\textbf{多个未屏蔽中断同时到达时，\acr{CPU}{中央处理器} 先响应哪一个}。
+      \item \textbf{中断处理优先级}：由各级 \acr{ISR}{中断服务程序} 写入的\textbf{中断屏蔽字}动态设定，用于决定\textbf{执行某级中断期间，哪些中断能够打断它形成嵌套}。设置屏蔽字的原则是：屏蔽自身以及所有处理优先级更低的中断，只开放处理优先级更高的中断。
     \end{itemize}
-  \item \textbf{特别注意题目约定！} 教材第 9 章及习题 9.14 约定：\textbf{屏蔽位 \code{0} 表示屏蔽（禁止），\code{1} 表示开放（允许）}（而某些旧教辅如王道考研习惯用 \code{1} 屏蔽、\code{0} 开放），审题时务必一眼盯紧括号里的定义！
+  \item \textbf{务必核对屏蔽位的“0/1 约定”}：本教材第 9 章及习题 9.14 约定\textbf{屏蔽位 \code{0} 表示屏蔽（禁止），\code{1} 表示开放（允许）}；而部分其他辅导书习惯采用 \code{1} 屏蔽、\code{0} 开放。解题前必须先看清题干对 \code{0}/\code{1} 含义的明文规定。
 \end{itemize}
-\end{pitfall}
+\end{pitfallbox}
 
 % ============================================================================
 \section{I/O 硬件与软件的接口}\label{sec:ch09-hw-iface}
 % ============================================================================
 
-再往下走一步，就触及了软件与硬件真正握手的物理边界。\tbref{P.398--409}
+再向下推进一层，便来到了内核软件与物理硬件直接交互的接口边界。本节依次讨论外设与总线带宽、设备控制器与端口编址，以及三种核心 I/O 传送控制方式的定量分析。\tbref{P.398--409}
 
 \subsection{I/O 设备、总线互连与总线带宽计算}\label{sec:ch09-bus}
 
-所有外部设备都可以抽象成一个统一的物理模型：由\textbf{控制逻辑}、\textbf{数据缓冲器}和\textbf{变换器}（负责在电信号与光/磁/机械等物理介质信号之间转换）组成，通过电缆与\textbf{设备控制器}相连。\tbref{P.398}
-注意一个常考细节：设备与设备控制器之间的电缆包含\textbf{控制线、状态线和数据线}三种信号线，\textbf{没有地址线}——因为寻址译码是由设备控制器面对系统/I/O 总线一侧完成的！
+所有外部设备在结构上都可以抽象为统一模型，由\textbf{控制逻辑}、\textbf{数据缓冲器}和\textbf{变换器}（负责电信号与光、磁、声或机械信号之间的转换）三部分组成，通过电缆与\textbf{设备控制器}相连。\tbref{P.398}
+需要留意一个常考细节：外设与设备控制器之间的电缆只包含\textbf{控制线、状态线和数据线}，\textbf{没有地址线}——因为端口地址译码是在设备控制器面向主机总线的一侧完成的。
 
-而在主机内部，CPU、主存与各类设备控制器通过\textbf{总线}互连：\tbref{P.399--402}
+在主机内部，\acr{CPU}{中央处理器}、主存与各类设备控制器通过多级\textbf{总线}互连：\tbref{P.399--402}
 \begin{itemize}
-  \item \textbf{传统北桥/南桥结构}：CPU 经\textbf{前端总线（FSB）}连北桥，北桥分出\textbf{存储器总线}连内存、高速显卡总线连 GPU，并连\textbf{南桥芯片}挂载各类中低速 I/O 总线（PCI、SATA、USB 等）。
-  \item \textbf{现代集成结构（如 Intel Core i7）}：内存控制器直接集成进 CPU 芯片内，通过多通道存储器总线（如三通道 DDR3）直连主存；CPU 芯片与 I/O Hub 之间通过高速点对点串行总线 \textbf{QPI} 互连；外部高速扩展槽全面转向点对点同步串行总线 \textbf{PCI-Express（PCI-e）}。
+  \item \textbf{传统北桥/南桥结构}：\acr{CPU}{中央处理器} 经\textbf{前端总线（FSB）}连接北桥芯片；北桥一方面通过\textbf{存储器总线}连接主存、通过高速图形总线连接显卡，另一方面连接\textbf{南桥芯片}，再由南桥挂接 PCI、SATA、USB 等中低速 I/O 总线。
+  \item \textbf{现代集成结构（如 Intel Core i7）}：内存控制器直接集成到 \acr{CPU}{中央处理器} 芯片内部，通过多通道存储器总线（如三通道 DDR3）直连主存；处理器芯片与 I/O Hub 之间采用高速点对点串行总线 \textbf{QPI} 互连；外部高速扩展槽则全面演进为点对点同步串行总线 \textbf{PCI-Express（PCI-e）}。
 \end{itemize}
 
-\begin{derivation}[三大高频总线带宽计算公式（直接对应教材习题 9.7--9.9）]
-总线带宽（最大数据传输率）通用公式为 $B = W \times \dfrac{F}{N} = W \times f_{\text{工作}}$（其中 $W$ 为有效数据宽度，单位字节；$f_{\text{工作}}$ 为每秒传输次数，单位 MT/s 或 GT/s；带宽计算按国际单位制 $1\,\text{G}=10^9,\,1\,\text{M}=10^6$）。\tbref{P.400--402}
+\begin{lawbox}[核心规则：总线带宽通用公式与三类典型总线]
+总线带宽（即最大数据传输率）的通用计算公式为：
+\[
+  B = W \times \frac{F}{N} = W \times f_{\text{工作}}
+\]
+\textbf{符号含义}：$W$ 为每次传送的\textbf{有效数据宽度}（单位为字节 B，注意剔除校验位或编码开销位）；$F$ 为总线时钟频率，$N$ 为完成一次有效数据传送所需的时钟周期数，$f_{\text{工作}} = F/N$ 为每秒传送次数（单位常为 MT/s 或 GT/s）。\textbf{单位约定}：总线与通信带宽按十进制国际单位制换算，即 $1\,\text{G} = 10^9$，$1\,\text{M} = 10^6$（\tbref{P.400--402}）。
+
+\textbf{三类高频总线的专用结论}：
 \begin{enumerate}
-  \item \textbf{前端总线 FSB 与多通道 DDR3 内存总线}（并行同步）：
-    FSB 采用 Quad-Pumped 技术（每时钟传 4 次），例如时钟 $333.33\,\text{MHz} \implies$ 工作频率 $1333.33\,\text{MT/s}$，64 位（8\,B）宽 $\implies$ 单通道带宽 $= 1333.33\,\text{MT/s} \times 8\,\text{B} \approx 10.67\,\text{GB/s}$；三通道 DDR3-1333 总带宽 $= 3 \times 10.67\,\text{GB/s} = \mathbf{32\,\text{GB/s}}$。
-  \item \textbf{QPI 总线}（点对点串行、双沿触发、收发全双工）：
-    每时钟周期传送 2 次（故速度 $\text{GT/s} = 2 \times f_{\text{时钟}}$）；每个方向每次传 20 位，其中 \textbf{16 位（2\,B）为有效数据}（4 位校验）；收发双向同时传送（$\times 2$）。故：
-    \[
-      B_{\text{QPI}} = f_{\text{QPI}}(\text{GT/s}) \times 2\,\text{B} \times 2\text{（双向）} = 4 \times f_{\text{QPI}}\;\text{GB/s}
-    \]
-    例如 $f_{\text{时钟}}=2.4\,\text{GHz} \implies f_{\text{QPI}}=4.8\,\text{GT/s} \implies B = 4.8 \times 4 = 19.2\,\text{GB/s}$。
-  \item \textbf{PCI-e 1.0 总线}（点对点串行、全双工、8b/10b 编码）：
-    \code{PCI-e $\times n$} 表示具有 $n$ 条通路（lane）；每条通路单向速率 $2.5\,\text{Gb/s}$，双向 $\times 2$；采用 8b/10b 编码，每 \textbf{10 位}线上信号承载 \textbf{1 字节（8 位）}有效数据。故：
-    \[
-      B_{\text{PCI-e 1.0}\times n} = \frac{2.5\,\text{Gb/s} \times 2\text{（双向）}}{10\,\text{b/B}} \times n = 0.5n\;\text{GB/s}
-    \]
-    例如 \code{PCI-e $\times 8$} 总带宽为 $4\,\text{GB/s}$，\code{PCI-e $\times 16$} 为 $8\,\text{GB/s}$。
+  \item \textbf{FSB 与多通道 DDR 内存总线}：每通道有效宽度通常为 64 位（$8\,\text{B}$）；总带宽 $=$ 通道数 $\times$ 每秒传送次数 $\times 8\,\text{B}$。
+  \item \textbf{QPI 总线（双沿触发、收发全双工）}：每方向每次传 20 位，其中 \textbf{16 位（$2\,\text{B}$）为有效数据}（其余 4 位用于校验），双向同时传输再乘 2，故
+  \[
+    B_{\text{QPI}} = f_{\text{QPI}}(\text{GT/s}) \times 2\,\text{B} \times 2 = 4 \times f_{\text{QPI}}\;\text{GB/s}
+  \]
+  \item \textbf{PCI-e 1.0 $\times n$ 总线（$n$ 条全双工通路、8b/10b 编码）}：每条通路单向线速 $2.5\,\text{Gb/s}$，双向乘 2；采用 8b/10b 编码意味着每传送 10 位线上信号才承载 1 字节（8 位）有效数据，故
+  \[
+    B_{\text{PCI-e 1.0}\times n} = \frac{2.5\,\text{Gb/s} \times 2}{10\,\text{b/B}} \times n = 0.5n\;\text{GB/s}
+  \]
 \end{enumerate}
-\end{derivation}
+\end{lawbox}
+
+\begin{stepbox}[一步步带你推导：三大总线带宽数值演算（对应教材习题 9.7--9.9）]
+\textbf{第一步：计算 FSB 与三通道 DDR3-1333 主存总线带宽。}
+FSB 采用四倍数据速率（Quad-Pumped）技术，每个时钟周期传送 4 次。若总线时钟为 $333.33\,\text{MHz}$，则工作传送率为 $333.33 \times 4 = 1333.33\,\text{MT/s}$。数据宽度为 64 位（$8\,\text{B}$），因此单通道带宽为
+\[
+  B_{\text{单通道}} = 1333.33\,\text{MT/s} \times 8\,\text{B} \approx 10.67\,\text{GB/s}.
+\]
+若是三通道 DDR3-1333 内存系统，三个通道并行工作，总带宽为 $3 \times 10.67\,\text{GB/s} = \mathbf{32\,\text{GB/s}}$。
+
+\textbf{第二步：计算时钟为 $2.4\,\text{GHz}$ 的 QPI 总线带宽。}
+QPI 在时钟上升沿和下降沿各传送一次（双沿触发），故每秒传送次数 $f_{\text{QPI}} = 2 \times 2.4 = 4.8\,\text{GT/s}$。每次每向传 16 位有效数据（$2\,\text{B}$），双向同时收发再乘以 2：
+\[
+  B_{\text{QPI}} = 4.8\,\text{GT/s} \times 2\,\text{B} \times 2 = \mathbf{19.2\,\text{GB/s}}.
+\]
+
+\textbf{第三步：计算 \code{PCI-e 1.0 $\times 8$} 与 \code{PCI-e 1.0 $\times 16$} 带宽。}
+单条通路单向速率为 $2.5\,\text{Gb/s}$，双向合计 $5\,\text{Gb/s}$；按 8b/10b 编码每 10 位折合 1 字节有效数据，因此单通路有效带宽为 $5\,\text{Gb/s} \div 10\,\text{b/B} = 0.5\,\text{GB/s}$。代入公式得：
+\begin{itemize}
+  \item \code{PCI-e 1.0 $\times 8$}：$0.5 \times 8 = \mathbf{4\,\text{GB/s}}$；
+  \item \code{PCI-e 1.0 $\times 16$}：$0.5 \times 16 = \mathbf{8\,\text{GB/s}}$。
+\end{itemize}
+\end{stepbox}
 
 \subsection{I/O 接口（设备控制器）与 I/O 端口编址}\label{sec:ch09-ports}
 
-设备控制器（又称 \textbf{I/O 接口}或 \textbf{I/O 模块}）在主机总线与外部设备之间“上传下达”，其内部供 CPU 访问的各类寄存器统称为\term{I/O 端口}{I/O port}，分为三类：\tbref{P.402--404}
+设备控制器（又称 \textbf{I/O 接口}或 \textbf{I/O 模块}）位于主机总线与物理外设之间，负责速率缓冲、信号转换与状态汇报。它内部供 \acr{CPU}{中央处理器} 访问的各类寄存器统称为\term{I/O 端口}{I/O port}，按功能分为三类：\tbref{P.402--404}
 \begin{itemize}
-  \item \textbf{数据端口（数据缓冲寄存器）}：暂存主机与外设间交换的数据，缓和速度差异；
-  \item \textbf{状态端口（状态寄存器）}：向 CPU 报告外设与控制器的当前状态（就绪 Ready、忙 Busy、缺纸、出错等）；
-  \item \textbf{控制端口（命令寄存器）}：接收 CPU 发来的控制命令（启动读/写、开/关设备中断、复位等）。
+  \item \textbf{数据端口（数据缓冲寄存器）}：暂存主机与外设之间交换的数据，缓解双方速度差异；
+  \item \textbf{状态端口（状态寄存器）}：向 \acr{CPU}{中央处理器} 反馈外设与控制器的当前状态（如就绪 Ready、忙 Busy、缺纸、错误等）；
+  \item \textbf{控制端口（命令寄存器）}：接收 \acr{CPU}{中央处理器} 发出的控制指令（如启动读/写、允许或禁止设备中断、复位等）。
 \end{itemize}
 
-为了用指令选中某一个具体的 I/O 端口，必须对所有 I/O 端口统一编号。体系结构上有\textbf{两种截然不同的 I/O 端口编址方式}：\tbref{P.404--408}
+为了使指令能够准确选中某一个 I/O 端口，体系结构必须为所有端口统一编址。历史上形成了\textbf{两种截然不同的编址路线}：\acr{PMIO}{端口独立编址 I/O} 与 \acr{MMIO}{存储器映射 I/O}。\tbref{P.404--408}
+
+\begin{analogybox}[直观类比：用“校内独立编号”与“统一街道门牌”区分 PMIO 与 MMIO]
+想象一座城市里有普通居民楼（主存单元）和各类市政控制室（I/O 端口），可以采用两种编址方式：
+\begin{itemize}
+  \item \textbf{\acr{PMIO}{端口独立编址 I/O}}：给所有市政控制室单独编一套号牌（“端口 1 号、端口 2 号……”），它与街道门牌号完全独立，互不占用。但送信时必须派出专门的公务邮递员（专用 I/O 指令 \instr{in}/\instr{out}，并举起专用的 \code{IOR}/\code{IOW} 标识牌），否则无法分辨去的是居民楼还是控制室。
+  \item \textbf{\acr{MMIO}{存储器映射 I/O}}：直接从城市街道门牌号中划出一整段（例如 \hex{0xf0000000} 以上）分给市政控制室。普通邮递员（常规访存指令 \instr{mov}/\instr{lw}/\instr{sw}）只要按门牌号投递就能直接读写控制室，十分灵活；代价是占用了部分街道门牌资源，而且必须明确告知邮递员“控制室里的数字随时会变化，严禁拿上次记在便签里的旧数据应付了事”。
+\end{itemize}
+\end{analogybox}
+
+表~\ref{tab:ch09-io-addr} 从五个维度完整对比了这两种编址方式。
 
 \begin{table}[htbp]
 \centering
-\caption{独立编址方式与统一编址（MMIO）方式全方位对比}
+\caption{独立编址方式（PMIO）与统一编址方式（MMIO）对比}
 \label{tab:ch09-io-addr}
-\small
-\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm} X X@{}}
 \toprule
-\textbf{对比维度} & \textbf{独立编址方式（I/O Mapped I/O）} & \textbf{统一编址 / 存储器映射方式（MMIO）} \\
+\textbf{对比维度} & \textbf{独立编址方式（PMIO）} & \textbf{统一编址 / 存储器映射方式（MMIO）} \\
 \midrule
-\textbf{地址空间} & 单独开辟独立的 I/O 地址空间（与主存地址可重号，如 IA-32 拥有 $2^{16}=65536$ 个 8 位端口） & 与主存共享同一个物理地址空间，划出某段物理地址专门映射给 I/O 端口（如 MIPS \code{kseg1} 区、显卡 VRAM） \\
-\textbf{访问指令} & 必须设计\textbf{专门的 I/O 指令}（如 x86 的 \instr{in}/\instr{ins}/\instr{out}/\instr{outs}） & \textbf{无需专用指令}，所有普通访存指令（\instr{mov}/\instr{lw}/\instr{sw}/\instr{and}/\instr{test}）均可直接访问 \\
-\textbf{总线控制信号} & 必须提供专用的 \code{I/O 读 (IOR)} / \code{I/O 写 (IOW)}（或 \code{M/$\overline{\text{IO}}$}）控制线以区分主存与 I/O 空间 & 复用常规的\code{存储器读/写}信号，由总线/芯片组直接按物理地址范围译码区分 \\
-\textbf{保护机制} & 专用 I/O 指令本身为特权指令，用户态执行直接触发保护异常 & 复用虚拟存储器的\textbf{页表保护位}即可实现细粒度的内核/用户权限控制 \\
-\textbf{优缺点与代表} & 优点：不占主存空间、端口译码电路简单、代码可读性强；缺点：指令功能单一、灵活性差。代表：x86 & 优点：编程极其灵活、无需增加指令；缺点：占用部分主存地址空间、需防编译器优化和 Cache 脏数据。代表：RISC-V、MIPS、ARM、现代 x86 外设 \\
+\textbf{地址空间} & 单独开辟独立的 I/O 地址空间，可与主存地址重号（如 IA-32 拥有 $2^{16}=65536$ 个 8 位端口） & 与主存共享同一个物理地址空间，划出某段物理地址专门映射给 I/O 端口（如 MIPS \code{kseg1} 区、显卡 VRAM） \\
+\textbf{访问指令} & 必须设置\textbf{专门的 I/O 指令}（如 x86 的 \instr{in}、\instr{ins}、\instr{out}、\instr{outs}） & \textbf{无需专用指令}，所有普通访存指令（\instr{mov}、\instr{lw}、\instr{sw}、\instr{and}、\instr{test}）均可直接读写端口 \\
+\textbf{总线控制信号} & 必须提供专用的 \code{I/O 读（IOR）} / \code{I/O 写（IOW）}（或 \code{M/$\overline{\text{IO}}$}）控制线以区分主存与 I/O 空间 & 复用常规的\code{存储器读/写}信号，由总线与芯片组直接根据物理地址范围译码区分 \\
+\textbf{保护机制} & 专用 I/O 指令本身为特权指令，用户态执行直接触发保护异常 & 直接复用虚拟存储器的\textbf{页表保护位}，即可实现细粒度的内核/用户权限隔离 \\
+\textbf{优缺点与代表} & 优点：不占用主存空间、译码电路简单、代码意图直观；缺点：指令类型少、编程灵活性受限。代表：x86 & 优点：编程极为灵活、无需扩充指令集；缺点：占用部分主存地址空间、需防编译器优化和 \acr{Cache}{高速缓存} 脏读。代表：RISC-V、MIPS、ARM 及现代 x86 外设 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{pitfall}[教材例 9.6 精华：MMIO 编程中的两类关键隐患——\code{volatile} 与 Cache 绕过！\tbref{P.406--407}]
-采用 MMIO 后，CPU 用普通指针就能轮询设备状态端口。看下面这段串口驱动代码：
+采用 \acr{MMIO}{存储器映射 I/O} 后，驱动代码看起来与普通 C 语言指针访存几乎一模一样，但如果不加处理，会在软件编译和硬件缓存两个层面同时出错。阅读教材例 9.6 之前，先回顾第 7 章页表项中的一个关键控制位。
+
+\begin{bridgebox}[随用随查：前置小补丁——第 7 章页表项的禁止缓存位（PCD）]
+在虚拟存储器的 \acr{PTE}{页表项} 中，通常设有一个 \acr{PCD}{禁止缓存位}（Page Cache Disable）。对于普通 \acr{DRAM}{动态随机存储器} 内存页，\code{PCD=0} 允许数据进入 \acr{Cache}{高速缓存} 以提高访问速度；而对于映射到外设寄存器的 \acr{MMIO}{存储器映射 I/O} 页面，硬件会随时改写端口状态，因此操作系统必须将该页设为 \code{PCD=1}（禁止缓存），强制每次访存绕过 Cache 直接到达总线。
+\end{bridgebox}
+
+\begin{pitfallbox}[易错辨析：MMIO 编程的两类关键隐患——\code{volatile} 与 Cache 绕过（教材例 9.6）]
+在 \acr{MMIO}{存储器映射 I/O} 系统中，设想一段轮询串口状态并发送字符的驱动代码（\tbref{P.406--407}）：
 \begin{ccode}
 char *status_port = (char *)0xf0000000L;
 char *data_port   = (char *)0xf0000004L;
-while (*status_port != 1);   // 等待串口就绪 (1=就绪, 0=忙)
+while (*status_port != 1);   // 等待串口就绪（1=就绪，0=忙）
 *data_port = ch;
 \end{ccode}
-用 \code{gcc -O1} 一编译，只要串口当时正忙，系统立刻\textbf{永久死循环卡死}！背后藏着\textbf{软件编译与硬件缓存两层隐患}：
+一旦使用 \code{gcc -O1} 开启编译优化，只要串口在进入循环时恰好为忙（值为 0），这段代码便会陷入\textbf{永久死循环}。问题同时出在软件与硬件两个层面：
 \begin{enumerate}
-  \item \textbf{编译器优化坑（软件侧）}：编译器以为 \code{status\_port} 指向普通内存，循环体里谁也没改写它，于是“贴心地”把读取 \code{*status\_port} 提到循环外面只读一次，循环里永远拿寄存器里的旧值 \code{0} 跟 \code{1} 比较！\textbf{解法}：必须给指针加上 \code{volatile} 修饰符（\code{volatile char *status\_port}），告诉编译器“这个地址的值会由外部硬件悄悄改变，每次必须老老实实重新访存，严禁优化掉！”
-  \item \textbf{Cache 缓存坑（硬件侧）}：就算编译出了反复访存指令，如果第一次读出的 \code{0} 被装进了 CPU 的 Cache，后续访存全部命中 Cache，CPU 永远看不到硬件寄存器已变成 \code{1}；而且写回式 Cache 会把写往 \code{data\_port} 的字符扣在 Cache 里发不出去！\textbf{解法}：硬件与操作系统必须在页表项中将该段 MMIO 物理地址标记为\textbf{禁止缓存（Uncached）}（如 MIPS 的 \code{kseg1} 区），使所有 MMIO 访存直接绕过 Cache 直达总线！
+  \item \textbf{软件侧（编译器优化隐患）}：编译器把 \code{status\_port} 当作普通内存指针，见循环体内没有任何指令改写 \code{*status\_port}，便把它提升到循环之外只读取一次，随后循环反复拿寄存器里的旧值 \code{0} 与 \code{1} 比较。\\
+  \textbf{解决方法}：必须给端口指针加上 \code{volatile} 修饰符（\code{volatile char *status\_port}），告知编译器该地址的内容可能被外部硬件随时修改，每次访问都必须老实生成访存指令，严禁缓存到寄存器中优化掉。
+  \item \textbf{硬件侧（\acr{Cache}{高速缓存} 滞留隐患）}：即便编译器老老实实生成了每次访存的指令，若第一次从 \code{status\_port} 读出的 \code{0} 被装入了 \acr{CPU}{中央处理器} 的 Cache，后续读取将全部命中缓存，永远看不到外设硬件已将端口翻转为 \code{1}；此外，写回式 Cache 还会把写入 \code{data\_port} 的字符暂扣在缓存行中，无法立即送到串口。\\
+  \textbf{解决方法}：硬件与操作系统必须将该段 \acr{MMIO}{存储器映射 I/O} 物理地址区域标记为\textbf{禁止缓存（Uncached）}（例如置 \acr{PTE}{页表项} 的 \acr{PCD}{禁止缓存位} 为 1，或映射在 MIPS 的不可缓存区 \code{kseg1}），令所有端口读写绕过 Cache 直达总线。
 \end{enumerate}
-\end{pitfall}
+\end{pitfallbox}
 
 \subsection{三种 I/O 传送控制方式与 CPU 开销定量计算}\label{sec:ch09-io-modes}
 
-硬件控制器已经就位，接下来要决定最核心的问题：\textbf{主存与外设之间搬运数据时，CPU 到底该介入多深？} 这引出了计算机系统最经典的三种 I/O 控制方式（\autoref{fig:ch09-io-modes}）。\tbref{P.391--396, P.408--409}
+硬件端口准备就绪后，系统还必须回答一个决定整机吞吐量的核心问题：\textbf{在主存与外部设备之间搬运数据时，\acr{CPU}{中央处理器} 究竟应该介入到什么程度？} 围绕这一问题，计算机体系结构演化出了三种经典的 I/O 传送控制方式。\tbref{P.391--396, P.408--409}
+
+\begin{analogybox}[直观类比：守在水壶旁、听哨声与请专职助手——轮询、中断与 DMA]
+假设你正在书桌前看书（\acr{CPU}{中央处理器} 执行主程序），同时需要处理一项慢速外部任务（外设 I/O）：
+\begin{itemize}
+  \item \textbf{程序查询 / 轮询方式（Polling）}：如同站在普通水壶旁每隔一秒掀盖看一次水开了没有。在水烧开之前你什么书都看不成，\acr{CPU}{中央处理器} 的时间几乎全部消耗在原地等待上。
+  \item \textbf{中断控制方式（Interrupt）}：换用一只水开会鸣笛的鸣音水壶。烧水期间你可以安心看书（运行其他进程）；每当外设准备好一个字符或一个字，鸣笛响起（发出 \acr{IRQ}{中断请求}），你放下书本花一小段时间处理这一小份数据，再继续看书。这种方式对键盘、鼠标等低速设备非常高效，但面对每秒产出数百万字节的高速磁盘，哨声响得过于频繁，依然会把读书时间切得支离破碎。
+  \item \textbf{\acr{DMA}{直接存储器访问} 方式}：干脆请一位专职助手（DMA 控制器）来搬运整箱货物。你只在开工前把清单交给他（主存首址、磁盘块号、总字节数、传送方向），随后安心看书；助手直接在外设与主存 \acr{RAM}{随机存取存储器} 之间把一整块（如数千字节）数据全部搬运到位，最后只向你汇报一次（发出一次 DMA 结束中断）。
+\end{itemize}
+\end{analogybox}
+
+图~\ref{fig:ch09-io-modes} 直观对比了程序查询方式与中断驱动方式下 \acr{CPU}{中央处理器} 的时间利用情况。
 
 \icsfig[0.58\textwidth]{figures/sl_ch9_io_modes.png}{程序查询方式（上）与中断驱动方式（下）的 CPU 时间利用率对比：程序查询期间 CPU 全程轮询忙等；中断方式下 CPU 在外设准备期间可执行其他任务，仅在数据就绪触发中断时短暂介入。}{引自 2026 理论课课件第 9 章，对照教材 9.4.5 节 \tbref{P.408--409}}{fig:ch09-io-modes}
 
-\begin{derivation}[期末计算题必背：三种 I/O 方式的 CPU 时间开销与可行性黄金公式]
-设 CPU 主频为 $f_{\text{CPU}}$，外设数据传输率为 $R_{\text{dev}}$（单位 B/s）。判断某方式是否可行以及计算 CPU 占用率（开销占比），只需抓住\textbf{“每秒需要干多少次活 $\times$ 每次活耗时 $\div$ 1 秒”}这一条万能主线：
+在期末计算题中，判断某一种 I/O 控制方式是否可行，或者计算它占用了百分之多少的 \acr{CPU}{中央处理器} 时间，只需牢牢抓住一条统一主线：\textbf{每秒需要触发多少次操作 $\times$ 每次操作消耗多少时间 $\div$ 1 秒}。
+
+\begin{lawbox}[核心规则：三种 I/O 方式的 CPU 占用率、可行性判据与周期挪用公式]
+设 \acr{CPU}{中央处理器} 主频为 $f_{\text{CPU}}$（Hz），外设数据传输率为 $R_{\text{dev}}$（单位 B/s）。
+
 \begin{enumerate}
   \item \textbf{程序查询方式（Polling）}：
-    \begin{itemize}
-      \item \textbf{独占查询}：CPU 全程死等，\textbf{CPU 占用率恒为 $100\%$}。
-      \item \textbf{定时查询}：每隔时间间隔 $T_{\text{间隔}} = \dfrac{W_{\text{缓}}}{R_{\text{dev}}}$（$W_{\text{缓}}$ 为接口缓冲宽度）查一次；每次查询加处理需 $C_{\text{查}} + C_{\text{处}}$ 周期，故至少满足 $(C_{\text{查}}+C_{\text{处}})/f_{\text{CPU}} \le T_{\text{间隔}}$，CPU 占用率至少为：
-      \[
-        U_{\text{定时查询}} = \frac{R_{\text{dev}}}{W_{\text{缓}}} \cdot \frac{C_{\text{查}} + C_{\text{处}}}{f_{\text{CPU}}}
-      \]
-    \end{itemize}
+  \begin{itemize}
+    \item \textbf{独占查询}：\acr{CPU}{中央处理器} 全程循环测试状态位，\textbf{CPU 占用率恒为 $100\%$}。
+    \item \textbf{定时查询}：设接口数据缓冲宽度为 $W_{\text{缓}}$（B），则外设填满一次缓冲的时间间隔为 $T_{\text{间隔}} = \dfrac{W_{\text{缓}}}{R_{\text{dev}}}$。若每次查询加处理共需 $C_{\text{查}} + C_{\text{处}}$ 个时钟周期，不丢失数据的前提是 $(C_{\text{查}} + C_{\text{处}})/f_{\text{CPU}} \le T_{\text{间隔}}$，此时 CPU 占用率至少为：
+    \[
+      U_{\text{定时查询}} = \frac{R_{\text{dev}}}{W_{\text{缓}}} \cdot \frac{C_{\text{查}} + C_{\text{处}}}{f_{\text{CPU}}}
+    \]
+  \end{itemize}
+
   \item \textbf{中断控制方式（Interrupt）}：
-    接口缓存宽度为 $W_{\text{缓}}$ 字节，则每秒中断次数 $N_{\text{int}} = \dfrac{R_{\text{dev}}}{W_{\text{缓}}}$，中断间隔 $T_{\text{int}} = \dfrac{W_{\text{缓}}}{R_{\text{dev}}}$。设每次中断响应加 ISR 执行共耗 $C_{\text{int}} = C_{\text{响应}} + C_{\text{ISR}}$ 周期（耗时 $T_{\text{处理}} = C_{\text{int}}/f_{\text{CPU}}$）：
-    \begin{itemize}
-      \item \textbf{可行性判据}：必须严格满足 \textbf{$T_{\text{处理}} < T_{\text{int}}$}（否则上次中断还没处理完，新数据已经把缓冲冲掉，造成\textbf{数据丢失}！）；
-      \item \textbf{CPU 占用率}（设备以占比 $\alpha$ 的时间活跃传送时）：
-      \[
-        U_{\text{中断}} = \alpha \cdot \frac{T_{\text{处理}}}{T_{\text{int}}} = \alpha \cdot \frac{R_{\text{dev}}}{W_{\text{缓}}} \cdot \frac{C_{\text{响应}} + C_{\text{ISR}}}{f_{\text{CPU}}}
-      \]
-    \end{itemize}
+  接口数据缓冲宽度为 $W_{\text{缓}}$（B），则每秒触发中断次数 $N_{\text{int}} = \dfrac{R_{\text{dev}}}{W_{\text{缓}}}$，相邻两次中断的时间间隔 $T_{\text{int}} = \dfrac{W_{\text{缓}}}{R_{\text{dev}}}$。设每次中断响应与 \acr{ISR}{中断服务程序} 执行共消耗 $C_{\text{int}} = C_{\text{响应}} + C_{\text{ISR}}$ 个周期（耗时 $T_{\text{处理}} = C_{\text{int}}/f_{\text{CPU}}$）：
+  \begin{itemize}
+    \item \textbf{可行性判据}：必须严格满足 $T_{\text{处理}} < T_{\text{int}}$（否则前一次中断尚未处理完，新数据就已经覆盖接口缓冲，造成数据丢失）。
+    \item \textbf{CPU 占用率}（当设备仅在占比 $\alpha$ 的时间内活跃传送数据时）：
+    \[
+      U_{\text{中断}} = \alpha \cdot \frac{T_{\text{处理}}}{T_{\text{int}}} = \alpha \cdot \frac{R_{\text{dev}}}{W_{\text{缓}}} \cdot \frac{C_{\text{响应}} + C_{\text{ISR}}}{f_{\text{CPU}}}
+    \]
+  \end{itemize}
+
   \item \textbf{DMA 方式（Direct Memory Access）}：
-    每次 DMA 传送一个大小为 $B_{\text{块}}$ 字节的数据块，每秒只需启动 $N_{\text{DMA}} = \dfrac{R_{\text{dev}}}{B_{\text{块}}}$ 次 DMA，CPU 仅在块前初始化（$C_{\text{初始化}}$）和块后处理“DMA 结束”中断（$C_{\text{后处理}}$）介入：
-    \[
-      U_{\text{DMA}} = \frac{R_{\text{dev}}}{B_{\text{块}}} \cdot \frac{C_{\text{初始化}} + C_{\text{后处理}}}{f_{\text{CPU}}}
-    \]
-    \textbf{附：周期挪用（Cycle Stealing）对主存带宽与指令速度的影响}：
-    设主存总线宽度为 $W_{\text{总线}}$ 字节、总线周期为 $T_{\text{bus}}$（主存带宽 $B_{\text{mem}} = W_{\text{总线}}/T_{\text{bus}}$），则 DMA 挪用的主存周期比例为：
-    \[
-      \eta_{\text{DMA}} = \frac{R_{\text{dev}}}{B_{\text{mem}}} = \frac{T_{\text{bus}}}{W_{\text{总线}} / R_{\text{dev}}}
-    \]
-    若 CPU 的所有指令周期都必须访问主存（无非访存阶段），则 CPU 指令执行速度正好降低 $\eta_{\text{DMA}}$！
+  每次 \acr{DMA}{直接存储器访问} 连续传送一个大小为 $B_{\text{块}}$（B）的数据块，每秒只需启动 $N_{\text{DMA}} = \dfrac{R_{\text{dev}}}{B_{\text{块}}}$ 次传送。\acr{CPU}{中央处理器} 仅在块前初始化（$C_{\text{初始化}}$ 周期）与块后处理结束中断（$C_{\text{后处理}}$ 周期）时介入：
+  \[
+    U_{\text{DMA}} = \frac{R_{\text{dev}}}{B_{\text{块}}} \cdot \frac{C_{\text{初始化}} + C_{\text{后处理}}}{f_{\text{CPU}}}
+  \]
+
+  \item \textbf{补充：DMA 周期挪用（Cycle Stealing）对主存带宽与指令执行速度的影响}：
+  当 \acr{DMA}{直接存储器访问} 控制器与 \acr{CPU}{中央处理器} 争用主存总线时，DMA 每次挪用一个总线周期传送一个总线宽度的数据。设主存总线宽度为 $W_{\text{总线}}$（B）、总线周期为 $T_{\text{bus}}$（主存带宽 $B_{\text{mem}} = W_{\text{总线}}/T_{\text{bus}}$），则 DMA 挪用的主存周期比例为：
+  \[
+    \eta_{\text{DMA}} = \frac{R_{\text{dev}}}{B_{\text{mem}}} = \frac{T_{\text{bus}}}{W_{\text{总线}} / R_{\text{dev}}}
+  \]
+  若 \acr{CPU}{中央处理器} 执行指令期间每个周期都必须访存（没有内部非访存阶段），则其指令执行速度正好下降 $\eta_{\text{DMA}}$。
 \end{enumerate}
-\end{derivation}
+\end{lawbox}
 
-\begin{workedexample}[课件经典定量对比：中断 vs DMA 到底差多少倍？\tbref{课件 P.69--70}]
-某 500\,MHz 处理器外接传输率为 $4\,\text{MB/s}$ 的硬盘，磁盘控制器含 16\,B 数据缓冲器，无数据丢失且 CPU 与 DMA 无访存冲突。
-（1）采用中断方式，每次中断开销 500 周期，若硬盘仅 5\% 时间在传送，求 CPU 占用率；
-（2）采用 DMA 方式，初始化 1000 周期、结束中断 500 周期，每块传 8000\,B，即使硬盘 100\% 满负荷传送，求 CPU 占用率。
+\begin{examplebox}[近邻例题：中断与 DMA 的 CPU 开销定量对比]
+某 500\,MHz 处理器外接传输率为 $4\,\text{MB/s}$ 的磁盘，磁盘控制器内含 16\,B 的数据缓冲器，不发生数据丢失且假定 \acr{CPU}{中央处理器} 与 \acr{DMA}{直接存储器访问} 无访存冲突（\tbref{课件 P.69--70}）。
+\begin{enumerate}
+  \item 采用中断控制方式，每次中断处理开销为 500 个时钟周期。若磁盘仅在 5\% 的时间内处于数据传送状态，求 CPU 占用率；
+  \item 采用 \acr{DMA}{直接存储器访问} 方式，初始化需 1000 个周期，传送结束中断处理需 500 个周期，每块传送 8000\,B。即使磁盘 100\% 满负荷传送，求 CPU 占用率。
+\end{enumerate}
 
-\textbf{解}：
-\begin{itemize}
-  \item \textbf{（1）中断方式}：每秒中断次数 $= \dfrac{4 \times 10^6\,\text{B/s}}{16\,\text{B}} = 2.5 \times 10^5$ 次；满负荷传送时每秒消耗周期 $= 2.5 \times 10^5 \times 500 = 1.25 \times 10^8$，占 $500\,\text{MHz}$ 的 $\dfrac{1.25 \times 10^8}{5 \times 10^8} = 25\%$！即使硬盘仅 5\% 时间工作，占用率仍达 $25\% \times 5\% = \mathbf{1.25\%}$。
-  \item \textbf{（2）DMA 方式}：每秒只需 DMA 传送 $\dfrac{4 \times 10^6\,\text{B/s}}{8000\,\text{B}} = 500$ 次；即使硬盘 100\% 满负荷运转，CPU 每秒仅花 $(1000+500)\times 500 = 7.5 \times 10^5$ 周期，占用率仅为 $\dfrac{7.5 \times 10^5}{5 \times 10^8} = \mathbf{0.15\%}$！
-\end{itemize}
-\textbf{结论}：同样满负荷传输 $4\,\text{MB/s}$，中断吃掉 CPU 四分之一算力（25\%），DMA 仅耗 0.15\%——\textbf{效率相差 167 倍}！这正是高速块设备（磁盘、网卡、显卡）清一色采用 DMA 的根本原因。
-\end{workedexample}
+\textbf{第一步：计算中断控制方式下的 CPU 占用率。}
+接口每积满 $16\,\text{B}$ 触发一次中断，磁盘满负荷工作时每秒中断次数为：
+\[
+  N_{\text{int}} = \frac{R_{\text{dev}}}{W_{\text{缓}}} = \frac{4 \times 10^6\,\text{B/s}}{16\,\text{B}} = 2.5 \times 10^5\;\text{次/s}.
+\]
+满负荷传送时每秒消耗的时钟周期为 $2.5 \times 10^5 \times 500 = 1.25 \times 10^8$，占 $500\,\text{MHz}$（$5 \times 10^8$ 周期/s）处理器时间的比例为：
+\[
+  U_{\text{中断, 满负荷}} = \frac{1.25 \times 10^8}{5 \times 10^8} = 25\%.
+\]
+题目给定磁盘仅有 $\alpha = 5\%$ 的时间处于传送状态，故实际 CPU 占用率为：
+\[
+  U_{\text{中断}} = 25\% \times 5\% = \mathbf{1.25\%}.
+\]
+
+\textbf{第二步：计算 DMA 方式下的 CPU 占用率。}
+每次 DMA 传送一块 $B_{\text{块}} = 8000\,\text{B}$ 的数据，每秒仅需启动的 DMA 次数为：
+\[
+  N_{\text{DMA}} = \frac{4 \times 10^6\,\text{B/s}}{8000\,\text{B}} = 500\;\text{次/s}.
+\]
+每次 DMA 需要 \acr{CPU}{中央处理器} 花费 $C_{\text{初始化}} + C_{\text{后处理}} = 1000 + 500 = 1500$ 个周期。即使磁盘 100\% 满负荷运转，每秒总消耗周期也只有 $500 \times 1500 = 7.5 \times 10^5$，对应 CPU 占用率为：
+\[
+  U_{\text{DMA}} = \frac{7.5 \times 10^5}{5 \times 10^8} = \mathbf{0.15\%}.
+\]
+
+\textbf{第三步：横向对比得出结论。}
+同样在 $4\,\text{MB/s}$ 满负荷传输条件下，中断方式要占去四分之一（$25\%$）的处理器时间，而 \acr{DMA}{直接存储器访问} 方式仅占用 $0.15\%$，\textbf{CPU 开销相差约 167 倍}。这正是磁盘、网卡、显卡等高速块设备一律采用 DMA 技术的根本原因。
+\end{examplebox}
 
 % ============================================================================
 \section{全书贯通：\code{hello} 程序运行过程综述}\label{sec:ch09-hello-finale}
 % ============================================================================
 
-本节将串联全书各章知识，完整梳理 \stars{4} \tbref{P.409--417}！
-前面九章，我们分别拆解了补码与 ASCII 编码（第 2 章）、指令与寻址（第 3 章）、栈帧（第 4 章）、ELF 链接与加载（第 5 章）、Cache 与 DRAM（第 6 章）、页表与虚存（第 7 章）、进程与异常中断（第 8 章）以及 I/O 软硬件全栈（第 9 章）。
+本节把前九章的内容有机串联起来，构成全书最具价值的综合总览（\stars{4}，\tbref{P.409--417}）。在前面各章中，我们分别学习了补码与 \acr{ASCII}{美国信息交换标准代码}（第 2 章）、指令与寻址（第 3 章）、过程调用与栈帧（第 4 章）、\acr{ELF}{可执行与可链接格式} 链接与加载（第 5 章）、\acr{Cache}{高速缓存} 与 \acr{DRAM}{动态随机存储器}（第 6 章）、页表与虚拟存储器（第 7 章）、进程与异常中断（第 8 章）以及本章节的 \acr{I/O}{输入输出} 软硬件全栈。
 
-现在，让我们在 IA-32 + Linux 平台上，把镜头对准命令行提示符 \code{linux>}，用\textbf{一镜到底}的方式完整追踪：当你敲下 \code{./hello[Enter]} 并看到屏幕上打印出 \code{Hello, world!} 的短短几毫秒里，整台计算机究竟发生了怎样波澜壮阔的软硬件交响乐！全景总图见\autoref{fig:ch09-hello-finale}。
+现在，我们在 IA-32 + Linux 平台上对准命令行提示符 \code{linux>}，沿着时间轴完整追踪：当你敲下 \code{./hello[Enter]}，到屏幕上输出 \code{Hello, world!} 并重新返回提示符，软硬件各层究竟完成了哪些紧密衔接的动作。数据流动全景见图~\ref{fig:ch09-hello-finale}。
 
 \icsfig[0.86\textwidth]{figures/sl_ch1_hello_flow.png}{\code{hello} 程序运行全过程的数据流动全景图：红色路径表示 Shell 接收键盘输入 \code{./hello}；蓝色路径表示操作系统通过 DMA 将磁盘可执行文件加载至主存；青色路径表示 CPU 执行代码并将字符串 \code{"hello, world\textbackslash n"} 经总线送往显示适配器输出。}{引自 2026 理论课课件第 1/9 章，对照教材 9.5 节 \tbref{P.409--417}}{fig:ch09-hello-finale}
 
-下面我们按教材 9.5.1--9.5.5 节的顺序，把每一个关键硬件寄存器和内核函数名精准落位，供你考前总复习和开卷定位：\tbref{P.409--417}
+为了让你顺畅读完下面四个阶段而无需回翻前几章，这里先放上一份紧凑的跨章部件速览。
+
+\begin{bridgebox}[随用随查：前置小补丁——串联第 5--8 章的四大核心机制]
+\begin{itemize}
+  \item \textbf{第 5 章动态链接}：\acr{ELF}{可执行与可链接格式} 的 \code{PT\_INTERP} 段指明动态加载器路径；首次调用共享库函数时，借助 \acr{PLT}{过程链接表} 与 \acr{GOT}{全局偏移表} 实现延迟绑定并回填真实地址。
+  \item \textbf{第 6 章主存突发读取}：访存先查各级 \acr{Cache}{高速缓存}；若末级缓存（LLC）缺失，主存控制器向 \acr{DRAM}{动态随机存储器} 发送行激活命令将整行读入行缓冲，再按列地址突发读出整个缓存块。
+  \item \textbf{第 7 章虚实转换与页故障}：\acr{MMU}{存储管理单元} 先查 \acr{TLB}{快表}，缺失时硬件页表遍历器从 \acr{CR3}{页目录基址寄存器} 逐级查页表；若 \acr{PTE}{页表项} 无效或写只读页，硬件将故障虚拟地址写入 \acr{CR2}{页故障线性地址寄存器} 并触发页故障。
+  \item \textbf{第 8 章异常控制流与进程}：陷阱指令（如 \instr{int \$0x80}）返回到\textbf{下一条指令}，而故障（如缺页）返回后\textbf{重新执行当前指令}；\code{fork()} 利用 \acr{COW}{写时拷贝} 共享只读页，\code{execve()} 仅建立虚存映射而不立即读盘。
+\end{itemize}
+\end{bridgebox}
+
+下面按照原教材 9.5.1--9.5.5 节的顺序，把每个关键硬件寄存器和内核函数名精准落位，既可用于系统理解，也方便开卷定位。\tbref{P.409--417}
 
 \subsection{阶段一：shell 进程等待用户键盘输入（9.5.1）}\label{sec:ch09-hello-1}
-Shell 打印出 \code{linux>} 后，调用 C 标准 I/O 库函数 \code{fgets(buf, 80, stdin)}；它从 \code{stdin} 的 \code{FILE} 结构中取出 \code{fd=0}，调用系统级 I/O 函数 \code{read(0, buf, 80)}，后者把调用号 \code{3}（\code{SYS\_read}）装入 \reg{\%eax}，参数装入 \reg{\%ebx/\,\%ecx/\,\%edx}，执行陷阱指令 \instr{int \$0x80}。\tbref{P.409--410}
+
+Shell 在屏幕打印出 \code{linux>} 提示符后，调用 C 标准库函数 \code{fgets(buf, 80, stdin)} 等待命令输入。该函数从 \code{stdin} 对应的 \code{FILE} 结构取出 \code{fd=0}，调用系统调用封装函数 \code{read(0, buf, 80)}；后者将调用号 \code{3}（\code{SYS\_read}）装入 \reg{\%eax}，参数依次装入 \reg{\%ebx}、\reg{\%ecx}、\reg{\%edx}，随后执行陷阱指令 \instr{int \$0x80}。\tbref{P.409--410}
+
 \begin{enumerate}
-  \item \textbf{硬件响应 9 步曲}：查 \reg{IDTR} 得 IDT $\to$ 按类型号 \hex{0x80} 取陷阱门描述符 $\to$ 按门内段选择符查 GDT 得内核代码段描述符（\code{CPL} 从 3 切到 0！）$\to$ 用 \reg{TR} 查 GDT 得 TSS $\to$ 从 TSS 取出内核栈 \code{SS0:ESP0} 换下用户栈 \code{SS3:ESP3} $\to$ 将 \code{SS3}、\code{ESP3}、\code{EFLAGS}、\code{CS}、\code{EIP}（\instr{int \$0x80} 的\textbf{下一条指令}地址）压入内核栈 $\to$ 装入新的 \code{CS:EIP} 跳至系统调用总入口。
-  \item \textbf{软件逐层下钻与阻塞}：入口程序保存通用寄存器上下文，调用 \code{do\_int80\_syscall\_32()} $\to$ 按 \reg{\%eax}=3 调 \code{sys\_read()} $\to$ 查当前进程描述符表 \code{fd=0} 调 \code{vfs\_read()} $\to$ 发现关联设备文件 \code{/dev/tty}，调 \code{tty\_read()}。因为用户还没敲键盘，终端输入缓冲区为空，于是操作系统\textbf{阻塞 shell 进程}，调用 \code{schedule()} 切换到另一个就绪进程 P 去充分利用 CPU！
+  \item \textbf{硬件陷入内核的有序步骤}：
+  \begin{itemize}
+    \item 依据 \acr{IDTR}{中断描述符表寄存器} 找到 \acr{IDT}{中断描述符表}，按类型号 \hex{0x80} 取出陷阱门描述符；
+    \item 按门内段选择符检索 \acr{GDT}{全局描述符表} 得到内核代码段描述符，同时把 \acr{CPL}{当前特权级} 由 3 切换为 0；
+    \item 依据 \acr{TR}{任务寄存器} 查找 \acr{GDT}{全局描述符表} 定位当前进程的 \acr{TSS}{任务状态段}，取出内核栈指针 \code{SS0:ESP0} 替换用户栈 \code{SS3:ESP3}；
+    \item 将 \code{SS3}、\code{ESP3}、\code{EFLAGS}、\code{CS} 以及 \code{EIP}（指向 \instr{int \$0x80} 的\textbf{下一条指令}）依次压入内核栈，然后加载新的 \code{CS:EIP} 跳转到系统调用总入口。
+  \end{itemize}
+  \item \textbf{内核逐层下钻与进程阻塞}：系统调用入口程序先保存用户态通用寄存器，再调用 \code{do\_int80\_syscall\_32()}，按 \reg{\%eax}=3 分派至 \code{sys\_read()}；接着查当前 shell 进程（按其 \acr{PID}{进程号} 对应的 \acr{PCB}{进程控制块}）描述符表中的 \code{fd=0}，调用 \code{vfs\_read()}，识别出关联的字符设备文件 \code{/dev/tty} 后进入 \code{tty\_read()}。因为用户尚未按键，终端输入缓冲区为空，内核于是\textbf{阻塞 shell 进程}，并调用 \code{schedule()} 切换到另一个就绪进程 P 去充分利用 \acr{CPU}{中央处理器}。
 \end{enumerate}
 
 \subsection{阶段二：用户敲击 \code{./hello[Enter]} 并唤醒 shell（9.5.2--9.5.3）}\label{sec:ch09-hello-2}
-当用户依次敲下 \code{'.', '/', 'h', 'e', 'l', 'l', 'o', '[Enter]'} 时：\tbref{P.410--412}
+
+当用户依次按下 \code{'.', '/', 'h', 'e', 'l', 'l', 'o', '[Enter]'} 八个按键时，硬件与内核完成以下接力：\tbref{P.410--412}
+
 \begin{enumerate}
-  \item \textbf{外部键盘中断}：键盘控制器向中断控制器（IA-32 上为 \textbf{IOAPIC}）发中断请求 $\to$ 记入中断请求寄存器，因屏蔽字对应位为 1（允许），判优电路编码出中断号 $N$ 并使 \code{INTR} 置为高电平。正在执行进程 P 的 CPU 在当前指令结束时检测到 \code{IF=1} 且 \code{INTR} 有效，通过\textbf{中断门}（硬件自动\textbf{关中断}！）进入外部中断处理程序。
-  \item \textbf{读码、转码、回显与清中断}：读出中断号 $N$ 并调用注册的键盘 ISR $\to$ 执行 I/O 读指令取回扫描码 $\to$ 查表转换为 ASCII 码（第 2 章）存入按键缓冲 $\to$ 通过延迟任务送入 tty 输入缓冲区并回显到显示器 $\to$ 向中断控制器发 I/O 写指令应答（EOI）清除中断请求，返回进程 P 继续运行。
-  \item \textbf{回车唤醒与时钟调度}：当最后一个回车键 \code{Enter} 写入 tty 缓冲时，tty 驱动立即\textbf{唤醒阻塞的 shell 进程}（移入就绪队列）。随后 CPU 核心内置的本地中断控制器 \textbf{LAPIC} 触发\textbf{时钟中断}，扣减进程 P 的时间片；时间片用完时 \code{schedule()} 切换上下文至 shell！
-  \item \textbf{返回用户态 \instr{iret}}：shell 从 \code{tty\_read()} 断点恢复，把 8 个字符 \code{"./hello\textbackslash n"} 拷贝到用户缓冲区 \code{buf}，将返回值 \code{8} 写入 \reg{\%eax}，恢复上下文后执行 \instr{iret}：弹出 \code{EIP}、\code{CS}、\code{EFLAGS}，发现 \code{CS} 的 \code{CPL} 从 0 变回 3，再弹出 \code{ESP3}、\code{SS3} 切回用户栈，返回 \code{read()} 和 \code{fgets()}！
+  \item \textbf{外部键盘中断响应}：每次按键都会使键盘控制器向中断控制器（IA-32 平台为 \textbf{IOAPIC}）发出 \acr{IRQ}{中断请求}，写入中断请求寄存器。由于屏蔽字中对应位为 1（允许），判优电路编码出中断类型号 $N$ 并拉高 \code{INTR} 引脚。正在运行进程 P 的 \acr{CPU}{中央处理器} 在当前指令结束时检测到 \code{IF=1} 且 \code{INTR} 有效，通过\textbf{中断门}（硬件自动关中断）进入外部中断处理入口。
+  \item \textbf{读码、转码、回显与应答}：内核读出中断类型号 $N$ 并调用注册的键盘 \acr{ISR}{中断服务程序}；该程序执行 I/O 读指令取回键盘扫描码，查表转换为对应的 \acr{ASCII}{美国信息交换标准代码}（第 2 章）存入按键缓冲，随后通过延迟任务送入 tty 输入缓冲区并回显到显示器；最后向中断控制器发送 I/O 写指令应答（EOI）清除中断请求，返回进程 P 继续执行。
+  \item \textbf{回车唤醒与时钟调度}：当最后的回车键 \code{Enter} 进入 tty 缓冲区时，tty 驱动程序立即\textbf{唤醒处于阻塞态的 shell 进程}，将其放回就绪队列。随后处理器核心内置的本地中断控制器 \textbf{LAPIC} 触发\textbf{时钟中断}，扣减进程 P 的时间片；待时间片耗尽，\code{schedule()} 执行上下文切换，重新运行 shell 进程。
+  \item \textbf{返回用户态（\instr{iret}）}：shell 从 \code{tty\_read()} 阻塞点恢复，把 8 个字符 \code{"./hello\textbackslash n"} 拷贝到用户缓冲区 \code{buf}，将返回值 \code{8} 写入 \reg{\%eax}，恢复通用寄存器后执行 \instr{iret}。硬件依次弹出 \code{EIP}、\code{CS}、\code{EFLAGS}，检测到 \code{CS} 中的 \acr{CPL}{当前特权级} 从 0 变回 3，便继续弹出 \code{ESP3} 和 \code{SS3} 切回用户栈，控制权逐层返回 \code{read()} 和 \code{fgets()}。
 \end{enumerate}
 
 \subsection{阶段三：调用 \code{fork()} 创建子进程与写时拷贝（9.5.4）}\label{sec:ch09-hello-3}
-Shell 拿到命令 \code{"./hello"} 后，调用 \code{fork()} $\to$ \code{sys\_fork()} 创建子进程。\tbref{P.412--414}
+
+Shell 解析出可执行文件名 \code{"./hello"} 后，先调用 \code{fork()} 触发 \code{sys\_fork()} 派生出一个子进程。\tbref{P.412--414}
+
 \begin{enumerate}
-  \item \textbf{写时拷贝（COW）设置}：\code{sys\_fork()} 完整复制父进程的 \code{mm\_struct}、\code{vm\_area\_struct} 和页表，把所有私有页均设为\textbf{只读}，并重写 \reg{CR3} 寄存器冲刷 TLB。
-  \item \textbf{首次写操作串起全套存储层次（第 6--7 章！）}：返回用户态后，一旦父（或子）进程执行一条 \instr{Store} 指令写入某个私有数据/栈页：
-    \begin{itemize}
-      \item \textbf{TLB 缺失 $\to$ 页表遍历 $\to$ 保护性缺页}：MMU 查 TLB 未命中，硬件页表遍历器（PTW）从 \reg{CR3} 出发逐级查页表，发现该页只读、与写操作冲突，将虚拟地址存入 \reg{CR2} 并抛出\textbf{页故障异常}（断点为\textbf{当前 \instr{Store} 指令}！）。
-      \item \textbf{COW 修复}：页故障处理程序查 \code{vm\_area\_struct} 确认为合法的写时拷贝页，分配新物理页框、拷贝原页内容、更新 PTE 指向新页框并改为可读写，然后返回\textbf{重新执行 \instr{Store}}！
-      \item \textbf{Cache 缺失 $\to$ DRAM 突发传送}：重执 \instr{Store} 时 PTW 将新映射填入 TLB 得到物理地址 PA $\to$ 查 L1 数据 Cache 未命中（若替换出脏行则写回下级）$\to$ 末级 Cache（LLC）未命中 $\to$ 发总线突发读事务给主存控制器 $\to$ 主存控制器发\textbf{行激活命令}将 DRAM 矩阵整行读入行缓冲，再发\textbf{列地址}依次突发读出整个主存块填回 LLC 和 L1 Cache $\to$ 写入数据并将 L1 行脏位置 1！
-    \end{itemize}
-  \item \textbf{父进程等待}：父进程 shell 接着调用 \code{wait()} $\to$ \code{sys\_wait4()}，因尚未结束的子进程仍在运行，shell 阻塞并由 \code{schedule()} 切去运行子进程！
+  \item \textbf{配置 \acr{COW}{写时拷贝}}：\code{sys\_fork()} 复制父进程的 \code{mm\_struct}、\code{vm\_area\_struct} 与页表结构，将双方的所有私有数据页和栈页全部标记为\textbf{只读}，并重新写入 \acr{CR3}{页目录基址寄存器} 以冲刷 \acr{TLB}{快表}。
+  \item \textbf{首次写操作串起完整存储层次（第 6--7 章协同）}：返回用户态后，只要父进程或子进程首次执行 \instr{Store} 指令修改某个私有页，便依次触发三步联动：
+  \begin{itemize}
+    \item \textbf{\acr{TLB}{快表} 缺失 $\to$ 页表遍历 $\to$ 保护性页故障}：\acr{MMU}{存储管理单元} 查 TLB 未命中，硬件页表遍历器（PTW）从 \acr{CR3}{页目录基址寄存器} 逐级查询页表，发现目标 \acr{PTE}{页表项} 为只读、与写请求冲突，于是将故障虚拟地址写入 \acr{CR2}{页故障线性地址寄存器} 并抛出\textbf{页故障异常}（断点保存为\textbf{当前 \instr{Store} 指令}）。
+    \item \textbf{\acr{COW}{写时拷贝} 修复}：页故障处理程序检查 \code{vm\_area\_struct}，确认为合法的写时拷贝区域，遂分配一个新物理页框、复制原页内容、更新 \acr{PTE}{页表项} 指向新页框并恢复可读写权限，随后返回\textbf{重新执行这条 \instr{Store} 指令}。
+    \item \textbf{\acr{Cache}{高速缓存} 缺失 $\to$ \acr{DRAM}{动态随机存储器} 突发读取}：重执 \instr{Store} 时，页表遍历器将新映射填入 \acr{TLB}{快表} 得到物理地址 PA；查询 L1 数据 Cache 未命中（若被替换行是脏行则写回下级），再查末级缓存（LLC）亦未命中；随即发起总线突发读事务，主存控制器向 DRAM 发\textbf{行激活命令}把整行读入行缓冲，再发\textbf{列地址}突发读出整个主存块依次填入 LLC 和 L1 Cache；最后完成写入并将 L1 对应行的脏位置 1。
+  \end{itemize}
+  \item \textbf{父进程等待子进程}：父进程 shell 接着调用 \code{wait()} $\to$ \code{sys\_wait4()}；由于子进程尚未结束，shell 进入阻塞态，\code{schedule()} 调度子进程开始运行。
 \end{enumerate}
 
 \subsection{阶段四与五：\code{execve()} 懒加载、DMA 调页、动态链接与屏幕输出（9.5.5）}\label{sec:ch09-hello-4}
-子进程立刻调用 \code{execve("./hello", argv, envp)} $\to$ \code{sys\_execve()}，把自己的外壳彻底“脱胎换骨”为 \code{hello}：\tbref{P.414--417}
+
+子进程立即调用 \code{execve("./hello", argv, envp)} $\to$ \code{sys\_execve()}，将自身地址空间整体替换为 \code{hello} 程序的运行映像：\tbref{P.414--417}
+
 \begin{enumerate}
-  \item \textbf{建立虚存映像（此时一字节磁盘数据都还没读！）}：回收旧的用户虚存页表与数据（但\textbf{默认保留打开文件描述符表}，所以 \code{hello} 天然继承了终端的 \code{fd=0,1,2}！）；分配用户栈并压入 \code{argv}/\code{envp}；读 \code{hello} 的 ELF 程序头表找到 \code{PT\_INTERP} 解释器路径 \code{/lib/ld-linux.so.2}；用 \code{do\_mmap()} 将 \code{hello} 和动态加载器的可加载段懒映射到 \code{vm\_area\_struct}；把进程入口 PC 设为动态加载器首地址。
-  \item \textbf{缺页触发 DMA 读盘（第 7 章与第 9 章协同机制）}：CPU 取动态加载器第 1 条指令 $\to$ TLB 缺失 $\to$ PTE 有效位为 0 $\to$ \textbf{缺页异常} $\to$ 查磁盘高速缓存未命中 $\to$ 调 \code{ext4\_read()} 翻译为磁盘块号 $\to$ 通用块层 I/O 调度合并重排 $\to$ 磁盘驱动初始化 \textbf{DMA 控制器}并启动 DMA 传送，阻塞 \code{hello} 切至进程 Q $\to$ DMA 硬件将磁盘块搬入内核页缓存后发\textbf{DMA 结束中断} $\to$ ISR 唤醒 \code{hello} $\to$ 缺页处理更新 PTE（valid=1）并返回重执取指，经 L1 指令 Cache 命中开始飞奔！
-  \item \textbf{动态链接与延迟绑定（第 5 章！）}：动态加载器把 \code{libc.so} 映射到共享库区并初始化 GOT，跳转到 \code{hello} 的 \code{\_start} $\to$ \code{\_\_libc\_start\_main()} $\to$ \code{main()}。当 \code{main()} 首次调用 \code{printf("Hello, world.\textbackslash n")}（注：高版本 gcc 对无格式符调用常优化为 \code{puts}，此处按 \code{printf} 流程追踪）：跳至桩函数 \code{printf@plt} $\to$ 经初始 GOT 跳往 \code{PLT[0]} $\to$ 经 \code{GOT[2]} 进入动态链接器 \code{\_dl\_runtime\_resolve()} 解析出 \code{printf} 真实虚拟地址并\textbf{回填 GOT 表项}，再跳入 \code{printf()}！
-  \item \textbf{最终点亮屏幕与优雅退场}：\code{printf()} 最终调用 \code{write(1, ..., len)} $\to$ \instr{int \$0x80} $\to$ \code{sys\_write()} 查 \code{fd=1} $\to$ \code{vfs\_write()} $\to$ \code{tty\_write()} 把字符串显示在终端屏幕上！随后 \code{main()} 返回 \code{\_\_libc\_start\_main()} $\to$ 调用 \code{exit(0)} $\to$ \code{exit\_group} 系统调用回收全部资源并唤醒阻塞在 \code{wait()} 的父进程 shell $\to$ shell 重新输出 \code{linux>}，等待你的下一条命令！
+  \item \textbf{建立虚存映像（此时尚未读取任何磁盘数据）}：内核回收旧的用户空间页表与数据页，但\textbf{默认保留打开文件描述符表}，因此 \code{hello} 自然继承了终端的 \code{fd=0, 1, 2}。随后分配新的用户栈并压入 \code{argv} 与 \code{envp}；解析 \code{hello} 的 \acr{ELF}{可执行与可链接格式} 程序头表，定位 \code{PT\_INTERP} 指定的动态加载器 \code{/lib/ld-linux.so.2}；通过 \code{do\_mmap()} 将 \code{hello} 与动态加载器的可加载段懒映射到 \code{vm\_area\_struct}，并把进程入口 PC 设为动态加载器首地址。
+  \item \textbf{缺页触发 \acr{DMA}{直接存储器访问} 读盘（第 7 章与第 9 章协同）}：返回用户态后，\acr{CPU}{中央处理器} 取动态加载器的第 1 条指令 $\to$ \acr{TLB}{快表} 缺失 $\to$ 查得 \acr{PTE}{页表项} 有效位为 0 $\to$ 触发\textbf{缺页异常}。内核查磁盘高速缓存未命中后，调用 \code{ext4\_read()} 将文件偏移翻译为磁盘块号，经通用块层 I/O 调度合并重排，交由磁盘驱动程序初始化并启动 DMA 控制器；随后阻塞 \code{hello} 进程并调度其他进程 Q 运行。待 DMA 硬件把磁盘块直接搬入内核页缓存，发出\textbf{DMA 结束中断}，\acr{ISR}{中断服务程序} 唤醒 \code{hello}；缺页处理程序更新 PTE（有效位置 1）并返回重新取指，指令进入 L1 指令 \acr{Cache}{高速缓存} 后顺利执行。
+  \item \textbf{动态链接与延迟绑定（第 5 章协同）}：动态加载器把 \code{libc.so} 映射到共享库区并初始化 \acr{GOT}{全局偏移表}，然后跳转到 \code{hello} 的 \code{\_start} $\to$ \code{\_\_libc\_start\_main()} $\to$ \code{main()}。当 \code{main()} 首次调用 \code{printf("Hello, world.\textbackslash n")}（注：较新版本 gcc 对无格式符的字符串打印常优化为 \code{puts}，此处按 \code{printf} 流程追踪）：先跳转到桩函数 \code{printf@plt}（\acr{PLT}{过程链接表}），经初始 GOT 跳往 \code{PLT[0]}，再经 \code{GOT[2]} 进入动态链接器 \code{\_dl\_runtime\_resolve()} 解析出 \code{printf} 的真实虚拟地址并\textbf{回填 GOT 对应表项}，再跳入 \code{printf()} 本体执行。
+  \item \textbf{屏幕显示与进程退出}：\code{printf()} 整理完输出串后调用 \code{write(1, ..., len)} $\to$ \instr{int \$0x80} $\to$ \code{sys\_write()}，检索 \code{fd=1} 经 \code{vfs\_write()} $\to$ \code{tty\_write()} 将字符送往显示终端。最后 \code{main()} 返回至 \code{\_\_libc\_start\_main()}，调用 \code{exit(0)} 触发 \code{exit\_group} 系统调用回收全部进程资源，并唤醒阻塞在 \code{wait()} 上的父进程 shell；shell 重新打印 \code{linux>}，等待下一条命令。
 \end{enumerate}
 
-\begin{examtip}[期末综合简答题的分层作答思路]
-南大 ICS 历年期末卷的压轴综合题，本质上就是把上面 9.5 节的 6 个阶段切下一两块来考你！例如：
+\begin{examtip}[开卷定位与命题要点：期末综合简答题的分层作答思路]
+南京大学 ICS 历年期末试卷的综合压轴题，往往截取上述第 9.5 节中的一到两个环节进行设问。复习时建议重点熟记两条标准作答主线：
 \begin{itemize}
-  \item 问“\code{printf} 如何从用户态到内核态输出字符串？” $\implies$ 直接答\textbf{9.2.1 + 9.5.1/9.5.5}（\code{printf} $\to$ \code{write} $\to$ \instr{int \$0x80} $\to$ IDT/TSS 切内核栈 $\to$ \code{system\_call} $\to$ \code{sys\_write} $\to$ \code{vfs\_write} $\to$ \code{tty\_write}）；
-  \item 问“执行 \code{fread} 读一个从未读过的磁盘文件，内核底层发生了什么？” $\implies$ 直接答\textbf{教材例 9.7 \tbref{P.416--417}}（设备无关层查 \code{fd} 与逻辑块号、查磁盘高速缓存未命中 $\to$ 磁盘驱动把逻辑块转柱面/磁头/扇区、初始化 DMA 控制器并启动、阻塞进程调其他进程 $\to$ DMA 结束后发中断、ISR 解除阻塞进就绪队列、中断返回！）。
+  \item \textbf{问“\code{printf} 如何从用户态进入内核态并将字符串显示到屏幕？”}：对应第 9.2.1 节与第 9.5.1/9.5.5 节，按序写清 \code{printf} $\to$ \code{write} $\to$ \instr{int \$0x80} $\to$ \acr{IDT}{中断描述符表}/\acr{TSS}{任务状态段} 切换内核栈 $\to$ \code{system\_call} $\to$ \code{sys\_write} $\to$ \code{vfs\_write} $\to$ \code{tty\_write}。
+  \item \textbf{问“调用 \code{fread} 读取一个尚未缓存的磁盘文件，内核底层发生了什么？”}：对应\textbf{教材例 9.7} \tbref{P.416--417}，按序写清设备无关层查 \code{fd} 与逻辑块号、查磁盘高速缓存未命中 $\to$ 磁盘驱动将逻辑块号转换为柱面/磁头/扇区号、初始化并启动 \acr{DMA}{直接存储器访问} 控制器、阻塞当前进程并调度其他进程 $\to$ DMA 传送完毕发出中断、\acr{ISR}{中断服务程序} 解除阻塞并将进程放入就绪队列 $\to$ 中断返回。
 \end{itemize}
 \end{examtip}
 
@@ -520,26 +733,27 @@ Shell 拿到命令 \code{"./hello"} 后，调用 \code{fork()} $\to$ \code{sys\_
 \section{本章全景小结与开卷翻书地图}\label{sec:ch09-summary}
 % ============================================================================
 
-第 9 章完成了计算机系统从应用程序到物理硬件的最后一块拼图：\textbf{用户空间 I/O 软件}通过流缓冲与系统调用封装函数将高抽象 I/O 化为陷阱指令 \instr{int \$0x80}；\textbf{内核空间 I/O 软件}通过设备无关层（VFS、内核三张表、磁盘高速缓存、通用块调度）、设备驱动与中断服务程序接管一切共享、复杂、异步的硬件操作；\textbf{硬件接口}通过独立编址或 MMIO 端口与程序查询、中断、DMA 三种控制方式，在软件控制与硬件自治之间取得最优性能平衡；最后，\code{hello} 的一镜到底执行过程把全书九章融为一炉。\tbref{P.418}
+第 9 章补齐了计算机系统从应用程序直达物理硬件的最后一块拼图：\textbf{用户空间 I/O 软件}借助流缓冲与系统调用封装函数，把高层读写转换为受控的陷阱指令 \instr{int \$0x80}；\textbf{内核空间 I/O 软件}通过设备无关层（\acr{VFS}{虚拟文件系统}、内核三张打开文件表、磁盘高速缓存与通用块调度）、设备驱动程序和 \acr{ISR}{中断服务程序}，安全地接管共享、复杂且异步的硬件交互；\textbf{硬件接口}依托 \acr{PMIO}{端口独立编址 I/O} 或 \acr{MMIO}{存储器映射 I/O} 端口，以及轮询、中断与 \acr{DMA}{直接存储器访问} 三种控制方式，在灵活性与处理器效率之间取得平衡；最后，\code{hello} 程序的完整执行过程将全书九章融为一个有机整体。\tbref{P.418}
 
 \begin{table}[htbp]
 \centering
 \caption{第 9 章核心考点开卷翻书速查地图}
 \label{tab:ch09-map}
-\small
-\begin{tabularx}{\textwidth}{@{}l c X@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.1cm} >{\centering\arraybackslash}p{2.5cm} X@{}}
 \toprule
 \textbf{常考题型 / 知识点} & \textbf{原教材页码} & \textbf{考场快速定位与必记要点} \\
 \midrule
 I/O 子系统四层软件结构 & \tbref{P.370--372} & 用户空间 I/O $\to$ 设备无关层 $\to$ 设备驱动 $\to$ 中断服务程序 \\
-\code{printf} $\to$ \code{write} $\to$ \code{sys\_write} 与封装汇编 & \tbref{P.372--375} & 寄存器传参（\reg{\%eax} 调用号，\reg{\%ebx/\,\%ecx/\,\%edx} 参数 1--3）、\code{0xfffff001} 检错（最大错号 4095） \\
+\code{printf} $\to$ \code{write} $\to$ \code{sys\_write} 封装汇编 & \tbref{P.372--375} & 寄存器传参（\reg{\%eax} 调用号，\reg{\%ebx/\,\%ecx/\,\%edx} 参数 1--3）；\hex{0xfffff001} 与 \instr{jae} 检错（最大错号 4095） \\
 文件抽象、系统级 I/O 与内核三张表 & \tbref{P.375--380} & 描述符表（私有）、打开文件表（共享偏移/\code{refcnt}）、inode 表（静态元数据）；\code{fork} 共享偏移 \\
-C 标准 I/O、\code{FILE} 缓冲与三种策略 & \tbref{P.380--385} & 全缓冲（普通文件/重定向）、行缓冲（终端 \code{stdout}）、无缓冲（\code{stderr}）；减少系统调用 \\
-VFS、磁盘高速缓存、驱动与 ISR 三阶段 & \tbref{P.385--398} & 先行段（关中断保现场设屏蔽字、开中断）$\to$ 本体段（开中断可嵌套）$\to$ 结束段（关中断复现场清请求） \\
-总线带宽（FSB / DDR3 / QPI / PCI-e） & \tbref{P.399--402} & QPI：$4 \times \text{GT/s}$ GB/s；PCI-e 1.0：$0.5n$ GB/s \\
-独立编址 vs MMIO（\code{volatile} + 禁 Cache） & \tbref{P.404--408} & 独立编址需 \instr{in}/\instr{out} + \code{IOR}/\code{IOW}；MMIO 必加 \code{volatile} 且绕过 Cache（例 9.6） \\
-中断系统与优先级、轮询/中断/DMA 计算 & \tbref{P.391--398, 408} & 响应优先级（硬件固定）vs 处理优先级（屏蔽字，\code{0} 屏蔽/\code{1} 开放）；周期挪用比例 $\eta=R_{\text{dev}}/B_{\text{mem}}$ \\
-\code{hello} 执行全链路与 \code{fread} 案例 & \tbref{P.409--417} & 9.5 节五步全链路 + 例 9.7 磁盘 \code{fread} 完整 DMA 过程 \\
+C 标准 I/O、\code{FILE} 缓冲与三种策略 & \tbref{P.380--385} & 全缓冲（普通文件/重定向）、行缓冲（终端 \code{stdout}）、无缓冲（\code{stderr}）；减少系统调用次数 \\
+VFS、磁盘高速缓存、驱动与 ISR 三阶段 & \tbref{P.385--398} & 先行段（关中断保现场设屏蔽字、开中断）$\to$ 本体段（开中断可嵌套）$\to$ 结束段（关中断复现场发 EOI） \\
+总线带宽（FSB / DDR3 / QPI / PCI-e） & \tbref{P.399--402} & QPI：$4 \times f_{\text{QPI}}\;\text{GB/s}$；PCI-e 1.0 $\times n$：$0.5n\;\text{GB/s}$ \\
+独立编址（PMIO）vs 统一编址（MMIO） & \tbref{P.404--408} & PMIO 需 \instr{in}/\instr{out} 与 \code{IOR}/\code{IOW}；MMIO 必加 \code{volatile} 并设 \code{PCD=1} 绕过 Cache（例 9.6） \\
+中断优先级、轮询/中断/DMA 计算 & \tbref{P.391--398, 408} & 响应优先级（硬件固定）vs 处理优先级（屏蔽字，\code{0} 屏蔽/\code{1} 开放）；周期挪用比例 $\eta=R_{\text{dev}}/B_{\text{mem}}$ \\
+\code{hello} 执行全链路与 \code{fread} 案例 & \tbref{P.409--417} & 9.5 节完整执行链 + 例 9.7 磁盘 \code{fread} 的 DMA 读取流程 \\
 \bottomrule
 \end{tabularx}
 \end{table}
