@@ -10,31 +10,11 @@
 % ----------------------------------------------------------------------------
 \begin{answeritem}{习题 4.2 \hfill \tbref{P.171}}
 \begin{enumerate}[label=（\arabic*）]
-  \item \textbf{按值传递与按地址传递的主要不同点}：
-    \begin{itemize}
-      \item \textbf{传递内容不同}：按值传递传送的是实参的\textbf{数据副本}；按地址传递传送的是实参的\textbf{存储单元地址（指针）}。
-      \item \textbf{是否能修改实参}：按值传递时，被调用者对形参的任何修改只改变副本，\textbf{无法}改变调用者的原始实参（单向传递）；按地址传递时，被调用者通过指针间接访问可直接修改调用者的原始变量（双向传递）。
-      \item \textbf{时空开销不同}：当实参为大型结构体等复杂数据时，按值传递需逐字节拷贝整个结构体到栈中，时间和栈空间开销大；按地址传递只需传递一个 4 字节（IA-32）或 8 字节（x86-64）的指针，开销极小。
-    \end{itemize}
-  \item \textbf{递归深度较深时时空开销大的原因}：
-    \begin{itemize}
-      \item \textbf{时间开销大}：每一次递归调用都必须完整执行过程调用的准备阶段（传参、\instr{call}、压旧 \reg{\%ebp}、保存被调用者保存寄存器、开辟栈帧）和结束阶段（恢复现场、\instr{leave}、\instr{ret}），产生大量额外指令；深度为 $n$ 时这些管理开销成倍累加，远高于等价的循环结构。
-      \item \textbf{空间开销大}：在递归到达基线条件开始回退之前，每一层调用的栈帧都必须同时驻留在用户栈中，占用空间与递归深度 $n$ 成正比；深度过大时极易耗尽系统栈限额导致栈溢出。
-    \end{itemize}
-  \item \textbf{\code{auto} 型变量的分配与地址比较}：
-    \begin{itemize}
-      \item \textbf{分配方式与存储区}：对于简单的 \code{auto} 型标量变量，开启优化时编译器会尽量将其直接分配到\textbf{通用寄存器}中；若寄存器不足、对其取地址（\code{\&x}）或属于数组/结构体/联合体等复杂类型，则分配在当前过程的\textbf{用户栈帧}中，函数调用时开辟、返回时自动释放。
-      \item \textbf{地址大小比较毫无意义}：因为 C 语言标准并未规定非静态局部变量在栈中的排布顺序，不同编译器、不同优化选项甚至不同运行环境下变量的栈地址相对位置都可能不同（更可能根本不在内存中）。C 标准明确规定，对不同独立对象的地址进行除 \code{==} 和 \code{!=} 外的大小关系比较（\code{<, <=, >, >=}）属于\textbf{未定义行为}。
-    \end{itemize}
-  \item \textbf{数据按对齐方式存放的原因}：
-    现代计算机主存通常按字宽（如 32 位 / 4 字节或 64 位 / 8 字节）组织并一次性并行读写固定边界的连续字节块（例如 $8i \sim 8i+7$）。若长度为 $K$ 字节的数据按 $K$ 字节边界对齐存放，CPU 只需\textbf{一次访存周期}即可完整读写该数据；若未对齐而跨越两个存储字/缓存行边界，硬件就必须执行\textbf{两次访存}并对高低字节移位拼接，严重降低执行效率（某些严格对齐的 RISC 架构甚至会直接触发硬件对齐异常）。
-  \item \textbf{防止缓冲区溢出攻击的基本方法}：
-    \begin{itemize}
-      \item \textbf{程序员编码防范}：避免使用 \code{gets}、\code{strcpy}、\code{sprintf} 等无长度限制的危险函数，改用 \code{fgets}、\code{strncpy}、\code{snprintf} 等安全版本，显式检查数组边界，并借助静态代码检查工具排查漏洞；
-      \item \textbf{地址空间随机化（ASLR / 栈随机化）}：每次加载程序时随机化栈、堆、共享库等区域的基址，使攻击者难以预测缓冲区和代码的准确地址；
-      \item \textbf{栈破坏检测（Stack Canary / 栈金丝雀）}：在局部缓冲区与旧帧指针/返回地址之间插入随机金丝雀值，返回前检查其是否被篡改，若遭修改则立即中止程序；
-      \item \textbf{限制可执行代码区域（NX / DEP 非可执行栈）}：通过硬件页表属性将栈区和堆区标记为不可执行，阻止 CPU 执行被注入缓冲区的恶意机器代码。
-    \end{itemize}
+  \item \textbf{按值传递 vs 按地址传递}：\textbf{传内容}（数据副本 vs 地址指针）；\textbf{能否改实参}（仅改副本、单向传递 vs 经指针直接修改调用者原变量、双向传递）；\textbf{开销}（大结构体逐字节拷贝开销大 vs 仅传 4\,B/8\,B 指针开销极小）。
+  \item \textbf{递归过深时空开销大的原因}：\textbf{时间}上每层均须执行准备阶段（传参、\instr{call}、压旧 \reg{\%ebp}、保存现场、开栈帧）与结束阶段（恢复、\instr{leave}、\instr{ret}），管理指令成倍累加；\textbf{空间}上回退前每层栈帧须同时驻留用户栈，占用与深度 $n$ 成正比，易致栈溢出。
+  \item \textbf{\code{auto} 型变量}：优化时简单标量优先分配在\textbf{通用寄存器}，寄存器不足、取地址（\code{\&x}）或数组/结构体则分配在\textbf{用户栈帧}（调用时开、返回时释）。\textbf{地址大小比较无意义}：C 标准未规定栈变量排布顺序（甚至可能不在内存），不同独立对象指针作 \code{<, <=, >, >=} 比较属\textbf{未定义行为}。
+  \item \textbf{数据对齐原因}：主存按字宽（4\,B/8\,B）并行读写固定边界连续字节；$K$ 字节数据按 $K$ 字节对齐只需\textbf{一次访存}，跨边界未对齐需\textbf{两次访存}并移位拼接，降低效率（严格对齐架构还会触发硬件异常）。
+  \item \textbf{防缓冲区溢出基本方法}：\textcircled{\scriptsize 1} \textbf{安全编码}（用 \code{fgets}/\code{strncpy}/\code{snprintf} 替代 \code{gets}/\code{strcpy}，显式检查边界）；\textcircled{\scriptsize 2} \textbf{ASLR / 栈随机化}（随机化栈、堆、库基址）；\textcircled{\scriptsize 3} \textbf{栈金丝雀（Stack Canary）}（在缓冲区与返回地址间插随机值，返回前校验）；\textcircled{\scriptsize 4} \textbf{非可执行栈（NX / DEP）}（页表禁执栈/堆区代码）。
 \end{enumerate}
 \end{answeritem}
 
@@ -351,47 +331,24 @@ mull   %ecx            # 单操作数无符号乘：%edx:%eax <- %eax * %ecx，�
 % 习题 4.12
 % ----------------------------------------------------------------------------
 \begin{answeritem}{习题 4.12 \hwtag{第3次作业} \hfill \tbref{P.175}}
-先按步精确追踪每一条改变栈指针的指令：
-\begin{itemize}
-  \item 进入 \code{funct}：$\code{R[esp]} = \hex{0xbc000020}$，$\code{R[ebp]} = \hex{0xbc000030}$；
-  \item 第 2 行 \code{pushl \%ebp}：$\code{R[esp]} = \hex{0xbc000020} - 4 = \hex{0xbc00001c}$，$\code{M[0xbc00001c]} = \hex{0xbc000030}$；
-  \item 第 3 行 \code{movl \%esp, \%ebp}：$\code{R[ebp]} = \hex{0xbc00001c}$，$\code{R[esp]} = \hex{0xbc00001c}$；
-  \item 第 4 行 \code{subl \$40, \%esp}：$40_{10} = \hex{0x28}$，$\code{R[esp]} = \hex{0xbc00001c} - \hex{0x28} = \hex{0xbbfffff4}$；
-  \item 第 5--6 行：\code{\&y} $= \code{R[ebp]} - 8 = \hex{0xbc000014}$，存入 \code{8(\%esp)} $= \hex{0xbbfffff4} + 8 = \hex{0xbbfffffc}$；
-  \item 第 7--8 行：\code{\&x} $= \code{R[ebp]} - 4 = \hex{0xbc000018}$，存入 \code{4(\%esp)} $= \hex{0xbbfffff4} + 4 = \hex{0xbbfffff8}$；
-  \item 第 9 行：字符串指针 \hex{0x0804c000} 存入 \code{(\%esp)} $= \hex{0xbbfffff4}$。
-\end{itemize}
-
+栈指针演化：进入时 \reg{\%esp} $=$ \hex{0xbc000020}、\reg{\%ebp} $=$ \hex{0xbc000030}；第 2--3 行后 \reg{\%ebp} $=$ \reg{\%esp} $=$ \hex{0xbc00001c}（存旧 \reg{\%ebp}）；第 4 行 \code{subl \$40,\%esp}（\hex{0x28}）后 \reg{\%esp} $=$ \hex{0xbbfffff4}；第 5--9 行依次向 \code{8(\%esp)}、\code{4(\%esp)}、\code{(\%esp)} 存入 \code{\&y} $=$ \hex{0xbc000014}、\code{\&x} $=$ \hex{0xbc000018}、\hex{0x0804c000}。
 \begin{enumerate}[label=（\arabic*）]
-  \item \textbf{寄存器 EBP 的内容}：
-    \begin{itemize}
-      \item 执行第 3 行后：\hex{0xbc00001c}；
-      \item 执行第 10 行后：\hex{0xbc00001c}（\code{scanf} 遵循调用约定，返回后会恢复调用者的 \reg{\%ebp}）；
-      \item 执行第 13 行（\instr{leave} $= \code{movl \%ebp, \%esp; popl \%ebp}$）后：\hex{0xbc000030}（恢复进入 \code{funct} 时的旧值）。
-    \end{itemize}
-  \item \textbf{寄存器 ESP 的内容}：
-    \begin{itemize}
-      \item 执行第 3 行后：\hex{0xbc00001c}；
-      \item 执行第 10 行（\code{call scanf}）后：需区分两个瞬间——① \textbf{刚执行完 \code{call} 指令本身、转入 \code{scanf} 入口时}，压入 4 字节返回地址，$\code{R[esp]} = \hex{0xbbfffff4} - 4 = \hex{0xbbfffff0}$；② \textbf{\code{scanf} 执行完毕并返回到第 11 行前}，\code{scanf} 的 \instr{ret} 已弹出返回地址，故 $\code{R[esp]} = \hex{0xbbfffff4}$；
-      \item 执行第 13 行（\instr{leave}）后：先 \code{R[esp] $\leftarrow$ 0xbc00001c}，再 \code{popl \%ebp} 加 4，恢复为 \hex{0xbc000020}。
-    \end{itemize}
-  \item \textbf{局部变量 \code{x} 和 \code{y} 的地址}：由参数顺序 \code{scanf("\%d \%d", \&x, \&y)} 可知，\code{4(\%esp)} 传的是第 2 参数 \code{\&x}，\code{8(\%esp)} 传的是第 3 参数 \code{\&y}。因此 \code{x} 的地址为 \hex{0xbc000018}（\code{-4(\%ebp)}），\code{y} 的地址为 \hex{0xbc000014}（\code{-8(\%ebp)}）。
-  \item \textbf{执行第 10 行指令后 \code{funct} 的栈帧图}（同时标出 \code{call} 压栈瞬间与 \code{scanf} 返回后的 \reg{\%esp} 位置）：
-
+  \item \textbf{EBP 内容}：第 3 行后 \hex{0xbc00001c}；第 10 行后 \hex{0xbc00001c}；第 13 行（\instr{leave}）后恢复为 \hex{0xbc000030}。
+  \item \textbf{ESP 内容}：第 3 行后 \hex{0xbc00001c}；第 10 行（\code{call scanf}）刚压返回地址入 \code{scanf} 瞬间为 \hex{0xbbfffff0}，\code{scanf} 返回至第 11 行前为 \hex{0xbbfffff4}；第 13 行（\instr{leave}）后恢复为 \hex{0xbc000020}。
+  \item \textbf{\code{x}、\code{y} 地址}：\code{x} 为 \hex{0xbc000018}（\code{-4(\%ebp)}），\code{y} 为 \hex{0xbc000014}（\code{-8(\%ebp)}）。
+  \item \textbf{第 10 行后栈帧图}：
 \begin{center}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tikzpicture}[node distance=0pt]
-  \tikzset{f12/.style={memcell, minimum width=4.0cm, minimum height=0.54cm, font=\ttfamily\scriptsize}}
+  \tikzset{f12/.style={memcell, minimum width=4.0cm, minimum height=0.50cm, font=\ttfamily\scriptsize}}
   \node[f12, fill=icsTealLight] (c0) at (0, 0) {0xbc000030（旧 \%ebp）};
   \node[f12, fill=icsNavyLight, below=of c0] (c1) {x = 15 (0x0000000f)};
   \node[f12, fill=icsNavyLight, below=of c1] (c2) {y = 20 (0x00000014)};
-  \node[f12, fill=icsSlate!10, below=of c2, minimum height=1.05cm, font=\sffamily\scriptsize] (c3) {未使用对齐填充区（20 字节）\\[-1pt]\ttfamily 0xbc000010 $\sim$ 0xbc000000};
+  \node[f12, fill=icsSlate!10, below=of c2, minimum height=0.82cm, font=\sffamily\scriptsize] (c3) {未使用对齐填充（20\,B：0xbc000010$\sim$00）};
   \node[f12, fill=icsAmberLight, below=of c3] (c4) {0xbc000014（参数3: \&y）};
   \node[f12, fill=icsAmberLight, below=of c4] (c5) {0xbc000018（参数2: \&x）};
   \node[f12, fill=icsAmberLight, below=of c5] (c6) {0x0804c000（参数1: .LC0）};
   \node[f12, fill=icsCrimsonLight, dashed, below=of c6] (c7) {call 压入的 scanf 返回地址};
-
-  % 左侧地址
   \node[left=5pt of c0, font=\ttfamily\scriptsize\bfseries, color=icsTeal] {0xbc00001c};
   \node[left=5pt of c1, font=\ttfamily\scriptsize, color=icsNavy] {0xbc000018};
   \node[left=5pt of c2, font=\ttfamily\scriptsize, color=icsNavy] {0xbc000014};
@@ -400,21 +357,16 @@ mull   %ecx            # 单操作数无符号乘：%edx:%eax <- %eax * %ecx，�
   \node[left=5pt of c5, font=\ttfamily\scriptsize, color=icsAmber] {0xbbfffff8};
   \node[left=5pt of c6, font=\ttfamily\scriptsize, color=icsAmber] {0xbbfffff4};
   \node[left=5pt of c7, font=\ttfamily\scriptsize, color=icsCrimson] {0xbbfffff0};
-
-  % 右侧指针标注
-  \draw[icstealarrow] (2.9, 0) -- (c0.east);
-  \node[right, font=\sffamily\scriptsize\bfseries, color=icsTeal] at (2.9, 0) {\reg{\%ebp}（funct 栈帧底部）};
-
-  \draw[icsarrow] (2.9, -3.75) -- (c6.east);
-  \node[right, font=\sffamily\scriptsize\bfseries, color=icsNavy] at (2.9, -3.75) {\reg{\%esp}（scanf 返回后，此时 x=15, y=20）};
-
-  \draw[icsdasharrow, color=icsCrimson] (2.9, -4.29) -- (c7.east);
-  \node[right, font=\sffamily\scriptsize, color=icsCrimson] at (2.9, -4.29) {\reg{\%esp}（刚执行 call、进入 scanf 瞬间）};
+  \draw[icstealarrow] (2.8, 0) -- (c0.east);
+  \node[right, font=\sffamily\scriptsize\bfseries, color=icsTeal] at (2.8, 0) {\reg{\%ebp}（funct 栈帧底）};
+  \draw[icsarrow] (2.8, -3.32) -- (c6.east);
+  \node[right, font=\sffamily\scriptsize\bfseries, color=icsNavy] at (2.8, -3.32) {\reg{\%esp}（scanf 返回后，x=15, y=20）};
+  \draw[icsdasharrow, color=icsCrimson] (2.8, -3.82) -- (c7.east);
+  \node[right, font=\sffamily\scriptsize, color=icsCrimson] at (2.8, -3.82) {\reg{\%esp}（刚 call 进入 scanf 瞬间）};
 \end{tikzpicture}
 \end{adjustbox}
 \end{center}
 \end{enumerate}
-
 \end{answeritem}
 
 % ----------------------------------------------------------------------------
@@ -737,37 +689,16 @@ struct {
 % 习题 4.23
 % ----------------------------------------------------------------------------
 \begin{answeritem}{习题 4.23 \hfill \tbref{P.179--180}}
-\textbf{前置地址精确推导}：
-\begin{itemize}
-  \item 执行 \code{call getline} 前：$\code{R[esp]} = \hex{0xbffc07f0}$（16 字节对齐！）；
-  \item 执行 \code{call getline}：压入返回地址 \hex{0x080485c8} 于 \hex{0xbffc07ec}，$\code{R[esp]} = \hex{0xbffc07ec}$；
-  \item 第 2--3 行（\code{push \%ebp; mov \%esp, \%ebp}）：压入旧 \reg{\%ebp} = \hex{0xbffc0800} 于 \hex{0xbffc07e8}，此后 $\code{R[ebp]} = \hex{0xbffc07e8}$；
-  \item 第 4 行（\code{sub \$0x28, \%esp}）：$\code{R[esp]} = \hex{0xbffc07e8} - \hex{0x28} = \hex{0xbffc07c0}$（恰好再次 16 字节对齐！）；
-  \item 第 5--7 行：保存被调用者保存寄存器——\reg{\%ebx}（\hex{0x5}）存于 \code{-0xc(\%ebp)} = \hex{0xbffc07dc}，\reg{\%esi}（\hex{0x10}）存于 \code{-0x8(\%ebp)} = \hex{0xbffc07e0}，\reg{\%edi}（\hex{0x8}）存于 \code{-0x4(\%ebp)} = \hex{0xbffc07e4}；
-  \item 第 8--9 行：缓冲区 \code{buf[0..7]} 起始地址为 \code{-0x14(\%ebp)} = \hex{0xbffc07d4}（占用 \hex{0xbffc07d4} $\sim$ \hex{0xbffc07db} 共 8 字节），并将 \hex{0xbffc07d4} 写入 \code{(\%esp)} = \hex{0xbffc07c0} 作为 \code{gets} 的入口参数；
-  \item 第 10 行（\code{call gets}）：\code{gets} 读入 \code{"0123456789ABCDEF0123456789\textbackslash n"} 时丢弃换行符 \code{'\textbackslash n'} 并在末尾补 \code{'\textbackslash 0'}，从 \hex{0xbffc07d4} 起连续向高地址写入 \textbf{27 个字节}（ASCII 码：\code{'0'..'9'} 为 \hex{0x30..0x39}，\code{'A'..'F'} 为 \hex{0x41..0x46}，\code{'\textbackslash 0'} 为 \hex{0x00}），小端序每 4 字节拼成的 32 位字如下：
-    \begin{itemize}
-      \item \hex{0xbffc07d4}（\code{buf[0..3]}）：\code{"0123"} $\to$ \hex{30 31 32 33} $\to$ \hex{0x33323130}；
-      \item \hex{0xbffc07d8}（\code{buf[4..7]}）：\code{"4567"} $\to$ \hex{34 35 36 37} $\to$ \hex{0x37363534}；
-      \item \hex{0xbffc07dc}（原 \reg{\%ebx}）：\code{"89AB"} $\to$ \hex{38 39 41 42} $\to$ \hex{0x42413938}；
-      \item \hex{0xbffc07e0}（原 \reg{\%esi}）：\code{"CDEF"} $\to$ \hex{43 44 45 46} $\to$ \hex{0x46454443}；
-      \item \hex{0xbffc07e4}（原 \reg{\%edi}）：\code{"0123"} $\to$ \hex{30 31 32 33} $\to$ \hex{0x33323130}；
-      \item \hex{0xbffc07e8}（原 \reg{\%ebp}）：\code{"4567"} $\to$ \hex{34 35 36 37} $\to$ \hex{0x37363534}；
-      \item \hex{0xbffc07ec}（原返回地址 \hex{0x080485c8}，原字节 \hex{c8 85 04 08}）：低 3 字节被 \code{"89\textbackslash 0"}（\hex{38 39 00}）覆写，最高字节 \hex{08} 保留 $\to$ \hex{38 39 00 08} $\to$ \textbf{\hex{0x08003938}}！
-    \end{itemize}
-\end{itemize}
+\textbf{地址推导}：\code{call getline} 压返址 \hex{0x080485c8} 于 \hex{0xbffc07ec}；第 2--4 行压旧 \reg{\%ebp}=\hex{0xbffc0800} 于 \hex{0xbffc07e8}（此后 \reg{\%ebp}=\hex{0xbffc07e8}），\code{sub \$0x28,\%esp} 后 \reg{\%esp}=\hex{0xbffc07c0}；第 5--7 行将 \reg{\%ebx}(\hex{5})、\reg{\%esi}(\hex{0x10})、\reg{\%edi}(\hex{8}) 依次存于 \hex{0xbffc07dc}、\hex{0xbffc07e0}、\hex{0xbffc07e4}；\code{buf[0..7]} 位于 \hex{0xbffc07d4}--\hex{0xbffc07db}。\code{gets} 读入 \code{"0123456789ABCDEF0123456789"} 并补 \code{'\textbackslash 0'}（共 27\,B），小端逐字覆写：\code{buf[0..7]}=\hex{0x33323130},\,\hex{0x37363534}，旧 \reg{\%ebx}/\reg{\%esi}/\reg{\%edi}/\reg{\%ebp} 依次被覆为 \hex{0x42413938}、\hex{0x46454443}、\hex{0x33323130}、\hex{0x37363534}；返址低 3 字节被 \code{"89\textbackslash 0"}（\hex{38 39 00}）覆写，高字节 \hex{08} 保留 $\to$ \textbf{\hex{0x08003938}}。
 
 \begin{enumerate}[label=（\arabic*）]
-  \item 与（2）\textbf{执行第 7 行指令后（左）与 \code{gets()} 返回到第 11 行前（右）的栈帧对比图}如下：
-
+  \item 与（2）\textbf{第 7 行后（左）与 \code{gets()} 返回后（右）栈帧图}：
 \begin{center}
 \resizebox{\linewidth}{!}{%
 \begin{adjustbox}{max width=\linewidth}
 \begin{tikzpicture}[node distance=0pt]
-  \tikzset{s23/.style={memcell, minimum width=4.4cm, minimum height=0.56cm, font=\ttfamily\scriptsize}}
-
-  % ===== 左图：第 7 行后 =====
-  \node[font=\sffamily\bfseries\footnotesize, color=icsNavy] at (0, 0.55) {（1）执行第 7 行指令后};
+  \tikzset{s23/.style={memcell, minimum width=4.4cm, minimum height=0.52cm, font=\ttfamily\scriptsize}}
+  \node[font=\sffamily\bfseries\footnotesize, color=icsNavy] at (0, 0.50) {（1）执行第 7 行指令后};
   \node[s23, fill=icsNavyLight] (l0) at (0, 0) {0x080485c8（返回地址）};
   \node[s23, fill=icsTealLight, below=of l0] (l1) {0xbffc0800（旧 \%ebp）};
   \node[s23, fill=icsAmberLight, below=of l1] (l2) {0x00000008（旧 \%edi）};
@@ -775,9 +706,8 @@ struct {
   \node[s23, fill=icsAmberLight, below=of l3] (l4) {0x00000005（旧 \%ebx）};
   \node[s23, fill=white, below=of l4] (l5) {buf[4..7]（未初始化）};
   \node[s23, fill=white, below=of l5] (l6) {buf[0..3]（未初始化）};
-  \node[s23, fill=icsSlate!10, below=of l6, minimum height=0.82cm, font=\sffamily\scriptsize] (l7) {未使用/对齐区（16\,B）\\[-1pt]\ttfamily 0xbffc07d0 $\sim$ 0xbffc07c4};
+  \node[s23, fill=icsSlate!10, below=of l6, minimum height=0.68cm, font=\sffamily\scriptsize] (l7) {对齐填充（16\,B：0xbffc07d0$\sim$c4）};
   \node[s23, fill=icsSlate!10, below=of l7] (l8) {未赋值（待放 gets 参数）};
-
   \node[left=4pt of l0, font=\ttfamily\scriptsize] {0xbffc07ec};
   \node[left=4pt of l1, font=\ttfamily\scriptsize\bfseries, color=icsTeal] {0xbffc07e8};
   \node[left=4pt of l2, font=\ttfamily\scriptsize] {0xbffc07e4};
@@ -786,25 +716,22 @@ struct {
   \node[left=4pt of l5, font=\ttfamily\scriptsize] {0xbffc07d8};
   \node[left=4pt of l6, font=\ttfamily\scriptsize] {0xbffc07d4};
   \node[left=4pt of l8, font=\ttfamily\scriptsize\bfseries, color=icsNavy] {0xbffc07c0};
+  \draw[icstealarrow] (2.7, -0.52) -- (l1.east);
+  \node[right, font=\ttfamily\scriptsize\bfseries, color=icsTeal] at (2.7, -0.52) {\%ebp};
+  \draw[icsarrow] (2.7, -4.32) -- (l8.east);
+  \node[right, font=\ttfamily\scriptsize\bfseries, color=icsNavy] at (2.7, -4.32) {\%esp};
 
-  \draw[icstealarrow] (2.75, -0.56) -- (l1.east);
-  \node[right, font=\ttfamily\scriptsize\bfseries, color=icsTeal] at (2.75, -0.56) {\%ebp};
-  \draw[icsarrow] (2.75, -4.74) -- (l8.east);
-  \node[right, font=\ttfamily\scriptsize\bfseries, color=icsNavy] at (2.75, -4.74) {\%esp};
-
-  % ===== 右图：第 10 行 gets() 返回后 =====
-  \begin{scope}[xshift=8.5cm]
-    \node[font=\sffamily\bfseries\footnotesize, color=icsCrimson] at (0, 0.55) {（2）调用 \code{gets()} 返回后（溢出覆写！）};
-    \node[s23, fill=icsCrimsonLight, draw=icsCrimson, thick] (r0) at (0, 0) {\textbf{0x08003938}（原返址遭改!）};
+  \begin{scope}[xshift=8.4cm]
+    \node[font=\sffamily\bfseries\footnotesize, color=icsCrimson] at (0, 0.50) {（2）调用 \code{gets()} 返回后（溢出覆写）};
+    \node[s23, fill=icsCrimsonLight, draw=icsCrimson, thick] (r0) at (0, 0) {\textbf{0x08003938}（返址被改）};
     \node[s23, fill=icsCrimsonLight!75, below=of r0] (r1) {0x37363534（"4567"覆旧ebp）};
     \node[s23, fill=icsCrimsonLight!60, below=of r1] (r2) {0x33323130（"0123"覆旧edi）};
     \node[s23, fill=icsCrimsonLight!60, below=of r2] (r3) {0x46454443（"CDEF"覆旧esi）};
     \node[s23, fill=icsCrimsonLight!60, below=of r3] (r4) {0x42413938（"89AB"覆旧ebx）};
-    \node[s23, fill=icsAmberLight, below=of r4] (r5) {0x37363534（buf[4..7]="4567"）};
-    \node[s23, fill=icsAmberLight, below=of r5] (r6) {0x33323130（buf[0..3]="0123"）};
-    \node[s23, fill=icsSlate!10, below=of r6, minimum height=0.82cm, font=\sffamily\scriptsize] (r7) {未使用/对齐区（16\,B）\\[-1pt]\ttfamily 0xbffc07d0 $\sim$ 0xbffc07c4};
+    \node[s23, fill=icsAmberLight, below=of r4] (r5) {0x37363534（buf[4..7]）};
+    \node[s23, fill=icsAmberLight, below=of r5] (r6) {0x33323130（buf[0..3]）};
+    \node[s23, fill=icsSlate!10, below=of r6, minimum height=0.68cm, font=\sffamily\scriptsize] (r7) {对齐填充（16\,B：0xbffc07d0$\sim$c4）};
     \node[s23, fill=icsBlueLight, below=of r7] (r8) {0xbffc07d4（gets 参数 buf）};
-
     \node[left=4pt of r0, font=\ttfamily\scriptsize, color=icsCrimson] {0xbffc07ec};
     \node[left=4pt of r1, font=\ttfamily\scriptsize\bfseries, color=icsTeal] {0xbffc07e8};
     \node[left=4pt of r2, font=\ttfamily\scriptsize] {0xbffc07e4};
@@ -813,30 +740,19 @@ struct {
     \node[left=4pt of r5, font=\ttfamily\scriptsize] {0xbffc07d8};
     \node[left=4pt of r6, font=\ttfamily\scriptsize] {0xbffc07d4};
     \node[left=4pt of r8, font=\ttfamily\scriptsize\bfseries, color=icsNavy] {0xbffc07c0};
-
-    \draw[icstealarrow] (2.75, -0.56) -- (r1.east);
-    \node[right, font=\ttfamily\scriptsize\bfseries, color=icsTeal] at (2.75, -0.56) {\%ebp};
-    \draw[icsarrow] (2.75, -4.74) -- (r8.east);
-    \node[right, font=\ttfamily\scriptsize\bfseries, color=icsNavy] at (2.75, -4.74) {\%esp};
+    \draw[icstealarrow] (2.7, -0.52) -- (r1.east);
+    \node[right, font=\ttfamily\scriptsize\bfseries, color=icsTeal] at (2.7, -0.52) {\%ebp};
+    \draw[icsarrow] (2.7, -4.32) -- (r8.east);
+    \node[right, font=\ttfamily\scriptsize\bfseries, color=icsNavy] at (2.7, -4.32) {\%esp};
   \end{scope}
 \end{tikzpicture}
 \end{adjustbox}%
 }
 \end{center}
-  （注：若关注刚跳出 \code{gets} 时 \hex{0xbffc07bc} 处，其上残留 \code{call gets} 压入的返回地址 \hex{0x08048426}，但 \code{gets} 的 \instr{ret} 已将其弹出，此时 \reg{\%esp} $= \hex{0xbffc07c0}$。）
-
-  \item[(3)] 假如不发生段错误，正确的返回地址是 \textbf{\hex{0x080485c8}}；实际执行 \code{getline()} 的 \instr{ret} 时从 \hex{0xbffc07ec} 弹出的被破坏返回地址是 \textbf{\hex{0x08003938}}（该地址不在合法可执行代码段内，因此引发段错误）。
-  \item[(4)] 执行完 \code{gets()} 后，栈上保存的被调用者保存寄存器备份全部被覆盖；因此当 \code{getline()} 在结束阶段从栈中恢复现场并返回调用者 $P$ 时，寄存器 \textbf{\reg{\%ebx}（变为 \hex{0x42413938}）、\reg{\%esi}（变为 \hex{0x46454443}）、\reg{\%edi}（变为 \hex{0x33323130}）和 \reg{\%ebp}（变为 \hex{0x37363534}）} 的值都已被破坏（此外 \instr{ret} 也会将 \reg{\%eip} 破坏为 \hex{0x08003938}；调用者保存寄存器 \reg{\%eax}/\reg{\%ecx}/\reg{\%edx} 原本也允许被 \code{gets()} 改写）。
-  \item[(5)] 除缓冲区溢出外，\code{getline()} 还有两个典型 C 编程错误：
-    \begin{itemize}
-      \item \textbf{\code{malloc} 少分配 1 个字节}：\code{strlen(buf)} 计算的是不含字符串结尾符 \code{'\textbackslash 0'} 的字符个数，随后的 \code{strcpy(result, buf)} 会多写入 1 个 \code{'\textbackslash 0'} 字节导致堆区越界写！应改为 \code{malloc(strlen(buf) + 1)}；
-      \item \textbf{未检查 \code{malloc()} 返回值是否为 \code{NULL}}：若动态分配失败返回 \code{NULL}，直接调用 \code{strcpy(result, buf)} 会解引用空指针触发段错误（同理未检查 \code{gets()} 遇到 EOF 返回 \code{NULL} 的情况）。
-    \end{itemize}
+  \item[(3)] 正确返回地址为 \textbf{\hex{0x080485c8}}；实际弹出的被破坏返回地址为 \textbf{\hex{0x08003938}}（非法代码地址导致段错误）。
+  \item[(4)] 返回调用者时，被调用者保存寄存器 \textbf{\reg{\%ebx}（\hex{0x42413938}）、\reg{\%esi}（\hex{0x46454443}）、\reg{\%edi}（\hex{0x33323130}）、\reg{\%ebp}（\hex{0x37363534}）} 及 \reg{\%eip}（\hex{0x08003938}）均被破坏。
+  \item[(5)] 另两处错误：\textcircled{\scriptsize 1} \code{malloc(strlen(buf))} \textbf{少分配 1 字节}，\code{strcpy} 写入末尾 \code{'\textbackslash 0'} 致堆越界，应改为 \code{malloc(strlen(buf) + 1)}；\textcircled{\scriptsize 2} \textbf{未检查 \code{malloc()}（及 \code{gets()}）返回 \code{NULL}}，分配失败将解引用空指针崩溃。
 \end{enumerate}
-
-\begin{copytip}
-溢出算返址四步法：① 找 \code{buf} 起始负偏移（本题 \code{-0x14(\%ebp)}）；② 算到返回地址 \code{+4(\%ebp)} 的字节距（$20 + 4 = 24$\,B）；③ 把输入串按每 4 字节切片转 ASCII（\code{'0'=0x30}, \code{'A'=0x41}），别忘末尾 \code{'\textbackslash 0'=0x00}！④ 按\textbf{小端序}拼成 32 位十六进制值！
-\end{copytip}
 \end{answeritem}
 
 % ----------------------------------------------------------------------------
@@ -1020,42 +936,14 @@ long trace(tree_ptr tptr) {
 % 习题 4.29
 % ----------------------------------------------------------------------------
 \begin{answeritem}{习题 4.29 \hfill \tbref{P.183}}
-{\footnotesize\color{icsMuted}（语法提示：原题第 6 行 \code{(double(a))} 属于 C++ 函数式强转写法，若以纯 C 模式编译需写作 \code{(double)a}。）}
-
+（注：纯 C 编译时第 6 行写作 \code{(double)a}。）
 \begin{enumerate}[label=（\arabic*）]
-  \item \textbf{第 5 行与第 6 行 \code{printf()} 的本质差别}：
-    \begin{itemize}
-      \item \textbf{第 5 行 \code{printf("\%f\textbackslash n", *p)}}：指针强转 \code{(double*)\&a} \textbf{不做任何数值转换}，仅将 \code{\&a} 起连续 \textbf{8 个字节}的原始 0/1 位串按 IEEE 754 双精度浮点数格式硬行解释！由于 \code{int a = 10} 仅占 4 字节（小端 \hex{0a 00 00 00}，构成 \code{double} 的低 32 位尾数），解引用 \code{*p} 会\textbf{越界读取}相邻高地址 4 字节（\code{\&a + 4} $\sim$ \code{\&a + 7}）作为 \code{double} 的高 32 位（符号位、11 位阶码与高 20 位尾数），属于 C 语言未定义行为，输出值完全取决于栈中相邻 4 字节里的内容！
-      \item \textbf{第 6 行 \code{printf("\%f\textbackslash n", (double)a)}}：执行标准的\textbf{数值类型转换}，将整数 10 转换为精确的双精度浮点数 \code{10.0}（IEEE 754 位模式 \hex{0x40240000\_00000000}），在所有平台上均稳定输出 \textbf{\code{10.000000}}。
-    \end{itemize}
-
-  \item \textbf{Linux 与 Windows 的执行结果是否完全相同？}
-    \textbf{不完全相同}。第 6 行在两平台均输出 \code{10.000000}；但第 5 行因越界读取了 \code{\&a + 4} 处的栈内容，而 Linux（GCC）与 Windows（MSVC/MinGW）在栈帧布局、局部变量的分配顺序、是否填充调试字节（如 \hex{0xCC}）及保护机制上迥然不同，故第 5 行打印结果通常不同。
-
-  \item \textbf{Linux 下多次运行同一可执行文件，结果是否相同？}
-    第 6 行始终相同（\code{10.000000}）；第 5 行\textbf{不一定相同（往往每次都不同）}。若 \code{\&a + 4} 紧邻的 4 字节恰好存放的是指针变量 \code{p}（指向栈地址）、保存的旧 \reg{\%ebp}/\reg{\%rbp} 或随机生成的栈金丝雀值，由于 Linux 默认开启\textbf{地址空间随机化（ASLR）}和\textbf{栈保护机制}，每次运行该 4 字节内容都会改变，导致第 5 行输出随运行变化（甚至出现极大数、极小数、\code{-0.000000} 或 \code{nan}）；仅当 \code{\&a + 4} 恰为固定的零填充或常量时才可能偶然不变。
-
-  \item \textbf{Windows 下 VS 与 Dev-C++ 的结果是否完全相同？}
-    \textbf{不完全相同}（第 6 行相同，第 5 行不同）。VS（MSVC 编译器）与 Dev-C++（底层 MinGW GCC 编译器）对非静态局部变量在栈上的排布顺序、对齐填充和未初始化栈区填充策略均不相同，因此 \code{\&a + 4} 处存放的数据不同，导致 \code{*p} 输出不同。
-
-  \item \textbf{VS 下 Debug 与 Release 版本是否完全相同？}
-    \textbf{不完全相同}（第 6 行相同，第 5 行不同）。具体分析如下：
-    \begin{itemize}
-      \item \textbf{Debug 版本}：关闭优化，MSVC 会在栈帧未初始化区域及变量间隔中填充调试哨兵字节 \hex{0xCC}（\code{int 3} 断点指令码）。当 \code{\&a + 4} 落入填充区时，\code{*p} 读出的 64 位位串为 \hex{0xCCCCCCCC\_0000000A}，对应 IEEE 754 双精度值约 $\mathbf{-9.255959 \times 10^{61}}$（若高 4 字节紧邻的是指针或旧 \reg{\%ebp} 则取决于其具体值）；
-      \item \textbf{Release 版本}：开启编译器优化且不再填充 \hex{0xCC}，若 \code{\&a + 4} 处为全 \hex{0x00000000}，则 64 位位串为非规格化极小数 \hex{0x00000000\_0000000A} $= 10 \times 2^{-1074} \approx 4.940656 \times 10^{-323}$，用 \code{\%f} 格式化输出为 \textbf{\code{0.000000}}；高优化级别下编译器甚至可能直接优化掉 \code{p} 或产生其他确定值。
-    \end{itemize}
-
-  \item \textbf{反汇编机器级代码解释}：
-    \begin{itemize}
-      \item 第 5 行对应机器级指令直接以 \code{\&a} 为起始地址加载 8 字节浮点数据（如 IA-32 的 \code{fldl -k(\%ebp); fstpl 4(\%esp)} 或 x86-64 的 \code{movsd -k(\%rbp), \%xmm0}），CPU 不做任何类型检查，忠实把 \code{a} 的 4 字节与紧邻其高地址的 4 字节拼成 64 位浮点数交给 \code{printf}；
-      \item 第 6 行对应机器级指令执行整数转双精度指令（如 IA-32 的 \code{fildl -k(\%ebp)} 或 x86-64 的 \code{cvtsi2sd \%eax, \%xmm0}，开启优化时甚至直接从 \code{.rodata} 加载常量 \code{10.0} 即 \hex{0x4024000000000000}），故恒稳定输出 \code{10.000000}。
-    \end{itemize}
-
-  \item \textbf{反汇编过程中观察到的防缓冲区溢出攻击措施}：
-    \begin{itemize}
-      \item \textbf{栈破坏检测（Stack Canary / Security Cookie）}：Linux GCC（\code{-fstack-protector}）在函数入口从 \code{\%gs:0x14}（IA-32）或 \code{\%fs:0x28}（x86-64）取随机金丝雀值压栈，返回前异或校验，失败则调用 \code{\_\_stack\_chk\_fail}；Windows MSVC（\code{/GS}）在入口保存 \code{\_\_security\_cookie}，返回前调用 \code{@\_\_security\_check\_cookie@4} 校验；
-      \item \textbf{地址空间随机化（ASLR）}：多次运行观察到 \code{\&a} 等栈变量地址不断随机变化（Windows 对应链接选项 \code{/DYNAMICBASE}）；
-      \item \textbf{不可执行栈（NX / DEP）}：操作系统与硬件页表禁止在栈区执行代码；此外 VS Debug 版本还会使用 \hex{0xCC} 保护间隔与运行时栈检查（\code{/RTCs}，如 \code{\_RTC\_CheckEsp}）来尽早捕获栈越界错误。
-    \end{itemize}
+  \item \textbf{第 5 行与第 6 行差别}：第 5 行 \code{*p} \textbf{不做数值转换}，直接把 \code{\&a}（4\,B，小端 \hex{0a 00 00 00}）及\textbf{越界读取}的相邻高地址 4\,B 拼成 8\,B 按 IEEE 754 \code{double} 硬解释，属未定义行为；第 6 行 \code{(double)a} 执行数值转换得 \hex{0x40240000\_00000000}，恒输出 \textbf{\code{10.000000}}。
+  \item \textbf{Linux vs Windows}：\textbf{不完全相同}（第 6 行均为 \code{10.000000}；第 5 行因两平台栈布局、变量序与填充字节不同而不同）。
+  \item \textbf{Linux 多次运行}：第 6 行相同；第 5 行\textbf{往往不同}，若 \code{\&a+4} 处存放栈指针、旧 \reg{\%ebp} 或随机金丝雀值，受 \textbf{ASLR} 影响每次运行输出不同。
+  \item \textbf{VS vs Dev-C++}：\textbf{不完全相同}（第 6 行相同；MSVC 与 MinGW GCC 栈帧布局及填充不同致第 5 行不同）。
+  \item \textbf{VS Debug vs Release}：\textbf{不完全相同}（第 6 行相同）。\textbf{Debug} 在栈未初始化区填 \hex{0xCC}，若 \code{\&a+4} 落填充区则得 \hex{0xCCCCCCCC\_0000000A} $\approx \mathbf{-9.26\times 10^{61}}$；\textbf{Release} 不填 \hex{0xCC}，若高 4\,B 为 0 则得非规格化数 $10\times 2^{-1074}$，\code{\%f} 输出 \textbf{\code{0.000000}}。
+  \item \textbf{机器级解释}：第 5 行直接从 \code{\&a} 加载 8\,B 浮点（如 \code{fldl}/\code{movsd}），无类型检查；第 6 行执行整型转浮点指令（如 \code{fildl}/\code{cvtsi2sd}，优化时直接加载 \code{.rodata} 常量 \hex{0x40240000\_00000000}），故恒输出 \code{10.000000}。
+  \item \textbf{观察到的防溢出措施}：\textbf{栈金丝雀}（GCC \code{-fstack-protector} 校验 \code{\%gs:0x14}/\code{\%fs:0x28}，MSVC \code{/GS} 校验 \code{\_\_security\_cookie}）、\textbf{ASLR}（每次栈地址随机变化，MSVC \code{/DYNAMICBASE}）、\textbf{NX/DEP}（不可执行栈）及 Debug 下的 \hex{0xCC} 哨兵与 \code{/RTCs} 检查。
 \end{enumerate}
 \end{answeritem}

@@ -147,7 +147,7 @@ IA-32 系统调用：\reg{\%eax} 放调用号（4=\code{write}，1=\code{exit}�
 \end{enumerate}
 
 \begin{copytip}
-栈帧（高$\to$低）：旧 \reg{\%ebp} $\cdots$ 14(\code{+8})、串首址(\code{+4})、1(\code{+0})；调用链：\code{main}$\to$\code{write}$\xrightarrow{\text{int 0x80}}$\code{system\_call}$\to$\code{sys\_write}；性能题 4 胜，便捷性题 5 胜。
+栈帧（高$\to$低）：旧 \reg{\%ebp} $\cdots$ 14(\code{+8})、串首址(\code{+4})、1(\code{+0})；调用链：\code{main} $\to$ \code{write} $\xrightarrow{\text{int 0x80}}$ \code{system\_call} $\to$ \code{sys\_write}；性能题 4 胜，便捷性题 5 胜。
 \end{copytip}
 \end{answeritem}
 
@@ -164,7 +164,7 @@ IA-32 系统调用：\reg{\%eax} 放调用号（4=\code{write}，1=\code{exit}�
       \item \textbf{编译（\code{cc1}）}：词法/语法/语义分析与优化，翻译为汇编 \code{hello.s}；
       \item \textbf{汇编（\code{as}）}：译为机器码，打包成 ELF 可重定位目标文件 \code{hello.o}；
       \item \textbf{链接（\code{ld}）}：合并 \code{hello.o}、\code{crt*.o} 及库模块（如 \code{printf.o}），完成符号解析与重定位，生成可执行文件 \code{hello}；
-      \item \textbf{加载运行}：shell 调 \code{fork()}+\code{execve()} 映射 \code{hello}（及共享库）至虚存空间，\\经 \code{\_start}$\to$\code{\_\_libc\_start\_main}$\to$\code{main()} 执行。
+      \item \textbf{加载运行}：shell 调 \code{fork()} 和 \code{execve()} 映射 \code{hello}（及共享库）至虚存空间，经 \code{\_start} $\to$ \code{\_\_libc\_start\_main} $\to$ \code{main()} 执行。
     \end{itemize}
 
   \item \textbf{为何自动显示在屏幕上}：\code{printf()} 固定写向标准输出流 \code{stdout}，进程创建时 OS 已默认将 \code{fd=1} 关联到当前终端显示器（\code{/dev/tty}）。
